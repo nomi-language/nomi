@@ -646,7 +646,13 @@ impl<'a> Checker<'_, 'a> {
         let ty = match self.program().meaning(decl).clone() {
             Meaning::Function(x) => Some(x.ty),
             Meaning::Once(_) => self.once_type(decl),
-            Meaning::Variant(_) if self.refuse_opaque_variant(pos, decl) => None,
+            Meaning::Variant(x) if self.refuse_opaque_variant(pos, decl) => {
+                // As a function it builds nothing yet, and its type still
+                // says what the call it is given to gives.
+                let is_function =
+                    !callee && x.fields.is_empty() && self.func_of(Some(x.ty)).is_some();
+                is_function.then_some(x.ty)
+            }
             Meaning::Variant(x) => {
                 let embedded = x.embedded.and_then(|x| self.named(x));
                 if let Some((embedded, _)) = embedded.filter(|_| !callee) {
@@ -1463,7 +1469,25 @@ impl<'a> Checker<'_, 'a> {
                 }
             }
         };
-        let help = (place == Asked::Open).then(|| self.with_its_enum(name));
+        // A function to an enum takes the constructor by its whole name.
+        let owner = match place {
+            Asked::Type(ty) => self.func_of(Some(ty)).and_then(|x| {
+                let ret = self.base(x.ret);
+                let (decl, _) = self.named(ret)?;
+                let variant = self.program().members.get(&(decl, name)).copied()?;
+                self.variant(variant).map(|_| self.name_of(decl))
+            }),
+            _ => None,
+        };
+        let help = match (&place, owner) {
+            (Asked::Open, _) => Some(self.with_its_enum(name)),
+            (_, Some(owner)) => Some(format!(
+                "a constructor as a function value is written qualified, `{}.{}`",
+                self.text(owner),
+                self.text(name)
+            )),
+            _ => None,
+        };
         self.problem_helped(pos, Problem::VariantWithoutEnum { name, place }, help, None);
     }
 

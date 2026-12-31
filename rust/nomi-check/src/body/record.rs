@@ -359,7 +359,12 @@ impl<'a> Checker<'_, 'a> {
             self.labeled(written, FieldType { ty, ..field });
         }
         let given = self.written_fields(x);
-        self.missing_fields((head_at(node, x), node), fields, &given, &shown);
+        // As in Go, a struct's are at the start of what qualifies its name.
+        let at = match owner {
+            LiteralOwner::Type(_) => node.head.pos,
+            LiteralOwner::Variant(..) => head_at(node, x),
+        };
+        self.missing_fields((at, node), fields, &given, &shown);
     }
 
     /// `Shape.Circle{…}`

@@ -113,8 +113,9 @@ impl Problem {
             Problem::Coverage(Coverage::Missing {
                 place: "case",
                 values,
-                of,
-            }) if !of.contains(['(', '<']) => values.iter().map(|x| x.to_string()).collect(),
+                variants: true,
+                ..
+            }) => values.iter().map(|x| x.to_string()).collect(),
             Problem::Refused(Refusal::NoData { label } | Refusal::NoBraces { label }) => {
                 vec![label.to_string()]
             }
@@ -341,13 +342,10 @@ impl Problem {
                  -> \"...: ${e}\")`"
                     .into()
             }
-            Problem::Coverage(Coverage::Missing { of, .. }) => {
-                let of_values = of.contains(['(', '<', '{']);
-                match of_values {
-                    true => "add an arm for the missing value, or a `_` arm".into(),
-                    false => "add an arm for each missing variant, or a `_` arm".into(),
-                }
-            }
+            Problem::Coverage(Coverage::Missing { variants, .. }) => match variants {
+                true => "add an arm for each missing variant, or a `_` arm".into(),
+                false => "add an arm for the missing value, or a `_` arm".into(),
+            },
             Problem::Useless(Useless::With) => {
                 "a `with` replaces the field until the end of its block: put the code that needs \
                  it after the `with`, in the same block"
@@ -484,6 +482,9 @@ fn of_unused(what: &Unused) -> Vec<String> {
 }
 
 fn of_pattern(program: &Program, what: &Mispattern) -> Vec<String> {
+    if let Mispattern::NamesRecord { .. } = what {
+        return vec!["drop the type name to destructure an anonymous struct".into()];
+    }
     let Mispattern::LeavesOut { head, fields, bare } = what else {
         return Vec::new();
     };

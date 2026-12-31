@@ -528,8 +528,10 @@ impl Checker<'_, '_> {
                 Some(help) => help.to_string(),
                 None => {
                     // A file's name before the type's is for two of one name.
-                    let ty = match shown.rsplit_once('.') {
-                        Some((_, name)) if bound.is_none() && !shown.contains('<') => name,
+                    let ty = match decl {
+                        Some(x) if bound.is_none() && !shown.contains('<') => {
+                            program.text(program.decls[x].name)
+                        }
                         _ => shown,
                     };
                     let owners = (owner, package(interface));

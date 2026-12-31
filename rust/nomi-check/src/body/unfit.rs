@@ -691,11 +691,11 @@ impl<'a> Checker<'_, 'a> {
             return None;
         };
         let (takes, all) = (want.params.len(), have.params.len());
-        let Some(Found::Decl(of)) = self.named_value(ungrouped(node)) else {
-            return None;
-        };
-        let params = self.written_params(of)?;
-        let defaults = params.iter().filter(|x| x.default.is_some()).count();
+        let mut defaults = have.defaults as usize;
+        if let (0, Some(Found::Decl(of))) = (defaults, self.named_value(ungrouped(node))) {
+            let params = self.written_params(of)?;
+            defaults = params.iter().filter(|x| x.default.is_some()).count();
+        }
         if defaults == 0 || takes >= all || takes < all - defaults {
             return None;
         }

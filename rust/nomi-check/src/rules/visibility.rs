@@ -185,7 +185,11 @@ impl<'a> Rules<'_, 'a> {
                     qualified(x.field.head.pos);
                 }
             } else if let Some(x) = at.cast::<QualifiedType>() {
-                qualified(x.member.head.pos);
+                // `other.Color.Red`: a variant is as visible as its enum.
+                let of = x.module.rsplit_once('.').zip(at.head);
+                let of = of.map(|((path, _), head)| head.pos.right(path.len() + 1));
+                let of = of.filter(|&x| matches!(self.means(x), Some(Means::Decl(_))));
+                qualified(of.unwrap_or(x.member.head.pos));
             }
         });
         let sources = self.declared.sources;

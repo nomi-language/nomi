@@ -1220,10 +1220,12 @@ impl<'a> Checker<'_, 'a> {
             return self.misshapen(at, Misshapen::TapsFunctionOf { name, takes });
         };
         if !self.fits(want, given) {
-            let have = self.resolved(given);
+            let (want, have) = (self.resolved(want), self.resolved(given));
+            let help = self.stage_before(ungrouped(left), want, have).0;
             let problem = Problem::Misshapen(Misshapen::TapTakes { name, want, have });
             let found = Diagnostic::new(self.file(), at, problem);
             let found = found.beside(self.file(), piped(left), Beside::Piped(have));
+            let found = found.helped(help, None);
             return self.program().diagnostics.push(found);
         }
         if self.is_value(of.ret) {

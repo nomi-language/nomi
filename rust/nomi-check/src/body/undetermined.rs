@@ -15,6 +15,8 @@ use nomi_syntax::token::Pos;
 use crate::arena::{ParamId, TypeId};
 use crate::diagnostic::{Diagnostic, Problem};
 use crate::elaborate::{Call, Fill, Step};
+use crate::known::Item;
+use crate::print::spelled;
 use crate::program::{DeclKind, Meaning, Shape};
 use crate::types::{each_part, TypeKind};
 
@@ -42,7 +44,7 @@ struct Site<'a> {
     /// It, or the stages of its pipe before it.
     whole: Extent,
     /// The value piped into it, or into the call it is a part of.
-    piped: Option<NodeId>,
+    piped: Option<&'a Node>,
     span: ast::Span,
     /// Whether it is in the value of a binding whose type is reported.
     reported: bool,
@@ -84,7 +86,7 @@ impl<'a> Checker<'_, 'a> {
             reported.push(ty);
             if let Some((head, _)) = self.syntax_of(node) {
                 let problem = Problem::UndecidedPayload { op };
-                let found = Diagnostic::new(self.file(), head.span.start, problem);
+                let found = Diagnostic::new(self.file(), head, problem);
                 self.loose.push(found);
             }
         }
@@ -156,19 +158,14 @@ impl<'a> Checker<'_, 'a> {
         let Some(site) = self.call_site(at, call) else {
             return;
         };
-        let carrier = self.carrier(site.call, call, &signature, bad[0].0);
+        let carrier = self.carrier(&site, call, &signature, bad[0].0);
         // What an error in the call left open follows from it.
-        let piped = call.slots.iter().position(|x| *x == Fill::Piped);
-        let piped = piped.and_then(|x| signature.params.get(x).copied());
-        let known = |x: NodeId| self.body.values.get(x).is_some();
-        let piped = piped.filter(|_| site.piped.is_none_or(known));
-        let carried = carrier.is_some() || piped.is_some_and(|x| self.mentions(x, bad[0].0));
-        if !carried || site.reported || self.has_error_in(site.span) {
+        if carrier.is_none() || site.reported || self.has_error_in(site.span) {
             return;
         }
         reported.extend(bad.iter().map(|x| x.1));
         let name = |c: &Self, x: ParamId| c.declared.program.types.params[x].name;
-        let (at, problem) = match carrier.map(|(node, i)| (node, i, empty(node))) {
+        let (at, problem) = match carrier.map(|(node, i)| (node, i, self.empty(node))) {
             Some((node, i, Some(literal))) => {
                 let ty = self.body.values.get(node.head.id).copied();
                 let ty = self.resolved(ty.unwrap_or(signature.params[i]));
@@ -305,25 +302,26 @@ impl<'a> Checker<'_, 'a> {
     /// is. An empty literal is taken before any other.
     fn carrier(
         &mut self,
-        node: &'a ast::Call,
+        site: &Site<'a>,
         call: &Call,
         of: &Signature,
         param: ParamId,
     ) -> Option<(&'a Node, usize)> {
         let mut found = None;
         for (i, &ty) in of.params.iter().enumerate() {
-            let Some(Fill::Argument(x)) = call.slots.get(i) else {
+            let arg = match call.slots.get(i) {
+                Some(Fill::Argument(x)) => site.call.args.get(*x).map(argument),
+                Some(Fill::Piped) => site.piped,
+                _ => None,
+            };
+            let Some(arg) = arg.filter(|_| self.mentions(ty, param)) else {
                 continue;
             };
-            let Some(arg) = node.args.get(*x).filter(|_| self.mentions(ty, param)) else {
-                continue;
-            };
-            let arg = argument(arg);
             // One that was refused carries nothing.
             if self.body.values.get(arg.head.id).is_none() {
                 continue;
             }
-            if empty(arg).is_some() {
+            if self.empty(arg).is_some() {
                 return Some((arg, i));
             }
             found = found.or(Some((arg, i)));
@@ -379,21 +377,28 @@ impl<'a> Checker<'_, 'a> {
         Some(Site {
             call: node,
             whole: stage.map_or(Extent::from(head), |x| Extent::from(x.0)),
-            piped: stage.map(|x| x.0.head.id),
+            piped: stage.map(|x| x.0),
             span: head.span,
             reported: values.iter().any(inside),
         })
     }
-}
 
-/// How an empty literal without a type is written, when `node` is one.
-fn empty(node: &Node) -> Option<&'static str> {
-    match &node.kind {
-        NodeKind::ListLit(x) => {
-            let empty = x.items.is_empty() && x.spreads.is_empty() && x.type_name.is_none();
-            empty.then_some("[]")
+    /// How an empty literal that does not say its type is written, when
+    /// `node` is one.
+    fn empty(&mut self, node: &'a Node) -> Option<Box<str>> {
+        match &node.kind {
+            NodeKind::ListLit(x) if x.items.is_empty() && x.spreads.is_empty() => {
+                let Some(head) = &x.type_name else {
+                    return Some("[]".into());
+                };
+                let kind = self.std_head(head)?;
+                let named = matches!(kind, Item::Vector | Item::Set);
+                named.then(|| format!("{}[]", spelled(head)).into())
+            }
+            NodeKind::MapLit(x) if x.entries.is_empty() && x.type_name.is_none() => {
+                Some("{}".into())
+            }
+            _ => None,
         }
-        NodeKind::MapLit(x) => (x.entries.is_empty() && x.type_name.is_none()).then_some("{}"),
-        _ => None,
     }
 }

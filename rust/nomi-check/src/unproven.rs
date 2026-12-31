@@ -16,6 +16,8 @@ pub enum Unproven {
         /// What stands after the label: `(...)`, or `()` in a pipe.
         call: &'static str,
         whole: TypeId,
+        /// What it wraps, where it is no subtype.
+        over: Option<TypeId>,
         /// None for a literal with a part that the program computes.
         have: Option<TypeId>,
         value: Box<str>,
@@ -102,7 +104,7 @@ impl<'a> Ruled<'a> {
         self.program.rules.get(&decl).map(|x| &**x)
     }
 
-    fn is_subtype(&self) -> bool {
+    pub(crate) fn is_subtype(&self) -> bool {
         self.program.is_subtype(self.ty)
     }
 
@@ -163,6 +165,7 @@ impl Unproven {
                 label,
                 call,
                 whole,
+                over,
                 have,
                 ..
             } => {
@@ -182,7 +185,7 @@ impl Unproven {
                          computed when the program runs may not satisfy its rule `{rule}`"
                     ),
                     None => {
-                        let over = whole.over();
+                        let over = over.map_or_else(|| whole.over(), |x| shown(&x));
                         let one = with_article(&over);
                         format!(
                             "{label}(...) takes a literal or {one}: {name} wraps the subtype \

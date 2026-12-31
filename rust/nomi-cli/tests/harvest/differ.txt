@@ -119,33 +119,14 @@ analysis/generic_chain_literal/TestGenericChain_ARefusalNamesTheInstanceWritten@
 analysis/checker/TestCheckBinding_LambdaWithNonFunctionAnnotationErrors@a0b64c32 :: Go is wrong: a type that nothing says is written `?`, where it should be `_`
 analysis/checker_try_boundary/TestTryBoundary_LambdaFlavorDisagreement@ed8ec310 :: Go is wrong: a type that nothing says is written `?`, where it should be `_`
 analysis/positional_struct_lit/TestPositionalStructLit_Errors@5387e4e5 :: Go is wrong: the names of a lambda are not found in a positional literal inside it
-analysis/case_exhaustive_compound/TestCaseExhaustive_CompoundScrutineesRejected@a9e7fe77 :: the help is another, or none
-analysis/case_exhaustive_compound/TestCaseExhaustive_CompoundScrutineesRejected@dd45c627 :: the help is another, or none
-analysis/discard_value/TestDiscard_AnArgumentsHelpWritesALambda@1dd44922 :: the help is another, or none
-analysis/discard_value/TestDiscard_AnArgumentsHelpWritesALambda@4ebe7f84 :: the help is another, or none
-analysis/discard_value/TestDiscard_AnArgumentsHelpWritesALambda@9a7aa4a1 :: the help is another, or none
-analysis/discard_value/TestDiscard_AnArgumentsHelpWritesALambda@fb1d8761 :: the help is another, or none
+analysis/discard_value/TestDiscard_AnArgumentsHelpWritesALambda@4ebe7f84 :: Go is wrong: the help lists functions and variants as values of a type parameter's type
 analysis/func_type_assign/TestFuncTypeAssign_UnsoundIsRejected@bd1e6577 :: the help is another, or none
 analysis/func_type_assign/TestFuncTypeAssign_UnsoundIsRejected@cd60f81d :: the help is another, or none
 analysis/func_type_assign/TestFuncTypeAssign_UnsoundIsRejected@f4f21001 :: the help is another, or none
-analysis/func_value_defaults/TestFuncValueDefaults_RejectedWhereADefaultCannotFill@17dc6fb0 :: the help is another, or none
-analysis/func_value_defaults/TestFuncValueDefaults_RejectedWhereADefaultCannotFill@c7c6e47e :: the help is another, or none
-analysis/func_value_defaults/TestFuncValueDefaults_TheHintWritesALambdaOfNoParameters@0480e7ba :: the help is another, or none
-analysis/missing_import/TestMissingImport_CrossPackageRootIsNotAFile@2965a447 :: the help is another, or none
-analysis/named_collection_lit/TestNamedCollectionLit_IsRefusedAtTheName@94da165f :: the help is another, or none
-analysis/named_collection_lit/TestNamedCollectionLit_IsRefusedAtTheName@b82261e4 :: the help is another, or none
-analysis/opaque_build_help/TestOpaqueHelp_NamesOnlyFormsTheFileCanWrite@947e18e3 :: the help is another, or none
-analysis/opaque_struct_update/TestOpaqueUpdate_BareStructLiteralUnderAModuleImportIsRefused@f33194f7 :: the help is another, or none
-analysis/pattern_qualifier/TestPatternQualifier_ImportedSpellings@d04072b6 :: the help is another, or none
-analysis/pipe_tap_name/TestPipeTapStage_FunctionByNameRejections@3e64dcee :: the help is another, or none
-analysis/struct_pattern_name/TestStructPatternName_ANameThatIsNotTheValuesStructIsRejected@65667977 :: the help is another, or none
-analysis/type_name_value/TestConstructorValue_RejectedForms@e28feb73 :: the help is another, or none
-analysis/type_name_value/TestTypeName_AsATestBodysLastStatementIsRejected@cf3635c6 :: the help is another, or none
+analysis/type_name_value/TestTypeName_AsATestBodysLastStatementIsRejected@cf3635c6 :: Go is wrong: the help says that List, Vector and Map are opaque and built by functions of a file
 analysis/type_name_value/TestTypeName_AsAValueIsRejected@5673e51f :: the help is another, or none
-analysis/type_name_value/TestTypeName_AsAValueIsRejected@c6e21a7e :: the help is another, or none
-analysis/type_name_value/TestTypeName_AsAValueIsRejected@cc3427bc :: the help is another, or none
-analysis/variant_as_type/TestVariantAsTypeIsRefusedWithAHint@1b73b84c :: the help is another, or none
-analysis/variant_as_type/TestVariantAsTypeIsRefusedWithAHint@a41bfdf1 :: the help is another, or none
+analysis/type_name_value/TestTypeName_AsAValueIsRejected@c6e21a7e :: Go is wrong: the help says that List, Vector and Map are opaque and built by functions of a file
+analysis/type_name_value/TestTypeName_AsAValueIsRejected@cc3427bc :: Go is wrong: the help says that List, Vector and Map are opaque and built by functions of a file
 analysis/attached_generic_variant/TestAttachedGenericVariant_Rejections@8238afa0 :: the error has other words
 analysis/bound_help/TestOptionIsNoIter@20c62a78 :: the error has other words
 analysis/bracket_literals/TestBracketPattern_KindFromSubject@7959c221 :: the error has other words
@@ -158,7 +139,6 @@ analysis/named_under_call_form/TestSubtypeLiteral_TheCallFormSpellingIsRefusedAs
 analysis/nested_call_form/TestNestedCallForm_ARefusalStandsOnTheWholeArgument@f7641bbc :: the error has other words
 analysis/occurs_typevar/TestTypeVarIsNotBoundToATypeContainingIt@ad51c2aa :: the error has other words
 analysis/subtype_base_forms/TestSubtypeBase_ANamedStructPatternIsTheSubtypesPattern@b1377d47 :: the error has other words
-analysis/subtype_base_forms/TestSubtypeBase_ErrorsAreTheBases@978d3aad :: the error has other words
 analysis/subtype_impls/TestSubtypeImpls_AnInterfaceThatMakesAValueIsNotInherited@042b284a :: the error has other words
 analysis/subtype_impls/TestSubtypeImpls_AnInterfaceThatMakesAValueIsNotInherited@1cafa51b :: the error has other words
 analysis/validated_over_validated/TestValidatedOverValidated_OtherValuesAreRefused@e058738d :: the error has other words
@@ -178,26 +158,13 @@ analysis/reserved_name_synth/TestReservedName_OneErrorWordedForTheDeclaration@dc
 analysis/std_base/TestStdBase_ABuildOverTheBaseMatchesOneThatFoldsEveryFile@a6277149 :: a file called `.nomi` is not one that the command checks
 analysis/std_base/TestStdBase_AProgramDeclaringAPrimitiveUnderAStdlibNameFoldsEveryFile@4075d509 :: a file called `.nomi` is not one that the command checks
 analysis/std_base/TestStdBase_AProgramDeclaringAPrimitiveUnderAStdlibNameFoldsEveryFile@cf448816 :: a file called `.nomi` is not one that the command checks
-analysis/undetermined/TestUndeterminedTypeArgs_Rejected@2ece5703 :: what a call with an empty literal does not say is its type argument, and not the literal's element
-analysis/undetermined/TestUndeterminedTypeArgs_Rejected@3a498bc6 :: what a call with an empty literal does not say is its type argument, and not the literal's element
-analysis/undetermined/TestUndeterminedTypeArgs_Rejected@5757a8fd :: what a call with an empty literal does not say is its type argument, and not the literal's element
-analysis/undetermined/TestUndeterminedTypeArgs_ResultMakesAValue@0f5c0603 :: what a call with an empty literal does not say is its type argument, and not the literal's element
-analysis/undetermined/TestUndeterminedTypeArgs_ResultMakesAValue@8789d46c :: what a call with an empty literal does not say is its type argument, and not the literal's element
-analysis/undetermined/TestUndeterminedTypeArgs_ResultMakesAValue@9519a02d :: what a call with an empty literal does not say is its type argument, and not the literal's element
-analysis/undetermined/TestUndeterminedTypeArgs_ResultMakesAValue@ad2b7af6 :: what a call with an empty literal does not say is its type argument, and not the literal's element
-analysis/undetermined/TestUndeterminedTypeArgs_ResultMakesAValue@e3dceeec :: what a call with an empty literal does not say is its type argument, and not the literal's element
 analysis/annotation_help/TestAnnotationHelp_NoneWithoutOneCommonType@a63ba710 :: has a help that Go leaves out
 analysis/checker_stdlib/TestCheckerRejectsOwnerCollectionConversions@ab17e1db :: has a help that Go leaves out
 analysis/embed_downcast/TestEmbedDowncast_EveryPositionRefusesTheEnum@87d5eea0 :: has a help that Go leaves out
 analysis/literal_pattern_check/TestLiteralPatternMustMatchTheValuesType@44152328 :: has a help that Go leaves out
 analysis/pipe_head_mismatch/TestPipeHeadMismatch_IsReportedAtTheStage@968a2205 :: has a help that Go leaves out
 analysis/try_conversion_hint/TestTryMismatch_WritesTheConversion@a5d0b68c :: has a help that Go leaves out
-analysis/generic_chain_literal/TestGenericChain_ACallFormIsSolvedFromAValueAlreadyChecked@c3cfb3fe :: the parameters of a generic type over a subtype are not read from the value
-analysis/generic_chain_literal/TestGenericChain_ACallFormIsSolvedFromAValueAlreadyChecked@d92c454c :: the parameters of a generic type over a subtype are not read from the value
-analysis/generic_chain_literal/TestGenericChain_ARefusalNamesTheInstanceWritten@62fdd0bf :: the parameters of a generic type over a subtype are not read from the value
-analysis/generic_chain_literal/TestGenericChain_ARefusalNamesTheInstanceWritten@781618ad :: the parameters of a generic type over a subtype are not read from the value
-analysis/generic_chain_literal/TestGenericChain_ARefusalNamesTheInstanceWritten@8d4cd9f0 :: the parameters of a generic type over a subtype are not read from the value
-analysis/generic_chain_literal/TestGenericChain_ARefusalNamesTheInstanceWritten@b65e8675 :: the parameters of a generic type over a subtype are not read from the value
+analysis/generic_chain_literal/TestGenericChain_ARefusalNamesTheInstanceWritten@8d4cd9f0 :: a literal in the call form of a type over a validated type is said to be of the inner type
 analysis/checker_stdlib/TestCheckerBreakAtTopLevel@8632accf :: the same errors come out in another order
 analysis/interface_demand_identity/TestMissingImpl_ACallFindsOnlyItsInterfacesImpl@9a78a838 :: the same errors come out in another order
 analysis/pattern_once_shadow/TestPatternNameThatNamesAnImportedOnceIsRefused@95c4278d :: the same errors come out in another order
@@ -209,35 +176,19 @@ analysis/shape_patterns/TestSetPatternsCheck@1bd57235 :: an error at a line has 
 analysis/shape_patterns/TestVectorPatternsCheck@788ddf12 :: an error at a line has a column too
 analysis/task_lifetime/TestTaskLifetime_BindingReferencedInNestedConcurrent_OK@cc3b049d :: an error at a line has a column too
 analysis/task_lifetime_positions/TestTaskLifetime_AwaitIsFoundInEveryPosition@2ed08c21 :: an error at a line has a column too
-analysis/embed_downcast/TestEmbedDowncast_AFunctionOverTheEmbeddedTypeIsRefusedAsACallback@44caa3d5 :: a binding of a refused call is said to have no type of its own
-analysis/impl_conformance/TestImplHeader_UnknownInterfaceTypeArgument@ab5f9fe5 :: a binding of a refused call is said to have no type of its own
-analysis/opaque_variant/TestOpaque_AnEmbeddingEnumBuildsNoOpaqueTypeOutsideItsFile@e7482402 :: a binding of a refused call is said to have no type of its own
-analysis/opaque_variant/TestOpaque_EveryVariantSpellingIsConstruction@9ee7cd18 :: a binding of a refused call is said to have no type of its own
-analysis/dropped_result/TestDroppedResult_EveryCalleeTakesOnlyAUnitFunction@375d6945 :: a function whose result a generic callee drops is said as a type that differs
-analysis/dropped_result/TestDroppedResult_EveryCalleeTakesOnlyAUnitFunction@8aa44837 :: a function whose result a generic callee drops is said as a type that differs
-analysis/dropped_result/TestDroppedResult_EveryCalleeTakesOnlyAUnitFunction@e5c15b9c :: a function whose result a generic callee drops is said as a type that differs
-analysis/dropped_result/TestDroppedResult_EveryCalleeTakesOnlyAUnitFunction@e6a459e5 :: a function whose result a generic callee drops is said as a type that differs
+analysis/impl_conformance/TestImplHeader_UnknownInterfaceTypeArgument@ab5f9fe5 :: a binding over an impl whose head is refused is said to have no type of its own
+analysis/opaque_variant/TestOpaque_AnEmbeddingEnumBuildsNoOpaqueTypeOutsideItsFile@e7482402 :: the record in a refused `.Box({w: 2})` is refused too
 analysis/checker_stdlib/TestCheckerBreakAtTopLevel@a91f46f0 :: Go is wrong: a `break` outside a loop, last in its function, is an internal compiler error
 analysis/checker_stdlib/TestCheckerBreakAtTopLevel@f4738a94 :: Go is wrong: a `break` outside a loop, last in its function, is an internal compiler error
 parser/parser/TestParseBareControlFollowedByComment@a6d75375 :: Go is wrong: a `break` outside a loop, last in its function, is an internal compiler error
 analysis/undetermined_pattern/TestUndeterminedDestructure_Rejected@0834cdd2 :: a name that a pattern binds is decided by what is written below it
 analysis/undetermined_pattern/TestUndeterminedDestructure_Rejected@0fd26dd9 :: a name that a pattern binds is decided by what is written below it
 analysis/undetermined_pattern/TestUndeterminedDestructure_Rejected@3bf83868 :: a name that a pattern binds is decided by what is written below it
-analysis/subtype_wording/TestSubtypeWording_ASubtypeIsASubtypeAndATypeWraps@07b9ca72 :: a pattern that a subtype's base does not take is said of the base
-analysis/subtype_wording/TestSubtypeWording_ASubtypeIsASubtypeAndATypeWraps@44e50978 :: a pattern that a subtype's base does not take is said of the base
-analysis/subtype_wording/TestSubtypeWording_ASubtypeIsASubtypeAndATypeWraps@d183c025 :: a pattern that a subtype's base does not take is said of the base
 analysis/qualified_visibility/TestQualifiedPrivateTypeIsRejected@96ed8c0c :: a private type and what it holds are said at another name
 analysis/qualified_visibility/TestQualifiedPrivateTypeIsRejected@b2c8f910 :: a private type and what it holds are said at another name
-analysis/qualified_visibility/TestQualifiedPrivateTypeIsRejected@f6ca4b6a :: a private type and what it holds are said at another name
-analysis/refused_literal/TestRefusedLiteral_ACallFormThatRefusesItsArgumentIsOneError@790c0ad0 :: a refused call form is also said to be of another type
-analysis/refused_literal/TestRefusedLiteral_AnEmbeddedCallFormThatRefusesItsArgumentIsOneError@b0b804ef :: a refused call form is also said to be of another type
-analysis/refused_literal/TestRefusedLiteral_AnEmbeddedCallFormThatRefusesItsArgumentIsOneError@b7ad294f :: a refused call form is also said to be of another type
 parser/parser_subtests/TestParseSubtestsRowsAndPatterns@53bffd05 :: a table of tests whose rows have an error is said to have others
 parser/parser_subtests/TestParseSubtestsStage@a8fe6631 :: a table of tests whose rows have an error is said to have others
 parser/parser_subtests/TestParseSubtestsStageTakesAMapOrSetPattern@9f1c856e :: a table of tests whose rows have an error is said to have others
-analysis/derive_component_impl/TestDeriveOverAStdComponentWithoutTheImplIsRefused@2d21695a :: a type inside another is named without its owner
-analysis/derive_component_impl/TestDeriveOverAStdComponentWithoutTheImplIsRefused@573b6851 :: a type inside another is named without its owner
-analysis/derive_component_impl/TestDeriveOverAStdComponentWithoutTheImplIsRefused@d3f05aa3 :: a type inside another is named without its owner
 analysis/regex_literal/TestRegexLiteral_TypeNamesItsCaptureGroups@06208e9b :: the groups of a Regex are written as a record and not as a tuple
 analysis/regex_literal/TestRegexLiteral_TypeNamesItsCaptureGroups@eb92e81a :: the groups of a Regex are written as a record and not as a tuple
 analysis/regex_literal/TestRegexLiteral_TypeNamesItsCaptureGroups@f090a05b :: the groups of a Regex are written as a record and not as a tuple
@@ -250,8 +201,6 @@ analysis/open_literal/TestOpenLiteral_ATypeParameterInALiteralsTypeIsOneError@1f
 analysis/written_impl_route/TestWrittenImplRoute_EveryRouteAsksTheWhereClause@29c9a6da :: what an impl lacks inside a type is said of the whole type
 analysis/written_impl_route/TestWrittenImplRoute_EveryRouteAsksTheWhereClause@a016a104 :: what an impl lacks inside a type is said of the whole type
 analysis/written_impl_route/TestWrittenImplRoute_EveryRouteAsksTheWhereClause@e24aa6d0 :: what an impl lacks inside a type is said of the whole type
-analysis/checker_pattern_typevar/TestChecker_PatternMismatchThroughATypeVariableIsRejected@7e7e2cca :: a case with a pattern in error is also said to be missing a variant
-analysis/checker_pattern_typevar/TestChecker_PatternMismatchThroughATypeVariableIsRejected@901673eb :: a case with a pattern in error is also said to be missing a variant
 analysis/piped_call_form/TestPipedCallForm_AValidatedStructRefusesPipedWhatItsPrefixCallRefuses@2234141c :: a field of a piped record is said of the struct, at another place
 analysis/piped_call_form/TestPipedCallForm_AValidatedStructRefusesPipedWhatItsPrefixCallRefuses@3b54ec9d :: a field of a piped record is said of the struct, at another place
 parser/parser/TestInterfaceMethodWhereClause@7c43934e :: a parameter list whose function has an error is marked in its body and not at its name
@@ -262,8 +211,6 @@ analysis/pattern_qualifier/TestPatternQualifier_ImportedNamesThatAreNotTypesAreR
 analysis/pattern_qualifier/TestPatternQualifier_ImportedNamesThatAreNotTypesAreRejected@ca6e63a9 :: Go is wrong: an unused imported variant is not said where another of its enum has the short form
 analysis/self_recursion_cost/TestSelfRecursion_VisitsEachNodeOnce@c7f5f5ce :: code this deep is refused before its recursion is looked at
 analysis/self_recursion_cost/TestSelfRecursion_VisitsEachNodeOnce@df203a29 :: code this deep is refused before its recursion is looked at
-analysis/block_import_members/TestBlockImport_UnknownMemberRejectedAsAtFileLevel@10481db5 :: the mark is on the name and not on the module
-analysis/block_import_members/TestBlockImport_UnknownMemberRejectedAsAtFileLevel@df1a7e45 :: the mark is on the name and not on the module
 analysis/subtype_generic/TestGenericSubtype_Rejected@19a72a1d :: the mark is on the whole value
 analysis/subtype_generic/TestGenericSubtype_Rejected@b5ad4bf9 :: the mark is on the whole value
 analysis/operator_type_args/TestCallTypeArgs_AnOperatorCallsImplementorIsItsLeftOperand@355445e5 :: what an operator of given type arguments takes is said of what it gives

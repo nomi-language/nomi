@@ -694,8 +694,8 @@ impl<'a> Checker<'_, 'a> {
     }
 
     fn unknown_qualifier(&mut self, start: Pos, qualifier: &str) -> bool {
-        let scope = self.body.env.scope;
-        let help = self.program().type_help(scope, qualifier);
+        let env = self.body.env.clone();
+        let help = self.program().type_help(&env, qualifier);
         let name = qualifier.into();
         let end = start.right(qualifier.len());
         let problem = Problem::UnknownType { name };
@@ -851,21 +851,15 @@ impl<'a> Checker<'_, 'a> {
         if variant.is_none() {
             if let Some(tested) = self.subtype_head(node, &x.variant, value) {
                 let both = self.program().intersection(&[value, tested.subtype]);
-                // `Pair(a, b)` takes the tuple apart too.
-                let flat = |x: &Node| matches!(&x.kind, NodeKind::TuplePattern(x) if x.flat);
-                let takes = match x.payload.as_deref().is_some_and(flat) {
-                    true => self.base(both),
-                    false => both,
-                };
-                return bind(self, Some(takes));
+                return self.after_head(node, x, tested.subtype, Some(both));
             }
         }
         match (self.shape_of(whole), self.named(whole)) {
             (Some(Shape::Distinct { .. }), Some((decl, _))) => {
                 let refused =
                     self.names_other(pos, &x.variant, decl, whole) || self.refuse_taking(pos, decl);
-                let inner = self.inner_of(whole);
-                bind(self, inner.filter(|_| !refused));
+                let inner = self.inner_of(whole).filter(|_| !refused);
+                self.after_head(node, x, whole, inner);
             }
             (Some(Shape::Enum { .. }), Some((decl, _))) => {
                 if self.refuse_taking(pos, decl) {
@@ -908,6 +902,30 @@ impl<'a> Checker<'_, 'a> {
                 bind(self, None);
             }
         }
+    }
+
+    /// Checks what `x`, a pattern whose head names `of`, writes after it
+    /// against `inner`, the value under the head.
+    fn after_head(&mut self, node: &'a Node, x: &'a EnumPattern, of: TypeId, inner: Ty) {
+        let Some(payload) = &x.payload else {
+            if !x.binding.is_empty() {
+                let pos = Pos::new(node.head.pos.line, x.binding_col);
+                self.define(&x.binding, pos, LocalKind::Binding, inner);
+            }
+            return;
+        };
+        // `Pair(a, b)` takes the tuple apart too.
+        let flat = matches!(&payload.kind, NodeKind::TuplePattern(x) if x.flat);
+        let inner = match inner.filter(|_| flat).map(|x| self.base(x)) {
+            Some(base) if !matches!(self.kind(base), TypeKind::Tuple(_)) => {
+                let named = spelled(&x.variant).into();
+                self.mispattern(node.head.pos, Mispattern::NoTuple { named, of });
+                None
+            }
+            Some(base) => Some(base),
+            None => inner,
+        };
+        self.pattern(payload, inner);
     }
 
     /// Holds a pattern of `variant` to what it has.

@@ -5,6 +5,7 @@ use crate::diagnostic::joined;
 use crate::misfit::{article, with_article};
 use crate::names::Name;
 use crate::program::Program;
+use crate::unproven::Ruled;
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Mispattern {
@@ -72,6 +73,11 @@ pub enum Mispattern {
     QualifiedByNoType {
         qualifier: Box<str>,
         what: Box<str>,
+    },
+    /// `Port(a, b)`, where `of`, the type `named`, is over no tuple.
+    NoTuple {
+        named: Box<str>,
+        of: TypeId,
     },
     NamesOtherStruct {
         named: Box<str>,
@@ -192,6 +198,19 @@ impl Mispattern {
             }
             Mispattern::QualifiedByNoType { qualifier, what } => {
                 format!("`{qualifier}` is {what}, not a type")
+            }
+            Mispattern::NoTuple { named, of } => {
+                let of = Ruled::new(program, *of);
+                let is = if of.is_subtype() {
+                    "is a subtype of"
+                } else {
+                    "wraps"
+                };
+                format!(
+                    "{} {is} {}, which is not a tuple; match it as one value: `{named}(x)`",
+                    of.name,
+                    of.over()
+                )
             }
             Mispattern::NamesOtherStruct { named, ty } => {
                 format!(

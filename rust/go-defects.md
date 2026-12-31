@@ -846,6 +846,14 @@ No crate has a place for the rest yet:
   with `where T: Show`, a call of `b.Show.render` on a `T` is told to write
   `where T: Show and Show`, which asks for one interface twice. It should be
   `where T: Show and b.Show`. (`nomi-check` writes that.)
+- **`x = List` has the help of an opaque type.** It says that `List is opaque
+  outside its file: build one with a function that file exports`, where a
+  program writes `[1, 2]`. `Vector` and `Map` have the same. (`nomi-check`
+  gives no help there.)
+- **A hole for a type parameter lists every name as one that fits.** The help
+  of `Some(_)` says that the hole stands for a value of type `T` and that `add`,
+  a function, and `A`, a variant of another enum, are in scope with that type.
+  (`nomi-check` lists none.)
 - **An imported variant that nothing names is not said to be unused** where
   another variant of its enum is written by its short form. With `import
   shapes` and `import shapes.Shape.{Ring}`, a `.Dot(n)` in a pattern hides that

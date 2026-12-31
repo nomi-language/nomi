@@ -4,7 +4,7 @@
 //! is only its own: how its arguments may be written, and who may call it.
 
 use super::unfit::Place;
-use nomi_syntax::ast::{Node, NodeKind, StructLit, VariantKind};
+use nomi_syntax::ast::{NodeKind, StructLit, VariantKind};
 use nomi_syntax::token::Pos;
 
 use crate::arena::{DeclId, TypeId};
@@ -373,11 +373,12 @@ impl<'a> Checker<'_, 'a> {
         &mut self,
         opening: &mut Opening,
         callee: &Callee<'a>,
-        node: &'a Node,
+        arg: &Arg<'a>,
         param: TypeId,
         have: TypeId,
         constructor: &str,
     ) -> bool {
+        let node = argument(arg.node);
         let have = self.resolved(have);
         let TypeKind::Record(given) = self.kind(have).clone() else {
             return false;
@@ -408,7 +409,7 @@ impl<'a> Checker<'_, 'a> {
         let variant = callee.decl.filter(|x| self.variant(*x).is_some());
         let variant = variant.filter(|_| self.named(whole).is_none());
         let literal = match &node.kind {
-            NodeKind::StructLit(x) if variant.is_some() => Some(x),
+            NodeKind::StructLit(x) if variant.is_some() && !arg.piped => Some(x),
             _ => None,
         };
         for &(name, ty) in given.iter() {
