@@ -1,10 +1,9 @@
-# nomi golden outputs — do not hand-edit
+# nomi golden outputs: do not hand-edit
 #
-# The VM's output is checked against this file: a written-down answer,
-# not another engine's.
-# See internal/expectation/expectation.go for what is masked and why.
-# Regenerate with NOMI_REGENERATE_EXPECTATIONS=1 and name the reason for
-# every moved record in the commit message.
+# What the engine prints is held to this file by rust/nomi-cli/tests/expect,
+# whose doc comments say what is masked and why. Written again with
+# NOMI_REGENERATE_EXPECTATIONS=1; the commit message names the reason for
+# every moved record.
 #
 # C <id> / E <exit> / N <declared cases> / H <sha256 of transcript>
 # S <source line>, only for a record that carries its own program

@@ -99,7 +99,7 @@ fn each_reference_to_the_specification_names_a_chapter_and_a_heading() {
     let spec = Spec::read(&root().join("docs/spec.md")).unwrap();
     let mut problems = Vec::new();
     let mut count = 0;
-    for name in tracked(&["docs/*.md", "*.go", "*.rs", "*.nomi"]) {
+    for name in tracked(&["docs/*.md", "*.rs", "*.nomi"]) {
         let text = read(&name);
         if name == "docs/spec.md" || !text.contains('§') {
             continue;

@@ -3217,43 +3217,43 @@ does
 |
 |(status Some(0))
 |
-== test-repository repository: test internal/irbuild/testdata/sibimpl
+== test-repository repository: test rust/nomi-cli/tests/fixtures/lowering/sibimpl
 does
-|FAIL internal/irbuild/testdata/sibimpl/report_test.nomi :: a type-qualified sibling call shows its arguments
+|FAIL rust/nomi-cli/tests/fixtures/lowering/sibimpl/report_test.nomi :: a type-qualified sibling call shows its arguments
 |  line 12: assertion failed
 |    assert Status.active?(Status.inactive("holiday"))
 |    values:
 |      Status.inactive("holiday")
 |        = Inactive("holiday")
-|ok internal/irbuild/testdata/sibimpl/report_test.nomi :: a passing type-qualified sibling call reports nothing extra
+|ok rust/nomi-cli/tests/fixtures/lowering/sibimpl/report_test.nomi :: a passing type-qualified sibling call reports nothing extra
 |test result: FAILED. 1 passed, 1 failed
 |
 |(stderr)
 |
 |(status Some(1))
 |
-== test-repository repository: test internal/irbuild/testdata/assert_shape.nomi
+== test-repository repository: test rust/nomi-cli/tests/fixtures/lowering/assert_shape.nomi
 does
-|FAIL internal/irbuild/testdata/assert_shape.nomi :: an Option subject that is None fails
+|FAIL rust/nomi-cli/tests/fixtures/lowering/assert_shape.nomi :: an Option subject that is None fails
 |  line 37: assertion failed
 |    assert find(2)
 |    actual: None
-|ok internal/irbuild/testdata/assert_shape.nomi :: an Option subject that is Some passes and carries the variant through
-|FAIL internal/irbuild/testdata/assert_shape.nomi :: refuting a Some fails in its own words
+|ok rust/nomi-cli/tests/fixtures/lowering/assert_shape.nomi :: an Option subject that is Some passes and carries the variant through
+|FAIL rust/nomi-cli/tests/fixtures/lowering/assert_shape.nomi :: refuting a Some fails in its own words
 |  line 47: refute failed
 |    refute find(1)
 |    actual: Some("Ada")
-|ok internal/irbuild/testdata/assert_shape.nomi :: refuting a None passes and carries the None through
-|FAIL internal/irbuild/testdata/assert_shape.nomi :: a Result subject that is Err fails
+|ok rust/nomi-cli/tests/fixtures/lowering/assert_shape.nomi :: refuting a None passes and carries the None through
+|FAIL rust/nomi-cli/tests/fixtures/lowering/assert_shape.nomi :: a Result subject that is Err fails
 |  line 65: assertion failed
 |    assert parse("wat")
 |    actual: Err("not a number")
-|ok internal/irbuild/testdata/assert_shape.nomi :: a Result subject that is Ok passes and carries the variant through
-|FAIL internal/irbuild/testdata/assert_shape.nomi :: refuting an Ok fails in its own words
+|ok rust/nomi-cli/tests/fixtures/lowering/assert_shape.nomi :: a Result subject that is Ok passes and carries the variant through
+|FAIL rust/nomi-cli/tests/fixtures/lowering/assert_shape.nomi :: refuting an Ok fails in its own words
 |  line 75: refute failed
 |    refute parse("42")
 |    actual: Ok(42)
-|FAIL internal/irbuild/testdata/assert_shape.nomi :: a bound shape subject shows its defining expression above its value
+|FAIL rust/nomi-cli/tests/fixtures/lowering/assert_shape.nomi :: a bound shape subject shows its defining expression above its value
 |  line 81: assertion failed
 |    assert looked_up
 |    defined as:

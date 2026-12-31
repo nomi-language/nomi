@@ -28,8 +28,8 @@ const ANSWERS: [&str; 4] = ["out", "err", "again", "againerr"];
 /// The tracked files whose layout a test depends on (`unformattedAllowed` of
 /// internal/format/tracked_files_test.go says how).
 const UNFORMATTED: [&str; 5] = [
-    "internal/irbuild/testdata/dbg_shapes.nomi",
-    "internal/irbuild/testdata/normalize.nomi",
+    "rust/nomi-cli/tests/fixtures/lowering/dbg_shapes.nomi",
+    "rust/nomi-cli/tests/fixtures/lowering/normalize.nomi",
     "tree-sitter-nomi/test/highlight/predicate_names.nomi",
     "tree-sitter-nomi/test/highlight/bodies.nomi",
     "tree-sitter-nomi/test/highlight/question.nomi",

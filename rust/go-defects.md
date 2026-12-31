@@ -466,7 +466,7 @@ for which its answers differ from the export:
   file.
 - **A rename to a name that is taken is not refused,** and changes what the
   program means or stops it compiling. Renaming `announce` to `d` at 78:12 of
-  `internal/irbuild/testdata/erased_operand_row.nomi` writes `d(d)` where `d` is
+  `rust/nomi-cli/tests/fixtures/lowering/erased_operand_row.nomi` writes `d(d)` where `d` is
   the test's value. It should be refused with the place that has the name.
 - **Renaming a parameter leaves the labels of its arguments.** After `size` in
   `fn area(size: Int)` is `side`, `area(size: 2)` names no parameter.

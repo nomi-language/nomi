@@ -1,16 +1,15 @@
-# nomi golden outputs — do not hand-edit
+# nomi golden outputs: do not hand-edit
 #
-# The VM's output is checked against this file: a written-down answer,
-# not another engine's.
-# See internal/expectation/expectation.go for what is masked and why.
-# Regenerate with NOMI_REGENERATE_EXPECTATIONS=1 and name the reason for
-# every moved record in the commit message.
+# What the engine prints is held to this file by rust/nomi-cli/tests/expect,
+# whose doc comments say what is masked and why. Written again with
+# NOMI_REGENERATE_EXPECTATIONS=1; the commit message names the reason for
+# every moved record.
 #
 # C <id> / E <exit> / N <declared cases> / H <sha256 of transcript>
 # S <source line>, only for a record that carries its own program
 # T <transcript line>, verbatim
 population reference
-what one record per stdlib reference page carrying interactive tests, each editor run as the tour's worker runs it (vmhost.StdlibReference). A `T` line is an editor's outcome and its label: the entry heading, its impl context, and #n for an entry's later editors, and `[not run in the browser: <classes>]` for a prompt the page shows as code since it reaches an effect the browser lacks; it runs here natively. N is the page's editor count.
+what one record per stdlib reference page carrying interactive tests, each editor run as the tour's worker runs it. A `T` line is an editor's outcome and its label: the entry heading, its impl context, and #n for an entry's later editors, and `[not run in the browser: <classes>]` for a prompt the page shows as code since it reaches an effect the browser lacks; it runs here natively. N is the page's editor count.
 records 103
 declared-cases 1624
 failing 0
