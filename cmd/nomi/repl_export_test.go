@@ -9,31 +9,34 @@ import (
 )
 
 // TestReplExport writes what the REPL says for each script of
-// rust/nomi-cli/tests/repl/scripts.txt to the empty directory
+// rust/nomi-cli/tests/cases/repl.txt to the empty directory
 // NOMI_REPL_EXPORT names, an absolute path, for the Rust command's REPL to say
 // the same (rust/nomi-cli/tests/repl/main.rs). Without the variable it is
 // skipped.
 //
-// A script starts with a line `=== <its name>`. The n-th is run with a piped
-// input, in a directory of its own that holds notes/a.txt, and its transcript
-// is the file n.txt. Each line of a transcript has `1 ` before it when it went
-// to standard output and `2 ` when it went to standard error, in the order
-// they were written, and a text without its last line break ends in `\`.
+// A script starts with a line `== repl <its name>`, and is the lines after
+// `source` that start with a `|`. The n-th is run with a piped input, in a
+// directory of its own that holds notes/a.txt, and its transcript is the file
+// n.txt. Each line of a transcript has `1 ` before it when it went to standard
+// output and `2 ` when it went to standard error, in the order they were
+// written, and a text without its last line break ends in `\`.
 func TestReplExport(t *testing.T) {
 	out := os.Getenv("NOMI_REPL_EXPORT")
 	if out == "" {
 		t.Skip("writes the REPL's transcripts for the Rust command; set NOMI_REPL_EXPORT to an empty directory")
 	}
-	text, err := os.ReadFile(filepath.Join(repoRoot(t), "rust", "nomi-cli", "tests", "repl", "scripts.txt"))
+	text, err := os.ReadFile(filepath.Join(repoRoot(t), "rust", "nomi-cli", "tests", "cases", "repl.txt"))
 	if err != nil {
 		t.Fatal(err)
 	}
-	scripts := strings.Split("\n"+string(text), "\n=== ")[1:]
+	scripts := strings.Split("\n"+string(text), "\n== repl ")[1:]
 	if len(scripts) < 100 {
-		t.Fatalf("scripts.txt holds %d scripts, and has at least 100", len(scripts))
+		t.Fatalf("repl.txt holds %d scripts, and has at least 100", len(scripts))
 	}
 	for i, script := range scripts {
-		_, lines, _ := strings.Cut(script, "\n")
+		_, body, _ := strings.Cut(script, "\nsource\n|")
+		body, _, _ = strings.Cut(body, "\nsays")
+		lines := strings.ReplaceAll(body, "\n|", "\n")
 		dir := t.TempDir()
 		mustWrite(t, filepath.Join(dir, "notes", "a.txt"), "alpha\n")
 		t.Chdir(dir)

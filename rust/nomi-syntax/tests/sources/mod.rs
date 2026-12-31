@@ -99,14 +99,23 @@ fn exported(dir: &Path, answers: &[&str]) -> Vec<Input> {
     index.lines().enumerate().map(input).collect()
 }
 
+/// The text of the file `name` of the crate's `tests/cases`.
+fn read(name: &str) -> String {
+    let path = Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("tests/cases")
+        .join(name);
+    std::fs::read_to_string(&path).unwrap_or_else(|e| panic!("{}: {e}", path.display()))
+}
+
+/// The inputs of a crate's file `name`, which has the form of `texts.txt`.
+pub fn cases(name: &str) -> Vec<Input> {
+    let inputs = texts(&read(name));
+    assert!(!inputs.is_empty(), "{name} has no input");
+    inputs
+}
+
 fn committed(answers: &[&str]) -> Vec<Input> {
-    let read = |name: &str| {
-        let path = Path::new(env!("CARGO_MANIFEST_DIR"))
-            .join("tests/cases")
-            .join(name);
-        std::fs::read_to_string(&path).unwrap_or_else(|e| panic!("{}: {e}", path.display()))
-    };
-    let mut inputs = texts(&read("texts.txt"));
+    let mut inputs = cases("texts.txt");
     let whole = inputs.len();
     let table = read("files.txt");
     let repository = Repository::new(&table);

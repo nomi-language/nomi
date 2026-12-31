@@ -1,21 +1,25 @@
-//! `nomi-rs` against the Go `nomi`: each command line of `invocations.txt`, run
-//! by both, must print the same to standard output and standard error, exit
-//! with the same status and leave the same files behind.
+//! What `nomi-rs` does with a command line: all that it prints to standard
+//! output and standard error, its exit status, and the files that it leaves
+//! and removes.
 //!
-//! `NOMI_GO` names a built Go `nomi`, and without it the test checks nothing.
-//! `NOMI_ENGINE_BIN` names the engine's binary, which both attach a program
-//! to. `NOMI_BUILD_ONLY` keeps the lines that hold it and prints both sides of
-//! each that differs.
+//! The file `cases/commands.txt` has the lines, each with what it `does`, under
+//! one name for those of a command or of a subject. A line that shows a defect of
+//! `rust/go-defects.md` has its `defect` there instead, and is not run.
 //!
-//! `differ.txt` lists the lines that do not agree, each with the reason. The
-//! test fails when a line that is not there differs, and when one that is
-//! there agrees.
+//! `NOMI_GO` names a built Go `nomi`, which then runs each line too, and must do
+//! the same. `differ.txt` lists the lines that do not agree, each with the
+//! reason. The test fails when a line that is not there differs, and when one
+//! that is there agrees. `NOMI_BUILD_ONLY` keeps the lines that hold it.
 //!
-//! A line of `invocations.txt` is a command's words. They run in a directory
-//! with the files of [`programs::FILES`], new for each line. `in <dir>:` before
-//! them runs them in that directory of it, and `repository:` at the root of
-//! this repository, where a command must write nothing. `NAME=value` sets a
-//! variable, to a path in the files' directory when the value starts with `./`.
+//! `NOMI_ENGINE_BIN` names the engine's binary, which a build attaches a program
+//! to. Without it the test builds this workspace's.
+//!
+//! A line is a command's words. They run in a directory with the files of
+//! [`programs::FILES`], new for each line, which an answer has as `<dir>`.
+//! `in <dir>:` before them runs them in that directory of it, and `repository:`
+//! at the root of this repository, `<repository>`, where a command must write
+//! nothing. `NAME=value` sets a variable, to a path in the files' directory when
+//! the value starts with `./`.
 //! `< text` is the standard input, `&&` comes before another command
 //! that runs whatever the one before it did, `$ file` in the place of a
 //! command runs an executable that one of them wrote, and `put <from> <to>` there
@@ -28,22 +32,31 @@
 //!
 //! No request leaves this machine. The packages that a line names are of
 //! `example.com`, for which nothing listens at a port of this machine, and the
-//! package cache and the user's home are directories of the line's own.
+//! package cache and the user's home are directories of the line's own. A line
+//! that starts the REPL is run here with no terminal, and `tests/repl` has its
+//! sessions, as `tests/mcp` has those of `mcp`.
 
+#[allow(dead_code)]
+#[path = "../../../nomi-text/tests/json/mod.rs"]
+mod json;
 mod programs;
+#[allow(dead_code)]
+#[path = "../../../nomi-syntax/tests/sources/mod.rs"]
+mod sources;
 
 use std::collections::{BTreeMap, BTreeSet};
-use std::ffi::OsStr;
+use std::ffi::{OsStr, OsString};
 use std::fmt::Write as _;
 use std::fs::Permissions;
-use std::hash::{DefaultHasher, Hash, Hasher};
 use std::io::{Read, Write as _};
 use std::os::unix::fs::{symlink, PermissionsExt};
 use std::path::{Path, PathBuf};
 use std::process::{Child, Command, Stdio};
 use std::sync::atomic::{AtomicUsize, Ordering};
-use std::sync::{Mutex, MutexGuard};
+use std::sync::{LazyLock, Mutex, MutexGuard};
 use std::time::{Duration, Instant, SystemTime};
+
+use sources::Input;
 
 /// Neither command keeps the tests that passed, but in a line that sets this to
 /// nothing, which is a cache in the line's own home.
@@ -54,60 +67,70 @@ const HOSTS: (&str, &str) = ("NOMI_TEST_PACKAGE_HOSTS", "example.com=http://127.
 
 /// How much text a file that was left is compared as. Of a longer one there is
 /// a sum.
-const LONGEST: usize = 1 << 16;
+const LONGEST: usize = 2048;
+
+/// How long a line can be to be compared as it is. Of a longer one there is a
+/// sum too.
+const LONGEST_LINE: usize = 8192;
 
 #[test]
-fn commands_do_the_same() -> Result<(), String> {
+fn each_line_does_what_its_case_has() -> Result<(), String> {
+    let cases = cases()?;
+    let own = Path::new(env!("CARGO_BIN_EXE_nomi-rs"));
+    let mut wrong = 0;
+    for (case, did) in every(own, &cases) {
+        for (what, want) in &case.answers {
+            let got = seen(what, &did);
+            if !want.is(got.as_bytes()) {
+                want.show(case, what, got.as_bytes());
+                println!("---- it {what}\n{got}----");
+                wrong += 1;
+            }
+        }
+    }
+    println!("{} lines, {wrong} do another thing", cases.len());
+    match wrong {
+        0 => Ok(()),
+        _ => Err(format!(
+            "{wrong} lines do another thing than their cases have"
+        )),
+    }
+}
+
+#[test]
+fn a_line_does_the_same_as_in_go() -> Result<(), String> {
     let Some(go) = std::env::var_os("NOMI_GO") else {
         return Ok(());
     };
-    let sides: [PathBuf; 2] = [go.into(), env!("CARGO_BIN_EXE_nomi-rs").into()];
-    let only = std::env::var("NOMI_BUILD_ONLY").unwrap_or_default();
-    let tests = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/commands");
-    let lines = lines(&tests.join("invocations.txt"))?;
-    let lines: Vec<&String> = lines.iter().filter(|x| x.contains(&only)).collect();
-    let next = AtomicUsize::new(0);
-    let differing = Mutex::new(BTreeMap::new());
-    let work = || loop {
-        let i = next.fetch_add(1, Ordering::Relaxed);
-        let Some(line) = lines.get(i) else { return };
-        let did = sides.each_ref().map(|nomi| run(nomi, line, i));
-        if did[0] != did[1] {
-            let mut all = differing.lock().unwrap_or_else(|x| x.into_inner());
-            all.insert(line.to_string(), did);
+    let cases = cases()?;
+    let of_go = every(Path::new(&go), &cases);
+    let own = every(Path::new(env!("CARGO_BIN_EXE_nomi-rs")), &cases);
+    let mut differing = BTreeMap::new();
+    for ((case, go), (_, own)) in of_go.iter().zip(&own) {
+        let is_same = |what: &String| seen(what, go) == seen(what, own);
+        if !case.answers.keys().all(is_same) {
+            differing.insert(&*case.name, (go, own));
         }
-    };
-    std::thread::scope(|s| {
-        for _ in 0..4 {
-            s.spawn(work);
-        }
-    });
-    let differing = differing.into_inner().unwrap_or_else(|x| x.into_inner());
-    println!("{} of {} agree", lines.len() - differing.len(), lines.len());
-    let show = |line: &str| {
-        let [go, rust] = &differing[line];
-        println!("==== {line}\n---- Go\n{go}\n---- Rust\n{rust}");
-    };
-    if !only.is_empty() {
-        differing.keys().for_each(|x| show(x));
-        return Ok(());
     }
-    let listed = self::lines(&tests.join("differ.txt"))?;
-    let mut known = BTreeSet::new();
+    println!("{} of {} agree", cases.len() - differing.len(), cases.len());
+    let list = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/commands/differ.txt");
+    let list = std::fs::read_to_string(list).map_err(|x| x.to_string())?;
+    let listed = list
+        .lines()
+        .filter(|x| !x.is_empty() && !x.starts_with('#'));
+    let listed: Vec<(&str, &str)> = listed.filter_map(|x| x.split_once(" :: ")).collect();
     let mut wrong = String::new();
-    for entry in &listed {
-        let (line, why) = entry.split_once(" :: ").unwrap_or((entry, ""));
-        known.insert(line);
-        if why.is_empty() {
-            let _ = writeln!(wrong, "no reason: {line}");
-        }
-        if !differing.contains_key(line) {
-            let _ = writeln!(wrong, "listed, and agrees or is not run: {line}");
+    let is_run = |line: &str| cases.iter().any(|x| x.name == line);
+    for (line, _) in &listed {
+        if is_run(line) && !differing.contains_key(line) {
+            let _ = writeln!(wrong, "listed, and agrees: {line}");
         }
     }
-    for line in differing.keys().filter(|x| !known.contains(&***x)) {
-        show(line);
-        let _ = writeln!(wrong, "differs: {line}");
+    for (line, (go, own)) in &differing {
+        if !listed.iter().any(|x| x.0 == *line) {
+            println!("==== {line}\n---- Go\n{go}\n---- Rust\n{own}");
+            let _ = writeln!(wrong, "differs: {line}");
+        }
     }
     match wrong.is_empty() {
         true => Ok(()),
@@ -115,36 +138,82 @@ fn commands_do_the_same() -> Result<(), String> {
     }
 }
 
-/// What a profile says of times is of one run, so only the rest of it is
-/// compared: its sections, their columns, and what leads each table.
-#[test]
-fn a_profile_has_the_shape_of_gos() -> Result<(), String> {
-    let Some(go) = std::env::var_os("NOMI_GO") else {
-        return Ok(());
-    };
-    let nomi_rs = env!("CARGO_BIN_EXE_nomi-rs");
-    for (i, line) in [
-        "run --profile dist/profiled.nomi",
-        "run --profile=a.pb.gz dist/profiled.nomi",
-        "NOMI_PROFILE=missing/a.pb.gz run dist/profiled.nomi",
-        "run --profile dist/profiled_fault.nomi",
-    ]
-    .iter()
-    .enumerate()
-    {
-        let sides = [Path::new(&go), Path::new(nomi_rs)];
-        let said = sides.map(|nomi| run(nomi, line, 1000 + i));
-        let [go, rust] = said.each_ref().map(|x| shape(x));
-        if go != rust || !go.contains("nomi profile: ") {
-            let [all_go, all_rust] = said;
-            return Err(format!(
-                "{line}\n---- Go\n{go}\n---- Rust\n{rust}\n==== {all_go}\n{all_rust}"
-            ));
+/// The lines that are run: those with something that they do, which hold what
+/// `NOMI_BUILD_ONLY` asks for.
+fn cases() -> Result<Vec<Input>, String> {
+    let only = std::env::var("NOMI_BUILD_ONLY").unwrap_or_default();
+    let mut cases = sources::cases("commands.txt");
+    let mut names = BTreeSet::new();
+    for case in &cases {
+        if !names.insert(case.name.clone()) {
+            return Err(format!("two cases of {}", case.name));
+        }
+        if case.answers.is_empty() {
+            return Err(format!("no answer: {}", case.name));
         }
     }
-    Ok(())
+    cases.retain(|x| !x.answers.contains_key("defect") && x.name.contains(&only));
+    Ok(cases)
 }
 
+/// What the command `nomi` does with each line.
+fn every<'a>(nomi: &Path, cases: &'a [Input]) -> Vec<(&'a Input, String)> {
+    let next = AtomicUsize::new(0);
+    let all = Mutex::new(BTreeMap::new());
+    let work = || loop {
+        let i = next.fetch_add(1, Ordering::Relaxed);
+        let Some(case) = cases.get(i) else { return };
+        let did = run(nomi, &case.name, i);
+        let mut all = all.lock().unwrap_or_else(|x| x.into_inner());
+        all.insert(i, (case, did));
+    };
+    std::thread::scope(|s| {
+        for _ in 0..4 {
+            s.spawn(work);
+        }
+    });
+    let all = all.into_inner().unwrap_or_else(|x| x.into_inner());
+    all.into_values().collect()
+}
+
+/// The part of what was `said` that an answer named `what` has: all that a line
+/// `does`, the `shape` of its profile, or what it `told` of the cache.
+fn seen(what: &str, said: &str) -> String {
+    match what {
+        "shape" => shape(said),
+        "told" => told(said),
+        _ => said.to_string(),
+    }
+}
+
+/// The engine's binary for a build, by its variable or built here.
+fn engine() -> &'static Path {
+    static ENGINE: LazyLock<PathBuf> = LazyLock::new(|| {
+        if let Some(engine) = std::env::var_os("NOMI_ENGINE_BIN") {
+            return engine.into();
+        }
+        let made = Path::new(env!("CARGO_BIN_EXE_nomi-rs"));
+        let target = made.ancestors().nth(2).expect("a target directory");
+        let manifest = concat!(env!("CARGO_MANIFEST_DIR"), "/../Cargo.toml");
+        let mut cargo = Command::new(env!("CARGO"));
+        cargo
+            .args(["build", "--quiet", "--manifest-path", manifest])
+            .args(["-p", "nomi-vm", "-p", "nomi-compile", "--bins"])
+            .arg("--target-dir")
+            .arg(target);
+        if !cfg!(debug_assertions) {
+            cargo.arg("--release");
+        }
+        let built = cargo.status().expect("cargo runs");
+        assert!(built.success(), "the engine is built");
+        made.with_file_name(format!("nomi-engine{}", std::env::consts::EXE_SUFFIX))
+    });
+    &ENGINE
+}
+
+/// What a profile says of times is of one run, so its `shape` is the rest of
+/// it: its sections, their columns, and what leads each table.
+///
 /// What was printed, with a `#` for each number of a report's first lines, and
 /// for each table its heading and its first row with no times.
 fn shape(said: &str) -> String {
@@ -172,48 +241,10 @@ fn shape(said: &str) -> String {
     out
 }
 
-/// What the commands say of the artifact cache, when a variable asks for it, is
-/// the same but for what only Go knows ([`told`]).
-#[test]
-fn the_cache_is_told_of_in_gos_lines() -> Result<(), String> {
-    let Some(go) = std::env::var_os("NOMI_GO") else {
-        return Ok(());
-    };
-    let sides = [Path::new(&go), Path::new(env!("CARGO_BIN_EXE_nomi-rs"))];
-    let set = "NOMI_ARTIFACT_CACHE= NOMI_DEBUG_ARTIFACT_CACHE=1";
-    let check = format!("{set} check dist/kept/halves.nomi");
-    let test = format!("{set} test --changed dist/kept");
-    let pass = format!("{set} test --changed many/b/b_test.nomi");
-    let other = "put dist/kept/halves.txt dist/kept/halves.nomi";
-    for (i, (line, says)) in [
-        (check.clone(), ": stored"),
-        (format!("{check} && {check}"), ": hit"),
-        (test.clone(), ": ran: no stored pass"),
-        (format!("{pass} && {pass} && {pass}"), " cases unchanged"),
-        (format!("{test} && {other} && {test}"), ": ran: "),
-        (format!("{set} test --all dist/kept"), ": stored"),
-        ("NOMI_DEBUG_ARTIFACT_CACHE=1 check hello.nomi".into(), ""),
-        ("NOMI_ARTIFACT_CACHE= check hello.nomi".into(), ""),
-    ]
-    .iter()
-    .enumerate()
-    {
-        let said = sides.map(|nomi| told(&run(nomi, line, 2000 + i)));
-        let [go, rust] = said.each_ref();
-        let is_said = match says.is_empty() {
-            true => rust.is_empty(),
-            false => rust.iter().any(|x| x.contains(says)),
-        };
-        if go != rust || !is_said {
-            return Err(format!("{line}\n---- Go\n{go:#?}\n---- Rust\n{rust:#?}"));
-        }
-    }
-    Ok(())
-}
-
 /// What the last command of a line said of the cache, as far as both say it:
-/// `nomi-rs` has no record of a program's files.
-fn told(said: &str) -> Vec<String> {
+/// `nomi-rs` has no record of a program's files. A line asks for it with
+/// `NOMI_DEBUG_ARTIFACT_CACHE`.
+fn told(said: &str) -> String {
     let last = said.rsplit("(stderr)\n").next().unwrap_or_default();
     let lines = last.lines().filter(|x| x.starts_with("artifact cache: "));
     let lines = lines.filter(|x| !x.contains(" (files): "));
@@ -226,7 +257,7 @@ fn told(said: &str) -> Vec<String> {
     };
     // Go looks for the passes once it has loaded the file, and `nomi-rs` before.
     let lines: BTreeSet<String> = lines.map(cut).collect();
-    lines.into_iter().collect()
+    lines.into_iter().map(|x| x + "\n").collect()
 }
 
 /// The machine code of a module is written once: a second process that compiled
@@ -246,6 +277,7 @@ fn a_module_is_compiled_in_one_process() -> std::io::Result<()> {
             command.env(name, dir.join("home"));
         }
         let command = command.args(args).env("NOMI_ARTIFACT_CACHE", artifacts);
+        let command = command.env("NOMI_ENGINE_BIN", engine());
         Ok(String::from_utf8_lossy(&command.output()?.stdout).into_owned())
     };
     // Each file of machine code, but for what is counted of it beside it.
@@ -275,12 +307,10 @@ fn a_module_is_compiled_in_one_process() -> std::io::Result<()> {
     };
     let program = program.as_os_str();
     twice(nomi, &["run".as_ref(), program], &dir.join("run"))?;
-    if std::env::var_os("NOMI_ENGINE_BIN").is_some() {
-        let app = dir.join("app");
-        let build = ["build".as_ref(), "-o".as_ref(), app.as_os_str(), program];
-        run(nomi, &build, &dir.join("build"))?;
-        twice(&app, &[], &dir.join("built"))?;
-    }
+    let app = dir.join("app");
+    let build = ["build".as_ref(), "-o".as_ref(), app.as_os_str(), program];
+    run(nomi, &build, &dir.join("build"))?;
+    twice(&app, &[], &dir.join("built"))?;
     std::fs::remove_dir_all(&dir)
 }
 
@@ -298,35 +328,66 @@ fn the_summary_is_of_go() -> Result<(), String> {
     }
 }
 
-fn lines(path: &Path) -> Result<Vec<String>, String> {
-    let text = std::fs::read_to_string(path).map_err(|e| format!("{}: {e}", path.display()))?;
-    let lines = text.lines().map(str::trim);
-    let lines = lines.filter(|x| !x.is_empty() && !x.starts_with('#'));
-    Ok(lines.map(String::from).collect())
-}
-
 /// What the command `nomi` does with the words of `line`, the `i`th: all it
 /// prints, its statuses, and the files it leaves and removes.
 fn run(nomi: &Path, line: &str, i: usize) -> String {
     match said(nomi, line, i) {
-        Ok(said) => said,
+        Ok(said) => named(&said, i),
         Err(why) => format!("the test could not run it: {why}"),
     }
 }
 
-fn said(nomi: &Path, line: &str, i: usize) -> std::io::Result<String> {
+/// The directory of the line `i`.
+fn made(i: usize) -> std::io::Result<PathBuf> {
     let root = std::env::temp_dir().canonicalize()?;
-    // Both sides have the same directory, since what they print names it.
-    let made = root.join(format!("nomi-commands-{}-{i}", std::process::id()));
-    let cache = root.join(format!("nomi-commands-{}-{i}-cache", std::process::id()));
-    let home = root.join(format!("nomi-commands-{}-{i}-home", std::process::id()));
+    Ok(root.join(format!("nomi-commands-{}-{i}", std::process::id())))
+}
+
+/// `said` with `<dir>` for the directory of the line `i`, `<repository>` for this
+/// repository's, and `<system>` for the machine's. There is a sum of a line that
+/// is too long to read.
+fn named(said: &str, i: usize) -> String {
+    let made = made(i).unwrap_or_default();
+    let said = said.replace(&*made.to_string_lossy(), "<dir>");
+    let root = sources::root().canonicalize().unwrap_or_default();
+    let said = said.replace(&*root.to_string_lossy(), "<repository>");
+    let said = said.replace(&system(), "<system>");
+    let lines = said
+        .split_inclusive('\n')
+        .map(|line| match line.len() > LONGEST_LINE {
+            true => format!("({})\n", sum(line)),
+            false => line.to_string(),
+        });
+    lines.collect()
+}
+
+/// The machine as `nomi version` names it.
+fn system() -> String {
+    let (os, arch) = (std::env::consts::OS, std::env::consts::ARCH);
+    let os = if os == "macos" { "darwin" } else { os };
+    let arch = match arch {
+        "aarch64" => "arm64",
+        "x86_64" => "amd64",
+        _ => arch,
+    };
+    format!("{os}/{arch}")
+}
+
+fn sum(text: &str) -> String {
+    format!(
+        "{} bytes, {:x}",
+        text.len(),
+        sources::digest(text.as_bytes())
+    )
+}
+
+fn said(nomi: &Path, line: &str, i: usize) -> std::io::Result<String> {
+    // What a command prints can name the directory.
+    let made = made(i)?;
+    let cache = made.with_extension("cache");
+    let home = made.with_extension("home");
     let (dir, words) = match line.split_once(": ") {
-        Some(("repository", words)) => (
-            Path::new(env!("CARGO_MANIFEST_DIR"))
-                .join("../..")
-                .canonicalize()?,
-            words,
-        ),
+        Some(("repository", words)) => (sources::root().canonicalize()?, words),
         Some((within, words)) if within.starts_with("in ") => {
             (made.join(within[3..].trim()), words)
         }
@@ -379,9 +440,15 @@ fn said(nomi: &Path, line: &str, i: usize) -> std::io::Result<String> {
         };
         if words.first() == Some(&"build") {
             env.push(("NOMI_ENGINE", "rust".to_string()));
+            env.push(("NOMI_ENGINE_BIN", engine().display().to_string()));
         }
         let args = if words.first() == Some(&"$") { 2 } else { 0 };
-        let mut child = Command::new(program)
+        let mut command = Command::new(program);
+        let set = std::env::vars_os().map(|x| x.0);
+        for name in set.filter(|x| x.to_string_lossy().starts_with("NOMI_")) {
+            command.env_remove(name);
+        }
+        let mut child = command
             .args(&words[args..])
             .current_dir(&dir)
             .env("NOMI_PACKAGE_CACHE", &cache)
@@ -503,8 +570,30 @@ fn step(step: &str, printed: &[Printed; 2], child: &Child, dir: &Path) -> std::i
     }
 }
 
+/// The files of the repository that a command can copy, the editors' support and
+/// the grammar: the digest of each one's text, and its name with no directory.
+fn repository() -> &'static BTreeSet<(u64, OsString)> {
+    static FILES: LazyLock<BTreeSet<(u64, OsString)>> = LazyLock::new(|| {
+        let root = sources::root();
+        let mut dirs = vec![root.join("editors"), root.join("tree-sitter-nomi")];
+        let mut out = BTreeSet::new();
+        while let Some(dir) = dirs.pop() {
+            for entry in std::fs::read_dir(dir).into_iter().flatten().flatten() {
+                let path = entry.path();
+                if path.is_dir() {
+                    dirs.push(path);
+                } else if let Ok(text) = std::fs::read(&path) {
+                    out.insert((sources::digest(&text), entry.file_name()));
+                }
+            }
+        }
+        out
+    });
+    &FILES
+}
+
 /// Writes the name of each file below `dir` that was not there or has changed,
-/// and its text when it has any.
+/// and its text when it has any that is not of the repository's.
 fn left(made: &Path, dir: &Path, out: &mut String) -> std::io::Result<()> {
     let mut entries = std::fs::read_dir(dir)?.collect::<std::io::Result<Vec<_>>>()?;
     entries.sort_by_key(|x| x.file_name());
@@ -524,12 +613,12 @@ fn left(made: &Path, dir: &Path, out: &mut String) -> std::io::Result<()> {
         if had.any(|x| made.join(x.0) == path && x.1.as_bytes() == held) {
             continue;
         }
+        if repository().contains(&(sources::digest(&held), entry.file_name())) {
+            let _ = writeln!(out, "(left {name}, as the repository has it)");
+            continue;
+        }
         let text = match String::from_utf8(held) {
-            Ok(text) if text.len() > LONGEST => {
-                let mut sum = DefaultHasher::new();
-                text.hash(&mut sum);
-                format!("({} bytes, {:x})", text.len(), sum.finish())
-            }
+            Ok(text) if text.len() > LONGEST => format!("({})", sum(&text)),
             Ok(text) => text,
             Err(_) => "(not text)".into(),
         };

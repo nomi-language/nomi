@@ -1,12 +1,13 @@
-//! What the server answers, against what the Go server does.
+//! What the server answers: to the questions of `tests/cases` ([`cases`]), and
+//! against what the Go server does.
 //!
 //! `NOMI_LSP_CASES` names a tree that `TestLSPExport` (`internal/lsp`) wrote.
 //! Each of its programs is opened in a server of its own, and each question
-//! the server takes is asked. `tests/differs.txt` lists the rows whose answer
-//! is another, each with the reason, and the test fails when others are.
-//! `NOMI_LSP_UPDATE=1` writes the list instead. `NOMI_LSP_KINDS=hover,signature`
-//! asks the rows of those kinds alone, and holds only their lines. An export with fewer programs
-//! is held to the lines of its own.
+//! the server takes is asked. `tests/differs.txt` lists the reasons for which an
+//! answer is another than Go's, by the kind of question, and the test fails when
+//! a row differs for another one. A whole export must have a row for each reason
+//! too, and `NOMI_LSP_UPDATE=1` writes the list from one instead.
+//! `NOMI_LSP_KINDS=hover,signature` asks the rows of those kinds alone.
 //!
 //! `NOMI_LSP_ONLY` names parts of the tree, with a comma between them, and the
 //! programs below them are the ones that run: `edits,files/tests`. The test
@@ -37,10 +38,18 @@ use nomi_syntax::token::Pos;
 use serde_json::{json, Value};
 
 mod actions;
+mod cases;
 mod completions;
 mod drawn;
 mod places;
 mod texts;
+
+#[allow(dead_code)]
+#[path = "../../../nomi-text/tests/json/mod.rs"]
+mod json;
+#[allow(dead_code)]
+#[path = "../../../nomi-syntax/tests/sources/mod.rs"]
+mod sources;
 
 use drawn::DRAWN;
 use places::PLACES;
@@ -55,9 +64,6 @@ const REQUESTS: [(&str, &str); 5] = [
     ("formatting", "textDocument/formatting"),
     ("workspace_symbols", "workspace/symbol"),
 ];
-
-/// The kinds that a module of their own asks and counts.
-const KEPT: [&[&str]; 2] = [&completions::KINDS, &actions::KINDS];
 
 /// How long an answer may take. Only a server that says nothing takes it.
 const LIMIT: Duration = Duration::from_secs(120);
@@ -146,45 +152,51 @@ fn answers_are_those_of_the_go_server() -> Result<(), Failed> {
         );
     }
 
-    let differs = found
-        .iter()
-        .flat_map(|x| x.rows.iter().map(move |y| (x, y)));
-    let differs = differs.filter(|x| !x.1.why.is_empty() && x.1.kind != CHECKER);
     let kinds = asked_kinds();
-    let differs = differs.filter(|x| is_asked(&kinds, x.1.kind));
-    let lines = differs.map(|(x, y)| {
-        let counted = PLACES.iter().chain(&DRAWN).any(|x| x.0 == y.kind);
-        match counted || KEPT.iter().any(|x| x.contains(&y.kind)) {
-            true => format!("{} {} ({}): {}", x.id, y.name, y.count, y.why),
-            false => format!("{} {}: {}", x.id, y.name, y.why),
+    let mut differs = BTreeMap::<String, Vec<String>>::new();
+    for (ran, row) in found
+        .iter()
+        .flat_map(|x| x.rows.iter().map(move |y| (x, y)))
+    {
+        if row.why.is_empty() || row.kind == CHECKER || !is_asked(&kinds, row.kind) {
+            continue;
         }
-    });
-    let ids: BTreeSet<&str> = found.iter().map(|x| &*x.id).collect();
-    hold(lines.collect(), &ids)
+        for why in row.why.split("; ") {
+            let rows = differs.entry(format!("{}: {why}", row.kind)).or_default();
+            rows.push(format!("{} {} ({})", ran.id, row.name, row.count));
+        }
+    }
+    let is_whole = kinds.is_none() && SETS.iter().all(|x| export.join(x).is_dir());
+    hold(
+        differs,
+        is_whole && std::env::var_os("NOMI_LSP_ONLY").is_none(),
+    )
 }
 
-/// Holds the list to `lines`, which are of the programs `ids`.
-fn hold(lines: BTreeSet<String>, ids: &BTreeSet<&str>) -> Result<(), Failed> {
+/// The parts of a whole export.
+const SETS: [&str; 5] = ["broken", "edits", "files", "projects", "snippets"];
+
+/// Holds the list to the kinds of difference that there are, each with the rows
+/// that show it.
+fn hold(differs: BTreeMap<String, Vec<String>>, is_whole: bool) -> Result<(), Failed> {
     let list = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/differs.txt");
-    let had = fs::read_to_string(&list).unwrap_or_default();
-    let had = had.lines().map(String::from);
-    let kinds = asked_kinds();
-    let is_run = |x: &String| {
-        let mut words = x.split(' ');
-        ids.contains(words.next().unwrap_or_default())
-            && is_asked(
-                &kinds,
-                words.next().unwrap_or_default().trim_end_matches(':'),
-            )
-    };
-    let (mut had, others): (BTreeSet<_>, BTreeSet<_>) = had.partition(is_run);
-    if std::env::var_os("NOMI_LSP_UPDATE").is_some() {
-        let all = others.union(&lines).map(|x| format!("{x}\n"));
+    if is_whole && std::env::var_os("NOMI_LSP_UPDATE").is_some() {
+        let all = differs.keys().map(|x| format!("{x}\n"));
         fs::write(&list, all.collect::<String>())?;
-        had = lines.clone();
+        return Ok(());
     }
-    let gone = had.difference(&lines).map(|x| format!("- {x}"));
-    let new = lines.difference(&had).map(|x| format!("+ {x}"));
+    let had = fs::read_to_string(&list)?;
+    let had: BTreeSet<&str> = had.lines().collect();
+    let gone = had
+        .iter()
+        .filter(|x| is_whole && !differs.contains_key(**x));
+    let gone = gone.map(|x| format!("- {x}"));
+    let new = differs.iter().filter(|x| !had.contains(&**x.0));
+    let new = new.map(|(x, rows)| {
+        let first: Vec<&str> = rows.iter().take(5).map(|x| &**x).collect();
+        let first = first.join("\n    ");
+        format!("+ {x}\n    {first}\n    {} in all", rows.len())
+    });
     let changed: Vec<String> = gone.chain(new).collect();
     match changed.is_empty() {
         true => Ok(()),
@@ -271,6 +283,25 @@ fn text(x: &Value) -> String {
 fn run(programs: &[PathBuf], temp: &Path, library: &Arc<Library>) -> Result<Vec<Ran>, Failed> {
     let dir = &programs[0];
     let program: Value = serde_json::from_str(&fs::read_to_string(dir.join("program.json"))?)?;
+    let needs = |dir: &PathBuf| {
+        let has = |kind| dir.join(format!("{kind}.jsonl")).exists();
+        NEED_FOLDER.into_iter().any(has)
+    };
+    let mut client = opened(&program, temp, library, programs.iter().any(needs))?;
+    programs.iter().map(|dir| rows(&mut client, dir)).collect()
+}
+
+/// The kinds whose answers have what the server reads in the folder.
+const NEED_FOLDER: [&str; 3] = ["workspace_symbols", "completion", "resolve"];
+
+/// A client that has the documents of `program` open, with its files in the
+/// directory `temp` when it has them itself.
+fn opened(
+    program: &Value,
+    temp: &Path,
+    library: &Arc<Library>,
+    needs_folder: bool,
+) -> Result<Client, Failed> {
     let base = text(&program["base"]);
     let root = match base.is_empty() {
         true => temp.to_path_buf(),
@@ -333,10 +364,7 @@ fn run(programs: &[PathBuf], temp: &Path, library: &Arc<Library>) -> Result<Vec<
         }),
     )?;
     client.server.wait = LIMIT;
-    let needs_folder = ["workspace_symbols.jsonl", "completion.jsonl"];
-    let needs = |dir: &PathBuf| needs_folder.iter().any(|x| dir.join(x).exists());
-    if programs.iter().any(needs) {
-        // The server reads the folder, which only these rows need.
+    if needs_folder {
         client.tell("initialized", json!({}));
     }
     for (path, text) in &client.names.open.clone() {
@@ -347,8 +375,7 @@ fn run(programs: &[PathBuf], temp: &Path, library: &Arc<Library>) -> Result<Vec<
     if !client.server.rest() {
         return Err("the server does not come to rest".into());
     }
-
-    programs.iter().map(|dir| rows(&mut client, dir)).collect()
+    Ok(client)
 }
 
 /// The JSON of each line of a file. A file that is not there has none.
@@ -364,7 +391,6 @@ fn lines(path: &Path) -> Result<Vec<Value>, Failed> {
 /// The rows of the program in `dir`, whose documents `client` has open.
 fn rows(client: &mut Client, dir: &Path) -> Result<Ran, Failed> {
     let program: Value = serde_json::from_str(&fs::read_to_string(dir.join("program.json"))?)?;
-    let root = client.names.root.clone();
     let main = text(&program["document"]);
     client.names.document = main.clone();
     let kinds = asked_kinds();
@@ -389,14 +415,7 @@ fn rows(client: &mut Client, dir: &Path) -> Result<Ran, Failed> {
     };
     for row in of_go("diagnostics")? {
         let path = row["at"].as_str().unwrap_or(&main).to_string();
-        client.open(&json!({"textDocument": {"uri": uri::of(&root.join(&path))}}));
-        let answer = client.published(&uri::of(&root.join(&path)));
-        let answer = match path.ends_with(".nomi") {
-            true => answer?,
-            // Nothing is published of an input that is in no project.
-            false => answer.unwrap_or(json!([])),
-        };
-        let own = client.names.answer("diagnostics", &path, &answer);
+        let own = own(client, "diagnostics", &row)?;
         let of = |x: &Value, is_parsed: bool| {
             let all = x.as_array().into_iter().flatten();
             let is = |x: &&Value| x["source"] == "nomi" && x["severity"] == 1;
@@ -426,13 +445,9 @@ fn rows(client: &mut Client, dir: &Path) -> Result<Ran, Failed> {
             });
         }
     }
-    for (kind, method) in REQUESTS {
+    for (kind, _) in REQUESTS {
         for row in of_go(kind)? {
-            let path = row["at"].as_str().unwrap_or(&main).to_string();
-            let document = json!({"uri": uri::of(&root.join(&path))});
-            let params = json!({"textDocument": document, "query": row["query"]});
-            let answer = client.ask(method, params)?;
-            let own = client.names.answer(kind, &path, &answer);
+            let own = own(client, kind, &row)?;
             let why = match own == row["answer"] {
                 true => String::new(),
                 false => why(kind, &own, &row["answer"]),
@@ -470,6 +485,31 @@ fn rows(client: &mut Client, dir: &Path) -> Result<Ran, Failed> {
     }
     client.close();
     Ok(out)
+}
+
+/// What the server says for a `row` about a document or a project: its
+/// diagnostics, or the answer to one of [`REQUESTS`].
+fn own(client: &mut Client, kind: &str, row: &Value) -> Result<Value, Failed> {
+    let path = row["at"].as_str().unwrap_or(&client.names.document);
+    let path = path.to_string();
+    let uri = uri::of(&client.names.root.join(&path));
+    let document = json!({"uri": uri});
+    let answer = match REQUESTS.iter().find(|x| x.0 == kind) {
+        Some((_, method)) => client.ask(
+            method,
+            json!({"textDocument": document, "query": row["query"]}),
+        )?,
+        None => {
+            client.open(&json!({"textDocument": document}));
+            let answer = client.published(&uri);
+            match path.ends_with(".nomi") {
+                true => answer?,
+                // Nothing is published of an input that is in no project.
+                false => answer.unwrap_or(json!([])),
+            }
+        }
+    };
+    Ok(client.names.answer(kind, &path, &answer))
 }
 
 /// Every file of Nomi below `dir`, by its path from `root`.
