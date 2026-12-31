@@ -15,7 +15,7 @@ const MOST: usize = 5_000;
 /// The image of the program `text`. It panics when the build goes on past
 /// [`MOST`] functions.
 fn compiled(text: &str) -> Compiled {
-    let mut sources = nomi_compile::std::shared().expect("std parses").clone();
+    let mut sources = nomi_compile::std::shared().clone();
     let main = sources.add("", "main", text).expect("it parses");
     sources.entry = Some(main);
     let names: BTreeMap<FileId, String> = BTreeMap::from([(main, "main.nomi".to_string())]);

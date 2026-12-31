@@ -271,9 +271,7 @@ fn diagnostic(pos: Pos, message: String, hints: &[String]) -> Diagnostic {
 
 /// The program `of`, or what is wrong with the project it is in.
 fn read(of: Held) -> Result<Result<Loaded, String>, Halt> {
-    let std = crate::std::shared();
-    let std = std.map_err(|why| Halt::malformed(why.clone().at(Pos::default()).to_string()))?;
-    Ok(held(std, of).map_err(|why| why.lines()))
+    Ok(held(crate::std::shared(), of).map_err(|why| why.lines()))
 }
 
 /// What is wrong with the file that `of` starts in, or with every file of the

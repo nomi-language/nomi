@@ -172,7 +172,9 @@ impl<'a> World<'a> {
                 std,
             });
             let whole = world.is_own(file);
-            world.index.nodes.push(nodes(&source.tree, !whole));
+            let has = world.program.borrow().has(file);
+            let nodes = has.then(|| nodes(&source.tree, !whole));
+            world.index.nodes.push(nodes.unwrap_or_default());
         }
         world.find_defined();
         world.add_all();

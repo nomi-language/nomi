@@ -83,7 +83,7 @@ fn committed() -> Vec<(String, Vec<u8>)> {
 
 /// The image of the program `text`, whose one file is `name`.
 fn compiled(name: &str, text: &str) -> Vec<u8> {
-    let mut sources = nomi_compile::std::shared().expect("std parses").clone();
+    let mut sources = nomi_compile::std::shared().clone();
     let main = sources.add("", "main", text).expect("it parses");
     sources.entry = Some(main);
     let names: BTreeMap<FileId, String> = BTreeMap::from([(main, name.to_string())]);

@@ -33,7 +33,7 @@ mod records;
 /// How an image a record holds names the repository.
 const ROOT: &str = "<root>";
 
-static STD: LazyLock<Sources> = LazyLock::new(|| nomi_compile::std::sources().unwrap_or_default());
+static STD: LazyLock<Sources> = LazyLock::new(nomi_compile::std::sources);
 
 /// Those of the compiler's own loader, for the manifests alone.
 static SETTINGS: LazyLock<Settings> =

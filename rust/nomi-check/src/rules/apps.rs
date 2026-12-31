@@ -106,7 +106,7 @@ impl Unbooted {
 /// Finds the applications of the program: the structs that the `boot` of an
 /// entry gives.
 pub(crate) fn apps(declared: &mut Declaring<'_>) {
-    let files: Vec<FileId> = declared.sources.ids().collect();
+    let files = declared.program.files_of(declared.sources);
     let mut found = HashSet::default();
     for file in files {
         let boot = Rules { declared, file }.entry_boot();

@@ -474,7 +474,7 @@ fn compare(export: &Path, json: &Json, file: &str) {
     let all = json.get("projects").and_then(Json::items).unwrap();
     let all = all.iter().filter(|x| string(x, "name").contains(&only));
     let all: Vec<_> = all.collect();
-    let std = nomi_compile::std::sources().unwrap_or_else(|_| panic!("std does not parse"));
+    let std = nomi_compile::std::sources();
     let (next, rows) = (AtomicUsize::new(0), Mutex::new(Vec::new()));
     let reached: Vec<Mutex<Option<Reached>>> = all.iter().map(|_| Mutex::default()).collect();
     let workers = std::thread::available_parallelism().map_or(4, |x| x.get());

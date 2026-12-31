@@ -7,7 +7,6 @@ use std::path::{Path, PathBuf};
 use std::sync::{Arc, OnceLock};
 
 use nomi_check::source::Sources;
-use nomi_syntax::diagnostic::Failure;
 
 use crate::view::View;
 
@@ -30,12 +29,12 @@ impl Library {
         made.clone()
     }
 
-    pub fn load() -> Result<Library, Failure> {
-        Ok(Library {
-            sources: nomi_compile::std::shared().cloned().map_err(Clone::clone)?,
+    pub fn load() -> Library {
+        Library {
+            sources: nomi_compile::std::shared().clone(),
             copy: OnceLock::new(),
             view: OnceLock::new(),
-        })
+        }
     }
 
     /// The text of the module `std/<name>`.
