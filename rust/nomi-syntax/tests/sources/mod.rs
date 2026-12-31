@@ -101,9 +101,7 @@ fn exported(dir: &Path, answers: &[&str]) -> Vec<Input> {
 
 /// The text of the file `name` of the crate's `tests/cases`.
 fn read(name: &str) -> String {
-    let path = Path::new(env!("CARGO_MANIFEST_DIR"))
-        .join("tests/cases")
-        .join(name);
+    let path = json::committed(name);
     std::fs::read_to_string(&path).unwrap_or_else(|e| panic!("{}: {e}", path.display()))
 }
 
@@ -263,8 +261,7 @@ pub fn write(
     if !json::is_writing(variable) {
         return false;
     }
-    let read = |name| std::fs::read_to_string(json::committed(name)).expect("the cases");
-    let mut inputs = texts(&read("texts.txt"));
+    let mut inputs = cases("texts.txt");
     for input in &mut inputs {
         let answers = answer(&input.source).into_iter();
         input.answers = answers.map(|(name, x)| (name, Answer::Text(x))).collect();

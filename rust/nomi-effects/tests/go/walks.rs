@@ -41,8 +41,7 @@ fn walks_are_go_s() {
     if let (Some(dir), Some(images)) = (directory(EXPORT), directory("NOMI_IMAGES")) {
         return exported(&dir, &images);
     }
-    let path = json::committed("walks.txt");
-    let mut walks = sources::texts(&read(path.clone()));
+    let mut walks = sources::cases("walks.txt");
     let images = concat!(
         env!("CARGO_MANIFEST_DIR"),
         "/../nomi-image/tests/cases/images.txt"
@@ -68,11 +67,14 @@ fn walks_are_go_s() {
         }
     }
     if json::is_writing(EXPORT) {
-        std::fs::write(path, sources::written(&walks, &["rows"])).unwrap();
+        std::fs::write(
+            json::committed("walks.txt"),
+            sources::written(&walks, &["rows"]),
+        )
+        .unwrap();
         return;
     }
     println!("{} images, {} differ", walks.len(), differ.len());
-    assert!(!walks.is_empty());
     assert!(differ.is_empty(), "{differ:?} differ");
 }
 

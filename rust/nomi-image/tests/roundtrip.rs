@@ -54,8 +54,7 @@ fn every_image_round_trips() {
 
 /// The committed images by their names, written first when that is asked for.
 fn committed() -> Vec<(String, Vec<u8>)> {
-    let path = json::committed("images.txt");
-    let mut all = sources::texts(&std::fs::read_to_string(&path).unwrap());
+    let mut all = sources::cases("images.txt");
     if json::is_writing(EXPORT) {
         for one in &mut all {
             let image = compiled(&one.name, std::str::from_utf8(&one.source).unwrap());
@@ -63,7 +62,11 @@ fn committed() -> Vec<(String, Vec<u8>)> {
             let digits = Answer::Text(digits.into_bytes());
             one.answers.insert("image".to_string(), digits);
         }
-        std::fs::write(&path, sources::written(&all, &["image"])).unwrap();
+        std::fs::write(
+            json::committed("images.txt"),
+            sources::written(&all, &["image"]),
+        )
+        .unwrap();
     }
     let octets = |x: &Answer| match x {
         Answer::Text(digits) => {

@@ -106,9 +106,7 @@ fn scripts() {
     if let Some(root) = std::env::var_os(EXPORT) {
         return exported(Path::new(&root));
     }
-    let file = std::fs::read_to_string(json::committed("scripts.txt")).unwrap();
-    let mut scripts = sources::texts(&file);
-    assert!(!scripts.is_empty(), "no script");
+    let mut scripts = sources::cases("scripts.txt");
     let own = Own::new();
     let mut different = Vec::new();
     for script in &mut scripts {
