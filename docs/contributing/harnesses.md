@@ -413,8 +413,7 @@ NOMI_EXPORT_DEBUG=<empty dir> go test ./internal/vm -run '^TestDebug_Export$' -c
 NOMI_DEBUG_SCRIPTS=<that dir> cargo test --manifest-path rust/Cargo.toml -p nomi-vm --test debugging -- --nocapture
 ```
 
-`NOMI_DEBUG_SEEN=<dir>` has the Rust test write what it saw there too. The test
-drives each script through `nomi-engine debug`.
+The test drives each script through `nomi-engine debug`.
 
 `TestTheRustEngineHoldsTheSameConversations` runs the debug adapter's own tests
 on the engine. Each is a conversation with an editor, held to the transcript the
