@@ -98,13 +98,9 @@ fn of_carried(x: &Carried) -> Fixable<'_> {
     }
 }
 
-/// The fixes in a manifest, of what is `shown` there. Each has the file that
-/// it is of.
-pub fn in_manifest<'r>(
-    fixes: &[Carried],
-    shown: &[Shown<'r>],
-    open: &[&Document],
-) -> Vec<Action<'r>> {
+/// Those of the `fixes` of a file that are of what is `shown` there, for a
+/// file with no program to read. Each has the file that it is of.
+pub fn in_input<'r>(fixes: &[Carried], shown: &[Shown<'r>], open: &[&Document]) -> Vec<Action<'r>> {
     let one = |shown: &Shown<'r>| {
         let of = fixes.iter().find(|x| shown.is_of(x.pos, &x.message))?;
         let of = of_carried(of);

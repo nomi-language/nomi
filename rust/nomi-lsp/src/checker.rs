@@ -613,6 +613,9 @@ impl Checker {
             self.publish(uri, &path, &found.shown);
             return;
         }
+        let mut fixes = self.lowerer.own(&path).fixes;
+        fixes.extend(found.fixes);
+        self.lowerer.fix(&path, fixes);
         let found = found.shown;
         let entry = self.said.get(&path).map(|x| &x.entry);
         let checked = entry.and_then(|x| self.programs.get(x));
@@ -758,7 +761,7 @@ impl Checker {
     /// checked first.
     fn found(&mut self, path: &Path, document: Option<&Document>) -> Option<Findings> {
         match Kind::of(path).is_source() {
-            true => self.found_in_source(path, document).map(Findings::of),
+            true => self.found_in_source(path, document),
             false => self.found_in_input(path, document),
         }
     }
@@ -788,8 +791,7 @@ impl Checker {
                         out.shown.extend(found.cloned());
                     }
                     Checked::Unread(_, Some(x)) if Path::new(&x.path) == path => {
-                        let shown = diagnostics::of_unread(&text, x, self.takes_related);
-                        out.shown.push(shown);
+                        out.add(diagnostics::of_unread(&text, x, self.takes_related));
                     }
                     _ => {}
                 }
@@ -813,32 +815,27 @@ impl Checker {
         Some(out)
     }
 
-    fn found_in_source(&mut self, path: &Path, document: Option<&Document>) -> Option<Vec<Value>> {
+    fn found_in_source(&mut self, path: &Path, document: Option<&Document>) -> Option<Findings> {
         if let Some(document) = document {
             if let Some(module) = module_of(path) {
                 let is_own = self.library.text(&module) == Some(&document.text);
-                return Some(match is_own {
+                return Some(Findings::of(match is_own {
                     true => Vec::new(),
                     false => vec![diagnostics::std_differs()],
-                });
+                }));
             }
         } else if !path.is_file() {
-            return Some(Vec::new());
+            return Some(Findings::default());
         }
         let entry = self.program_of(path)?;
         let parsed = |x: &Document| diagnostics::of_parser(&x.text, &x.parsed().errors);
-        Some(match (self.programs.get(&entry), document) {
+        Some(Findings::of(match (self.programs.get(&entry), document) {
             (Some(Checked::Panicked(why)), _) => vec![diagnostics::of_panic(why)],
             (Some(Checked::Unread(why, at)), Some(x)) => {
-                let mut found = parsed(x);
-                let at = at.as_deref();
-                found.push(diagnostics::of_project(
-                    &x.text,
-                    why,
-                    at,
-                    self.takes_related,
-                ));
-                found
+                let mut found = Findings::of(parsed(x));
+                let (at, takes_related) = (at.as_deref(), self.takes_related);
+                found.add(diagnostics::of_project(&x.text, why, at, takes_related));
+                return Some(found);
             }
             (Some(Checked::Whole(files)), _) => {
                 let found = files.get(path).cloned().unwrap_or_default();
@@ -855,7 +852,7 @@ impl Checker {
             }
             // A project that does not load is said of what is open.
             (Some(Checked::Unread(..)) | None, _) => Vec::new(),
-        })
+        }))
     }
 
     /// The entry of the program that the file at `path` is checked in, or None

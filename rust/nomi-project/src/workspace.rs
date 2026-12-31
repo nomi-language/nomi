@@ -100,10 +100,17 @@ impl Workspace {
     }
 
     /// Adds the package's directory `entry` to the members that the file at
-    /// `path` lists, at their end.
+    /// `path` lists.
     pub fn add_member(path: &Path, entry: &str) -> Result<(), String> {
         let text = fs::read_to_string(path).map_err(|why| why.to_string())?;
-        let doc = Document::read(path, &text, &WORKSPACE).map_err(|why| why.to_string())?;
+        let text = Workspace::with_member(path, &text, entry)?;
+        fs::write(path, text).map_err(|why| why.to_string())
+    }
+
+    /// `text`, the workspace's file at `path`, with the package's directory
+    /// `entry` at the end of its members.
+    pub fn with_member(path: &Path, text: &str, entry: &str) -> Result<String, String> {
+        let doc = Document::read(path, text, &WORKSPACE).map_err(|why| why.to_string())?;
         let members = doc.texts(&["members"]).unwrap_or_default();
         let lines: Vec<&str> = text.split('\n').collect();
         let runs = layout::top(&lines);
@@ -115,8 +122,7 @@ impl Workspace {
         let made = layout::with_list(&lines, run, &members, &with);
         let whole = |x: &[&str]| x.iter().map(|x| x.to_string()).collect::<Vec<_>>();
         let (before, after) = (&lines[..run.lines.start], &lines[run.lines.end..]);
-        let text = [whole(before), made, whole(after)].concat().join("\n");
-        fs::write(path, text).map_err(|why| why.to_string())
+        Ok([whole(before), made, whole(after)].concat().join("\n"))
     }
 
     /// Whether an entry of `exclude` names the directory `dir`, or one above

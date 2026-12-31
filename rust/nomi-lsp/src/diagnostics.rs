@@ -322,10 +322,11 @@ impl Shown<'_> {
 
 /// That the project does not load, so nothing in it is checked. It is over the
 /// first token of the file. `x` is the error in a manifest that says why.
-pub fn of_project(text: &str, why: &str, x: Option<&Report>, takes_related: bool) -> Value {
+pub fn of_project(text: &str, why: &str, x: Option<&Report>, takes_related: bool) -> Findings {
     let extents = Extents::new(text);
     let first = extents.tokens().first();
     let range = first.map_or(Range::default(), |x| extents.lines.range(x.0, x.1));
+    let pos = first.map_or(Pos::new(1, 1), |x| x.0);
     let here = x.map(|x| Place {
         path: x.path.clone(),
         pos: x.pos,
@@ -336,12 +337,16 @@ pub fn of_project(text: &str, why: &str, x: Option<&Report>, takes_related: bool
         .iter()
         .chain(x.iter().flat_map(|x| &x.related))
         .collect();
-    placed(
+    let shown = placed(
         (range, ERROR, "manifest"),
         why.to_string(),
         &places,
         takes_related,
-    )
+    );
+    Findings {
+        shown: vec![shown],
+        fixes: Vec::from_iter(x.and_then(|x| carried(x, pos, why))),
+    }
 }
 
 /// That this server failed at a file.
@@ -484,12 +489,24 @@ pub fn in_manifest(text: &str, x: &Report) -> Findings {
 
 /// Why a project does not load, `x`, in the manifest that says it, whose text
 /// is `text`.
-pub fn of_unread(text: &str, x: &Report, takes_related: bool) -> Value {
+pub fn of_unread(text: &str, x: &Report, takes_related: bool) -> Findings {
     let range = Lines::new(text).range(x.pos, end_of(x.pos, x.end));
     let message = helped(&x.message, &x.hints);
     let places: Vec<&Place> = x.related.iter().collect();
     let of = (range, number(x.severity), x.code);
-    placed(of, message, &places, takes_related)
+    Findings {
+        shown: vec![placed(of, message, &places, takes_related)],
+        fixes: Vec::from_iter(carried(x, x.pos, &x.message)),
+    }
+}
+
+/// The fix of `x`, which is shown at `pos` with `message`.
+fn carried(x: &Report, pos: Pos, message: &str) -> Option<Carried> {
+    x.fix.clone().map(|fix| Carried {
+        pos,
+        message: message.split('\n').next().unwrap_or_default().to_string(),
+        fix,
+    })
 }
 
 /// An error of the checker's with the places of other files that it names.
