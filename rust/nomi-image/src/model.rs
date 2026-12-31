@@ -805,11 +805,15 @@ impl Wire for Defer {
 }
 
 record! {
-    /// The normal end of the scope of the `Defer` with this `id`: runs its
-    /// call, or drops it when it is for an error alone.
+    /// The end of the scope of the `Defer` with this `id`, when the code comes
+    /// to it: runs its call. One for an error alone is dropped unless `val` is
+    /// an `Err` or a `None`.
     RunDefer {
         pos: Pos,
         id: i64,
+        /// What the function, or a callback that runs in it, returns as the
+        /// scope ends. [`Temp::NONE`] when it does not return there.
+        val: Temp,
     }
 }
 

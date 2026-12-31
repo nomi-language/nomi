@@ -76,6 +76,13 @@
 //! run, each as a frame above it. What a boot deferred runs when the program
 //! is over (`run.rs`).
 //!
+//! A block that ends in the middle of its function runs its own by `RunDefer`.
+//! Whether a call is left through an error is asked in one place
+//! (`machine.rs`, `fails`), of the value that it returns: the one a call that
+//! is leaving ends with, or the one `RunDefer` names when the function returns
+//! as the block ends. A call deferred for an error alone is dropped when it is
+//! not (`Deferred::runs`).
+//!
 //! A deferred call that fails does not keep the others from running. Its fault
 //! is added to how the call around it ends, but for a cancel, which stays a
 //! cancel. A boot that answers leaves its deferred calls to the end of the

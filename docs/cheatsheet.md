@@ -332,8 +332,8 @@ test result: ok. 1 passed, 0 failed
   discard on a path that returns `Ok` without the close.
 - A function that opens a resource and returns it releases it with
   `defer on error sql.close_quietly(conn)` on the line after opening it,
-  which runs only if the function then fails (a `try`, a `return` of `Err` or
-  `None`, or a trap). A `try` before the value is handed on with no such
+  which runs only if the function then fails (a `try`, a trap, or an `Err` or
+  `None` that it returns). A `try` before the value is handed on with no such
   release is a compile error, and so is a normal return without the value
   (`return Ok(None)`) that does not call the release first.
 

@@ -55,8 +55,8 @@ nothing to close. Calls deferred earlier in the block still run.
 
 A function that opens something and returns it can't defer the close, since
 the caller still needs it. `defer on error` runs its call only if the
-function fails after that line, through a `try`, a `return` of `Err` or
-`None`, or a trap:
+function fails after that line, through a `try`, a trap, or by returning
+`Err` or `None`:
 
 ```nomi
 fn open_log(path: String) -> Result<Writer, io.Error>

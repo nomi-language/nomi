@@ -568,7 +568,12 @@ impl Body<'_> {
 
     /// Ends the scope of the last `defer`.
     pub(crate) fn run_defer(&mut self, id: i64) {
-        self.emit(|pos, _| Instr::RunDefer(RunDefer { pos, id }));
+        self.returns_as_ends(id, Temp::NONE);
+    }
+
+    /// Ends it where the function returns `val`.
+    pub(crate) fn returns_as_ends(&mut self, id: i64, val: Temp) {
+        self.emit(|pos, _| Instr::RunDefer(RunDefer { pos, id, val }));
     }
 
     /// The function `sym` as a value, with its last parameters given. The

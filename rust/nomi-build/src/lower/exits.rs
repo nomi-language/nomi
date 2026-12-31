@@ -245,20 +245,45 @@ impl Last {
             _ => {}
         }
         for part in parts(e) {
-            let ends = match &e.kind {
-                // The condition of an arm is not looked in.
-                ExprKind::Case(c) if c.arms.iter().any(|a| is_test(a, part)) => continue,
-                ExprKind::And(_, r) | ExprKind::Or(_, r) => std::ptr::eq(part, &**r),
-                ExprKind::If(i) => {
-                    let arms = std::iter::once(&i.then).chain(&i.otherwise);
-                    arms.into_iter().any(|arm| std::ptr::eq(part, arm))
-                }
-                ExprKind::Case(c) => c.arms.iter().any(|a| std::ptr::eq(part, &a.body)),
-                _ => false,
-            };
+            // The condition of an arm is not looked in.
+            if matches!(&e.kind, ExprKind::Case(c) if c.arms.iter().any(|a| is_test(a, part))) {
+                continue;
+            }
+            let ends = ends(e).into_iter().any(|x| std::ptr::eq(part, x));
             self.of(part, end && ends, waits);
         }
     }
+}
+
+/// The parts of `e` that are evaluated last, whose value is its own.
+fn ends(e: &Expr) -> Vec<&Expr> {
+    match &e.kind {
+        ExprKind::Group(e) | ExprKind::Pipe(e, ..) => vec![e],
+        ExprKind::And(_, r) | ExprKind::Or(_, r) => vec![r],
+        ExprKind::If(i) => std::iter::once(&i.then).chain(&i.otherwise).collect(),
+        ExprKind::Case(c) => c.arms.iter().map(|a| &a.body).collect(),
+        _ => Vec::new(),
+    }
+}
+
+/// The blocks that `e` is or ends in. When a function returns `e`, it returns
+/// as each of them ends.
+pub fn ending_blocks(e: &Expr) -> Vec<*const Block> {
+    let mut found = Vec::new();
+    let mut left = vec![e];
+    while let Some(e) = left.pop() {
+        match &e.kind {
+            ExprKind::Block(b) | ExprKind::Concurrent(_, b) => {
+                found.push(std::ptr::from_ref(b));
+                if let Some(StmtKind::Expr(e)) = b.stmts.last().map(|s| &s.kind) {
+                    left.push(e);
+                }
+            }
+            ExprKind::Ascribe(e) | ExprKind::After(_, e) => left.push(e),
+            _ => left.extend(ends(e)),
+        }
+    }
+    found
 }
 
 /// The call whose answer `value`, one that nothing reads, is.

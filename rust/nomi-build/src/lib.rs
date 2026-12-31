@@ -88,6 +88,9 @@
 //!   patterns read its parts alone.
 //! - `return`, `break`, `continue` and a call that never answers may stand
 //!   inside an operand. A block is cut there ([`lower::exits`]).
+//! - A block runs what it deferred as it ends. When its value is what the
+//!   function or a loop's callback returns, the `RunDefer`s name that value:
+//!   the machine asks it whether the exit is an error.
 //!
 //! [`pool::Pool`] holds the image being made and puts each string, symbol and
 //! type in it once.

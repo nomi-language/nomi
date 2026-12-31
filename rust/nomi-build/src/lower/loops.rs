@@ -204,18 +204,18 @@ impl super::Builder<'_> {
         let breaks = self.block(at, "call broke");
         self.branch_on(at, code, Ctl::Skip, skips, breaks);
         self.enter(skips);
-        self.again(at, around, around.head);
+        self.again(at, around, around.head, Temp::NONE);
         self.enter(breaks);
         let stops = self.block(at, "call stopped");
         let gives = self.block(at, "call broke with a value");
         self.branch_on(at, code, Ctl::Stop, stops, gives);
         self.enter(stops);
         self.copy_to(at, around.answer, around.state);
-        self.again(at, around, around.exit);
+        self.again(at, around, around.exit, Temp::NONE);
         self.enter(gives);
         let answer = self.ctl_part(at, called.t, CtlPart::Value, around.ty);
         self.copy_to(at, around.answer, answer.t);
-        self.again(at, around, around.exit);
+        self.again(at, around, around.exit, Temp::NONE);
         self.enter(next);
         self.ctl_part(at, called.t, CtlPart::Value, called.ty)
     }
@@ -253,6 +253,7 @@ impl super::Builder<'_> {
             let v = self.node(end, around.ty)?;
             return self.advance(end.pos(), around, tail, v);
         };
+        self.returns(e);
         if exits::never_ends(end) {
             return self.endless(e);
         }
@@ -260,7 +261,10 @@ impl super::Builder<'_> {
             ExprKind::Break(_) | ExprKind::Continue => return self.signal(e),
             ExprKind::Return(value) => {
                 let v = match value {
-                    Some(value) => self.want(value, around.ty)?,
+                    Some(value) => {
+                        self.returns(value);
+                        self.want(value, around.ty)?
+                    }
                     None => self.unit_const(e.pos),
                 };
                 let at = value.as_ref().map_or(e.pos, |v| v.pos);
@@ -302,7 +306,7 @@ impl super::Builder<'_> {
             return Ok(());
         }
         self.copy_to(e.pos, around.state, tail);
-        self.again(e.pos, around, around.head);
+        self.again(e.pos, around, around.head, around.state);
         Ok(())
     }
 
@@ -310,16 +314,17 @@ impl super::Builder<'_> {
     fn advance(&mut self, at: Point, around: Loop, tail: Temp, v: Val) -> Result<()> {
         self.copy_to(at, tail, v.t);
         self.copy_to(at, around.state, tail);
-        self.again(at, around, around.head);
+        self.again(at, around, around.head, around.state);
         Ok(())
     }
 
     /// Goes to the loop's `head` or its `exit`: what the callback deferred
-    /// runs, and its app fields are as they were.
-    fn again(&mut self, at: Point, around: Loop, to: BlockId) {
+    /// runs, and its app fields are as they were. `val` is what the callback
+    /// returns, unless a `break` or a `continue` leaves it.
+    fn again(&mut self, at: Point, around: Loop, to: BlockId, val: Temp) {
         let open = &self.frame().scopes[around.depth..];
         let defers: Vec<i64> = open.iter().flat_map(|s| &s.defers).copied().collect();
-        self.run_defers(at, &defers);
+        self.run_defers(at, &defers, val);
         if let Some(saved) = around.saved {
             self.restore_scope(at, saved);
         }
@@ -330,7 +335,7 @@ impl super::Builder<'_> {
     pub(super) fn loop_leave(&mut self, e: &Expr, around: Loop) -> Result<()> {
         let (value, dst) = match &e.kind {
             ExprKind::Continue => {
-                self.again(e.pos, around, around.head);
+                self.again(e.pos, around, around.head, Temp::NONE);
                 return Ok(());
             }
             ExprKind::Break(value) => (value, around.answer),
@@ -340,6 +345,9 @@ impl super::Builder<'_> {
         let breaks = dst == around.answer;
         match value {
             Some(value) => {
+                if !breaks {
+                    self.returns(value);
+                }
                 let v = self.want(value, around.ty)?;
                 self.copy_to(value.pos, dst, v.t);
             }
@@ -349,8 +357,11 @@ impl super::Builder<'_> {
                 self.copy_to(e.pos, dst, v.t);
             }
         }
-        let to = if breaks { around.exit } else { around.head };
-        self.again(e.pos, around, to);
+        let (to, val) = match breaks {
+            true => (around.exit, Temp::NONE),
+            false => (around.head, dst),
+        };
+        self.again(e.pos, around, to, val);
         Ok(())
     }
 
@@ -433,7 +444,7 @@ impl super::Builder<'_> {
         self.scoped(|b| {
             b.open_concurrent(e.pos, name)?;
             let v = b.block_slot(block, ty)?;
-            b.close_scope(e.pos);
+            b.close_scope(e.pos, Temp::NONE);
             Ok(v)
         })
     }
