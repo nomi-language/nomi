@@ -27,7 +27,7 @@ import (
 // lists refuse in each of its programs, and what `nomi add` and `nomi update`
 // print of its dependencies.
 //
-// The projects are the ones testdata/effects_projects.txt holds, the packages
+// The projects are the ones that nomi-effects has in its cases, the packages
 // under lib/ as they are and with lists that allow nothing, and the packages
 // and files under tests/. Each is in a tree of its own, `$TREE` in every text.
 func TestEffectsReportExport(t *testing.T) {
@@ -191,10 +191,10 @@ func (e *effectsExport) add(name, tree, path string, many bool) {
 	e.projects = append(e.projects, &effectsProjectExport{Name: name, Tree: "trees/" + tree, Path: path, From: -1, t: e.t, dir: dir, many: many})
 }
 
-// madeUp writes the projects testdata/effects_projects.txt holds: a line
-// `=== name` starts one and `--- path` a file of it.
+// madeUp writes the projects of nomi-effects' cases: a line `=== name` starts
+// one and `--- path` a file of it.
 func (e *effectsExport) madeUp() {
-	text := mustRead(e.t, filepath.Join(repoRoot(e.t), "cmd", "nomi", "testdata", "effects_projects.txt"))
+	text := mustRead(e.t, filepath.Join(repoRoot(e.t), "rust", "nomi-effects", "tests", "cases", "projects.txt"))
 	for i, one := range strings.Split("\n"+text, "\n=== ")[1:] {
 		name, rest, _ := strings.Cut(one, "\n")
 		files := map[string]string{}

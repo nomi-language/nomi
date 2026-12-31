@@ -131,8 +131,9 @@ pub fn write(variable: &str, name: &str, file: &str, lines: &BTreeMap<usize, Str
     true
 }
 
-/// `line` with `value` as its field `name`, which it has. A name with a `/` in
-/// it is of a field in a field. An object's strings can have any escape.
+/// `line`, an object, with `value` as its field `name`, at its end where it has
+/// no such field. A name with a `/` in it is of a field in a field. An object's
+/// strings can have any escape.
 pub fn with(line: &str, name: &str, value: &str) -> String {
     let (name, inner) = match name.split_once('/') {
         Some((name, inner)) => (name, Some(inner)),
@@ -164,9 +165,13 @@ pub fn with(line: &str, name: &str, value: &str) -> String {
             let value = inner.as_deref().unwrap_or(value);
             return format!("{}{value}{}", &line[..from], &line[at..]);
         }
+        if depth == 0 {
+            let value = inner.map_or(value.to_string(), |x| format!("{{\"{x}\":{value}}}"));
+            return format!("{},{named}{value}{}", &line[..at], &line[at..]);
+        }
         at += 1;
     }
-    panic!("no field {name} in {line:.200}")
+    panic!("not an object: {line:.200}")
 }
 
 /// A text as a committed file has it ([`Json::Text`]).

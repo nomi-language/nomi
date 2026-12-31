@@ -1,20 +1,26 @@
-//! What Go's effect walk answers, over the export that the harness guide
-//! names (docs/contributing/harnesses.md, "Effects"). `NOMI_EFFECTS_EXPORT`
-//! is the export's directory and `NOMI_IMAGES` the images that it walked.
+//! What Go's effect walk answers (docs/contributing/harnesses.md, "Effects").
+//!
+//! `cases` holds a sample of it: `walks.txt` what the walk finds in the images
+//! of nomi-image's cases, and `reports.txt` what each command says of the
+//! projects in `projects.txt`. `NOMI_EFFECTS_EXPORT` names the directory of an
+//! export instead, and `NOMI_IMAGES` the images that it walked.
 
 mod programs;
 mod reports;
 mod walks;
 
+#[allow(dead_code)]
+#[path = "../../../nomi-text/tests/json/mod.rs"]
+mod json;
+#[allow(dead_code)]
+#[path = "../../../nomi-syntax/tests/sources/mod.rs"]
+mod sources;
+
 use std::path::PathBuf;
 
 /// The directory that `name` holds, or `None` where no export is named.
 fn directory(name: &str) -> Option<PathBuf> {
-    let found = std::env::var_os(name).map(PathBuf::from);
-    if found.is_none() {
-        eprintln!("{name} names no export, so nothing is compared");
-    }
-    found
+    std::env::var_os(name).map(PathBuf::from)
 }
 
 fn read(path: PathBuf) -> String {
