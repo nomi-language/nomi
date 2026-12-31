@@ -57,7 +57,7 @@ fn every_operation_answers_in_canonical_form() {
 fn a_division_with_a_short_quotient_is_exact() {
     for length in [64, 65, 100, 128, 129, 640, 20_000] {
         let one = BigInt::from(1);
-        let power = &one << length;
+        let power: BigInt = &one << length;
         for divisor in [power.clone(), &power + 1, &power * 2 - 1, &power * 7 / 5] {
             for q in [1, 2, 9, 10, 1 << 40, i64::MAX] {
                 for near in [-1, 0, 1] {

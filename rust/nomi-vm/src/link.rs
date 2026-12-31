@@ -10,7 +10,9 @@
 //! reads the name reads the constant or the cell it names (`fold.rs`). Then
 //! each operand that is the last read of its cell is marked (`live.rs`). A
 //! comparison or a match that only the block's branch reads is not stepped
-//! either: the branch asks it ([`Test`]).
+//! either: the branch asks it ([`Test`]). So is the answer of a search that
+//! only the branch asks about: the cell has what was found, or nothing, and
+//! no Option is made ([`Search`]).
 //!
 //! In a program that is debugged (`debug.rs`) each instruction is stepped and
 //! each temporary has a cell. The last reads are marked, and a step before one
