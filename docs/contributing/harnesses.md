@@ -528,7 +528,7 @@ marks of an unfinished merge, references to the spec, the tests, paths,
 variables and commands that `AGENTS.md`, `CONTRIBUTING.md` and these guides
 name, links between files, fences, the spec's examples, the layout of every
 example, the scripts, the editors' generated queries, the committed module of
-the grammar, the names that the queries use, and facts that two files both
+the grammar, what the grammar parses, the names that the queries use, and facts that two files both
 state.
 `rust/nomi-syntax/tests/outside.rs` holds the lists of words and the precedence
 tables outside the compiler to the lexer's and the parser's. They run no Nomi
@@ -538,6 +538,16 @@ and take a few seconds:
 cargo test --manifest-path rust/Cargo.toml -p nomi-repo --test repo
 cargo test --manifest-path rust/Cargo.toml -p nomi-syntax --test outside
 ```
+
+`rust/nomi-repo/tests/repo/grammar/programs.rs` holds the tree-sitter grammar to
+the compiler's parser. `rust/nomi-repo/build.rs` compiles the committed
+`parser.c` and `scanner.c`, and the test parses with both every tracked Nomi
+file of `std/`, `lib/`, `tests/` and `benchmarks/`, and every `nomi` and
+`nomi-run` block of `docs/` and the site's pages. Where the compiler's parser
+accepts a text, the grammar's tree has no error. The two trees are not compared
+beyond that. `exceptions.txt` beside it lists the disagreements that are known,
+as `path: reason` or `path block N: reason`. A disagreement that is not listed
+fails, and so does a line for one that is gone.
 
 `rust/nomi-repo/tests/release/main.rs` lists what holds a release:
 `scripts/install.sh` run against a server on this machine, in a home and with a

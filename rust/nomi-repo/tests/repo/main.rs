@@ -12,7 +12,7 @@
 //! | [`layout`] | the examples are laid out as `nomi fmt` lays them out |
 //! | [`scripts`] | the scripts can be run, and refuse what they are to refuse |
 //! | [`generated`] | the editors' queries are those that their scripts write |
-//! | [`grammar`] | the grammar's module is of its parser, and the queries name what it has |
+//! | [`grammar`] | the grammar's module is of its parser, it parses what the compiler does, and the queries name what it has |
 //! | [`agreements`] | two files that say one thing say the same |
 //!
 //! The words and the operators that are written outside the compiler are held to

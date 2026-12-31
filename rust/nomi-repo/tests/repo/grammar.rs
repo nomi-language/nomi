@@ -8,6 +8,11 @@
 //! The names are read from the module as tree-sitter reads them, from the
 //! `TSLanguage` that its one function answers. A grammar with the same names and
 //! other rules is not told apart.
+//!
+//! [`programs`] holds the rules of `src/parser.c` to the compiler's parser.
+
+mod language;
+mod programs;
 
 use std::collections::BTreeSet;
 

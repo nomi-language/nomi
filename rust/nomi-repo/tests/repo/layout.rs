@@ -24,15 +24,15 @@ use crate::files::{none, read, root, tracked};
 const LANGUAGES: [&str; 4] = ["nomi", "nomi-run", "nomi-solution", "nomi-step"];
 
 /// An example, or a file of one.
-struct Example {
+pub struct Example {
     /// Where its first line is in the document, from 0.
-    line: usize,
-    text: String,
+    pub line: usize,
+    pub text: String,
 }
 
 /// The files of Nomi in a block whose first line is at `line`. One that names no
 /// files is one.
-fn files(line: usize, block: &str) -> Vec<Example> {
+pub fn files(line: usize, block: &str) -> Vec<Example> {
     let lines = || block.split('\n').zip(line..);
     let mut out = Vec::new();
     let mut is_code = !lines().any(|x| marker(x.0).is_some());

@@ -13,3 +13,7 @@ nomi-format = { path = "../nomi-format" }
 nomi-regex = { path = "../nomi-regex" }
 nomi-syntax = { path = "../nomi-syntax" }
 nomi-web = { path = "../nomi-web" }
+tree-sitter = "0.26.8"
+
+[build-dependencies]
+cc = "1"
