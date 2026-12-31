@@ -20,14 +20,18 @@ mod json;
 fn every_exported_case_agrees() {
     let file = json::cases("NOMI_ZONE_CASES", "zones.txt");
     let (mut total, mut failures) = (0, 0);
+    let mut written = std::collections::BTreeMap::new();
     for line in file.lines() {
         total += 1;
         let shown = || format!("line {total}: {line:.600}");
+        let committed = line;
         let line = json::in_hexadecimal(line);
         let (name, args, want) = read(&line).unwrap_or_else(|| panic!("unread {}", shown()));
         let got = answer(name, &args).unwrap_or_else(|| panic!("no such call, {}", shown()));
         if got != want {
             failures += 1;
+            let answer = format!("\"{}\"", json::in_quotes(&got));
+            written.insert(total - 1, json::with(committed, "want", &answer));
             if failures <= 40 {
                 println!("{}\n  got {got:.600}", shown());
             }
@@ -35,6 +39,9 @@ fn every_exported_case_agrees() {
     }
     println!("{} of {total} cases agree", total - failures);
     assert!(total > 0, "the file holds no cases");
+    if json::write("NOMI_ZONE_CASES", "zones.txt", &file, &written) {
+        return;
+    }
     assert_eq!(failures, 0, "of {total} cases, this many differ");
 }
 

@@ -25,8 +25,11 @@ mod json;
 mod sources;
 use sources::{Answer, Input};
 
+const EXPORT: &str = "NOMI_SYNTAX_CASES";
+const ANSWERS: [&str; 2] = ["tokens", "syntax"];
+
 fn inputs() -> Vec<Input> {
-    let mut inputs = sources::inputs("NOMI_SYNTAX_CASES", &["tokens", "syntax"]);
+    let mut inputs = sources::inputs(EXPORT, &ANSWERS);
     // A byte that is not UTF-8, which Go keeps in a comment, counts as the
     // U+FFFD it is here.
     for answer in inputs.iter_mut().flat_map(|x| x.answers.values_mut()) {
@@ -63,6 +66,10 @@ fn compare(what: &str, inputs: &[Input], answer: impl Fn(&[u8]) -> String) {
 
 #[test]
 fn tokens_agree() {
+    // The answers of both tests are in one file.
+    if json::is_writing(EXPORT) {
+        return;
+    }
     compare("tokens", &inputs(), |source| dump_tokens(&lex(source)));
 }
 
@@ -131,10 +138,23 @@ fn time_files() {
 /// deepest nesting the parser reads than a test's thread has.
 #[test]
 fn trees_and_errors_agree() {
-    let inputs = inputs();
+    let answers = |source: &[u8]| {
+        let tokens = lex(source);
+        let answers = [dump_tokens(&tokens), dump_syntax(&tokens)].map(String::into_bytes);
+        ANSWERS
+            .map(str::to_string)
+            .into_iter()
+            .zip(answers)
+            .collect()
+    };
+    let check = move || {
+        if !sources::write(EXPORT, &ANSWERS, answers) {
+            compare("syntax", &inputs(), |source| dump_syntax(&lex(source)));
+        }
+    };
     let compared = std::thread::Builder::new()
         .stack_size(64 << 20)
-        .spawn(move || compare("syntax", &inputs, |source| dump_syntax(&lex(source))))
+        .spawn(check)
         .expect("a thread");
     assert!(compared.join().is_ok(), "syntax differs");
 }

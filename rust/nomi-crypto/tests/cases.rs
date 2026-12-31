@@ -504,6 +504,7 @@ fn every_exported_case_agrees() {
     let file = json::cases("NOMI_CRYPTO_CASES", "calls.txt");
     let mut random = Seeded(1);
     let mut counts: BTreeMap<String, (usize, usize)> = BTreeMap::new();
+    let mut written = BTreeMap::new();
     for (number, line) in file.lines().enumerate() {
         let case = Case::read(&json::in_hexadecimal(line))
             .unwrap_or_else(|| panic!("line {}: {line}", number + 1));
@@ -512,6 +513,11 @@ fn every_exported_case_agrees() {
         *total += 1;
         if !agrees(&case, &got) {
             *failures += 1;
+            // Each text of an answer is in hexadecimal, as one after an `s` is.
+            let item = |x: &String| format!("\"{}\"", &json::in_quotes(&format!("s{x}"))[1..]);
+            let answer = got.iter().map(item).collect::<Vec<_>>().join(",");
+            let answer = format!("[{answer}]");
+            written.insert(number, json::with(line, "want", &answer));
             if *failures <= 8 {
                 println!(
                     "line {}: {}({}): got {}, want {}",
@@ -535,6 +541,9 @@ fn every_exported_case_agrees() {
         println!("  {name}: {total}, {failures} differ");
     }
     assert!(total > 0, "the file holds no cases");
+    if json::write("NOMI_CRYPTO_CASES", "calls.txt", &file, &written) {
+        return;
+    }
     assert_eq!(failures, 0, "of {total} cases, this many differ");
 }
 
