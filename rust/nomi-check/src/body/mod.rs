@@ -385,6 +385,8 @@ struct Body<'a> {
     /// The parameters of the `then` and `tap` stages before the one that is
     /// being checked, each with its stage and its line.
     stage_params: Vec<(Name, &'static str, u32)>,
+    /// The tag of the checked literal that the `case` being checked takes.
+    case_literal: Option<Box<str>>,
     /// `if`s without an `else` that are being checked, each with whether its
     /// value is dropped.
     elseless: Vec<(NodeId, bool)>,
@@ -435,6 +437,7 @@ impl Body<'_> {
             derive: None,
             ruled: None,
             stage_params: Vec::new(),
+            case_literal: None,
             elseless: Vec::new(),
             statement_if: None,
             no_state: false,

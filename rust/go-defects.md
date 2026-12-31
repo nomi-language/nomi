@@ -642,6 +642,10 @@ No crate has a place for the rest yet:
   it. The two should agree. (`nomi-check` copies it.)
 - **A type that nothing has decided is shown as `_`** in one message and as
   `?` or `?1` in another, by where the message is made. One spelling should do.
+- **A default of an interface whose value is of another type than it returns**
+  is reported at the default's name, where `returnMismatchError` reports a
+  function's at the value. It should be at the value there too. (`nomi-check`
+  has it at the value.)
 - **`'X' is a interface`** should say "an interface". (`nomi-check` copies it.)
 - **The named arguments of a call whose callee is unknown** are never checked,
   where its positional ones are, so an error in one shows only once the callee

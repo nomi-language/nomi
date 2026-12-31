@@ -428,11 +428,15 @@ impl<'a> Checker<'_, 'a> {
     }
 
     pub(super) fn case(&mut self, node: &'a Node, x: &'a Case, want: Ty) -> Ty {
-        let subject = match &x.value {
-            Some(value) => self.expr(value),
-            None => None,
-        };
-        self.arms(node, x, x.value.as_deref(), subject, want)
+        let outer = self.body.case_literal.take();
+        let mut subject = None;
+        if let Some(value) = &x.value {
+            subject = self.expr(value);
+            self.body.case_literal = self.checked_tag(value).map(Into::into);
+        }
+        let ty = self.arms(node, x, x.value.as_deref(), subject, want);
+        self.body.case_literal = outer;
+        ty
     }
 
     /// Reports the values that no arm of `node` is for.
