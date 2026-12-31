@@ -7,6 +7,7 @@ use nomi_syntax::token::Pos;
 
 use crate::arena::{DeclId, TypeId};
 use crate::diagnostic::{Asked, Diagnostic, Problem};
+use crate::elaborate::{Step, StepKind};
 use crate::known::Item;
 use crate::names::Name;
 use crate::program::{DeclKind, Meaning, Shape};
@@ -374,9 +375,17 @@ impl<'a> Checker<'_, 'a> {
         let NodeKind::TryOp(x) = &node.kind else {
             return None;
         };
-        let NodeKind::TaggedString(x) = &ungrouped(x.expr.as_deref()?).kind else {
+        let value = ungrouped(x.expr.as_deref()?);
+        let NodeKind::TaggedString(x) = &value.kind else {
             return None;
         };
+        if let Some(tag) = self.checked_tag(value) {
+            return Some(format!(
+                "a `{tag}` literal is checked when the program is checked, so this one is already \
+                 a {}: remove the `try`",
+                self.program().display(ty)
+            ));
+        }
         let fixed = x.parts.iter().all(|x| matches!(x, StringPart::Text(..)));
         fixed.then(|| {
             format!(
@@ -385,5 +394,16 @@ impl<'a> Checker<'_, 'a> {
                 self.program().display(ty)
             )
         })
+    }
+
+    /// The tag of `node`, when it is a literal of a type that implements
+    /// `CheckedLiteral`.
+    pub(super) fn checked_tag<'n>(&self, node: &'n Node) -> Option<&'n str> {
+        let node = ungrouped(node);
+        let NodeKind::TaggedString(x) = &node.kind else {
+            return None;
+        };
+        let read = self.body.steps.get((node.head.id, StepKind::Tagged));
+        matches!(read, Some(Step::Tagged(x)) if x.checked).then_some(&*x.tag)
     }
 }

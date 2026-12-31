@@ -2084,7 +2084,10 @@ impl<'w, 'a> Reader<'w, 'a> {
         let form = record.map_or("", |r| r.text("Form"));
         if let Some(compare) = compare {
             if form == "OperatorStructural" || (form == "OperatorByImpl" && self.machine(left.ty)) {
-                return Ok(ExprKind::Compare(compare, left, right));
+                // One beside a value of an interface is held as one.
+                let held = |ty| matches!(&*self.kind(ty), Type::Dyn(..) | Type::Both(_));
+                let of = if held(right.ty) { right.ty } else { left.ty };
+                return Ok(ExprKind::Compare(compare, of, left, right));
             }
             let using = match compare {
                 CompareOp::Eq | CompareOp::Ne => OperatorUse::Equal(compare),

@@ -64,6 +64,9 @@ const HOST: &[(&str, &[&str])] = &[
     ("Range", &["bounded?", "inclusive?", "start", "stop"]),
 ];
 
+/// The machine's hash of a value of any type.
+pub(super) const HASH: &str = "vm.hash_value";
+
 /// The variant whose test each predicate is.
 const TESTS: &[(&str, &str, &str)] = &[
     ("Option", "some?", "Some"),
@@ -306,7 +309,7 @@ impl Builder<'_> {
                 self.compared(at, body::CompareOp::Eq, l, vals[1].1)
             }
             (Route::Hash, Some((_, v))) => {
-                Ok(self.host_call(at, "vm.hash_value", vec![v.t], result, self.is_tail(c)))
+                Ok(self.host_call(at, HASH, vec![v.t], result, self.is_tail(c)))
             }
             (Route::Display, Some((pos, v))) => self.display(pos, v),
             (Route::Debug, Some((_, v))) => {

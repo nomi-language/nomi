@@ -287,9 +287,10 @@ or `§N *Heading*` reference becomes a link, and `TestSpecReferencesResolve`
 (`cmd/nomi-docgen`) fails on one that names no chapter, heading or bold
 lead-in there. Chapters are numbered and their sections are not, so a
 citation names a heading (`§7 *Closures*`). Outside the spec, every `spec §N`
-and `§N *Heading*` citation in `docs/*.md` and in Go and Nomi comments is
-held to the spec by `internal/docscheck`'s `TestSpecCitations_*`, so a
-renumbered or retitled spec fails there until its citations move.
+and `§N *Heading*` citation in `docs/*.md` and in Go, Rust and Nomi comments is
+held to the spec by `rust/nomi-repo/tests/repo/citations.rs`, and those outside
+Rust by `internal/docscheck`'s `TestSpecCitations_*` too, so a renumbered or
+retitled spec fails there until its citations move.
 
 The Writing Nomi section (`src/content/docs/writing/`, gitignored) is
 generated from `docs/style.md`, one page per `## Topic` with its numbered
@@ -357,7 +358,8 @@ expect block and its tour.expect key.
 
 ## Fence languages
 
-`TestEveryFenceHasALanguageTheSiteRenders` (`internal/docscheck`) fails
+`TestEveryFenceHasALanguageTheSiteRenders` (`internal/docscheck`) and
+`rust/nomi-repo/tests/repo/fences.rs` fail
 for a fence in authored Markdown or a std doc comment with no language,
 or one `tour/src/lib/rehype-shiki.mjs` gives no form. The forms: `nomi`
 for code; `console` for commands (with a `$` prompt) and anything a

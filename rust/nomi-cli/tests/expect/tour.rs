@@ -12,6 +12,8 @@ use std::time::{SystemTime, UNIX_EPOCH};
 use nomi_compile::cases::declares;
 use nomi_compile::command::on_its_own_stack;
 use nomi_compile::command::program::{checked, read, For, Unmade};
+use nomi_compile::load;
+use nomi_docgen::markdown::{fences, Fence};
 use nomi_host::{Display, FileSystem};
 use nomi_report::Reporter;
 use nomi_vm::{run_on, run_unit, Clock, Host, Outcome, Program, Unit};
@@ -30,7 +32,7 @@ const NOT_RECORDED: [&str; 3] = ["error", "no-run", "compile-only"];
 
 /// How many ticks a program that draws sees before its display closes
 /// (`TourTicks` in internal/stdcanvas).
-const TICKS: u64 = 30;
+pub const TICKS: u64 = 30;
 
 /// Where a program finds the block's files (`BlockRoot` in internal/stdio).
 const WORK: &str = "/work";
@@ -52,20 +54,10 @@ pub fn blocks(root: &Path) -> Result<Sources, String> {
 /// The text of each block of a page that has a record, with the line that its
 /// fence is on.
 fn recorded(page: &str) -> Vec<(usize, String)> {
-    let mut out = Vec::new();
-    let mut lines = page.split('\n').zip(1..);
-    while let Some((line, at)) = lines.next() {
-        let Some(info) = line.trim().strip_prefix("```") else {
-            continue;
-        };
-        let body = lines.by_ref().map(|x| x.0);
-        let body: Vec<&str> = body.take_while(|x| x.trim() != "```").collect();
-        let mut words = info.split_whitespace();
-        if words.next() == Some(RUNS) && !words.any(|x| NOT_RECORDED.contains(&x)) {
-            out.push((at, body.join("\n")));
-        }
-    }
-    out
+    let is_recorded =
+        |x: &Fence| x.language() == RUNS && !x.info.iter().any(|word| NOT_RECORDED.contains(word));
+    let all = fences(page).into_iter().filter(is_recorded);
+    all.map(|x| (x.line, x.text)).collect()
 }
 
 static BLOCKS: AtomicUsize = AtomicUsize::new(0);
@@ -160,13 +152,13 @@ fn files_of(block: &Block) -> Arc<FileSystem> {
 }
 
 /// Why a run did not get to its end.
-fn ended(outcome: &Outcome) -> String {
+pub fn ended(outcome: &Outcome) -> String {
     outcome.end().1.unwrap_or_else(|| "it ended".to_string())
 }
 
 /// A program of a block's: the one it runs, or a test file's.
-struct Loaded {
-    program: Arc<Program>,
+pub struct Loaded {
+    pub program: Arc<Program>,
     has_main: bool,
     has_tests: bool,
 }
@@ -174,7 +166,12 @@ struct Loaded {
 impl Loaded {
     /// The one that starts in the file at `path`, which it names from `root`.
     fn of(path: &Path, root: &Path) -> Result<Loaded, Unmade> {
-        let checked = read(path).and_then(checked)?;
+        Loaded::made(read(path)?, root)
+    }
+
+    /// The one that was read, where each file is named from `root`.
+    pub fn made(read: load::Loaded, root: &Path) -> Result<Loaded, Unmade> {
+        let checked = checked(read)?;
         let sources = &checked.loaded.sources;
         let has_tests = sources.entry.is_some_and(|x| declares(&sources[x].tree));
         let has_main = checked.loaded.require_main("run").is_ok();

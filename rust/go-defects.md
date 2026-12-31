@@ -232,6 +232,11 @@ Add an entry whenever a port copies behavior that looks like a defect.
 - An assertion's row for a named argument of `Struct.update` has the name in
   it, `updates: {n: 5}`, where the row of any other call has the value alone.
   (`nomi-build` leaves the name out.)
+- **A piped call that names an argument past one left out shows its arguments,**
+  where no other piped call does. `assert (xs |> Iter.sort_by(key: f)) == ys`
+  has a row for `f`, since `namedPlacedCall` does not ask whether the call is
+  piped, as `recordedQualCall` does. There should be no row. (`nomi-build` has
+  none.)
 - A `subtests` row whose helper runs its own `subtests` reports "2 of 2
   subtests failed" and none of the inner rows.
 - A test that fails an assertion, and whose boot cleanup also traps, prints
@@ -637,6 +642,10 @@ No crate has a place for the rest yet:
   it. The two should agree. (`nomi-check` copies it.)
 - **A type that nothing has decided is shown as `_`** in one message and as
   `?` or `?1` in another, by where the message is made. One spelling should do.
+- **A default of an interface whose value is of another type than it returns**
+  is reported at the default's name, where `returnMismatchError` reports a
+  function's at the value. It should be at the value there too. (`nomi-check`
+  has it at the value.)
 - **`'X' is a interface`** should say "an interface". (`nomi-check` copies it.)
 - **The named arguments of a call whose callee is unknown** are never checked,
   where its positional ones are, so an error in one shows only once the callee

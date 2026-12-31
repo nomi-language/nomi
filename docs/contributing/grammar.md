@@ -29,7 +29,8 @@ After changing `tree-sitter-nomi/grammar.js`:
    reverse order, since Zed's last capture wins, the capture names Zed
    styles, and the attached-test dim, written by hand in
    `editors/zed/attached-test-dim.scm`. Never edit the generated file;
-   `go test ./internal/docscheck -run TestZedHighlightsAreGenerated` fails
+   `go test ./internal/docscheck -run TestZedHighlightsAreGenerated` and
+   `cargo test --manifest-path rust/Cargo.toml -p nomi-repo generated` fail
    while it is stale.
 4. `cp tree-sitter-nomi/queries/injections.scm editors/zed/languages/nomi/injections.scm`
    (a byte-identical copy).

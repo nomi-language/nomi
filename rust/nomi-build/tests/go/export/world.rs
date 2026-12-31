@@ -181,7 +181,7 @@ impl<'a> World<'a> {
                 }
                 "OnceBinding" => {
                     let path = name(format!("once {}", node.text("Name")));
-                    self.add_once(at, file, path)?;
+                    self.add_once(at, file, node.text("Name").into(), path)?;
                 }
                 "ImplBlock" => {
                     let owner = owner(node);
@@ -202,8 +202,9 @@ impl<'a> World<'a> {
                         let path = format!("{owner}.{}", item.text("Name"));
                         match item.node() {
                             "OnceBinding" => {
-                                let path = name(format!("once {path}"));
-                                self.add_once(at, file, path)?;
+                                let of = owner.split('<').next().unwrap_or_default();
+                                let own = format!("{of}.{}", item.text("Name")).into();
+                                self.add_once(at, file, own, name(format!("once {path}")))?;
                             }
                             _ => found.push((at, name(path), Home::Impl(id))),
                         }
@@ -255,8 +256,7 @@ impl<'a> World<'a> {
             .or_insert(path);
     }
 
-    fn add_once(&self, at: At<'a>, file: FileId, path: Str) -> Result<()> {
-        let name = at.node.text("Name").into();
+    fn add_once(&self, at: At<'a>, file: FileId, name: Str, path: Str) -> Result<()> {
         let ty = self.tables.ty(Type::Open);
         let id = self.tables.add_once(Once {
             name,

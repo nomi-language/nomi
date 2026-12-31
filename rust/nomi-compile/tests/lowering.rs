@@ -7,7 +7,7 @@ use std::sync::{Arc, Mutex};
 use nomi_build::program::Missing;
 use nomi_check::arena::FileId;
 use nomi_compile::{Compiled, Refused, Setting};
-use nomi_vm::{run_on, Clock, Host, Program};
+use nomi_vm::{run_on, run_tests, Clock, Host, Program, Stopper, TestFile, Unit};
 
 /// More functions than any of these programs has with what it calls of std.
 const MOST: usize = 5_000;
@@ -194,4 +194,231 @@ end
     );
     assert!(made.gaps.is_empty(), "{}", made.gaps[0].why.0);
     assert_eq!(printed(made), "True False\n");
+}
+
+/// What a run of `text` prints, whose build is without nothing.
+fn ran(text: &str) -> String {
+    let made = compiled(text);
+    assert!(made.gaps.is_empty(), "{}", made.gaps[0].why.0);
+    printed(made)
+}
+
+#[test]
+fn a_call_on_an_interface_value_takes_the_defaults_of_its_impl() {
+    let text = r#"import std::io
+
+interface Shape
+    fn side(value: self) -> Int
+
+    open fn area(value: self, scale: Int = 1, tail: Int = scale + Shape.side(value)) -> Int
+        Shape.side(value) * scale + tail
+    end
+end
+
+struct Circle
+    r: Int
+end
+
+impl Shape for Circle
+    fn side(c: Circle) -> Int
+        c.r
+    end
+
+    fn area(c: Circle, scale: Int = c.r * 10, tail: Int) -> Int
+        c.r * scale + tail
+    end
+end
+
+struct Dot
+    n: Int
+end
+
+impl Shape for Dot
+    fn side(d: Dot) -> Int
+        d.n
+    end
+end
+
+struct Box<T>
+    v: T
+end
+
+impl Shape for Box<T>
+    fn side(_: Box<T>) -> Int
+        1
+    end
+
+    fn area(_: Box<T>, scale: Int = 5, tail: Int = scale * 3) -> Int
+        scale + tail
+    end
+end
+
+fn main()
+    shapes: List<Shape> = [Circle{r: 2}, Dot{n: 3}, Box{v: "a"}]
+    io.print("${shapes |> Iter.map(fn x -> Shape.area(x)) |> Iter.to_list()}")
+    io.print("${shapes |> Iter.map(fn x -> Shape.area(x, 2)) |> Iter.to_list()}")
+end
+"#;
+    assert_eq!(ran(text), "[62, 7, 20]\n[8, 11, 8]\n");
+}
+
+/// One of a type that an enum embeds is compared with one of the enum as the
+/// enum, on either side.
+#[test]
+fn an_embedded_value_is_compared_as_its_enum() {
+    let text = r#"import std::io
+
+struct Circle
+    radius: Float
+end
+
+enum Shape
+    embeds Circle
+    Point
+end
+
+derive Equatable for Circle
+
+derive Equatable for Shape
+
+enum Grown
+    embeds Circle
+    Large
+end
+
+impl Equatable for Grown
+    fn equal?(a: Grown, b: Grown) -> Bool
+        case (a, b)
+            (.Large, .Large) -> True
+            (.Circle{radius: r}, .Circle{radius: q}) -> r + 1.0 == q
+            _ -> False
+        end
+    end
+end
+
+fn main()
+    c = Circle{radius: 1.0}
+    s: Shape = c
+    p: Shape = Shape.Point
+    io.print("${c == s} ${s == c} ${c == p} ${p != c}")
+    io.print("${Some(c) == Some(s)} ${Some(p) == Some(c)} ${Some(c) != Some(p)}")
+    g: Grown = Circle{radius: 2.0}
+    io.print("${c == g} ${g == c}")
+    e: Equatable = c
+    io.print("${c == e} ${e == c}")
+end
+"#;
+    let want = "True True False True\nTrue False True\nTrue False\nTrue True\n";
+    assert_eq!(ran(text), want);
+}
+
+#[test]
+fn a_collection_answers_its_hash_by_every_name_of_it() {
+    let text = r#"import std::io
+
+fn same?<T>(a: T, b: T) -> Bool where T: Hashable
+    T.hash(a) == T.hash(b)
+end
+
+fn hashed(xs: List<Hashable>) -> List<Int>
+    xs |> Iter.map(Hashable.hash) |> Iter.to_list()
+end
+
+fn main()
+    xs: List<Hashable> = [[1, 2], {"a" => 1}, Set[1], Vector[1, 2]]
+    ys: List<Hashable> = [[1, 2], {"a" => 1}, Set[1], Vector[1, 2]]
+    io.print("${hashed(xs) == hashed(ys)}")
+    io.print("${same?([1], [1])} ${same?([1], [2])}")
+    f: (List<Int>) -> Int = List.hash
+    io.print("${f([1, 2]) == Hashable.hash([1, 2])}")
+    all = [[1], [1]] |> Iter.map(List.hash) |> Iter.to_list()
+    io.print("${all == [List.hash([1]), Hashable.hash([1])]}")
+end
+"#;
+    assert_eq!(ran(text), "True\nTrue False\nTrue\nTrue\n");
+}
+
+#[test]
+fn a_once_that_reads_itself_is_named_as_it_is_written() {
+    let of_file = r#"import std::io
+
+fn read_seed() -> Int
+    seed
+end
+
+fn apply(f: () -> Int) -> Int
+    f()
+end
+
+once seed: Int = apply(read_seed) + 1
+
+fn main()
+    io.print("seed ${seed}")
+end
+"#;
+    let said = "line 4: cyclic 'once' binding: 'seed' depends on itself\n";
+    assert_eq!(ran(of_file), said);
+    let of_type = r#"import std::io
+
+type Seed(Int)
+
+    once first: Int = apply(grow)
+end
+
+fn grow() -> Int
+    Seed.first + 1
+end
+
+fn apply(f: () -> Int) -> Int
+    f()
+end
+
+fn main()
+    io.print("${Seed.first}")
+end
+"#;
+    let said = "line 9: cyclic 'once' binding: 'Seed.first' depends on itself\n";
+    assert_eq!(ran(of_type), said);
+}
+
+/// A call of std that leaves a default out before what it gives shows what it
+/// is given when the function has type parameters, as `Iter.sort_by` does, and
+/// its value alone when it has none.
+#[test]
+fn a_report_has_the_arguments_after_one_left_out() {
+    let text = r#"import std::strings.ListWidth
+
+test "generic"
+    assert Iter.sort_by(["bb", "a"], key: String.length) == ["bb", "a"]
+end
+
+test "not generic"
+    w = ListWidth.Short
+    assert String.join_list(["a", "b"], Locale"en", width: w) == "a and b"
+end
+"#;
+    let made = compiled(text);
+    assert!(made.gaps.is_empty(), "{}", made.gaps[0].why.0);
+    let program = Program::load(&made.bytes().expect("it is an image")).expect("it links");
+    let unit = Unit {
+        program: Arc::new(program),
+        main: false,
+        label: String::new(),
+        files: Host::default().files,
+        display: None,
+        stopper: Stopper::default(),
+    };
+    let tested = run_tests(&[TestFile::Image(unit)], None, u64::MAX, Clock::Moved(0));
+    let report = String::from_utf8(tested.ran.output.stdout).expect("it is text");
+    let row = |x: &&str| x.starts_with("      ") && !x.starts_with("        ");
+    let want = [
+        "      String.length",
+        "      Iter.sort_by([\"bb\", \"a\"], key: String.length)",
+        "      String.join_list([\"a\", \"b\"], Locale\"en\", width: w)",
+    ];
+    assert_eq!(
+        report.lines().filter(row).collect::<Vec<_>>(),
+        want,
+        "{report}"
+    );
 }

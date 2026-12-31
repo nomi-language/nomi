@@ -1177,6 +1177,7 @@ dependencies = [
  "nomi-compile",
  "nomi-crypto",
  "nomi-dap",
+ "nomi-docgen",
  "nomi-host",
  "nomi-lsp",
  "nomi-mcp",
@@ -1470,6 +1471,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "nomi-repo"
+version = "0.0.0"
+dependencies = [
+ "nomi-docgen",
+ "nomi-regex",
+ "nomi-syntax",
+ "nomi-web",
+]
+
+[[package]]
 name = "nomi-report"
 version = "0.0.0"
 dependencies = [
@@ -1489,7 +1500,9 @@ name = "nomi-syntax"
 version = "0.0.0"
 dependencies = [
  "nomi-num",
+ "nomi-regex",
  "nomi-text",
+ "serde_json",
 ]
 
 [[package]]

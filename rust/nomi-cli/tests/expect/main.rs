@@ -8,10 +8,12 @@
 //! | `stdlib.expect` | each module of std with tests, by its name |
 //! | `failure.expect` | each fixture that fails on purpose, by its path |
 //! | `tour.expect` | each block that a tour page runs, as `page:L<line>` |
+//! | `reference.expect` | each page of std's reference with an editor, by its module |
 //!
 //! The first three are what `nomi run` and `nomi test` print, so [`commands`]
-//! runs the command. A block of the tour runs in memory, and [`tour`] runs it.
-//! [`records`] reads and writes the files.
+//! runs the command. A block of the tour runs in memory, and [`tour`] runs it, as
+//! [`reference`] does the editors of a page. [`records`] reads and writes the
+//! files.
 //!
 //! `harvest` is a directory of them, `tests/harvest` beside this one, for the
 //! programs that only the tests of the Go compiler and engine had. Its records
@@ -33,10 +35,15 @@
 //!
 //! A program that the compiler or the engine cannot run has no answer to
 //! record. It fails a check, and no file that would hold it is written.
+//!
+//! The programs of the specification have no file. [`specification`] runs them,
+//! whatever `NOMI_EXPECT` says.
 
 mod commands;
 mod harvest;
 mod records;
+mod reference;
+mod specification;
 mod tour;
 
 use std::collections::{BTreeMap, BTreeSet};
@@ -50,7 +57,7 @@ use harvest::Listed;
 use records::{Golden, Program, Record};
 
 /// The files, in the order they are checked.
-const FILES: [&str; 5] = ["corpus", "stdlib", "failure", "tour", HARVEST];
+const FILES: [&str; 6] = ["corpus", "stdlib", "failure", "tour", "reference", HARVEST];
 
 /// The one that is a directory.
 const HARVEST: &str = "harvest";
@@ -64,6 +71,8 @@ pub enum Source {
     Module(PathBuf),
     /// A block of a page.
     Block(String),
+    /// The editors of a page.
+    Page(reference::Page),
     /// A program that its record holds.
     Program(Program),
 }
@@ -190,8 +199,9 @@ fn the_harvest_is_brought_in() -> Result<(), String> {
     let mut golden = harvest::read(&path)?;
     let commands = Commands::new(go.into(), &repository)?.keeping();
     harvest::import(Path::new(&raw), &commands, &repository, &mut golden)?;
-    commands.end()?;
-    harvest::write(&path, golden)
+    // Written first: an hour of answers is not lost to a directory that stays.
+    harvest::write(&path, golden)?;
+    commands.end()
 }
 
 #[test]
@@ -224,6 +234,21 @@ fn programs_print_what_is_recorded() -> Result<(), String> {
     }
 }
 
+#[test]
+fn the_programs_of_the_specification_run() -> Result<(), String> {
+    let repository = repository()?;
+    let commands = Commands::new(env!("CARGO_BIN_EXE_nomi-rs").into(), &repository)?;
+    let (wrong, count) = specification::run(&commands, &repository)?;
+    commands.end()?;
+    println!("{count} programs of the specification");
+    match (wrong, count) {
+        // With fewer, the blocks are not found.
+        (0, 100..) => Ok(()),
+        (0, _) => Err(format!("the specification has {count} programs")),
+        _ => Err(format!("{wrong} programs do not run")),
+    }
+}
+
 /// How the records of a run are made.
 struct Run {
     repository: PathBuf,
@@ -247,6 +272,7 @@ impl Run {
                 Ok(commands::named(&dir, names))
             }
             HARVEST => Ok(harvest::sources(golden)),
+            "reference" => reference::pages(),
             _ => tour::blocks(&self.repository.join("tour/src/content/docs")),
         }
     }
@@ -255,6 +281,7 @@ impl Run {
         let mut record = match source {
             Source::File(path) | Source::Module(path) => self.commands.run(path)?,
             Source::Block(text) => tour::run(text)?,
+            Source::Page(page) => reference::run(page)?,
             Source::Program(program) => self.commands.program(program)?,
         };
         record.mask(&self.repository, "<root>");

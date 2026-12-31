@@ -1508,8 +1508,8 @@ program's files, so no `(files)` line and nothing of a relink. A record of a
 program is named by the files' text, so a changed file is `miss: no record`. A
 test that ran has no name of the effect or the function that made it run, since
 a pass has one sum of all of a test's code. `nomi-rs run` looks for no record
-and says nothing. `the_cache_is_told_of_in_gos_lines`
-(`rust/nomi-cli/tests/commands/main.rs`) compares the lines that both have.
+and says nothing. A line of `rust/nomi-cli/tests/cases/commands.txt` that sets
+the variable has what is said, as `told`.
 
 The machine code of a program's WebAssembly modules is in the artifact cache
 too, under `wasm`, in a directory for each build of the command
@@ -1606,6 +1606,40 @@ builds it and stages it in `tour/public/nomi`, with the scripts that load it
 of the tour, to the stdlib's reference editors, and to the answers of a hover, a
 completion and a run that draws.
 
+### The packages below `lib`
+
+`rust/nomi-cli/tests/lib_packages.rs` runs `nomi-rs test` on each package below
+`lib` that has tests, and `nomi-rs effects --check` on every package. Each is a
+test of its own, by the package's name. The four that start PostgreSQL or MinIO
+print that they were not run when its programs are not on `PATH`. A new package
+with tests gets a line in `packages!`; `each_package_with_tests_is_run` fails
+until it does. `TestLibModules` (`cmd/nomi`) does the same with the Go command.
+
+```sh
+cargo test --release --manifest-path rust/Cargo.toml -p nomi-cli --test lib_packages -- --nocapture
+```
+
+## The repository's own checks
+
+The crate `rust/nomi-repo` has only tests, which hold what the repository says
+of itself to what it is. `rust/nomi-repo/tests/repo/main.rs` lists them: the
+marks of an unfinished merge, references to the spec, the tests, paths,
+variables and commands that `AGENTS.md`, `CONTRIBUTING.md` and these guides
+name, links between files, fences, the spec's examples, the scripts, the
+editors' generated queries, and facts that two files both state.
+`rust/nomi-syntax/tests/outside.rs` holds the lists of words and the precedence
+tables outside the compiler to the lexer's and the parser's. They run no Nomi
+and take a few seconds:
+
+```sh
+cargo test --manifest-path rust/Cargo.toml -p nomi-repo
+cargo test --manifest-path rust/Cargo.toml -p nomi-syntax --test outside
+```
+
+`internal/docscheck` holds the same in Go, and what only Go code has: the `go`
+line of each go.mod, the Go packages that scripts name, citations of a package's
+`doc.go`, and Go code that reads the text of a diagnostic.
+
 ## Golden files
 
 `testdata/expectations/*.expect` hold the
@@ -1617,13 +1651,16 @@ with its outcome. The VM's output must match them byte for byte. The commands
 that regenerate them, and the rules for a changed record, are in `AGENTS.md`
 ("Golden files").
 
-Two harnesses own `corpus.expect`, `stdlib.expect`, `failure.expect` and
-`tour.expect`: `internal/expectation` in Go, and `rust/nomi-cli/tests/expect`,
-which compiles and runs the same programs with the Rust compiler and engine and
-writes the same bytes. `nomi_web::block` reads the files of a tour block, for it
-and for the site's module. The Rust harness runs what `NOMI_EXPECT` names, and
-without it only checks that each file is well formed. From the repository root,
-all four files whole:
+`corpus.expect`, `stdlib.expect`, `failure.expect`, `tour.expect` and
+`reference.expect` each have a harness in Go and one in Rust. In Go,
+`internal/expectation` owns the first four and
+`TestReferenceInteractiveTestsOnTheVM` (`cmd/nomi-docgen`) the last. In Rust,
+`rust/nomi-cli/tests/expect` owns all five. It compiles and runs the same
+programs with the Rust compiler and engine and writes the same bytes.
+`nomi_web::block` reads the files of a tour block and `nomi_web::reference` puts
+an editor into its module, for it and for the site's module. The Rust harness
+runs what `NOMI_EXPECT` names, and without it only checks that each file is well
+formed. From the repository root, all the files whole, and the harvest below:
 
 ```sh
 NOMI_EXPECT=all cargo test --release --manifest-path rust/Cargo.toml -p nomi-cli --test expect -- --nocapture
@@ -1641,7 +1678,13 @@ names and leaves the others of the file as they are. `NOMI_EXPECT_DIR` names a
 directory with copies of the files to use in their place. A program that the
 compiler or the engine cannot run fails the check, and a file that would hold it
 is not written. The failing fixtures are listed only by their records, so a new
-one is added by its name: `NOMI_EXPECT=failure:<file>.nomi`, written.
+one is added by its name: `NOMI_EXPECT=failure:<file>.nomi`, written. A record
+of `reference` is a page, by its module (`reference:bytes/cursor`).
+
+`the_programs_of_the_specification_run`, in the same harness, runs each complete
+program of `docs/spec.md` with `nomi-rs run` and requires that it ends well. It
+has no records, and runs whatever `NOMI_EXPECT` says. `vmhost.TestSpecPrograms`
+does the same in Go.
 
 ### The harvest
 

@@ -73,7 +73,7 @@ pub fn operands(e: &Expr) -> Vec<&Expr> {
         ExprKind::Arith(_, l, r)
         | ExprKind::Join(l, r)
         | ExprKind::Operator(_, _, l, r)
-        | ExprKind::Compare(_, l, r) => vec![l, r],
+        | ExprKind::Compare(_, _, l, r) => vec![l, r],
         ExprKind::If(i) => match &i.cond {
             Cond::Holds(c) | Cond::Matches(_, c) => vec![c],
         },

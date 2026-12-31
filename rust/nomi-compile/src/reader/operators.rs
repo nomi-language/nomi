@@ -106,7 +106,12 @@ impl<'a> Reader<'_, 'a> {
         if let Some(compare) = compare {
             let shape = matches!(through.reach, Some(Reach::Structure));
             if shape || (by.is_some() && self.machine(left.ty)) {
-                return Ok(ExprKind::Compare(compare, left, right));
+                return Ok(ExprKind::Compare(
+                    compare,
+                    self.typed(through.receiver),
+                    left,
+                    right,
+                ));
             }
             let using = match compare {
                 CompareOp::Eq | CompareOp::Ne => OperatorUse::Equal(compare),
