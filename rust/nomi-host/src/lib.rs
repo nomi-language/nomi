@@ -195,6 +195,7 @@ pub use ask::{Ask, Outside, Wants};
 pub use asked::Asked;
 pub use canvas::{Controller, Display, Input, Screen, Shown};
 pub use compiler::{compile_with, Compiler, Diagnostic, Hover, Project, Runs, Texts};
+pub use content::content_type;
 pub use files::FileSystem;
 pub use get::{get, Page};
 pub use nomi_locale::Data as Locales;
@@ -202,7 +203,7 @@ pub use nomi_phrase::Tables as PhraseTables;
 pub use nomi_wasm::{answer_import, pending as pending_wasm};
 pub use processes::Fake as FakeProcesses;
 pub use server::stop_with;
-pub use streams::{Buffer, Got, Reader};
+pub use streams::{standard_input_came, Buffer, Got, Reader};
 pub use system::{arch, os, words};
 pub use terminal::{
     columns, input_is_ready, is_terminal, raw_mode, restore as restore_terminal, suspend, Held,

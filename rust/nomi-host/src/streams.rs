@@ -11,13 +11,13 @@
 //! be, and octets that are not are refused as unsupported.
 
 use std::io::{ErrorKind, Read};
-use std::sync::{Mutex, MutexGuard, PoisonError};
+use std::sync::{LazyLock, Mutex, MutexGuard, PoisonError};
 use std::time::Duration;
 
 use nomi_num::Int;
 use nomi_rt::{Bytes, Halt, Opaque, Shared, Str, Value};
 
-use crate::ask::{begin, Lent, Operation, Turn, Wants};
+use crate::ask::{begin, Lent, Operation, Turn, Waiting, Wants};
 use crate::io_error::{answered, settle, text, Did, IoError, CLOSED};
 use crate::value::Answer;
 use crate::writers::{write, Then, Writer, Writing};
@@ -141,6 +141,27 @@ enum Filled {
 }
 
 pub(crate) const STANDARD: &str = "<stdin>";
+
+/// Those who wait for a page to give standard input.
+static OF_A_PAGE: LazyLock<Shared<Waiting>> = LazyLock::new(Shared::default);
+
+/// Has the reads that wait for standard input look at it again. A page calls it
+/// once it has given some, or has said that there is no more.
+pub fn standard_input_came() {
+    OF_A_PAGE.wake_all();
+}
+
+/// What a read of standard input that would block waits for.
+fn standard_later(cx: &mut dyn Context) -> Wants {
+    if cfg!(target_family = "wasm") {
+        // Nothing comes while the program runs, as there is one thread.
+        return Wants::Outside(OF_A_PAGE.list(&cx.waker()));
+    }
+    // Another process has made it not to block. Its reads take a worker, and so
+    // does the wait.
+    cx.input_is_ready(Duration::from_millis(2));
+    Wants::Time(0)
+}
 
 impl Buffer {
     fn new(name: impl Into<Str>, octets: &[u8], source: Source) -> Buffer {
@@ -453,12 +474,7 @@ impl Reading {
             Got::Failed(error) => Turn::Done(Err(IoError::Made(error))),
             Got::Later => Turn::Wait(match self.buffer.as_ref().map(|b| &b.source) {
                 Some(Source::Machine(input)) => input.wait(cx),
-                // Standard input that another process has made not to block.
-                // Its reads take a worker, and so does the wait.
-                _ => {
-                    cx.input_is_ready(Duration::from_millis(2));
-                    Wants::Time(0)
-                }
+                _ => standard_later(cx),
             }),
             Got::Ask => Turn::Wait(match self.source() {
                 Some(function @ Value::Function(_)) => Wants::Call(function.clone(), Vec::new()),

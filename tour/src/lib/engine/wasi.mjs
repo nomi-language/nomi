@@ -327,6 +327,24 @@ export class Wasi {
   }
 }
 
+/** Puts a file at `path`, below directories that are made. */
+export function put(wasi, path, data) {
+  const parts = path.split("/"), name = parts.pop();
+  let dir = wasi.root;
+  for (const part of parts) {
+    if (!dir.entries.has(part)) dir.entries.set(part, directory());
+    dir = dir.entries.get(part);
+  }
+  const bytes = typeof data === "string" ? encoder.encode(data) : data;
+  dir.entries.set(name, { ...file(), data: bytes, size: bytes.length });
+}
+
+/** The bytes of the file at `path`. */
+export function taken(wasi, path) {
+  const node = path.split("/").reduce((dir, part) => dir.entries.get(part), wasi.root);
+  return node.data.slice(0, node.size);
+}
+
 /** One array of the bytes of all of these. */
 export function joined(parts) {
   const out = new Uint8Array(parts.reduce((n, x) => n + x.length, 0));

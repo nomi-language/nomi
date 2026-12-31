@@ -3,11 +3,13 @@
 use std::collections::HashMap;
 use std::sync::LazyLock;
 
+use crate::classes::Class;
+
 /// A line for each function that a host answers for std, as the Go compiler
 /// declares it (`internal/stdlibbindings`, and the table in
 /// `internal/vm/vm.go`): its key, what it is, the module of std that declares
-/// it, what an evaluation that acts on nothing cannot call it for, and the
-/// name it is written by when that is not its key.
+/// it, what an evaluation that acts on nothing cannot call it for, the name it is
+/// written by when that is not its key, and what it needs of the machine.
 const TABLE: &str = include_str!("crossings.txt");
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -40,6 +42,8 @@ pub struct Crossing {
     pub std: &'static str,
     pub cost: Cost,
     pub written: &'static str,
+    /// What it needs that some machine lacks.
+    pub class: Option<Class>,
 }
 
 static CROSSINGS: LazyLock<HashMap<&'static str, Crossing>> = LazyLock::new(|| {
@@ -47,6 +51,7 @@ static CROSSINGS: LazyLock<HashMap<&'static str, Crossing>> = LazyLock::new(|| {
         let mut parts = line.split('\t').map(|x| if x == "-" { "" } else { x });
         let mut part = || parts.next().unwrap_or_default();
         let (key, kind, std, cost, written) = (part(), part(), part(), part(), part());
+        let class = Class::named(part());
         let kind = match kind {
             "pure" => Kind::Pure,
             "held" => Kind::Held,
@@ -64,6 +69,7 @@ static CROSSINGS: LazyLock<HashMap<&'static str, Crossing>> = LazyLock::new(|| {
             std,
             cost,
             written,
+            class,
         };
         (key, of)
     };

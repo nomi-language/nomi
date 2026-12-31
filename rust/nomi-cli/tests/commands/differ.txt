@@ -13,7 +13,6 @@ help upgrade :: upgrade is refused
 upgrade --nothing :: upgrade is refused
 
 # Flags that are refused.
-build --web hello.nomi :: both refuse --web, and Go's says to unset NOMI_ENGINE
 build --no-vm hello.nomi :: both refuse --no-vm, and Go's says to unset NOMI_ENGINE
 build --target windows/amd64 hello.nomi :: both refuse the target, and Go's says to unset NOMI_ENGINE
 

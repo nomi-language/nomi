@@ -38,12 +38,10 @@ pub(super) fn watch(
     made_from: impl Fn() -> Vec<PathBuf>,
     run: impl Fn(&Stopper, Box<dyn Read + Send>) -> Ended + Sync,
 ) -> Ended {
-    let signals = hear_command_stops();
-    let signals = signals.map_err(|why| why.end().1.unwrap_or_default())?;
     let input = Arc::new(Input::default());
     let mut made = made_from();
-    let look = |made: &[PathBuf]| stamps(always().iter().chain(made));
-    let mut last = look(&made);
+    let files = |made: &[PathBuf]| [always(), made.to_vec()].concat();
+    let mut watcher = Watcher::over(files(&made))?;
     loop {
         let stopper = Stopper::default();
         let next = std::thread::scope(|scope| {
@@ -58,7 +56,7 @@ pub(super) fn watch(
                 }
             };
             let running = scope.spawn(one);
-            let next = until_a_change(&signals, &mut last, || look(&made));
+            let next = watcher.next(|| files(&made));
             drop_standard(true);
             stopper.stop();
             input.wake();
@@ -69,26 +67,19 @@ pub(super) fn watch(
         });
         match next {
             Next::Changed(names) => {
+                let names = listed(&names);
                 say(Standard::Error, &format!("{names} changed; running again"));
                 made = made_from();
-                // A file that has changed again meanwhile keeps the stamp it
-                // had, for the next look to see.
-                let mut now = look(&made);
-                for (file, stamp) in &mut now {
-                    if let Some(seen) = last.get(file) {
-                        *stamp = *seen;
-                    }
-                }
-                last = now;
+                watcher.look_at(files(&made));
             }
             Next::Signal(status) => return Ok(status),
         }
     }
 }
 
-enum Next {
-    /// These files have, as the status line names them.
-    Changed(String),
+pub(super) enum Next {
+    /// These files have.
+    Changed(Vec<PathBuf>),
     /// A signal stops the command, which ends with this status.
     Signal(u8),
 }
@@ -97,47 +88,86 @@ enum Next {
 type Stamp = Option<(Option<SystemTime>, u64)>;
 type Stamps = BTreeMap<PathBuf, Stamp>;
 
-fn stamps<'a>(files: impl Iterator<Item = &'a PathBuf>) -> Stamps {
+fn stamps(files: Vec<PathBuf>) -> Stamps {
     let stamp = |file: &Path| {
         let found = file.metadata().ok()?;
         Some((found.modified().ok(), found.len()))
     };
-    files.map(|x| (x.clone(), stamp(x))).collect()
+    let all = files.into_iter().map(|x| {
+        let stamp = stamp(&x);
+        (x, stamp)
+    });
+    all.collect()
 }
 
-/// Waits until `look` finds another state than `last`, which then is the new
-/// one, or until a signal comes.
-fn until_a_change(signals: &Receiver<i32>, last: &mut Stamps, look: impl Fn() -> Stamps) -> Next {
-    let mut seen = None;
-    loop {
-        let time = if seen.is_some() { SETTLES } else { POLL };
-        match signals.recv_timeout(time) {
-            Ok(status) => return Next::Signal(status as u8),
-            Err(RecvTimeoutError::Timeout) => {}
-            // The signals' own end of it lasts as long as the process.
-            Err(RecvTimeoutError::Disconnected) => std::thread::sleep(time),
+/// Some files as they were when it last looked, and the signals that stop the
+/// command.
+pub(super) struct Watcher {
+    signals: Receiver<i32>,
+    last: Stamps,
+}
+
+impl Watcher {
+    pub(super) fn over(files: Vec<PathBuf>) -> Result<Watcher, String> {
+        let signals = hear_command_stops();
+        let signals = signals.map_err(|why| why.end().1.unwrap_or_default())?;
+        Ok(Watcher {
+            signals,
+            last: stamps(files),
+        })
+    }
+
+    /// Looks at these files from now on.
+    pub(super) fn look_at(&mut self, files: Vec<PathBuf>) {
+        let mut now = stamps(files);
+        // A file that has changed again meanwhile keeps the stamp it had, for
+        // the next look to see.
+        for (file, stamp) in &mut now {
+            if let Some(seen) = self.last.get(file) {
+                *stamp = *seen;
+            }
         }
-        let now = look();
-        match seen {
-            None if now != *last => seen = Some(now),
-            None => {}
-            Some(before) if before != now => seen = Some(now),
-            // It may be as it was at first by now.
-            Some(_) if now == *last => seen = None,
-            Some(_) => {
-                let names = changed(last, &now);
-                *last = now;
-                return Next::Changed(names);
+        self.last = now;
+    }
+
+    /// Waits until one of `files` is another than it was, or until a signal
+    /// comes.
+    pub(super) fn next(&mut self, files: impl Fn() -> Vec<PathBuf>) -> Next {
+        let mut seen = None;
+        loop {
+            let time = if seen.is_some() { SETTLES } else { POLL };
+            match self.signals.recv_timeout(time) {
+                Ok(status) => return Next::Signal(status as u8),
+                Err(RecvTimeoutError::Timeout) => {}
+                // The signals' own end of it lasts as long as the process.
+                Err(RecvTimeoutError::Disconnected) => std::thread::sleep(time),
+            }
+            let now = stamps(files());
+            match seen {
+                None if now != self.last => seen = Some(now),
+                None => {}
+                Some(before) if before != now => seen = Some(now),
+                // It may be as it was at first by now.
+                Some(_) if now == self.last => seen = None,
+                Some(_) => {
+                    let changed = changed(&self.last, &now);
+                    self.last = now;
+                    return Next::Changed(changed);
+                }
             }
         }
     }
 }
 
-fn changed(last: &Stamps, now: &Stamps) -> String {
+fn changed(last: &Stamps, now: &Stamps) -> Vec<PathBuf> {
     let is_new = |x: &&PathBuf| last.get(*x) != now.get(*x);
-    let mut names: Vec<_> = now.keys().filter(is_new).map(|x| shown(x)).collect();
     let gone = last.keys().filter(|x| !now.contains_key(*x));
-    names.extend(gone.map(|x| shown(x)));
+    now.keys().filter(is_new).chain(gone).cloned().collect()
+}
+
+/// Files as a status line names them.
+pub(super) fn listed(files: &[PathBuf]) -> String {
+    let mut names: Vec<_> = files.iter().map(|x| shown(x)).collect();
     names.sort();
     names.join(", ")
 }

@@ -445,7 +445,10 @@ fn said(nomi: &Path, line: &str, i: usize) -> std::io::Result<String> {
             _ => nomi.to_path_buf(),
         };
         if words.first() == Some(&"build") {
-            env.push(("NOMI_ENGINE", "rust".to_string()));
+            // Go's command has no page on the Rust engine.
+            if !words.contains(&"--web") {
+                env.push(("NOMI_ENGINE", "rust".to_string()));
+            }
             env.push(("NOMI_ENGINE_BIN", engine().display().to_string()));
         }
         let args = if words.first() == Some(&"$") { 2 } else { 0 };
@@ -459,6 +462,7 @@ fn said(nomi: &Path, line: &str, i: usize) -> std::io::Result<String> {
             .current_dir(&dir)
             .env("NOMI_PACKAGE_CACHE", &cache)
             .env("HOME", &home)
+            .env("NOMI_BROWSER", "none")
             .env_remove("CC")
             // Each comes before the home, and names the user's own directory.
             .env_remove("XDG_CONFIG_HOME")

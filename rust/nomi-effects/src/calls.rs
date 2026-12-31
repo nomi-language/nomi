@@ -331,7 +331,7 @@ impl Walk<'_> {
 
 /// The name of what `way` reaches, a function of `std`, as a program writes
 /// it.
-fn called(l: &Linked, way: &Way, std: &str) -> String {
+pub(crate) fn called(l: &Linked, way: &Way, std: &str) -> String {
     let call = match way.at {
         Instr::Call(x) => x.callee,
         Instr::Defer(x) => x.call.callee,
@@ -347,7 +347,7 @@ fn called(l: &Linked, way: &Way, std: &str) -> String {
 
 /// The module that a file of std declares, as an import names it after
 /// `std::`: `fs`, or `fs::host` for one under another.
-fn std_module(file: &str) -> String {
+pub(crate) fn std_module(file: &str) -> String {
     let file = file.strip_suffix(".nomi").unwrap_or(file);
     let parts: Vec<_> = file.split(['/', '\\']).filter(|x| !x.is_empty()).collect();
     let version =
