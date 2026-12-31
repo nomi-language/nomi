@@ -1,9 +1,9 @@
 /*
- * The ICU oracle TestCollationMatchesICU compares Nomi's collator with. It
- * declares the few ICU functions it calls itself, so it builds against
+ * The ICU oracle that collation_matches_icu (icu.rs) compares Nomi's collator
+ * with. It declares the few ICU functions it calls itself, so it builds against
  * macOS's libicucore without ICU's headers:
  *
- *     cc -O1 -o icuoracle internal/cldrgen/testdata/icuoracle.c -licucore
+ *     cc -O1 -o icuoracle rust/nomi-cldr/tests/icuoracle.c -licucore
  *
  * stdin: a locale (ICU's form, `de@collation=phonebook`), a line of
  * attribute and value pairs for ucol_setAttribute, then one string per

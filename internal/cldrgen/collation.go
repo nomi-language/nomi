@@ -29,7 +29,7 @@ var CollationTypes = []string{
 // CompilesCollationType reports whether cldrgen compiles collation type t.
 func CompilesCollationType(t string) bool { return slices.Contains(CollationTypes, t) }
 
-// CollationRules is data/collation/rules.txt, read.
+// CollationRules is collation/rules.txt, read.
 type CollationRules struct {
 	// Defaults is each locale's default type where it is not `standard`.
 	Defaults map[string]string
@@ -38,7 +38,7 @@ type CollationRules struct {
 	Rules map[string]map[string]string
 }
 
-// ReadCollationRules reads data/collation/rules.txt from dir.
+// ReadCollationRules reads collation/rules.txt from dir.
 func ReadCollationRules(dir string) (*CollationRules, error) {
 	f, err := os.Open(filepath.Join(dir, "collation", "rules.txt"))
 	if err != nil {
@@ -84,7 +84,7 @@ func ReadCollationRules(dir string) (*CollationRules, error) {
 	return cr, sc.Err()
 }
 
-// ReadFractional reads data/collation/FractionalUCA_SHORT.txt from dir.
+// ReadFractional reads collation/FractionalUCA_SHORT.txt from dir.
 func ReadFractional(dir string) (*collgen.Fractional, error) {
 	f, err := os.Open(filepath.Join(dir, "collation", "FractionalUCA_SHORT.txt"))
 	if err != nil {

@@ -32,8 +32,7 @@ var RelativeUnits = []string{"second", "minute", "hour", "day", "week", "month",
 // `Duration.format` writes them.
 var DurationUnits = []string{"hour", "minute", "second", "millisecond", "microsecond", "nanosecond"}
 
-// LocalesFile is the generated per-locale data, relative to
-// internal/cldrfull.
+// LocalesFile is the generated per-locale data, in OutDir.
 const LocalesFile = "locales.cldr"
 
 // GrammarFile is the vendored grammatical features, cldr-core's

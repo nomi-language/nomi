@@ -165,7 +165,7 @@ impl Record {
 fn every_locale() -> Result<Arc<Locales>, Halt> {
     static EVERY: OnceLock<Result<Arc<Locales>, String>> = OnceLock::new();
     let read = || {
-        let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../internal/cldrfull");
+        let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("../nomi-locale/data");
         let mut locales = Locales::default();
         for name in ["root.cldr", "locales.cldr"] {
             let path = dir.join(name);

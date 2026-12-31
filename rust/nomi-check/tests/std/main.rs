@@ -80,14 +80,14 @@ fn add_modules(sources: &mut Sources, dir: &Path, module: &str) {
     }
 }
 
-/// What the Go compiler knows of every locale (internal/cldrfull).
+/// Every locale's data, which the compiler carries.
 fn locale_data() -> &'static nomi_locale::Data {
     static DATA: LazyLock<nomi_locale::Data> = LazyLock::new(|| {
-        let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../internal/cldrfull");
+        let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("../nomi-locale/data");
         let mut data = nomi_locale::Data::default();
         for name in ["root.cldr", "locales.cldr"] {
             let bundle = fs::read(dir.join(name)).expect("a bundle");
-            data.read(&bundle).expect("a bundle Go wrote");
+            data.read(&bundle).expect("a bundle");
         }
         data
     });
