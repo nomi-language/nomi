@@ -370,3 +370,6 @@ analysis/or_pattern/TestOrPattern_Errors@fc015068 :: the mark is on one characte
 analysis/derive_identity/TestDeriveIdentity_ADeriveBesideAHandWrittenImpl@98294c38 :: the note of a derive has the place of the statement
 analysis/subtype_check/TestSubtype_SeveralParentsRejections@3d8fc38c :: the parents of a subtype on a cycle are also said to differ
 analysis/collection_spreads/TestCheck_CollectionSpreads_Refuses@3e840eed :: the types of a map's spreads are said by their values alone
+analysis/checker_stdlib/TestNonIntRangeDoesNotMaterializeToList@e710a829 :: the mark of a range that lacks an impl is on its first value and not on its dots
+analysis/pattern_qualifier/TestPatternQualifier_ANameThatIsNotATypeIsRejected@1c7f0069 :: a struct-shaped variant with a field read from it is said to be no function, and not to lack the field
+analysis/zero_sized_payload/TestZeroSizedPositionalPayload_IsAPayload@414c43ae :: the mark of a variant without its payload is on the whole name and not on its first word
