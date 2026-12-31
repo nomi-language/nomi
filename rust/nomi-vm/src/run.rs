@@ -340,7 +340,7 @@ pub(crate) async fn main_run(line: &mut MainLine) -> Result<Ending, Stop> {
     if failure::is_failure(&payload) {
         let mut report = Vec::new();
         let assertion = failure::read(&payload).map_err(Stop::Halt)?;
-        write_assertion_failure(&mut report, &assertion, false);
+        write_assertion_failure(&mut report, &assertion, &line.world.looks(Standard::Error));
         let report = String::from_utf8_lossy(&report);
         return Ok(Ending {
             status: 1,

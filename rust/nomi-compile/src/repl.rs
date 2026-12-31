@@ -46,6 +46,7 @@ use nomi_check::program::Program;
 use nomi_check::render::Report;
 use nomi_check::source::Sources;
 use nomi_syntax::complete::is_complete;
+use nomi_syntax::highlight;
 use nomi_syntax::token::Pos;
 use nomi_vm::{Host, Input as Given, Inputs, Sink, Standard};
 
@@ -169,6 +170,7 @@ impl Session {
                 (*to.lock().unwrap_or_else(PoisonError::into_inner))(on, octets)
             })),
             standard: true,
+            highlight: Some(highlight::source),
             ..Host::default()
         };
         Ok(Session {

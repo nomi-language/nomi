@@ -1507,7 +1507,7 @@ does
 |(left nomi.toml)
 |[package]
 |name = "hello"
-|entry_points = ["args", "bare/a", "bare/lib/b", "compiles", "dist/dated", "dist/gaps/apart", "dist/gaps/main", "dist/handles/alone", "dist/handles/beside", "dist/hosted/main", "dist/profiled", "dist/profiled_fault", "dist/rooted/main", "dist/rooted/tools/say", "dist/starts/advised", "dist/starts/boot_debug", "dist/starts/boot_display", "dist/starts/boot_string", "dist/starts/deadlock", "dist/starts/inputs", "dist/starts/later", "dist/starts/main_debug", "dist/starts/main_display", "dist/starts/main_ok", "dist/starts/main_string", "dist/starts/main_try", "dist/starts/main_value", "dist/starts/orphans", "dist/starts/own", "dist/starts/recurses", "dist/tearing/main", "dist/watch/endless/reads", "dist/watch/endless/spins", "dist/watch/endless/waits", "dist/watch/main", "exit", "failed_main", "fault", "hello", "input", "loose", "refused", "tooled/tools/make", "unfinished", "untyped/main", "warned"]
+|entry_points = ["args", "bare/a", "bare/lib/b", "compiles", "dist/dated", "dist/gaps/apart", "dist/gaps/main", "dist/handles/alone", "dist/handles/beside", "dist/hosted/main", "dist/profiled", "dist/profiled_fault", "dist/rooted/main", "dist/rooted/tools/say", "dist/spoken", "dist/starts/advised", "dist/starts/boot_debug", "dist/starts/boot_display", "dist/starts/boot_string", "dist/starts/deadlock", "dist/starts/inputs", "dist/starts/later", "dist/starts/main_debug", "dist/starts/main_display", "dist/starts/main_ok", "dist/starts/main_string", "dist/starts/main_try", "dist/starts/main_value", "dist/starts/orphans", "dist/starts/own", "dist/starts/recurses", "dist/tearing/main", "dist/watch/endless/reads", "dist/watch/endless/spins", "dist/watch/endless/waits", "dist/watch/main", "exit", "failed_main", "fault", "hello", "input", "loose", "refused", "tooled/tools/make", "unfinished", "untyped/main", "warned"]
 |
 |
 == new init hello more
@@ -9280,6 +9280,7 @@ does
 |dist/held/store/files.nomi
 |dist/profiled.nomi
 |dist/rooted/tools/say.nomi
+|dist/spoken.nomi
 |dist/starts/deadlock.nomi
 |dist/tooled/kit/tools/say.nomi
 |dist/tooled/tools/own.nomi
@@ -14838,6 +14839,42 @@ does
 |   \e[36m=\e[0m \e[1mhelp:\e[0m to interpolate, write `"Hello, ${name}"`
 |
 |(status Some(0))
+|
+== color CLICOLOR_FORCE=1 run dist/spoken.nomi
+does
+|\e[36mdbg\e[0m \e[2mline 10:\e[0m \e[34mp\e[0m.\e[34mx\e[0m + \e[33m2\e[0m = \e[33m3\e[0m
+|\e[36mdbg\e[0m \e[2mline 14:\e[0m
+|  [\e[33m1\e[0m, \e[33m2\e[0m, \e[33m3\e[0m]
+|  |> \e[36mIter\e[0m.\e[34mmap\e[0m(\e[35mfn\e[0m \e[34mx\e[0m: \e[36mInt\e[0m -> \e[34mx\e[0m * \e[34mn\e[0m)
+|  |> \e[36mIter\e[0m.\e[34mto_list\e[0m()
+|  = [\e[33m3\e[0m, \e[33m6\e[0m, \e[33m9\e[0m]
+|
+|(stderr)
+|  \e[2mline 16: assertion failed\e[0m
+|    \e[35massert\e[0m \e[34mkept\e[0m == \e[33m4\e[0m
+|    \e[2mvalues:\e[0m
+|      \e[34mkept\e[0m
+|        \e[2m=\e[0m \e[33m3\e[0m
+|
+|(status Some(1))
+|
+== color run dist/spoken.nomi
+does
+|dbg line 10: p.x + 2 = 3
+|dbg line 14:
+|  [1, 2, 3]
+|  |> Iter.map(fn x: Int -> x * n)
+|  |> Iter.to_list()
+|  = [3, 6, 9]
+|
+|(stderr)
+|  line 16: assertion failed
+|    assert kept == 4
+|    values:
+|      kept
+|        = 3
+|
+|(status Some(1))
 |
 == color NOMI_COLOR=always build refused.nomi
 does
