@@ -2,20 +2,21 @@
 //!
 //! `TestNumExport` (rt/numexport_test.go) writes one JSON object a line, with
 //! an operation, its operands as text, and the result as text or the text of
-//! the trap. This test reads the file NOMI_NUM_CASES names and requires every
-//! case to agree. Without the variable it checks nothing and says so.
+//! the trap. `cases/numbers.txt` holds a sample of them. This test requires
+//! every case of it to agree, or of the file NOMI_NUM_CASES names.
 
 use std::collections::BTreeMap;
 
 use nomi_num::{float, Decimal, Fault, Int, RoundingMode};
 
+// This file reads its lines itself, since their strings have JSON's escapes.
+#[allow(dead_code)]
+#[path = "../../nomi-text/tests/json/mod.rs"]
+mod json;
+
 #[test]
 fn every_exported_case_agrees() {
-    let Some(path) = std::env::var_os("NOMI_NUM_CASES") else {
-        println!("skipped: NOMI_NUM_CASES names no file of cases");
-        return;
-    };
-    let text = std::fs::read_to_string(&path).expect("the cases file");
+    let text = json::cases("NOMI_NUM_CASES", "numbers.txt");
     let mut counts = BTreeMap::new();
     let mut failures = Vec::new();
     for (number, line) in text.lines().enumerate() {

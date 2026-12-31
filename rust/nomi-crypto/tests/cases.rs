@@ -3,9 +3,9 @@
 //!
 //! `TestCryptoExport` (internal/stdlibadapters/cryptoexport_test.go) writes
 //! one JSON object a line: a function's name, its arguments, and what it
-//! answered. `cryptoCase` there says how each is written. This test reads the
-//! file NOMI_CRYPTO_CASES names and requires every case to agree. Without the
-//! variable it checks nothing and says so.
+//! answered. `cryptoCase` there says how each is written. `cases/calls.txt`
+//! holds a sample of them. This test requires every case of it to agree, or of
+//! the file NOMI_CRYPTO_CASES names.
 //!
 //! What a random function makes has no answer to compare. Where
 //! NOMI_CRYPTO_ANSWERS names a file, this test writes the keys, signatures,
@@ -15,7 +15,7 @@
 use std::collections::BTreeMap;
 use std::convert::Infallible;
 use std::fs::File;
-use std::io::{BufRead, BufReader, BufWriter, Write};
+use std::io::{BufWriter, Write};
 
 use nomi_crypto::compress::{self, Decoder, Encoder, Encoding, Failure, Format, Step};
 use nomi_crypto::key_exchange::{self, Curve};
@@ -24,6 +24,10 @@ use nomi_crypto::signatures::{self, Encryption, KeyKind, Scheme};
 use nomi_crypto::{cipher, passwords};
 use nomi_num::Int;
 use sha2::{Digest, Sha256};
+
+#[allow(dead_code)]
+#[path = "../../nomi-text/tests/json/mod.rs"]
+mod json;
 
 /// Random numbers of a seed.
 struct Seeded(u64);
@@ -486,24 +490,23 @@ fn readable(items: &[String]) -> String {
 }
 
 /// Whether `got` is the answer wanted. A public key that is no point aborts
-/// here with one text and in Go with several, which differ by processor.
+/// here with one text, which the committed cases have, and in Go with several,
+/// which differ by processor.
 fn agrees(case: &Case, got: &[String]) -> bool {
     let is_trap = got[0] == "trap" && case.want[0] == "trap";
-    got == case.want || (is_trap && case.name == "key_exchange/host.shared_secret")
+    let is_from_go = std::env::var_os("NOMI_CRYPTO_CASES").is_some();
+    let is_no_point = is_trap && case.name == "key_exchange/host.shared_secret";
+    got == case.want || (is_from_go && is_no_point)
 }
 
 #[test]
 fn every_exported_case_agrees() {
-    let Some(path) = std::env::var_os("NOMI_CRYPTO_CASES") else {
-        println!("skipped: NOMI_CRYPTO_CASES names no file of cases");
-        return;
-    };
-    let file = BufReader::new(File::open(&path).expect("the cases file"));
+    let file = json::cases("NOMI_CRYPTO_CASES", "calls.txt");
     let mut random = Seeded(1);
     let mut counts: BTreeMap<String, (usize, usize)> = BTreeMap::new();
     for (number, line) in file.lines().enumerate() {
-        let line = line.expect("a line of text");
-        let case = Case::read(&line).unwrap_or_else(|| panic!("line {}: {line}", number + 1));
+        let case = Case::read(&json::in_hexadecimal(line))
+            .unwrap_or_else(|| panic!("line {}: {line}", number + 1));
         let got = case.run(&mut random);
         let (total, failures) = counts.entry(case.name.clone()).or_default();
         *total += 1;
@@ -537,7 +540,7 @@ fn every_exported_case_agrees() {
 
 /// Writes the cases that Go checks. Each is also run here first.
 struct Answers {
-    out: BufWriter<File>,
+    out: Box<dyn Write>,
     random: Seeded,
     count: usize,
 }
@@ -707,14 +710,17 @@ fn so_far(encoding: &Encoding, made: &[u8]) -> Vec<u8> {
     }
 }
 
+/// Requires the crate to read what it makes, and writes that to the file
+/// NOMI_CRYPTO_ANSWERS names, for Go to read too.
 #[test]
-fn what_is_made_here_is_written_for_go() {
-    let Some(path) = std::env::var_os("NOMI_CRYPTO_ANSWERS") else {
-        println!("skipped: NOMI_CRYPTO_ANSWERS names no file to write");
-        return;
-    };
+fn what_is_made_here_is_read() {
+    let file = std::env::var_os("NOMI_CRYPTO_ANSWERS")
+        .map(|path| BufWriter::new(File::create(path).expect("the answers file")));
     let mut answers = Answers {
-        out: BufWriter::new(File::create(&path).expect("the answers file")),
+        out: file.map_or_else(
+            || Box::new(std::io::sink()) as Box<dyn Write>,
+            |file| Box::new(file),
+        ),
         random: Seeded(2),
         count: 0,
     };
@@ -723,5 +729,5 @@ fn what_is_made_here_is_written_for_go() {
     answers.signatures();
     answers.compress();
     answers.out.flush().expect("the answers written");
-    println!("{} cases written", answers.count);
+    println!("{} cases made", answers.count);
 }

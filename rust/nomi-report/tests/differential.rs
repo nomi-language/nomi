@@ -1,9 +1,9 @@
 //! Every report reads as the Go runtime's does.
 //!
-//! `NOMI_REPORT_CASES` names a file `TestReportExport`
-//! (rt/reportexport_test.go) wrote: one JSON object to a line, what happened
-//! in a run and what the Go reporter printed for it. Without the variable the
-//! test checks nothing and says so.
+//! `TestReportExport` (rt/reportexport_test.go) writes one JSON object to a
+//! line, what happened in a run and what the Go reporter printed for it.
+//! `cases/reports.txt` holds a sample of them, and `NOMI_REPORT_CASES` names
+//! another file to read instead.
 
 use std::collections::BTreeMap;
 
@@ -17,12 +17,7 @@ use json::Json;
 
 #[test]
 fn every_exported_case_agrees() {
-    let Some(path) = std::env::var_os("NOMI_REPORT_CASES") else {
-        println!("skipped: NOMI_REPORT_CASES names no file of cases");
-        return;
-    };
-    let file = std::fs::read_to_string(&path)
-        .unwrap_or_else(|e| panic!("{}: {e}", path.to_string_lossy()));
+    let file = json::cases("NOMI_REPORT_CASES", "reports.txt");
     let mut counts: BTreeMap<&str, usize> = BTreeMap::new();
     let mut failures = Vec::new();
     for (n, line) in file.lines().enumerate() {
