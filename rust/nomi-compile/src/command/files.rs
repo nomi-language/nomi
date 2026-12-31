@@ -1,7 +1,8 @@
 //! The files that a command's path names (cmd/nomi/main.go,
 //! internal/frontend/programfiles.go).
 
-use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
+use std::collections::{BTreeMap, HashMap, HashSet};
+use std::ffi::OsString;
 use std::io::{self, ErrorKind};
 use std::path::{Path, PathBuf};
 
@@ -172,8 +173,14 @@ pub fn tests(path: &Path) -> Result<Vec<PathBuf>, Unmade> {
             out.push(whole(&file));
         }
     }
-    out.sort_by(|a, b| a.as_os_str().cmp(b.as_os_str()));
+    in_order(&mut out);
     Ok(out)
+}
+
+/// Puts `files` in Go's order, which is that of the whole paths' texts:
+/// `a-b/x.nomi` comes before `a/x.nomi`. A `PathBuf` compares name by name.
+pub fn in_order(files: &mut [PathBuf]) {
+    files.sort_by(|a, b| a.as_os_str().cmp(b.as_os_str()));
 }
 
 /// The files that the program in `entry` is made from: that file, those it
@@ -216,8 +223,8 @@ pub struct Checks {
     /// Each file that is checked as a program, in the order they are.
     pub programs: Vec<PathBuf>,
     /// Each file that is checked only through programs that load it, which
-    /// are there in their order.
-    pub through: BTreeMap<PathBuf, Vec<PathBuf>>,
+    /// are there in their order. Text is in the order of [`in_order`].
+    pub through: BTreeMap<OsString, Vec<PathBuf>>,
     /// The path names a file.
     pub is_file: bool,
 }
@@ -234,7 +241,7 @@ pub fn checks(path: &Path) -> Result<Checks, Unmade> {
             false => Err(no_nomi(&path.display().to_string()).into()),
         };
     }
-    let mut through = BTreeMap::<PathBuf, Vec<PathBuf>>::new();
+    let mut through = BTreeMap::<OsString, Vec<PathBuf>>::new();
     let of_members = in_workspace(path, &mut |member| -> Result<_, Unmade> {
         let of_one = checks(member)?;
         for (helper, by) in of_one.through {
@@ -254,8 +261,7 @@ pub fn checks(path: &Path) -> Result<Checks, Unmade> {
     let entries = manifest.map(|x| x.entries(path)).unwrap_or_default();
     if entries.is_empty() {
         let all = nomi_files(path, NO_TESTS)?;
-        let all: BTreeSet<PathBuf> = all.iter().map(|x| whole(x)).collect();
-        return Ok(programs_of(all));
+        return Ok(programs_of(all.iter().map(|x| whole(x)).collect()));
     }
     // A package's tests are checked as they are loaded for a run of them.
     let entries = entries.iter().map(|x| files::entry_file(path, x));
@@ -265,7 +271,7 @@ pub fn checks(path: &Path) -> Result<Checks, Unmade> {
             programs.push(test);
         }
     }
-    programs.sort_by(|a, b| a.as_os_str().cmp(b.as_os_str()));
+    in_order(&mut programs);
     Ok(Checks {
         programs,
         ..Checks::default()
@@ -276,34 +282,38 @@ pub fn checks(path: &Path) -> Result<Checks, Unmade> {
 /// that, as a run has it: what it reads of an application is there only under
 /// the entry that boots one. Where files load each other and no other does,
 /// the first is a program.
-pub fn programs_of(all: BTreeSet<PathBuf>) -> Checks {
+pub fn programs_of(mut all: Vec<PathBuf>) -> Checks {
+    in_order(&mut all);
+    let among: HashSet<&PathBuf> = all.iter().collect();
     let mut loads = HashMap::new();
     let mut loaded = HashSet::new();
     for file in all.iter().filter(|x| module_at(x).is_none()) {
         let mut beside = crate::load::beside(file);
-        beside.retain(|x| all.contains(x) && x != file);
+        beside.retain(|x| among.contains(x) && x != file);
         loaded.extend(beside.iter().cloned());
         loads.insert(file.clone(), beside);
     }
     let of = |file: &PathBuf| loads.get(file).into_iter().flatten();
-    let (mut programs, mut reached) = (BTreeSet::new(), HashSet::new());
+    let (mut programs, mut reached) = (Vec::new(), HashSet::new());
     let alone = all.iter().filter(|x| !loaded.contains(*x));
     for file in alone.chain(&all) {
         if !reached.contains(file) {
-            programs.insert(file.clone());
+            programs.push(file.clone());
             reached.insert(file);
             reached.extend(of(file));
         }
     }
-    let mut through = BTreeMap::<PathBuf, Vec<PathBuf>>::new();
+    in_order(&mut programs);
+    let roots: HashSet<&PathBuf> = programs.iter().collect();
+    let mut through = BTreeMap::<OsString, Vec<PathBuf>>::new();
     for program in &programs {
-        for helper in of(program).filter(|x| !programs.contains(*x)) {
-            let by = through.entry(helper.clone()).or_default();
+        for helper in of(program).filter(|x| !roots.contains(x)) {
+            let by = through.entry(helper.into()).or_default();
             by.push(program.clone());
         }
     }
     Checks {
-        programs: programs.into_iter().collect(),
+        programs,
         through,
         is_file: false,
     }

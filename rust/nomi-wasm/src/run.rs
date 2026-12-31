@@ -4,14 +4,15 @@ use std::collections::BTreeMap;
 use std::future::{poll_fn, Future};
 use std::mem::take;
 use std::num::NonZeroUsize;
+use std::path::Path;
 use std::pin::Pin;
-use std::sync::{Arc, LazyLock, Mutex, MutexGuard, OnceLock, PoisonError};
+use std::sync::{Arc, Mutex, MutexGuard, OnceLock, PoisonError};
 use std::task::{Context, Poll, Waker};
 
 use sha2::{Digest, Sha256};
 use wasmtime::{
-    Caller, Config, Engine, Error, Extern, ExternType, Func, FuncType, Instance, ResourceLimiter,
-    Store, Val, ValType,
+    Cache, CacheConfig, Caller, Config, Engine, Error, Extern, ExternType, Func, FuncType,
+    Instance, ResourceLimiter, Store, Val, ValType,
 };
 
 use crate::contents::{read, Contents, MOST_PAGES, PAGE};
@@ -24,11 +25,11 @@ const STACK: usize = 80 << 20;
 /// What an import's own work has of the stack past that.
 const SPARE: usize = 1 << 20;
 
-/// The one engine, for what WebAssembly 2.0 has: that is what wazero is told
-/// to take. A config that wasmtime refuses is a module that does not compile.
-static ENGINE: LazyLock<Result<Engine, String>> = LazyLock::new(|| {
+/// An engine for what WebAssembly 2.0 has: that is what wazero is told to take.
+fn engine(cache: Option<Cache>) -> Result<Engine, String> {
     let mut config = Config::new();
     config
+        .cache(cache)
         .max_wasm_stack(STACK)
         .async_stack_size(STACK + SPARE)
         .wasm_backtrace_max_frames(NonZeroUsize::new(MOST_FRAMES))
@@ -44,7 +45,20 @@ static ENGINE: LazyLock<Result<Engine, String>> = LazyLock::new(|| {
         .wasm_exceptions(false)
         .wasm_stack_switching(false);
     Engine::new(&config).map_err(|error| error.root_cause().to_string())
-});
+}
+
+/// wasmtime's cache of machine code in the directory `dir`, or None when it
+/// cannot be there. It names what it keeps by the module, by its own version
+/// and by the settings and the machine that the code is for.
+fn cache_in(dir: &Path) -> Option<Cache> {
+    let mut config = CacheConfig::new();
+    // Nothing is above this level, so no thread compresses code again.
+    let level = config.baseline_compression_level();
+    config
+        .with_directory(dir)
+        .with_optimized_compression_level(level);
+    Cache::new(config).ok()
+}
 
 /// A compiled module.
 pub struct Module {
@@ -54,33 +68,52 @@ pub struct Module {
 
 type Compiling = Arc<OnceLock<Result<Arc<Module>, String>>>;
 
-/// Every module this process compiled, by the SHA-256 of its bytes, so that
-/// the same bytes are compiled once.
-static MODULES: Mutex<BTreeMap<[u8; 32], Compiling>> = Mutex::new(BTreeMap::new());
+/// Compiles modules.
+pub struct Compiler {
+    engine: Engine,
+    /// Every module that it compiled, by the SHA-256 of its bytes, so that the
+    /// same bytes are compiled once.
+    modules: Mutex<BTreeMap<[u8; 32], Compiling>>,
+}
 
 /// Nothing that holds one of these locks leaves half a change behind.
 fn locked<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {
     mutex.lock().unwrap_or_else(PoisonError::into_inner)
 }
 
-/// The module in these bytes, or why there is none.
-pub fn compile(data: &[u8]) -> Result<Arc<Module>, String> {
-    let sum = Sha256::digest(data).into();
-    let compiling = locked(&MODULES).entry(sum).or_default().clone();
-    let compiled = compiling.get_or_init(|| {
-        let contents = read(data)?;
-        let exported = contents.with_memory_exported(data);
-        let engine = ENGINE.as_ref().map_err(String::clone)?;
-        let code = |data: &[u8]| wasmtime::Module::from_binary(engine, data);
-        // The places a message names are those in the module as it was given.
-        let code = match exported {
-            Some(exported) => code(&exported).or_else(|_| code(data)),
-            None => code(data),
-        };
-        let code = code.map_err(|error| error.root_cause().to_string())?;
-        Ok(Arc::new(Module { contents, code }))
-    });
-    compiled.clone()
+impl Compiler {
+    /// One that keeps machine code in the directory `kept`, whose path is
+    /// absolute, for another process to read. Without one, or when there can be
+    /// none there, each process compiles.
+    pub fn new(kept: Option<&Path>) -> Result<Compiler, String> {
+        Compiler::over(kept.and_then(cache_in))
+    }
+
+    fn over(cache: Option<Cache>) -> Result<Compiler, String> {
+        Ok(Compiler {
+            engine: engine(cache)?,
+            modules: Mutex::default(),
+        })
+    }
+
+    /// The module in these bytes, or why there is none.
+    pub fn compile(&self, data: &[u8]) -> Result<Arc<Module>, String> {
+        let sum = Sha256::digest(data).into();
+        let compiling = locked(&self.modules).entry(sum).or_default().clone();
+        let compiled = compiling.get_or_init(|| {
+            let contents = read(data)?;
+            let exported = contents.with_memory_exported(data);
+            let code = |data: &[u8]| wasmtime::Module::from_binary(&self.engine, data);
+            // The places a message names are those in the module as it was given.
+            let code = match exported {
+                Some(exported) => code(&exported).or_else(|_| code(data)),
+                None => code(data),
+            };
+            let code = code.map_err(|error| error.root_cause().to_string())?;
+            Ok(Arc::new(Module { contents, code }))
+        });
+        compiled.clone()
+    }
 }
 
 /// What stands between a call that runs in wasmtime and whoever runs it.

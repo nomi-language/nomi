@@ -82,7 +82,8 @@
 //! # WebAssembly
 //!
 //! `wasm` has the functions of `wasm/host` over `nomi-wasm`, which compiles
-//! and runs a module. An engine that is itself a module in WebAssembly has
+//! and runs a module. The process's binary says where machine code is kept, with
+//! [`keep_modules_in`]. An engine that is itself a module in WebAssembly has
 //! none, and says so.
 //!
 //! # Handles
@@ -201,6 +202,7 @@ pub use system::{arch, os, words};
 pub use terminal::{
     columns, input_is_ready, is_terminal, raw_mode, restore as restore_terminal, suspend, Held,
 };
+pub use wasm::keep_modules_in;
 pub use width::width as display_width;
 pub use writers::Standard;
 

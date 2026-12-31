@@ -9,5 +9,6 @@ publish.workspace = true
 sha2 = "0.11"
 # Compiles a module to machine code and runs it. `async` lets a call stop at an
 # import, and `gc` is what a module with an `externref` takes, though a program
-# can only leave one null, so nothing is ever collected.
-wasmtime = { version = "44.0.3", default-features = false, features = ["async", "cranelift", "gc", "gc-null", "runtime", "std"] }
+# can only leave one null, so nothing is ever collected. `cache` reads machine
+# code from the disk with no `unsafe` code of ours.
+wasmtime = { version = "44.0.3", default-features = false, features = ["async", "cache", "cranelift", "gc", "gc-null", "runtime", "std"] }

@@ -434,25 +434,36 @@ impl ToRun {
             // What is of std is in this command, which is what a record is of.
             Some(_) => (None, None),
             None => {
+                let known = Known::of(&loaded);
+                let was = known.as_ref().and_then(|x| x.is(Found::Tests));
                 let locales = format!("{locales:?}");
                 let passes = Passes::of(file, how.which, how.limit, &locales);
-                (Known::of(&loaded), passes)
+                (known.map(|x| (x, was)), passes)
             }
         };
-        let was = known.as_ref().and_then(|x| x.is(Found::Tests));
-        if let (Some(program), None, Some(passes)) = (was, &how.reaching, &passes) {
-            if let Some(plan) = Plan::of_none(&places, passes, &program) {
-                let made = Made {
-                    program: None,
-                    cwd: None,
-                    only: None,
-                    plan,
-                    passes: None,
-                    names: Vec::new(),
-                    missing: Vec::new(),
-                };
-                let made = Some(made);
-                return Ok(ToRun { places, made });
+        let (known, was) = known.unzip();
+        let may_run_none = how.reaching.is_none() && how.which != Which::All;
+        let was = was.flatten().filter(|_| may_run_none);
+        if let (Some(program), Some(passes)) = (was, &passes) {
+            match Plan::of_none(&places, passes, &program) {
+                Ok(plan) => {
+                    let count = places.len();
+                    passes.log(&format!(
+                        "answered from the record: {count} cases unchanged"
+                    ));
+                    let made = Made {
+                        program: None,
+                        cwd: None,
+                        only: None,
+                        plan,
+                        passes: None,
+                        names: Vec::new(),
+                        missing: Vec::new(),
+                    };
+                    let made = Some(made);
+                    return Ok(ToRun { places, made });
+                }
+                Err(why) => passes.log(&format!("loaded: {why}")),
             }
         }
         let checked = checked(loaded)?;
@@ -617,8 +628,8 @@ impl Plan {
     }
 
     /// The plan of the program with the sum `program` when it need not be made,
-    /// since none of `places` is to run. None when one of them may be.
-    fn of_none(places: &[(String, Place)], passes: &Passes, program: &str) -> Option<Plan> {
+    /// since none of `places` is to run, or why one of them may be.
+    fn of_none(places: &[(String, Place)], passes: &Passes, program: &str) -> Result<Plan, String> {
         let mark = |(name, _): &(String, Place)| {
             let pass = passes.unchanged(name, program)?;
             let mark = Mark {
@@ -627,10 +638,10 @@ impl Plan {
                 decided: Some(Decided::Unchanged),
                 pass: Some(pass.clone()),
             };
-            Some((name.clone(), mark))
+            Ok((name.clone(), mark))
         };
-        let marks = places.iter().map(mark).collect::<Option<_>>()?;
-        Some(Plan { marks })
+        let marks = places.iter().map(mark).collect::<Result<_, String>>()?;
+        Ok(Plan { marks })
     }
 
     fn runs(&self, name: &str) -> bool {

@@ -35,9 +35,11 @@ use crate::load::{held, Held, Loaded};
 use crate::world::own_files;
 use crate::{lower, Refused, Setting};
 
-/// Gives the programs that this process runs the compiler.
+/// Gives the programs that this process runs the compiler, and the artifact
+/// cache for the machine code of their WebAssembly modules.
 pub fn register() {
     nomi_host::compile_with(&Toolchain);
+    nomi_host::keep_modules_in(nomi_project::artifacts::modules);
 }
 
 struct Toolchain;
