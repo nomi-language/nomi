@@ -1510,6 +1510,30 @@ dependencies = [
 ]
 
 [[package]]
+name = "nomi-web"
+version = "0.0.0"
+dependencies = [
+ "nomi-check",
+ "nomi-compile",
+ "nomi-complete",
+ "nomi-crypto",
+ "nomi-effects",
+ "nomi-format",
+ "nomi-host",
+ "nomi-hover",
+ "nomi-lsp",
+ "nomi-num",
+ "nomi-project",
+ "nomi-query",
+ "nomi-report",
+ "nomi-rt",
+ "nomi-syntax",
+ "nomi-text",
+ "nomi-vm",
+ "serde_json",
+]
+
+[[package]]
 name = "nomi-zones"
 version = "0.0.0"
 dependencies = [

@@ -207,6 +207,12 @@ impl FileSystem {
         FileSystem::over(memory)
     }
 
+    /// What one in memory holds now, by the path of each file.
+    pub fn held(&self) -> Vec<(String, Vec<u8>)> {
+        let memory = self.backend().ok().and_then(|x| x.sandbox());
+        memory.map_or(Vec::new(), Memory::files)
+    }
+
     fn over(memory: Memory) -> Shared<FileSystem> {
         FileSystem::of(Some(Box::new(View::whole(Shared::new(memory)))), false)
     }
