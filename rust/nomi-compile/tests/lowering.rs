@@ -405,6 +405,36 @@ test "not generic"
     assert String.join_list(["a", "b"], Locale"en", width: w) == "a and b"
 end
 "#;
+    let report = report(text);
+    let row = |x: &&str| x.starts_with("      ") && !x.starts_with("        ");
+    let want = [
+        "      String.length",
+        "      Iter.sort_by([\"bb\", \"a\"], key: String.length)",
+        "      String.join_list([\"a\", \"b\"], Locale\"en\", width: w)",
+    ];
+    assert_eq!(
+        report.lines().filter(row).collect::<Vec<_>>(),
+        want,
+        "{report}"
+    );
+}
+
+#[test]
+fn an_assertion_by_another_name_has_the_stages_of_a_pipe() {
+    let text = r#"import std::testing.{check as verify}
+
+test "piped"
+    done = [1, 2] |> Iter.any_match?(fn n -> n > 5)
+    assert verify(done)
+end
+"#;
+    let report = report(text);
+    let stage = r#"AssertionPipelineStage{expression: "[1, 2]", value: "[1, 2]"}"#;
+    assert!(report.contains(stage), "{report}");
+}
+
+/// What a run of the tests of `text` reports.
+fn report(text: &str) -> String {
     let made = compiled(text);
     assert!(made.gaps.is_empty(), "{}", made.gaps[0].why.0);
     let program = Program::load(&made.bytes().expect("it is an image")).expect("it links");
@@ -417,18 +447,7 @@ end
         stopper: Stopper::default(),
     };
     let tested = run_tests(&[TestFile::Image(unit)], None, u64::MAX, Clock::Moved(0));
-    let report = String::from_utf8(tested.ran.output.stdout).expect("it is text");
-    let row = |x: &&str| x.starts_with("      ") && !x.starts_with("        ");
-    let want = [
-        "      String.length",
-        "      Iter.sort_by([\"bb\", \"a\"], key: String.length)",
-        "      String.join_list([\"a\", \"b\"], Locale\"en\", width: w)",
-    ];
-    assert_eq!(
-        report.lines().filter(row).collect::<Vec<_>>(),
-        want,
-        "{report}"
-    );
+    String::from_utf8(tested.ran.output.stdout).expect("it is text")
 }
 
 #[test]

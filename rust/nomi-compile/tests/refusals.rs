@@ -600,3 +600,20 @@ end
         ]
     );
 }
+
+#[test]
+fn an_impl_of_nothing_the_program_declares_names_its_package() {
+    let text = said(&[(
+        "main",
+        r"impl Hashable for Int
+    fn hash(_n: Int) -> Int
+        0
+    end
+end
+
+fn main() end
+",
+    )]);
+    let own = "cannot be implemented in package \"<program>\" (function `hash`)";
+    assert!(text.iter().any(|x| x.contains(own)), "{text:?}");
+}
