@@ -187,6 +187,12 @@ Add an entry whenever a port copies behavior that looks like a defect.
   first byte: `"\é"` gives `\Ã`.
 - A key that is no ordinal category is `not a ordinal category in English`. It
   should be `not an ordinal category`.
+- **A program that lists no locales takes a catalog of any locale while it
+  runs, and refuses some when built.** The Go image of such a program says that
+  it lists every locale CLDR has, so a catalog for `xx` or `pl-PL` is refused as
+  one `[i18n]` does not list. In `nomi run` its data says nothing of a list, and
+  the catalog is taken. The Rust image is as Go's run, and takes it. Both should
+  give one answer.
 
 ## Cryptography and compression (`nomi-crypto`)
 

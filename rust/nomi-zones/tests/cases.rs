@@ -4,29 +4,26 @@
 //! JSON object a line: `time.names` with every name of the database, and
 //! `time.lookup` with a zone's abbreviation, offset and daylight saving flag
 //! at a second, each value as `hostText` (hostexport_test.go beside it)
-//! writes one. This test reads the file NOMI_ZONE_CASES names and requires
-//! every case to agree. Without the variable it checks nothing and says so.
+//! writes one. `cases/zones.txt` holds a sample of them. This test requires
+//! every case of it to agree, or of the file NOMI_ZONE_CASES names.
 //!
 //! The host functions over the zones are held to Go's by the cases of
 //! `nomi-host`.
 
-use std::fs::File;
-use std::io::{BufRead, BufReader};
-
 use nomi_zones::{names, Zone};
+
+#[allow(dead_code)]
+#[path = "../../nomi-text/tests/json/mod.rs"]
+mod json;
 
 #[test]
 fn every_exported_case_agrees() {
-    let Some(path) = std::env::var_os("NOMI_ZONE_CASES") else {
-        println!("skipped: NOMI_ZONE_CASES names no file of cases");
-        return;
-    };
-    let file = BufReader::new(File::open(&path).expect("the cases file"));
+    let file = json::cases("NOMI_ZONE_CASES", "zones.txt");
     let (mut total, mut failures) = (0, 0);
     for line in file.lines() {
-        let line = line.expect("a line of text");
         total += 1;
         let shown = || format!("line {total}: {line:.600}");
+        let line = json::in_hexadecimal(line);
         let (name, args, want) = read(&line).unwrap_or_else(|| panic!("unread {}", shown()));
         let got = answer(name, &args).unwrap_or_else(|| panic!("no such call, {}", shown()));
         if got != want {
@@ -42,7 +39,7 @@ fn every_exported_case_agrees() {
 }
 
 /// A line's name, arguments and answer. No value in it holds a quote or an
-/// escape, since a text is written in hexadecimal.
+/// escape, since a text is in hexadecimal.
 fn read(line: &str) -> Option<(&str, Vec<&str>, &str)> {
     let rest = line.strip_prefix(r#"{"name":""#)?.strip_suffix(r#""}"#)?;
     let (name, rest) = rest.split_once(r#"","args":["#)?;
