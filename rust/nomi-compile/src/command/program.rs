@@ -4,16 +4,16 @@ use std::collections::BTreeMap;
 use std::path::Path;
 use std::sync::atomic::{AtomicUsize, Ordering};
 
-use nomi_build::input::Gap;
+use nomi_build::program::{Missing as Gap, Root};
 use nomi_check::arena::FileId;
 use nomi_check::diagnostic::Diagnostic;
 use nomi_check::program::Program;
 use nomi_check::render::Report;
 use nomi_check::source::Sources;
-use nomi_effects::Reach;
+use nomi_effects::{main_roots, Cases, Edge, Reach, Roots, Walk};
+use nomi_image::{FuncId, Image, SymbolId};
 use nomi_syntax::diagnostic::Failure;
 use nomi_syntax::token::Pos;
-use nomi_text::quote::quote;
 
 use super::files::shown;
 use super::{say, Standard};
@@ -80,7 +80,7 @@ impl From<Refused> for Unmade {
     fn from(why: Refused) -> Unmade {
         match why {
             Refused::Checker(errors) => Unmade::Errors(errors),
-            Refused::Builder(Gap(why)) => Unmade::Gap(format!("unsupported: {why}")),
+            Refused::Builder(why) => Unmade::Gap(format!("unsupported: {}", why.0)),
         }
     }
 }
@@ -170,7 +170,9 @@ impl Checked {
     }
 
     /// Its image, which calls each file as `name` says, and what the image is
-    /// made without. There is none of a program that its lists do not allow.
+    /// made without that a check or a test needs. There is none of a program
+    /// that its lists do not allow, nor for a run that reaches what is not
+    /// lowered.
     pub fn image(self, name: Named, what: For) -> Result<(Compiled, Vec<Missing>), Unmade> {
         let Checked {
             loaded,
@@ -197,6 +199,11 @@ impl Checked {
             _ => lower(&loaded.sources, program, setting)?.into(),
         };
         let image = &whole.made.image;
+        let needs = match &what {
+            For::Run | For::Build => Needs::Main,
+            For::Tests(_) => Needs::Tests,
+            For::Check | For::Effects(_) => Needs::Whole,
+        };
         let refused = match (&held, what) {
             (None, _) => Vec::new(),
             (Some(held), For::Check) => held.refused_by_check(&whole),
@@ -213,41 +220,113 @@ impl Checked {
         }
         let mut made = whole.made;
         made.carry(crate::std::locales_of(manifest));
-        let missing = missing(&loaded.sources, &paths, &made);
+        let missing = missing(&loaded.sources, &paths, &made.image, &made.gaps, needs);
+        if needs == Needs::Main && !missing.is_empty() {
+            return Err(unlowered(missing));
+        }
         Ok((made, missing))
     }
 }
 
-/// A function that an image is made without.
-#[derive(PartialEq)]
+/// The parts of a program that are to have all they reach.
+#[derive(Clone, Copy, PartialEq)]
+pub(crate) enum Needs {
+    /// `main` and the boot.
+    Main,
+    /// Each test, on its own.
+    Tests,
+    /// `main`, the exports and the tests.
+    Whole,
+}
+
+/// A function that an image is made without, and that something needs.
 pub struct Missing {
-    /// What it is, `test "adds"`.
-    pub what: String,
+    /// The test that reaches it, or whose body it is, when each is asked about.
+    pub test: Option<String>,
     pub error: Report,
 }
 
-/// What the builder calls the body of the test `name`.
-pub fn test_called(name: &str) -> String {
-    format!("test {}", quote(name.as_bytes()))
+/// The refusal of a program for what is not lowered (`Blocked` in vmhost).
+pub(super) fn unlowered(missing: Vec<Missing>) -> Unmade {
+    Unmade::Errors(missing.into_iter().map(|x| x.error).collect())
 }
 
-fn missing(sources: &Sources, paths: &BTreeMap<FileId, String>, made: &Compiled) -> Vec<Missing> {
-    missing_of(sources, paths, &made.gaps)
+/// Each of `gaps` that `needs` reaches in `image`, and what a message says of
+/// how.
+fn reached<'g>(
+    image: &Image,
+    gaps: &'g [Gap],
+    needs: Needs,
+) -> Vec<(Option<String>, &'g Gap, Option<String>)> {
+    let mut out = Vec::new();
+    let mut add = |test: Option<&str>, lacks: Vec<(SymbolId, Option<String>)>| {
+        let test = test.map(str::to_string);
+        for (sym, way) in lacks {
+            let gap = gaps.iter().find(|x| x.sym == Some(sym));
+            out.extend(gap.map(|x| (test.clone(), x, way)));
+        }
+    };
+    let from = |funcs: &[FuncId], boots: &[SymbolId]| {
+        let roots = Roots {
+            funcs,
+            kind: Edge::Root,
+            boots,
+            late: &[],
+        };
+        Walk::new(image, roots).lacks().collect()
+    };
+    if needs != Needs::Tests {
+        let (funcs, boots) = main_roots(image);
+        add(None, from(&funcs, &boots));
+        let exports: Vec<FuncId> = image.exports.iter().map(|x| x.func).collect();
+        if needs == Needs::Whole {
+            add(None, from(&exports, &boots));
+        }
+    }
+    if needs != Needs::Main {
+        let whole = |x: &str| x.into();
+        let cases = Cases::new(image, &whole);
+        for (name, case) in cases.listed() {
+            let test = Some(name).filter(|_| needs == Needs::Tests);
+            add(test, cases.reach(case).lacks().collect());
+        }
+    }
+    // A root that is not there is in no walk.
+    for x in gaps {
+        let test = match (&x.root, needs) {
+            (Some(Root::Test(name)), Needs::Tests) => Some(name.clone()),
+            (Some(_), Needs::Whole) | (Some(Root::Main), Needs::Main) => None,
+            _ => continue,
+        };
+        out.push((test, x, None));
+    }
+    out
 }
 
-/// What a command says of `gaps`, by the names in `paths`.
-pub(crate) fn missing_of(
+/// What closes each error of what is not lowered, so that nobody takes it for a
+/// mistake of the program's.
+const GAP: &str = "this is a gap in Nomi, not a mistake in your code; please report it at https://github.com/nomi-language/nomi/issues";
+
+/// Asks for the builder's own reason too.
+const DEBUG: &str = "NOMI_DEBUG_LOWERING";
+
+/// What a command says of those of `gaps`, which `image` is made without, that
+/// `needs` reaches, by the names in `paths` (`Unsupported` in vmhost).
+pub(crate) fn missing(
     sources: &Sources,
     paths: &BTreeMap<FileId, String>,
-    gaps: &[nomi_build::program::Missing],
+    image: &Image,
+    gaps: &[Gap],
+    needs: Needs,
 ) -> Vec<Missing> {
     if gaps.is_empty() {
         return Vec::new();
     }
     let tests = sources.entry.map(|x| listed(&sources[x].tree));
     let tests = tests.unwrap_or_default();
+    let is_debugged = std::env::var(DEBUG).is_ok_and(|x| !x.is_empty() && x != "0");
     let mut out: Vec<Missing> = Vec::new();
-    for x in gaps {
+    for (test, x, way) in reached(image, gaps, needs) {
         let Some(file) = sources.find(&x.module) else {
             continue;
         };
@@ -256,7 +335,8 @@ pub(crate) fn missing_of(
             None => format!("{}.nomi", x.module),
         };
         let (what, text) = (&x.what, &sources[file].text);
-        let is_it = |test: &&(String, Place)| *what == test_called(&test.0);
+        let is_it =
+            |test: &&(String, Place)| matches!(&x.root, Some(Root::Test(name)) if *name == test.0);
         let pos = match x.pos.line {
             0 => tests.iter().find(is_it).map_or(Pos::default(), |x| {
                 let line = text.lines().nth(x.1.line as usize - 1);
@@ -269,14 +349,21 @@ pub(crate) fn missing_of(
         let part = x.part.clone().unwrap_or_else(whole);
         let message = format!("{part} is not supported yet, so {what} cannot run");
         let mut error = Report::new(&path, text, pos, message);
-        error
-            .hints
-            .push(format!("nomi-rs does not lower it: {}", x.why.0));
-        let what = what.clone();
-        let it = Missing { what, error };
-        // Two instances of a function are one declaration.
-        if !out.contains(&it) {
-            out.push(it);
+        let way = way.map(|x| format!("the program reaches it through {x}"));
+        error.hints.extend(way);
+        error.hints.push(GAP.into());
+        if is_debugged {
+            let why = format!("the lowering's reason: [{}] {}", x.name, x.why.0);
+            error.hints.push(why);
+        }
+        // Two instances of a function are one declaration, and what two tests
+        // reach is said once of the whole.
+        let is_said = |of: &Missing| {
+            let (of, at) = (&of.error, &of.test);
+            (&of.path, of.pos, &of.message, at) == (&error.path, pos, &error.message, &test)
+        };
+        if !out.iter().any(is_said) {
+            out.push(Missing { test, error });
         }
     }
     out.sort_by(|x, y| (&x.error.path, x.error.pos).cmp(&(&y.error.path, y.error.pos)));

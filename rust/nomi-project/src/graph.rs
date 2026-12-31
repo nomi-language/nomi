@@ -586,7 +586,7 @@ impl Walk<'_, '_> {
     fn take_names(&mut self) {
         self.taken.insert("std".to_string());
         self.taken.insert(self.main.name.clone());
-        for (name, is_dir) in paths::names(&self.main.root).unwrap_or_default() {
+        for (name, is_dir) in nomi_cache::disk::names(&self.main.root).unwrap_or_default() {
             if is_dir {
                 self.taken.insert(name);
             } else if let Some(name) = name.strip_suffix(".nomi") {

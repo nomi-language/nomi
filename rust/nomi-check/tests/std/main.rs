@@ -27,7 +27,7 @@ use std::sync::LazyLock;
 use std::time::Instant;
 
 use nomi_check::program::Program;
-use nomi_check::source::{Imports, Sources};
+use nomi_check::source::{Imports, Lacks, Sources};
 
 use rows::Writer;
 
@@ -49,6 +49,10 @@ impl Imports for Table {
         let row = rows.find(|x| path.first() == Some(&&*x.name))?;
         let is_whole = path.len() == 1 && row.is_file;
         Some((&row.to, usize::from(!is_whole)))
+    }
+
+    fn lacks(&self, _: &str, _: &str) -> Lacks {
+        Lacks::default()
     }
 }
 

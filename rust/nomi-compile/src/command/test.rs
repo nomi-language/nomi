@@ -30,7 +30,7 @@ use super::ahead::ahead;
 use super::files::{self, shown};
 use super::kept::{Found, Known};
 use super::passes::{Decided, Pass, Passes, Which};
-use super::program::{checked, read, read_std, test_called, warn, For, Missing, Unmade};
+use super::program::{checked, read, read_std, warn, For, Missing, Unmade};
 use super::watch::watch;
 use super::{is_flag, takes_all_calls, unknown_flag, Ended, Words};
 use crate::cases::{listed, nearest, on_line, Place};
@@ -399,7 +399,6 @@ struct Made {
     passes: Option<Passes>,
     /// Every test that it has.
     names: Vec<String>,
-    missing: Vec<Missing>,
 }
 
 impl Ready {
@@ -458,7 +457,6 @@ impl ToRun {
                         plan,
                         passes: None,
                         names: Vec::new(),
-                        missing: Vec::new(),
                     };
                     let made = Some(made);
                     return Ok(ToRun { places, made });
@@ -478,7 +476,8 @@ impl ToRun {
         if let (Some(passes), Some(program)) = (&mut passes, sum) {
             passes.are_of(&program);
         }
-        let plan = Plan::new(&image, &is_taken, passes.as_ref(), how.reaching.as_ref());
+        let mut plan = Plan::new(&image, &is_taken, passes.as_ref(), how.reaching.as_ref());
+        plan.block(missing, &shown(file));
         let entry = image.image.entry.map(|x| &image.image[x]);
         let names = entry.iter().flat_map(|x| x.tests.iter());
         let names = names.map(|x| String::from_utf8_lossy(&image.image[x.name]).into_owned());
@@ -495,7 +494,6 @@ impl ToRun {
             plan,
             passes,
             names,
-            missing,
         };
         Ok(ToRun {
             places,
@@ -528,13 +526,16 @@ impl ToRun {
                 });
                 passes.keep(&test.case.name, pass);
             }
+            for name in plan.blocked.keys() {
+                passes.keep(name, None);
+            }
             // Each is a pass of the program as it is now.
             for (name, mark) in plan.marks.iter().filter(|x| x.1.is_unchanged()) {
                 passes.keep(name, mark.pass.clone());
             }
             passes.store(of.names.iter().map(String::as_str));
         }
-        let tests = with_unrun(tests, &places, &plan, &of.missing);
+        let tests = with_unrun(tests, &places, &plan);
         Ok(FileRun {
             places,
             tests,
@@ -589,6 +590,8 @@ impl Mark {
 #[derive(Default)]
 struct Plan {
     marks: HashMap<String, Mark>,
+    /// The tests that reach what the image is made without.
+    blocked: HashMap<String, Blocked>,
 }
 
 impl Plan {
@@ -613,7 +616,7 @@ impl Plan {
                 is_skipped: to.as_ref().is_some_and(|x| !reach.reaches(x)),
                 ..Mark::default()
             };
-            // One that calls what has no body is blocked when it runs.
+            // One that calls what has no body is blocked.
             if !mark.is_skipped && reach.is_whole() {
                 let is_pure = reach.is_pure();
                 mark.has_effects = !is_pure;
@@ -641,12 +644,36 @@ impl Plan {
             Ok((name.clone(), mark))
         };
         let marks = places.iter().map(mark).collect::<Result<_, String>>()?;
-        Ok(Plan { marks })
+        Ok(Plan {
+            marks,
+            ..Plan::default()
+        })
+    }
+
+    /// Has the tests of the file called `path` that reach one of `missing` not
+    /// run. The line of one is that of the first there, when one is.
+    fn block(&mut self, missing: Vec<Missing>, path: &str) {
+        for Missing { test, error } in missing {
+            let mark = test.as_ref().and_then(|x| self.marks.get(x));
+            let Some(test) = test.filter(|_| !mark.is_some_and(|x| x.is_skipped)) else {
+                continue;
+            };
+            let of = self.blocked.entry(test).or_insert_with(|| Blocked {
+                why: String::new(),
+                line: None,
+            });
+            let line = (*error.path == *path).then_some(error.pos.line);
+            of.line = of.line.or(line);
+            if !of.why.is_empty() {
+                of.why.push('\n');
+            }
+            of.why += &lines(&[error]);
+        }
     }
 
     fn runs(&self, name: &str) -> bool {
         let mark = self.marks.get(name);
-        !mark.is_some_and(|x| x.is_skipped || x.is_unchanged())
+        !self.blocked.contains_key(name) && !mark.is_some_and(|x| x.is_skipped || x.is_unchanged())
     }
 
     /// The tests to run of `places`, which `of` selected, or None for each that
@@ -728,21 +755,19 @@ fn run_whole(file: &Path) -> Result<Vec<Case>, Unmade> {
     let (image, missing) = checked.image(&|x| shown(x), For::Tests(&|_| true))?;
     let cwd = Some(test_directory(file).display().to_string());
     let unit = unit(shown(file), cwd, program(image)?, &Stopper::default());
-    let ran = run_unit(&unit, None, None, u64::MAX, Clock::Real);
+    let mut plan = Plan::default();
+    plan.block(missing, &shown(file));
+    let only = plan.only(&places, &Selection::default());
+    let ran = run_unit(&unit, only, None, u64::MAX, Clock::Real);
     let ran = ran.map_err(|x| stopped(x.outcome))?;
     let ran = ran.cases.into_iter().map(Tested::from).collect();
-    let all = with_unrun(ran, &places, &Plan::default(), &missing);
+    let all = with_unrun(ran, &places, &plan);
     Ok(all.into_iter().map(|x| x.case).collect())
 }
 
 /// `ran` and each other test of `places`, in the order that the file has them:
-/// one that is unchanged, and, blocked, one that the image has no body of.
-fn with_unrun(
-    ran: Vec<Tested>,
-    places: &[(String, Place)],
-    plan: &Plan,
-    missing: &[Missing],
-) -> Vec<Tested> {
+/// one that is unchanged, and one that is blocked.
+fn with_unrun(ran: Vec<Tested>, places: &[(String, Place)], plan: &Plan) -> Vec<Tested> {
     let mut ran = ran.into_iter().peekable();
     let mut out = Vec::new();
     for (name, _) in places {
@@ -750,15 +775,10 @@ fn with_unrun(
             out.push(test);
         }
         out.extend(plan.unchanged(name));
-        let called = test_called(name);
-        if let Some(it) = missing.iter().find(|x| x.what == called) {
-            let blocked = Blocked {
-                why: lines(std::slice::from_ref(&it.error)),
-                line: Some(it.error.pos.line),
-            };
+        if let Some(blocked) = plan.blocked.get(name) {
             let case = Case {
                 name: name.clone(),
-                blocked: Some(blocked),
+                blocked: Some(blocked.clone()),
                 ..Case::default()
             };
             out.push(case.into());

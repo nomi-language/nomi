@@ -9,10 +9,11 @@ use std::fs::{self, File};
 use std::io::Write;
 use std::path::Path;
 
+use nomi_cache::hex;
 use nomi_crypto::compress::{Decoder, Format, Step};
 use nomi_text::quote::quote;
 
-use crate::cache::{hex, Entry};
+use crate::cache::Entry;
 use crate::paths::clean;
 
 /// The most octets that the files of an archive may have.

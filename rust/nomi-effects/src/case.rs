@@ -237,6 +237,11 @@ impl CaseReach<'_> {
         self.walk.missing.is_empty()
     }
 
+    /// [`Walk::lacks`], from the test.
+    pub fn lacks(&self) -> impl Iterator<Item = (SymbolId, Option<String>)> + '_ {
+        self.walk.lacks()
+    }
+
     /// The key of the host function of each call to one that the test can
     /// make.
     pub fn hosts(&self) -> impl Iterator<Item = &str> {
