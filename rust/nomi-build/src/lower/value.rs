@@ -193,7 +193,24 @@ impl Builder<'_> {
         }
     }
 
+    /// What a message calls the text that makes the `ty` of `m`.
+    fn make_said(&self, ty: Ty, m: &body::Make) -> String {
+        let name = |id: &TypeId| self.tables.decl(*id).name.clone();
+        let called = match (m, &*self.tables.kind(ty)) {
+            (body::Make::Bare(id, variant) | body::Make::Variant(id, variant, _), _) => {
+                format!("{}.{variant}", name(id))
+            }
+            (body::Make::Wrapper(_), Type::Named(id, _)) => name(id).to_string(),
+            _ => return "this struct literal".into(),
+        };
+        format!("this call to `{called}`")
+    }
+
     fn make_value(&mut self, e: &Expr, ty: Ty, m: &body::Make) -> Result<Val> {
+        if let Err(why) = self.bounded(ty) {
+            self.refused = Some((e.pos, self.make_said(ty, m)));
+            return Err(why);
+        }
         match m {
             body::Make::Struct(decl, fields, defaults) => {
                 self.struct_make(e.pos, ty, *decl, fields, defaults)
@@ -645,7 +662,7 @@ impl Builder<'_> {
         let subj = self.lower(of)?;
         let ty = self.plain(e.ty);
         match read {
-            FieldRead::Range(name) => Ok(self.proj(e.pos, subj, ty, ProjKind::Field, |b, p| {
+            FieldRead::Language(name) => Ok(self.proj(e.pos, subj, ty, ProjKind::Field, |b, p| {
                 p.sym = Some(b.pool.plain("field", name));
                 p.text = b.pool.str(name);
             })),

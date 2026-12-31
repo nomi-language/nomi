@@ -39,6 +39,7 @@ pub mod compiler;
 pub mod effects;
 pub mod entries;
 pub mod expression;
+pub mod hosts;
 mod literals;
 pub mod load;
 mod reader;

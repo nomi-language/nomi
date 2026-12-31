@@ -20,6 +20,7 @@ use super::{say, Standard};
 use crate::cases::{listed, Place};
 use crate::effects::{names, Held};
 use crate::entries::misplaced;
+use crate::hosts::unmet;
 use crate::load::{self, Loaded, Unread};
 use crate::{check, lines, lower, reports, text, Compiled, Refused, Setting};
 
@@ -130,11 +131,14 @@ pub fn checked(loaded: Loaded) -> Result<Checked, Unmade> {
         Err(Refused::Checker(all)) => Err(Unmade::Errors([misplaced, all].concat())),
         Err(why) => Err(why.into()),
         Ok(_) if !misplaced.is_empty() => Err(Unmade::Errors(misplaced)),
-        Ok(program) => Ok(Checked {
-            loaded,
-            program,
-            paths,
-        }),
+        Ok(program) => match unmet(&loaded) {
+            Some(why) => Err(Unmade::Other(why)),
+            None => Ok(Checked {
+                loaded,
+                program,
+                paths,
+            }),
+        },
     }
 }
 
@@ -261,7 +265,9 @@ pub(crate) fn missing_of(
             }),
             line => Pos::new(line as u32, x.pos.col as u32),
         };
-        let message = format!("the body of {what} is not supported yet, so {what} cannot run");
+        let whole = || format!("the body of {what}");
+        let part = x.part.clone().unwrap_or_else(whole);
+        let message = format!("{part} is not supported yet, so {what} cannot run");
         let mut error = Report::new(&path, text, pos, message);
         error
             .hints

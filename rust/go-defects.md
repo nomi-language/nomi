@@ -749,6 +749,23 @@ No crate has a place for the rest yet:
   `_unread = xs |> Task.map(f, max_running: 2)` has it too. It should name the
   binding that is there. (`nomi-check` copies it.)
 
+- **A type has the functions of the std impls that something has loaded.**
+  `Int.from_missing()` and `Int.to_json(3)` are "type 'Int' has no member" in
+  a program where nothing imports `std::json`, and are taken when any of its
+  files does, or when `nomi check` is given another program that does. The
+  interfaces that a type has should not depend on that. (`nomi-check` knows
+  every impl of std, and takes both.)
+- **A derive says that an impl is missing for a type that is not known.** With
+  `m: Map<Key, Int>` in a struct with `derive ToJson`, where nothing is called
+  `Key`, there is "no impl of `ToJson` for `Map<Key, Int>`" beside "unknown
+  type". The second is enough. (`nomi-check` says only that.)
+- **A refused import under the name `Struct` is still std's `Struct`.** With
+  `shapes.{Patcher as Struct}`, where there is no `shapes`, the patch of
+  `Struct.update(o, {inner: {.., a: 9}})` is read as one of std's function, so
+  nothing is said of its bare `..`. Under any other name it is an error, as in
+  each call of a function that is not known. (`nomi-check` says it under every
+  name.)
+
 ## Tasks (`nomi-vm`)
 
 - **A deadlock's report names the wrong wait.** The first report ends the
@@ -815,6 +832,14 @@ No crate has a place for the rest yet:
   the types something calls it at, which is none. It should count each
   implementation, or say that the effects are not determined. (`nomi-build`
   copies it, in `dispatched`.)
+
+- **`nomi check` does not end on impls that grow through a List and a Map.**
+  With `impl Up for List<T>`, whose function calls `Up.up({"a" => b}, n - 1)`,
+  and `impl Up for Map<K, T>`, whose function calls `Up.up([w], n - 1)`, each
+  asks for the other at a larger type. The limit on how large a type may be
+  (`typeInstSizeCap`) holds for a program's own types and for no List or Map.
+  It should refuse the program, as it does when both are structs of the
+  program. (`nomi-build` limits every type, and refuses it.)
 
 ## The debug adapter (`nomi-dap`)
 

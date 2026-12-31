@@ -4,10 +4,10 @@
 use nomi_image::{Image, ValKind, ValType, ValTypeId, VariantForm};
 use nomi_rt::{Halt, Layout, Shared, Str, TypeDesc, VariantDesc};
 
-/// How deep the arguments of a type may nest in its instance's name. No
-/// program comes near it, and an image whose types hold themselves stops
-/// here.
-const MAX_NESTING: usize = 200;
+/// How deep the arguments of a type may nest in its instance's name: deeper
+/// than those of the largest type that the builder lowers (`MOST_TYPES` in
+/// nomi-build). An image whose types hold themselves stops here.
+const MAX_NESTING: usize = 300;
 
 /// How long an instance's name may be, for the same reason.
 const MAX_NAME: usize = 1 << 20;

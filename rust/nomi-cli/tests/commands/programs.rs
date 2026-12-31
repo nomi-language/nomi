@@ -119,6 +119,8 @@ pub const FILES: &[(&str, &str)] = &[
     ("warned.nomi", WARNED),
     ("torn.nomi", TORN),
     ("dist/dated.nomi", DATED),
+    ("dist/hosted/main.nomi", HOSTED),
+    ("dist/hosted/greeting.nomi", GREETING),
     ("ported_test.nomi", PORTED),
     ("coined/nomi.toml", COINED),
     ("coined/main.nomi", COINED_MAIN),
@@ -590,6 +592,28 @@ end
 test "never ends"
     assert forever(0) == 1
 end
+"#;
+
+/// A command answers none of its `host fn`s, nor that of the module it
+/// imports.
+const HOSTED: &str = r#"import
+    std::io
+    greeting
+end
+
+host fn add(a: Int, b: Int) -> Int
+pub host fn double(n: Int) -> Int
+
+test "adds"
+    assert add(1, 2) == 3
+end
+
+fn main()
+    io.print("${greeting.greet("a")} ${double(add(1, 2))}")
+end
+"#;
+
+const GREETING: &str = r#"pub host fn greet(name: String) -> String
 "#;
 
 /// Each is past its time in another way, but for the last.

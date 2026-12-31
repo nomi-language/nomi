@@ -1,0 +1,197 @@
+//! What a build does with the functions that a program asks for.
+
+use std::collections::BTreeMap;
+use std::sync::atomic::{AtomicUsize, Ordering};
+use std::sync::{Arc, Mutex};
+
+use nomi_build::program::Missing;
+use nomi_check::arena::FileId;
+use nomi_compile::{Compiled, Refused, Setting};
+use nomi_vm::{run_on, Clock, Host, Program};
+
+/// More functions than any of these programs has with what it calls of std.
+const MOST: usize = 5_000;
+
+/// The image of the program `text`. It panics when the build goes on past
+/// [`MOST`] functions.
+fn compiled(text: &str) -> Compiled {
+    let mut sources = nomi_compile::std::shared().expect("std parses").clone();
+    let main = sources.add("", "main", text).expect("it parses");
+    sources.entry = Some(main);
+    let names: BTreeMap<FileId, String> = BTreeMap::from([(main, "main.nomi".to_string())]);
+    let setting = Setting {
+        names: &names,
+        paths: &names,
+        root: "",
+        manifest: None,
+    };
+    let program = nomi_compile::check(&sources, &names);
+    let program = program.unwrap_or_else(|why| refused(why));
+    let lowered = AtomicUsize::new(0);
+    sources.stop = Some(Arc::new(move || {
+        let n = lowered.fetch_add(1, Ordering::Relaxed);
+        assert!(n < MOST, "the build does not end");
+        false
+    }));
+    let made = nomi_compile::lower(&sources, program, setting);
+    made.unwrap_or_else(|why| refused(why))
+}
+
+fn refused(why: Refused) -> ! {
+    match why {
+        Refused::Checker(all) => panic!("{}", nomi_compile::lines(&all)),
+        Refused::Builder(gap) => panic!("{}", gap.0),
+    }
+}
+
+fn printed(made: Compiled) -> String {
+    let program = Program::load(&made.bytes().expect("it is an image")).expect("it links");
+    let out = Arc::new(Mutex::new(Vec::new()));
+    let to = out.clone();
+    let host = Host {
+        output: Some(Box::new(move |_, octets: &[u8]| {
+            to.lock().unwrap().extend_from_slice(octets)
+        })),
+        ..Host::default()
+    };
+    run_on(&Arc::new(program), u64::MAX, Clock::Moved(0), host);
+    let out = out.lock().unwrap();
+    String::from_utf8(out.clone()).expect("it is text")
+}
+
+/// The one function that `made` is without, where it says so.
+fn missing(made: &Compiled) -> (&Missing, usize, usize) {
+    let [one] = &*made.gaps else {
+        let all: Vec<_> = made.gaps.iter().map(|x| &x.what).collect();
+        panic!("it is made without {all:?}");
+    };
+    (one, one.pos.line as usize, one.pos.col as usize)
+}
+
+const ENDLESS: &str = "the chain does not terminate";
+
+#[test]
+fn instances_that_grow_without_end_are_refused() {
+    let made = compiled(
+        r#"import std::io
+
+interface Up
+    fn up(value: self, n: Int) -> Int
+end
+
+struct Box<T>
+    value: T
+end
+
+struct Wrap<T>
+    inner: T
+end
+
+impl Up for Box<T>
+    fn up(b: Box<T>, n: Int) -> Int
+        if n <= 0 then 0 else 1 + Up.up(Wrap{inner: b}, n - 1)
+    end
+end
+
+impl Up for Wrap<T>
+    fn up(w: Wrap<T>, n: Int) -> Int
+        if n <= 0 then 0 else 1 + Up.up(Box{value: w}, n - 1)
+    end
+end
+
+fn main()
+    io.print("${Up.up(Box{value: 1}, 3)}")
+end
+"#,
+    );
+    let (one, line, col) = missing(&made);
+    assert_eq!(one.part.as_deref(), Some("this struct literal"));
+    assert!(
+        one.what.starts_with("`fn Up.up for Wrap<Box<"),
+        "{}",
+        one.what
+    );
+    assert!(one.why.0.ends_with(ENDLESS), "{}", one.why.0);
+    assert_eq!((line, col), (23, 41));
+    // What a run calls is there.
+    assert_eq!(printed(made), "3\n");
+}
+
+#[test]
+fn instances_that_grow_through_a_list_are_refused() {
+    let made = compiled(
+        r#"import std::io
+
+interface Up
+    fn up(value: self, n: Int) -> Int
+end
+
+impl Up for List<T>
+    fn up(b: List<T>, n: Int) -> Int
+        if n <= 0 then 0 else 1 + Up.up({"a" => b}, n - 1)
+    end
+end
+
+impl Up for Map<K, T>
+    fn up(w: Map<K, T>, n: Int) -> Int
+        if n <= 0 then 0 else 1 + Up.up([w], n - 1)
+    end
+end
+
+fn main()
+    io.print("${Up.up([1], 3)}")
+end
+"#,
+    );
+    let (one, ..) = missing(&made);
+    assert_eq!(one.part, None);
+    assert!(one.why.0.ends_with(ENDLESS), "{}", one.why.0);
+    assert_eq!(printed(made), "3\n");
+}
+
+/// Nothing calls the rule at the interface that bounds its type, and the
+/// elements have no one order there.
+#[test]
+fn a_rule_that_only_a_type_can_answer_is_not_missing() {
+    const SORTED: &str = r#"import std::io
+
+subtype Sorted<T> List<T> where T: Comparable
+    when fn xs -> xs == Iter.sort(xs)
+end
+"#;
+    let unused = format!("{SORTED}\nfn main()\n    io.print(\"ran\")\nend\n");
+    let made = compiled(&unused);
+    assert!(made.gaps.is_empty(), "{}", made.gaps[0].what);
+    assert_eq!(printed(made), "ran\n");
+
+    let used = format!(
+        r#"{SORTED}
+fn main()
+    io.print("${{Option.some?(Sorted.option_from([1, 2]))}}")
+    io.print("${{Option.some?(Sorted.option_from([2, 1]))}}")
+end
+"#
+    );
+    let made = compiled(&used);
+    assert!(made.gaps.is_empty(), "{}", made.gaps[0].what);
+    assert_eq!(printed(made), "True\nFalse\n");
+}
+
+#[test]
+fn a_set_answers_as_an_interface_value() {
+    let made = compiled(
+        r#"import std::io
+
+fn has?(xs: Contains<Int>, x: Int) -> Bool
+    Contains.contains?(xs, x)
+end
+
+fn main()
+    xs = Iter.to_set([1, 2])
+    io.print("${has?(xs, 2)} ${has?(xs, 3)}")
+end
+"#,
+    );
+    assert!(made.gaps.is_empty(), "{}", made.gaps[0].why.0);
+    assert_eq!(printed(made), "True False\n");
+}
