@@ -171,6 +171,54 @@ fn shape(said: &str) -> String {
     out
 }
 
+/// The machine code of a module is written once: a second process that compiled
+/// it again would have put another file in the place of the first.
+#[test]
+fn a_module_is_compiled_in_one_process() -> std::io::Result<()> {
+    let root = std::env::temp_dir().canonicalize()?;
+    let dir = root.join(format!("nomi-commands-{}-module", std::process::id()));
+    std::fs::create_dir_all(&dir)?;
+    let program = dir.join("main.nomi");
+    std::fs::write(&program, programs::COMPILES_A_MODULE)?;
+    let artifacts = dir.join("artifacts");
+    let run = || -> std::io::Result<()> {
+        let mut nomi = Command::new(env!("CARGO_BIN_EXE_nomi-rs"));
+        for name in ["HOME", "XDG_CONFIG_HOME", "XDG_DATA_HOME", "XDG_CACHE_HOME"] {
+            nomi.env(name, dir.join("home"));
+        }
+        let ran = nomi
+            .arg("run")
+            .arg(&program)
+            .env("NOMI_ARTIFACT_CACHE", &artifacts)
+            .output()?;
+        assert_eq!(String::from_utf8_lossy(&ran.stdout), "compiled\n");
+        Ok(())
+    };
+    // Each file of machine code, but for what is counted of it beside it.
+    let kept = || -> std::io::Result<Vec<(PathBuf, SystemTime)>> {
+        let mut dirs = vec![artifacts.join("wasm")];
+        let mut out = Vec::new();
+        while let Some(dir) = dirs.pop() {
+            for entry in std::fs::read_dir(dir)? {
+                let entry = entry?;
+                let (path, of) = (entry.path(), entry.metadata()?);
+                if of.is_dir() {
+                    dirs.push(path);
+                } else if of.len() > 0 && path.extension().is_none() {
+                    out.push((path, of.modified()?));
+                }
+            }
+        }
+        Ok(out)
+    };
+    run()?;
+    let first = kept()?;
+    assert_eq!(first.len(), 1);
+    run()?;
+    assert_eq!(kept()?, first);
+    std::fs::remove_dir_all(&dir)
+}
+
 /// What `nomi-rs help` leaves entries out of is what `nomi help` prints.
 #[test]
 fn the_summary_is_of_go() -> Result<(), String> {
@@ -277,6 +325,7 @@ fn said(nomi: &Path, line: &str, i: usize) -> std::io::Result<String> {
             // Each comes before the home, and names the user's own directory.
             .env_remove("XDG_CONFIG_HOME")
             .env_remove("XDG_DATA_HOME")
+            .env_remove("XDG_CACHE_HOME")
             .env_remove("FLATPAK_XDG_DATA_HOME")
             .envs(env)
             .stdin(Stdio::piped())

@@ -309,6 +309,20 @@ pub const OLD: &[&str] = &[
     "caches/std/std/0123456789abcdef",
 ];
 
+/// A program with the smallest module there is.
+pub const COMPILES_A_MODULE: &str = r#"import
+    std::io
+    std::wasm
+end
+
+fn main()
+    case wasm.compile(Bytes.from_list([0, 97, 115, 109, 1, 0, 0, 0]))
+        Ok(_)  -> io.print("compiled")
+        Err(_) -> io.print("not a module")
+    end
+end
+"#;
+
 const KINDS: &str = r#"import std::json.{FromJson, Json, ToJson}
 
 /// An amount */ of money.

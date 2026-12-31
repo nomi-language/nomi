@@ -12,7 +12,8 @@ use std::path::{Path, PathBuf};
 use std::time::{Duration, UNIX_EPOCH};
 
 use crate::cache::{
-    self, age, directories_in, hex, is_hex, mark_pruned, prune_entries, Pruned, DAY, HOUR, UNUSED,
+    self, age, directories_in, hex, is_hex, mark_pruned, mark_used, prune_entries, Pruned, DAY,
+    HOUR, UNUSED,
 };
 use crate::disk::{self, PRIVATE};
 
@@ -79,6 +80,32 @@ impl Record {
     }
 }
 
+/// The directory of compiled WebAssembly. Each entry is a directory: the Go
+/// command has one for each module, and each build of this command has one,
+/// where wasmtime names what it keeps.
+const MODULES: &str = "wasm";
+
+/// The directory, whose path is absolute, where this build of the command keeps
+/// the machine code of modules. It is marked as used, and once a day the
+/// directories that nothing uses are removed.
+pub fn modules() -> Option<PathBuf> {
+    let all = std::path::absolute(root()?).ok()?.join(MODULES);
+    let dir = all.join(hex(&nomi_crypto::sha256(build()?.as_bytes())));
+    fs::create_dir_all(&dir).ok()?;
+    mark_used(&dir);
+    if age(&all.join(cache::MARK)).is_none_or(|x| x >= DAY) {
+        prune_modules(&all);
+    }
+    Some(dir)
+}
+
+fn prune_modules(all: &Path) -> Pruned {
+    match mark_pruned(all) {
+        true => prune_entries(all, UNUSED),
+        false => Pruned::default(),
+    }
+}
+
 /// Removes the records below `kind` that nothing uses. A kind that has no
 /// directory of a key's first two digits is laid out in another way.
 fn prune_kind(kind: &Path) -> Pruned {
@@ -100,10 +127,7 @@ pub fn prune_now(root: &Path) -> Pruned {
     for kind in directories_in(root) {
         out.add(prune_kind(&root.join(kind)));
     }
-    let modules = root.join("wasm");
-    if mark_pruned(&modules) {
-        out.add(prune_entries(&modules, UNUSED));
-    }
+    out.add(prune_modules(&root.join(MODULES)));
     out
 }
 

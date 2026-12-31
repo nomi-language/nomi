@@ -3,6 +3,10 @@ use super::*;
 const ASKS: &[u8] = include_bytes!("../../testdata/asks.wasm");
 const STARTS: &[u8] = include_bytes!("../../testdata/starts.wasm");
 
+fn compile(data: &[u8]) -> Result<Arc<Module>, String> {
+    Compiler::new(None)?.compile(data)
+}
+
 fn live(limit: usize) -> Live {
     match compile(ASKS).unwrap().instantiate(limit) {
         Now::Over(Ok((live, _))) => live,
@@ -33,8 +37,43 @@ fn trap(now: Now) -> Trap {
 
 #[test]
 fn the_same_bytes_are_compiled_once() {
-    let (a, b) = (compile(ASKS).unwrap(), compile(ASKS).unwrap());
-    assert!(Arc::ptr_eq(&a, &b));
+    let compiler = Compiler::new(None).unwrap();
+    let compile = || compiler.compile(ASKS).unwrap();
+    assert!(Arc::ptr_eq(&compile(), &compile()));
+}
+
+#[test]
+fn machine_code_is_kept_for_another_process() {
+    let dir = format!("nomi-wasm-{}", std::process::id());
+    let dir = std::env::temp_dir().join(dir);
+    // How many modules a process that is given these bytes reads and compiles.
+    let process = |data: &[u8]| {
+        let cache = cache_in(&dir).unwrap();
+        let compiler = Compiler::over(Some(cache.clone())).unwrap();
+        let module = compiler.compile(data).unwrap();
+        (module, cache.cache_hits(), cache.cache_misses())
+    };
+    let counts = |data| {
+        let (_, read, compiled) = process(data);
+        (read, compiled)
+    };
+    assert_eq!(counts(ASKS), (0, 1));
+    assert_eq!(counts(STARTS), (0, 1));
+    assert_eq!(counts(STARTS), (1, 0));
+    let (module, read, compiled) = process(ASKS);
+    assert_eq!((read, compiled), (1, 0));
+    // What is read runs.
+    let (live, _) = over(module.instantiate(1 << 20));
+    let waits = called(live.call("go", &[41]));
+    assert_eq!(over(waits.answer(Some(vec![6]))).1, [7]);
+    std::fs::remove_dir_all(&dir).unwrap();
+}
+
+#[test]
+fn a_directory_that_cannot_be_is_as_none() {
+    let file = Path::new(env!("CARGO_MANIFEST_DIR")).join("Cargo.toml");
+    let compiler = Compiler::new(Some(&file.join("below"))).unwrap();
+    assert!(compiler.compile(ASKS).is_ok());
 }
 
 #[test]

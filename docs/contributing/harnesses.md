@@ -344,9 +344,10 @@ trusts comes from `security-framework` on macOS and `rustls-native-certs`
 elsewhere. `listenfd` takes the sockets that a service manager opened, on Unix
 systems. `h2` speaks HTTP/2, over the messages of `http`, the octets of `bytes`
 and the traits of `tokio`, whose runtime is not built. `wasmtime`, which
-compiles with Cranelift, runs the modules of `std::wasm`. Only `getrandom` and
-`h2` with its three are built for WebAssembly. After a change to any of
-them, build the engine for a WASI host too:
+compiles with Cranelift, runs the modules of `std::wasm`. Its `cache` feature
+keeps their machine code on the disk, compressed by `zstd`, which is C code.
+Only `getrandom` and `h2` with its three are built for WebAssembly. After a
+change to any of them, build the engine for a WASI host too:
 
 ```sh
 cargo build --manifest-path rust/Cargo.toml --target wasm32-wasip1 -p nomi-vm
@@ -1396,6 +1397,11 @@ to run. Both still read the program. `nomi_compile::command::kept` keeps the
 records (`programs-rs`), and its doc comment says what names one. No image is
 kept, so a file with one test to run is compiled whole.
 `rust/nomi-compile/tests/kept.rs` counts the programs that each command checks.
+
+The machine code of a program's WebAssembly modules is in the artifact cache
+too, under `wasm`, in a directory for each build of the command
+(`nomi_project::artifacts::modules`). wasmtime's own cache keeps it there and
+names it by the module, the settings and the machine.
 
 `nomi_compile::command::program` holds each program to the lists of effects in
 its `nomi.toml` when it makes the image, for `run`, `test`, `check` and

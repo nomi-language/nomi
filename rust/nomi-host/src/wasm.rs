@@ -11,21 +11,42 @@
 //! the program gave what to answer while the task stops.
 
 use std::mem::replace;
-use std::sync::{Arc, Mutex};
+use std::path::PathBuf;
+use std::sync::{Arc, LazyLock, Mutex, OnceLock};
 
 use nomi_num::Int;
 use nomi_rt::{Bytes, Halt, Opaque, Shared, Value};
-use nomi_wasm::{compile, Called, Failed, Kind, Live, Module, Now, Trap, Type, PAGE};
+use nomi_wasm::{Called, Compiler, Failed, Kind, Live, Module, Now, Trap, Type, PAGE};
 
 use crate::ask::{begin, Operation, Turn, Wants};
 use crate::streams::locked;
 use crate::value::{Answer, Arg, Tried};
 use crate::{argument, Acting, Context, Reply};
 
+/// Where the machine code of modules is kept.
+static KEPT: OnceLock<fn() -> Option<PathBuf>> = OnceLock::new();
+
+/// Has the machine code of the modules that this process compiles kept in the
+/// directory that `place` answers, whose path is absolute. The first one stays,
+/// and it is asked when a program first compiles a module. A process that never
+/// calls this keeps none.
+pub fn keep_modules_in(place: fn() -> Option<PathBuf>) {
+    let _ = KEPT.set(place);
+}
+
+/// The one compiler of the process. A config that wasmtime refuses is a module
+/// that does not compile.
+static COMPILER: LazyLock<Result<Compiler, String>> = LazyLock::new(|| {
+    let kept = KEPT.get().and_then(|place| place());
+    Compiler::new(kept.as_deref())
+});
+
 pub(crate) fn acting(name: &str) -> Option<Acting> {
     Some(match name.strip_prefix("wasm/host.")? {
         "compile" => |_, a| {
-            let compiled = compile(argument(a, 0)?);
+            let compiler = COMPILER.as_ref().map_err(String::clone);
+            let data = argument(a, 0)?;
+            let compiled = compiler.and_then(|x| x.compile(data));
             let compiled = compiled.map(|module| Shared::new(Compiled(module)));
             Ok(Reply::Value(Tried(compiled).answer()))
         },
