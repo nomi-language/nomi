@@ -647,7 +647,6 @@ impl<'a> Checker<'_, 'a> {
             Meaning::Function(x) => Some(x.ty),
             Meaning::Once(_) => self.once_type(decl),
             Meaning::Variant(_) if self.refuse_opaque_variant(pos, decl) => None,
-            Meaning::Variant(_) if !callee && self.refuse_variant_value(pos, decl) => None,
             Meaning::Variant(x) => {
                 let embedded = x.embedded.and_then(|x| self.named(x));
                 if let Some((embedded, _)) = embedded.filter(|_| !callee) {
@@ -1065,6 +1064,9 @@ impl<'a> Checker<'_, 'a> {
             }
             let mut found = self.declaration(pos, member, callee);
             if !callee {
+                if found.ty.is_some() && self.refuse_variant_value(pos, member) {
+                    return Reference::default();
+                }
                 found.ty = self.for_receiver(member, decl).or(found.ty);
             }
             return found;
@@ -1324,11 +1326,19 @@ impl<'a> Checker<'_, 'a> {
             }
         }
         if let TypeKind::Tuple(items) = self.kind(shape).clone() {
-            let index = ORDINALS
-                .iter()
-                .position(|&x| x == text)
-                .unwrap_or(items.len());
-            if let Some(&item) = items.get(index) {
+            let index = ORDINALS.iter().position(|&x| x == text);
+            if let Some(past) = index.filter(|&x| x >= items.len()) {
+                let last = ORDINALS[..past].get(items.len().wrapping_sub(1));
+                let what = Misshapen::PastTheLast {
+                    name,
+                    of: shape,
+                    count: items.len(),
+                    last: last.copied().unwrap_or_default(),
+                };
+                self.misshapen(pos, what);
+                return None;
+            }
+            if let Some((index, &item)) = index.and_then(|x| Some((x, items.get(x)?))) {
                 self.note(at, Step::Item(index));
                 let file = self.file();
                 self.used(pos, Means::Field { file, name, pos }, Some(item));
@@ -1575,7 +1585,8 @@ impl<'a> Checker<'_, 'a> {
             let given = given.params.iter().map(|&x| self.resolved(x));
             opening.met = takes.params.iter().copied().zip(given).collect();
         }
-        let interface = self.program().decls[decl].parent;
+        let member = &self.program().decls[decl];
+        let interface = member.parent.filter(|_| member.kind == DeclKind::Member);
         let of = interface.and_then(|x| self.program().type_decl(x));
         // The impl that the use reaches says what an interface's are.
         let said = of.map_or(Vec::new(), |x| x.params.clone());

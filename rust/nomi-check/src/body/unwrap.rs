@@ -1,6 +1,6 @@
 //! `try` and `must`.
 
-use nomi_syntax::ast::Node;
+use nomi_syntax::ast::{Node, VariantKind};
 
 use crate::arena::TypeId;
 use crate::diagnostic::Problem;
@@ -8,6 +8,7 @@ use crate::elaborate::{Display, Must, Step, Through, Try};
 use crate::infer::Mode;
 use crate::known::Item;
 use crate::misfit::Misfit;
+use crate::program::Shape;
 
 use super::{Boundary, Checker, Ty, Unwind};
 
@@ -161,9 +162,39 @@ impl<'a> Checker<'_, 'a> {
         None
     }
 
+    /// The stage that makes an error `have` the enum `want`, where one variant
+    /// holds it.
+    pub(super) fn wrapped_error(&mut self, want: TypeId, have: TypeId) -> Option<String> {
+        let decl = self.named(want).filter(|x| x.1.is_empty())?.0;
+        let variants = match self.program().type_decl(decl).map(|x| &x.shape) {
+            Some(Shape::Enum { variants }) => variants.clone(),
+            _ => return None,
+        };
+        let mut takes = Vec::new();
+        for variant in variants {
+            let of = self.variant(variant);
+            let of = of.filter(|x| x.kind == VariantKind::Positional);
+            if let Some(data) = of.and_then(|x| x.data) {
+                takes.extend(self.would(Mode::Assign, data, have).then_some(variant));
+            }
+        }
+        let &[variant] = &takes[..] else {
+            return None;
+        };
+        let of = self.program().display(want);
+        let of = format!("{of}.{}", self.text(self.name_of(variant)));
+        Some(format!(
+            "wrap the error in `{of}`: `|> try Result.map_err({of})`"
+        ))
+    }
+
     /// Whether a program may write `impl From<have> for want`: one of the two
-    /// is a type of its own.
+    /// is a type of its own, and `have` is no enum that embeds the other, which
+    /// a value of it may not hold.
     fn could_convert(&mut self, want: TypeId, have: TypeId) -> bool {
+        if self.program().embeds(have, want) {
+            return false;
+        }
         [want, have].into_iter().any(|x| {
             let Some((decl, _)) = self.named(x) else {
                 return false;

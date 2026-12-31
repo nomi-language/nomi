@@ -2,10 +2,13 @@
 //! say `import …` and "did you mean".
 
 use nomi_syntax::ast::{ImportStmt, Visibility};
+use nomi_syntax::token::Pos;
 use nomi_text::suggest::closest;
 
 use crate::arena::{FileId, ScopeId};
+use crate::declare::annotation::Env;
 use crate::diagnostic::{article_for, Missing};
+use crate::names::Name;
 use crate::program::{DeclKind, Meaning, Program, Shape, Target};
 use crate::scope::name_of;
 use crate::source::{Listing, Sources};
@@ -193,6 +196,26 @@ impl Program {
         self.type_import(name)
             .or_else(|| self.variant_help(scope, name))
             .or_else(|| did_you_mean(name, self.names_seen(scope, types)))
+    }
+
+    /// The enums that `env` sees with a variant `name`, those of its file first.
+    pub(crate) fn enums_with(&self, env: &Env, name: Name) -> Vec<String> {
+        let (scope, file) = (env.scope, env.file);
+        let mut found: Vec<(bool, &str, Pos, &str)> = Vec::new();
+        for owner in self.names_seen(scope, |x| x == Some(DeclKind::Enum)) {
+            let Some(decl) = self.find_type(scope, None, owner) else {
+                continue;
+            };
+            let member = self.members.get(&(decl, name));
+            if member.is_some_and(|&x| self.decls[x].kind == DeclKind::Variant) {
+                let of = &self.decls[decl];
+                let module = &*self.files[of.file].module;
+                found.push((of.file != file, module, of.pos, self.text(of.name)));
+            }
+        }
+        found.sort_unstable();
+        found.dedup();
+        found.into_iter().map(|x| x.3.to_string()).collect()
     }
 
     /// What to write for the variant `name` of an enum in scope, which is no

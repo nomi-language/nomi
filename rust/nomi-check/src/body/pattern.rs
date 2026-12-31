@@ -205,7 +205,10 @@ impl<'a> Checker<'_, 'a> {
                     }
                     // `json.Json.Null`: a type after a module.
                     _ => {
-                        if let Some((module, owner)) = x.module.rsplit_once('.') {
+                        if let Some(lost) = self.lost_path(head) {
+                            let env = self.body.env.clone();
+                            self.declared.note_module(&env, pos, lost);
+                        } else if let Some((module, owner)) = x.module.rsplit_once('.') {
                             let env = self.body.env.clone();
                             let of = self.declared.type_named(&env, Some(module), owner);
                             if let Some(of) = of {
@@ -221,6 +224,25 @@ impl<'a> Checker<'_, 'a> {
             }
             _ => {}
         }
+    }
+
+    /// The path that `head` starts with, `db::schema`, and the name after it,
+    /// when nothing binds the path.
+    fn lost_path(&mut self, head: &'a TypeExpr) -> Option<(&'a str, &'a str)> {
+        let Written::QualifiedType(x) = &head.kind else {
+            return None;
+        };
+        let (path, member) = match x.module.split_once('.') {
+            Some((path, rest)) => (path, rest.split('.').next().unwrap_or(rest)),
+            None => (&*x.module, last_name(&x.member)),
+        };
+        if !path.contains("::") {
+            return None;
+        }
+        let name = self.intern(path);
+        let scope = self.body.env.scope;
+        let found = self.program().lookup(scope, name);
+        found.is_none().then_some((path, member))
     }
 
     /// The type a pattern's head names, when it names one.
@@ -336,6 +358,10 @@ impl<'a> Checker<'_, 'a> {
             }
             // `"prefix" + rest`
             NodeKind::Binary(x) => {
+                let other = whole.filter(|&x| !self.is(Some(x), Item::String));
+                if let Some(ty) = other {
+                    self.needs(pos, "string prefix pattern requires a String scrutinee", ty);
+                }
                 let string = self.std(Item::String, &[]);
                 self.pattern(&x.right, string);
             }
@@ -543,13 +569,13 @@ impl<'a> Checker<'_, 'a> {
 
     /// Reports a head that names another type than `dt`, a value's own.
     fn names_other(&mut self, pos: Pos, head: &'a TypeExpr, dt: DeclId, ty: TypeId) -> bool {
-        let named = match &head.kind {
+        let (named, of) = match &head.kind {
             Written::DotVariantType(x) => {
                 let name = self.name_of(dt);
                 if *x.name == *self.text(name) {
                     return false;
                 }
-                x.name.clone()
+                (x.name.clone(), None)
             }
             _ => {
                 let Some(decl) = self.head_type(head) else {
@@ -560,10 +586,11 @@ impl<'a> Checker<'_, 'a> {
                 if decl == dt || self.over_subtype(decl, dt) {
                     return false;
                 }
-                spelled(head).into()
+                let of = self.program().types.named(decl, &[]);
+                (spelled(head).into(), Some(of))
             }
         };
-        self.mispattern(pos, Mispattern::NamesOther { named, ty });
+        self.mispattern(pos, Mispattern::NamesOther { named, of, ty });
         true
     }
 
@@ -592,6 +619,10 @@ impl<'a> Checker<'_, 'a> {
         let Written::QualifiedType(x) = &head.kind else {
             return false;
         };
+        // It has the error of its path.
+        if self.lost_path(head).is_some() {
+            return true;
+        }
         let qualifier = &*x.module;
         let start = head.head.pos;
         let found = match (self.find(qualifier), qualifier.rsplit_once('.')) {
@@ -858,7 +889,8 @@ impl<'a> Checker<'_, 'a> {
                 match shape.map(|x| &x.shape) {
                     Some(Shape::Distinct { .. } | Shape::Subtype { .. }) => {
                         let named = spelled(&x.variant).into();
-                        self.mispattern(pos, Mispattern::NamesOther { named, ty: whole });
+                        let (of, ty) = (None, whole);
+                        self.mispattern(pos, Mispattern::NamesOther { named, of, ty });
                     }
                     _ => {
                         let tag = self.body.case_literal.clone();
@@ -903,10 +935,13 @@ impl<'a> Checker<'_, 'a> {
             let refused = of.data.is_none() && of.fields.is_empty();
             let holds = of.kind != VariantKind::Bare && !nothing && !refused;
             if holds {
-                let fields = of.fields.iter().map(|x| x.name).collect();
-                let at = Extent {
-                    start: pos,
-                    end: node.head.span.end,
+                let fields: Vec<_> = of.fields.iter().map(|x| x.name).collect();
+                let at = match fields.is_empty() {
+                    true => pos.into(),
+                    false => Extent {
+                        start: pos,
+                        end: node.head.span.end,
+                    },
                 };
                 self.mispattern(at, Mispattern::NeedsPayload { name, fields });
             }

@@ -118,7 +118,18 @@ impl<'a> Checker<'_, 'a> {
         }
         if piped && args.len() > 1 && (record || over) {
             let more = args.len() - 1;
-            return self.refuse_call(site, args, Refusal::Piped { label, more });
+            let record = record && variant.is_none();
+            // Go marks the first argument where the piped value is a record.
+            let site = match args.get(1).filter(|_| record) {
+                Some(first) => first.node.head.pos,
+                None => site,
+            };
+            let refusal = Refusal::Piped {
+                label,
+                more,
+                record,
+            };
+            return self.refuse_call(site, args, refusal);
         }
         if record && (named || args.len() != 1) {
             let refusal = match of.filter(|_| variant.is_none()) {
@@ -232,8 +243,8 @@ impl<'a> Checker<'_, 'a> {
         }
     }
 
-    /// Reports `variant` named as a value at `at`, where it is shaped like a
-    /// struct and so is no function.
+    /// Reports `variant` named after its enum as a value at `at`, where it is
+    /// shaped like a struct and so is no function.
     pub(super) fn refuse_variant_value(&mut self, at: Pos, variant: DeclId) -> bool {
         let Some(of) = self.variant(variant) else {
             return false;
@@ -392,15 +403,30 @@ impl<'a> Checker<'_, 'a> {
                 field.has_default = declared.is_some_and(|x| x.has_default);
             }
         }
+        // A variant's own fields are marked where a literal writes them, as
+        // in the brace form.
+        let variant = callee.decl.filter(|x| self.variant(*x).is_some());
+        let variant = variant.filter(|_| self.named(whole).is_none());
+        let literal = match &node.kind {
+            NodeKind::StructLit(x) if variant.is_some() => Some(x),
+            _ => None,
+        };
         for &(name, ty) in given.iter() {
             let owner = shown.clone();
+            let written = literal.and_then(|x| {
+                let mut fields = x.fields.iter();
+                fields.find(|x| *x.name == *self.text(name)).map(|x| x.pos)
+            });
             let Some(field) = fields.iter().find(|x| x.name == name).copied() else {
                 self.problem(at, Problem::NoLiteralField { owner, name });
                 continue;
             };
             if !self.meet(opening, field.ty, ty, node) {
                 let want = self.asked(opening, field.ty);
-                self.mismatch(Misfit::Field { name, owner }, at, want, ty);
+                match written {
+                    Some(pos) => self.mismatch(Misfit::VariantField(name), pos, want, ty),
+                    None => self.mismatch(Misfit::Field { name, owner }, at, want, ty),
+                }
             }
         }
         let given: Vec<Name> = given.iter().map(|x| x.0).collect();

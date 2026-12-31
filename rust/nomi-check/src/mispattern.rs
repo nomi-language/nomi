@@ -56,9 +56,10 @@ pub enum Mispattern {
         name: Name,
         owner: Name,
     },
-    /// It names another type than the value's.
+    /// It names another type than the value's, `of` when it is a declared one.
     NamesOther {
         named: Box<str>,
+        of: Option<TypeId>,
         ty: TypeId,
     },
     /// `Mood.Blue`, for a value of another enum. `of` is what `Mood` is.
@@ -173,10 +174,13 @@ impl Mispattern {
                 let (name, owner) = (text(name), text(owner));
                 format!("bare variant '{name}' in pattern position; use '.{name}' (or '{owner}.{name}')")
             }
-            Mispattern::NamesOther { named, ty } => {
+            Mispattern::NamesOther { named, of, ty } => {
+                let both = of.map(|of| program.display_both(of, *ty));
+                let both = both.filter(|_| of.is_some_and(|x| shown(&x) == shown(ty)));
+                let (named, ty) = both.unwrap_or_else(|| (named.to_string(), shown(ty)));
                 format!(
                     "pattern names {named}, but the value is {}",
-                    with_article(&shown(ty))
+                    with_article(&ty)
                 )
             }
             Mispattern::QualifiedByOther { written, of, whole } => {

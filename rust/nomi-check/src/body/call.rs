@@ -849,13 +849,15 @@ impl<'a> Checker<'_, 'a> {
         let want = self.asked(opening, param);
         let node = argument(arg.node);
         let at = node;
-        if let Some(what) = self.builds(callee, i) {
+        if let Some(what) = self.builds(callee, i, arg.piped) {
             if let Misfit::Record { constructor } = &what {
                 if self.take_record(opening, callee, node, param, have, constructor) {
                     return;
                 }
             }
-            if let (Misfit::Wrapped { .. }, TypeKind::Tuple(_)) = (&what, self.kind(have).clone()) {
+            if let (Misfit::Wrapped { piped: false, .. }, TypeKind::Tuple(_)) =
+                (&what, self.kind(have).clone())
+            {
                 if let Some((want, have)) = self.apart(want, have) {
                     return self.mismatch(Misfit::Apart, at, want, have);
                 }
@@ -1122,7 +1124,7 @@ impl<'a> Checker<'_, 'a> {
 
     /// What is said of the argument `i` of a call that makes a value of a
     /// type or of a variant over one.
-    fn builds(&mut self, callee: &Callee<'a>, i: usize) -> Option<Misfit> {
+    fn builds(&mut self, callee: &Callee<'a>, i: usize, piped: bool) -> Option<Misfit> {
         let decl = callee.decl.filter(|_| callee.builds)?;
         let mut of = decl;
         let mut constructor = match callee.func.map(|x| &x.kind) {
@@ -1149,7 +1151,11 @@ impl<'a> Checker<'_, 'a> {
             Some(Shape::Struct { .. }) => Some(Misfit::Record { constructor }),
             Some(Shape::Distinct { .. } | Shape::Subtype { .. }) => {
                 Some(match callee.ty.params.len() {
-                    1 => Misfit::Wrapped { constructor, whole },
+                    1 => Misfit::Wrapped {
+                        constructor,
+                        whole,
+                        piped,
+                    },
                     _ => Misfit::Element {
                         at: i + 1,
                         owner: whole,

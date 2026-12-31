@@ -180,6 +180,9 @@ impl<'a> Checker<'_, 'a> {
             out.extend(self.branches_as_one(want, have));
             return out;
         }
+        if let Misfit::Error { .. } = what {
+            out.extend(self.wrapped_error(want, have));
+        }
         if let Misfit::Operands(_, Some(patterns)) = what {
             out.push(format!(
                 "`or` here joins two Bool values; to test several patterns, put them in \

@@ -174,9 +174,21 @@ pub enum Misshapen {
     WildcardAs {
         name: Box<str>,
     },
-    /// `fn f(None)`
+    /// `pair.third`, of a tuple `of` two.
+    PastTheLast {
+        name: Name,
+        of: TypeId,
+        count: usize,
+        last: &'static str,
+    },
+    /// `x |> (dbg 1)`
+    GroupedDbg,
+    /// `fn f(None)`, whose `None` is a variant that may stand alone, or of
+    /// `owner` one that may not. `is_type` is whether a type has the name too.
     ParamIsVariant {
         name: Box<str>,
+        owner: Option<Box<str>>,
+        is_type: bool,
     },
 }
 
@@ -489,7 +501,20 @@ impl Misshapen {
             Misshapen::WildcardAs { name } => {
                 format!("`_ as {name}` matches every value, as `{name}` does; write `{name}`")
             }
-            Misshapen::ParamIsVariant { name } => format!("parameter '{name}' needs a name"),
+            Misshapen::PastTheLast {
+                name,
+                of,
+                count,
+                last,
+            } => format!(
+                "{} has {count} items, so it has no `{}`; its last is `{last}`",
+                program.display(*of),
+                program.text(*name)
+            ),
+            Misshapen::GroupedDbg => "a parenthesized `dbg expr` is not a pipe stage: it is the \
+                                      value of `expr`, and the pipe has nothing to call"
+                .into(),
+            Misshapen::ParamIsVariant { name, .. } => format!("parameter '{name}' needs a name"),
         }
     }
 
@@ -573,7 +598,26 @@ impl Misshapen {
                 format!("its fields are {fields}; write each value as `field: value`")
             }
             Misshapen::BracesOnPayload { label } => format!("write `{label}(...)`"),
-            Misshapen::ParamIsVariant { name } => format!(
+            Misshapen::GroupedDbg => "write `|> dbg` to print the piped value and pass it on, or \
+                                      `dbg expr` as its own statement"
+                .to_string(),
+            Misshapen::ParamIsVariant {
+                name,
+                owner,
+                is_type: true,
+            } => {
+                let of = owner.as_ref().map(|x| format!(" of `{x}`"));
+                let mut hints = vec![format!(
+                    "`{name}` names both a type and a variant{}; to take a `{name}`, write `_: \
+                     {name}`, or `name: {name}` to use it",
+                    of.unwrap_or_default()
+                )];
+                hints.extend(owner.as_ref().map(|owner| {
+                    format!("write `.{name}` (or `{owner}.{name}`) to match the variant")
+                }));
+                return hints;
+            }
+            Misshapen::ParamIsVariant { name, .. } => format!(
                 "`{name}` is a variant, not a type; take the value as `name: T`, with the type \
                  it belongs to, and match it in the body"
             ),

@@ -81,7 +81,29 @@ impl Checker<'_, '_> {
                 asks,
                 ..
             } => self.impl_help(*ty, *interface, asks),
-            Lack::Bound { ty, asked, .. } => self.bound_help(*ty, *asked, false),
+            Lack::Bound { ty, asked, has, .. } if !has.is_empty() => {
+                let program = &self.declared.program;
+                let has = program.beside_impls(lack).split_off(2);
+                let has: Vec<String> = has.iter().map(|x| format!("`{x}`")).collect();
+                let has = has.join(" and ");
+                let args = program.types.as_named(*asked).map_or(&[][..], |x| x.1);
+                let of_number = |x: &TypeId| {
+                    let numbers = [Item::Int, Item::Float, Item::Decimal];
+                    numbers.into_iter().any(|of| program.is_item(*x, of))
+                };
+                let never = match args.iter().any(of_number) {
+                    true => "; Int, Float and Decimal never convert implicitly",
+                    false => "",
+                };
+                Some(format!(
+                    "`{}` implements {has}{never}",
+                    program.display(*ty)
+                ))
+            }
+            Lack::Bound { ty, asked, .. }
+            | Lack::Alias {
+                ty, bound: asked, ..
+            } => self.bound_help(*ty, *asked, false),
             Lack::Receiver { ty, interface, .. } | Lack::Collection { ty, interface } => {
                 let asked = self.program().types.named(*interface, &[]);
                 self.bound_help(*ty, asked, false)
@@ -536,6 +558,13 @@ impl Checker<'_, '_> {
             true => String::new(),
             false => format!("<{}>", params.join(", ")),
         };
+        if let Some((name, _)) = name
+            .split_once('<')
+            .filter(|_| known.is_some_and(is_operator))
+        {
+            let bare = (shown.clone(), name.to_string());
+            return self.block_help(ty, interface, bare, None);
+        }
         let mut write = format!("write an `impl {name}{args} for {shown}` block");
         if known.is_some_and(is_operator) {
             let member = program.functions_of(interface).next();
@@ -567,6 +596,7 @@ impl Checker<'_, '_> {
     /// The functions that an impl of `interface` for `ty` has to write.
     fn asked_functions(&mut self, interface: DeclId, ty: TypeId, args: &[TypeId]) -> Vec<String> {
         let members: Vec<DeclId> = self.program().functions_of(interface).collect();
+        let bound = self.program().types.named(interface, args);
         let mut out = Vec::new();
         for decl in members {
             let Some(member) = self.program().member(decl).cloned() else {
@@ -578,7 +608,8 @@ impl Checker<'_, '_> {
             let has = self.declared.member_type(interface, &member, ty, args);
             let program = &self.declared.program;
             if let Some(has) = has.and_then(|x| program.types.as_func(x)) {
-                out.push(program.signature(decl, &member, has));
+                let shown = |x| program.display_in_bound(x, ty, bound);
+                out.push(program.signature(decl, &member, has, shown));
             }
         }
         out
@@ -586,6 +617,20 @@ impl Checker<'_, '_> {
 }
 
 impl Program {
+    /// What a bound asks for, the bound and what the type has in place of it,
+    /// as the one message shows them. Nothing for a type that has no impl.
+    pub(crate) fn beside_impls(&self, lack: &Lack) -> Vec<String> {
+        match lack {
+            Lack::Bound {
+                asked, bound, has, ..
+            } if !has.is_empty() => {
+                let all: Vec<TypeId> = [&[*asked, *bound], &has[..]].concat();
+                self.display_distinct(&all, &[])
+            }
+            _ => Vec::new(),
+        }
+    }
+
     /// Whether a body declares `decl`.
     fn in_a_body(&self, decl: DeclId) -> bool {
         let of = &self.decls[decl];
@@ -637,12 +682,18 @@ impl Program {
 
     /// The function `decl` of an interface, of type `ty`, as an impl writes
     /// it: `fn add(lhs: Day, rhs: Days) -> Day`.
-    pub(super) fn signature(&self, decl: DeclId, member: &Member, ty: &FuncType) -> String {
+    pub(super) fn signature(
+        &self,
+        decl: DeclId,
+        member: &Member,
+        ty: &FuncType,
+        shown: impl Fn(TypeId) -> String,
+    ) -> String {
         let params = ty.params.iter().zip(&member.param_names);
         let params: Vec<String> = params
             .map(|(&ty, name)| match name {
-                Some(name) => format!("{}: {}", self.text(*name), self.display(ty)),
-                None => self.display(ty),
+                Some(name) => format!("{}: {}", self.text(*name), shown(ty)),
+                None => shown(ty),
             })
             .collect();
         let name = self.text(self.decls[decl].name);
@@ -652,7 +703,7 @@ impl Program {
             _ => false,
         };
         if !unit {
-            out.push_str(&format!(" -> {}", self.display(ty.ret)));
+            out.push_str(&format!(" -> {}", shown(ty.ret)));
         }
         out
     }

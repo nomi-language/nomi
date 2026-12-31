@@ -968,6 +968,11 @@ impl<'a> Checker<'_, 'a> {
                 self.shows(inner, ty);
                 ty
             }
+            // The right of the pipe has another error without its parentheses.
+            NodeKind::Dbg(_) if !std::ptr::eq(inner, stage) => {
+                self.misshapen(stage, Misshapen::GroupedDbg);
+                None
+            }
             NodeKind::TryOp(x) if x.expr.is_none() => self.tried(inner, ty),
             NodeKind::If(x) if x.cond.is_none() => self.pipe_if(inner, x, left, ty, want),
             NodeKind::Case(x) if x.value.is_none() => {

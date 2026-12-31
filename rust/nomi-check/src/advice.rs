@@ -73,6 +73,7 @@ impl Problem {
                 param,
                 bound,
                 asked,
+                ..
             }) => {
                 let shown = |bound| program.display_bound(*ty, bound);
                 let ((ty, asked), (_, bound)) = (shown(*asked), shown(*bound));

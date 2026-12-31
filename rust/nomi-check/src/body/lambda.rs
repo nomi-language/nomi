@@ -4,7 +4,6 @@ use nomi_syntax::ast::{Block, Head, Lambda, Node, NodeKind, Param, Syntax};
 use nomi_syntax::token::Pos;
 
 use crate::arena::{ParamId, TypeId};
-use crate::declare::annotation::Bare;
 use crate::diagnostic::{Matched, Problem};
 use crate::exit::{BadExit, Closed};
 use crate::infer::Mode;
@@ -234,7 +233,7 @@ impl<'a> Checker<'_, 'a> {
         let written = param.type_annotation.as_deref();
         let mut ty = match written {
             Some(written) => {
-                let ty = self.declared.resolve(&env, written, Bare::Filled);
+                let ty = self.declared.param_type(&env, param, written);
                 if let (Some(ty), Some(want)) = (ty, want) {
                     if self.open(want) {
                         self.attempt(Mode::Same, want, ty);

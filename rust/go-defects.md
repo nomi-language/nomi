@@ -842,6 +842,10 @@ No crate has a place for the rest yet:
   Student{x.first, x.second}` says that `x` is never read and that `x` is
   undefined, beside the error of the literal. (`nomi-check` says only the
   last.)
+- **The bound that a help adds is written without its module.** In a function
+  with `where T: Show`, a call of `b.Show.render` on a `T` is told to write
+  `where T: Show and Show`, which asks for one interface twice. It should be
+  `where T: Show and b.Show`. (`nomi-check` writes that.)
 
 ## Tasks (`nomi-vm`)
 

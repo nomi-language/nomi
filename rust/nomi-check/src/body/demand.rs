@@ -466,11 +466,20 @@ impl<'a> Checker<'_, 'a> {
             let by = format!("`where {}: {}`", program.text(name), program.display(bound));
             self.made_base(x, by)
         });
+        let mut has = Vec::new();
+        for of in match is_empty {
+            true => self.distinct_answers(interface, ty),
+            false => Vec::new(),
+        } {
+            let args: Option<Vec<TypeId>> = of.args.into_iter().collect();
+            has.extend(args.map(|x| self.program().types.named(interface, &x)));
+        }
         let lack = made.unwrap_or(Lack::Bound {
             ty,
             param: name,
             bound,
             asked,
+            has,
         });
         // As in Go, the whole of the function's name is marked for the one
         // and its first word for the other.
@@ -878,6 +887,7 @@ impl<'a> Checker<'_, 'a> {
                     param: self.intern("T"),
                     bound,
                     asked: bound,
+                    has: Vec::new(),
                 }
             }
         };
@@ -1074,6 +1084,20 @@ impl<'a> Checker<'_, 'a> {
         found
     }
 
+    /// The `|>` before the call `at`.
+    fn stage_of(&self, at: NodeId) -> Option<Pos> {
+        let mut found = None;
+        let sources = self.declared.sources;
+        walk(sources[self.file()].tree.view(), &mut |head, shape| {
+            let pipe = cast::<ast::Binary>(shape).filter(|x| x.op.0 == "|>");
+            if pipe.is_some_and(|x| x.right.head.id == at) {
+                found = head.map(|x| x.pos);
+            }
+            found.is_none()
+        });
+        found
+    }
+
     /// Where the node `at` of this file starts.
     pub(super) fn starts_of(&mut self, at: NodeId) -> Option<Pos> {
         self.site(at).map(|x| x.start.start)
@@ -1093,6 +1117,8 @@ impl<'a> Checker<'_, 'a> {
             site.start = Extent::from(&*x.func);
             site.whole = site.start.start;
             site.by = self.written(&x.func);
+            // As in Go, a stage is at its `|>`.
+            site.pos = self.stage_of(at).unwrap_or(site.pos);
         } else if let Some(x) = cast::<ast::Binary>(shape) {
             site.start = starts_at(&x.left).into();
             site.by = x.op.0.into();
