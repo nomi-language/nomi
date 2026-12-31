@@ -118,10 +118,14 @@ pub fn is_program(word: &str) -> bool {
     is_nomi(Path::new(word))
 }
 
-/// Whether `path` is the name of a Nomi file, which `.nomi` alone is too, or
-/// a script.
+/// Whether `path` is the name of a Nomi file or a script.
 fn is_nomi(path: &Path) -> bool {
-    path.as_os_str().as_encoded_bytes().ends_with(b".nomi") || files::is_script(path)
+    is_named_nomi(path) || files::is_script(path)
+}
+
+/// Whether `path` is the name of a Nomi file, which `.nomi` alone is too.
+pub fn is_named_nomi(path: &Path) -> bool {
+    path.as_os_str().as_encoded_bytes().ends_with(b".nomi")
 }
 
 fn no_nomi(path: &str) -> String {

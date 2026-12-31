@@ -7,7 +7,7 @@ use std::collections::{BTreeMap, BTreeSet, HashSet};
 use std::path::{Path, PathBuf};
 
 use nomi_check::program::Program;
-use nomi_compile::command::files::{checks, in_order, programs_of};
+use nomi_compile::command::files::{checks, in_order, is_named_nomi, programs_of};
 use nomi_compile::command::{is_flag, unknown_flag, Ended};
 use nomi_compile::load::{self, beside, module_at, shown, Loaded, Unread};
 use nomi_compile::std::locale_data;
@@ -108,7 +108,7 @@ fn files(path: &str) -> Result<Vec<PathBuf>, String> {
         }
     };
     if !at.metadata().map_err(|why| refused(at, why))?.is_dir() {
-        return match at.extension().is_some_and(|x| x == "nomi") {
+        return match is_named_nomi(at) {
             true => Ok(vec![whole(at)]),
             false => Err(format!("{path} is not a .nomi file or a directory")),
         };
