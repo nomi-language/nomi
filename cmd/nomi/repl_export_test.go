@@ -35,7 +35,7 @@ func TestReplExport(t *testing.T) {
 	}
 	for i, script := range scripts {
 		_, body, _ := strings.Cut(script, "\nsource\n|")
-		body, _, _ = strings.Cut(body, "\nsays\n")
+		body, _, _ = strings.Cut(body, "\nsays")
 		lines := strings.ReplaceAll(body, "\n|", "\n")
 		dir := t.TempDir()
 		mustWrite(t, filepath.Join(dir, "notes", "a.txt"), "alpha\n")
