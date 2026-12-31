@@ -178,14 +178,6 @@ analysis/reserved_name_synth/TestReservedName_OneErrorWordedForTheDeclaration@dc
 analysis/std_base/TestStdBase_ABuildOverTheBaseMatchesOneThatFoldsEveryFile@a6277149 :: a file called `.nomi` is not one that the command checks
 analysis/std_base/TestStdBase_AProgramDeclaringAPrimitiveUnderAStdlibNameFoldsEveryFile@4075d509 :: a file called `.nomi` is not one that the command checks
 analysis/std_base/TestStdBase_AProgramDeclaringAPrimitiveUnderAStdlibNameFoldsEveryFile@cf448816 :: a file called `.nomi` is not one that the command checks
-analysis/resources_identity/TestResourceIdentity_AProgramCloseIsNoCommit@f3660a11 :: an import that nothing uses is not said beside another error
-analysis/type_qualified_ambiguity/TestTypeQualifiedCall_ATypesOwnFunctionBeatsAProgramsImpl@1d637d6a :: an import that nothing uses is not said beside another error
-analysis/type_qualified_ambiguity/TestTypeQualifiedCall_ATypesOwnFunctionBeatsAProgramsImpl@30c9678f :: an import that nothing uses is not said beside another error
-analysis/type_qualified_ambiguity/TestTypeQualifiedCall_ATypesOwnFunctionBeatsAProgramsImpl@5b98ee4f :: an import that nothing uses is not said beside another error
-analysis/type_qualified_ambiguity/TestTypeQualifiedCall_ATypesOwnFunctionBeatsAProgramsImpl@609bd398 :: an import that nothing uses is not said beside another error
-analysis/type_qualified_ambiguity/TestTypeQualifiedCall_ATypesOwnFunctionBeatsAProgramsImpl@75748429 :: an import that nothing uses is not said beside another error
-analysis/type_qualified_ambiguity/TestTypeQualifiedCall_ATypesOwnFunctionBeatsAProgramsImpl@a9b3d1dc :: an import that nothing uses is not said beside another error
-analysis/type_qualified_ambiguity/TestTypeQualifiedCall_ATypesOwnFunctionBeatsAProgramsImpl@d80c2cbe :: an import that nothing uses is not said beside another error
 analysis/undetermined/TestUndeterminedTypeArgs_Rejected@2ece5703 :: what a call with an empty literal does not say is its type argument, and not the literal's element
 analysis/undetermined/TestUndeterminedTypeArgs_Rejected@3a498bc6 :: what a call with an empty literal does not say is its type argument, and not the literal's element
 analysis/undetermined/TestUndeterminedTypeArgs_Rejected@5757a8fd :: what a call with an empty literal does not say is its type argument, and not the literal's element
@@ -266,8 +258,8 @@ parser/parser/TestInterfaceMethodWhereClause@7c43934e :: a parameter list whose 
 parser/parser/TestInterfaceMethodWhereClauseMultiple@54a854da :: a parameter list whose function has an error is marked in its body and not at its name
 analysis/interface_demand_identity/TestMissingImpl_AGenericInterfaceHelpNamesItsParameters@1615b4a3 :: an impl that a call of a generic interface lacks is not said, and the body does not lower
 analysis/interface_demand_identity/TestMissingImpl_AGenericInterfaceHelpNamesItsParameters@837bb27f :: an impl that a call of a generic interface lacks is not said, and the body does not lower
-analysis/pattern_qualifier/TestPatternQualifier_ImportedNamesThatAreNotTypesAreRejected@2f36257b :: an import whose name is in error is also said to be unused
-analysis/pattern_qualifier/TestPatternQualifier_ImportedNamesThatAreNotTypesAreRejected@ca6e63a9 :: an import whose name is in error is also said to be unused
+analysis/pattern_qualifier/TestPatternQualifier_ImportedNamesThatAreNotTypesAreRejected@2f36257b :: Go is wrong: an unused imported variant is not said where another of its enum has the short form
+analysis/pattern_qualifier/TestPatternQualifier_ImportedNamesThatAreNotTypesAreRejected@ca6e63a9 :: Go is wrong: an unused imported variant is not said where another of its enum has the short form
 analysis/self_recursion_cost/TestSelfRecursion_VisitsEachNodeOnce@c7f5f5ce :: code this deep is refused before its recursion is looked at
 analysis/self_recursion_cost/TestSelfRecursion_VisitsEachNodeOnce@df203a29 :: code this deep is refused before its recursion is looked at
 analysis/block_import_members/TestBlockImport_UnknownMemberRejectedAsAtFileLevel@10481db5 :: the mark is on the name and not on the module

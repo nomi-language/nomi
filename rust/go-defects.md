@@ -846,6 +846,10 @@ No crate has a place for the rest yet:
   with `where T: Show`, a call of `b.Show.render` on a `T` is told to write
   `where T: Show and Show`, which asks for one interface twice. It should be
   `where T: Show and b.Show`. (`nomi-check` writes that.)
+- **An imported variant that nothing names is not said to be unused** where
+  another variant of its enum is written by its short form. With `import
+  shapes` and `import shapes.Shape.{Ring}`, a `.Dot(n)` in a pattern hides that
+  `Ring` is unused. With `{Ring, Dot}` in the braces Go says it.
 
 ## Tasks (`nomi-vm`)
 

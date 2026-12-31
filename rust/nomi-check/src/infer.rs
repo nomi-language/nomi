@@ -773,7 +773,6 @@ impl Infer {
         let Some((decl, _)) = program.types.as_named(have) else {
             return Vec::new();
         };
-        program.demanded.insert((decl, interface));
         let ids = program.answers.get(&(decl, interface)).cloned();
         let mut out = Vec::new();
         for id in ids.unwrap_or_default() {
@@ -798,6 +797,10 @@ impl Infer {
                     args,
                 });
             }
+        }
+        // One of several is chosen among the impls that a file has imported.
+        if out.len() > 1 {
+            program.demanded.insert((decl, interface));
         }
         out
     }
