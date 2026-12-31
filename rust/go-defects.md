@@ -956,6 +956,10 @@ No crate has a place for the rest yet:
 
 - **A new member mixes the line ends of a workspace's file.** `nomi new` and
   `nomi init` add the package to `members` in lines that end with a line feed
+- **The REPL places a `host fn` that nothing answers in the file it makes of the
+  input,** `(entry:2:9)` where a line of what the session holds is above it. It
+  should count the input's own lines, as its other errors do. (`nomi-rs` copies
+  it.)
   alone, also where every line of `nomi-workspace.toml` ends with a carriage
   return and a line feed. They should end as the others do.
 - **`nomi types` writes a subtype as `unknown`**, with a comment that its

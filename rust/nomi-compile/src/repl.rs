@@ -50,6 +50,7 @@ use nomi_syntax::diagnostic::Failure;
 use nomi_syntax::token::Pos;
 use nomi_vm::{Host, Input as Given, Inputs, Sink, Standard};
 
+use crate::hosts::unmet_in;
 use crate::{check, load, made, Refused, Setting};
 use file::{Plan, Source, Store};
 use input::{Decl, Input, Kind};
@@ -252,6 +253,10 @@ impl Session {
         let (sources, names) = self.checked(input, plan, source)?;
         let program = check(&sources, &names)?;
         let entry = sources.entry;
+        let own = entry.map(|x| ("", &*sources[x].tree));
+        if let Some(why) = unmet_in(own.into_iter(), file::is_answered) {
+            return Err(Failed::Ran(why + "\n"));
+        }
         let local = |name: &str| -> Option<TypeId> {
             let mut all = program.locals.iter().map(|x| x.1);
             let found = all.find(|x| Some(x.file) == entry && program.text(x.name) == name);
