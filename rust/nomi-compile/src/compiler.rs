@@ -30,6 +30,7 @@ use nomi_text::quote::quote;
 
 use crate::command::{on_its_own_stack, shown};
 use crate::entries::misplaced;
+use crate::hosts::unmet;
 use crate::load::{held, Held, Loaded};
 use crate::world::own_files;
 use crate::{lower, Refused, Setting};
@@ -349,6 +350,9 @@ fn image(root: &str, source: String) -> Result<Made, Halt> {
         let of_others = program.diagnostics.iter();
         return Err(refused(&joined(of_others.map(|x| in_line(x, &program)))));
     }
+    if let Some(why) = unmet(&loaded) {
+        return Err(refused(&why));
+    }
     if loaded.require_main("run").is_err() {
         return Ok(Made::Nothing);
     }
@@ -500,6 +504,18 @@ mod tests {
             "fn _b()\n  x = \nend\n\npub fn one() -> Int\n  1\nend\n",
         );
         assert_eq!(check(own), [""; 0]);
+    }
+
+    #[test]
+    fn a_source_with_a_host_function_does_not_run() {
+        let disk = Disk::new("host");
+        let source = "host fn f() -> Int\n\nfn main()\n  _ = f()\nend\n";
+        let ran = Toolchain.run(disk.root(), Runs::Source(source), &Texts::new());
+        let why = format!("{:?}", ran.expect_err("it runs"));
+        assert!(
+            why.contains("no host table answers 1 `host` declaration"),
+            "{why}"
+        );
     }
 
     #[test]

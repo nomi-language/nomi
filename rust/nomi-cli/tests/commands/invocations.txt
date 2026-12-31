@@ -749,3 +749,14 @@ run --watch some_test.nomi
 run --watch dist/watch/endless/image.nomic
 test --watch missing
 test --watch --nothing
+
+# A `host fn` that no table answers.
+check dist/hosted/main.nomi
+check --format json dist/hosted/main.nomi
+check --format short dist/hosted
+run dist/hosted/main.nomi
+test dist/hosted
+test --format json dist/hosted
+build dist/hosted/main.nomi
+effects dist/hosted/main.nomi
+effects dist/hosted

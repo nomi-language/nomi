@@ -52,14 +52,17 @@
 //! [`program::image`] lowers a program, with what reads each of its literals
 //! and what holds a value to a rule. [`program::checks`] lowers those alone,
 //! by the same loop, for a compiler that calls them before there is a run.
+//! The rule of a generic subtype is lowered at the bounds of its type
+//! parameters, for the load to ask. A rule that needs one type there,
+//! `Iter.sort` of a `List<T>`, is passed over: nothing calls it so.
 //!
 //! # A program with more at its end
 //!
 //! A debugger evaluates an expression in a program that runs, whose closures
 //! hold the numbers of its functions. [`program::image_ending_in`] lowers the
 //! program with a function that is new, and everything that only that function
-//! reaches, after all else. Two builds of one text come out alike, so the
-//! functions before it have the numbers they had. A symbol, a type and a String
+//! reaches, after what a run calls. Two builds of one text come out alike, so
+//! the functions before it have the numbers they had. A symbol, a type and a String
 //! may have others: what runs matches those by their text.
 //!
 //! # A function, a block, a temporary
@@ -129,7 +132,9 @@
 //!
 //! What the builder cannot lower is an [`input::Gap`] with its reason, for
 //! the whole function. An image is still made, and a run that calls the
-//! function stops there. The locales a program lists are for the driver to
+//! function stops there. An impl that calls another at a larger type than its
+//! own, which calls it back at a larger one, asks for functions without end, so
+//! a type made of too many types is such a reason. The locales a program lists are for the driver to
 //! add, as are the contents of the files it embeds ([`program::Made::files`]).
 //!
 //! # What holds it

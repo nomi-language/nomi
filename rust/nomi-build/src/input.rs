@@ -358,6 +358,8 @@ struct TypeTable {
     index: HashMap<Rc<Type>, Ty>,
     /// What [`Tables::plain`] answered.
     plain: HashMap<Ty, Ty>,
+    /// What [`Tables::size`] answered.
+    sizes: HashMap<Ty, u32>,
 }
 
 macro_rules! table {
@@ -403,6 +405,24 @@ impl Tables {
         types.kinds.push(Rc::clone(&kind));
         types.index.insert(kind, ty);
         ty
+    }
+
+    /// Of how many types `ty` is made: `List<(Int, Int)>` of four. The
+    /// arguments of a `type` count twice, since the image writes what it wraps
+    /// after its name.
+    pub fn size(&self, ty: Ty) -> u32 {
+        if let Some(&size) = self.types.borrow().sizes.get(&ty) {
+            return size;
+        }
+        let kind = self.kind(ty);
+        let parts = kind.parts().into_iter().map(|x| self.size(x));
+        let parts = parts.fold(0, u32::saturating_add);
+        let wraps = matches!(&*kind, Type::Named(id, _)
+            if matches!(self.decl(*id).shape, Shape::Wrapper { .. }));
+        let size = parts.saturating_mul(if wraps { 2 } else { 1 });
+        let size = size.saturating_add(1);
+        self.types.borrow_mut().sizes.insert(ty, size);
+        size
     }
 
     pub fn kind(&self, ty: Ty) -> Rc<Type> {
