@@ -171,7 +171,7 @@ function applyRegexLiteralOverlay(code, cls) {
 // language server's `effect` modifier is in an editor.
 //
 // options.frameLines, when given, lists 1-based lines of a ```nomi-run frame
-// block's frame (cmd/nomi-wasm's frame lines): every character on them but
+// block's frame (rust/nomi-web's frame lines): every character on them but
 // the line break also gets the class nomi-frame, which the page draws
 // muted. The layer is runs of characters, not lines, so the class is on
 // each run of the line.
@@ -277,8 +277,7 @@ function emit(code, cls, options) {
 
 // A multi-file block's `// FILE: <name>.<ext>` line, a directive on a
 // line of its own, with ` (base64)` after the name for a file that is not
-// text, whose section holds its bytes in base64. It is the Go side's
-// virtualproject.FileMarker, which TestFileMarkersMatch holds it to.
+// text, whose section holds its bytes in base64.
 const FILE_MARKER = /^\s*\/\/\s*FILE:\s*([A-Za-z0-9_.\-/]+\.[A-Za-z0-9]+)(\s+\(base64\))?\s*$/;
 
 // fileSections cuts a block at its `// FILE:` lines, or answers null when
@@ -359,8 +358,8 @@ export function isSetupFile(name) {
   return SETUP_FILES.has(name.slice(name.lastIndexOf("/") + 1));
 }
 
-// projectDir is the directory a block runs in, from the block's root, as
-// vmhost.LoadMarked picks it: "" for a block whose root is its project,
+// projectDir is the directory a block runs in, from the block's root, as the
+// compiler picks it: "" for a block whose root is its project,
 // else, for a block of sibling projects (no nomi.toml at its root, and one
 // in two or more top-level directories), the top-level directory of its
 // first file, with a trailing slash ("rates/").

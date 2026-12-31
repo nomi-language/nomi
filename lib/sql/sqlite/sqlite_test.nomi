@@ -895,7 +895,7 @@ end
 
 // `localtime` and `utc` read the zone the machine is set to, as
 // `DateTime.local_zone` names it, at the offset each moment has there.
-// TestLibModules runs these tests under TZ=America/New_York, where the
+// `lib_packages` runs these tests under TZ=America/New_York, where the
 // winter and summer moments are 5 and 4 hours behind UTC.
 test "localtime is the zone the machine is set to"
     concurrent scope

@@ -312,8 +312,7 @@ nomi_others() {
 #	release   its `--version` names a release and the commit it was cut
 #	          from, as a release archive's nomi does
 #	source    any other `nomi --version` line: built in a clone, which
-#	          names a commit alone, or with `go install ...@version`, which
-#	          names a version alone
+#	          names a commit alone, or one that names a version alone
 #	unknown   it does not run, or prints something else
 nomi_kind() {
 	nomi_removal="Remove it yourself if it is not wanted."

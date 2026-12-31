@@ -1,6 +1,5 @@
 // What the site's worker (../run-worker.js) and its build (prehighlight.mjs)
-// call, over the module of rust/nomi-web. Go's cmd/nomi-wasm and cmd/nomi-draw
-// have the same functions by the same names, so one script can drive either.
+// call, over the module of rust/nomi-web.
 
 import { draw, soundOf, start } from "./display.mjs";
 import { frameOf, goalOf, judge } from "./frame.mjs";

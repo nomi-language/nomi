@@ -32,8 +32,8 @@ local function field_text(node, field, source)
   return child and vim.treesitter.get_node_text(child, source) or nil
 end
 
--- The owner an attached test is reported under, as `nomi test` names it
--- (frontend.AttachedTestName): the declaration its prompt decorates, and for
+-- The owner an attached test is reported under, as `nomi test` names
+-- it: the declaration its prompt decorates, and for
 -- a function of a type, in the type's body or in an impl block, the type and
 -- the function (`Place.toward`). A prompt on an impl block itself is
 -- reported under `impl`.
@@ -241,8 +241,8 @@ function M.run()
   exec({ 'nomi', 'run', vim.api.nvim_buf_get_name(buf) }, buf)
 end
 
--- The commands of the language server's code lenses
--- (internal/lsp/code_lens.go), which name a file by URI: run the test whose
+-- The commands of the language server's code lenses,
+-- which name a file by URI: run the test whose
 -- first line is `line`, or the file.
 function M.test_uri_line(uri, line)
   local file = vim.uri_to_fname(uri)

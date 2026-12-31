@@ -13,7 +13,7 @@
 // interpolation suffers from LR error recovery that treats a bare
 // `{` mid-string as a missing-`$` interpolation start, even when the
 // grammar rule is `seq('${', expr, '}')`. The Nomi lexer
-// (`lexer/lexer.go`) treats bare `{` as plain string text,
+// (rust/nomi-syntax/src/lexer.rs) treats bare `{` as plain string text,
 // so the grammar must match. Producing `string_content` tokens from
 // C side-steps the LR recovery: when we emit a content token that
 // consumes the bare `{`, the parser never sees `{` as a valid
@@ -152,7 +152,7 @@ static inline bool is_ident_char(int32_t c) {
 // or the start of an interpolation (`${`). Emits STRING_CONTENT.
 // Returns true if at least one character was consumed.
 //
-// `$` handling matches the Nomi lexer (`lexer/lexer.go`):
+// `$` handling matches the lexer (rust/nomi-syntax/src/lexer.rs):
 //   - `${` — boundary; do not consume the `$`.
 //   - any other `$` — literal content (`$$` is two literal `$`s).
 // `#` is ordinary text. `\${` is an escape and is emitted by the
@@ -200,7 +200,7 @@ static bool scan_string_content(TSLexer *lexer) {
 // or at the start of an interpolation (`${`). A single `"` or `""`
 // followed by non-`"` is part of the content.
 //
-// Matches the Nomi lexer's triple-string scan (`lexer/lexer.go`):
+// Matches the Nomi lexer's triple-string scan (rust/nomi-syntax/src/lexer.rs):
 //   - `${` — boundary; do not consume the `$`.
 //   - `\${` — the one escape (a literal `${`); all three characters
 //     are consumed as content, so no interpolation starts.
@@ -279,7 +279,7 @@ static bool scan_triple_string_content(Scanner *scanner, TSLexer *lexer) {
 // Scan content of a raw backtick string. Stops at "`"
 // only. No `${` boundary check, no backslash handling — every byte
 // other than "`" is part of the content (matches the Nomi lexer's
-// raw mode in `scanRawBacktick` / `lexer/lexer.go`).
+// raw mode in the lexer).
 static bool scan_raw_string_content(Scanner *scanner, TSLexer *lexer) {
     bool has_content = false;
     while (true) {
@@ -331,7 +331,7 @@ static bool at_else_or_end(TSLexer *lexer) {
 }
 
 // Whether the line that starts at the lookahead continues the statement,
-// arm or header before the line break, as the Go lexer and parser read it.
+// arm or header before the line break, as the lexer and parser read it.
 // The lexer emits no NEWLINE before a line that starts with `|>`, `)` or
 // `]`, with `where`, or with an operator no expression starts with (`==`,
 // `!=`, `<`, `<=`, `>`, `>=`, `<<<`, `>>>`, `&&&`, `|||`, `^^^`, `and`, `or`,
@@ -417,7 +417,7 @@ static void skip_quoted(TSLexer *lexer) {
 }
 
 // The contextual keyword `subtests`, at the lookahead at the start of a
-// statement. As in the Go parser, the word is the keyword only when an
+// statement. As in the parser, the word is the keyword only when an
 // expression follows it on its line and then a comma at the top level
 // (`subtests cases, (input, want) { ... }`); `subtests = 3`, `subtests(2)` or
 // a bare `subtests` leave it an identifier. The rows may span lines inside
@@ -476,7 +476,7 @@ static bool scan_subtests_keyword(TSLexer *lexer) {
 }
 
 // The contextual keyword `subtests` as a pipe stage, at the lookahead after
-// a `|>`. As in the Go parser (atSubtestsStage), the word is the keyword only
+// a `|>`. As in the parser, the word is the keyword only
 // when, after a space, a pattern starts on its line: `rows |> subtests
 // (input, want) { ... }`. `x |> subtests(y)` or a bare `x |> subtests` leave
 // it an identifier. The token ends after the word.
@@ -498,7 +498,7 @@ static bool scan_subtests_stage_keyword(TSLexer *lexer) {
 }
 
 // The contextual keyword `group`, at the lookahead where a top-level item can
-// start. As in the Go parser, the word is the keyword only when a string, the
+// start. As in the parser, the word is the keyword only when a string, the
 // group's name, follows it on its line (`group "parsing"`), or when it ends
 // its line, a group with the name missing (which the compiler reports);
 // `group = 3` or `group(2)` leave it an identifier. The token ends after the
@@ -513,7 +513,7 @@ static bool scan_group_keyword(TSLexer *lexer) {
 }
 
 // The contextual keyword `concurrent`, at the lookahead where an expression
-// can start. As in the Go parser (lexer.ConcurrentHead), the word opens a
+// can start. As in the parser, the word opens a
 // concurrent block only when it ends its line, or stands before one name
 // that does, perhaps before a comment: `concurrent` alone, `x =
 // concurrent`, or `concurrent scope`. Anywhere else it is an identifier, so
@@ -541,7 +541,7 @@ static bool scan_concurrent_keyword(TSLexer *lexer) {
 }
 
 // The contextual keyword `host`, at the lookahead where a declaration can
-// start. As in the Go parser (startsHostDecl), the word is the keyword only
+// start. As in the parser, the word is the keyword only
 // when `fn` or `type` follows it: `host fn now(): Instant`, `pub host type
 // Regex`. A `host` binding, parameter or field (`host = "localhost"`, `{host:
 // h}`) leaves it an identifier. The token ends after the word.
@@ -558,7 +558,7 @@ static bool scan_host_keyword(TSLexer *lexer) {
 }
 
 // The contextual keyword `private`, at the lookahead where a declaration can
-// start. As in the Go parser (IsVisibilityModifier), the word is the
+// start. As in the parser, the word is the
 // modifier only when a word follows it on its line that is not an operator
 // (`and`, `or`, `in`, `is`, `as`, `not`) or a lone `_`: `private fn
 // helper()`, `private host fn now() -> Int`. A `private` binding, parameter
@@ -701,11 +701,11 @@ static bool scan_layout(Scanner *scanner, TSLexer *lexer, const bool *valid_symb
     }
     if (recovering) return false;
 
-    // A line break ends the statement, arm or header in progress, as the Go
+    // A line break ends the statement, arm or header in progress, as the
     // lexer ends one, unless the next line continues it or closes the body
     // above it. After a header whose line may go on (`then`, `->`, `else`),
     // the grammar asks for this token only in the block form, so a line
-    // break there chooses it, as the Go parser does.
+    // break there chooses it, as the parser does.
     if (valid_symbols[STATEMENT_END] && line_break) {
         lexer->mark_end(lexer);
         if (line_continues(lexer)) return false;
@@ -742,7 +742,7 @@ static bool scan_layout(Scanner *scanner, TSLexer *lexer, const bool *valid_symb
     }
 
     // An inline `if`'s `else` stands on the line its branch ends on, as in
-    // the Go parser; an `else` on a later line belongs to the block `if`
+    // the parser; an `else` on a later line belongs to the block `if`
     // around it. Both this and the operand check below may be valid after
     // an inline branch that ends in `break` or `return`, so one pass reads
     // the word for both.
@@ -764,7 +764,7 @@ static bool scan_layout(Scanner *scanner, TSLexer *lexer, const bool *valid_symb
     }
 
     // The operand of `dbg`, `return`, `break` and `todo` must start on
-    // the keyword's line, as in the Go parser: `n |> dbg` then a line
+    // the keyword's line, as in the parser: `n |> dbg` then a line
     // `same = dbg n` is two statements.
     if (valid_symbols[SAME_LINE] && !line_break) {
         lexer->mark_end(lexer);
@@ -795,7 +795,7 @@ bool tree_sitter_nomi_external_scanner_scan(void *payload, TSLexer *lexer, const
 
     // Inside a string that spans the lines of a `//!` group, a line break
     // may lead to the next line's prompt. Only a line break does: spaces
-    // and tabs before anything else are the string's content. As in the Go
+    // and tabs before anything else are the string's content. As in the
     // lexer (skipAttachedTestPromptPrefix), a prompt there takes one space
     // or tab after its `!`, and the rest of the line is the string's.
     if ((lexer->lookahead == '\n' || lexer->lookahead == '\r') &&

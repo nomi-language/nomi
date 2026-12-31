@@ -1,4 +1,4 @@
-// A page's tab groups (cmd/nomi-docgen/tabs.go writes them; tabGroup in
+// A page's tab groups (rust/nomi-docgen writes them; tabGroup in
 // tour-client.mjs makes them tabs). An `os` group opens on the reader's
 // system, a choice is kept per key and every group with the key follows it,
 // a kept choice wins over the system, the strip answers the arrow keys, Home

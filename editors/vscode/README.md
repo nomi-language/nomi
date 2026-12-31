@@ -161,9 +161,9 @@ While paused:
 
 The attached-test settings take effect as soon as they change.
 
-A bare name is looked up on `PATH`, then in `$GOBIN`, `$GOPATH/bin` and
-`~/go/bin`, because VS Code started from the Dock or a desktop launcher often
-has a `PATH` without Go's install directory. If `nomi` is not found, the
+A bare name is looked up on `PATH`, then in `~/.nomi/bin`,
+where the install script puts `nomi`, because VS Code started from the Dock or a
+desktop launcher often has a `PATH` without it. If `nomi` is not found, the
 extension says so and links to the install guide; highlighting and the
 commands still work. The run and test commands go through your shell, so
 `nomi` there resolves on your shell's `PATH`.

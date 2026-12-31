@@ -13,7 +13,7 @@ module.exports = grammar({
   // tree-sitter's LR parser performs error recovery that treats a
   // bare `{` mid-string as an interpolation start, which
   // diverges from the lexer's actual semantics (bare `{` is plain
-  // text — see `lexer/lexer.go`). This scanner emits
+  // text — see rust/nomi-syntax/src/lexer.rs). This scanner emits
   // `string_content` and `triple_string_content` tokens directly,
   // consuming everything up to the relevant boundary chars (`"`,
   // `\`, `${`) and giving the parser no opportunity to recover.
@@ -28,7 +28,7 @@ module.exports = grammar({
     $.raw_string_content,
     // The end of a statement, a `case` arm or a header line at a line break:
     // zero-width, at the start of the next line, and emitted only where one
-    // can end. The Go lexer ends a statement at a line break after a token
+    // can end. The lexer ends a statement at a line break after a token
     // that can end one unless the next line starts with `|>`, `)`, `]`,
     // `where` or a binary operator, and its parser steps over the break
     // before `else` and `end`. Without this token a complete statement
@@ -46,33 +46,33 @@ module.exports = grammar({
     $.attached_comment_test_line_prompt,
     $._attached_test_prompt_group_end,
     // Zero-width, before the operand of `dbg`, `return`, `break` and
-    // `todo`, and before `unreachable`'s reason, when that operand starts on the keyword's line. The Go parser
+    // `todo`, and before `unreachable`'s reason, when that operand starts on the keyword's line. The parser
     // ends the statement at a line break after the keyword, so `n |> dbg`
     // followed by a line `same = dbg n` is two statements, not `dbg same`.
     $._same_line,
     // The contextual keyword `subtests`: the word at the start of a
-    // statement when an expression and a comma follow it, as the Go parser
+    // statement when an expression and a comma follow it, as the parser
     // reads it. Anywhere else it is an identifier.
     $._subtests_keyword,
     // The contextual keyword `group`: the word where a top-level item starts
-    // when the group's name string follows it, as the Go parser reads it.
+    // when the group's name string follows it, as the parser reads it.
     // Anywhere else it is an identifier.
     $._group_keyword,
     // The contextual keyword `host`: the word that opens a host declaration
-    // when `fn` or `type` follows it on its line, as the Go parser reads it.
+    // when `fn` or `type` follows it on its line, as the parser reads it.
     // Anywhere else it is an identifier, so a binding, parameter or field
     // named `host` reads as one in every position.
     $.host_keyword,
     // The contextual keyword `private`: the modifier before a declaration's
     // keyword, emitted when a word follows it on its line that is not an
-    // operator, as the Go parser reads it (IsVisibilityModifier). Anywhere
+    // operator, as the parser reads it. Anywhere
     // else it is an identifier, so a binding, parameter or field named
     // `private` reads as one.
     $.private_keyword,
     // The contextual keyword `subtests` as a pipe stage, after the `|>` of a
     // pipeline that stands as a statement, when a pattern follows it on its
     // line after a space (`rows |> subtests (input, want)`), as the
-    // Go parser reads it. `x |> subtests(y)` leaves it an identifier.
+    // parser reads it. `x |> subtests(y)` leaves it an identifier.
     $._subtests_stage_keyword,
     // The contextual keyword `todo` with its reason, emitted only when a
     // string follows it on its line (`todo "parse the header"`). A bare
@@ -82,11 +82,11 @@ module.exports = grammar({
     $._todo_keyword,
     // The contextual keyword `concurrent`: the word that opens a concurrent
     // block when it ends its line or stands before one name that does, as
-    // the Go parser reads it. Anywhere else it is an identifier, so
+    // the parser reads it. Anywhere else it is an identifier, so
     // `(concurrent)`, which `nomi fmt` writes for the name, reads the name.
     $._concurrent_keyword,
     // Zero-width, before an inline `if`'s `else` when it stands on the line
-    // its branch ends on. The Go parser takes an `else` on a later line as
+    // its branch ends on. The parser takes an `else` on a later line as
     // the `else` of the block `if` around it, so in
     // `if a then\n    if b then f()\nelse` the `else` is the outer `if`'s.
     $._same_line_else,
@@ -226,7 +226,7 @@ module.exports = grammar({
     [$.function_definition, $._simple_type],
     // `fn p: (Int, Int) -> ...`: a lambda parameter's tuple type and a
     // function type read the same until what follows the `->` decides, as
-    // the Go parser decides it (parseParamPattern).
+    // the parser decides it.
     [$.tuple_type, $.function_type],
     // A parameter written as its type alone, `fn f((Int, String))` or
     // `fn f({x: Int})`, reads as a tuple or struct pattern too until what
@@ -238,7 +238,7 @@ module.exports = grammar({
     [$.qualified_type],
     [$.function_definition, $.qualified_type],
     // A line below an arm's `->` is a statement of the arm's body or the
-    // next arm, until its `->` decides, as the Go parser's startsCaseArm
+    // next arm, until its `->` decides, as the parser
     // decides it; and a line below a binding's `else` an arm or a body
     // statement, until the `->` decides.
     [$.arm_block],
@@ -286,8 +286,8 @@ module.exports = grammar({
     // `[pub] keyword name [(params)] [-> type] [raw body]`, whose keyword
     // the grammar does not know: `phrase cart_items(count: Int) `...``,
     // `noun item `...``. Two names in a row at the top level start nothing
-    // else; a line break between them ends a statement, as in the Go
-    // parser. The body may carry a tag, which the Go parser reads and the
+    // else; a line break between them ends a statement, as in the
+    // parser. The body may carry a tag, which the parser reads and the
     // analysis refuses on `phrase` and `noun`.
     keyword_declaration: $ => prec.right(seq(
       optional($._visibility),
@@ -570,7 +570,7 @@ module.exports = grammar({
     // A function-definition parameter is either a plain name or an
     // irrefutable destructuring pattern (tuple, struct/typed-struct,
     // distinct/single-variant-enum), each optionally annotated with a
-    // type and/or given a default. The Go parser accepts the same shapes
+    // type and/or given a default. The parser accepts the same shapes
     // and a self-typing rule lets a type-named pattern omit `: Type`; the
     // grammar only needs to parse the shapes — refutability is the
     // checker's job. The pattern rules are reused from the `case`-arm
@@ -596,7 +596,7 @@ module.exports = grammar({
     // as a tuple pattern's element too, `(Int, String)`, so its elements are
     // `_type_only_element`, whose bare name has the pattern's precedence;
     // the two readings stay alive until what follows decides, and where both
-    // stand the type wins, as in the Go parser (parseParamPattern).
+    // stand the type wins, as in the parser.
     _type_only_parameter: $ => choice(
       $.generic_type,
       $.qualified_type,
@@ -685,7 +685,7 @@ module.exports = grammar({
 
     // Struct field: `name: Type [= default]`, or `name = default`, whose
     // type comes from the default. Fields are newline-separated (no comma),
-    // matching the Go parser's parseStructBody.
+    // matching the parser.
     field_definition: $ => seq(
       field('name', $._field_identifier),
       choice(
@@ -722,7 +722,7 @@ module.exports = grammar({
     // after its name, which `and` joins.
     //
     // The inner type is `_distinct_inner_type` (not the full `_type`):
-    // the Go parser only admits TYPE_IDENT / IDENT / LPAREN starts there.
+    // the parser only admits TYPE_IDENT / IDENT / LPAREN starts there.
     // The body holds the rule and the type's own functions and `once`
     // bindings (`type_body`).
     type_definition: $ => seq(
@@ -746,7 +746,7 @@ module.exports = grammar({
 
     // The body of a `type`, a `subtype` or a `host type`: its rule, then
     // its own functions and `once` bindings, one per line, then `end`;
-    // `end` on the header's line when it has none. The Go parser admits a
+    // `end` on the header's line when it has none. The parser admits a
     // rule only as the first line, and none in a host type's body.
     type_body: $ => typeBody($, choice(
       $.when_rule,
@@ -784,7 +784,7 @@ module.exports = grammar({
       $.struct_body,
     ),
 
-    // Struct bodies hold newline-separated fields, a rule, which the Go
+    // Struct bodies hold newline-separated fields, a rule, which the
     // parser admits only after every field, and the type's own functions
     // and `once` bindings. Interface impls, derives, and tests stay outside
     // the type.
@@ -873,7 +873,7 @@ module.exports = grammar({
       optional(seq('->', field('return_type', $._type))),
       optional($.where_clause),
       // A required function has no body, so the line below it is the next
-      // member or the interface's `end`: as the Go parser's
+      // member or the interface's `end`: as the parser's
       // interfaceBodyFollows decides, a body never starts with a line that
       // starts a function.
       optional(field('body', alias($._interface_method_body, $.body))),
@@ -1096,7 +1096,7 @@ module.exports = grammar({
     ),
 
     // `Num (Int)` / `Num ((Int) -> Int)`: one payload type in parentheses,
-    // which the Go parser reads as the type itself (there are no 1-tuples).
+    // which the parser reads as the type itself (there are no 1-tuples).
     _enum_payload_parenthesized_type: $ => seq(
       '(',
       $._type,
@@ -1363,11 +1363,11 @@ module.exports = grammar({
     // under which "a later field wins" reads correctly. So: exactly one
     // spread, and it is the FIRST element. `{a: 1, ..b}` and `{..a, ..b}`
     // are not accepted here and land in ERROR recovery,
-    // matching the Go parser's `struct spread ".." must be the first element`.
+    // matching the parser's `struct spread ".." must be the first element`.
     //
     // A comma follows the spread and each field but the last, whose comma is
     // optional, as in every other brace literal.
-    // `{..base}` alone is a struct update, as the Go parser reads it, over
+    // `{..base}` alone is a struct update, as the parser reads it, over
     // the map literal it also spells (dynamic precedence).
     struct_update: $ => prec.dynamic(11, prec(6, seq(
       '{',
@@ -1377,7 +1377,7 @@ module.exports = grammar({
       '}',
     ))),
 
-    // The spread element. `head` is a full expression, matching the Go parser,
+    // The spread element. `head` is a full expression, matching the parser,
     // which calls `parseExpr(1)` after the `..` exactly as the list spread does
     // — so `{..config, tag: "x"}`, `{..f(x), a: 1}` and `{..a.b, c: 2}` all
     // parse here and the checker, not the grammar, decides what is a struct.
@@ -1854,7 +1854,7 @@ module.exports = grammar({
     // emits a single token. Doing this in C side-steps tree-sitter's
     // LR error recovery, which would otherwise treat a bare `{`
     // mid-string as an interpolation start and diverge from the lexer
-    // in `lexer/lexer.go`. `#`, `#{`, `$` and `$$` are ordinary text.
+    // in rust/nomi-syntax/src/lexer.rs. `#`, `#{`, `$` and `$$` are ordinary text.
     //
     // raw_string_content stops only at the closing backtick; it does
     // not treat `${` or `\` specially, matching the lexer's raw mode
@@ -2236,7 +2236,7 @@ module.exports = grammar({
     // logical `not` at prec 4, right-associative, as Python places it: it
     // takes everything down to `==` (`not a == b` is `not (a == b)`, `not x
     // |> f()` is `not (x |> f())`) and leaves `and` and `or` outside it.
-    // Mirrors the Go parser, which represents each as a unary expression.
+    // Mirrors the parser, which represents each as a unary expression.
     unary_expression: $ => choice(
       prec(10, seq('-', $._expression)),
       prec(10, seq('~~~', $._expression)),
@@ -2415,10 +2415,10 @@ module.exports = grammar({
 });
 
 // The operators of a `binary_expression` over operand, each at its level,
-// reading left to right. The levels are the Go parser's
-// (internal/token/precedence.go), as are those of `is`, `as`, the ranges,
-// `|>` and the prefix operators above; TestPrecedenceTablesMatch
-// (internal/docscheck) holds every one of them to that table.
+// reading left to right. The levels are the parser's
+// (rust/nomi-syntax/src/precedence.rs), as are those of `is`, `as`, the ranges,
+// `|>` and the prefix operators above; rust/nomi-syntax/tests/outside.rs
+// holds every one of them to that table.
 function binaryExpression(operand) {
   return choice(
     ...[
@@ -2453,7 +2453,7 @@ function structPatternFields($, field, alone) {
 
 // The statements of a file. A statement ends at a line break
 // (`_statement_end`) or a semicolon, so a second statement on a statement's
-// line without one is an error (`x = 1 2`, `p = Point{}`). The Go parser
+// line without one is an error (`x = 1 2`, `p = Point{}`). The parser
 // refuses only the second form, a statement right after another with nothing
 // between them; the formatter never writes two statements on one line. An item led by `//!`
 // prompts (`decorated_item`) needs no separator before it: a prompt starts its
@@ -2487,7 +2487,7 @@ function bodyStatements($, item = $._item) {
 }
 
 // A type body: items one per line below the header, then `end`; `end` on
-// the header's line when it has none. As in the Go parser, an item ends at
+// the header's line when it has none. As in the parser, an item ends at
 // a line break (`_statement_end`) or a semicolon, so a second item on an
 // item's line without one is an error (`x: Int y: Int`). An item led by
 // `//!` prompts (`decorated`) needs no separator before it: a prompt starts

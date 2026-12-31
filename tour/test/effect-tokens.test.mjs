@@ -1,5 +1,5 @@
-// A semantic token marked `effect` (cmd/nomi-wasm's semToken, from
-// hoverdoc.MarkReaching) keeps its color and gets tok-effect, which the
+// A semantic token marked `effect` (rust/nomi-web answers them)
+// keeps its color and gets tok-effect, which the
 // page draws bold; the page's static rendering (prehighlight.mjs) and its
 // editors (tour-client.mjs) both draw through render.
 //

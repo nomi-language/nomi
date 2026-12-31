@@ -1,6 +1,5 @@
 // The displays of a block's pictures, each a program that the module steps and
-// a 2D context that it draws on: its input, its ticks and its frames
-// (internal/stdcanvas/browser_js.go and clock_js.go, and cmd/nomi-draw, in Go).
+// a 2D context that it draws on: its input, its ticks and its frames.
 
 import { frameOf, goalOf, InStep, judge, read, Sounds, TICKS, voicesOf } from "./frame.mjs";
 import { Pads } from "./pads.mjs";
@@ -513,8 +512,8 @@ class Picture {
     if (stop.length > 0 || start.length > 0) this.page.sounds({ tick: this.tick, reset, stop, start });
   }
 
-  /** Tells the page how it compares with its goal, as soon as that is known
-   * (`pageScreen.compare` in cmd/nomi-draw). */
+  /** Tells the page how it compares with its goal, as soon as that is
+   * known. */
   compare(isOver) {
     if (!this.goal) return;
     const yours = { first: this.first ?? frameOf(""), later: this.later };
@@ -538,8 +537,8 @@ export function soundOf(text) {
 let live = { pictures: [], over: Promise.resolve() };
 
 /** Starts a block's pictures and answers, for each, what the page calls with
- * what its reader does, or null for one that does not start (`draw` in
- * cmd/nomi-draw, whose `image` is here what `nomiBuildPicture` gives). */
+ * what its reader does, or null for one that does not start. `image` is what
+ * `nomiBuildPicture` gives. */
 export function start(nomi, pictures) {
   const clock = new Clock();
   const all = pictures.map(({ goal, later, ...of }) => {
