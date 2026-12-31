@@ -1,6 +1,7 @@
 use super::*;
 
 const ASKS: &[u8] = include_bytes!("../../testdata/asks.wasm");
+const STARTS: &[u8] = include_bytes!("../../testdata/starts.wasm");
 const SAME: &[u8] = include_bytes!("../../testdata/same.wasm");
 
 /// A module of these sections.
@@ -155,4 +156,19 @@ fn signed_numbers_are_read_to_their_width() {
     let least = b"\x80\x80\x80\x80\x80\x80\x80\x80\x80\x7f";
     assert_eq!(read(least, 64), Ok(i64::MIN));
     assert!(read(b"\x80", 32).is_err());
+}
+
+#[test]
+fn a_memory_is_limited_to_so_many_pages() {
+    let of = |memory: &[u8], pages| {
+        let data = module(&[(5, memory), (12, b"\0")]);
+        limited(&read(&data).unwrap(), &data, pages)
+    };
+    let with = |memory: &[u8]| Some(module(&[(5, memory), (12, b"\0")]));
+    assert_eq!(of(b"\x01\0\x01", 300), with(b"\x01\x01\x01\xac\x02"));
+    assert_eq!(of(b"\x01\x01\x01\x09", 3), with(b"\x01\x01\x01\x03"));
+    // It has what it starts with.
+    assert_eq!(of(b"\x01\x01\x05\x09", 3), with(b"\x01\x01\x05\x05"));
+    assert_eq!(of(b"\x01\x01\x01\x03", 3), None);
+    assert_eq!(limited(&read(STARTS).unwrap(), STARTS, 0), None);
 }

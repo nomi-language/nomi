@@ -1528,18 +1528,15 @@ line, the history file and what a terminal shows.
 ### The site's bundle
 
 The crate `nomi-web` is the compiler, the engine and the editors' help as one
-WebAssembly module for the pages of the site, with the script that loads it. The
-site does not use it: `tour/public` holds what `scripts/build-tour-wasm.sh`
-builds from Go. This builds the module and its script into
-`tour/.wasm-build-rs`, and needs the target `wasm32-wasip1`:
+WebAssembly module, which the site's pages run. `scripts/build-tour-wasm.sh`
+builds it and stages it in `tour/public/nomi`, with the scripts that load it
+(`tour/src/lib/engine`). Its crate doc says how a request reaches the module.
 
-```sh
-scripts/build-tour-wasm-rs.sh
-```
-
-`page.mjs` there gives a worker the functions of `cmd/nomi-wasm` and
-`cmd/nomi-draw`, with their names and answers. Its crate doc says how a request
-reaches the module. `std::wasm`, and so `sqlite`, does not run in it.
+`engine/page.mjs` gives a worker the functions of `cmd/nomi-wasm` and
+`cmd/nomi-draw`, with their names and answers. The `TestTourWasm...` tests
+(`vmhost`) load the staged module under Node with it, and hold it to every block
+of the tour, to the stdlib's reference editors, and to the answers of a hover, a
+completion and a run that draws.
 
 ## Golden files
 

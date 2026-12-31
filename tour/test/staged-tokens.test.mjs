@@ -1,4 +1,4 @@
-// A page that is only read never loads the compiler. The build stages the
+// A page that is only read never loads the module. The build stages the
 // analyzer's answer for each ```nomi-run block (prehighlight.mjs, a
 // nomi/sem/<hash>.json the block's <pre> names), and the editor colors the
 // block from it while its code is what the page was built with
@@ -8,7 +8,7 @@
 // draws. It loads the page into headless Chrome with the real run worker,
 // and holds that the blocks show the analyzer's colors, the frame block
 // its muted frame, and the drawing block its recorded frame, drawn by the
-// drawing runner, with no request for nomi.wasm.gz; and that an edit,
+// page, with no request for nomi-web.wasm.gz; and that an edit,
 // which runs the block, loads it. It needs the staged assets in public/nomi/
 // (scripts/build-tour-wasm.sh) and Chrome (NOMI_CHROME names its binary),
 // and skips without them.
@@ -41,10 +41,10 @@ const widgets = () => [...document.querySelectorAll(".nomi-interactive:not(.is-s
 const layer = (w) => w.querySelector(".nomi-editor:not([hidden]) .nomi-hl");
 `;
 
-test("a block shows the analyzer's colors from the staged answer, and loads the compiler only once edited", async (t) => {
+test("a block shows the analyzer's colors from the staged answer, and loads the module only once edited", async (t) => {
   const chrome = findChrome();
   if (!chrome) return t.skip("no Chrome; NOMI_CHROME names its binary");
-  if (!existsSync(join(TOUR, "public/nomi/nomi.wasm.gz"))) {
+  if (!existsSync(join(TOUR, "public/nomi/nomi-web.wasm.gz"))) {
     return t.skip("public/nomi/ is not staged; run scripts/build-tour-wasm.sh");
   }
   const { prehighlighter } = await import("../prehighlight.mjs");
@@ -76,18 +76,17 @@ test("a block shows the analyzer's colors from the staged answer, and loads the 
     const asked = (path) => server.requests.includes(path);
     for (const path of Object.keys(staged)) assert.ok(asked(path), `the page fetched ${path}`);
     // The drawing block's recorded frame is replayed on the page, so a page
-    // that is only read loads neither the drawing runner nor the compiler.
+    // that is only read loads no module.
     await new Promise((r) => setTimeout(r, 1500));
-    assert.ok(!asked("/nomi/nomi-draw.wasm.gz"), "the page did not load the drawing runner: " + server.requests.join(" "));
-    assert.ok(!asked("/nomi/nomi.wasm.gz"), "the page did not load the compiler: " + server.requests.join(" "));
+    assert.ok(!asked("/nomi/nomi-web.wasm.gz"), "the page did not load the module: " + server.requests.join(" "));
 
     await browser.evaluate(`(async () => {${IN_PAGE}
       const ta = widgets()[0].querySelector("textarea");
       ta.value = ta.value.replace('"hi"', '"there"');
       ta.dispatchEvent(new Event("input"));
     })()`);
-    for (let i = 0; i < 600 && !asked("/nomi/nomi.wasm.gz"); i++) await new Promise((r) => setTimeout(r, 50));
-    assert.ok(asked("/nomi/nomi.wasm.gz"), "an edit loads the compiler");
+    for (let i = 0; i < 600 && !asked("/nomi/nomi-web.wasm.gz"); i++) await new Promise((r) => setTimeout(r, 50));
+    assert.ok(asked("/nomi/nomi-web.wasm.gz"), "an edit loads the module");
   } finally {
     await browser?.close();
     server.close();

@@ -16,7 +16,10 @@ use wasmtime::{
 };
 
 use crate::contents::{read, Contents, MOST_PAGES, PAGE};
-use crate::trap::{uninstantiated, Stopped, Trap, MOST_FRAMES};
+use crate::run::failed::{trap_of, uninstantiated, Stopped, MOST_FRAMES};
+use crate::trap::Trap;
+
+mod failed;
 
 /// The stack of a running call. wazero's ends at a depth of a few million
 /// small calls, and this one near there.
@@ -131,7 +134,66 @@ enum Line {
     Look(Look),
 }
 
-type Look = Box<dyn FnOnce(&mut [u8]) + Send>;
+type Look = Box<dyn FnOnce(&mut Memory) + Send>;
+
+/// The memory of an instance, which is empty when it has none.
+pub struct Memory<'a>(&'a mut [u8]);
+
+impl Memory<'_> {
+    /// How many bytes it has.
+    pub fn size(&self) -> usize {
+        self.0.len()
+    }
+
+    /// What `see` makes of so many bytes from `at`, or `None` when they are not
+    /// all there.
+    pub fn read<T>(&self, at: usize, length: usize, see: impl FnOnce(&[u8]) -> T) -> Option<T> {
+        let end = at.checked_add(length)?;
+        self.0.get(at..end).map(see)
+    }
+
+    /// Writes these from `at`, or does nothing when there is no room.
+    pub fn write(&mut self, at: usize, data: &[u8]) -> Option<()> {
+        let end = at.checked_add(data.len())?;
+        self.0.get_mut(at..end)?.copy_from_slice(data);
+        Some(())
+    }
+}
+
+/// What a call waits for that runs outside this engine. Here none does.
+pub enum Waits {}
+
+impl Waits {
+    pub fn wakes(&self, _: Waker) {
+        match *self {}
+    }
+
+    pub fn now(self) -> Now {
+        match self {}
+    }
+}
+
+/// A call that whoever drives the program is to run. Here there is none.
+pub enum Pending {}
+
+impl Pending {
+    pub fn run(self, _: impl Fn() -> bool + Send + Sync + 'static) {
+        match self {}
+    }
+}
+
+/// The next of those calls.
+pub fn pending() -> Option<Pending> {
+    None
+}
+
+/// Whether this engine runs on a page.
+pub fn is_on_page() -> bool {
+    false
+}
+
+/// Answers the import that a module on the page has just called.
+pub fn answer_import() {}
 
 /// What an instance is to its imports and to its memory.
 struct Host {
@@ -181,6 +243,9 @@ pub enum Failed {
 pub enum Now {
     /// It waits for an import.
     Called(Called),
+    /// It runs elsewhere, and this says how far it is once it has woken who
+    /// waits.
+    Waits(Waits),
     Over(Result<(Live, Vec<u64>), Failed>),
 }
 
@@ -234,11 +299,11 @@ impl Called {
     /// Looks at the instance's memory, which is empty when it has none.
     pub fn with_memory<T: Send + 'static>(
         &mut self,
-        look: impl FnOnce(&mut [u8]) -> T + Send + 'static,
+        look: impl FnOnce(&mut Memory) -> T + Send + 'static,
     ) -> Option<T> {
         let saw = Arc::new(Mutex::new(None));
         let sees = saw.clone();
-        let look = move |memory: &mut [u8]| *locked(&sees) = Some(look(memory));
+        let look = move |memory: &mut Memory| *locked(&sees) = Some(look(memory));
         *locked(&self.line) = Line::Look(Box::new(look));
         let waker = &mut Context::from_waker(Waker::noop());
         // The import has no answer, so the call is not over.
@@ -334,7 +399,8 @@ fn import_of(
                     }
                     Line::Look(look) => {
                         let memory = caller.get_export(&memory).and_then(Extern::into_memory);
-                        look(memory.map_or(&mut [][..], |memory| memory.data_mut(&mut caller)));
+                        let memory = memory.map(|memory| memory.data_mut(&mut caller));
+                        look(&mut Memory(memory.unwrap_or_default()));
                         Poll::Pending
                     }
                     _ => Poll::Ready(Err(Stopped(index).into())),
@@ -372,17 +438,18 @@ impl Live {
                 Ok(()) => Ok((self, results.iter().map(bits_of).collect())),
                 Err(error) if error.is::<Stopped>() => Err(Failed::Stopped),
                 Err(_) if self.store.data().refused => Err(Failed::Trap(Trap::MemoryLimit)),
-                Err(error) => Err(Failed::Trap(Trap::of(&error))),
+                Err(error) => Err(Failed::Trap(trap_of(&error))),
             }
         });
         go(running, line)
     }
 
     /// Its memory, which is empty when it has none.
-    pub fn memory(&mut self) -> &mut [u8] {
+    pub fn memory(&mut self) -> Memory<'_> {
         let name = &self.module.contents.memory_name;
         let memory = self.instance.get_memory(&mut self.store, name);
-        memory.map_or(&mut [], |memory| memory.data_mut(&mut self.store))
+        let memory = memory.map(|memory| memory.data_mut(&mut self.store));
+        Memory(memory.unwrap_or_default())
     }
 }
 

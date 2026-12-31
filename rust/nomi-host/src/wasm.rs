@@ -9,6 +9,10 @@
 //! ([`Work`]), and any other waits its turn. Neither that wait nor the call is
 //! ended by a cancel of the task. An import's function runs whole too, unless
 //! the program gave what to answer while the task stops.
+//!
+//! On a page a call is run by whoever drives the program (`nomi-wasm`'s
+//! documentation, "On a page"), and until then the operation waits as for
+//! something outside the program.
 
 use std::mem::replace;
 use std::path::PathBuf;
@@ -16,9 +20,11 @@ use std::sync::{Arc, LazyLock, Mutex, OnceLock};
 
 use nomi_num::Int;
 use nomi_rt::{Bytes, Halt, Opaque, Shared, Value};
-use nomi_wasm::{Called, Compiler, Failed, Kind, Live, Module, Now, Trap, Type, PAGE};
+use nomi_wasm::{
+    Called, Compiler, Failed, Kind, Live, Memory as Octets, Module, Now, Trap, Type, Waits, PAGE,
+};
 
-use crate::ask::{begin, Operation, Turn, Wants};
+use crate::ask::{begin, Operation, Outside, Turn, Wants};
 use crate::streams::locked;
 use crate::value::{Answer, Arg, Tried};
 use crate::{argument, Acting, Context, Reply};
@@ -34,8 +40,7 @@ pub fn keep_modules_in(place: fn() -> Option<PathBuf>) {
     let _ = KEPT.set(place);
 }
 
-/// The one compiler of the process. A config that wasmtime refuses is a module
-/// that does not compile.
+/// The one compiler of the process, or why it has none.
 static COMPILER: LazyLock<Result<Compiler, String>> = LazyLock::new(|| {
     let kept = KEPT.get().and_then(|place| place());
     Compiler::new(kept.as_deref())
@@ -44,9 +49,8 @@ static COMPILER: LazyLock<Result<Compiler, String>> = LazyLock::new(|| {
 pub(crate) fn acting(name: &str) -> Option<Acting> {
     Some(match name.strip_prefix("wasm/host.")? {
         "compile" => |_, a| {
-            let compiler = COMPILER.as_ref().map_err(String::clone);
-            let data = argument(a, 0)?;
-            let compiled = compiler.and_then(|x| x.compile(data));
+            let compiler = COMPILER.as_ref().map_err(Halt::unsupported)?;
+            let compiled = compiler.compile(argument(a, 0)?);
             let compiled = compiled.map(|module| Shared::new(Compiled(module)));
             Ok(Reply::Value(Tried(compiled).answer()))
         },
@@ -309,7 +313,7 @@ impl Looks {
         Ok(Looks::Write(argument::<&Int>(a, 1)?.clone(), octets(a, 2)?))
     }
 
-    fn at(&self, memory: &mut [u8]) -> Value {
+    fn at(&self, memory: &mut Octets) -> Value {
         match self {
             Looks::Size => Tried::<_, Texts>(Ok(size(memory))).answer(),
             Looks::Read(at, length) => Tried(read(memory, at, length)).answer(),
@@ -320,32 +324,35 @@ impl Looks {
 
 /// The size of a memory in bytes. Go has it in 32 bits, so one of 4 GiB says
 /// it has none.
-fn size(memory: &[u8]) -> i64 {
-    i64::from(memory.len() as u32)
+fn size(memory: &Octets) -> i64 {
+    i64::from(memory.size() as u32)
 }
 
-/// A part of the memory, or the failure.
-fn span<'a>(memory: &'a mut [u8], at: &Int, length: &Int) -> Result<&'a mut [u8], Texts> {
+/// Where a part of the memory begins and how long it is, or the failure.
+fn span(memory: &Octets, at: &Int, length: &Int) -> Result<(usize, usize), Texts> {
     let size = size(memory);
-    let outside = || vec!["out_of_range".to_owned(), size.to_string()];
     let part = || {
         let (at, length) = (at.as_i64()?, length.as_i64()?);
-        let end = at.checked_add(length)?;
-        let fits = at >= 0 && length >= 0 && end <= size;
-        fits.then_some((usize::try_from(at).ok()?, usize::try_from(end).ok()?))
+        let fits = at >= 0 && length >= 0 && at.checked_add(length)? <= size;
+        fits.then_some((usize::try_from(at).ok()?, usize::try_from(length).ok()?))
     };
-    let (at, end) = part().ok_or_else(outside)?;
-    memory.get_mut(at..end).ok_or_else(outside)
+    part().ok_or_else(|| outside(size))
 }
 
-fn read(memory: &mut [u8], at: &Int, length: &Int) -> Result<Bytes, Texts> {
-    span(memory, at, length).map(|part| Bytes::from(&*part))
+fn outside(size: i64) -> Texts {
+    vec!["out_of_range".to_owned(), size.to_string()]
 }
 
-fn write(memory: &mut [u8], at: &Int, data: &[u8]) -> Result<(), Texts> {
-    let part = span(memory, at, &Int::from(data.len() as u64))?;
-    part.copy_from_slice(data);
-    Ok(())
+fn read(memory: &Octets, at: &Int, length: &Int) -> Result<Bytes, Texts> {
+    let (at, length) = span(memory, at, length)?;
+    let part = memory.read(at, length, |part| Bytes::from(part));
+    part.ok_or_else(|| outside(size(memory)))
+}
+
+fn write(memory: &mut Octets, at: &Int, data: &[u8]) -> Result<(), Texts> {
+    let (at, _) = span(memory, at, &Int::from(data.len() as u64))?;
+    let wrote = memory.write(at, data);
+    wrote.ok_or_else(|| outside(size(memory)))
 }
 
 /// The memory that the function of an import is given, by the call that waits
@@ -472,6 +479,8 @@ struct Work {
     stage: Stage,
     /// What the function of an import was given, while that runs.
     asked: Option<Shared<Memory>>,
+    /// The call, while it runs elsewhere.
+    waits: Option<Waits>,
     /// How an import failed, before the module stopped for it.
     trap: Option<Trap>,
     /// How long it has waited for the instance, in nanoseconds.
@@ -492,6 +501,7 @@ impl Work {
             does,
             stage: Stage::Waits,
             asked: None,
+            waits: None,
             trap: None,
             waited: 0,
         }
@@ -531,7 +541,7 @@ impl Work {
             (Is::Dropped, _) => return Ok(refused(vec!["dropped".to_owned()])),
             (Is::Dead(trap), _) => return Ok(refused(failed("dead", trap))),
             (Is::Idle(live), Does::Look(looks)) => {
-                return Ok(Turn::Done(looks.at(live.memory())));
+                return Ok(Turn::Done(looks.at(&mut live.memory())));
             }
             (is @ Is::Idle(_), _) => replace(is, Is::Busy),
         };
@@ -607,6 +617,12 @@ impl Work {
     fn go_on(&mut self, cx: &mut dyn Context, now: Now) -> Result<Turn<Value>, Halt> {
         let trap = match now {
             Now::Called(called) => return self.ask(called),
+            Now::Waits(waits) => {
+                waits.wakes(cx.waker());
+                self.waits = Some(waits);
+                let wait = Wants::Outside(Outside::at(None));
+                return Ok(Turn::Wait(Wants::Whole(Box::new(wait))));
+            }
             Now::Over(Ok((live, results))) => return self.over(cx, live, &results),
             Now::Over(Err(Failed::Uninstantiated(why))) => {
                 let why = format!("the module cannot be instantiated: {why}");
@@ -715,7 +731,7 @@ impl Work {
                 let (Does::Run(name, input) | Does::Once(name, input)) = &self.does else {
                     return Err(Halt::malformed("a run without input"));
                 };
-                if write(live.memory(), &Int::from(first), input).is_err() {
+                if write(&mut live.memory(), &Int::from(first), input).is_err() {
                     let length = input.len();
                     let from = "bytes from there are outside the module's memory";
                     let why = format!("alloc returned {first}, and {length} {from}");
@@ -727,7 +743,7 @@ impl Work {
             }
             Stage::Runs => {
                 let (at, length) = (first >> 32, first & u64::from(u32::MAX));
-                match read(live.memory(), &Int::from(at), &Int::from(length)) {
+                match read(&live.memory(), &Int::from(at), &Int::from(length)) {
                     Ok(output) => {
                         let output = Tried::<_, ()>(Ok(output)).answer();
                         Ok(self.done(live, output))
@@ -781,6 +797,9 @@ fn refused(why: Texts) -> Turn<Value> {
 
 impl Operation for Work {
     fn go(&mut self, cx: &mut dyn Context, answer: Option<&Value>) -> Result<Turn<Value>, Halt> {
+        if let Some(waits) = self.waits.take() {
+            return self.go_on(cx, waits.now());
+        }
         let (Some(called), Some(answer)) = (self.waiting(), answer) else {
             return self.start(cx);
         };

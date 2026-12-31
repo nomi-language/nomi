@@ -164,7 +164,7 @@ first asked for input, since its page shows each tick's output with that
 tick's frame. The build finds
 the block by that section (`rehype-shiki.mjs`): the page gives it a
 picture above its output, shaped like that stage and showing that frame,
-which the page draws from what the drawing runner did to draw it at
+which the page draws from what the worker's drawing did to draw it at
 `npm run build` (`tour/prehighlight.mjs`), so a page that is only read
 loads no wasm (`tour/README.md`, "Staged tokens").
 The page draws a faint coordinate grid over every picture but a game's
@@ -177,13 +177,8 @@ A picture with a program has a Full screen button beside its heading,
 which shows the picture and its control alone on the whole screen; a run
 goes on across the change.
 The program runs only on the picture's button, drawing on an
-OffscreenCanvas, in the worker's drawing runner (`cmd/nomi-draw`), a small
-module with no front end that runs the program's image, so a collection
-never marks the compiler's heap while it plays; one block's pictures run
-at a time. The image of a program the reader has not changed is the one
-`npm run build` staged (`tour/prehighlight.mjs`), so playing it loads no
-compiler until a program with tests has ended; the compiler compiles any
-other (`tour/README.md`, "Staged tokens"). A still picture's button is Run, which reads Stop once the
+OffscreenCanvas, in the worker's module (`rust/nomi-web`); one block's pictures
+run at a time. A still picture's button is Run, which reads Stop once the
 program has run for 400 ms, so a picture drawn and done never shows it;
 the button or an edit ends a run and leaves its last frame. An
 animation has a time control under its canvas instead, from the start:
@@ -239,7 +234,7 @@ wave, a time axis, and Play, Loop, the time and Mute. `npm run build`
 stages the voices the program hands over on the block's element
 (`tour/prehighlight.mjs`), so a page whose sounds are played as written
 loads no wasm. Once the reader edits the program, Play runs it in the
-drawing runner, which hands the sound to the page
+worker, which hands the sound to the page
 (`tour/src/lib/run-worker.js`'s `sound` message; `tour/README.md`,
 "Blocks that sound").
 
@@ -275,7 +270,7 @@ by `cmd/nomi-docgen` from `///` doc comments and `//#` module comments in
 `std/*.nomi`. Edit those comments, never the generated pages. `docgen` does not
 prune: after renaming or removing a stdlib module, delete its old reference
 page. Each `//!` prompt becomes a live editor, except one that reaches an
-effect class the js/wasm build lacks (a socket, a name lookup, a
+effect class a page lacks (a socket, a name lookup, a
 process), which docgen finds by the walk `nomi build` checks a target with
 and shows as highlighted code with a note, as a `compile-only` tour block
 is shown; no list names them. `go test ./vmhost -run
@@ -332,15 +327,18 @@ go test ./vmhost -run TestTourDoctests    # run every nomi-run block
 
 `make deploy-tour` rebuilds the wasm bundle and runs `npm run build`, which
 runs `prehighlight.mjs` (colors every Nomi block in the built HTML,
-stages each runnable block's analyzer answer in `nomi/sem/` and each
-picture's image in `nomi/image/`, and records each recorded frame's still
-list beside it, all with the staged wasm) and ends with `csp-audit.mjs` (the built HTML must match
+stages each runnable block's analyzer answer in `nomi/sem/`, and records each
+recorded frame's still list beside it, all with the staged module) and ends with `csp-audit.mjs` (the built HTML must match
 `public/_headers`' hash-pinned CSP) and `check-dist.mjs` (no file over
 25 MiB); the tour's tests
 run in `make check-full`, not here. Deployment settings are in
 `tour/README.md`. Re-run `scripts/build-tour-wasm.sh` after changing tour
-content, the grammar, client JS, stdlib doc comments, or any compiler, VM or
-rt code linked into wasm.
+content, the grammar, client JS, stdlib doc comments, `std/`, or the Rust
+compiler or engine. With `--module` it builds and stages the module alone.
+
+The module needs Rust with the target `wasm32-wasip1` (`rustup target add
+wasm32-wasip1`). A first build takes about four minutes, and one after a change
+to a crate about two.
 
 ## Examples and the formatter
 

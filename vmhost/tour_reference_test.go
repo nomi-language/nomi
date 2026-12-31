@@ -36,9 +36,9 @@ var referencePrompt = regexp.MustCompile(`<pre data-nomi-stdlib-module="([^"]+)"
 // prompt could reach, is wider than what it does reach.
 func TestTourWasmAnswersTheReferenceEditors(t *testing.T) {
 	if testing.Short() {
-		t.Skip("integration; loads a 25MB wasm under node; -short")
+		t.Skip("integration; loads the staged module under node; -short")
 	}
-	if stagedFileMissing(t, "nomi.wasm.gz") || stagedFileMissing(t, "wasm_exec.js") {
+	if stagedFileMissing(t, "nomi-web.wasm.gz") {
 		return
 	}
 	node, err := exec.LookPath("node")

@@ -1,15 +1,11 @@
-// Package wasmmem caps the linear memory of the tour's nomi.wasm.
+// Package wasmmem caps the linear memory of a module that Go built for a page
+// (cmd/nomi's `nomi build --web`).
 //
 // Go's js/wasm linker declares the module's memory with no maximum, so a
-// program typed into the tour can grow the worker to wasm32's 4 GiB ceiling:
-// under Node, `String.repeat` over a 1 GB string reached
-// 3.3 GB resident in 0.7 s, far inside the tour client's 6 s run budget, which
-// is enough to get a phone browser's tab killed. With a declared maximum the
-// engine refuses the grow, Go's allocator reports "out of memory", the Go
-// program exits, and the tour client recycles the worker; the page stays up.
-//
-// The loaded, warmed tour binary uses 64 MiB, so MaxBytes leaves room for any
-// program the tour means to run.
+// program can grow the page to wasm32's 4 GiB ceiling, which is enough to get
+// a phone browser's tab killed. With a declared maximum the engine refuses the
+// grow, Go's allocator reports "out of memory" and the Go program exits; the
+// page stays up.
 package wasmmem
 
 import (
@@ -17,28 +13,12 @@ import (
 	"encoding/binary"
 	"errors"
 	"fmt"
-	"os"
 )
 
-// MaxBytes is the linear-memory ceiling the tour's nomi.wasm declares.
+// MaxBytes is the linear-memory ceiling the module declares.
 const MaxBytes = 1 << 30
 
 const pageSize = 64 << 10
-
-// CapFile rewrites the module at path with SetMax(MaxBytes). The build script
-// and vmhost's staged-bundle gate both call it, so the staged file and the
-// gate's rebuild are the same bytes.
-func CapFile(path string) error {
-	b, err := os.ReadFile(path)
-	if err != nil {
-		return err
-	}
-	out, err := SetMax(b, MaxBytes)
-	if err != nil {
-		return fmt.Errorf("%s: %w", path, err)
-	}
-	return os.WriteFile(path, out, 0o644)
-}
 
 var magic = []byte{0x00, 0x61, 0x73, 0x6d, 0x01, 0x00, 0x00, 0x00}
 

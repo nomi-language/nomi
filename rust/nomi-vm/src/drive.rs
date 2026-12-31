@@ -117,6 +117,13 @@ impl<T: Send + 'static> Drive<T> {
         let mut held = None;
         let mut left = quota;
         let came = loop {
+            if let Some(call) = nomi_host::pending_wasm() {
+                // While it runs, the program goes on below it.
+                world.schedule(|scheduler| scheduler.release(&mut held));
+                let drive = self.clone();
+                call.run(move || drive.goes_on());
+                continue;
+            }
             let mut stood = Vec::new();
             let (picked, starts) = world.schedule(|scheduler| {
                 let picked = scheduler.pick(&mut held, left);
@@ -162,6 +169,20 @@ impl<T: Send + 'static> Drive<T> {
         };
         world.schedule(|scheduler| scheduler.release(&mut held));
         came
+    }
+
+    /// Runs what can run for a while, or waits for a time to come. Answers
+    /// false when neither can be.
+    fn goes_on(self: &Shared<Self>) -> bool {
+        const WHILE: u64 = 10_000;
+        match self.pump(WHILE) {
+            Pumped::Over => false,
+            Pumped::Quota => true,
+            Pumped::Idle(_) => {
+                let has_time = self.world.schedule(|scheduler| scheduler.next_time());
+                has_time.map(|_| self.world.rest()).is_some()
+            }
+        }
     }
 
     /// Goes on with a run until it waits, ends or has had this many steps.

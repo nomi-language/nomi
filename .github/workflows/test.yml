@@ -215,7 +215,7 @@ jobs:
   tour:
     name: tour wasm bundle
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-go@v5
@@ -224,6 +224,8 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
+      - name: Add the module's Rust target
+        run: rustup target add wasm32-wasip1
       - run: ./scripts/build-tour-wasm.sh
       - run: go test -count=1 ./vmhost -run TestTourWasm
         env:

@@ -1,22 +1,9 @@
 // Package wasmsmoke checks that the front end and VM still work when built
 // for the browser.
 //
-// The tour playground does not run the code in this repository; it runs
-// `nomi.wasm`, a gitignored build artifact, which can go stale while
-// `make test-tour` passes.
-//
-// This builds the wasm fresh and runs a program through it under Node,
-// which is the same path the browser takes. Skipped when Node is absent
-// so it never blocks a plain `go test ./...`.
-//
-// What it does not check: the wasm it runs is the one it just built, in a
-// temp directory it deletes. It never reads
-// `tour/public/nomi/nomi.wasm`. So it answers "the wasm target still
-// works", and a stale staged bundle passes it. The staged bundle is the
-// subject of
-// vmhost.TestTourWasmBundleIsTheCurrentSources and
-// vmhost.TestTourWasmAnswersTheTourBlocks; keep the two questions
-// separate rather than assuming either covers the other.
+// It builds cmd/nomi-wasm in a temp directory and runs a program through it
+// under Node, and is skipped when Node is absent. The tour runs another
+// module, rust/nomi-web, which vmhost's TestTourWasm tests hold.
 package wasmsmoke
 
 import (
@@ -102,8 +89,6 @@ func TestWasmBuildRunsAConcurrentProgram(t *testing.T) {
 	}
 	dir := t.TempDir()
 
-	// The tour's build flags (scripts/build-tour-wasm.sh), so this smokes
-	// the binary the tour ships.
 	build := exec.Command("go", "build", "-trimpath", "-buildvcs=false", "-o", filepath.Join(dir, "nomi.wasm"), "./cmd/nomi-wasm")
 	build.Dir = "../.."
 	build.Env = append(os.Environ(), "GOOS=js", "GOARCH=wasm")

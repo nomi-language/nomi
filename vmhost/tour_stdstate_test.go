@@ -23,12 +23,7 @@ import (
 // then nomiWarm and a first hello world), so a change to the state's cost
 // shows in the log.
 func TestTourWasmReadsItsEmbeddedStdState(t *testing.T) {
-	if testing.Short() {
-		t.Skip("integration; loads a 25MB wasm under node; -short")
-	}
-	if stagedFileMissing(t, "nomi.wasm.gz") || stagedFileMissing(t, "wasm_exec.js") {
-		return
-	}
+	t.Skip("the site's module is rust/nomi-web, which embeds no std state; TestTourWasmAnswersTheTourBlocks runs it")
 	node, err := exec.LookPath("node")
 	if err != nil {
 		if os.Getenv(requireEnv) == "1" {

@@ -1,4 +1,4 @@
-//! The sockets of a system that has none. `NONE` is why, and `sockets` answers
+//! The sockets of a system that has none. `none_here` is why, and `sockets` answers
 //! it before it makes one, so nothing else here is ever reached.
 
 use std::io::{Error, ErrorKind};
@@ -10,8 +10,15 @@ use nomi_rt::Halt;
 use super::{Before, Probes};
 use crate::connection::Wire;
 
-pub(super) const NONE: Option<&str> =
-    Some("a WASI program has no sockets: it cannot listen for or open connections");
+/// Why there are none.
+pub(super) fn none_here() -> Option<&'static str> {
+    Some(match nomi_wasm::is_on_page() {
+        true => {
+            "a WebAssembly program in a browser has no sockets: it cannot listen for or open connections"
+        }
+        false => "a WASI program has no sockets: it cannot listen for or open connections",
+    })
+}
 
 pub(super) type Called<T> = Result<T, (&'static str, Error)>;
 

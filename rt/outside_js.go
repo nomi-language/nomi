@@ -7,8 +7,8 @@ import "sync"
 // OutsideBubble runs f on a goroutine that is in no virtual-clock bubble
 // and returns once f has, panicking with f's panic if it panicked. Go code
 // that calls into JavaScript through a function JavaScript calls back
-// before it returns (Go's js/wasm file system, through the tour's
-// go-memfs.js; the zone loader, which reads through it) runs here: a
+// before it returns (Go's js/wasm file system, through
+// cmd/nomi-wasm/go-memfs.js; the zone loader, which reads through it) runs here: a
 // callback made inside a bubble enters the bubble when JavaScript calls
 // it, which on the goroutine already in it panics (package doc,
 // "A virtual-clock bubble on js/wasm"). f must not call back into Nomi or
