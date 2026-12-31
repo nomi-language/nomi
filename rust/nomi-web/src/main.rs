@@ -24,7 +24,7 @@
 //!
 //! # A block
 //!
-//! [`block`] writes the files of a block below `/tour`, which is the working
+//! [`nomi_web::block`] writes the files of a block below `/tour`, which is the working
 //! directory, and `nomi-compile` reads them there as it reads a project on a
 //! disk. The program gets a file system of its own with the data files.
 //!
@@ -34,10 +34,8 @@
 //! sockets, no processes and no threads: a wait of the program's holds up the
 //! worker that the module is in, but for a picture's, which the page's script
 //! steps ([`picture`]).
-mod block;
 mod editor;
 mod format;
-mod packages;
 mod picture;
 mod run;
 mod screen;
@@ -45,6 +43,7 @@ mod text;
 
 use std::io::{Read, Write};
 
+use nomi_web::{block, packages};
 use serde_json::{json, Value};
 
 /// The answer to a request, which has the name of what it asks as `op`.
