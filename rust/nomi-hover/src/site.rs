@@ -100,6 +100,12 @@ impl<'a> Site<'a> {
         query::meaning_at(self.at.program, self.at.sources, self.at.file, pos)
     }
 
+    /// Whether the name `name` at `pos` is a `todo` with no reason, which is a
+    /// name that nothing defines.
+    pub fn is_bare_todo(&self, name: &str, pos: Pos) -> bool {
+        name == "todo" && self.named(pos).is_none()
+    }
+
     /// What a call calls, by the name written for it.
     pub fn callee(&self, of: &Node) -> Option<Named> {
         self.named(match &of.kind {

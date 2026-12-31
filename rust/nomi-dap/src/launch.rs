@@ -201,7 +201,7 @@ pub fn launch(std: &Sources, config: &Config) -> Result<Launched, String> {
 
 fn said(why: Refused) -> String {
     match why {
-        Refused::Checker(errors) => text(&errors),
+        Refused::Checker(errors) => text(&errors, false),
         Refused::Builder(gap) => format!("unsupported: {}", gap.0),
     }
 }

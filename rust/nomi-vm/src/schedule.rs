@@ -56,8 +56,9 @@ const LONG_SLICE: u64 = 10_000;
 /// The longest turn when the runs are shuffled.
 const SHORT_SLICE: u64 = 50;
 
-/// How long past the deadline a worker may go on with its turn.
-const TURN_AT_MOST: Duration = Duration::from_millis(100);
+/// How long past the deadline a worker may go on with its turn. A turn is over
+/// in far less, but the system may give the worker no time for a while.
+const TURN_AT_MOST: Duration = Duration::from_secs(2);
 
 /// How long a program that is over lets its tasks go on, and how long the
 /// canceled ones then have to end (rt/programscope.go).

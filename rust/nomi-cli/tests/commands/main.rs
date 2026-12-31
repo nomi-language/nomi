@@ -24,11 +24,14 @@
 //! that runs whatever the one before it did, `$ file` in the place of a
 //! command runs an executable that one of them wrote, and `put <from> <to>` there
 //! copies a file over another. `link <to> <at>` there makes a link, with `^` in
-//! the place of a space.
+//! the place of a space, to something of the repository when `<to>` starts with
+//! `<repository>/`.
 //!
 //! ` ~ ` after a command comes before a step taken while it runs. `put` is one,
 //! `stop` sends it SIGINT, and any other is text that is waited for, on either
 //! stream, after the text waited for before it.
+//!
+//! `\e` in an answer is an escape, which starts a color and ends one.
 //!
 //! No request leaves this machine. The packages that a line names are of
 //! `example.com`, for which nothing listens at a port of this machine, and the
@@ -36,6 +39,8 @@
 //! that starts the REPL is run here with no terminal, and `tests/repl` has its
 //! sessions, as `tests/mcp` has those of `mcp`.
 
+#[path = "../engine/mod.rs"]
+mod engine;
 #[allow(dead_code)]
 #[path = "../../../nomi-text/tests/json/mod.rs"]
 mod json;
@@ -43,6 +48,7 @@ mod programs;
 #[allow(dead_code)]
 #[path = "../../../nomi-syntax/tests/sources/mod.rs"]
 mod sources;
+mod starts;
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::ffi::{OsStr, OsString};
@@ -56,6 +62,7 @@ use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::{LazyLock, Mutex, MutexGuard};
 use std::time::{Duration, Instant, SystemTime};
 
+use engine::engine;
 use sources::Input;
 
 /// Neither command keeps the tests that passed, but in a line that sets this to
@@ -188,33 +195,8 @@ fn seen(what: &str, said: &str) -> String {
     match what {
         "shape" => shape(said),
         "told" => told(said),
-        _ => said.to_string(),
+        _ => said.replace('\x1b', "\\e"),
     }
-}
-
-/// The engine's binary for a build, by its variable or built here.
-fn engine() -> &'static Path {
-    static ENGINE: LazyLock<PathBuf> = LazyLock::new(|| {
-        if let Some(engine) = std::env::var_os("NOMI_ENGINE_BIN") {
-            return engine.into();
-        }
-        let made = Path::new(env!("CARGO_BIN_EXE_nomi-rs"));
-        let target = made.ancestors().nth(2).expect("a target directory");
-        let manifest = concat!(env!("CARGO_MANIFEST_DIR"), "/../Cargo.toml");
-        let mut cargo = Command::new(env!("CARGO"));
-        cargo
-            .args(["build", "--quiet", "--manifest-path", manifest])
-            .args(["-p", "nomi-vm", "-p", "nomi-compile", "--bins"])
-            .arg("--target-dir")
-            .arg(target);
-        if !cfg!(debug_assertions) {
-            cargo.arg("--release");
-        }
-        let built = cargo.status().expect("cargo runs");
-        assert!(built.success(), "the engine is built");
-        made.with_file_name(format!("nomi-engine{}", std::env::consts::EXE_SUFFIX))
-    });
-    &ENGINE
 }
 
 /// What a profile says of times is of one run, so its `shape` is the rest of
@@ -437,7 +419,11 @@ fn said(nomi: &Path, line: &str, i: usize) -> std::io::Result<String> {
         if let ["link", to, at] = words[..] {
             let at = dir.join(at.replace('^', " "));
             std::fs::create_dir_all(at.parent().unwrap_or(&dir))?;
-            symlink(dir.join(to), at)?;
+            let to = match to.strip_prefix("<repository>/") {
+                Some(to) => sources::root().canonicalize()?.join(to),
+                None => dir.join(to),
+            };
+            symlink(to, at)?;
             continue;
         }
         let program = match words[..] {

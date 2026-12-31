@@ -18,3 +18,9 @@ build --target windows/amd64 hello.nomi :: both refuse the target, and Go's says
 # VS Code's extension is VS Code's to remove.
 HOME=./home PATH=./nowhere editor uninstall vscode :: the Rust command runs no `code` that removes an extension
 HOME=./home PATH=./tools editor uninstall vscode :: the Rust command runs no `code` that removes an extension
+
+# Go's command reads std where it was built, and names its files there.
+run dist/starts/deadlock.nomi :: a file of std has its whole path in Go's report
+
+# The rows of a group's table.
+check dist/rows/1.nomi && check dist/rows/2.nomi && check dist/rows/3.nomi :: the marks under a row that is refused end with its first word, where Go's end with the row

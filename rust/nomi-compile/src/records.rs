@@ -5,8 +5,10 @@
 use std::path::Path;
 use std::sync::LazyLock;
 
+use nomi_host::{is_colored, Standard};
 use nomi_regex::Regex;
 use nomi_report::{case_label, Case, CaseCount, Counts, LoadFailure, Reporter};
+use nomi_syntax::highlight;
 use nomi_vm::Json;
 
 use crate::cases::Place;
@@ -114,10 +116,15 @@ pub fn of_run(counts: Counts) -> String {
     ])
 }
 
+/// What writes a report to `out` as the text report on standard output is.
+pub fn reporter(out: &mut Vec<u8>) -> Reporter<'_> {
+    Reporter::new(out, is_colored(Standard::Output)).highlighting(highlight::source)
+}
+
 /// What `write` reports, and what it counts.
 fn reported(write: impl FnOnce(&mut Reporter)) -> (String, Counts) {
     let mut out = Vec::new();
-    let mut reporter = Reporter::new(&mut out, false);
+    let mut reporter = reporter(&mut out);
     write(&mut reporter);
     let counts = reporter.counts;
     (String::from_utf8_lossy(&out).into_owned(), counts)

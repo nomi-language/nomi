@@ -82,15 +82,16 @@ pub struct Compiled {
 /// Names the form that errors are printed in.
 pub const DIAGNOSTICS: &str = "NOMI_DIAGNOSTICS";
 
-/// `all` as a command prints them, without the last line's end.
+/// `all` as a command prints them, in color when `color` says so, without the
+/// last line's end.
 /// `NOMI_DIAGNOSTICS=short` asks for the lines alone.
-pub fn text(all: &[Report]) -> String {
+pub fn text(all: &[Report], color: bool) -> String {
     let form = ::std::env::var(DIAGNOSTICS).unwrap_or_default();
     let is_short = |x: &&str| form.eq_ignore_ascii_case(x);
     if ["short", "json"].iter().any(is_short) {
         return lines(all);
     }
-    let all = all.iter().map(|x| x.rendered(&shown_name));
+    let all = all.iter().map(|x| x.drawn(&shown_name, color));
     let all = all.collect::<Vec<_>>().join("\n");
     all.trim_end_matches('\n').to_string()
 }

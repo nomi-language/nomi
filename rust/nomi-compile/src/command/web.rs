@@ -12,6 +12,7 @@
 use std::path::{Path, PathBuf};
 
 use nomi_effects::{class_uses, Class};
+use nomi_host::is_colored;
 use nomi_project::{files as projects, manifest};
 use nomi_vm::section_length;
 
@@ -107,7 +108,7 @@ pub(super) fn build(entry: &Path, folder: Option<&str>, out: &Path, allowed: &[S
     let files = match files_of(entry, allowed) {
         Ok(files) => files,
         Err(why) => {
-            say(Standard::Error, &why.text());
+            say(Standard::Error, &why.text(is_colored(Standard::Error)));
             return Ok(why.status());
         }
     };

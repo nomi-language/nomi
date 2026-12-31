@@ -1,4 +1,4 @@
-//! A diagnostic as `nomi check` prints it, without color:
+//! A diagnostic as `nomi check` prints it:
 //!
 //! ```text
 //! error: type mismatch: expected Int, got String
@@ -15,8 +15,9 @@
 //! is not printed, since only a tool applies one.
 
 use nomi_syntax::diagnostic::ParseError;
-use nomi_syntax::lexer;
 use nomi_syntax::token::{Pos, TokenKind};
+use nomi_syntax::{highlight, lexer};
+use nomi_text::color::{painted, BOLD, BOLD_RED, BOLD_YELLOW, CYAN, DIM};
 
 use crate::arena::FileId;
 use crate::diagnostic::{Diagnostic, Edit, Fix, Severity};
@@ -142,27 +143,51 @@ impl Report {
     /// It with its source line, on lines that each end. `shown` is how a path
     /// is written.
     pub fn rendered(&self, shown: &dyn Fn(&str) -> String) -> String {
-        let mut lines = vec![format!("{}: {}", self.label(), self.message)];
+        self.drawn(shown, false)
+    }
+
+    /// [`Report::rendered`], in color when `color` says so.
+    pub fn drawn(&self, shown: &dyn Fn(&str) -> String, color: bool) -> String {
+        let paint = |code: &str, text: &str| painted(if color { code } else { "" }, text);
+        let own = match self.severity {
+            Severity::Error => BOLD_RED,
+            Severity::Warning => BOLD_YELLOW,
+            Severity::Hint => CYAN,
+        };
+        let label = paint(own, &format!("{}:", self.label()));
+        let mut lines = vec![format!("{label} {}", paint(BOLD, &self.message))];
+        let (bar, equals) = (paint(CYAN, "|"), paint(CYAN, "="));
         let number = self.pos.line.to_string();
         let width = self.line.as_ref().map_or(1, |_| number.len());
         let pad = " ".repeat(width);
         lines.push(format!(
-            "{pad}--> {}",
+            "{pad}{} {}",
+            paint(CYAN, "-->"),
             location(&shown(&self.path), self.pos)
         ));
         if let Some(text) = &self.line {
-            lines.push(format!("{pad} |"));
-            lines.push(format!("{number} | {text}"));
-            lines.push(format!("{pad} | {}", underline(text, self.pos, self.end)));
+            let source = match color {
+                true => highlight::line(text),
+                false => text.clone(),
+            };
+            let (before, carets, more) = underline(text, self.pos, self.end);
+            let (carets, more) = (paint(own, &carets), paint(DIM, &more));
+            let space = if more.is_empty() { "" } else { " " };
+            lines.push(format!("{pad} {bar}"));
+            lines.push(format!("{} {bar} {source}", paint(CYAN, &number)));
+            lines.push(format!("{pad} {bar} {before}{carets}{space}{more}"));
         }
         for hint in &self.hints {
             // Its later lines line up under its first.
             let below = format!("\n{pad}{}", " ".repeat(" = help: ".len()));
-            lines.push(format!("{pad} = help: {}", hint.replace('\n', &below)));
+            let help = paint(BOLD, "help:");
+            let hint = hint.replace('\n', &below);
+            lines.push(format!("{pad} {equals} {help} {hint}"));
         }
         for x in &self.related {
             let at = location(&shown(&x.path), x.pos);
-            lines.push(format!("{pad} = note: {}: {at}", x.message));
+            let note = paint(BOLD, "note:");
+            lines.push(format!("{pad} {equals} {note} {}: {at}", x.message));
         }
         lines.push(String::new());
         lines.join("\n")
@@ -242,9 +267,10 @@ fn location(path: &str, at: Pos) -> String {
     }
 }
 
-/// The carets under `line`, from `start` to `end`. What runs onto later
-/// lines is marked to the end of its first and says where it ends.
-fn underline(line: &str, start: Pos, end: Pos) -> String {
+/// The carets under `line`, from `start` to `end`, with what stands before them
+/// and after. What runs onto later lines is marked to the end of its first and
+/// says where it ends.
+fn underline(line: &str, start: Pos, end: Pos) -> (String, String, String) {
     let bytes = line.as_bytes();
     let from = (start.col as usize).saturating_sub(1).min(bytes.len());
     let runs_on = end.line > start.line;
@@ -256,13 +282,14 @@ fn underline(line: &str, start: Pos, end: Pos) -> String {
     let to = to.min(bytes.len());
     let before = String::from_utf8_lossy(&bytes[..from]);
     let marked = String::from_utf8_lossy(&bytes[from..to]);
-    let mut out: String = before
+    let before = before
         .chars()
         .map(|x| if x == '\t' { '\t' } else { ' ' })
         .collect();
-    out.push_str(&"^".repeat(marked.chars().count().max(1)));
-    if runs_on {
-        out.push_str(&format!(" (through line {})", end.line));
-    }
-    out
+    let carets = "^".repeat(marked.chars().count().max(1));
+    let more = match runs_on {
+        true => format!("(through line {})", end.line),
+        false => String::new(),
+    };
+    (before, carets, more)
 }

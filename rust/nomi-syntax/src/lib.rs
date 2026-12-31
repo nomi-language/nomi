@@ -11,6 +11,7 @@
 //! * [`diagnostic`] is what the parser reports: an error with its code, hints
 //!   and fix.
 //! * [`complete`] says whether a text typed a line at a time is whole.
+//! * [`highlight`] colors source for a terminal.
 //! * [`precedence`] is the one table of the operators' binding levels.
 //! * [`keyword`] holds the reserved and the contextual words.
 //!
@@ -20,6 +21,7 @@
 pub mod ast;
 pub mod complete;
 pub mod diagnostic;
+pub mod highlight;
 pub mod keyword;
 pub mod lexer;
 pub mod parser;

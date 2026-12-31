@@ -243,10 +243,11 @@ fn here(site: &Site, words: &Words, word: &str) -> Option<Here> {
             "",
         ),
         "todo" => {
-            // One with no reason is a name that nothing defines.
-            let is_bare = declares::<Ident>(site, |x, y| starts(x) && &*y.name == word);
-            let is_free = is_bare && site.named(pos).is_none();
-            only(is_free || declares::<Todo>(site, |x, _| starts(x)), "")
+            let is_bare = |x: &Head, y: &Ident| starts(x) && site.is_bare_todo(&y.name, x.pos);
+            only(
+                declares(site, is_bare) || declares::<Todo>(site, |x, _| starts(x)),
+                "",
+            )
         }
         "subtests" => {
             let is_group = declares::<GroupSubtests>(site, |x, _| starts(x));

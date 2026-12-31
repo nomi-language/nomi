@@ -3,6 +3,7 @@
 //! and the unified diff that `nomi fmt -d` prints.
 
 use crate::codepoint;
+use crate::color::{paint, DIM, GREEN, RED};
 
 /// How many unchanged lines are shown on each side of a change.
 const CONTEXT: usize = 3;
@@ -46,18 +47,10 @@ impl Style {
         added: "",
     };
     pub const COLOR: Style = Style {
-        label: "\x1b[2m",
-        removed: "\x1b[31m",
-        added: "\x1b[32m",
+        label: DIM,
+        removed: RED,
+        added: GREEN,
     };
-}
-
-/// `text` in the color `code` starts, or as it is when either is empty.
-pub fn paint(code: &str, text: &[u8]) -> Vec<u8> {
-    if code.is_empty() || text.is_empty() {
-        return text.to_vec();
-    }
-    [code.as_bytes(), text, b"\x1b[0m"].concat()
 }
 
 /// The header of a failed `io.replay` whose run function was written as

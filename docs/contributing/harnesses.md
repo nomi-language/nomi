@@ -821,8 +821,8 @@ NOMI_REPORT_EXPORT=<file> go test ./rt -run '^TestReportExport$' -count=1 -v
 NOMI_REPORT_CASES=<that file> cargo test --manifest-path rust/Cargo.toml -p nomi-report -- --nocapture
 ```
 
-The crate does not write the JSON report, and does not highlight source in a
-colored report.
+The crate does not write the JSON report. It highlights source in a colored
+report with the function that its caller gives it, and the cases have none.
 
 ### Time zones
 
@@ -1166,12 +1166,20 @@ fixes of their own, a manifest the references of a name in its lists, and a
 catalog semantic tokens. It says what it answers when it starts, and an editor
 asks for nothing else.
 
-`rust/nomi-lsp/tests/session.rs` runs the binary as an editor does.
+`rust/nomi-lsp/tests/session/` holds the server to what comes between requests:
+sequences of edits, opens, closes and files that something else writes. `Session`
+in `main.rs` is the editor. Most sessions run the binary over its standard
+streams. `Session::here` has the server in the test's process, for what is said
+once it has nothing left to do and for a request that does not wait. A test
+waits for a message, and never for a time. `edits`, `disk`, `manifests`,
+`lowered`, `std_files` and `protocol` each hold one part.
+
 `rust/nomi-lsp/tests/cases/questions.txt` has programs, each with questions and
 what the server says to them, and `the_answers_are_those_of_the_cases`
 (`rust/nomi-lsp/tests/export/cases.rs`) requires those answers with no Go. The
 module's doc has the form. Most of the programs are the small ones that the Go
-server's tests ask about. They were taken from a whole export by the kind of
+server's tests ask about, and each of those tests that asks one thing of one text
+has some. The others were taken from a whole export by the kind of
 question, by the reason for which an answer is another than Go's, and until they
 reached all but some thirty of the regions of `nomi-lsp`, `nomi-hover`,
 `nomi-complete` and `nomi-query` that the export's `snippets`, `edits`, `broken`
@@ -1651,6 +1659,18 @@ an answer, and is not run.
 
 The test runs the engine that `NOMI_ENGINE_BIN` names, or else builds it.
 `NOMI_BUILD_ONLY=<text>` runs only the lines that hold the text.
+
+What a command does while it runs is in `rust/nomi-cli/tests/live`: a program or
+a session at a pseudo-terminal, signals to a run, to a run of tests and to a
+built executable, tests past their limit, sockets that a program is started
+with, and standard input that comes a piece at a time. Its tests wait for a
+line, for a mode of the terminal or for the end of the process, and never for a
+guessed time. They run on a Unix system alone. The Rust test binary runs itself
+to lead the terminal's session (`pty.rs`):
+
+```sh
+cargo test --release --manifest-path rust/Cargo.toml -p nomi-cli --test live
+```
 
 With `NOMI_GO` naming a built Go `nomi`, `a_line_does_the_same_as_in_go` runs each
 line with both commands and requires the same of them. `differ.txt` lists the
