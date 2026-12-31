@@ -31,6 +31,8 @@ use crate::asked::Asked;
 use crate::files::FileSystem;
 use crate::io_error::{answered, reply, settle, At, Did, IoError};
 use crate::streams::{locked, Input, Much, ReadOp, Reader, Reading, CHUNK};
+#[cfg(not(unix))]
+use crate::system::platform;
 use crate::system::process_id;
 use crate::value::Answer;
 use crate::writers::{Sink, Standard, Then, Writer, Writing};
@@ -452,7 +454,13 @@ fn look_up(program: &str) -> Did<std::path::PathBuf> {
 
 #[cfg(not(unix))]
 fn launch(_: &FileSystem, _: i64, _: &Start) -> Did<Child> {
-    Err(Halt::unsupported("a program on this operating system").into())
+    match platform() {
+        Some(target) => {
+            let operation = "process.start";
+            Err(IoError::Unsupported { operation, target })
+        }
+        None => Err(Halt::unsupported("a program on this operating system").into()),
+    }
 }
 
 #[cfg(unix)]

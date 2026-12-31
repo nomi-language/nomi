@@ -31,7 +31,7 @@ import (
 // path from dir, as the source marks it, and so does a run-time failure (a
 // `todo` reached, a timed-out case's stack). The browser build passes a
 // directory of the in-memory file system its worker gives Go
-// (tour/src/lib/go-memfs.js); a test passes a temporary one.
+// (cmd/nomi-wasm/go-memfs.js); a test passes a temporary one.
 //
 // A source may instead hold several projects side by side, each a
 // top-level directory with a nomi.toml of its own (virtualproject's

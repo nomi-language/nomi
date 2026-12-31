@@ -1,8 +1,8 @@
-// What the site's worker calls, with the names and the answers that
-// cmd/nomi-wasm and cmd/nomi-draw give it (tour/src/lib/run-worker.js), over
-// the module.
+// What the site's worker (../run-worker.js) and its build (prehighlight.mjs)
+// call, over the module of rust/nomi-web. Go's cmd/nomi-wasm and cmd/nomi-draw
+// have the same functions by the same names, so one script can drive either.
 
-import { draw, start } from "./display.mjs";
+import { draw, soundOf, start } from "./display.mjs";
 import { frameOf, goalOf, judge } from "./frame.mjs";
 import { Nomi } from "./module.mjs";
 
@@ -12,6 +12,16 @@ export async function install(source, on = globalThis) {
   const nomi = await Nomi.load(source);
   Object.assign(on, functionsOf(nomi));
   return nomi;
+}
+
+/** Draws a recorded frame's text on a context, or says why it is none. */
+export function still(context, text) {
+  try {
+    draw(context, frameOf(text));
+    return "";
+  } catch (error) {
+    return error.message;
+  }
 }
 
 export function functionsOf(nomi) {
@@ -42,6 +52,12 @@ export function functionsOf(nomi) {
       if (mode === "tests") return nomi.ask({ op: "tests", source });
       return mode === "frame" ? runForFrame(source, goal, later) : run(source).ran;
     },
+    /** Runs a program that hands over one sound, for `{ sound }` or `{ error }`. */
+    nomiSoundOf(source) {
+      const { ran, seen } = run(source);
+      if (ran.error) return { error: ran.error };
+      return seen?.sound ? { sound: soundOf(seen.sound) } : { error: "it plays no sound" };
+    },
     nomiRunStdlibTest: (module, source, context = "") => nomi.ask({ op: "reference", module, source, context }),
     nomiTool: (source, module, name) => nomi.ask({ op: "tool", source, package: module, name }),
     nomiFormat: (source) => nomi.ask({ op: "format", source }),
@@ -64,14 +80,7 @@ export function functionsOf(nomi) {
 
     nomiDrawRunner: {
       draw: (all) => start(nomi, all),
-      still(context, text) {
-        try {
-          draw(context, frameOf(text));
-          return "";
-        } catch (error) {
-          return error.message;
-        }
-      },
+      still,
     },
   };
 }

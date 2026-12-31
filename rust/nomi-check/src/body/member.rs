@@ -1450,7 +1450,8 @@ impl<'a> Checker<'_, 'a> {
         let Some(variant) = self.variant_named(whole, text) else {
             let decl = self.named(whole)?.0;
             let owner = self.name_of(decl);
-            self.problem(pos, Problem::NoVariant { owner, name });
+            let help = self.closest_variant(decl, text);
+            self.problem_helped(pos, Problem::NoVariant { owner, name }, help, None);
             return None;
         };
         self.used(pos.right(1), Means::Decl(variant), None);

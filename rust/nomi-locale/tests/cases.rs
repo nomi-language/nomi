@@ -1,9 +1,8 @@
 //! Every function answers what the Go host function of its name does.
 //!
-//! `NOMI_LOCALE_CASES` names a file `TestLocaleExport`
-//! (internal/stdlocale) wrote: one JSON object to a line,
-//! a call's arguments and the Go function's answer. Without the variable the
-//! test checks nothing and says so.
+//! `TestLocaleExport` (internal/stdlocale) writes one JSON object to a line, a
+//! call's arguments and the Go function's answer. `cases/locales.txt` holds a
+//! sample of them, and NOMI_LOCALE_CASES names another file to read instead.
 
 use std::collections::BTreeMap;
 use std::fmt::Debug;
@@ -15,28 +14,23 @@ use nomi_num::Int;
 #[allow(dead_code)]
 #[path = "../../nomi-text/tests/json/mod.rs"]
 mod json;
+mod programs;
 use json::Json;
 
 #[test]
 fn every_exported_case_agrees() {
-    let Some(path) = std::env::var_os("NOMI_LOCALE_CASES") else {
-        println!("skipped: NOMI_LOCALE_CASES names no file of cases");
-        return;
-    };
-    let file = std::fs::read_to_string(&path)
-        .unwrap_or_else(|e| panic!("{}: {e}", path.to_string_lossy()));
+    let file = json::cases("NOMI_LOCALE_CASES", "locales.txt");
     let mut programs: BTreeMap<String, Data> = BTreeMap::new();
     let mut counts: BTreeMap<&str, (usize, usize)> = BTreeMap::new();
     let mut failures = Vec::new();
     for (n, line) in file.lines().enumerate() {
         let line = json::parse(line);
         let data = line.get("data").map(Json::string);
-        if let Some(bundle) = line.get("bundle") {
-            let read = Data::decode(&bundle.bytes()).expect("a bundle Go wrote");
-            programs.insert(data.expect("a name").to_string(), read);
+        let Some(name) = line.get("name").map(Json::string) else {
+            let name = data.expect("a program's name").to_string();
+            programs.insert(name, programs::program(&line));
             continue;
-        }
-        let name = line.get("name").expect("a name").string();
+        };
         let (name, check) = CHECKS
             .iter()
             .find(|(known, _)| *known == name)
@@ -316,7 +310,7 @@ fn shown(arg: &Json) -> String {
         Json::String(bits) if bits.len() == 16 && bits.bytes().all(|b| b.is_ascii_hexdigit()) => {
             bits.clone()
         }
-        Json::String(_) => format!("{:?}", text(arg)),
+        Json::String(_) | Json::Text(_) => format!("{:?}", text(arg)),
         Json::List(_) => format!("{:?}", texts(arg)),
         _ => format!("{arg:?}"),
     }

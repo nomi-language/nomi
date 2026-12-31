@@ -12,7 +12,7 @@
 population reference
 what one record per stdlib reference page carrying interactive tests, each editor run as the tour's worker runs it (vmhost.StdlibReference). A `T` line is an editor's outcome and its label: the entry heading, its impl context, and #n for an entry's later editors, and `[not run in the browser: <classes>]` for a prompt the page shows as code since it reaches an effect the browser lacks; it runs here natively. N is the page's editor count.
 records 103
-declared-cases 1622
+declared-cases 1624
 failing 0
 C actors
 E 0
@@ -995,8 +995,8 @@ T ok io.capture
 T ok io.replay
 C iter
 E 0
-N 64
-H f4608bff016457b5a9ee51398ce7d5c042c91c5a71348e0e27259b21cc8594bf
+N 65
+H dc31555609aed8631aa203dc01bf7d1e3a84fe382589d935816024c9cced174d
 T ok Iter.loop
 T ok Iter.reduce
 T ok Iter.scan
@@ -1033,6 +1033,7 @@ T ok Iter.take_while
 T ok Iter.map
 T ok Iter.filter
 T ok Iter.reject
+T ok Iter.filter_map
 T ok Iter.drop
 T ok Iter.drop_while
 T ok Iter.flat_map
@@ -1328,7 +1329,7 @@ T ok net.inherited_listeners [not run in the browser: listen]
 C option
 E 0
 N 14
-H c692a62328044c496be3cd44958a28df14aaa48912fcd556e3347e11a34cfec2
+H 6b5b187a2c9a656fad5a3031ed2537ea8ed9586e2325bfcbd5de2c5f62bf3e3c
 T ok enum Option
 T ok Option.some?
 T ok Option.none?
@@ -1337,12 +1338,12 @@ T ok Option.with_default
 T ok Option.otherwise
 T ok Option.or_else
 T ok Option.to_result
+T ok Option.to_list
 T ok Option.flat_map
 T ok Option.filter
 T ok Option.flatten
 T ok Option.collect
 T ok Option.values
-T ok Option.each_while? (impl Iter for Option<T>)
 C parse
 E 0
 N 3
@@ -1723,8 +1724,8 @@ T ok Stream.next
 T ok Stream.stop
 C strings
 E 0
-N 66
-H 2afed0c2e680c25717f4457c9a7195737314ce8dab3a6526465ae03032b8cb11
+N 67
+H bfa2a47e2a50005af4480df893933264ddc7c47d8803fe5c98943748c28508ac
 T ok String.starts_with?
 T ok String.ends_with?
 T ok String.uppercase
@@ -1767,6 +1768,7 @@ T ok String.to_int
 T ok String.to_float
 T ok String.to_decimal
 T ok String.to_bytes
+T ok String.graphemes
 T ok String.to_codepoints
 T ok String.from_codepoints
 T ok String.to_literal

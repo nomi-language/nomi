@@ -1,7 +1,6 @@
 // A page draws its pictures' recorded frames itself. The build records,
-// for each frame a page shows before a run, what the drawing runner's
-// still does on a 2D context (prehighlight.mjs's drawingRunner), and the
-// page replays that list on the picture's canvas (tour-client.mjs's
+// for each frame a page shows before a run, what engine/page.mjs's still
+// does on a 2D context (prehighlight.mjs), and the page replays that list on the picture's canvas (tour-client.mjs's
 // replayStill): a block of several files as its static view arrives,
 // before any block becomes an editor, and every picture as its editor
 // builds it. The test builds pages as the build does (rehype-shiki.mjs,
@@ -9,12 +8,10 @@
 // Chrome with the real run worker. On the first the syntax parser never
 // loads, so no block becomes an editor: each static view's canvas shows
 // its frame, a list too large for the page comes from its staged file,
-// nothing fetches either wasm, and each canvas's pixels are the ones the
-// runner's own still draws for the same frame at the same size, the
-// runner loaded into the page afterwards for the comparison. On the
-// second a picture's editor shows its frame with no wasm fetched, and Play
-// fetches the drawing runner, not the compiler, and its first frame lands
-// on the replayed pixels. It needs the staged assets in public/nomi/
+// nothing fetches the module, and each canvas's pixels are the ones still
+// itself draws for the same frame at the same size. On the second a
+// picture's editor shows its frame with no module fetched, and Play fetches
+// it, and its first frame lands on the replayed pixels. It needs the staged assets in public/nomi/
 // (scripts/build-tour-wasm.sh) and Chrome (NOMI_CHROME names its binary),
 // and skips without them.
 //
@@ -31,7 +28,7 @@ const edge = (t) => `Some(Outline{color: Paint{red: 0, green: 0, blue: 0}, thick
 const circle = `Circle{radius: 10.0, fill: ${black}, outline: None}`;
 const stage = "Stage{width: 400, height: 300}";
 // A frame with every kind of step, so the list holds every call and
-// property the runner's still makes.
+// property still makes.
 const rich = [
   stage,
   `Rectangle{width: 160.0, height: 100.0, fill: Some(Paint{red: 200, green: 230, blue: 255}), outline: ${edge("2.0")}}`,
@@ -100,26 +97,12 @@ const differing = (a, b) => {
   for (let i = 0; i < a.length; i++) if (a[i] !== b[i]) n++;
   return n;
 };
-// runnerStill answers the pixels the drawing runner's own still draws for
-// frame on an OffscreenCanvas width by height, as the worker gave it one,
-// the runner loaded into this page.
-const runnerStill = async (frame, width, height) => {
-  if (!window.nomiDrawRunner) {
-    await new Promise((resolve, reject) => {
-      const s = document.createElement("script");
-      s.src = "/nomi/wasm_exec.js";
-      s.onload = resolve;
-      s.onerror = reject;
-      document.head.append(s);
-    });
-    const go = new Go();
-    const gz = await (await fetch("/nomi/nomi-draw.wasm.gz")).blob();
-    const bytes = await new Response(gz.stream().pipeThrough(new DecompressionStream("gzip"))).arrayBuffer();
-    const { instance } = await WebAssembly.instantiate(bytes, go.importObject);
-    go.run(instance);
-  }
+// ownStill answers the pixels still draws for frame on an OffscreenCanvas
+// width by height, as the worker gives it one.
+const ownStill = async (frame, width, height) => {
+  const { still } = await import("/nomi/engine/page.mjs");
   const c = new OffscreenCanvas(width, height);
-  const failed = nomiDrawRunner.still(c.getContext("2d"), frame);
+  const failed = still(c.getContext("2d"), frame);
   if (failed) throw new Error(failed);
   return c.getContext("2d").getImageData(0, 0, width, height).data;
 };
@@ -155,12 +138,12 @@ async function page(processHtml, chrome, blocks, files = {}) {
   };
 }
 
-const WASMS = ["/nomi/nomi.wasm.gz", "/nomi/nomi-draw.wasm.gz"];
+const MODULE = "/nomi/nomi-web.wasm.gz";
 
-test("a page draws its pictures' recorded frames without the drawing runner", async (t) => {
+test("a page draws its pictures' recorded frames without the module", async (t) => {
   const chrome = findChrome();
   if (!chrome) return t.skip("no Chrome; NOMI_CHROME names its binary");
-  if (!existsSync(join(TOUR, "public/nomi/nomi-draw.wasm.gz"))) {
+  if (!existsSync(join(TOUR, "public/nomi/nomi-web.wasm.gz"))) {
     return t.skip("public/nomi/ is not staged; run scripts/build-tour-wasm.sh");
   }
   const { prehighlighter } = await import("../prehighlight.mjs");
@@ -196,7 +179,7 @@ test("a page draws its pictures' recorded frames without the drawing runner", as
         };
       })()`);
       assert.equal(shown.editors, 0, "no block became an editor");
-      for (const wasm of WASMS) assert.ok(!p.asked(wasm), `reading the page fetched no ${wasm}: ${p.requests()}`);
+      assert.ok(!p.asked(MODULE), `reading the page fetched the module: ${p.requests()}`);
       assert.ok(!p.asked("/nomi/run-worker.js"), "no worker started: " + p.requests());
       assert.ok(p.staged.filter((s) => s.startsWith("/nomi/still/")).every(p.asked), "the staged list was fetched");
       for (const [w, h] of shown.sizes) assert.ok(w > 400 && h > 0, `a canvas is drawn at its box's size: ${shown.sizes} ${shown.box}`);
@@ -209,12 +192,12 @@ test("a page draws its pictures' recorded frames without the drawing runner", as
         const canvases = [...document.querySelectorAll(".nomi-interactive.is-static canvas.nomi-stage-canvas")];
         const out = [];
         for (const [i, c] of canvases.entries()) {
-          const runner = await runnerStill(frames[i], c.width, c.height);
-          out.push({ differing: differing(pixels(c), runner), bytes: runner.length });
+          const own = await ownStill(frames[i], c.width, c.height);
+          out.push({ differing: differing(pixels(c), own), bytes: own.length });
         }
         return out;
       })()`);
-      for (const [i, c] of compared.entries()) assert.equal(c.differing, 0, `picture ${i}'s replay draws the runner's pixels (${c.bytes} bytes compared)`);
+      for (const [i, c] of compared.entries()) assert.equal(c.differing, 0, `picture ${i}'s replay draws still's pixels (${c.bytes} bytes compared)`);
     } finally {
       await p.close();
     }
@@ -232,7 +215,7 @@ test("a page draws its pictures' recorded frames without the drawing runner", as
         window.still = widgets().map((w) => ({ c: canvasOf(w), pixels: pixels(canvasOf(w)), size: [canvasOf(w).width, canvasOf(w).height] }));
         return window.still.map((s) => s.size);
       })()`);
-      for (const wasm of WASMS) assert.ok(!p.asked(wasm), `the editors fetched no ${wasm}: ${p.requests()}`);
+      assert.ok(!p.asked(MODULE), `the editors fetched the module: ${p.requests()}`);
       assert.ok(!p.asked("/nomi/run-worker.js"), "no worker started: " + p.requests());
 
       const played = await p.browser.evaluate(`(async () => {${IN_PAGE}
@@ -249,8 +232,7 @@ test("a page draws its pictures' recorded frames without the drawing runner", as
           differing: differing(pixels(c, width, height), window.still[0].pixels),
         };
       })()`);
-      assert.ok(p.asked("/nomi/nomi-draw.wasm.gz"), "Play fetched the drawing runner: " + p.requests());
-      assert.ok(!p.asked("/nomi/nomi.wasm.gz"), "Play fetched no compiler: " + p.requests());
+      assert.ok(p.asked(MODULE), "Play fetched the module: " + p.requests());
       assert.equal(played.replaced, true, "the run drew on a canvas of its own");
       assert.equal(played.kept, 0, "the still's canvas went once the run drew");
       assert.equal(played.differing, 0, `the run's first frame is the still's pixels (${shown[0]})`);

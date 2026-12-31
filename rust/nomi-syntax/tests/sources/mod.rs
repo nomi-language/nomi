@@ -1,0 +1,224 @@
+//! Reads the inputs that the lexer, the parser and the formatter are held to,
+//! for the tests of `nomi-syntax` and of `nomi-format`.
+//!
+//! `tests/cases/texts.txt` of a crate holds whole texts, each with its
+//! answers. `tests/cases/files.txt` holds only digests, for texts that the
+//! repository has already: its Nomi files and the blocks of its Markdown
+//! pages. An entry of it that has the digest of no text there now is of one
+//! that was edited since, and is no input.
+
+use std::collections::BTreeMap;
+use std::path::{Path, PathBuf};
+
+use crate::json;
+
+/// One input: its population, its name and its text, with its answers by
+/// their names.
+pub struct Input {
+    pub population: String,
+    pub name: String,
+    pub source: Vec<u8>,
+    pub answers: BTreeMap<String, Answer>,
+}
+
+pub enum Answer {
+    Text(Vec<u8>),
+    /// A text's [`digest`].
+    Digest(u64),
+}
+
+impl Answer {
+    pub fn is(&self, text: &[u8]) -> bool {
+        match self {
+            Answer::Text(want) => want == text,
+            Answer::Digest(want) => *want == digest(text),
+        }
+    }
+
+    /// Prints the first line on which `got` differs from this.
+    pub fn show(&self, input: &Input, what: &str, got: &[u8]) {
+        let place = format!("{what}: {} {}", input.population, input.name);
+        let Answer::Text(want) = self else {
+            println!("{place}: not the text whose digest is written");
+            return;
+        };
+        let (got, want) = (String::from_utf8_lossy(got), String::from_utf8_lossy(want));
+        let (mut got, mut want) = (got.split('\n'), want.split('\n'));
+        let mut number = 0;
+        let (g, w) = loop {
+            number += 1;
+            let pair = (got.next(), want.next());
+            if pair.0 != pair.1 || pair.0.is_none() {
+                break pair;
+            }
+        };
+        println!("{place}, line {number}:");
+        println!("  want {}", w.unwrap_or("(nothing)"));
+        println!("  got  {}", g.unwrap_or("(nothing)"));
+    }
+}
+
+/// The 64-bit FNV-1a hash.
+pub fn digest(text: &[u8]) -> u64 {
+    text.iter().fold(0xcbf2_9ce4_8422_2325, |hash, &byte| {
+        (hash ^ u64::from(byte)).wrapping_mul(0x100_0000_01b3)
+    })
+}
+
+pub fn root() -> PathBuf {
+    Path::new(env!("CARGO_MANIFEST_DIR")).join("../..")
+}
+
+/// The inputs of the directory that `variable` names, which a Go test wrote,
+/// or else the crate's own. `answers` are the names of the answers, which are
+/// the extensions of the files there.
+pub fn inputs(variable: &str, answers: &[&str]) -> Vec<Input> {
+    let inputs = match std::env::var_os(variable) {
+        Some(dir) => exported(Path::new(&dir), answers),
+        None => committed(answers),
+    };
+    assert!(!inputs.is_empty(), "there is no input");
+    inputs
+}
+
+fn exported(dir: &Path, answers: &[&str]) -> Vec<Input> {
+    let index = std::fs::read_to_string(dir.join("index.txt")).expect("the cases' index.txt");
+    let input = |(n, line): (usize, &str)| {
+        let (population, name) = line.split_once('\t').expect("a population and a name");
+        let read = |extension: &str| std::fs::read(dir.join(format!("{n}.{extension}"))).ok();
+        let answer = |name: &&str| Some((name.to_string(), Answer::Text(read(name)?)));
+        Input {
+            population: population.to_string(),
+            name: name.to_string(),
+            source: read("src").expect("the input's source"),
+            answers: answers.iter().filter_map(answer).collect(),
+        }
+    };
+    index.lines().enumerate().map(input).collect()
+}
+
+fn committed(answers: &[&str]) -> Vec<Input> {
+    let read = |name: &str| {
+        let path = Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("tests/cases")
+            .join(name);
+        std::fs::read_to_string(&path).unwrap_or_else(|e| panic!("{}: {e}", path.display()))
+    };
+    let mut inputs = texts(&read("texts.txt"));
+    let whole = inputs.len();
+    let table = read("files.txt");
+    let repository = Repository::new(&table);
+    let mut edited = 0;
+    for line in table.lines() {
+        let mut words = line.splitn(answers.len() + 2, ' ');
+        let mut word = || words.next().expect("a digest");
+        let source = number(word());
+        let digests: Vec<_> = answers.iter().map(|x| (x.to_string(), word())).collect();
+        let Some(text) = repository.texts.get(&source) else {
+            edited += 1;
+            continue;
+        };
+        let answers = digests.into_iter().filter(|(_, digest)| *digest != "-");
+        inputs.push(Input {
+            population: "repository".to_string(),
+            name: word().to_string(),
+            source: text.clone(),
+            answers: answers
+                .map(|(name, digest)| (name, Answer::Digest(number(digest))))
+                .collect(),
+        });
+    }
+    println!(
+        "{whole} texts, and {} of the repository's; {edited} were edited since",
+        inputs.len() - whole
+    );
+    assert!(
+        inputs.len() > whole,
+        "files.txt has the digest of no text here"
+    );
+    inputs
+}
+
+fn number(digest: &str) -> u64 {
+    u64::from_str_radix(digest, 16).unwrap_or_else(|e| panic!("{digest:?}: {e}"))
+}
+
+/// The texts of the files and the pages that a table of digests names.
+struct Repository {
+    texts: BTreeMap<u64, Vec<u8>>,
+}
+
+impl Repository {
+    fn new(table: &str) -> Self {
+        let mut texts = BTreeMap::new();
+        let names = table.lines().filter_map(|line| line.rsplit(' ').next());
+        // The name of a block is its page's, a `#` and which of its blocks it
+        // was. A block may have moved since.
+        let files: std::collections::BTreeSet<&str> = names
+            .map(|name| name.split_once('#').map_or(name, |(page, _)| page))
+            .collect();
+        for file in files {
+            let Ok(text) = std::fs::read(root().join(file)) else {
+                continue;
+            };
+            if file.ends_with(".md") {
+                let page = String::from_utf8_lossy(&text);
+                texts.extend(blocks(&page).map(|x| (digest(x.as_bytes()), x.into_bytes())));
+            } else {
+                texts.insert(digest(&text), text);
+            }
+        }
+        Repository { texts }
+    }
+}
+
+/// The text of each fence of a page whose language is `nomi` or `nomi-run`.
+fn blocks(page: &str) -> impl Iterator<Item = String> + '_ {
+    let mut lines = page.lines();
+    std::iter::from_fn(move || {
+        lines.find(|line| {
+            let info = line.strip_prefix("```").unwrap_or_default();
+            matches!(info.split(' ').next(), Some("nomi" | "nomi-run"))
+        })?;
+        let body = lines.by_ref().take_while(|line| *line != "```");
+        Some(body.map(|line| format!("{line}\n")).collect())
+    })
+}
+
+/// Reads whole texts. A line `== population name` starts each. Then come
+/// `source` and its answers, each a line of its name with the text after it,
+/// in single quotes ([`json::Json::Text`]), or on the lines that follow, each
+/// after a `|`.
+fn texts(file: &str) -> Vec<Input> {
+    let mut inputs: Vec<Input> = Vec::new();
+    let mut lines = file.lines().peekable();
+    while let Some(line) = lines.next() {
+        if let Some(title) = line.strip_prefix("== ") {
+            let (population, name) = title.split_once(' ').expect("a population and a name");
+            inputs.push(Input {
+                population: population.to_string(),
+                name: name.to_string(),
+                source: Vec::new(),
+                answers: BTreeMap::new(),
+            });
+            continue;
+        }
+        let input = inputs.last_mut().expect("a title before a text");
+        let (what, text) = match line.split_once(' ') {
+            Some((what, text)) => (what, json::parse(text).bytes()),
+            None => {
+                let mut body = Vec::new();
+                while let Some(more) = lines.next_if(|x| x.starts_with('|')) {
+                    body.push(&more[1..]);
+                }
+                (line, body.join("\n").into_bytes())
+            }
+        };
+        if what == "source" {
+            input.source = text;
+        } else {
+            input.answers.insert(what.to_string(), Answer::Text(text));
+        }
+    }
+    inputs
+}

@@ -81,18 +81,18 @@ fn a_call_waits_for_an_import_on_any_thread() {
     let mut waits = called(live(1 << 20).call("go", &[41]));
     assert_eq!((waits.import, &waits.args[..]), (0, &[41][..]));
     // Its memory is there meanwhile, on another thread too.
-    let write = |memory: &mut [u8]| memory[7] = 9;
+    let write = |memory: &mut Memory| memory.write(7, &[9]);
     assert!(waits.with_memory(write).is_some());
     let done = std::thread::spawn(move || {
         assert_eq!(
-            waits.with_memory(|memory| (memory.len(), memory[7])),
-            Some((PAGE, 9))
+            waits.with_memory(|memory| (memory.size(), memory.read(7, 1, <[u8]>::to_vec))),
+            Some((PAGE, Some(vec![9])))
         );
         waits.answer(Some(vec![6]))
     });
     let (mut live, results) = over(done.join().unwrap());
     assert_eq!(results, [7]);
-    assert_eq!(live.memory()[7], 9);
+    assert_eq!(live.memory().read(7, 1, <[u8]>::to_vec), Some(vec![9]));
 }
 
 #[test]
@@ -121,7 +121,7 @@ fn a_memory_grows_to_its_limit() {
     assert_eq!(was, [1]);
     let (mut live_, was) = grow(live_, 1);
     assert_eq!(was, [u64::from(u32::MAX)]);
-    assert_eq!(live_.memory().len(), 2 * PAGE);
+    assert_eq!(live_.memory().size(), 2 * PAGE);
     // The limit is what it died of. What the module itself says is the most
     // is not.
     assert_eq!(trap(live_.call("grow_and_die", &[1])), Trap::MemoryLimit);

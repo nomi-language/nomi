@@ -187,6 +187,12 @@ Add an entry whenever a port copies behavior that looks like a defect.
   first byte: `"\é"` gives `\Ã`.
 - A key that is no ordinal category is `not a ordinal category in English`. It
   should be `not an ordinal category`.
+- **A program that lists no locales takes a catalog of any locale while it
+  runs, and refuses some when built.** The Go image of such a program says that
+  it lists every locale CLDR has, so a catalog for `xx` or `pl-PL` is refused as
+  one `[i18n]` does not list. In `nomi run` its data says nothing of a list, and
+  the catalog is taken. The Rust image is as Go's run, and takes it. Both should
+  give one answer.
 
 ## Cryptography and compression (`nomi-crypto`)
 
@@ -230,6 +236,12 @@ Add an entry whenever a port copies behavior that looks like a defect.
   subtests failed" and none of the inner rows.
 - A test that fails an assertion, and whose boot cleanup also traps, prints
   only the assertion. (In the Go runner; check the Rust runner when fixing.)
+- **`stdlib.expect` leaves out what a module's tests print to standard error**,
+  such as the trap that the example of `Actor.send` causes on purpose. The Go
+  harness gives the runner a writer for it, and `openTests` in
+  `internal/vmcmd` drops that for a module of std, so the text goes to the
+  test binary's own standard error. The Rust harness
+  (`rust/nomi-cli/tests/expect`) leaves it out too. The records should have it.
 
 ## Programs that run programs (`nomi-compile`)
 
@@ -453,7 +465,8 @@ rows of the export that differ for it:
 - **A request from `std::http` stops the site's worker.** `nomiRun` holds the
   worker until the program ends, so the `fetch` that the request waits for
   never answers, and Go ends with `all goroutines are asleep - deadlock!`.
-  (`nomi-web` refuses the request and goes on.)
+  (`nomi-web` answers the request with an `Err`, a `Connect` whose reason
+  says that a program in a browser has no sockets, and goes on.)
 - **Inline values show `subtype literal`,** the name of the function that the
   compiler makes for a subtype's rule, and a type that a `case` names.
 

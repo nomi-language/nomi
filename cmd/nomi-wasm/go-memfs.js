@@ -1,5 +1,5 @@
-// An in-memory file system for the Go runtime in the tour's worker, so the
-// compiler in nomi.wasm can read a project of files as it reads them from
+// An in-memory file system for the Go runtime in a worker, so the compiler
+// in nomi.wasm can read a project of files as it reads them from
 // disk. A tour block that names modules (a nomi.toml whose [dependencies]
 // name a generator's module under it, or several projects side by side,
 // each a top-level directory with its nomi.toml) is written here by
@@ -11,8 +11,7 @@
 // each call takes a callback, which this file calls before it returns, so a
 // Go call never waits on the event loop. wasm_exec.js installs a stub that
 // answers ENOSYS to everything but writes to fds 1 and 2; this file replaces
-// the stub's file calls and keeps its writes to fds 1 and 2 (run-worker.js
-// reads fd 2). Load it after wasm_exec.js and before the module runs: Go
+// the stub's file calls and keeps its writes to fds 1 and 2. Load it after wasm_exec.js and before the module runs: Go
 // reads `fs.constants` when it starts.
 //
 // Nothing here persists: the files live as long as the worker. A program's

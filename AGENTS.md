@@ -61,7 +61,7 @@ The repository root is the compiler's Go module,
 | `std/` | The standard library's `.nomi` sources, embedded into the binaries. |
 | `lib/` | First-party Nomi packages outside std, one workspace. |
 | `rt/` | The runtime library the VM and built executables run over. |
-| `rust/` | The Rust engine, built beside the Go one: a Cargo workspace that runs the images the Go compiler writes. `nomi run`, `nomi test` and `nomi dap` use it under `NOMI_ENGINE=rust` ([harnesses](docs/contributing/harnesses.md#from-the-command)). |
+| `rust/` | The Rust engine, built beside the Go one: a Cargo workspace that runs the images the Go compiler writes. Its `nomi-web` is the module the site's pages run. `nomi run`, `nomi test` and `nomi dap` use it under `NOMI_ENGINE=rust` ([harnesses](docs/contributing/harnesses.md#from-the-command)). |
 | `docs/` | The spec, style guide, cheat sheet, tooling reference, status, roadmap, install guide, contributor guides. |
 | `tour/` | The site at nomi-lang.org: the tour and the generated reference. |
 | `tests/` | The test corpus. |
@@ -110,7 +110,7 @@ From the repository root:
 make build-cli                # the Rust command as ./nomi and as `nomi` on PATH (with its engines), the Go command as `nomi-go`
 make build-cli-go             # the Go command as ./nomi and `nomi` on PATH again
 go build -o nomi-go ./cmd/nomi   # the Go CLI alone
-make build                    # build-cli plus tour wasm and editor queries
+make build                    # build-cli plus the tour's module (needs Rust's wasm32-wasip1) and editor queries
 ```
 
 `nomi` on PATH is what editors launch as `nomi lsp` and `nomi dap`. The Rust
@@ -206,7 +206,17 @@ NOMI_REGENERATE_EXPECTATIONS=1 go test ./cmd/nomi-docgen -run TestReferenceInter
 NOMI_REGENERATE_EXPECTATIONS=1 go test ./internal/vm -run TestIRImage_DecodedProgramsMatchTheCommittedRecords -count=1
 ```
 
-`scripts/refresh-records.sh` runs the four in that order, keeps each run's
+The Rust compiler and engine check the four files of the first command too, and
+write them with `NOMI_REGENERATE_EXPECTATIONS=1`. `NOMI_EXPECT` says which
+records: `all`, or parts such as `corpus:02-testing/ stdlib:lists tour:40`
+([harnesses](docs/contributing/harnesses.md#golden-files)):
+
+```sh
+NOMI_EXPECT=all cargo test --release --manifest-path rust/Cargo.toml -p nomi-cli --test expect -- --nocapture
+```
+
+`scripts/refresh-records.sh` runs the four in that order, with the Rust
+write after the first, keeps each run's
 whole output in a log and prints a failed run's failing tests and its
 log's path. Run the last after the `internal/expectation` command, since it reads
 `corpus.expect`.

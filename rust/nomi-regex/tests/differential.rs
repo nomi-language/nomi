@@ -1,10 +1,10 @@
 //! Every function of the crate answers what the Go one does, but for the
 //! differences [`KNOWN`] lists.
 //!
-//! `NOMI_REGEX_CASES` names a file `TestRegexExport`
-//! (internal/stdstrings/regexexport_test.go) wrote: one JSON object to a
-//! line, a call's arguments and what the Go code answered. Without the
-//! variable the test checks nothing and says so.
+//! `TestRegexExport` (internal/stdstrings/regexexport_test.go) writes one JSON
+//! object to a line, a call's arguments and what the Go code answered.
+//! `cases/patterns.txt` holds a sample of them with none of the differences,
+//! and `NOMI_REGEX_CASES` names another file to read instead.
 
 use std::collections::BTreeMap;
 
@@ -18,12 +18,7 @@ use json::Json;
 
 #[test]
 fn every_exported_case_agrees() {
-    let Some(path) = std::env::var_os("NOMI_REGEX_CASES") else {
-        println!("skipped: NOMI_REGEX_CASES names no file of cases");
-        return;
-    };
-    let file = std::fs::read_to_string(&path)
-        .unwrap_or_else(|e| panic!("{}: {e}", path.to_string_lossy()));
+    let file = json::cases("NOMI_REGEX_CASES", "patterns.txt");
     // A test's thread has 2 MiB of stack, and a pattern nested as deep as Go
     // allows takes up to 16 in a build that is not optimized.
     let checks = std::thread::Builder::new().stack_size(64 << 20);
@@ -71,7 +66,11 @@ fn check_all(file: &str) {
     println!("{total} cases checked, {} differ", failures.len());
     for (one, count) in KNOWN.iter().zip(known) {
         println!("known difference, {count} cases: {}, {}", one.op, one.class);
-        assert!(count > 0, "no case differs so now: take it off the list");
+        let is_whole = std::env::var_os("NOMI_REGEX_CASES").is_some();
+        assert!(
+            count > 0 || !is_whole,
+            "no case differs so now: take it off the list"
+        );
     }
     for op in OPS {
         assert!(counts.contains_key(*op), "the file has no {op} case");

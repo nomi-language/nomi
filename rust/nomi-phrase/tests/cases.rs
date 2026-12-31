@@ -1,9 +1,9 @@
 //! Every function answers what the Go host function of its name does.
 //!
-//! `NOMI_PHRASE_CASES` names a file `TestPhraseExport`
-//! (internal/stdphraseformat) wrote: one JSON object to a line, a call's
-//! arguments and the Go function's answer. Without the variable the test
-//! checks nothing and says so.
+//! `TestPhraseExport` (internal/stdphraseformat) writes one JSON object to a
+//! line, a call's arguments and the Go function's answer. `cases/phrases.txt`
+//! holds a sample of them, and NOMI_PHRASE_CASES names another file to read
+//! instead.
 
 use std::collections::BTreeMap;
 
@@ -14,6 +14,8 @@ use nomi_phrase::{format_raw, load_raw, noun_raw, Tables};
 #[allow(dead_code)]
 #[path = "../../nomi-text/tests/json/mod.rs"]
 mod json;
+#[path = "../../nomi-locale/tests/programs/mod.rs"]
+mod programs;
 use json::Json;
 
 const FUNCTIONS: [&str; 3] = [
@@ -24,12 +26,7 @@ const FUNCTIONS: [&str; 3] = [
 
 #[test]
 fn every_exported_case_agrees() {
-    let Some(path) = std::env::var_os("NOMI_PHRASE_CASES") else {
-        println!("skipped: NOMI_PHRASE_CASES names no file of cases");
-        return;
-    };
-    let file = std::fs::read_to_string(&path)
-        .unwrap_or_else(|e| panic!("{}: {e}", path.to_string_lossy()));
+    let file = json::cases("NOMI_PHRASE_CASES", "phrases.txt");
     let mut programs: BTreeMap<String, Data> = BTreeMap::new();
     let mut declared: BTreeMap<String, Tables> = BTreeMap::new();
     let mut counts = FUNCTIONS.map(|name| (name, 0, 0));
@@ -37,17 +34,16 @@ fn every_exported_case_agrees() {
     for (n, line) in file.lines().enumerate() {
         let line = json::parse(line);
         let field = |name| line.get(name).unwrap_or_else(|| panic!("no {name}"));
-        if let Some(bundle) = line.get("bundle") {
-            let read = Data::decode(&bundle.bytes()).expect("a bundle Go wrote");
-            programs.insert(field("data").string().to_string(), read);
-            continue;
-        }
         if let Some(name) = line.get("tables") {
             let read = Tables::read(&texts(field("phrases")), &texts(field("nouns")));
             declared.insert(name.string().to_string(), read);
             continue;
         }
-        let name = field("name").string();
+        let Some(name) = line.get("name").map(Json::string) else {
+            let name = field("data").string().to_string();
+            programs.insert(name, programs::program(&line));
+            continue;
+        };
         let data = &programs[field("data").string()];
         let args = field("args").list();
         let given = |i: usize| text(&args[i]);
@@ -105,8 +101,8 @@ fn every_exported_case_agrees() {
 
 fn shown(arg: &Json) -> String {
     match arg {
-        Json::String(_) => format!("{:?}", text(arg)),
-        Json::List(items) if matches!(items.first(), Some(Json::String(_))) => {
+        Json::String(_) | Json::Text(_) => format!("{:?}", text(arg)),
+        Json::List(items) if matches!(items.first(), Some(Json::String(_) | Json::Text(_))) => {
             format!("{:?}", texts(arg))
         }
         _ => format!("{arg:?}"),

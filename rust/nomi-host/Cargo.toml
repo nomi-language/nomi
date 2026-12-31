@@ -25,6 +25,7 @@ nomi-phrase = { path = "../nomi-phrase" }
 nomi-regex = { path = "../nomi-regex" }
 nomi-rt = { path = "../nomi-rt" }
 nomi-text = { path = "../nomi-text" }
+nomi-wasm = { path = "../nomi-wasm" }
 nomi-zones = { path = "../nomi-zones" }
 pbkdf2 = { version = "0.13", default-features = false, features = ["hmac"] }
 sha1 = "0.11"
@@ -43,11 +44,9 @@ listenfd = "1.0"
 nix = { version = "0.32", default-features = false, features = ["fs", "net", "user"] }
 rustix = { version = "1.1", default-features = false, features = ["std", "event", "fs", "param", "process", "system", "termios"] }
 
-# What runs a program's WebAssembly modules, TLS, whose cipher is `ring`, and a
-# socket whose options are set before it is bound or after: a module in
-# WebAssembly has none of them.
+# TLS, whose cipher is `ring`, and a socket whose options are set before it is
+# bound or after: a module in WebAssembly has neither.
 [target.'cfg(not(target_family = "wasm"))'.dependencies]
-nomi-wasm = { path = "../nomi-wasm" }
 rustls = { version = "0.23", default-features = false, features = ["ring", "std", "tls12"] }
 socket2 = { version = "0.6", features = ["all"] }
 # What says when a socket is ready (`poller`), and a WebSocket when to ping.

@@ -56,8 +56,20 @@ fn invalid(address: &str, why: &str) -> Parts {
 
 /// A name the resolver has nothing for.
 fn unknown(name: &str, why: &str) -> Parts {
-    let [none, yes, no] = ["", "true", "false"].map(str::to_owned);
-    vec!["Dns".into(), name.into(), why.into(), none, yes, no]
+    unresolved(name, why, true)
+}
+
+/// A name that no server was asked for. `known` says that there is none such.
+fn unresolved(name: &str, why: &str, known: bool) -> Parts {
+    let [none, no] = ["", "false"].map(str::to_owned);
+    vec![
+        "Dns".into(),
+        name.into(),
+        why.into(),
+        none,
+        known.to_string(),
+        no,
+    ]
 }
 
 /// What is set of a socket before it has an address.
@@ -192,7 +204,7 @@ fn exist(operation: &str, address: &str) -> Result<(), Refusal> {
         _ => Asked::Listen,
     };
     asked.note();
-    system::NONE.map_or(Ok(()), |why| {
+    system::none_here().map_or(Ok(()), |why| {
         let text = why.to_owned();
         let parts = vec![
             "Other".into(),
@@ -1101,6 +1113,10 @@ fn look_up(kind: &str, name: &str) -> Result<Vec<String>, Parts> {
     Asked::Connect.note();
     match kind {
         "port" => Ok(vec![port("tcp", name)?.to_string()]),
+        _ if system::none_here().is_some() && name.parse::<IpAddr>().is_err() => {
+            let why = "a WebAssembly program has no name server to ask";
+            Err(unresolved(name, why, false))
+        }
         #[cfg(unix)]
         "address" | "cname" | "txt" | "ns" | "mx" | "srv" => resolver::look_up(kind, name),
         _ => {
@@ -1313,7 +1329,8 @@ pub(crate) fn acting(name: &str) -> Option<Acting> {
             let (kind, name) = (text(a, 0)?, text(a, 1)?);
             match &*kind {
                 "host" | "ip" | "port" => {}
-                "address" | "cname" | "txt" | "ns" | "mx" | "srv" if cfg!(unix) => {}
+                "address" | "cname" | "txt" | "ns" | "mx" | "srv"
+                    if cfg!(any(unix, target_family = "wasm")) => {}
                 "address" | "cname" | "txt" | "ns" | "mx" | "srv" => {
                     return Err(Halt::unsupported(format!("a DNS lookup of kind {kind}")))
                 }

@@ -1,12 +1,22 @@
-//! As much of JSON as a file of exported cases has: its strings are ASCII with
-//! no escapes, and its numbers are integers. Anything else panics. The tests
-//! of `nomi-report` read their cases with it too.
+//! Reads the cases a crate is held to, for the tests of several crates.
+//!
+//! A file of cases is `tests/cases/<name>` of the crate, or the one a
+//! variable names, which a Go test wrote ([`cases`]). A case is a line of as
+//! much of JSON as the Go tests write: strings are ASCII with no escapes, and
+//! numbers are integers. A string holds a text's bytes in base64 or in
+//! hexadecimal, and a committed file can have the text itself, in single
+//! quotes ([`Json::Text`]). Anything else panics.
+
+use std::path::{Path, PathBuf};
 
 #[derive(Debug, PartialEq)]
 pub enum Json {
     Bool(bool),
     Int(i64),
     String(String),
+    /// The bytes of `'a text'`, where `\n`, `\r`, `\t`, `\'`, `\\`, `\u{41}`
+    /// and `\xff`, a byte that is no part of UTF-8, are escapes.
+    Text(Vec<u8>),
     List(Vec<Json>),
     Object(Vec<(String, Json)>),
 }
@@ -45,8 +55,12 @@ impl Json {
         u64::from_str_radix(self.string(), 16).expect("hexadecimal digits")
     }
 
-    /// A string of base64, with its padding.
+    /// A text's bytes: of a string of base64, with its padding, or of a text
+    /// as it is.
     pub fn bytes(&self) -> Vec<u8> {
+        if let Json::Text(text) = self {
+            return text.clone();
+        }
         let mut out = Vec::new();
         for group in self.string().as_bytes().chunks(4) {
             let digits = group.iter().take_while(|&&b| b != b'=').count();
@@ -71,6 +85,32 @@ fn sextet(b: u8) -> u32 {
     })
 }
 
+/// The file of cases that `variable` names, or else the crate's own `name`.
+pub fn cases(variable: &str, name: &str) -> String {
+    let committed = || {
+        Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("tests/cases")
+            .join(name)
+    };
+    let path = std::env::var_os(variable).map_or_else(committed, PathBuf::from);
+    println!("the cases of {}", path.display());
+    std::fs::read_to_string(&path).unwrap_or_else(|e| panic!("{}: {e}", path.display()))
+}
+
+/// `line` with each `'a text'` of it in hexadecimal, as Go writes the cases
+/// that have their texts so.
+pub fn in_hexadecimal(line: &str) -> String {
+    let mut out = String::new();
+    let mut rest = line;
+    while let Some(at) = rest.find('\'') {
+        out.push_str(&rest[..at]);
+        rest = &rest[at..];
+        let digits = quoted(&mut rest);
+        out.extend(digits.iter().map(|byte| format!("{byte:02x}")));
+    }
+    out + rest
+}
+
 pub fn parse(text: &str) -> Json {
     let mut rest = text;
     let value = value(&mut rest);
@@ -91,6 +131,8 @@ fn value(rest: &mut &str) -> Json {
         Json::Bool(false)
     } else if rest.starts_with('"') {
         Json::String(string(rest))
+    } else if rest.starts_with('\'') {
+        Json::Text(quoted(rest))
     } else if eat(rest, "[") {
         Json::List(items(rest, "]", value))
     } else if eat(rest, "{") {
@@ -118,6 +160,41 @@ fn string(rest: &mut &str) -> String {
     assert!(s.is_ascii() && !s.contains('\\'), "an escape in {s:.100}");
     *rest = after;
     s.to_string()
+}
+
+/// The bytes of the `'text'` that `rest` starts with.
+fn quoted(rest: &mut &str) -> Vec<u8> {
+    let mut out = Vec::new();
+    let mut chars = rest[1..].chars();
+    let number = |digits: &str| {
+        u32::from_str_radix(digits, 16).unwrap_or_else(|e| panic!("{digits:?}: {e}"))
+    };
+    loop {
+        let c = chars.next().expect("a text ends");
+        let c = match c {
+            '\'' => break,
+            '\\' => match chars.next().expect("a text ends") {
+                'n' => '\n',
+                'r' => '\r',
+                't' => '\t',
+                'x' => {
+                    let digits: String = chars.by_ref().take(2).collect();
+                    out.push(number(&digits) as u8);
+                    continue;
+                }
+                'u' => {
+                    let digits: String = chars.by_ref().skip(1).take_while(|&c| c != '}').collect();
+                    char::from_u32(number(&digits)).expect("a code point")
+                }
+                c @ ('\'' | '\\') => c,
+                c => panic!("no escape \\{c}"),
+            },
+            c => c,
+        };
+        out.extend(c.encode_utf8(&mut [0; 4]).as_bytes());
+    }
+    *rest = chars.as_str();
+    out
 }
 
 fn items<T>(rest: &mut &str, end: &str, item: impl Fn(&mut &str) -> T) -> Vec<T> {

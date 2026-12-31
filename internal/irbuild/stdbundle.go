@@ -39,7 +39,7 @@ package irbuild
 //
 //   - Embedded, in a binary built with the nomi_stdbundle tag and the
 //     overlay internal/irbuild/stdbundlegen wrote just before the build
-//     (scripts/build-tour-wasm.sh and scripts/release.sh). Such a binary never
+//     (scripts/release.sh). Such a binary never
 //     lowers the stdlib. A bundle that does not match it is reported on
 //     stderr, since the build that embedded it is broken, and the binary
 //     lowers the stdlib as one without a bundle does.

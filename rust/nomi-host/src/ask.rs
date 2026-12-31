@@ -264,6 +264,12 @@ impl<T: Send + 'static> Away<T> {
     pub(crate) fn start(work: impl FnOnce() -> T + Send + 'static) -> Result<Away<T>, Halt> {
         let waiting = Shared::<Waiting>::default();
         let (tells, came) = Tells::new(waiting.clone());
+        if cfg!(target_family = "wasm") {
+            // There are no threads, and nothing to wait for that would not be
+            // refused at once.
+            tells.tell(work());
+            return Ok(Away { came, waiting });
+        }
         let thread = std::thread::Builder::new().spawn(move || {
             // Nobody waits for the work of a task that is stopped.
             tells.tell(work());

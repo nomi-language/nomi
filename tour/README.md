@@ -39,12 +39,13 @@ Astro/Starlight HTML, the generated stdlib reference, the `/nomi/` runtime
 assets, and the `_headers` file copied from `public/_headers`, plus
 `sitemap-index.xml` / `sitemap-0.xml`.
 
-The Nomi wasm ships gzipped, as `/nomi/nomi.wasm.gz` (about 18.5 MiB), and
-`run-worker.js` decompresses it in the browser with `DecompressionStream`.
-Cloudflare Pages refuses any file over 25 MiB, and the uncompressed module is
-about 77 MiB. The site does not depend on the host setting `Content-Encoding`.
-`npm run build` ends with `check-dist.mjs`, which fails the build if any file
-in `dist/` is over 25 MiB or if an uncompressed `nomi.wasm` is in it.
+The module that compiles and runs Nomi (`rust/nomi-web`) ships gzipped, as
+`/nomi/nomi-web.wasm.gz` (about 8 MiB), and `run-worker.js` decompresses it in
+the browser with `DecompressionStream`. The uncompressed module is about 24
+MiB, and Cloudflare Pages refuses any file over 25 MiB. The site does not
+depend on the host setting `Content-Encoding`. `npm run build` ends with
+`check-dist.mjs`, which fails the build if any file in `dist/` is over 25 MiB
+or if an uncompressed `nomi-web.wasm` is in it.
 
 The build copies the committed grammar artifact at
 `tree-sitter-nomi/tree-sitter-nomi.wasm`. After changing the Tree-sitter
@@ -125,16 +126,14 @@ too, asking the worker when the page has not baked it.
 **The build's threads.** `prehighlight.mjs` runs the built pages on
 several threads, each with a wasm of its own, taking one page at a time
 from a queue, the largest first: as many as the machine has cores, up to
-6, since each holds the compiler's heap (`NOMI_PREHIGHLIGHT_WORKERS` sets
+6, since each holds a module's memory (`NOMI_PREHIGHLIGHT_WORKERS` sets
 the count). Within a thread a block's answers are remembered by its text,
 since the book shows one program many times. Its output is the same files
 whatever the count. Its last two lines say how long it took on how many
-threads, the seconds spent highlighting and building images, and the
-five slowest pages.
+threads, the seconds spent highlighting, and the five slowest pages.
 
-**Staged tokens.** A page that is only read never loads the compiler
-(`nomi.wasm.gz`, whose heap grows past 200 MB once it has analyzed a
-block). `prehighlight.mjs`, at `npm run build`, asks the staged wasm what
+**Staged tokens.** A page that is only read never loads the module
+(`nomi-web.wasm.gz`). `prehighlight.mjs`, at `npm run build`, asks the staged wasm what
 each `nomi-run` block's editor would ask before the reader edits it
 (`semRequest` in `highlight.mjs`: the block's text, a block of several
 files stitched back from its tabs), writes the answer, `{ tokens, frame }`,
@@ -144,33 +143,18 @@ of the source asked about) and names the hash on the block's `<pre>`
 decides: while the source is the one the page was built with, the answer is
 that file, fetched before the editor's first paint; once the reader has
 changed it, or when the page names none (the dev server) or the file does
-not load, the worker answers. A program the page can draw before the
-reader edits it, a block that draws or the solution of a goal lesson
-whose goal moves (each marked `data-nomi-draws`), has its image staged
-too: what `nomiBuildPicture` answers for the source the page sends to
-draw, in `nomi/image/<hash>.gz`, the hash of that source, named by
-`data-nomi-image` on its `<pre>`. The file is gzipped: a 4-byte
-little-endian length, that much JSON (`{ dir, tests, image, files }`,
-the image's and each data file's length), then the image's bytes and each
-file's (`stagedPicture`). The page sends the name with each picture, and
-the worker's `stagePictures` is the one place that decides: while the
-picture's source hashes to that name, it fetches the file and hands the
-image to the drawing runner; when the source differs or the file does not
-load, the compiler compiles it. A program with tests loads the compiler
-once its main has returned, compiles it again for its key and runs the
-tests (`testPicture`), within the page's load budget (`{ kind: "loading"
-}`). The worker loads the compiler the first time a message needs it,
-which a still frame and a picture run from its image do not, so a page's
-first compiler load is the reader's first edit, run, Check, hover or
-completion, the end of a program with tests, or a block that runs when it
-scrolls into view (a `no-run` block, a stdlib reference example).
+not load, the worker answers. The worker loads the module the first time a
+message needs it, which a recorded frame does not, so a page's first load is
+the reader's first edit, run, Play, Check, hover or completion, or a block
+that runs when it scrolls into view (a `no-run` block, a stdlib reference
+example).
 
 Each recorded frame the page shows before a run, a block's first frame
 and a goal lesson's goal, has its still list too: `prehighlight.mjs`
-loads the staged drawing runner beside the compiler and calls its `still`
+calls `still` (`src/lib/engine/page.mjs`)
 on a recording 2D context of the frame's stage at one pixel to a unit
-(`drawingRunner`, `recordingContext`), which keeps each method call and
-property set in order, `{ size, names, calls }`. The runner reads nothing
+(`stillOf`, `recordingContext`), which keeps each method call and
+property set in order, `{ size, names, calls }`. `still` reads nothing
 from the context but its canvas's width and height; any other read stops
 the build. The list goes on the element that carries the frame, the
 hidden frame span or the solution's `data-nomi-goal`, as `data-nomi-still`:
@@ -178,22 +162,21 @@ its JSON, or for one over 64 KB (`STILL_INLINE`) the hash of the frame's
 text, its list staged as `nomi/still/<hash>.json`. The site's largest is
 about 18 KB, so every list is in its page. `replayStill` in
 `tour-client.mjs` draws a list at the canvas's size: each `setTransform`
-mapped from the recorded canvas to the canvas, as the runner fits a
+mapped from the recorded canvas to the canvas, as a run fits a
 stage, and through the canvas's `OffscreenCanvas`, as a run draws, so a
 run's first frame lands on the same pixels. A page that is only read
-fetches neither wasm. `tour/test/staged-tokens.test.mjs`,
-`staged-pictures.test.mjs` and `replayed-stills.test.mjs` hold this.
+fetches no module. `tour/test/staged-tokens.test.mjs` and
+`replayed-stills.test.mjs` hold this.
 
 A block that sounds (`data-nomi-sound`, below) has its sound staged the
-same way: `prehighlight.mjs` builds the source its editor asks about with
-`nomiBuildPicture`, runs it in the drawing runner with no canvas
-(`drawingRunner`'s `sound`), and keeps the sound the program hands over,
+same way: `prehighlight.mjs` runs the source its editor asks about
+(`nomiSoundOf`) and keeps the sound the program hands over,
 `{ voices, seconds }`, on the block's `<pre>` as `data-nomi-voices`: its
 JSON, or for one over `STILL_INLINE` the hash of the source, the JSON
-staged as `nomi/sound/<hash>.json`. A program the runner leaves running,
+staged as `nomi/sound/<hash>.json`. A program that hands over none,
 or one that fails, stops the build. The book's sounds take 116 to 243
 bytes each, so every one is in its page, and a page whose sounds are
-played as written fetches neither wasm. `test/sound-player.test.mjs`
+played as written fetches no module. `test/sound-player.test.mjs`
 holds this.
 
 **Blocks that draw.** A block whose expect block has a `first frame:`
@@ -211,28 +194,20 @@ not use. `splitFrame` cuts those lines and the `reads input` line, so no
 frame holds them. `drawingStage` in `tour-client.mjs`
 puts a picture in its output panel, a canvas shaped like the stage the
 frame's first line names, as wide as the panel and sized in device
-pixels. Pictures run in the drawing runner (`cmd/nomi-draw`), a second
-Go module in the worker, `nomi-draw.wasm.gz`, which links the VM and no
-front end. The worker loads it the first time the page draws, so a page
-whose pictures only show their recorded frames never fetches it. A
-program drawing in the compiler's
-module, whose heap holds about 300 MB of compiler state, paused for a
-third of a second at each collection, every few seconds; the runner's
-heap is the program's own. Before any run the page draws the recorded
-frame on the picture from the still list the build recorded with the
-runner's `still` (above, "Staged tokens"): a static view's pictures as
+pixels. Pictures run in the module that compiles them, which the worker
+loads the first time a page needs it, so a page whose pictures only show
+their recorded frames never fetches it. Before any run the page draws the
+recorded frame on the picture from the still list the build recorded with
+`still` (above, "Staged tokens"): a static view's pictures as
 soon as `tour-client.mjs` starts, before any block becomes an editor,
 and each picture its editor builds (`drawingStage`'s `still`). A frame
 with no list, which is every frame under `astro dev`, the worker draws
-with the runner's `still` (`{ op: "still" }`). The picture's button hands a
+with `still` (`{ op: "still" }`), and no module. The picture's button hands a
 fresh canvas to the worker as an `OffscreenCanvas` (`{ op: "draw",
-pictures }`, each picture `{ id, source, canvas, image }`). A picture
-whose program the reader has not changed runs from the image the build
-staged (above, "Staged tokens"); the compiler compiles any other to the
-image `nomi build` would make (`nomiBuildPicture`). The runner's `draw`
-starts each one on its own goroutine, all on one clock
-(`stdcanvas.Clock`), and returns. When a program with tests has ended,
-the compiler, loaded then if it was not, runs them (`nomiPictureEnd`), so
+pictures }`, each picture `{ id, source, canvas }`). `nomiBuildPicture`
+compiles each program, which the module keeps, and `draw` starts them on one
+clock and returns; `src/lib/engine/display.mjs` runs each from its waits.
+When a program with tests has ended, `nomiPictureEnd` runs them, so
 each run's end arrives as a plain run's answer, its tests' report
 included. One block's pictures run at a time. While the canvas has focus every key but Escape reaches the
 program (`{ op: "display", id }`), and the keys that scroll the page do not
@@ -364,7 +339,7 @@ picture with the Run button whose run draws a frame past tick 0 (`{ kind:
 time control at that frame, during the run: the same canvas and the same
 run, the control playing and at the tick shown. The reader can then pause,
 play and seek that run, since every drawing run keeps the input it answers
-(`Record` in cmd/nomi-draw's `draw`), and the next start is the control's
+(`src/lib/engine/display.mjs`), and the next start is the control's
 Play. A picture with the time control whose run ends on its own, with no
 error, having drawn tick 0 alone gets the Run button back. A stopped run,
 a failed one, or one that drew nothing, changes nothing. This is how a reader who edits a still
@@ -375,8 +350,8 @@ the client to this.
 
 An animation's output panel shows what its program wrote at the tick on
 screen: from the answer of that tick's input up to its frame, and for tick
-0 everything before the first frame. The Go side keeps the run's output a
-tick at a time (`pageScreen.NextInput` in `cmd/nomi-draw/draw.go`) and hands
+0 everything before the first frame. `display.mjs` keeps the run's output a
+tick at a time and hands
 each frame drawn its tick's output, so the frame of a tick a seek asked for
 comes with that tick's output alone, not the replayed ticks'. The worker
 adds it to the frame's message only when it is not the output it sent last
@@ -518,8 +493,8 @@ plays and pauses.
 The sound comes from the build while the block reads as written
 (`builtSem`'s `sound`). Under `astro dev`, and once the reader has changed
 the program, Play reads "Starting…" and runs the program in the worker
-as a picture runs (`{ op: "draw" }` with no canvas): the compiler builds
-it, and the runner posts the sound it hands over (`{ id, kind: "sound",
+as a picture runs (`{ op: "draw" }` with no canvas), and the worker posts
+the sound it hands over (`{ id, kind: "sound",
 voices, seconds }`), which the player draws and plays. A run that fails
 shows its error where a picture's does, and one that hands over no sound
 says so in the player's heading. `test/sound-player.test.mjs` holds the
@@ -544,20 +519,21 @@ entry does not compile, on any page, and the message gives the lines to
 add. That tab has a table besides `[package]`, so `readOnlyReason` leaves
 it editable.
 
-**The worker.** `src/lib/run-worker.js` runs the Nomi wasm. It lowers the
-standard library (`nomiWarm`, `vmhost.Warm`) before its first run, inside the
-page's load allowance (`LOAD_BUDGET_MS`) and outside the run's budget; tokens,
-hovers and the formatter need only the analysis, so a page that is only read
-never lowers it. The wasm reaches nothing outside the worker: std/fs goes to
-an in-memory file system (`src/lib/go-memfs.js`), and the stdlib has no
-networking module there. A std::wasm module, such as the SQLite driver's
-engine, runs on the browser's own WebAssembly engine, which the worker
-allows to compile a module of any size synchronously (internal/stdwasm
-package doc, "Engines"); `'wasm-unsafe-eval'` covers it. Memory is capped
-at 1 GiB and call depth at 1,000.
-The worker starts the wasm with `GODEBUG=gcstoptheworld=1`, for the reason its
-comment gives: js/wasm has one thread and no preemption, so without it a busy
-machine lets the heap grow without bound.
+**The worker.** `src/lib/run-worker.js` runs the Nomi wasm, one instance of
+`rust/nomi-web`, which it loads with `src/lib/engine/page.mjs`. That is the
+WASI host the module runs on (`wasi.mjs`), the display its pictures draw on
+(`display.mjs`), and the functions the worker calls (`page.mjs`). The module's
+crate doc says how a request reaches it. The worker is a module worker. It has
+the standard library ready (`nomiWarm`) before its first run, inside the
+page's load allowance (`LOAD_BUDGET_MS`) and outside the run's budget. The
+wasm reaches nothing outside the worker: std::fs goes to files in memory, and
+a program that opens a socket, sends a request or starts a process gets an
+`Err`. A std::wasm module, such as the SQLite driver's engine, runs on the
+browser's own WebAssembly engine (`webassembly.mjs`); `'wasm-unsafe-eval'`
+covers it. Memory is capped at 1 GiB. A program that runs out of it, or
+overflows the module's stack, stops the module: the worker answers with the
+failure and then `exited`, and the page starts another worker for the next
+message.
 
 **The live editor.** A block of up to four files, none under a directory,
 picks files from a tab strip; a larger one, or one with a file under a
@@ -663,8 +639,13 @@ GO_VERSION=1.27.0
 still builds, because Go downloads the toolchain `go.mod` names
 (`GOTOOLCHAIN=auto`), but that adds a download to every deploy.
 
+The build also needs `cargo` with the target `wasm32-wasip1`, for
+`rust/nomi-web`. Cloudflare's build image has no Rust, so the build command
+fails there until something puts one on its `PATH`.
+
 The build command intentionally runs from the repository root because it needs
-both the Go module at the root and the Astro site under `tour/`.
+the Go module at the root, the Cargo workspace in `rust/` and the Astro site
+under `tour/`.
 
 ### Site origin
 

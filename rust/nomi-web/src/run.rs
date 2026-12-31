@@ -85,6 +85,10 @@ pub struct Made {
 fn load_entry(path: &Path, is_alone: bool) -> Result<Loaded, Unmade> {
     let std = shared().map_err(|why| Unmade::Other(format!("{why:?}")))?;
     let loaded = load::starting_in(std, &[path.to_path_buf()], &reading(false));
+    let loaded = loaded.map(|mut loaded| {
+        loaded.sources.is_loose = is_alone;
+        loaded
+    });
     loaded.map_err(|why| match why {
         // A text that is no file is said to be wrong at a line of it, the first.
         Unread::Refused(_, all) if is_alone => {

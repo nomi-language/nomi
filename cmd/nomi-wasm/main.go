@@ -39,7 +39,9 @@
 //
 //	GOOS=js GOARCH=wasm go build -o nomi.wasm ./cmd/nomi-wasm
 //
-// scripts/build-tour-wasm.sh builds it so, with the std bundle embedded.
+// The tour runs the Rust module (rust/nomi-web), not this one, whose answers
+// the Rust one's are compared with. A build with the std bundle embedded
+// (internal/irbuild/stdbundlegen) is what a page would load.
 package main
 
 import (
@@ -68,7 +70,7 @@ import (
 
 // projectDir is where a source that names modules is written as its files
 // for the front end to read (vmhost.LoadMarked): a directory of the
-// in-memory file system the tour's worker gives Go (go-memfs.js).
+// in-memory file system a worker gives Go (go-memfs.js).
 const projectDir = "/tour"
 
 // A run's stage names where it failed, so the page can tell a program that

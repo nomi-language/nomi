@@ -29,8 +29,8 @@
 // rehype-shiki.mjs (staticView), which the editor replaces whole.
 // Served statically from /nomi/ (no bundling); web-tree-sitter loads lazily
 // when the first example scrolls into view, and the Nomi wasm when the reader
-// first edits, runs, checks, hovers or completes (or a block that runs on
-// view scrolls in), and the drawing runner when a picture first plays.
+// first edits, runs, plays, checks, hovers or completes (or a block that runs
+// on view scrolls in).
 import {
   DEFAULT_STAGE,
   GOAL_LABEL,
@@ -61,13 +61,10 @@ import { soundPlayer } from "./sound-player.mjs";
 const ASSET = (f) => new URL(f, import.meta.url).href;
 const DEBOUNCE_MS = 300;
 // wasm cold-load allowance, from a run's request to its start. It covers the
-// fetch and compile, and before the worker's first run its VM warm-up
-// (nomiWarm, vmhost.Warm), which lowers the whole standard library once:
-// measured at about a minute under Node on a loaded machine, so the budget is
-// generous rather than tight.
+// fetch and compile, and the standard library the worker has ready before its
+// first run (nomiWarm). It is generous, for a slow connection.
 const LOAD_BUDGET_MS = 120000;
-// execution allowance once running. A VM run lowers the block before running
-// it, measured at about 1.5 s under Node on a loaded machine.
+// execution allowance once running, which includes compiling the block.
 // TestTourWasmAnswersTheTourBlocks fails a block whose run under Node takes
 // more than half of it, since a browser runs the wasm slower than Node.
 const RUN_BUDGET_MS = 6000;
@@ -140,13 +137,13 @@ let formatSeq = 0;
 
 function ensureWorker() {
   if (worker) return;
-  worker = new Worker(ASSET("run-worker.js"));
+  worker = new Worker(ASSET("run-worker.js"), { type: "module" });
   worker.onmessage = (e) => {
     const m = e.data;
     if (m.type === "ready") return;
     if (m.type === "exited") {
-      // A program stopped the Go runtime in this worker (deadlock, the 1 GiB
-      // memory cap, the engine's stack). Its own reply has already arrived;
+      // A program stopped the Nomi runtime in this worker (the 1 GiB memory
+      // cap, the browser's stack). Its own reply has already arrived;
       // replace the worker and re-send whatever else was waiting on it.
       restartWorker();
       return;
@@ -188,12 +185,10 @@ function ensureWorker() {
       return;
     }
     if (m.kind === "sem") {
-      // A picture run from its staged image has no tokens: the block
-      // keeps the ones it has.
       clearTimeout(p.loadTimer);
       p.phase = "run";
       budget(p);
-      if (m.semtokens !== undefined) p.cbs.onSem?.(m.semtokens, m.frame);
+      p.cbs.onSem?.(m.semtokens, m.frame);
     } else if (m.kind === "frame") {
       // A block that draws drew a frame: its frame budget starts again.
       // output, when the worker sends it, is what the program wrote at
@@ -207,12 +202,6 @@ function ensureWorker() {
     } else if (m.kind === "sound") {
       // A drawing run's program handed over one sound (soundPlayer's sound).
       p.cbs.onSound?.(m.voices, m.seconds);
-    } else if (m.kind === "loading") {
-      // A picture run from its staged image ended, and its tests wait for
-      // the compiler to load, within the load budget.
-      clearTimeout(p.runTimer);
-      p.phase = null;
-      p.loadTimer = setTimeout(() => fail(m.id), LOAD_BUDGET_MS);
     } else if (m.kind === "drawn") {
       // Its main returned, and its tests run within the run budget.
       clearTimeout(p.loadTimer);
@@ -229,7 +218,7 @@ function ensureWorker() {
     }
   };
   // A worker-level script error (a missing or broken `/nomi/` asset, so
-  // `importScripts` or the wasm fetch throws before any message is sent) is
+  // an import or the wasm fetch throws before any message is sent) is
   // otherwise invisible: every in-flight request would time out instead.
   worker.onerror = (e) => {
     const where = e?.filename ? " (" + e.filename + ":" + (e.lineno ?? 0) + ")" : "";
@@ -269,7 +258,7 @@ function failAll(reason) {
 
 // restartWorker replaces the worker and re-sends every run and format request
 // still waiting on it, so one block that has to be killed (a timeout) or that
-// stopped the Go runtime does not silently drop the other blocks' requests
+// stopped the Nomi runtime does not silently drop the other blocks' requests
 // queued behind it. A pending hover or completion is released; the next mouse
 // move or key asks again.
 function restartWorker() {
@@ -348,7 +337,7 @@ function pauseBudget(id, paused) {
 // on the recording screen of every tour run, as a goal lesson runs where
 // the page cannot draw, and the answer compares what it shows with goal,
 // the goal's first frame as text, and later, its later frame or null for
-// a goal whose program has ended by then (cmd/nomi-wasm's nomiRun), which cbs.onRun
+// a goal whose program has ended by then (engine/page.mjs's nomiRun), which cbs.onRun
 // hears as its fifth argument.
 function dispatch(id, source, cbs, files, tools = [], manual = false, mode = "", goal = "", later = null) {
   const msg = files ? { id, source, files } : { id, source };
@@ -360,26 +349,23 @@ function dispatch(id, source, cbs, files, tools = [], manual = false, mode = "",
 }
 
 // dispatchDraw runs a block's pictures, runs, together on one clock, each
-// { id, source, canvas, cbs, files, image, goal, later }: a program on canvas, an
+// { id, source, canvas, cbs, files, goal, later }: a program on canvas, an
 // OffscreenCanvas the worker takes (null for a program that hands over a
 // sound and draws nothing), until it ends or the reader stops it
 // (postDisplay). cbs.onFrame hears the tick of each frame it draws, with
 // what the program wrote at that tick when that is not what the worker
 // sent last (undefined otherwise), and
 // cbs.onRun of its end. files names a multi-file source's Nomi tabs, as
-// for a run. image names the image the build staged for the program as
-// written (builtSem), which the worker runs while source is that program
-// (run-worker.js's stagePictures). A goal lesson's run takes goal, the goal's first frame as
+// for a run. A goal lesson's run takes goal, the goal's first frame as
 // text, and later, its later frame or null for a goal whose program has
 // ended by then, and cbs.onCompared hears how what the run shows compares
 // with the goal: once, or beside a goal that moves a match and then
-// perhaps a difference (cmd/nomi-draw's draw.go).
+// perhaps a difference (engine/display.mjs).
 function dispatchDraw(runs) {
   ensureWorker();
-  const pictures = runs.map(({ id, source, canvas, files, image, goal, later }) => {
+  const pictures = runs.map(({ id, source, canvas, files, goal, later }) => {
     const p = { id, source, canvas };
     if (files) p.files = files;
-    if (image) p.image = image;
     if (goal != null) p.goal = goal;
     if (goal != null && later != null) p.later = later;
     return p;
@@ -393,7 +379,7 @@ function dispatchDraw(runs) {
 // pointer(x, y), button(down), pads(list) of the controllers (listenPads),
 // letGo() or stop(), resize(width, height)
 // for its canvas, pause() and resume() as the reader pauses it or loses
-// sight of it and as it goes on, or seek(tick) (stdcanvas.Browser.Events).
+// sight of it and as it goes on, or seek(tick) (engine/display.mjs).
 // For a run that has ended the worker drops it.
 function postDisplay(id, call, ...args) {
   if (!worker || id === null) return;
@@ -433,7 +419,7 @@ function requestFormat(source, cb, op = "format") {
 // frame); files names a multi-file source's Nomi tabs, as for a run.
 // built is the answer the build staged for the block (builtSem), or null.
 // While source is the text the page was built with, the answer is the
-// staged one and the compiler is not loaded; once the reader has changed
+// staged one and the module is not loaded; once the reader has changed
 // it, or when the page has none or it does not load, the worker answers.
 let semSeq = 0;
 function postSem(id, f) {
@@ -455,12 +441,10 @@ function requestSem(source, files, cb, built = null) {
 // builtSem is what the build staged for a ```nomi-run block as the page
 // holds it (prehighlight.mjs, which names its files on the block's <pre>,
 // the <pre> in its static view for a block of several files): { source,
-// answer, image }. For requestSem, source is the text the block's editor
+// answer, sound }. For requestSem, source is the text the block's editor
 // asks about before the reader edits it (semRequest of text, the block's
 // text) and answer a promise of the analyzer's answer, the file
 // data-nomi-sem names, { tokens, frame }, null when it does not load. For
-// a block that draws, image is the hash data-nomi-image names, of the
-// image of the program as written (dispatchDraw), and otherwise null. For
 // a block that sounds, sound is the sound the program as written hands
 // over, { voices, seconds }, from data-nomi-voices: its JSON, or the hash
 // of a file staged as sound/<hash>.json, as a promise of it, null when it
@@ -479,7 +463,7 @@ function builtSem(block, text) {
     : fetch(ASSET(`sound/${voices}.json`))
         .then((r) => (r.ok ? r.json() : null))
         .catch(() => null);
-  return { source: semRequest(text).source, answer, image: pre.dataset.nomiImage ?? null, sound };
+  return { source: semRequest(text).source, answer, sound };
 }
 
 // --- hover and completion (the language server's answers via the worker) ---
@@ -1826,7 +1810,7 @@ function attachControls(widget, host, output, expectError = false, onRun = null,
 // The block gets a picture above its output: a canvas shaped like the
 // stage the recorded frame names, as wide as the block. Until the program
 // runs it shows the recorded first frame, drawn from its still list
-// (replayStill), or by the worker (the drawing runner's still) for a frame
+// (replayStill), or by the worker (engine/page.mjs's still) for a frame
 // the build recorded no list for.
 // Running hands a fresh canvas to the worker as an OffscreenCanvas (a
 // canvas transfers once), where the program draws on it from Go.
@@ -2003,7 +1987,7 @@ function frameOf(pre) {
 }
 
 // --- recorded frames, drawn by the page ---
-// The build records what the drawing runner's still does to draw each
+// The build records what engine/page.mjs's still does to draw each
 // frame a page shows before a run (prehighlight.mjs's drawingRunner): a
 // still list, { size, names, calls }, the calls and property sets it made
 // on a 2D context of a canvas size[0] by size[1] pixels. Each sits on the
@@ -2701,7 +2685,7 @@ function drawingStage(frame, launch, label = PICTURE_LABEL, partner = null, anim
   // the Run button back in the time control's, and builds the control the
   // first time. The control takes over a run in flight as if it had
   // started it: playing, at the tick shown. Every drawing run keeps the
-  // input it answers (cmd/nomi-draw's draw), so the slider seeks a run
+  // input it answers (engine/display.mjs), so the slider seeks a run
   // the Run button started as it seeks any other.
   const useControl = (on) => {
     moving = on;
@@ -3062,8 +3046,7 @@ function blockRuns(draws, manual, lesson) {
 // drawOnStage runs code, a block's source, on canvases[0], its picture's
 // (the stage's launch), or with no canvases runs its tests, and answers the
 // runs' ids, its own first. files names a multi-file source's Nomi tabs,
-// as for a run, image the image the build staged for the block's program
-// as written (dispatchDraw), and paintSem paints the tokens the run answers while
+// as for a run, and paintSem paints the tokens the run answers while
 // block.req is the run. The output panel shows the run's status until its
 // first frame, and what the program printed and its tests' report when it
 // ends. Each frame drawn moves the picture's time control (stage.shown).
@@ -3073,7 +3056,7 @@ function blockRuns(draws, manual, lesson) {
 // what the panel shows. Once the run has printed anything the panel stays
 // in place (showOutput's kept), empty at a tick with no output, through
 // the run's end, whose output is its last tick's and what came after
-// (cmd/nomi-draw's pageScreen.NextInput). A still picture's panel shows
+// (engine/display.mjs). A still picture's panel shows
 // the run's output when it ends.
 //
 // A goal lesson's run (lesson, with its goal) is also its check, which
@@ -3095,7 +3078,7 @@ function blockRuns(draws, manual, lesson) {
 // good() is called once, when the run shows the text good: at its first
 // frame, or at an end with no error. The block formats the text then if
 // the reader has left the editor, as after any other run.
-function drawOnStage(block, stage, out, code, files, image, canvases, parser, query, paintSem, lesson = null, good = () => {}) {
+function drawOnStage(block, stage, out, code, files, canvases, parser, query, paintSem, lesson = null, good = () => {}) {
   const id = ++reqSeq;
   block.req = id;
   out.setNote("");
@@ -3165,12 +3148,12 @@ function drawOnStage(block, stage, out, code, files, image, canvases, parser, qu
     else dispatch(id, code, cbs, files, [], false, "tests");
     return [id];
   }
-  const runs = [{ id, source: code, canvas: canvases[0], cbs, files, image, goal, later }];
+  const runs = [{ id, source: code, canvas: canvases[0], cbs, files, goal, later }];
   if (canvases[1]) {
     const beside = ++reqSeq;
     const ended = () => stage.partner.ended(beside);
     const source = lesson.solution;
-    runs.push({ id: beside, source, canvas: canvases[1], cbs: { onRun: ended, onFail: ended }, files: nomiFilesOf(source), image: lesson.solutionImage });
+    runs.push({ id: beside, source, canvas: canvases[1], cbs: { onRun: ended, onFail: ended }, files: nomiFilesOf(source) });
   }
   dispatchDraw(runs);
   return runs.map((r) => r.id);
@@ -3560,10 +3543,8 @@ function lessonOf(pre) {
     goal,
     later,
     // The solution's code, read before the reader asks to see it replaces
-    // its block (solutionTabs), which the goal's picture runs, and for a
-    // goal that moves the image the build staged for it (prehighlight.mjs).
+    // its block (solutionTabs), which the goal's picture runs.
     solution: solution?.querySelector("pre")?.textContent.replace(/\n+$/, "") ?? "",
-    solutionImage: solution?.querySelector("pre")?.dataset.nomiImage ?? null,
     mode: draws ? "tests" : "",
     // attach puts the lesson's bar in widget, under its output panel, out.
     // word is the word on the button that runs a goal lesson's picture
@@ -3973,7 +3954,7 @@ async function enhanceBlock(pre) {
   };
   const drawRun = (canvases) => {
     const { code, captures } = block;
-    return drawOnStage(block, stage, out, code, undefined, built?.image, canvases, parser, query, (sem, frame) => {
+    return drawOnStage(block, stage, out, code, undefined, canvases, parser, query, (sem, frame) => {
       layer.draw(captures, sem, code, frame);
     }, lesson, () => {
       cleanFormatSource = code;
@@ -4649,7 +4630,7 @@ async function enhanceMultiFile(pre, files, parser, query, marked, DOMPurify, ex
   const drawRun = (canvases) => {
     const painted = nomiPanes.map((p) => ({ p, code: p.code, captures: p.captures }));
     const snapshots = nomiPanes.map((p) => ({ p, body: p.ta.value }));
-    return drawOnStage(block, stage, out, stitchSource(), nomiPanes.map((p) => p.file.name), built?.image, canvases, parser, query, (sem, frame) =>
+    return drawOnStage(block, stage, out, stitchSource(), nomiPanes.map((p) => p.file.name), canvases, parser, query, (sem, frame) =>
       paintTabs(painted, sem, frame),
     lesson, () => {
       cleanFormatSnapshots = snapshots;
