@@ -212,6 +212,171 @@ fn a_canceled_task_runs_its_cleanup_whole() {
     assert_eq!(printed(&program), "cleaned\nCanceled\nafter\n");
 }
 
+/// When a task is canceled whose block ends as it always does.
+#[derive(Clone, Copy, Debug, PartialEq)]
+enum Canceled {
+    /// Just before the end, with no safe point between.
+    Before,
+    /// In a wait of the first deferred call to run.
+    During,
+}
+
+/// What a program prints that cancels a task whose block runs these calls as it
+/// ends. The block is a function's body, or one inside it (`within`).
+fn cancels_as_it_ends(
+    b: Build,
+    deferred: &[nomi_image::SymbolId],
+    canceled: Canceled,
+    within: bool,
+) -> String {
+    let mut tasks = Tasks::with(b);
+    let [queue, make, turn] = ["queue", "make", "turn"].map(|n| tasks.b.symbol(n));
+    let make = tasks.b.func(make, 0, false, |f| {
+        let size = f.int(1);
+        let made = f.intrinsic("streams/host.Queue.new", &[size]);
+        f.ret(made);
+    });
+    // It holds the handle of the task, which cancels itself by it.
+    tasks.b.once(queue, make);
+    tasks.b.func(turn, 0, false, |f| {
+        let queue = f.once(queue);
+        let own = f.intrinsic("streams/host.Queue.take", &[queue]);
+        let own = f.elem(own, 0);
+        for (id, &call) in deferred.iter().enumerate() {
+            f.defer(id as i64, false, call, &[]);
+        }
+        if canceled == Canceled::Before {
+            f.intrinsic("Task.cancel", &[own]);
+        }
+        if within {
+            for id in (0..deferred.len()).rev() {
+                f.run_defer(id as i64);
+            }
+            say(f, "not reached");
+        }
+        f.unit();
+    });
+    let program = tasks
+        .body(|f| {
+            f.call(turn, &[]);
+            say(f, "not reached");
+            f.unit();
+        })
+        .main(|f, _, tasks| {
+            let queue = f.once(queue);
+            f.intrinsic("streams/host.Queue.put?", &[queue, tasks[0]]);
+            // As `Task.with_timeout` does.
+            let time = milliseconds(f, 1);
+            f.intrinsic("Task.ended_within?", &[tasks[0], time]);
+            f.intrinsic("Task.cancel", &[tasks[0]]);
+            let ended = f.intrinsic("Task.outcome", &[tasks[0]]);
+            f.show_debug(ended);
+        });
+    printed(&program)
+}
+
+/// A call that waits between the two things it says.
+fn waits_between(b: &mut Build, name: &str) -> nomi_image::SymbolId {
+    let sym = b.symbol(name);
+    b.func(sym, 0, false, |f| {
+        say(f, &format!("{name} starts"));
+        sleep(f, 2);
+        say(f, &format!("{name} ends"));
+        f.unit();
+    });
+    sym
+}
+
+#[test]
+fn a_cancel_waits_for_the_deferred_calls_of_a_block_that_ends() {
+    for canceled in [Canceled::Before, Canceled::During] {
+        for within in [false, true] {
+            let mut b = Build::new();
+            let one = waits_between(&mut b, "one");
+            let out = cancels_as_it_ends(b, &[one], canceled, within);
+            let whole = "one starts\none ends\nCanceled\nafter\n";
+            assert_eq!(out, whole, "{canceled:?} {within}");
+
+            let mut b = Build::new();
+            let both = ["one", "two"].map(|name| waits_between(&mut b, name));
+            let out = cancels_as_it_ends(b, &both, canceled, within);
+            let whole = "two starts\ntwo ends\none starts\none ends\nCanceled\nafter\n";
+            assert_eq!(out, whole, "{canceled:?} {within}");
+        }
+    }
+}
+
+#[test]
+fn a_block_in_a_deferred_call_lets_its_tasks_finish_after_a_cancel() {
+    for within in [false, true] {
+        let mut b = Build::new();
+        let [slow, clean] = ["slow", "clean"].map(|n| b.symbol(n));
+        b.func(slow, 0, false, sleeper(5, "done"));
+        b.func(clean, 0, false, |f| {
+            let scope = f.block(1);
+            let task = f.function(slow, false, &[]);
+            f.intrinsic("vm.task_start", &[scope, task]);
+            f.run_defer(1);
+            say(f, "cleaned");
+            f.unit();
+        });
+        let out = cancels_as_it_ends(b, &[clean], Canceled::During, within);
+        assert_eq!(out, "done\ncleaned\nCanceled\nafter\n");
+    }
+}
+
+#[test]
+fn a_deferred_call_that_fails_after_a_cancel_fails_the_task() {
+    for within in [false, true] {
+        let mut b = Build::new();
+        let clean = b.symbol("clean");
+        b.func(clean, 0, false, |f| {
+            sleep(f, 2);
+            f.unreachable("no");
+            f.unit();
+        });
+        let out = cancels_as_it_ends(b, &[clean], Canceled::During, within);
+        assert!(out.starts_with("Failed(Trapped("), "{out}");
+    }
+}
+
+/// The end of a block is a deferred call to the engine, and none in the
+/// language.
+#[test]
+fn a_cancel_ends_a_block_that_waits_for_a_task_that_never_ends() {
+    let mut tasks = Tasks::new();
+    let [clean, never] = ["clean", "never"].map(|n| tasks.b.symbol(n));
+    tasks.b.func(clean, 0, false, |f| {
+        say(f, "stopped");
+        f.unit();
+    });
+    tasks.b.func(never, 0, false, |f| {
+        f.defer(1, false, clean, &[]);
+        let size = f.int(0);
+        let queue = f.intrinsic("streams/host.Queue.new", &[size]);
+        f.intrinsic("streams/host.Queue.take", &[queue]);
+        f.unit();
+    });
+    let program = tasks
+        .body(|f| {
+            let scope = f.block(1);
+            let task = f.function(never, false, &[]);
+            f.intrinsic("vm.task_start", &[scope, task]);
+            say(f, "waits");
+            f.run_defer(1);
+            say(f, "not reached");
+            f.unit();
+        })
+        .main(|f, _, tasks| {
+            sleep(f, 1);
+            f.intrinsic("Task.cancel", &[tasks[0]]);
+            let ended = f.intrinsic("Task.outcome", &[tasks[0]]);
+            f.show_debug(ended);
+        });
+    let out = "waits\nstopped\nCanceled\nafter\n";
+    assert_eq!(printed(&program), out);
+}
+
 #[test]
 fn a_block_waits_for_a_discarded_task_and_cancels_another() {
     for (starts, out) in [

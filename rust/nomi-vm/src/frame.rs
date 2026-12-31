@@ -144,7 +144,7 @@ pub(crate) struct Rest {
     /// The deferred call that ran last, and whether it is the end of a
     /// `concurrent` block.
     pub(crate) cleaning: (Pos, bool),
-    /// It runs because the task was canceled, which does not stop it.
+    /// A deferred call runs, which the cancel of the task does not stop.
     pub(crate) shielded: bool,
     /// How a call that is leaving ends.
     pub(crate) end: Option<End>,
@@ -173,6 +173,12 @@ impl Activation {
     /// Whether the cancel of the task does not stop what it runs.
     pub(crate) fn shielded(&self) -> bool {
         self.scope.shielded || self.rest.as_ref().is_some_and(|rest| rest.shielded)
+    }
+
+    /// Ends the shield of the deferred call that ran last. Answers whether it
+    /// had one: a cancel that came meanwhile stops the task now.
+    pub(crate) fn unshield(&mut self) -> bool {
+        std::mem::take(&mut self.rest().shielded)
     }
 
     /// How it ends, once it is leaving.

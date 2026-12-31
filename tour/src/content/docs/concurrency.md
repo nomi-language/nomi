@@ -456,8 +456,8 @@ and for this one it answers `Canceled`.
 
 You never write code to check whether a task was canceled. A canceled task
 stops by itself the next time it calls a function, goes around a loop, or
-waits for something. Its `defer` calls still run. Any tasks it started in
-blocks of its own are stopped too.
+waits for something. Its `defer` calls still run, each to its end. Any tasks
+it started in blocks of its own are stopped too.
 
 A task that is stopped halfway can't leave a value half changed, because
 values in Nomi never change. But anything it already wrote to a file or a
