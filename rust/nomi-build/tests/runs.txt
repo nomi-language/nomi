@@ -809,6 +809,7 @@ stdlib/startup report
 stdlib/storage/testing report
 stdlib/streams report
 stdlib/summable report
+stdlib/system report
 stdlib/tasks report
 stdlib/terminal report
 stdlib/testing report

@@ -1,6 +1,6 @@
 //# Facts about the machine and the process: the operating system and the
 //# processor, the CPUs, the machine's name, the running program's path,
-//# the user and the user's directories, the memory the program holds, its
+//# the user and the user's directories, the memory the process occupies, its
 //# tasks and garbage collector, and the release of Nomi it runs on.
 //#
 //# ```nomi
@@ -105,15 +105,15 @@ end
 
 derive Equatable for User
 
-/// The memory the program holds, in bytes, for a metrics exporter. Reading
-/// it does not pause the program.
+/// The memory of the process, in bytes, for a metrics exporter. Reading it
+/// does not pause the program.
 pub struct Memory
-    /// What the values on the heap occupy, those still in use and those
-    /// the collector has not yet swept.
-    heap: NonNegativeInt
-    /// Everything the runtime has obtained from the operating system: the
-    /// heap, the stacks of the tasks, and the runtime's own structures.
-    obtained: NonNegativeInt
+    /// What the operating system counts as the process's own now, its
+    /// resident set size: the number that `top` and a container's limit
+    /// show. It counts the runtime with the program's values. A js/wasm or
+    /// wasip1 module answers the size of its own memory, and a system that
+    /// does not say answers 0.
+    resident: NonNegativeInt
 end
 
 derive Equatable for Memory
@@ -269,14 +269,11 @@ pub fn user() -> Result<User, Error>
     end
 end
 
-/// The memory the program holds now.
-//! used = system.memory()
-//! assert used.heap > 0
-//! assert used.obtained >= used.heap
+/// The memory the process occupies now.
+//! assert system.memory().resident > 0
 //
 pub fn memory() -> Memory
-    (heap, obtained) = host.memory()
-    Memory{heap:, obtained:}
+    Memory{resident: host.memory()}
 end
 
 /// The program's tasks and garbage collector now. Each count only grows but
