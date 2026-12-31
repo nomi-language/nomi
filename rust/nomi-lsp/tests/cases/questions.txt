@@ -37263,6 +37263,42 @@ diagnostics
 |  {"code":"unused-import","message":"imported name 'List' is unused — remove it from the import","range":"25:14-25:18","severity":1,"source":"nomi-type"}
 |  {"code":"redundant-prelude-import","message":"imported name 'List' is already in scope from the prelude — remove it from the import","range":"25:14-25:18","severity":1,"source":"nomi-type"}
 |
+== snippets lsp/TestImportInsertEdit_KeepsShebangFirst/01
+source
+|{"base":"","document":"main.nomi","no_create":true,"no_related":true,"snippets":false}
+|// FILE: main.nomi
+|#!/usr/bin/env nomi
+|fn main()
+|    io.print("x")
+|end
+|// OPEN: main.nomi
+|#!/usr/bin/env nomi
+|fn main()
+|    io.print("x")
+|end
+|
+code_action
+|{"at":"1:1-1:1","only":["source.fixAll"]} => [{"edits":[["2:1-2:1","import std::io\n\n"]],"kind":"source.fixAll","title":"Fix all imports (remove unused, add missing)"}]
+|
+== snippets lsp/TestImportInsertEdit_KeepsShebangFirst/02
+source
+|{"base":"","document":"main.nomi","no_create":true,"no_related":true,"snippets":false}
+|// FILE: main.nomi
+|#!/usr/bin/env nomi
+|
+|fn main()
+|    io.print("x")
+|end
+|// OPEN: main.nomi
+|#!/usr/bin/env nomi
+|
+|fn main()
+|    io.print("x")
+|end
+|
+code_action
+|{"at":"1:1-1:1","only":["source.fixAll"]} => [{"edits":[["2:1-2:1","import std::io\n\n"]],"kind":"source.fixAll","title":"Fix all imports (remove unused, add missing)"}]
+|
 == snippets lsp/TestImportedFileBuildErrorsPublishOnThatFile/02
 source
 |{"base":"","document":"helper.nomi","no_create":true,"no_related":true,"snippets":false}
