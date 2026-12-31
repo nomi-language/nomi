@@ -11,19 +11,19 @@ use serde_json::Value;
 
 use crate::run::answer;
 
-fn told(made: Result<String, Failure>, unmade: &str) -> Value {
+fn told(made: Result<String, Failure>) -> Value {
     match made {
         Ok(text) => answer(text.as_bytes(), "", None),
         Err(why) => {
             let why = why.at(Pos::default()).to_string();
-            answer(unmade.as_bytes(), &why, None)
+            answer(b"", &why, None)
         }
     }
 }
 
 pub fn source(text: &str) -> Value {
     let made = nomi_format::format(text.as_bytes());
-    told(made.map(|x| String::from_utf8_lossy(&x).into_owned()), "")
+    told(made.map(|x| String::from_utf8_lossy(&x).into_owned()))
 }
 
 /// The body of a test in a doc comment, which is written without its `//!`.
@@ -50,5 +50,5 @@ pub fn test_body(text: &str) -> Value {
         parts.retain(|x| !x.is_empty());
         parts.join("\n\n")
     });
-    told(made, body)
+    told(made)
 }

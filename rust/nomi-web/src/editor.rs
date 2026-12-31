@@ -65,7 +65,13 @@ impl Read {
     fn of(file: &str) -> Option<Arc<Read>> {
         let path = Path::new(ROOT).join(file);
         let reading = reading(true);
-        let view = View::check(library()?, std::slice::from_ref(&path), &reading, None, &never());
+        let view = View::check(
+            library()?,
+            std::slice::from_ref(&path),
+            &reading,
+            None,
+            &never(),
+        );
         let view = match view {
             Ok(view) => view,
             Err(_) => View::alone(library()?, &path, &reading)?,

@@ -10,8 +10,17 @@
 //! what the statics hold stays between them: std's files as they were checked,
 //! the last block that an editor read, and the pictures that run. Nothing is
 //! exported for it, so there is no `unsafe` and no tool beside `cargo`.
-//! `module.mjs` does this and `wasi.mjs` has the calls of WASI, with files in
-//! memory. A panic is a trap: the script then makes a new instance.
+//! A panic is a trap: the script then makes a new instance.
+//!
+//! # The page's script
+//!
+//! - `page.mjs` has the functions that the site's worker calls, with the names
+//!   and the answers of cmd/nomi-wasm and cmd/nomi-draw.
+//! - `module.mjs` asks the module, and `wasi.mjs` has the calls of WASI, with
+//!   files in memory.
+//! - `display.mjs` steps the pictures of a block: their input, their ticks and
+//!   what they draw. `pads.mjs` reads the controllers.
+//! - `frame.mjs` reads the text of a frame ([`text`]) and compares two.
 //!
 //! # A block
 //!

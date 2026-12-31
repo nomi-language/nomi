@@ -324,3 +324,44 @@ fn project_dir(files: &BTreeMap<String, Vec<u8>>, order: &[String]) -> Result<St
     let first = order.first().and_then(|x| x.split('/').next());
     Ok(first.unwrap_or_default().to_string())
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    const TWO: &str = "\
+// FILE: main.nomi
+fn main()
+end
+
+// FILE: notes.txt
+one
+
+// FILE: main_test.nomi
+test \"yes\"
+    assert True
+end
+";
+
+    #[test]
+    fn a_block_has_the_files_of_its_markers() {
+        let block = Block::read(TWO).unwrap();
+        assert_eq!(block.entry, "main.nomi");
+        assert_eq!(block.tests, ["main_test.nomi"]);
+        let data = block.data();
+        assert_eq!(data["notes.txt"], b"one\n");
+        assert_eq!(data.len(), 1);
+    }
+
+    #[test]
+    fn a_section_that_a_tool_wrote_takes_the_place_of_its_own() {
+        let wrote = BTreeMap::from([("notes.txt".to_string(), "two".to_string())]);
+        assert_eq!(with_sections(TWO, &wrote), TWO.replace("one", "two"));
+    }
+
+    #[test]
+    fn a_nomi_file_in_base64_is_refused() {
+        let why = Block::read("// FILE: main.nomi (base64)\nAAAA\n").err();
+        assert!(why.is_some_and(|x| x.contains("a Nomi file or a .toml file is text")));
+    }
+}
