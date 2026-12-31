@@ -625,7 +625,8 @@ struct Wraps(Shaking);
 
 impl Operation for Wraps {
     fn go(&mut self, cx: &mut dyn Context, answer: Option<&Value>) -> Result<Turn<Value>, Halt> {
-        Ok(match self.0.go(cx, answer)? {
+        let waker = cx.waker();
+        Ok(match self.0.go(cx, &waker, answer)? {
             Turn::Wait(wants) => Turn::Wait(wants),
             Turn::Done(done) => {
                 let done = done.map(Conn::over).map_err(|broke| broke.parts());

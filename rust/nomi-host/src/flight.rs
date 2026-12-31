@@ -3,17 +3,19 @@
 //!
 //! Both go on at once, since a server may answer a request it has not read
 //! all of. Whoever waits for the response, or reads its body, sends what is
-//! left of the request too. Nothing here waits by itself. A [`Flown`] goes
+//! left of the request too. Nothing here waits by itself: what cannot go on
+//! says what it waits for. A [`Flown`] goes
 //! over either version of HTTP: this is HTTP/1's, and `http2` has the other.
 
 use std::io::{Error, ErrorKind};
+use std::task::Waker;
 use std::time::Instant;
 
 use nomi_crypto::compress::{self, Failure, Format, Step};
 use nomi_rt::{Halt, Shared, Value};
 
-use crate::ask::{later, Turn, Wants};
-use crate::connection::{Line, Put};
+use crate::ask::{Outside, Turn, Wants};
+use crate::connection::{Line, Put, Way};
 use crate::http1::{chunk, flat, read_response, says, wrong_length, Decoder, Response, ANY};
 use crate::http2;
 use crate::inbox::{Arrives as _, Body, Inbox};
@@ -84,6 +86,14 @@ impl Flown {
         }
     }
 
+    /// What it waits for, when nothing has come since it was last sent on.
+    pub(crate) fn wait(&mut self, waker: &Waker) -> Outside {
+        match self {
+            Flown::One(flight) => flight.wait(waker),
+            Flown::Two(flight) => flight.wait(),
+        }
+    }
+
     /// When all of the request was sent.
     pub(crate) fn sent_at(&self) -> Option<Instant> {
         match self {
@@ -120,8 +130,10 @@ pub(crate) struct Flight {
     pub(crate) rest: Rest,
     /// Until when the body waits for the server to ask for it.
     waits: Option<Instant>,
-    /// Whether what `rest` waits for is the program's to answer.
+    /// Whether what `rest` waits for is the program's to answer, and what it
+    /// waits for when it is not.
     asks: bool,
+    body: Option<Outside>,
     failed: Option<String>,
     /// When all of it was sent.
     sent_at: Option<Instant>,
@@ -163,6 +175,7 @@ impl Flight {
             rest,
             waits,
             asks: false,
+            body: None,
             failed: None,
             sent_at: None,
             inbox: Inbox::default(),
@@ -185,11 +198,24 @@ impl Flight {
         });
     }
 
+    /// The response, what goes out, the program's body or the time to send it.
+    fn wait(&mut self, waker: &Waker) -> Outside {
+        let mut wait = self.line.wait(Way::Read, waker).by(self.waits);
+        if let Some(put) = &self.put {
+            wait = wait.or(put.wait(waker));
+        }
+        match self.body.take() {
+            Some(body) => wait.or(body),
+            None => wait,
+        }
+    }
+
     fn send(
         &mut self,
         cx: &mut dyn Context,
         answer: Option<&Value>,
     ) -> Result<Option<Wants>, Halt> {
+        self.body = None;
         // Only the body waits for more than time.
         let mut answer = answer.filter(|_| std::mem::take(&mut self.asks));
         while self.failed.is_none() && self.sent_at.is_none() {
@@ -222,11 +248,16 @@ impl Flight {
                 Rest::Stream(mut from, shape) => match from.next(cx, CHUNK, answer.take())? {
                     Turn::Wait(wants) => {
                         self.rest = Rest::Stream(from, shape);
-                        if let Wants::Time(_) | Wants::Outside(_) = wants {
-                            return Ok(None);
-                        }
-                        self.asks = true;
-                        return Ok(Some(wants));
+                        return Ok(match wants.outside() {
+                            Ok(body) => {
+                                self.body = Some(body);
+                                None
+                            }
+                            Err(wants) => {
+                                self.asks = true;
+                                Some(wants)
+                            }
+                        });
                     }
                     Turn::Done(Err(error)) => {
                         self.fails(error.says()?, false);
@@ -425,7 +456,7 @@ impl Arriving {
         let wants = flight.send(cx, answer)?;
         Ok(match body.next(CHUNK) {
             Err(error) if error.kind() == ErrorKind::WouldBlock => {
-                Turn::Wait(wants.unwrap_or_else(later))
+                Turn::Wait(wants.unwrap_or_else(|| Wants::Outside(flight.wait(&cx.waker()))))
             }
             // The program's body is asked for again with the next octets.
             got => {

@@ -13,6 +13,7 @@
 use std::sync::mpsc::{channel, Receiver, TryRecvError};
 use std::sync::Mutex;
 use std::task::{Wake, Waker};
+use std::thread::Thread;
 use std::time::{Duration, Instant};
 
 use nomi_rt::{Halt, Shared, Value};
@@ -39,13 +40,55 @@ pub enum Wants {
     Whole(Box<Wants>),
 }
 
+impl Wants {
+    /// It as a wait that others can be added to, when nothing of the program
+    /// is to answer it.
+    pub(crate) fn outside(self) -> Result<Outside, Wants> {
+        match self {
+            Wants::Outside(wait) => Ok(wait),
+            Wants::Time(time) => {
+                let until = Instant::now().checked_add(Duration::from_nanos(time));
+                Ok(Outside::at(until))
+            }
+            wants => Err(wants),
+        }
+    }
+}
+
 /// A wait for something outside the program. The task is listed there for as
 /// long as this is kept.
 pub struct Outside {
     /// When the wait is over by the machine's clock, whatever clock the
     /// program has.
     pub until: Option<Instant>,
-    _listed: Listed,
+    /// Where it is listed, which is nowhere when it waits for the time alone.
+    _listed: Option<Listed>,
+    /// What else would end it.
+    _or: Option<Box<(Outside, Outside)>>,
+}
+
+impl Outside {
+    /// A wait for this time, or for good.
+    pub(crate) fn at(until: Option<Instant>) -> Outside {
+        Outside {
+            until,
+            _listed: None,
+            _or: None,
+        }
+    }
+
+    /// The same, which is over at `until` if nothing ends it before.
+    pub(crate) fn by(mut self, until: Option<Instant>) -> Outside {
+        self.until = [self.until, until].into_iter().flatten().min();
+        self
+    }
+
+    /// A wait for whichever of the two comes first.
+    pub(crate) fn or(self, other: Outside) -> Outside {
+        let mut both = Outside::at(None).by(self.until).by(other.until);
+        both._or = Some(Box::new((self, other)));
+        both
+    }
 }
 
 /// Those who wait for one thing outside the program. A wake of it wakes them
@@ -66,17 +109,20 @@ struct Listed {
 }
 
 impl Waiting {
-    /// Lists the task of `cx`, which is to look at what it waits for after
+    /// Lists whom `waker` wakes, who is to look at what it waits for after
     /// this, so that nothing comes unseen.
-    pub(crate) fn list(self: &Shared<Self>, cx: &dyn Context, until: Option<Instant>) -> Outside {
+    pub(crate) fn list(self: &Shared<Self>, waker: &Waker) -> Outside {
         let mut list = locked(&self.0);
         list.last += 1;
         let id = list.last;
-        list.wakers.push((id, cx.waker()));
+        list.wakers.push((id, waker.clone()));
         drop(list);
         let on = self.clone();
-        let _listed = Listed { on, id };
-        Outside { until, _listed }
+        Outside {
+            until: None,
+            _listed: Some(Listed { on, id }),
+            _or: None,
+        }
     }
 
     pub(crate) fn wake_all(&self) {
@@ -96,6 +142,20 @@ impl Wake for Waiting {
     fn wake(self: Shared<Self>) {
         self.wake_all();
     }
+}
+
+/// Lets a thread go on that is parked.
+struct Unparks(Thread);
+
+impl Wake for Unparks {
+    fn wake(self: Shared<Self>) {
+        self.0.unpark();
+    }
+}
+
+/// The waker of a caller that has no tasks, and parks this thread to wait.
+pub(crate) fn this_thread() -> Waker {
+    Waker::from(Shared::new(Unparks(std::thread::current())))
 }
 
 impl Drop for Listed {
@@ -169,20 +229,6 @@ pub(crate) fn repeat(
     begin(cx, Repeat(turn))
 }
 
-/// Starts an operation that looks again and again, and is over when `look`
-/// answers something.
-pub(crate) fn watch(
-    cx: &mut dyn Context,
-    mut look: impl FnMut(&mut dyn Context) -> Result<Option<Value>, Halt> + Send + 'static,
-) -> Result<Reply, Halt> {
-    repeat(cx, move |cx| {
-        Ok(match look(cx)? {
-            Some(value) => Turn::Done(value),
-            None => Turn::Wait(later()),
-        })
-    })
-}
-
 /// Work that waits for the operating system where nothing else can: a thread
 /// of its own does it.
 pub(crate) struct Away<T> {
@@ -226,7 +272,7 @@ impl<T: Send + 'static> Away<T> {
 
     /// What it came to, or a wait for that.
     pub(crate) fn turn(&self, cx: &dyn Context) -> Result<Turn<T>, Halt> {
-        let wait = self.waiting.list(cx, None);
+        let wait = self.waiting.list(&cx.waker());
         Ok(match self.came()? {
             Some(value) => Turn::Done(value),
             None => Turn::Wait(Wants::Outside(wait)),
@@ -241,6 +287,8 @@ impl Ask {
 
     /// Goes on with what it waited for.
     pub fn answer(mut self, cx: &mut dyn Context, answer: &Value) -> Result<Reply, Halt> {
+        // It is listed nowhere while it goes on, so nothing it does wakes it.
+        self.wants = Wants::Time(0);
         let turn = self.op.go(cx, Some(answer))?;
         Ok(self.turned(turn))
     }

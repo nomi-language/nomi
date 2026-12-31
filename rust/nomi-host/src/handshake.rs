@@ -8,7 +8,7 @@ use nomi_num::Int;
 use nomi_rt::{Halt, Shared, Value};
 use nomi_text::quote::quote;
 
-use crate::ask::{begin, later, Operation, Turn};
+use crate::ask::{begin, Operation, Turn, Wants};
 use crate::connection::{conn, parts, wall_clock, Line, Put, Way};
 use crate::encoding::base64_encode;
 use crate::http::{extensions, headers_wire, is_window, ws_accept_key, Extension, DEFLATE};
@@ -224,9 +224,13 @@ fn check_deflate(chosen: &[Extension], list: &str) -> Result<(), String> {
 }
 
 impl Operation for Shakes {
-    fn go(&mut self, _: &mut dyn Context, _: Option<&Value>) -> Result<Turn<Value>, Halt> {
+    fn go(&mut self, cx: &mut dyn Context, _: Option<&Value>) -> Result<Turn<Value>, Halt> {
         let Some(shaken) = self.look()? else {
-            return Ok(Turn::Wait(later()));
+            let waker = &cx.waker();
+            return Ok(Turn::Wait(Wants::Outside(match &self.put {
+                Some(put) => put.wait(waker),
+                None => self.line.wait(Way::Read, waker),
+            })));
         };
         if shaken.is_err() {
             self.line.close();

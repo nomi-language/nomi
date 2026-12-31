@@ -264,6 +264,20 @@ impl Pipe {
     fn failed(&self, error: &Error) -> IoError {
         IoError::of("write", &self.name, error)
     }
+
+    /// How the last write ended, or `None` when it has not.
+    fn ended(&mut self) -> Option<Did<()>> {
+        if !self.writing {
+            return Some(Ok(()));
+        }
+        let end = match self.ends.try_recv() {
+            Err(TryRecvError::Empty) => return None,
+            Err(TryRecvError::Disconnected) => Err(ErrorKind::BrokenPipe.into()),
+            Ok(end) => end,
+        };
+        self.writing = false;
+        Some(end.map_err(|error| self.failed(&error)))
+    }
 }
 
 impl Sink for Pipe {
@@ -275,17 +289,8 @@ impl Sink for Pipe {
         Ok(())
     }
 
-    fn written(&mut self) -> Option<Did<()>> {
-        if !self.writing {
-            return Some(Ok(()));
-        }
-        let end = match self.ends.try_recv() {
-            Err(TryRecvError::Empty) => return None,
-            Err(TryRecvError::Disconnected) => Err(ErrorKind::BrokenPipe.into()),
-            Ok(end) => end,
-        };
-        self.writing = false;
-        Some(end.map_err(|error| self.failed(&error)))
+    fn written(&mut self, _: &mut dyn Context) -> Turn<Did<()>> {
+        self.ended().map_or_else(|| Turn::Wait(later()), Turn::Done)
     }
 
     fn commit(&mut self) -> Did<()> {
@@ -314,7 +319,7 @@ impl Feed {
         let reading = match &mut self.reading {
             Some(reading) => reading,
             None => {
-                match self.to.written() {
+                match self.to.ended() {
                     None => return Ok(Turn::Done(Fed::Full)),
                     Some(Err(_)) => return Ok(Turn::Done(Fed::End)),
                     Some(Ok(())) => {}

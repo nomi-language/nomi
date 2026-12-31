@@ -3,7 +3,8 @@
 //! (internal/websocket/websocket.go).
 //!
 //! One operation reads at a time and one writes, and the others wait for their
-//! turn. A ping is answered by whichever is reading.
+//! turn. A ping is answered by whichever is reading. The pings that this end
+//! sends of itself go out on the poller's thread, whatever the program does.
 //!
 //! With permessage-deflate agreed (RFC 7692), a message is sent compressed when
 //! that is shorter, and each is compressed by itself, since neither end keeps
@@ -12,16 +13,17 @@
 use std::io::{Error, ErrorKind};
 use std::sync::atomic::{AtomicI64, Ordering};
 use std::sync::{Mutex, Weak};
-use std::thread;
+use std::task::Waker;
 use std::time::Duration;
 
 use nomi_crypto::compress::{decode, Encoder, Encoding, Failure, Format};
 use nomi_num::Int;
 use nomi_rt::{Bytes, Halt, Opaque, Shared, Value};
 
-use crate::ask::{begin, later, Operation, Turn};
+use crate::ask::{begin, Operation, Outside, Turn, Waiting, Wants};
 use crate::bytes::xor_repeating;
-use crate::connection::{answer, conn, wall_clock, Line, Put, Way};
+use crate::connection::{answer, conn, deadline, wall_clock, Line, Put, Way};
+use crate::poller;
 use crate::random::drawn;
 use crate::streams::{locked, CHUNK};
 use crate::value::{Answer, Tried};
@@ -301,6 +303,8 @@ pub(crate) struct Socket {
     id: i64,
     protocol: String,
     state: Mutex<State>,
+    /// Who waits for a turn, or for the end.
+    turns: Shared<Waiting>,
 }
 
 impl Opaque for Socket {
@@ -333,13 +337,13 @@ impl Socket {
             id: LAST.fetch_add(1, Ordering::Relaxed) + 1,
             protocol,
             state: Mutex::default(),
+            turns: Shared::default(),
         });
         if times.ping > 0 {
             let every = Duration::from_nanos(times.ping.unsigned_abs());
             let pinged = Shared::downgrade(&socket);
-            let thread = thread::Builder::new().spawn(move || ping_every(every, &pinged));
-            let failed = |error| Halt::unsupported(format!("no thread to ping on: {error}"));
-            thread.map_err(failed)?;
+            let failed = |error| Halt::unsupported(format!("nothing to ping on: {error}"));
+            poller::every(every, move || Ping::of(&pinged)).map_err(failed)?;
         }
         Ok(socket)
     }
@@ -352,6 +356,7 @@ impl Socket {
     fn tear_down(&self, ended: Ended) {
         locked(&self.state).ended.get_or_insert(ended);
         self.line.close();
+        self.turns.wake_all();
     }
 
     /// The end that a failed read or write of the connection is.
@@ -373,6 +378,17 @@ impl Socket {
                 Ok(())
             }
         }
+    }
+
+    /// A wait for a turn, unless `is_free` says that it may be had by now.
+    fn wait(&self, waker: &Waker, is_free: impl FnOnce(&State) -> bool) -> Outside {
+        let wait = self.turns.list(waker);
+        let state = locked(&self.state);
+        if is_free(&state) || state.ended.is_some() {
+            drop(state);
+            waker.wake_by_ref();
+        }
+        wait
     }
 
     /// Takes the turn to read, when no other has it.
@@ -397,25 +413,32 @@ impl Socket {
     }
 }
 
-fn ping_every(every: Duration, socket: &Weak<Socket>) {
-    loop {
-        thread::sleep(every);
-        let Some(socket) = socket.upgrade() else {
-            return;
+/// A ping that a socket sends of itself.
+struct Ping {
+    sending: Sending,
+    wait: Option<Outside>,
+}
+
+impl Ping {
+    fn of(socket: &Weak<Socket>) -> Option<Ping> {
+        let sending = socket.upgrade()?.sending(PING, &[], 0).ok()?;
+        let wait = None;
+        Some(Ping { sending, wait })
+    }
+}
+
+impl poller::Task for Ping {
+    fn go(&mut self, waker: &Waker) -> Option<bool> {
+        self.wait = None;
+        let Some(sent) = self.sending.go() else {
+            self.wait = Some(self.sending.wait(waker));
+            return None;
         };
-        let Ok(mut ping) = socket.sending(PING, &[], 0) else {
-            return;
-        };
-        loop {
-            match ping.go() {
-                None => thread::sleep(Duration::from_millis(1)),
-                Some(Sent::Yes) => break,
-                Some(Sent::TooLate) => return,
-                Some(Sent::Failed(error)) => {
-                    return socket.tear_down(Err(socket.failure("write", &error)))
-                }
-            }
+        if let Sent::Failed(error) = &sent {
+            let socket = &self.sending.socket;
+            socket.tear_down(Err(socket.failure("write", error)));
         }
+        Some(matches!(sent, Sent::Yes))
     }
 }
 
@@ -461,17 +484,30 @@ impl Sending {
             }
         };
         let sent = put.go()?;
-        self.put = None;
-        locked(&self.socket.state).is_written = false;
+        self.end();
         Some(sent.map_or_else(Sent::Failed, |()| Sent::Yes))
+    }
+
+    /// Leaves the turn to the next.
+    fn end(&mut self) {
+        if self.put.take().is_some() {
+            locked(&self.socket.state).is_written = false;
+            self.socket.turns.wake_all();
+        }
+    }
+
+    /// What it waits for when it has not gone.
+    fn wait(&self, waker: &Waker) -> Outside {
+        match &self.put {
+            Some(put) => put.wait(waker),
+            None => self.socket.wait(waker, |state| !state.is_written),
+        }
     }
 }
 
 impl Drop for Sending {
     fn drop(&mut self) {
-        if self.put.take().is_some() {
-            locked(&self.socket.state).is_written = false;
-        }
+        self.end();
     }
 }
 
@@ -481,6 +517,7 @@ struct Reads(Shared<Socket>);
 impl Drop for Reads {
     fn drop(&mut self) {
         locked(&self.0.state).is_read = false;
+        self.0.turns.wake_all();
     }
 }
 
@@ -592,12 +629,13 @@ impl Receiving {
 type Received = Tried<Option<Bytes>, Parts>;
 
 impl Operation for Receiving {
-    fn go(&mut self, _: &mut dyn Context, _: Option<&Value>) -> Result<Turn<Value>, Halt> {
+    fn go(&mut self, cx: &mut dyn Context, _: Option<&Value>) -> Result<Turn<Value>, Halt> {
+        let waits = |wait| Ok(Turn::Wait(Wants::Outside(wait)));
         loop {
             if let Some((sending, ended)) = &mut self.sending {
                 // The connection ends the same when it could not be sent.
                 if sending.go().is_none() {
-                    return Ok(Turn::Wait(later()));
+                    return waits(sending.wait(&cx.waker()));
                 }
                 if let Some(ended) = ended.take() {
                     self.socket.tear_down(ended);
@@ -609,7 +647,7 @@ impl Operation for Receiving {
             }
             if self.turn.is_none() {
                 if !self.socket.reads() {
-                    return Ok(Turn::Wait(later()));
+                    return waits(self.socket.wait(&cx.waker(), |state| !state.is_read));
                 }
                 self.turn = Some(Reads(self.socket.clone()));
             }
@@ -642,7 +680,9 @@ impl Operation for Receiving {
                     Ok(()) => {}
                     Err(error) => match error.kind() {
                         ErrorKind::Interrupted => {}
-                        ErrorKind::WouldBlock => return Ok(Turn::Wait(later())),
+                        ErrorKind::WouldBlock => {
+                            return waits(self.socket.line.wait(Way::Read, &cx.waker()));
+                        }
                         ErrorKind::TimedOut if self.socket.idle > 0 => {
                             let ended = vec!["Timeout".to_owned()];
                             self.close_with(GOING_AWAY, "idle timeout", ended)?;
@@ -662,9 +702,9 @@ impl Operation for Receiving {
 struct Giving(Sending);
 
 impl Operation for Giving {
-    fn go(&mut self, _: &mut dyn Context, _: Option<&Value>) -> Result<Turn<Value>, Halt> {
+    fn go(&mut self, cx: &mut dyn Context, _: Option<&Value>) -> Result<Turn<Value>, Halt> {
         let Some(sent) = self.0.go() else {
-            return Ok(Turn::Wait(later()));
+            return Ok(Turn::Wait(Wants::Outside(self.0.wait(&cx.waker()))));
         };
         let sent = match sent {
             Sent::Yes => Ok(()),
@@ -721,11 +761,11 @@ impl Closing {
 }
 
 impl Operation for Closing {
-    fn go(&mut self, _: &mut dyn Context, _: Option<&Value>) -> Result<Turn<Value>, Halt> {
+    fn go(&mut self, cx: &mut dyn Context, _: Option<&Value>) -> Result<Turn<Value>, Halt> {
         let done = || Ok(Turn::Done(Tried::<(), Parts>(Ok(())).answer()));
         if let Some(sending) = &mut self.sending {
             let Some(sent) = sending.go() else {
-                return Ok(Turn::Wait(later()));
+                return Ok(Turn::Wait(Wants::Outside(sending.wait(&cx.waker()))));
             };
             self.sending = None;
             self.until = wall_clock().saturating_add(CLOSES_WITHIN);
@@ -750,7 +790,14 @@ impl Operation for Closing {
             None => wall_clock() >= self.until,
         };
         if !is_over {
-            return Ok(Turn::Wait(later()));
+            let waker = &cx.waker();
+            return Ok(Turn::Wait(Wants::Outside(match self.turn {
+                Some(_) => self.socket.line.wait(Way::Read, waker),
+                None => {
+                    let ends = self.socket.wait(waker, |_| false);
+                    ends.by(deadline(self.until))
+                }
+            })));
         }
         self.socket.tear_down(Ok(()));
         done()
