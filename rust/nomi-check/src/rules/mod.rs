@@ -7,6 +7,7 @@
 //! makes once. Only one that carries something down from a node to what it
 //! holds walks the tree.
 //!
+//! - [`assertions`]: an assertion whose value something else takes.
 //! - [`exits`]: what always leaves a block, and what stands after it.
 //! - [`instances`]: a generic declaration that needs endless instances.
 //! - [`iteration`]: where a `break` and a `continue` have an iteration to
@@ -32,6 +33,7 @@
 
 pub mod apps;
 pub mod asides;
+pub mod assertions;
 pub mod decls;
 pub mod derives;
 pub mod embeds;
@@ -84,11 +86,12 @@ pub(crate) fn text(declared: &mut Declaring<'_>, file: FileId) {
 }
 
 /// Reports the statements of `file` that nothing reaches or that do nothing,
-/// and its functions that cannot return.
+/// its functions that cannot return, and its assertions that are no statement.
 pub(crate) fn statements(declared: &mut Declaring<'_>, file: FileId) {
     let mut rules = Rules { declared, file };
     rules.block_statements();
     rules.recursion();
+    rules.assertions();
 }
 
 /// Reports what `file` does wrong as the entry of a program.

@@ -61,6 +61,9 @@ pub enum Unproven {
     Omits { whole: TypeId, field: Box<str> },
     /// An update of such a struct.
     Updates { whole: TypeId },
+    /// An update of a value of a `type` over a struct, which is built only
+    /// through a check.
+    Rebuilds { whole: TypeId },
     /// A record that the program computes, in the call form `label` of such a
     /// struct.
     Record { label: Box<str>, whole: TypeId },
@@ -260,6 +263,14 @@ impl Unproven {
                     whole.rule().unwrap_or_default()
                 )
             }
+            Unproven::Rebuilds { whole } => {
+                let name = &ruled(whole).name;
+                format!(
+                    "an update cannot build {} {name}, which is built only through a check of its \
+                     rule",
+                    article(name)
+                )
+            }
             Unproven::Record { label, whole } => format!(
                 "{label}(...) takes a literal: {} is a validated struct, and a record computed \
                  when the program runs may not satisfy its rule",
@@ -349,6 +360,10 @@ impl Unproven {
             Unproven::Field { whole, .. }
             | Unproven::Omits { whole, .. }
             | Unproven::Updates { whole } => vec![ruled(whole).build_struct()],
+            Unproven::Rebuilds { whole } => vec![format!(
+                "check the updated value with `{}.option_from(...)`",
+                ruled(whole).name
+            )],
             Unproven::Function { whole, base, .. } => {
                 let name = &ruled(whole).name;
                 vec![format!(

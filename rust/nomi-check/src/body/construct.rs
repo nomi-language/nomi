@@ -83,19 +83,28 @@ impl<'a> Checker<'_, 'a> {
                 return Building::Unknown;
             }
         }
-        if callee.ty.params.is_empty() {
+        let empty = matches!(shape, Some(Shape::Distinct { inner: None, .. }));
+        if empty || callee.ty.params.is_empty() {
             let variant = variant.is_some();
             return self.refuse_call(site, args, Refusal::OneValue { label, variant });
         }
         // Go looks at a struct-shaped variant's count first.
         if named && !(record && variant.is_some()) {
+            let help = match over {
+                true => "a distinct type's constructor takes the value it wraps by position; pass \
+                         it without a name"
+                    .to_string(),
+                false if record => format!(
+                    "a struct's call form takes one record with the fields in it; write \
+                     {label}({{...}}) or {label}{{...}}"
+                ),
+                false => "a variant's payload is positional and has no name; pass it by position"
+                    .to_string(),
+            };
             for arg in args {
                 if let (Some(name), pos) = (arg.name(), arg.node.head.pos) {
                     let name = self.intern(name);
-                    let help = variant.is_some().then(|| {
-                        "a variant's payload is positional and has no name; pass it by position"
-                            .to_string()
-                    });
+                    let help = Some(help.clone());
                     self.problem_helped(pos, Problem::NoParameter { name }, help, None);
                 }
             }
@@ -223,6 +232,23 @@ impl<'a> Checker<'_, 'a> {
         }
     }
 
+    /// Reports `variant` named as a value at `at`, where it is shaped like a
+    /// struct and so is no function.
+    pub(super) fn refuse_variant_value(&mut self, at: Pos, variant: DeclId) -> bool {
+        let Some(of) = self.variant(variant) else {
+            return false;
+        };
+        let shape = of.embedded.and_then(|x| self.shape_of(x));
+        if of.kind != VariantKind::Struct && !matches!(shape, Some(Shape::Struct { .. })) {
+            return false;
+        }
+        let owner = self.program().decls[variant].parent;
+        let owner = owner.map_or("", |x| self.text(self.name_of(x)));
+        let label = format!("{owner}.{}", self.text(self.name_of(variant))).into();
+        self.problem(at, Problem::Refused(Refusal::NotAFunction { label }));
+        true
+    }
+
     /// Reports `by` named as a function at `at`, where that builds a `whole`
     /// with a rule: a call of it takes only a literal.
     pub(super) fn ruled_function(&mut self, at: Pos, by: DeclId, whole: DeclId) {
@@ -304,9 +330,13 @@ impl<'a> Checker<'_, 'a> {
     /// an opaque struct of another file.
     pub(super) fn refuse_opaque_field(&mut self, at: Pos, of: TypeId, field: Name) -> bool {
         let base = self.base(of);
-        let base = self.inner_of(base).map_or(base, |x| self.base(x));
-        let decl = self.named(base).map(|x| x.0);
-        let Some((whole, home)) = decl.and_then(|x| self.opaque_outside(x)) else {
+        let inner = self.inner_of(base).map(|x| self.base(x));
+        let mut decls = [Some(base), inner].into_iter().flatten();
+        let refused = decls.find_map(|x| {
+            let decl = self.named(x)?.0;
+            self.opaque_outside(decl)
+        });
+        let Some((whole, home)) = refused else {
             return false;
         };
         let refusal = Refusal::OpaqueField { field, whole, home };

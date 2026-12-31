@@ -47,7 +47,7 @@ impl<'a> Checker<'_, 'a> {
         let left = std::mem::replace(&mut self.body.exits, exits).unwrap_or_default();
         let mut ty = self.result_of(at, ty, left);
         let settled = ret.filter(|&x| self.nothing_left(ty) && !self.unsolved(Some(x)));
-        self.unwound(settled.or(ty), unwound);
+        self.unwound(at, settled.or(ty), unwound);
         if let Some(found) = ty {
             ty = Some(self.resolved(found));
         }
@@ -106,8 +106,9 @@ impl<'a> Checker<'_, 'a> {
     }
 
     /// Makes the error a lambda's result holds the one its `try`s leave with,
-    /// and reports a `try` that the result has no place for.
-    fn unwound(&mut self, ty: Ty, unwinds: Vec<Unwind>) {
+    /// and reports a `try` that the result has no place for. `at` is where the
+    /// lambda is.
+    fn unwound(&mut self, at: Pos, ty: Ty, unwinds: Vec<Unwind>) {
         let Some((first, whole)) = unwinds.first().zip(ty) else {
             return;
         };
@@ -137,10 +138,14 @@ impl<'a> Checker<'_, 'a> {
         let (Some(&[_, error]), Some((&first, rest))) = (args, errors.split_first()) else {
             return;
         };
-        for &next in rest {
-            self.unify(Mode::Same, first, next);
+        let theirs = rest.iter().map(|&next| (first, next));
+        for (one, other) in theirs.chain([(error, first)]) {
+            if !self.attempt(Mode::Same, one, other) {
+                let (one, other) = (self.resolved(one), self.resolved(other));
+                let problem = BadExit::TwoErrors { one, other };
+                return self.problem(at, Problem::BadExit(problem));
+            }
         }
-        self.unify(Mode::Same, error, first);
     }
 
     fn lambda_body(&mut self, at: Pos, body: &'a Syntax<Block>, ret: Ty, want: Ty) -> Ty {

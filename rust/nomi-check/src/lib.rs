@@ -479,7 +479,7 @@ fn stages(
     }
     rules::asides::asides(&mut declared, &files);
     let mut program = declared.leave();
-    program.diagnostics = found.in_order(sources.entry);
+    program.diagnostics = found.in_order(sources);
     whole_tokens(sources, &mut program.diagnostics);
     // A derive that nothing can write leaves out what others use, and a name
     // of the language's that means another type makes what follows wrong
@@ -542,17 +542,24 @@ pub(crate) struct OfFile {
 }
 
 impl Found {
-    /// The errors in the order they are said. The entry's come first, and
+    /// The errors in the order they are said. The entry's come first, and those
+    /// of the other files follow in the order of their modules' names. In each,
     /// what its names do wrong comes before the types of the program. An impl
     /// that a type lacks is said after them, before those of other files.
-    fn in_order(self, entry: Option<arena::FileId>) -> Vec<Diagnostic> {
+    fn in_order(self, sources: &source::Sources) -> Vec<Diagnostic> {
+        let entry = sources.entry;
         let (mut out, mut types, mut whole) = (self.scopes, self.types, self.whole);
         let (mut inside, mut placed) = (self.inside, self.placed);
-        let (first, others): (Vec<_>, Vec<_>) =
+        let (first, mut others): (Vec<_>, Vec<_>) =
             self.files.into_iter().partition(|x| Some(x.file) == entry);
+        others.sort_by_key(|x| &sources[x.file].module);
         // A name that is no type is said in its file's turn.
         let no_type = |x: &mut Diagnostic| {
-            Some(x.file) != entry && matches!(x.problem, Problem::UnknownType { .. })
+            Some(x.file) != entry
+                && matches!(
+                    x.problem,
+                    Problem::UnknownType { .. } | Problem::SelfOutsideInterface
+                )
         };
         let mut unknown: Vec<Diagnostic> = types.extract_if(.., no_type).collect();
         for mut of in first.into_iter().chain(others) {
@@ -566,8 +573,10 @@ impl Found {
                 match x.problem {
                     // A file read as a value is found where it is read.
                     Problem::Unreached(Unreached::File { .. }) => later.push(x),
-                    // A tag and a pattern's names are looked at first.
+                    // A tag, a page's markup and a pattern's names are
+                    // looked at first.
                     Problem::NoLiteralTag { .. }
+                    | Problem::BadTemplate { .. }
                     | Problem::TagIsBinding { .. }
                     | Problem::TagIsInterface { .. }
                     | Problem::Unreached(_)
@@ -585,7 +594,11 @@ impl Found {
                     _ => later.push(x),
                 }
             }
-            names.sort_by_key(|x| x.pos);
+            // A page's markup is read once, for all that is wrong with it.
+            names.sort_by_key(|x| match x.problem {
+                Problem::BadTemplate { literal, .. } => literal,
+                _ => x.pos,
+            });
             out.append(&mut names);
             out.append(&mut of.names);
             out.append(&mut idle);

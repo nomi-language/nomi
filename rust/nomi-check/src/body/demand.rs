@@ -135,6 +135,20 @@ impl<'a> Checker<'_, 'a> {
                 }
                 _ => {}
             },
+            Step::Ruled(x) => {
+                // The rule is a function over what the type's parameters are.
+                let Some((decl, args)) = self.named(x.ty) else {
+                    return;
+                };
+                let params = self.program().type_decl(decl).map(|x| x.params.clone());
+                let params = params.unwrap_or_default();
+                for (&param, &ty) in params.iter().zip(&args) {
+                    for bound in self.program().types.params[param].bounds.clone() {
+                        let asked = self.program().types.substitute(bound, &params, &args);
+                        self.bound((at, true), param, ty, (bound, asked));
+                    }
+                }
+            }
             _ => {}
         }
     }
@@ -317,18 +331,11 @@ impl<'a> Checker<'_, 'a> {
         }
     }
 
-    /// Whether `ty` has an impl of `interface`, which a part of it may keep
-    /// from being one for it.
-    pub(super) fn implements_itself(&mut self, ty: TypeId, interface: DeclId) -> bool {
-        let found = self.lacking(ty, interface, false);
-        !found.iter().any(|x| (x.ty, x.interface) == (ty, interface))
-    }
-
     /// Reports the parts of `ty` that keep an impl it has from giving it
     /// `interface`, when nothing else does.
     pub(super) fn lacks_parts(
         &mut self,
-        at: &Node,
+        pos: Pos,
         ty: TypeId,
         interface: DeclId,
         asks: Asks,
@@ -337,7 +344,6 @@ impl<'a> Checker<'_, 'a> {
         if found.is_empty() || found.iter().any(|x| x.interface == interface) {
             return false;
         }
-        let pos = starts_at(at);
         for of in self.unsaid(found, (None, pos), None, false) {
             let lack = self.lack_of(of, &asks, false);
             self.lack(pos, lack);
@@ -569,7 +575,7 @@ impl<'a> Checker<'_, 'a> {
     /// one it is made of. One that holds a part whose type was refused is
     /// said nothing of.
     /// `bounds` is whether a type parameter's bound asks.
-    fn lacking(&mut self, ty: TypeId, interface: DeclId, bounds: bool) -> Vec<Lacking> {
+    pub(super) fn lacking(&mut self, ty: TypeId, interface: DeclId, bounds: bool) -> Vec<Lacking> {
         let mut search = Search {
             bounds,
             within: None,
@@ -650,13 +656,7 @@ impl<'a> Checker<'_, 'a> {
             Some(Item::Debug | Item::Equatable | Item::Hashable | Item::Comparable | Item::Display)
         );
         if !self.program().answers.contains_key(&(decl, interface)) {
-            let met = match item {
-                Some(Item::Equatable) => self.program().without_equality(ty, true).is_none(),
-                Some(Item::Hashable) => self.program().without_hash(ty, true).is_none(),
-                Some(Item::Debug) => true,
-                _ => false,
-            };
-            if !met {
+            if !self.program().has_by_shape(ty, item) {
                 of.found.push(this);
             }
             // With no impl to say otherwise, a type answers by its parts.
@@ -1045,6 +1045,20 @@ impl<'a> Checker<'_, 'a> {
         }
         let title = "Collect the Iter with `Iter.to_list`".to_string();
         (!edits.is_empty()).then(|| Fix::new(title, edits))
+    }
+
+    /// The first `T` of this file that `is` holds of.
+    pub(super) fn syntax_that<T: Syntax>(
+        &self,
+        is: impl Fn(&Head, &T) -> bool,
+    ) -> Option<(&'a Head, &'a T)> {
+        let sources = self.declared.sources;
+        let mut found = None;
+        walk(sources[self.file()].tree.view(), &mut |head, shape| {
+            found = found.or(head.zip(cast::<T>(shape)).filter(|x| is(x.0, x.1)));
+            found.is_none()
+        });
+        found
     }
 
     /// The node `at` of this file.

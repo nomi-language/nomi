@@ -763,3 +763,33 @@ end
 "#);
     assert_eq!(text, "7\n");
 }
+
+#[test]
+fn a_value_whose_impl_asks_for_more_than_it_has_is_built_without_it() {
+    let text = r#"interface Unit2
+    fn symbol(unit: self) -> String
+end
+
+struct Bare
+    n: Int
+end
+
+struct Measure<P>
+    amount: Int
+    unit: P
+end
+
+impl Display for Measure<P> where P: Unit2
+    fn to_string(m: Measure<P>) -> String
+        "${m.amount} ${Unit2.symbol(m.unit)}"
+    end
+end
+
+fn main()
+    m = Measure{amount: 1, unit: Bare{n: 2}}
+    _ = (m, 3)
+    dbg m.unit.n
+end
+"#;
+    assert!(compiled(text).gaps.is_empty());
+}

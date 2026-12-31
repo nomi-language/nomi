@@ -3,6 +3,7 @@
 //! through, unless its form alone proves the rule.
 
 use nomi_syntax::ast::{Node, NodeKind, StructLit};
+use nomi_syntax::token::Pos;
 
 use crate::arena::{DeclId, TypeId};
 use crate::diagnostic::Problem;
@@ -233,6 +234,16 @@ impl<'a> Checker<'_, 'a> {
             let what = Unproven::Updates { whole };
             self.problem(node.head.pos, Problem::Unproven(what));
         }
+    }
+
+    /// Reports an update at `at` of a `whole`, a `type` over a struct that is
+    /// built only through a check.
+    pub(super) fn refuse_rebuild(&mut self, at: Pos, whole: TypeId) -> bool {
+        let checked = self.inner_of(whole).is_some() && self.program().takes_literals(whole);
+        if checked {
+            self.problem(at, Problem::Unproven(Unproven::Rebuilds { whole }));
+        }
+        checked
     }
 
     /// Reports `have`, given by `arg` to the call form of a struct, or of a

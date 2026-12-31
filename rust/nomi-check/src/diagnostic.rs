@@ -10,6 +10,8 @@ use nomi_syntax::token::Pos;
 
 use crate::arena::{DeclId, FileId, TypeId};
 use crate::aside::Aside;
+use crate::body::embedded::NotEmbedded;
+use crate::body::html::Unshown;
 use crate::coherence::Incoherence;
 use crate::conformance::Nonconforming;
 use crate::coverage::Coverage;
@@ -534,6 +536,7 @@ pub enum Problem {
     Unproven(Unproven),
     Unworded(Box<Unworded>),
     Unembedded(Box<Unembedded>),
+    NotEmbedded(Box<NotEmbedded>),
     /// A derive that nothing can write.
     Underivable(Box<Underivable>),
     Misdeclared(Box<Misdeclared>),
@@ -541,6 +544,21 @@ pub enum Problem {
     DerivedOutOfScope {
         written: Box<str>,
         import: Box<str>,
+    },
+    /// A derive that names another interface of the name of one of std's.
+    /// `home` is the module that declares it, unless the file itself does,
+    /// and `std` the one that declares std's.
+    DerivedOther {
+        written: Box<str>,
+        ty: Name,
+        home: Option<Box<str>>,
+        name: Box<str>,
+        std: Box<str>,
+    },
+    /// An import that names a file which `module` imports.
+    ImportedFile {
+        name: Box<str>,
+        module: Box<str>,
     },
     /// A type each value of which would hold another.
     ValueCycle {
@@ -704,6 +722,17 @@ pub enum Problem {
     /// A name for a parameter that has its value.
     FilledTwice {
         name: Name,
+    },
+    /// The function `subject`, which `by` calls with an enum, `whole`, where
+    /// it takes a `part` that the enum embeds.
+    TakesAPart {
+        label: Misfit,
+        subject: Box<str>,
+        by: Box<str>,
+        takes: TypeId,
+        passed: TypeId,
+        whole: TypeId,
+        part: TypeId,
     },
     /// `[..x]` or `{..x, a: 1}`, where `x` cannot be spread.
     NotSpreadable {
@@ -895,11 +924,11 @@ pub enum Problem {
     /// What is wrong with the markup of an `Html` literal.
     BadTemplate {
         message: Box<str>,
+        /// Where the literal starts.
+        literal: Pos,
     },
-    /// An `Option` of an `Option` where a page shows its value.
-    NestedOptionSlot {
-        ty: TypeId,
-    },
+    /// A value that a page does not show where its slot is.
+    Unshown(Box<Unshown>),
 }
 
 /// The first parameter of a call that no argument is for.
@@ -1138,6 +1167,26 @@ impl Problem {
         let text = |name: &Name| program.text(*name).to_string();
         match self {
             Problem::Mismatch { what, want, have } => what.message(program, *want, *have),
+            Problem::TakesAPart {
+                label,
+                subject,
+                by,
+                takes,
+                passed,
+                whole,
+                part,
+            } => {
+                let one = |ty: &TypeId| with_article(&program.display(*ty));
+                format!(
+                    "{}: {subject} takes {}, but {by} calls it with {}, and {} may hold a variant \
+                     other than {}",
+                    label.label(program),
+                    one(takes),
+                    one(passed),
+                    one(whole),
+                    program.display(*part)
+                )
+            }
             Problem::PipePasses {
                 stage,
                 want,
@@ -1294,11 +1343,35 @@ impl Problem {
             Problem::Unproven(x) => x.message(program),
             Problem::Unworded(x) => x.message(),
             Problem::Unembedded(x) => x.message(),
+            Problem::NotEmbedded(x) => x.message(),
             Problem::Underivable(x) => x.message(),
             Problem::Misdeclared(x) => x.message(program),
             Problem::DerivedOutOfScope { written, import } => {
                 format!("`{written}` is not in scope — import `{import}`")
             }
+            Problem::DerivedOther {
+                written,
+                ty,
+                home,
+                name,
+                std,
+            } => {
+                let ty = program.text(*ty);
+                let home = match home {
+                    Some(home) => format!("`{home}`"),
+                    None => "this file".to_string(),
+                };
+                let alias = std.rsplit("::").next().unwrap_or_default();
+                format!(
+                    "`derive {written} for {ty}`: `{written}` here is the interface {home} \
+                     declares, and derive writes only std's `{name}` (`{std}`); to derive std's, \
+                     write `derive {alias}.{name} for {ty}` with `import {std}`"
+                )
+            }
+            Problem::ImportedFile { name, module } => format!(
+                "`{name}` is a file that `{module}` imports, not an item it exports; import \
+                 `{name}` directly"
+            ),
             Problem::ValueCycle { kind, name, path } => {
                 let name = program.text(*name);
                 let held = path.iter().map(|(of, part)| match part {
@@ -1883,10 +1956,8 @@ impl Problem {
                          `case`, `then`)"
                     .to_string(),
             },
-            Problem::BadTemplate { message } => message.to_string(),
-            Problem::NestedOptionSlot { ty } => {
-                format!("this slot does not show an `{}`", program.display(*ty))
-            }
+            Problem::BadTemplate { message, .. } => message.to_string(),
+            Problem::Unshown(x) => x.message(program),
             Problem::AlreadyDefined { name, prior } => format!(
                 "'{}' is already defined in this scope as a {}",
                 text(name),

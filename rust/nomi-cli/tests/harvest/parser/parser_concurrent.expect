@@ -118,7 +118,7 @@ C TestParseConcurrent_IsANameElsewhere@acac480d
 A check main.nomi
 E 1
 N 0
-H 64d40e5309027d46e5c6c3cea1b3a61a1076dfbcd2362ca72cde336f81ec7b67
+H a4ae86a8d34fa529efd959945686c8f0dae0c49c2e41391922bff0e06f3a04f1
 S -- main.nomi 112 --
 S fn main() -> Int
 S   concurrent = 1
@@ -134,6 +134,7 @@ T  --> main.nomi:4:7
 T   |
 T 4 |   y = g(concurrent, x)
 T   |       ^
+T   = help: did you mean 'x'?
 T
 T error: Int has no field 'count'
 T  --> main.nomi:5:18

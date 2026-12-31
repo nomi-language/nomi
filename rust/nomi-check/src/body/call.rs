@@ -24,10 +24,12 @@ use crate::print::spelled;
 use crate::program::{Label, Meaning, Means, Shape};
 use crate::rules::iteration::Signals;
 use crate::suggest::did_you_mean;
-use crate::types::{FuncType, TypeKind};
+use crate::table::HashSet;
+use crate::types::{each_part, FuncType, TypeKind};
 
 use super::block::{piped, ungrouped};
 use super::construct::Building;
+use super::html::Place;
 use super::member::Owner;
 use super::select::site_of;
 use super::solve::Opening;
@@ -74,6 +76,9 @@ pub(super) struct Callee<'a> {
     pub site: Option<Pos>,
     /// What is written before the arguments. None for `in`.
     pub func: Option<&'a Node>,
+    /// The place in a page that it writes its value to, which is the slot of
+    /// an `Html` literal.
+    pub writes: Option<Place>,
 }
 
 /// An argument, or the value a pipe passes.
@@ -255,7 +260,7 @@ impl<'a> Checker<'_, 'a> {
     /// known type is a function of `count` arguments, when that is given.
     fn callee_at(&mut self, func: &'a Node, count: Option<usize>) -> Option<Callee<'a>> {
         if let NodeKind::DotVariant(x) = &func.kind {
-            let ty = self.dot_variant(func.head.pos, &x.name);
+            let ty = self.dot_variant(func.head.pos, &x.name, true);
             self.record(func, ty);
             let whole = self.body.expected.map(|x| self.base(x))?;
             let variant = self.variant_named(whole, &x.name)?;
@@ -322,6 +327,7 @@ impl<'a> Checker<'_, 'a> {
             builds: false,
             site: None,
             func: None,
+            writes: None,
         })
     }
 
@@ -370,12 +376,12 @@ impl<'a> Checker<'_, 'a> {
                 let whole = self.program().types.named(decl, &args);
                 let base = self.program().subtype_base(whole);
                 let over = match x.shape {
-                    Shape::Distinct { inner, .. } => inner?,
-                    Shape::Subtype { .. } => base,
-                    Shape::Struct { .. } => whole,
+                    Shape::Distinct { inner, .. } => inner,
+                    Shape::Subtype { .. } => Some(base),
+                    Shape::Struct { .. } => Some(whole),
                     _ => return None,
                 };
-                self.program().types.func(&[over], whole)
+                self.program().types.func(over.as_slice(), whole)
             }
             Meaning::Once(_) => {
                 let ty = self.once_type(decl)?;
@@ -401,6 +407,7 @@ impl<'a> Checker<'_, 'a> {
             builds,
             site: None,
             func: None,
+            writes: None,
         })
     }
 
@@ -813,6 +820,7 @@ impl<'a> Checker<'_, 'a> {
         };
         self.open_bounds(at, &call);
         let ret = self.close(&opening, ret);
+        self.embedded_path(&callee, args);
         Applied {
             ty: self.if_known(ret),
             call: Some(call),
@@ -871,10 +879,13 @@ impl<'a> Checker<'_, 'a> {
             return self.problem_helped(at, problem, None, fix);
         }
         let interface = self.program().as_interface(param).map(|x| x.0);
+        if let Some(place) = callee.writes {
+            return self.unshown(node, place, (want, interface), have);
+        }
         let param = callee.names.get(i).copied().flatten();
         if let (Some(interface), Some(param), Some(func)) = (interface, param, callee.func) {
             let (param, by) = (self.text(param).into(), self.written(func));
-            if self.lacks_parts(at, have, interface, Asks::Argument { param, by }) {
+            if self.lacks_parts(starts_at(at), have, interface, Asks::Argument { param, by }) {
                 return;
             }
         }
@@ -909,6 +920,9 @@ impl<'a> Checker<'_, 'a> {
             let found = found.beside(self.file(), piped(node), Beside::Piped(have));
             return self.program().diagnostics.push(found);
         }
+        if !callee.params.is_empty() && self.takes_a_part(callee, node, &label, want, have) {
+            return;
+        }
         let before = self.program().diagnostics.len();
         let route = arg.name().is_none();
         let route = route.then(|| self.other_route(callee, want, have));
@@ -932,6 +946,65 @@ impl<'a> Checker<'_, 'a> {
                 x.help.insert(0, help.into());
             }
         }
+    }
+
+    /// Reports the function `have`, given at `node` to a generic callee that
+    /// calls it with an enum, where it takes a type that the enum embeds.
+    fn takes_a_part(
+        &mut self,
+        callee: &Callee<'a>,
+        node: &'a Node,
+        label: &Misfit,
+        want: TypeId,
+        have: TypeId,
+    ) -> bool {
+        let (want, have) = (self.resolved(want), self.resolved(have));
+        let (TypeKind::Func(asked), TypeKind::Func(given)) =
+            (self.kind(want).clone(), self.kind(have).clone())
+        else {
+            return false;
+        };
+        if asked.params.len() != given.params.len() {
+            return false;
+        }
+        let mut pairs = given.params.iter().zip(asked.params.iter());
+        let found = pairs.find_map(|(&takes, &passed)| {
+            let narrows = match self.unsolved(Some(passed)) {
+                true => None,
+                false => self.narrower(takes, passed),
+            };
+            Some((takes, passed, narrows?))
+        });
+        let Some((takes, passed, (whole, part))) = found else {
+            return false;
+        };
+        let given_by = match &node.kind {
+            NodeKind::Ident(_) | NodeKind::FieldAccess(_) => Some(self.written(node)),
+            _ => None,
+        };
+        let help = match passed == whole && asked.params.len() == 1 {
+            true => self.pass_a_match(whole, part, given_by.as_deref()),
+            false => self.only_a_match(whole, part),
+        };
+        let subject = match (&node.kind, given_by) {
+            (_, Some(name)) => format!("`{name}`"),
+            (NodeKind::Lambda(_), None) => "the lambda".to_string(),
+            _ => "the function".to_string(),
+        };
+        let by = callee.func.map(|x| format!("`{}`", self.written(x)));
+        let problem = Problem::TakesAPart {
+            label: label.clone(),
+            subject: subject.into(),
+            by: by.unwrap_or_else(|| "the call".into()).into(),
+            takes,
+            passed,
+            whole,
+            part,
+        };
+        self.problem_helped(node, problem, Some(help), None);
+        // What the function gives is known all the same.
+        self.attempt(Mode::Same, asked.ret, given.ret);
+        true
     }
 
     /// The function of `Route` that takes the route or the handler `have`,
@@ -1102,11 +1175,30 @@ impl<'a> Checker<'_, 'a> {
             return None;
         }
         let ty = self.resolved(have.ret);
-        let fails = self.any_part(ty, |program, kind| match kind {
-            TypeKind::Named(decl, _) => program.known.is(*decl, Item::Result),
-            _ => false,
-        });
+        let fails = self.holds_result(ty, &mut HashSet::default());
         Some(Problem::LostResult { ty, fails })
+    }
+
+    /// Whether dropping a value of `ty` may drop a `Result`: it is one, or has
+    /// one in a part that this file may know of. What a function returns is no
+    /// part of it. `asked` has the declarations whose parts were asked of.
+    fn holds_result(&mut self, ty: TypeId, asked: &mut HashSet<DeclId>) -> bool {
+        let ty = self.base(ty);
+        let kind = self.kind(ty).clone();
+        let mut parts = Vec::new();
+        match kind {
+            TypeKind::Func(_) => return false,
+            TypeKind::Named(decl, _) if self.program().known.is(decl, Item::Result) => return true,
+            TypeKind::Named(decl, _) => {
+                if self.opaque_outside(decl).is_none() && asked.insert(decl) {
+                    let declared = self.program().parts_of(ty);
+                    parts.extend(declared.iter().map(|x| x.ty));
+                }
+            }
+            _ => {}
+        }
+        each_part(&kind, &mut |x| parts.push(x));
+        parts.into_iter().any(|x| self.holds_result(x, asked))
     }
 
     /// Whether an interface's function is called for a value whose type is

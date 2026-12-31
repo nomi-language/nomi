@@ -1,6 +1,8 @@
 //! Operators, and the pipe.
 
-use nomi_syntax::ast::{self, Binary, Head, If, Lambda, Node, NodeKind, Span, Syntax, Tap, Unary};
+use nomi_syntax::ast::{
+    self, Binary, Head, If, Is, Lambda, Node, NodeKind, Span, Syntax, Tap, Unary,
+};
 use nomi_syntax::token::Pos;
 
 use crate::arena::{DeclId, ImplId, TypeId};
@@ -19,6 +21,7 @@ use crate::rational::Rational;
 use crate::types::{FuncType, TypeKind};
 use crate::unchosen::Why;
 
+use super::annotate::Joined;
 use super::block::{asserting, piped, ungrouped};
 use super::call::{in_order, Applied, Arg, Callee};
 use super::literal::{literal_form, literals_take};
@@ -75,8 +78,20 @@ fn is_collection(node: &Node) -> bool {
     }
 }
 
+/// The `is` test that ends `node`, written last in a run of `and`, `or` and
+/// `not` without parentheses.
+fn last_test(node: &Node) -> Option<&Is> {
+    match &node.kind {
+        NodeKind::Is(x) => Some(x),
+        NodeKind::Binary(x) if matches!(x.op.0, "and" | "or") => last_test(&x.right),
+        NodeKind::Unary(x) if x.op.0 == "not" => last_test(&x.right),
+        _ => None,
+    }
+}
+
 impl<'a> Checker<'_, 'a> {
     pub(super) fn unary(&mut self, node: &'a Node, x: &'a Unary, want: Ty) -> Ty {
+        self.asserts_no_operand(&x.right, x.op.0);
         let asked = self.arithmetic_as(node, want);
         let operand = self.expr_wanting(&x.right, asked)?;
         let pos = node.head.pos;
@@ -95,6 +110,16 @@ impl<'a> Checker<'_, 'a> {
                 self.std(Item::Bool, &[])
             }
             _ => self.bitwise_not(node, operand),
+        }
+    }
+
+    /// Reports an assertion that is the operand `node` of `op`. Its value is
+    /// what it checked, so `not assert x` is never the check it reads as.
+    fn asserts_no_operand(&mut self, node: &Node, op: &'static str) {
+        let node = ungrouped(node);
+        if let NodeKind::Assertion(x) = &node.kind {
+            let keyword = asserting(x);
+            self.misshapen(node.head.pos, Misshapen::AssertionOperand { keyword, op });
         }
     }
 
@@ -156,6 +181,10 @@ impl<'a> Checker<'_, 'a> {
 
     pub(super) fn binary(&mut self, node: &'a Node, x: &'a Binary, want: Ty) -> Ty {
         let pos = node.head.pos;
+        if x.op.0 != "|>" {
+            self.asserts_no_operand(&x.left, x.op.0);
+            self.asserts_no_operand(&x.right, x.op.0);
+        }
         match x.op.0 {
             "|>" => self.pipe(&x.left, &x.right, want),
             "in" => self.contains(node, x),
@@ -181,11 +210,17 @@ impl<'a> Checker<'_, 'a> {
                     c.narrow(&facts);
                     c.expr(&x.right)
                 });
-                for (side, ty) in [(&x.left, left), (&x.right, right)] {
-                    if let Some(ty) = ty {
-                        let op = if x.op.0 == "and" { "and" } else { "or" };
-                        self.must_be_bool(Misfit::Operands(op), &**side, ty);
-                    }
+                let op = if x.op.0 == "and" { "and" } else { "or" };
+                if let Some(ty) = left {
+                    self.must_be_bool(Misfit::Operands(op, None), starts_at(&x.left), ty);
+                }
+                if let Some(ty) = right {
+                    let patterns = last_test(&x.left).filter(|_| op == "or").map(|test| {
+                        let mut written = |x| self.written(ungrouped(x));
+                        let (value, first) = (written(&test.value), written(&test.pattern));
+                        format!("{value} is ({first} or {})", written(&x.right)).into()
+                    });
+                    self.must_be_bool(Misfit::Operands(op, patterns), starts_at(&x.right), ty);
                 }
                 self.std(Item::Bool, &[])
             }
@@ -446,7 +481,16 @@ impl<'a> Checker<'_, 'a> {
                 if !self.unify(Mode::Same, left, right) {
                     let help = self.unlike_operands(of, left, right);
                     let problem = Problem::UnlikeOperands { op, left, right };
+                    let said = self.program().diagnostics.len();
                     self.problem_helped(of.pos, problem, help, None);
+                    let kind = self.sequence_of(left);
+                    if kind.is_some() && kind == self.sequence_of(right) {
+                        let of = Joined::Each {
+                            values: vec![(of.left, left), (of.right, right)],
+                            spread: None,
+                        };
+                        self.help_to_annotate(said, &of, left, right);
+                    }
                 }
                 return (Some(left), None);
             }

@@ -194,7 +194,7 @@ C TestDbg_OverAPipeIsAnError@4b1de2d3
 A check main.nomi
 E 1
 N 0
-H 9f80aa9b23d7d8707f3a7a7fef55211b8fdbf3b6162fb62423104bc19b026072
+H 919edb6be0c796e58aceacfdb9514e58f6167ea44a912f3901ecf16194585db3
 S -- main.nomi 44 --
 S fn main()
 S     n = 1 + (x |> f() |> dbg)
@@ -214,14 +214,12 @@ T  --> main.nomi:2:19
 T   |
 T 2 |     n = 1 + (x |> f() |> dbg)
 T   |                   ^
-T   = help: did you mean 'n'?
 T
 T error: undefined variable 'x'
 T  --> main.nomi:2:14
 T   |
 T 2 |     n = 1 + (x |> f() |> dbg)
 T   |              ^
-T   = help: did you mean 'n'?
 T
 C TestDbg_OverAPipeIsAnError@4cf887ef
 A check main.nomi
@@ -283,7 +281,7 @@ C TestDbg_OverAPipeIsAnError@a7a39155
 A check main.nomi
 E 1
 N 0
-H 3ef17c0b9e3fe17feb5e05d5f09b11c516378bc6fc2468a0f4188b868c6a60ce
+H 95d799d0c79c554c36d5ce887ae7f95ce9b20dce565ced29415ca32e0e2d4d36
 S -- main.nomi 57 --
 S fn main()
 S     n = if c then 1 else (x |> f() |> dbg)
@@ -303,21 +301,18 @@ T  --> main.nomi:2:12
 T   |
 T 2 |     n = if c then 1 else (x |> f() |> dbg)
 T   |            ^
-T   = help: did you mean 'n'?
 T
 T error: undefined variable 'f'
 T  --> main.nomi:2:32
 T   |
 T 2 |     n = if c then 1 else (x |> f() |> dbg)
 T   |                                ^
-T   = help: did you mean 'n'?
 T
 T error: undefined variable 'x'
 T  --> main.nomi:2:27
 T   |
 T 2 |     n = if c then 1 else (x |> f() |> dbg)
 T   |                           ^
-T   = help: did you mean 'n'?
 T
 C TestDbg_OverAPipeIsAnError@b07f310c
 A check main.nomi
@@ -362,7 +357,7 @@ C TestDbg_OverAPipeIsAnError@ddaf3531
 A check main.nomi
 E 1
 N 0
-H 4e5c9863d7d9676a601c6eab8a97dc0b2933448982f57b29cd58bd85fc3c6066
+H a5de88cb9b2cea96fe66fcd2ca1ec891f56277da0e33c431afc93f501bd45a88
 S -- main.nomi 51 --
 S fn main()
 S     n = xs |> f() |> g() |> dbg // 3
@@ -382,14 +377,12 @@ T  --> main.nomi:2:22
 T   |
 T 2 |     n = xs |> f() |> g() |> dbg // 3
 T   |                      ^
-T   = help: did you mean 'n'?
 T
 T error: undefined variable 'f'
 T  --> main.nomi:2:15
 T   |
 T 2 |     n = xs |> f() |> g() |> dbg // 3
 T   |               ^
-T   = help: did you mean 'n'?
 T
 T error: undefined variable 'xs'
 T  --> main.nomi:2:9

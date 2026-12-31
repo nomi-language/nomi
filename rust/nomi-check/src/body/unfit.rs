@@ -11,7 +11,7 @@ use crate::diagnostic::{Diagnostic, Problem};
 use crate::elaborate::{Step, StepKind};
 use crate::infer::Mode;
 use crate::known::Item;
-use crate::misfit::{article, Misfit};
+use crate::misfit::{article, with_article, Misfit};
 use crate::misshapen::Misshapen;
 use crate::names::Name;
 use crate::program::{LocalKind, Means, Shape};
@@ -180,6 +180,12 @@ impl<'a> Checker<'_, 'a> {
             out.extend(self.branches_as_one(want, have));
             return out;
         }
+        if let Misfit::Operands(_, Some(patterns)) = what {
+            out.push(format!(
+                "`or` here joins two Bool values; to test several patterns, put them in \
+                 parentheses: `{patterns}`"
+            ));
+        }
         if let Some(node) = node.map(argument) {
             for reads in read_at(what) {
                 let read = match reads {
@@ -301,7 +307,7 @@ impl<'a> Checker<'_, 'a> {
 
     /// The enum in `have`, and the type that it embeds and that stands in its
     /// place in `want`.
-    fn narrower(&mut self, want: TypeId, have: TypeId) -> Option<(TypeId, TypeId)> {
+    pub(super) fn narrower(&mut self, want: TypeId, have: TypeId) -> Option<(TypeId, TypeId)> {
         let (want, have) = (self.resolved(want), self.resolved(have));
         if self.program().embeds(have, want) {
             return Some((have, want));
@@ -328,18 +334,30 @@ impl<'a> Checker<'_, 'a> {
         pairs.into_iter().find_map(|(x, y)| self.narrower(x, y))
     }
 
-    fn only_a_match(&mut self, whole: TypeId, part: TypeId) -> String {
+    /// How to pass a function that takes a `part` where one that takes the
+    /// enum `whole`, which embeds it, is called: `by` is its name.
+    pub(super) fn pass_a_match(&mut self, whole: TypeId, part: TypeId, by: Option<&str>) -> String {
         let pattern = self.pattern_of(part);
-        let program = &self.declared.program;
-        let name = |ty| {
-            let decl = program.types.as_named(ty).map(|x| x.0);
-            decl.map_or("", |x| program.text(program.decls[x].name))
-        };
+        let whole = with_article(&self.shown_name(whole));
+        let body = by.map_or("...".to_string(), |x| format!("{x}(value) ..."));
         format!(
-            "{} may hold a variant other than {}, and only a match narrows it: `case value` with \
-             the arm `{pattern} -> ...`",
-            name(whole),
-            name(part)
+            "pass a function that takes {whole} and matches it first, with `case value` and the \
+             arm `{pattern} -> {body}`"
+        )
+    }
+
+    /// The name of the declared type `ty`, without its arguments.
+    fn shown_name(&mut self, ty: TypeId) -> String {
+        let decl = self.named(ty).map(|x| x.0);
+        decl.map_or(String::new(), |x| self.text(self.name_of(x)).to_string())
+    }
+
+    pub(super) fn only_a_match(&mut self, whole: TypeId, part: TypeId) -> String {
+        let pattern = self.pattern_of(part);
+        let (whole, part) = (self.shown_name(whole), self.shown_name(part));
+        format!(
+            "{whole} may hold a variant other than {part}, and only a match narrows it: `case \
+             value` with the arm `{pattern} -> ...`"
         )
     }
 
@@ -550,7 +568,8 @@ impl<'a> Checker<'_, 'a> {
             let name = program.text(program.decls[decl].name);
             let param = of.and_then(|x| x.params.get(i));
             let param = param.map_or("T", |x| program.text(program.types.params[*x].name));
-            let distinct = matches!(of.map(|x| &x.shape), Some(Shape::Distinct { .. }));
+            let shape = of.map(|x| &x.shape);
+            let distinct = matches!(shape, Some(Shape::Distinct { .. } | Shape::Subtype { .. }));
             let varies = program.variance(decl, i);
             if varies == Variance::BOTH {
                 let known = program.variances.contains_key(&decl);

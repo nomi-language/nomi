@@ -39,6 +39,11 @@ pub enum Misdeclared {
         owner: Box<str>,
         name: Box<str>,
     },
+    /// A function or a `once` of the application `app`, named as a field is.
+    HidesAppField {
+        app: Box<str>,
+        name: Box<str>,
+    },
     EmbedsSubtype {
         name: Box<str>,
     },
@@ -193,6 +198,10 @@ impl Misdeclared {
             Misdeclared::ItemInBody { owner, name } => format!(
                 "`{owner}` is declared in a function body, and a type declared in a body has no \
                  functions: declare `{owner}` at file level to give it `{name}`"
+            ),
+            Misdeclared::HidesAppField { app, name } => format!(
+                "`{app}` is an application type, so `{app}.{name}` reads its field `{name}`; \
+                 rename this member"
             ),
             Misdeclared::EmbedsSubtype { name } => format!(
                 "an enum cannot embed the subtype `{name}`: its values are values of its \

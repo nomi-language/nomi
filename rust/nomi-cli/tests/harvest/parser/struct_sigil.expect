@@ -10,7 +10,7 @@ C TestStructSigil_ALineStartIsANewStatement@0b5476ba
 A check main.nomi
 E 1
 N 0
-H 9a338ebad3bc28459d07bcfff30cf592b67866381e6929f537901e600a21e674
+H df07bb9219f259736ebddf05f17a48d83ca46b5cf120a3bcd539531442616ced
 S -- main.nomi 35 --
 S fn main()
 S     x = a
@@ -31,7 +31,6 @@ T  --> main.nomi:2:9
 T   |
 T 2 |     x = a
 T   |         ^
-T   = help: did you mean 'x'?
 T
 T error: return type mismatch: expected Unit, got {y: Int}
 T  --> main.nomi:3:5

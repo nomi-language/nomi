@@ -521,7 +521,7 @@ C TestCheckBinding_LambdaWithNonFunctionAnnotationErrors@a0b64c32
 A check main.nomi
 E 1
 N 0
-H c7e1018745b3c062fb18b22681549024184691243f194c3a08ead97c0a6b2cda
+H 78073193dafe52d6e785a41158bacf2fa6574dda57ba2e89c035b20fc255be03
 S -- main.nomi 40 --
 S fn main()
 S     f: Int = fn x -> x + 1
@@ -535,7 +535,7 @@ T 2 |     f: Int = fn x -> x + 1
 T   |     ^
 T   = help: prefix it with '_' if the value is intentionally ignored
 T
-T error: type mismatch: expected Int, got (?) -> Unit
+T error: type mismatch: expected Int, got (_) -> Unit
 T  --> main.nomi:2:14
 T   |
 T 2 |     f: Int = fn x -> x + 1

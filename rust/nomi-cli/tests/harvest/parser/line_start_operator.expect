@@ -349,7 +349,7 @@ C TestComparisonOrBooleanOperatorContinuesALine@1b20a939
 A check main.nomi
 E 1
 N 0
-H 14949dea3ce992fed451556b5e9fe9ce2271f97a0f9b5ba74817c96452cab708
+H d418a0c61e6059498e9a1d7290c54fe0bd36401eac79f18fced0b03745919390
 S -- main.nomi 51 --
 S fn f?() -> Bool
 S     x = g(1)
@@ -363,7 +363,6 @@ T  --> main.nomi:2:9
 T   |
 T 2 |     x = g(1)
 T   |         ^
-T   = help: did you mean 'x'?
 T
 C TestComparisonOrBooleanOperatorContinuesALine@1bd76dac
 A check main.nomi
@@ -393,7 +392,7 @@ C TestComparisonOrBooleanOperatorContinuesALine@1c0da40d
 A check main.nomi
 E 1
 N 0
-H 0b118ac2895a0cea68f5729a3329dd905ec8478b02871cab4fcc60c833cfe671
+H 0fc68e9902e0092140bf258ccd29b511be2a6ada888afee3fa437a12b98e8d5c
 S -- main.nomi 59 --
 S fn f?() -> Bool
 S     x = g(1) // first
@@ -407,7 +406,6 @@ T  --> main.nomi:2:9
 T   |
 T 2 |     x = g(1) // first
 T   |         ^
-T   = help: did you mean 'x'?
 T
 C TestComparisonOrBooleanOperatorContinuesALine@34da1408
 A check main.nomi
@@ -439,7 +437,7 @@ C TestComparisonOrBooleanOperatorContinuesALine@43370975
 A check main.nomi
 E 1
 N 0
-H 11300275fe390e96c85f99e0298a2b5749a5ae073c7908fe86423883a447d8c5
+H b5aedb2eb59c6114f288b3399636da42b610e905770b9c2940478933fdd62440
 S -- main.nomi 60 --
 S fn f?() -> Bool
 S     x = g(1) // first
@@ -453,7 +451,6 @@ T  --> main.nomi:2:9
 T   |
 T 2 |     x = g(1) // first
 T   |         ^
-T   = help: did you mean 'x'?
 T
 T error: 'or' operands must be Bool, got Int
 T  --> main.nomi:3:12
@@ -465,7 +462,7 @@ C TestComparisonOrBooleanOperatorContinuesALine@4491039f
 A check main.nomi
 E 1
 N 0
-H 14949dea3ce992fed451556b5e9fe9ce2271f97a0f9b5ba74817c96452cab708
+H d418a0c61e6059498e9a1d7290c54fe0bd36401eac79f18fced0b03745919390
 S -- main.nomi 51 --
 S fn f?() -> Bool
 S     x = g(1)
@@ -479,13 +476,12 @@ T  --> main.nomi:2:9
 T   |
 T 2 |     x = g(1)
 T   |         ^
-T   = help: did you mean 'x'?
 T
 C TestComparisonOrBooleanOperatorContinuesALine@6b8214fa
 A check main.nomi
 E 1
 N 0
-H 14949dea3ce992fed451556b5e9fe9ce2271f97a0f9b5ba74817c96452cab708
+H d418a0c61e6059498e9a1d7290c54fe0bd36401eac79f18fced0b03745919390
 S -- main.nomi 50 --
 S fn f?() -> Bool
 S     x = g(1)
@@ -499,13 +495,12 @@ T  --> main.nomi:2:9
 T   |
 T 2 |     x = g(1)
 T   |         ^
-T   = help: did you mean 'x'?
 T
 C TestComparisonOrBooleanOperatorContinuesALine@7221dc3c
 A check main.nomi
 E 1
 N 0
-H 14949dea3ce992fed451556b5e9fe9ce2271f97a0f9b5ba74817c96452cab708
+H d418a0c61e6059498e9a1d7290c54fe0bd36401eac79f18fced0b03745919390
 S -- main.nomi 50 --
 S fn f?() -> Bool
 S     x = g(1)
@@ -519,7 +514,6 @@ T  --> main.nomi:2:9
 T   |
 T 2 |     x = g(1)
 T   |         ^
-T   = help: did you mean 'x'?
 T
 C TestComparisonOrBooleanOperatorContinuesALine@747c7211
 A check main.nomi
@@ -549,7 +543,7 @@ C TestComparisonOrBooleanOperatorContinuesALine@7b00359b
 A check main.nomi
 E 1
 N 0
-H 01e733ba339cc8a2239cbbeea64a310c9f1b78c60ad67d1ab581dbc53a9dc80b
+H 032a9e0b2cd4b331e8d4ba1609c33547b17de395b356e3ad6048f18e30091f82
 S -- main.nomi 51 --
 S fn f?() -> Bool
 S     x = g(1)
@@ -563,7 +557,6 @@ T  --> main.nomi:2:9
 T   |
 T 2 |     x = g(1)
 T   |         ^
-T   = help: did you mean 'x'?
 T
 T error: 'or' operands must be Bool, got Int
 T  --> main.nomi:3:12
@@ -575,7 +568,7 @@ C TestComparisonOrBooleanOperatorContinuesALine@83c8f8a5
 A check main.nomi
 E 1
 N 0
-H 0b118ac2895a0cea68f5729a3329dd905ec8478b02871cab4fcc60c833cfe671
+H 0fc68e9902e0092140bf258ccd29b511be2a6ada888afee3fa437a12b98e8d5c
 S -- main.nomi 60 --
 S fn f?() -> Bool
 S     x = g(1) // first
@@ -589,7 +582,6 @@ T  --> main.nomi:2:9
 T   |
 T 2 |     x = g(1) // first
 T   |         ^
-T   = help: did you mean 'x'?
 T
 C TestComparisonOrBooleanOperatorContinuesALine@88565ee0
 A check main.nomi
@@ -632,7 +624,7 @@ C TestComparisonOrBooleanOperatorContinuesALine@9abff7cf
 A check main.nomi
 E 1
 N 0
-H 872354b0c65d1968619b14618462481bf2466af72ae806db4312ee051de9527f
+H 3887cfd721f93ab1e5c760664874ee67cbe7918940b749fa79f3fa8e7efd4ea9
 S -- main.nomi 52 --
 S fn f?() -> Bool
 S     x = g(1)
@@ -646,7 +638,6 @@ T  --> main.nomi:2:9
 T   |
 T 2 |     x = g(1)
 T   |         ^
-T   = help: did you mean 'x'?
 T
 T error: 'and' operands must be Bool, got Int
 T  --> main.nomi:3:13
@@ -658,7 +649,7 @@ C TestComparisonOrBooleanOperatorContinuesALine@9e86dfda
 A check main.nomi
 E 1
 N 0
-H 14949dea3ce992fed451556b5e9fe9ce2271f97a0f9b5ba74817c96452cab708
+H d418a0c61e6059498e9a1d7290c54fe0bd36401eac79f18fced0b03745919390
 S -- main.nomi 51 --
 S fn f?() -> Bool
 S     x = g(1)
@@ -672,7 +663,6 @@ T  --> main.nomi:2:9
 T   |
 T 2 |     x = g(1)
 T   |         ^
-T   = help: did you mean 'x'?
 T
 C TestComparisonOrBooleanOperatorContinuesALine@addeeb75
 A check main.nomi
@@ -702,7 +692,7 @@ C TestComparisonOrBooleanOperatorContinuesALine@b05227b6
 A check main.nomi
 E 1
 N 0
-H 0b118ac2895a0cea68f5729a3329dd905ec8478b02871cab4fcc60c833cfe671
+H 0fc68e9902e0092140bf258ccd29b511be2a6ada888afee3fa437a12b98e8d5c
 S -- main.nomi 59 --
 S fn f?() -> Bool
 S     x = g(1) // first
@@ -716,13 +706,12 @@ T  --> main.nomi:2:9
 T   |
 T 2 |     x = g(1) // first
 T   |         ^
-T   = help: did you mean 'x'?
 T
 C TestComparisonOrBooleanOperatorContinuesALine@b47527cb
 A check main.nomi
 E 1
 N 0
-H 0b118ac2895a0cea68f5729a3329dd905ec8478b02871cab4fcc60c833cfe671
+H 0fc68e9902e0092140bf258ccd29b511be2a6ada888afee3fa437a12b98e8d5c
 S -- main.nomi 60 --
 S fn f?() -> Bool
 S     x = g(1) // first
@@ -736,13 +725,12 @@ T  --> main.nomi:2:9
 T   |
 T 2 |     x = g(1) // first
 T   |         ^
-T   = help: did you mean 'x'?
 T
 C TestComparisonOrBooleanOperatorContinuesALine@bb22dd8a
 A check main.nomi
 E 1
 N 0
-H 0b118ac2895a0cea68f5729a3329dd905ec8478b02871cab4fcc60c833cfe671
+H 0fc68e9902e0092140bf258ccd29b511be2a6ada888afee3fa437a12b98e8d5c
 S -- main.nomi 60 --
 S fn f?() -> Bool
 S     x = g(1) // first
@@ -756,13 +744,12 @@ T  --> main.nomi:2:9
 T   |
 T 2 |     x = g(1) // first
 T   |         ^
-T   = help: did you mean 'x'?
 T
 C TestComparisonOrBooleanOperatorContinuesALine@bea53df8
 A check main.nomi
 E 1
 N 0
-H 251b67d679b80342a35e360baf179c96b3a2625ffc1850c8fa0d1313a86dd4d8
+H 5f6452ff222c49a6babb4f9efd17fa163ad047ff13785f164c4ffdb8e7122a9e
 S -- main.nomi 61 --
 S fn f?() -> Bool
 S     x = g(1) // first
@@ -776,7 +763,6 @@ T  --> main.nomi:2:9
 T   |
 T 2 |     x = g(1) // first
 T   |         ^
-T   = help: did you mean 'x'?
 T
 T error: 'and' operands must be Bool, got Int
 T  --> main.nomi:3:13
@@ -884,7 +870,7 @@ C TestComparisonOrBooleanOperatorContinuesALine@e6d65e3a
 A check main.nomi
 E 1
 N 0
-H 14949dea3ce992fed451556b5e9fe9ce2271f97a0f9b5ba74817c96452cab708
+H d418a0c61e6059498e9a1d7290c54fe0bd36401eac79f18fced0b03745919390
 S -- main.nomi 51 --
 S fn f?() -> Bool
 S     x = g(1)
@@ -898,13 +884,12 @@ T  --> main.nomi:2:9
 T   |
 T 2 |     x = g(1)
 T   |         ^
-T   = help: did you mean 'x'?
 T
 C TestComparisonOrBooleanOperatorContinuesALine@f24f02c2
 A check main.nomi
 E 1
 N 0
-H 0b118ac2895a0cea68f5729a3329dd905ec8478b02871cab4fcc60c833cfe671
+H 0fc68e9902e0092140bf258ccd29b511be2a6ada888afee3fa437a12b98e8d5c
 S -- main.nomi 60 --
 S fn f?() -> Bool
 S     x = g(1) // first
@@ -918,7 +903,6 @@ T  --> main.nomi:2:9
 T   |
 T 2 |     x = g(1) // first
 T   |         ^
-T   = help: did you mean 'x'?
 T
 C TestNameStartingWithAndOrOrStartsAStatement@3bac5774
 A check main.nomi
@@ -962,7 +946,7 @@ C TestNameStartingWithAndOrOrStartsAStatement@a82afda5
 A check main.nomi
 E 1
 N 0
-H 8e8965990061ed15eec179efeecf896d24abfcad663f1a242b9d3ecfa4b6abf0
+H 446d96ed2516ad2bcbb50e1b9b8b0f128bd3e4d555668928a054ae454287519c
 S -- main.nomi 47 --
 S fn f?() -> Bool
 S     x = g(1)
@@ -975,7 +959,6 @@ T  --> main.nomi:2:9
 T   |
 T 2 |     x = g(1)
 T   |         ^
-T   = help: did you mean 'x'?
 T
 T error: undefined variable 'or_else'
 T  --> main.nomi:3:5

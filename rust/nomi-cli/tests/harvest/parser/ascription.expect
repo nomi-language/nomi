@@ -29,7 +29,7 @@ C TestAscriptionPrecedence@2f0a0591
 A check main.nomi
 E 1
 N 0
-H dd379a2749d8042ec06d735d567d0878c917185810dbbd125b5c6f1239c7aae2
+H 084a350294c3024767a33a27403393e20a06876d49e29068904087aa2b778440
 S -- main.nomi 56 --
 S fn main()
 S     x = xs |> Iter.to_list() as List<Int>
@@ -49,13 +49,12 @@ T  --> main.nomi:2:9
 T   |
 T 2 |     x = xs |> Iter.to_list() as List<Int>
 T   |         ^^
-T   = help: did you mean 'x'?
 T
 C TestAscriptionPrecedence@590fb513
 A check main.nomi
 E 1
 N 0
-H ce7cd830cdeca24fc93ed688443b843171648fc1de24bf2ba69f677b1dc1cdb4
+H bd85972756e2ba2eb8ab1fdd4272f0a058c028ee1902a92a834b3fdf77aec42a
 S -- main.nomi 36 --
 S fn main()
 S     x = a == b as Int
@@ -75,14 +74,12 @@ T  --> main.nomi:2:9
 T   |
 T 2 |     x = a == b as Int
 T   |         ^
-T   = help: did you mean 'x'?
 T
 T error: undefined variable 'b'
 T  --> main.nomi:2:14
 T   |
 T 2 |     x = a == b as Int
 T   |              ^
-T   = help: did you mean 'x'?
 T
 C TestAscriptionPrecedence@ad5e1b3f
 A check main.nomi
@@ -107,7 +104,7 @@ C TestAscriptionPrecedence@e80622d1
 A check main.nomi
 E 1
 N 0
-H 20978d72db3bf1cefd430dd8559b460325725fb0806f6aa8f2d53850cc9b92a1
+H b3b5cf5e59042bfe00cd9500429d76d21a2cc3ba5130e91a6d98dead9c3fa32a
 S -- main.nomi 38 --
 S fn main()
 S     x = p and q as Bool
@@ -127,12 +124,10 @@ T  --> main.nomi:2:9
 T   |
 T 2 |     x = p and q as Bool
 T   |         ^
-T   = help: did you mean 'x'?
 T
 T error: undefined variable 'q'
 T  --> main.nomi:2:15
 T   |
 T 2 |     x = p and q as Bool
 T   |               ^
-T   = help: did you mean 'x'?
 T

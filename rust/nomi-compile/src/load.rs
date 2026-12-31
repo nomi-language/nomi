@@ -493,7 +493,10 @@ fn of_project(entry: &Path, why: &Problem, reading: &Reading) -> Report {
             let (text, start, end) = line_of(&x.path, x.line);
             let path = x.path.display().to_string();
             let mut report = Report::new(&path, &text, start, x.message);
-            report.end = end;
+            // One that no line says ends as the token at the start does.
+            if end != Pos::default() {
+                report.end = end;
+            }
             report
         }
     };
