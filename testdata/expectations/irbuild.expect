@@ -3886,7 +3886,7 @@ T n=7
 T built 500
 T huge
 T
-C internal/irbuild/testdata/case_order.nomi@a6cd9f22db6de867
+C internal/irbuild/testdata/case_order.nomi@bbd0ec1570391757
 E 0
 N 0
 H afe27364fafc38b5f92b728b8f01f62a93e08e4450634ef85a732774dd7b9821
@@ -3901,7 +3901,7 @@ T low
 T not low
 T not low
 T
-C internal/irbuild/testdata/case_ordering.nomi@8ff7857cde3d801f
+C internal/irbuild/testdata/case_ordering.nomi@2a5ebb49d1139a38
 E 0
 N 0
 H a49c95e7b4026d30f564784f2ac36694985aecd514ee985380679ff70ca68095
@@ -5545,7 +5545,7 @@ T   src 2
 T   seed 100
 T 103
 T
-C internal/irbuild/testdata/iter_sources.nomi@1d2f68ecd36fd67a
+C internal/irbuild/testdata/iter_sources.nomi@184a869e747054f5
 E 0
 N 0
 H 285081a4d3cc774ee97a0daddd0f23768896ace7c5f530874da19f3ea631c7a1
@@ -6375,7 +6375,7 @@ T       3 |> scaled(double(2 + 3))
 T         = 30
 T test result: FAILED. 0 passed, 4 failed
 T
-C internal/irbuild/testdata/pipe_keyword_stages.nomi@43b82a846c4bc1d8
+C internal/irbuild/testdata/pipe_keyword_stages.nomi@223ad12478bcad43
 E 0
 N 0
 H 22de4e58a533b32b2c65828350f17397f189ba2a4bd05355fd17fdf288b2e22d

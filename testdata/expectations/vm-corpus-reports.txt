@@ -152,6 +152,7 @@
 13-iterators-and-pipes/control_flow_test.nomi
 13-iterators-and-pipes/infinite_test.nomi
 13-iterators-and-pipes/iter_inspect_test.nomi
+13-iterators-and-pipes/iter_stops_test.nomi
 13-iterators-and-pipes/iter_test.nomi
 13-iterators-and-pipes/iter_values_test.nomi
 13-iterators-and-pipes/iterator_inference_test.nomi
