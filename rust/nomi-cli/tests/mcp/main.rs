@@ -77,7 +77,12 @@ fn held(steps: &[Step], project: &Path, cache: &Path) -> Vec<Value> {
         }
         let answer = answers.recv_timeout(WAITS);
         let answer = answer.unwrap_or_else(|why| panic!("no answer to {line}: {why}"));
-        out.push(serde_json::from_str(&answer).unwrap());
+        let mut answer: Value = serde_json::from_str(&answer).unwrap();
+        // It is the commit that the command was built from, where that is known.
+        if let Some(version) = answer.pointer_mut("/result/serverInfo/version") {
+            *version = json!("unknown");
+        }
+        out.push(answer);
     }
     drop(to);
     assert!(server.wait().unwrap().success());
