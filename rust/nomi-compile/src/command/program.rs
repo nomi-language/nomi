@@ -19,6 +19,7 @@ use super::{say, Standard};
 use crate::cases::{listed, Place};
 use crate::effects::{names, Held};
 use crate::entries::misplaced;
+use crate::hosts::unmet;
 use crate::load::{self, Loaded, Unread};
 use crate::{check, lines, lower, reports, text, Compiled, Refused, Setting};
 
@@ -121,11 +122,14 @@ pub fn checked(loaded: Loaded) -> Result<Checked, Unmade> {
         Err(Refused::Checker(all)) => Err(Unmade::Errors([misplaced, all].concat())),
         Err(why) => Err(why.into()),
         Ok(_) if !misplaced.is_empty() => Err(Unmade::Errors(misplaced)),
-        Ok(program) => Ok(Checked {
-            loaded,
-            program,
-            paths,
-        }),
+        Ok(program) => match unmet(&loaded) {
+            Some(why) => Err(Unmade::Other(why)),
+            None => Ok(Checked {
+                loaded,
+                program,
+                paths,
+            }),
+        },
     }
 }
 
