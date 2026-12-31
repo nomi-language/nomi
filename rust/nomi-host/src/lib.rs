@@ -198,6 +198,7 @@ pub use compiler::{compile_with, Compiler, Diagnostic, Hover, Project, Runs, Tex
 pub use content::content_type;
 pub use files::FileSystem;
 pub use get::{get, Page};
+pub use json::elements as json_elements;
 pub use nomi_locale::Data as Locales;
 pub use nomi_phrase::Tables as PhraseTables;
 pub use nomi_wasm::{answer_import, pending as pending_wasm};

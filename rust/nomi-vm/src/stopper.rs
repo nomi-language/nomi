@@ -25,7 +25,7 @@ pub struct Stopper(Shared<Inner>);
 #[derive(Default)]
 struct Inner {
     /// What the main line of each run is canceled by.
-    token: Shared<Token>,
+    token: Mutex<Shared<Token>>,
     /// The run that goes on.
     world: Mutex<Weak<World>>,
 }
@@ -38,15 +38,20 @@ impl Stopper {
         let world = locked(&self.0.world);
         match world.upgrade() {
             Some(world) => {
-                self.0.token.cancel(&world);
+                self.token().cancel(&world);
                 world.call_for_help();
             }
-            None => self.0.token.cancel_before_a_run(),
+            None => self.token().cancel_before_a_run(),
         }
     }
 
     pub fn is_stopped(&self) -> bool {
-        self.0.token.is_canceled()
+        self.token().is_canceled()
+    }
+
+    /// Lets what starts from now on run, though what ran before was stopped.
+    pub(crate) fn renew(&self) {
+        *locked(&self.0.token) = Shared::default();
     }
 
     /// The run in `world` is the one to stop.
@@ -55,7 +60,7 @@ impl Stopper {
     }
 
     pub(crate) fn token(&self) -> Shared<Token> {
-        self.0.token.clone()
+        locked(&self.0.token).clone()
     }
 }
 
