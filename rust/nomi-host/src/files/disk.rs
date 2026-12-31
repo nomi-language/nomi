@@ -31,7 +31,7 @@ use crate::random;
 use crate::streams::Input;
 use crate::writers::Sink;
 
-#[cfg(any(target_os = "linux", target_os = "macos"))]
+#[cfg(target_os = "macos")]
 pub(super) use system::flock;
 use system::{DirBuilderExt, OsStrExt, OsStringExt};
 

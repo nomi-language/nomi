@@ -1232,11 +1232,11 @@ impl<'a> Checker<'_, 'a> {
         match kind {
             TypeKind::Func(_) => return false,
             TypeKind::Named(decl, _) if self.program().known.is(decl, Item::Result) => return true,
-            TypeKind::Named(decl, _) => {
-                if self.opaque_outside(decl).is_none() && asked.insert(decl) {
-                    let declared = self.program().parts_of(ty);
-                    parts.extend(declared.iter().map(|x| x.ty));
-                }
+            TypeKind::Named(decl, _)
+                if self.opaque_outside(decl).is_none() && asked.insert(decl) =>
+            {
+                let declared = self.program().parts_of(ty);
+                parts.extend(declared.iter().map(|x| x.ty));
             }
             _ => {}
         }
