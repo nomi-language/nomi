@@ -101,7 +101,7 @@ struct Debugging {
 }
 
 fn debugging(line: i32) -> Debugging {
-    let mut sources = nomi_compile::std::shared().expect("std parses").clone();
+    let mut sources = nomi_compile::std::shared().clone();
     let main = sources.add("", "main", MAIN).expect("it parses");
     let shapes = sources.add("", "shapes", SHAPES).expect("it parses");
     sources.entry = Some(main);

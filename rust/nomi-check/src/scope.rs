@@ -74,7 +74,7 @@ pub fn run(sources: &Sources, program: &mut Program) -> Vec<Diagnostic> {
     });
     let made = stage.program.prelude;
     let prelude = made.unwrap_or_else(|| stage.program.add_scope(None));
-    for &file in &files {
+    for file in sources.ids().skip(stage.program.files.len()) {
         stage.declare_file(file, prelude);
     }
     if made.is_none() {
@@ -140,9 +140,9 @@ fn in_turn(sources: &Sources, files: &[FileId]) -> Vec<FileId> {
     files
 }
 
-/// The files, each after the files it imports. Of files that import each
-/// other, the one reached last is first.
-pub(crate) fn dependencies_first(sources: &Sources) -> Vec<FileId> {
+/// The files of `program`, each after the files it imports. Of files that
+/// import each other, the one reached last is first.
+pub(crate) fn dependencies_first(sources: &Sources, program: &Program) -> Vec<FileId> {
     fn reach(sources: &Sources, file: FileId, seen: &mut HashSet<FileId>, out: &mut Vec<FileId>) {
         if !seen.insert(file) {
             return;
@@ -157,7 +157,7 @@ pub(crate) fn dependencies_first(sources: &Sources) -> Vec<FileId> {
     }
     let mut seen = HashSet::default();
     let mut out = Vec::new();
-    for file in sources.ids() {
+    for file in program.files_of(sources) {
         reach(sources, file, &mut seen, &mut out);
     }
     out
@@ -168,38 +168,39 @@ pub(crate) fn dependencies_first(sources: &Sources) -> Vec<FileId> {
 const BASE: [&str; 3] = [PRELUDE, "std/assertions", "std/io"];
 
 /// The modules of std that the program reaches: those every one has, those that
-/// its files import, in a body too, and what each of these imports.
+/// its files import, in a body too, and what each of these imports. This is
+/// what has a module of std parsed, but for what reads the whole of it.
 pub(crate) fn std_reached(sources: &Sources) -> HashSet<FileId> {
-    let own = sources.ids().filter(|&x| !sources.is_std(x));
-    let mut work: Vec<FileId> = own.collect();
+    let is_root = |&x: &FileId| !sources.is_std(x) || sources.entry == Some(x);
+    let mut roots: Vec<FileId> = sources.ids().filter(is_root).collect();
     let exports = |x: &Node| matches!(&x.kind, NodeKind::FuncDef(x) if x.export);
     // The arguments of an exported function cross as JSON.
-    let is_called = work.iter().any(|&x| sources[x].tree.iter().any(exports));
+    let is_called = roots.iter().any(|&x| sources[x].tree.iter().any(exports));
     let base = BASE.iter().chain(is_called.then_some(&"std/json"));
-    work.extend(base.filter_map(|x| sources.find(x)));
-    let mut out: HashSet<FileId> = work.iter().copied().collect();
-    while let Some(file) = work.pop() {
-        for node in &sources[file].tree {
-            walk(node.view(), &mut |_, shape| {
-                let Some(stmt) = cast::<ImportStmt>(shape) else {
-                    return true;
-                };
-                let path = path_of(&stmt.module_path);
-                let found = imported_file(sources, file, stmt, &path);
-                let below = stmt.path_uses.iter().filter_map(|used| {
-                    let path: Vec<&str> = path.iter().copied().chain(used.split("::")).collect();
-                    sources.import(file, &path)
-                });
-                for next in found.map(|x| x.0).into_iter().chain(below) {
-                    if out.insert(next) {
-                        work.push(next);
-                    }
-                }
-                true
-            });
-        }
-    }
+    roots.extend(base.filter_map(|x| sources.find(x)));
+    let mut out = sources.follow(roots, |file| match sources.is_std(file) {
+        true => sources.leads(file, || imported_files(sources, file)),
+        false => imported_files(sources, file),
+    });
     out.retain(|&x| sources.is_std(x));
+    out
+}
+
+/// The files that the imports of `file` name, those in its bodies too.
+fn imported_files(sources: &Sources, file: FileId) -> Vec<FileId> {
+    let mut out = Vec::new();
+    walk(sources[file].tree.view(), &mut |_, shape| {
+        let Some(stmt) = cast::<ImportStmt>(shape) else {
+            return true;
+        };
+        let path = path_of(&stmt.module_path);
+        out.extend(imported_file(sources, file, stmt, &path).map(|x| x.0));
+        out.extend(stmt.path_uses.iter().filter_map(|used| {
+            let path: Vec<&str> = path.iter().copied().chain(used.split("::")).collect();
+            sources.import(file, &path)
+        }));
+        true
+    });
     out
 }
 
@@ -351,6 +352,9 @@ impl<'a> Scoping<'a> {
             modules: Vec::new(),
             imported: Vec::new(),
         });
+        if !self.program.has(file) {
+            return;
+        }
         for node in &source.tree {
             self.declare(file, scope, node);
         }

@@ -9,7 +9,7 @@ use nomi_compile::{Refused, Setting};
 /// What is said of the program of `files`, whose first is its entry: each error
 /// with its place, and then its help.
 fn said(files: &[(&str, &str)]) -> Vec<String> {
-    let mut sources = nomi_compile::std::shared().expect("std parses").clone();
+    let mut sources = nomi_compile::std::shared().clone();
     let mut names: BTreeMap<FileId, String> = BTreeMap::new();
     for (name, text) in files {
         let file = sources.add("", name, text).expect("it parses");

@@ -119,7 +119,7 @@ impl Server {
         if file.is_empty() {
             return Err("a file is needed".to_string());
         }
-        let library = self.library()?;
+        let library = self.library();
         let (path, text) = self.read(&file)?;
         let text = String::from_utf8(text);
         let text = text.map_err(|_| format!("{} is not UTF-8", path.display()))?;

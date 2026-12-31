@@ -50,10 +50,9 @@ struct Open {
 
 static OPEN: Mutex<Option<Open>> = Mutex::new(None);
 
-fn library() -> Option<&'static Arc<Library>> {
-    static LIBRARY: LazyLock<Option<Arc<Library>>> =
-        LazyLock::new(|| Library::load().ok().map(Arc::new));
-    LIBRARY.as_ref()
+fn library() -> &'static Arc<Library> {
+    static LIBRARY: LazyLock<Arc<Library>> = LazyLock::new(|| Arc::new(Library::load()));
+    &LIBRARY
 }
 
 fn never() -> Stop {
@@ -64,9 +63,9 @@ impl Read {
     /// The program that starts in a file of the block that is written.
     fn of(file: &str) -> Option<Arc<Read>> {
         let path = Path::new(ROOT).join(file);
-        let reading = reading(true);
+        let reading = reading(Path::new(ROOT), true);
         let view = View::check(
-            library()?,
+            library(),
             std::slice::from_ref(&path),
             &reading,
             None,
@@ -74,7 +73,7 @@ impl Read {
         );
         let view = match view {
             Ok(view) => view,
-            Err(_) => View::alone(library()?, &path, &reading)?,
+            Err(_) => View::alone(library(), &path, &reading)?,
         };
         let entry = view.file(&path)?;
         let loaded = view.starting_in(entry, never());
@@ -88,7 +87,7 @@ impl Read {
     }
 
     fn marks_in(&self, name: &str) -> Vec<Mark> {
-        let is_it = |x: &&Mark| named(Path::new(&x.at.file)) == name;
+        let is_it = |x: &&Mark| named(Path::new(ROOT), Path::new(&x.at.file)) == name;
         self.marks.iter().filter(is_it).cloned().collect()
     }
 }

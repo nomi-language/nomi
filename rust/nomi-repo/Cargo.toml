@@ -8,6 +8,7 @@ publish.workspace = true
 
 [dev-dependencies]
 nomi-docgen = { path = "../nomi-docgen" }
+nomi-format = { path = "../nomi-format" }
 nomi-regex = { path = "../nomi-regex" }
 nomi-syntax = { path = "../nomi-syntax" }
 nomi-web = { path = "../nomi-web" }

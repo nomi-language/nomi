@@ -20,7 +20,7 @@ fn compiled(text: &str) -> Compiled {
 /// The image of the program of `files`, whose first is its entry. It panics when
 /// the build goes on past [`MOST`] functions.
 fn compiled_of(files: &[(&str, &str)]) -> Compiled {
-    let mut sources = nomi_compile::std::shared().expect("std parses").clone();
+    let mut sources = nomi_compile::std::shared().clone();
     let mut names: BTreeMap<FileId, String> = BTreeMap::new();
     for (name, text) in files {
         let file = sources.add("", name, text).expect("it parses");

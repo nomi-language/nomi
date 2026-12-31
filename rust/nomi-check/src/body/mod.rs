@@ -123,9 +123,8 @@ pub(crate) struct Ran {
 }
 
 /// Has each body of `files` checked when [`demand`] first asks for it.
-pub(crate) fn leave(declared: &mut Declaring<'_>, files: impl Iterator<Item = FileId>) {
-    let files = files.collect();
-    declared.program.kept.left = files;
+pub(crate) fn leave(declared: &mut Declaring<'_>, files: Vec<FileId>) {
+    declared.program.kept.left = files.into_iter().collect();
     let before = declared.program.diagnostics.len();
     if let Some(mut checker) = Checker::new(declared) {
         checker.left_impls();

@@ -418,7 +418,7 @@ impl ToRun {
     ) -> Result<ToRun, Unmade> {
         let std = files::module_at(file);
         let (loaded, cwd) = match &std {
-            Some(module) => (read_std(module)?, None),
+            Some(module) => (read_std(module), None),
             None => (
                 read(file)?,
                 Some(test_directory(file).display().to_string()),
@@ -713,7 +713,7 @@ impl OfStd {
     /// Those of the module at the path `module`, `std/net`.
     pub fn new(module: &str) -> Result<OfStd, String> {
         let make = || {
-            let checked = checked(read_std(module)?)?;
+            let checked = checked(read_std(module))?;
             let (image, _) = checked.image(&|x| shown(x), For::Tests(&|_| true))?;
             let program = program(image)?;
             Ok(unit(module.to_string(), None, program, &Stopper::default()))

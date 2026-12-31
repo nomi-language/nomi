@@ -93,7 +93,7 @@ pub const TOOLS: &[Tool] = &[
         },
         run: |server, given| {
             let query = given.text("query")?.unwrap_or_default();
-            search_std(server.index()?, &query, given.number("limit")?)
+            search_std(server.index(), &query, given.number("limit")?)
         },
         first: &["name", "module", "signature", "doc"],
     },

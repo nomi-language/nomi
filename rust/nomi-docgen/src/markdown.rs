@@ -71,12 +71,43 @@ pub struct Fence<'t> {
     pub text: String,
     /// The line that opens it, from 1.
     pub line: usize,
+    /// The line that closes it, which is past the last one when none does.
+    pub end: usize,
+}
+
+/// The words that a program that a page runs can have after its language, which
+/// is `nomi-run` (docs/contributing/tour.md). `read-only:<files>` and
+/// `tool:<package>/<name>` are two more.
+const WORDS: [&str; 8] = [
+    "error",
+    "no-run",
+    "compile-only",
+    "manual",
+    "lesson",
+    "predict",
+    "build",
+    "frame",
+];
+
+fn is_word(word: &str) -> bool {
+    let tool = word.strip_prefix("tool:").and_then(|x| x.split_once('/'));
+    let files = word.strip_prefix("read-only:");
+    WORDS.contains(&word)
+        || files.is_some_and(|x| !x.is_empty())
+        || tool.is_some_and(|x| !x.0.is_empty() && !x.1.is_empty())
 }
 
 impl<'t> Fence<'t> {
     /// Its language, or "" for one that has none.
     pub fn language(&self) -> &'t str {
         self.info.first().copied().unwrap_or_default()
+    }
+
+    /// The words after its language that nothing reads.
+    pub fn unread(&self) -> Vec<&'t str> {
+        let runs = self.language() == "nomi-run";
+        let words = self.info.iter().skip(1).copied();
+        words.filter(|x| !(runs && is_word(x))).collect()
     }
 }
 
@@ -95,6 +126,7 @@ pub fn fences(text: &str) -> Vec<Fence<'_>> {
             info: info.split_whitespace().collect(),
             text: body.join("\n"),
             line,
+            end: line + body.len() + 1,
         });
     }
     out
@@ -399,14 +431,27 @@ mod tests {
     fn a_fence_has_its_words_and_its_line() {
         let text = "a\n```nomi-run error\nb\n\nc\n```\n  ```\n  d\n  ```\n```x\ne";
         let all = fences(text);
-        let all = all.iter().map(|x| (&x.info[..], &x.text[..], x.line));
+        let all = all
+            .iter()
+            .map(|x| (&x.info[..], &x.text[..], x.line, x.end));
         let all: Vec<_> = all.collect();
-        let expect: [(&[&str], &str, usize); 3] = [
-            (&["nomi-run", "error"], "b\n\nc", 2),
-            (&[], "  d", 7),
-            (&["x"], "e", 10),
+        let expect: [(&[&str], &str, usize, usize); 3] = [
+            (&["nomi-run", "error"], "b\n\nc", 2, 6),
+            (&[], "  d", 7, 9),
+            (&["x"], "e", 10, 12),
         ];
         assert_eq!(all, expect);
+    }
+
+    #[test]
+    fn a_word_that_nothing_reads_is_found() {
+        let unread = |opening: &str| fences(opening)[0].unread().join(" ");
+        assert_eq!(unread("```nomi-run error frame tool:a/b read-only:*"), "");
+        assert_eq!(
+            unread("```nomi-run eror tool:a read-only: tool:/b"),
+            "eror tool:a read-only: tool:/b"
+        );
+        assert_eq!(unread("```nomi error"), "error");
     }
 
     #[test]

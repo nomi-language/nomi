@@ -50,7 +50,7 @@ pub(crate) fn run(sources: &Sources, program: Program) -> Declaring<'_> {
         stage.demand(decl);
     }
     let mut built = types.clone();
-    let order = dependencies_first(sources);
+    let order = dependencies_first(sources, &stage.program);
     built.sort_by_cached_key(|&x| {
         let file = stage.program.decls[x].file;
         order.iter().position(|&y| y == file)
@@ -545,7 +545,7 @@ impl<'a> Declaring<'a> {
             Demand::Default(decl, _) => Some(*decl),
             Demand::Over(_) => None,
         });
-        let files = dependencies_first(self.sources);
+        let files = dependencies_first(self.sources, &self.program);
         let last = decls.max_by_key(|&x| {
             let file = self.program.decls[x].file;
             (files.iter().position(|&y| y == file), x)

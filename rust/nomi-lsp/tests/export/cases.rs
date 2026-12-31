@@ -107,7 +107,7 @@ fn parts(text: &str) -> Vec<&str> {
 
 /// What the server says to every question of each of `programs`, by their kind.
 fn all_answers(programs: &[Input]) -> Result<Vec<BTreeMap<String, String>>, Failed> {
-    let library = Arc::new(Library::load().map_err(|x| x.to_string())?);
+    let library = Arc::new(Library::load());
     let temp = std::env::temp_dir().canonicalize()?;
     static TIMES: AtomicUsize = AtomicUsize::new(0);
     let time = TIMES.fetch_add(1, Ordering::Relaxed);
