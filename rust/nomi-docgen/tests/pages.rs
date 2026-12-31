@@ -1,9 +1,12 @@
 //! Each page is the one that Go's tool writes.
 //!
-//! The Examples section and the cheat sheet's page are in the repository. The
-//! others are not, and are compared with those in `NOMI_DOCGEN_PAGES`, a
-//! directory that Go's tool wrote them to (docs/contributing/harnesses.md).
-//! Nothing is written.
+//! The Examples section and the cheat sheet's page are in the repository. For
+//! the others, `cases/pages.txt` has a small set of documents with the pages
+//! of each, and modules of std with what the reference and the text for models
+//! say of each. A module has the digest of the text it had, and one that was
+//! edited since is no case. The pages of the whole repository are compared
+//! with those in `NOMI_DOCGEN_PAGES`, a directory that Go's tool wrote them to
+//! (docs/contributing/harnesses.md).
 
 use std::collections::BTreeMap;
 use std::fs;
@@ -11,6 +14,15 @@ use std::path::{Path, PathBuf};
 
 use nomi_compile::command::on_its_own_stack;
 use nomi_docgen::{examples, guide, llms, of_std, reference, spec, Files};
+
+#[allow(dead_code)]
+#[path = "../../nomi-text/tests/json/mod.rs"]
+mod json;
+#[allow(dead_code)]
+#[path = "../../nomi-syntax/tests/sources/mod.rs"]
+mod sources;
+
+use sources::{digest, Input};
 
 /// The files that differ from Go's, each with why. One that does not differ
 /// has no place here.
@@ -92,6 +104,91 @@ fn the_examples_are_those_in_the_repository() {
     compare("examples", &own, &go, &mut different);
     assert!(own.len() > 100, "{} files", own.len());
     assert_eq!(different, BTreeMap::new());
+}
+
+/// Whether `input` has `own` for each of its answers but `of`, and no other.
+fn holds(input: &Input, own: &Files) -> bool {
+    let mut is_same = true;
+    for (name, answer) in input.answers.iter().filter(|x| x.0 != "of") {
+        let own = own.get(name).map_or("(no such page)", |x| x);
+        if !answer.is(own.as_bytes()) {
+            answer.show(input, name, own.as_bytes());
+            is_same = false;
+        }
+    }
+    for name in own.keys().filter(|x| !input.answers.contains_key(*x)) {
+        println!("{}: {name} is no page of the case", input.name);
+        is_same = false;
+    }
+    is_same
+}
+
+/// A document as the pages of a section: what it answers names each by its
+/// path below the site's sections.
+type Section = fn(&Path) -> Result<(Files, Vec<String>), String>;
+
+#[test]
+fn the_pages_of_the_cases_are_theirs() {
+    let cases = sources::cases("pages.txt");
+    let place = std::env::temp_dir().join(format!("nomi-docgen-{}", std::process::id()));
+    let documents = || cases.iter().filter(|x| x.population == "document");
+    for x in documents() {
+        let path = place.join(&x.name);
+        fs::create_dir_all(path.parent().unwrap()).unwrap();
+        fs::write(path, &x.source).unwrap();
+    }
+    let sections: [(&str, &str, Section); 3] = [
+        ("docs/spec.md", "spec", spec::pages),
+        ("docs/style.md", "writing", guide::writing),
+        ("docs/tooling.md", "tooling", guide::tooling),
+    ];
+    let mut different = 0;
+    let mut pages = 0;
+    for x in documents() {
+        let mut own = Files::new();
+        if let Some((_, of, make)) = sections.iter().find(|y| y.0 == x.name) {
+            let (files, unresolved) = make(&place.join(&x.name)).unwrap();
+            own.extend(files.into_iter().map(|(k, v)| (format!("{of}/{k}"), v)));
+            own.insert("unresolved".into(), unresolved.join("\n"));
+        } else if x.name == "docs/cheatsheet.md" {
+            let files = llms::files(&place, &place.join("tour"), "").unwrap();
+            own.extend(files.into_iter().map(|(k, v)| (format!("tour/{k}"), v)));
+        }
+        pages += own.len();
+        different += usize::from(!holds(x, &own));
+    }
+
+    let (reference, api) = made(|| Ok((of_std(reference::pages)?, of_std(llms::api)?)));
+    let files = llms::files(&place, &place.join("tour"), &api).unwrap();
+    fs::remove_dir_all(&place).unwrap();
+    let api: BTreeMap<&str, &str> = files["public/llms-full.txt"]
+        .split("\n## std::")
+        .skip(1)
+        .filter_map(|x| x.split_once('\n').map(|y| (y.0, x)))
+        .collect();
+    let modules = cases.iter().filter(|x| x.population == "std");
+    let (mut all, mut edited) = (0, 0);
+    for x in modules {
+        all += 1;
+        let text =
+            fs::read(root().join("std").join(format!("{}.nomi", x.name))).unwrap_or_default();
+        if !x.answers["of"].is(format!("{:016x}", digest(&text)).as_bytes()) {
+            edited += 1;
+            continue;
+        }
+        let said = api[&x.name.replace('/', "::")[..]];
+        let own = Files::from([
+            ("page".into(), reference[&format!("{}.md", x.name)].clone()),
+            (
+                "api".into(),
+                format!("## std::{}\n", said.trim_end_matches('\n')),
+            ),
+        ]);
+        different += usize::from(!holds(x, &own));
+    }
+    println!("{pages} pages of documents, {all} modules of std, {edited} edited since");
+    assert!(edited < all, "each module was edited since");
+    assert_eq!(different, 0, "cases that differ");
 }
 
 #[test]

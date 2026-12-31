@@ -1,14 +1,17 @@
-//! Says to `nomi-rs mcp` what a Go test said to Go's server
-//! (`internal/mcp/export_test.go` writes it), and requires the same answers.
-//! `differs.txt` lists each request that has another one, with what this
-//! server says, under a `#` line that says why. `NOMI_MCP_BOTH=1` prints what
-//! both say. The uses that `references` answers are compared in the order of
-//! their places, since each server has them in one of its
-//! own.
+//! Holds a conversation with `nomi-rs mcp`, and requires its answers.
 //!
-//! `NOMI_MCP_STEPS` names the directory that the Go test wrote. The project in
-//! it is written again, step by step, so the paths in the answers are the
-//! same.
+//! `cases/mcp.txt` has its steps in their order: a `write` of a file of a small
+//! project, and a `send` of a line with the `answer` to it, or with none for a
+//! line that gets none. The server reads the project as the steps have written
+//! it by then. A text that an answer has again as `structuredContent` is there
+//! once, after the message that holds it ([`written`]).
+//!
+//! `NOMI_MCP_STEPS` names a directory that a Go test wrote
+//! (`internal/mcp/export_test.go`), whose conversation is held in the place of
+//! that. `differs.txt` lists each request that Go's server answers otherwise, with
+//! what this one says, under a `#` line that says why. `NOMI_MCP_BOTH=1` prints
+//! what both say. The uses that `references` answers are compared in the order
+//! of their places, since each server has them in one of its own.
 
 use std::fmt::Write as _;
 use std::io::{BufRead, BufReader, Write};
@@ -17,7 +20,14 @@ use std::process::{Command, Stdio};
 use std::sync::mpsc::channel;
 use std::time::Duration;
 
-use serde_json::Value;
+use serde_json::{json, Value};
+
+#[allow(dead_code)]
+#[path = "../../../nomi-text/tests/json/mod.rs"]
+mod json;
+#[allow(dead_code)]
+#[path = "../../../nomi-syntax/tests/sources/mod.rs"]
+mod sources;
 
 /// How long the server has for each answer.
 const WAITS: Duration = Duration::from_secs(300);
@@ -25,26 +35,19 @@ const WAITS: Duration = Duration::from_secs(300);
 /// How much the list has of what this server says.
 const LONGEST: usize = 160;
 
-#[test]
-fn requests() {
-    let Some(dir) = std::env::var_os("NOMI_MCP_STEPS").map(PathBuf::from) else {
-        println!("skipped: NOMI_MCP_STEPS names no directory of requests");
-        return;
-    };
-    let steps = std::fs::read_to_string(dir.join("steps.jsonl")).unwrap();
-    let steps = steps.lines().map(|x| serde_json::from_str(x).unwrap());
-    let steps: Vec<Value> = steps.collect();
-    let project = dir.join("project");
-    std::fs::remove_dir_all(&project).unwrap();
-    std::fs::create_dir(&project).unwrap();
+enum Step {
+    Write(String, String),
+    /// A line, and whether it gets an answer.
+    Send(String, bool),
+}
 
-    // The passes that the test tools leave out are this run's own.
-    let cache = dir.join("cache-rs");
-    _ = std::fs::remove_dir_all(&cache);
+/// What the server answers to each line that `steps` send, in the `project`,
+/// which is empty. The passes that its test tools leave out are kept in `cache`.
+fn held(steps: &[Step], project: &Path, cache: &Path) -> Vec<Value> {
     let mut server = Command::new(env!("CARGO_BIN_EXE_nomi-rs"))
         .arg("mcp")
-        .current_dir(&project)
-        .env("NOMI_ARTIFACT_CACHE", &cache)
+        .current_dir(project)
+        .env("NOMI_ARTIFACT_CACHE", cache)
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())
         .spawn()
@@ -56,25 +59,119 @@ fn requests() {
         let lines = from.lines().map_while(Result::ok);
         lines.for_each(|x| said.send(x).unwrap_or_default());
     });
-
-    let (mut asked, mut differ) = (0, Vec::new());
-    for step in &steps {
-        if let Some(path) = step["write"].as_str() {
-            let path = project.join(path);
-            std::fs::create_dir_all(path.parent().unwrap()).unwrap();
-            std::fs::write(path, step["text"].as_str().unwrap()).unwrap();
-            continue;
-        }
-        let line = step["send"].as_str().unwrap();
+    let mut out = Vec::new();
+    for step in steps {
+        let (line, is_answered) = match step {
+            Step::Write(path, text) => {
+                let path = project.join(path);
+                std::fs::create_dir_all(path.parent().unwrap()).unwrap();
+                std::fs::write(path, text).unwrap();
+                continue;
+            }
+            Step::Send(line, is_answered) => (line, is_answered),
+        };
         writeln!(to, "{line}").unwrap();
         // What gets no answer is held by the next one, which is another's.
-        if step["answer"].is_null() {
+        if !is_answered {
             continue;
         }
-        asked += 1;
         let answer = answers.recv_timeout(WAITS);
         let answer = answer.unwrap_or_else(|why| panic!("no answer to {line}: {why}"));
-        let answer: Value = serde_json::from_str(&answer).unwrap();
+        out.push(serde_json::from_str(&answer).unwrap());
+    }
+    drop(to);
+    assert!(server.wait().unwrap().success());
+    out
+}
+
+/// An answer as `cases/mcp.txt` has it: the message, with `<below>` in the place
+/// of the text of what a tool says and of its `structuredContent` when that is the
+/// same, and then the text. `<repository>` is the directory that has std.
+fn written(answer: &Value, project: &Path) -> String {
+    let mut answer = answer.clone();
+    let result = &mut answer["result"];
+    let mut below = String::new();
+    if let Some(text) = result["content"][0]["text"].as_str().map(str::to_string) {
+        result["content"][0]["text"] = json!("<below>");
+        if serde_json::from_str::<Value>(&text).ok().as_ref() == Some(&result["structuredContent"])
+        {
+            result["structuredContent"] = json!("<below>");
+        }
+        below = format!("\n{text}");
+    } else if result.is_null() {
+        answer.as_object_mut().unwrap().remove("result");
+    }
+    let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+    let root = root.canonicalize().unwrap();
+    let out = format!("{answer}{below}");
+    out.replace(&*project.to_string_lossy(), "<project>")
+        .replace(&*root.to_string_lossy(), "<repository>")
+}
+
+#[test]
+fn a_conversation_has_its_answers() {
+    let cases = sources::cases("mcp.txt");
+    let temp = std::env::temp_dir().canonicalize().unwrap();
+    let dir = temp.join(format!("nomi-mcp-{}", std::process::id()));
+    _ = std::fs::remove_dir_all(&dir);
+    let project = dir.join("project");
+    std::fs::create_dir_all(&project).unwrap();
+    let steps = cases.iter().map(|x| {
+        let text = String::from_utf8(x.source.clone()).unwrap();
+        match &*x.population {
+            "write" => Step::Write(x.name.clone(), text),
+            "send" => {
+                let line = text.replace("<project>", &project.to_string_lossy());
+                Step::Send(line, x.answers.contains_key("answer"))
+            }
+            other => panic!("no step is a {other}"),
+        }
+    });
+    let steps: Vec<Step> = steps.collect();
+    let answers = held(&steps, &project, &dir.join("cache"));
+    let (mut asked, mut wrong) = (0, 0);
+    let is_answered = |x: &&sources::Input| x.answers.contains_key("answer");
+    for (case, answer) in cases.iter().filter(is_answered).zip(answers) {
+        asked += 1;
+        let (want, got) = (&case.answers["answer"], written(&answer, &project));
+        if !want.is(got.as_bytes()) {
+            wrong += 1;
+            want.show(case, "answer", got.as_bytes());
+            println!("---- it answers\n{got}\n----");
+        }
+    }
+    _ = std::fs::remove_dir_all(&dir);
+    println!("{asked} requests, {wrong} with another answer");
+    assert_eq!(wrong, 0, "requests with another answer");
+}
+
+#[test]
+fn a_conversation_is_answered_as_in_go() {
+    let Some(dir) = std::env::var_os("NOMI_MCP_STEPS").map(PathBuf::from) else {
+        return;
+    };
+    let steps = std::fs::read_to_string(dir.join("steps.jsonl")).unwrap();
+    let steps = steps.lines().map(|x| serde_json::from_str(x).unwrap());
+    let all: Vec<Value> = steps.collect();
+    // The answers have the paths of the project that Go's server read.
+    let project = dir.join("project");
+    std::fs::remove_dir_all(&project).unwrap();
+    std::fs::create_dir(&project).unwrap();
+    let cache = dir.join("cache-rs");
+    _ = std::fs::remove_dir_all(&cache);
+    let text = |x: &Value| x.as_str().unwrap().to_string();
+    let steps = all.iter().map(|x| match x["write"].as_str() {
+        Some(path) => Step::Write(path.into(), text(&x["text"])),
+        None => Step::Send(text(&x["send"]), !x["answer"].is_null()),
+    });
+    let steps: Vec<Step> = steps.collect();
+    let answers = held(&steps, &project, &cache);
+
+    let (mut asked, mut differ) = (0, Vec::new());
+    let sent = all.iter().filter(|x| !x["answer"].is_null());
+    for (step, answer) in sent.zip(answers) {
+        asked += 1;
+        let line = step["send"].as_str().unwrap();
         let is_of_uses = line.contains("\"references\"");
         let compared = |x: &Value| if is_of_uses { in_order(x) } else { x.clone() };
         if compared(&answer) == compared(&step["answer"]) {
@@ -98,8 +195,6 @@ fn requests() {
         }
         differ.push(line);
     }
-    drop(to);
-    assert!(server.wait().unwrap().success());
     println!(
         "{asked} requests: {} the same, {} different",
         asked - differ.len(),

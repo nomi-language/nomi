@@ -1,42 +1,45 @@
-//! Holds the REPL to what Go's says for the same inputs.
+//! What a session of the REPL says for the lines that someone types.
 //!
-//! `scripts.txt` has the scripts, and `TestReplExport` (cmd/nomi) writes what
-//! Go's REPL says for each to the directory that `NOMI_REPL_EXPORT` names:
+//! `cases/repl.txt` has the scripts, each with what a session `says`: the text
+//! of a line of a transcript after a 1 when it went to standard output and a 2
+//! when it went to standard error, in their order, and a `\` after a text
+//! without its last line break.
+//!
+//! `TestReplExport` (cmd/nomi) writes what Go's REPL says for the same scripts to
+//! the directory that `NOMI_REPL_EXPORT` names, and the test then requires that:
 //!
 //! ```sh
 //! NOMI_REPL_EXPORT=<an empty directory> go test ./cmd/nomi -run '^TestReplExport$' -count=1
 //! NOMI_REPL_EXPORT=<it> cargo test --release --manifest-path rust/Cargo.toml -p nomi-cli --test repl -- --nocapture
 //! ```
 //!
-//! `differ.txt` lists the scripts whose transcripts differ, each with its reason.
-//! `NOMI_REPL_ONLY=<text>` runs only the scripts whose names hold the text, and
-//! prints both transcripts of each that differs.
+//! `differ.txt` lists the scripts whose transcripts differ from Go's, each with
+//! its reason. `NOMI_REPL_ONLY=<text>` runs only the scripts whose names hold the
+//! text, and prints what each that differs says.
 
-use std::collections::BTreeMap;
+use std::collections::BTreeSet;
 use std::path::Path;
 use std::sync::{Arc, Mutex};
 
 use nomi_compile::repl::{lines, run, Session};
 use nomi_vm::Standard;
 
-const SCRIPTS: &str = include_str!("scripts.txt");
-const DIFFER: &str = include_str!("differ.txt");
+#[allow(dead_code)]
+#[path = "../../../nomi-text/tests/json/mod.rs"]
+mod json;
+#[allow(dead_code)]
+#[path = "../../../nomi-syntax/tests/sources/mod.rs"]
+mod sources;
+use sources::Answer;
 
-/// Each script's name and lines.
-fn scripts() -> Vec<(&'static str, &'static str)> {
-    let all = SCRIPTS
-        .strip_prefix("=== ")
-        .expect("scripts.txt starts with a name");
-    let all = all.split("\n=== ");
-    all.map(|x| x.split_once('\n').unwrap_or((x, ""))).collect()
-}
+const DIFFER: &str = include_str!("differ.txt");
 
 /// What went to each stream, in order.
 type Written = Vec<(Standard, Vec<u8>)>;
 
 /// What a session over `script` in the directory `at` says, as `TestReplExport`
 /// writes it.
-fn transcript(script: &str, at: &Path) -> String {
+fn transcript(script: &[u8], at: &Path) -> String {
     let said: Arc<Mutex<Written>> = Arc::default();
     let to = said.clone();
     let sink = move |on: Standard, octets: &[u8]| {
@@ -49,7 +52,7 @@ fn transcript(script: &str, at: &Path) -> String {
     let nothing = Box::new(std::io::empty());
     let session = Session::new(at.into(), nothing, Box::new(sink));
     let mut session = session.expect("std is whole");
-    run(&mut session, lines(script.as_bytes()));
+    run(&mut session, lines(script));
     let said = said.lock().expect("no writer panics");
     let mut out = String::new();
     for (on, text) in &*said {
@@ -76,49 +79,46 @@ fn directory(name: &str) -> std::path::PathBuf {
 }
 
 #[test]
-fn a_session_says_what_gos_does() {
-    let Ok(export) = std::env::var("NOMI_REPL_EXPORT") else {
-        println!("no transcripts of Go's REPL: set NOMI_REPL_EXPORT");
-        return;
-    };
-    let only = std::env::var("NOMI_REPL_ONLY").ok();
-    let mut listed: BTreeMap<&str, &str> = BTreeMap::new();
-    for line in DIFFER
-        .lines()
-        .filter(|x| !x.is_empty() && !x.starts_with('#'))
-    {
-        let (name, why) = line.split_once(": ").expect("a name and a reason");
-        listed.insert(name, why);
+fn a_session_says_what_its_case_has() {
+    let of_go = std::env::var_os("NOMI_REPL_EXPORT");
+    let only = std::env::var("NOMI_REPL_ONLY").unwrap_or_default();
+    let mut listed = BTreeSet::new();
+    if of_go.is_some() {
+        let list = DIFFER.lines();
+        let list = list.filter(|x| !x.is_empty() && !x.starts_with('#'));
+        let name = |x: &'static str| x.split_once(": ").expect("a name and a reason").0;
+        listed.extend(list.map(name).filter(|x| x.contains(&only)));
     }
-    let (mut same, mut differs) = (0, Vec::new());
-    for (i, (name, script)) in scripts().into_iter().enumerate() {
-        if only.as_ref().is_some_and(|x| !name.contains(&**x)) {
+    let cases = sources::cases("repl.txt");
+    let (mut same, mut differs) = (0, BTreeSet::new());
+    for (i, case) in cases.iter().enumerate() {
+        if !case.name.contains(&only) {
             continue;
         }
-        let of_go = Path::new(&export).join(format!("{i}.txt"));
-        let of_go = std::fs::read_to_string(of_go).expect("a transcript of each script");
+        let export = of_go.as_ref().map(|dir| {
+            let path = Path::new(dir).join(format!("{i}.txt"));
+            Answer::Text(std::fs::read(path).expect("a transcript of each script"))
+        });
+        let want = export.as_ref().unwrap_or(&case.answers["says"]);
         let at = directory(&i.to_string());
-        let own = transcript(script, &at);
+        let own = transcript(&case.source, &at);
         let _ = std::fs::remove_dir_all(&at);
-        if own == of_go {
+        if want.is(own.as_bytes()) {
             same += 1;
             continue;
         }
-        if only.is_some() || !listed.contains_key(name) {
-            println!("=== {name}\n--- go\n{of_go}--- rust\n{own}");
+        if !only.is_empty() || !listed.contains(&*case.name) {
+            want.show(case, "says", own.as_bytes());
+            println!("--- it says\n{own}---");
         }
-        differs.push(name);
+        differs.insert(&*case.name);
     }
     println!(
         "{same} transcripts are the same, and {} differ",
         differs.len()
     );
-    if only.is_none() {
-        let listed: Vec<&str> = listed.into_keys().collect();
-        differs.sort_unstable();
-        assert_eq!(
-            differs, listed,
-            "the transcripts that differ are the ones of differ.txt"
-        );
-    }
+    assert_eq!(
+        differs, listed,
+        "the transcripts that differ, and those listed"
+    );
 }
