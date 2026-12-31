@@ -2,7 +2,7 @@
 # dev-editors.sh: make this machine's editors follow this checkout.
 #
 #   scripts/dev-editors.sh            everything below
-#   scripts/dev-editors.sh cli        go install nomi from this checkout
+#   scripts/dev-editors.sh cli        install nomi from this checkout (make build-cli)
 #   scripts/dev-editors.sh nvim       regenerate the Neovim queries and compile
 #                                     editors/nvim/parser/nomi.so, which a plugin
 #                                     loaded from this checkout (lazy.nvim `dir =`) uses
@@ -42,16 +42,8 @@ run() { # label command...
   fi
 }
 
-# On a Mac with Xcode's command line tools, link with the system linker,
-# which writes chained fixups: nomi reaches main about 1 ms sooner. The
-# Makefile's build-cli makes the same choice and says why.
 do_cli() {
-  local env=() flags=()
-  if [[ "$(uname -s)" == Darwin ]] && xcode-select -p >/dev/null 2>&1; then
-    env=(CGO_ENABLED=1)
-    flags=(-ldflags=-linkmode=external)
-  fi
-  run "go install" env ${env[@]+"${env[@]}"} go install -C "$ROOT" ${flags[@]+"${flags[@]}"} ./cmd/nomi &&
+  run "nomi" make -C "$ROOT" build-cli &&
     echo "dev-editors: installed nomi from $ROOT"
 }
 

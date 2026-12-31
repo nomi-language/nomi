@@ -5,9 +5,10 @@
 #   scripts/sync-nvim-runtime.sh --check       fail if they are not current
 #   scripts/sync-nvim-runtime.sh --parser DIR  compile the parser to DIR/nomi.so (no query regeneration)
 #
-# A snapshot install is `nomi editor install nvim` (internal/editors), which
-# `make install-nvim` runs from this checkout after regenerating;
-# TestHelixAndNeovimQueriesAreGenerated (internal/docscheck) runs --check.
+# A snapshot install is `nomi editor install nvim`
+# (rust/nomi-cli/src/editor/nvim.rs), which `make install-nvim` runs from this
+# checkout after regenerating; rust/nomi-repo/tests/repo/generated.rs runs
+# --check.
 #
 # The queries are GENERATED. Do not edit editors/nvim/queries/nomi/*.scm by hand:
 #   highlights.scm   from editors/zed/languages/nomi/highlights.scm (last-wins order,

@@ -15,8 +15,7 @@
 # Helix's and Neovim's queries are generated from Zed's
 # (scripts/sync-helix-runtime.sh, scripts/sync-nvim-runtime.sh), so this
 # runs first: `make build-zed-queries`, which `make build-helix` and
-# `make build-nvim` run. TestZedHighlightsAreGenerated (internal/docscheck)
-# runs --check.
+# `make build-nvim` run. rust/nomi-repo/tests/repo/generated.rs runs --check.
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
