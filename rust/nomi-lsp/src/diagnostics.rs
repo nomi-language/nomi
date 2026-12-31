@@ -437,15 +437,23 @@ fn number(severity: Severity) -> u8 {
 }
 
 /// An error in `text`, a manifest, over what its line `line` holds. One that is
-/// at no line is at the top.
+/// at no line is over the first word, as the report of a program that it stops
+/// is, so that what both say is shown once.
 pub fn at_line(text: &str, line: Option<u32>, message: &str) -> Value {
-    let range = line.map_or(Range::default(), |line| {
-        let held = text.split('\n').nth((line as usize).saturating_sub(1));
-        let held = held.unwrap_or_default().trim_end_matches([' ', '\t', '\r']);
-        let start = held.len() - held.trim_start_matches([' ', '\t']).len();
-        let at = |col: usize| Pos::new(line, col as u32 + 1);
-        Lines::new(text).range(at(start), at(held.len().max(start)))
-    });
+    let (start, end) = match line {
+        Some(line) => {
+            let held = text.split('\n').nth((line as usize).saturating_sub(1));
+            let held = held.unwrap_or_default().trim_end_matches([' ', '\t', '\r']);
+            let start = held.len() - held.trim_start_matches([' ', '\t']).len();
+            let at = |col: usize| Pos::new(line, col as u32 + 1);
+            (at(start), at(held.len().max(start)))
+        }
+        None => {
+            let x = Report::new("", text, Pos::new(1, 1), String::new());
+            (x.pos, end_of(x.pos, x.end))
+        }
+    };
+    let range = Lines::new(text).range(start, end);
     diagnostic(range, ERROR, NOMI, "", message)
 }
 

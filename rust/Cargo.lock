@@ -1199,6 +1199,7 @@ dependencies = [
  "nomi-text",
  "nomi-vm",
  "nomi-web",
+ "rustix",
  "serde_json",
 ]
 

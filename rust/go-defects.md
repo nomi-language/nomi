@@ -242,6 +242,13 @@ Add an entry whenever a port copies behavior that looks like a defect.
   none.)
 - A `subtests` row whose helper runs its own `subtests` reports "2 of 2
   subtests failed" and none of the inner rows.
+- **A test under `Clock.Virtual` that waits for a socket or a process at its time
+  limit ends the run.** It `could not be stopped`, and no later test starts. It
+  should be stopped as any other is, and the rest run. (`nomi-vm` does.)
+- **The end of a `///` comment and of a raw string has no color** in a report or
+  a diagnostic. The text of such a token is without its slashes or its quotes,
+  and `NomiLineFor` colors as many bytes as that has. It should color the whole
+  of it. (`nomi-syntax` does.)
 - A test that fails an assertion, and whose boot cleanup also traps, prints
   only the assertion. (In the Go runner; check the Rust runner when fixing.)
 - **`stdlib.expect` leaves out what a module's tests print to standard error**,
@@ -410,6 +417,9 @@ for which its answers differ from the export:
   `internal/stdlibbindings` says that it is pure, and the lists treat it so. The
   engine asks its own table first (`pureCrossing` in `internal/vm/evaluate.go`),
   where a server's functions have no mark.
+- **An error that no line of a manifest has is said to be on its first,** in the
+  open files that it stops: `nomi-workspace.toml:1: a workspace needs members`
+  for a file with none. It should name the file alone.
 - **An error where the text ends may be over the first word of the file,** as
   "expected type name after 'struct'" is. The parser gives it no place. It
   should be over the last word.

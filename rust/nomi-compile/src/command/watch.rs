@@ -256,3 +256,68 @@ impl Read for InputOfRun {
         Ok(count)
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use std::cell::Cell;
+    use std::path::{Path, PathBuf};
+    use std::sync::mpsc::{channel, Sender};
+
+    use super::{listed, stamps, Next, Watcher};
+
+    /// A watcher of a file of its own, what sends it a signal, and the file.
+    fn watches(name: &str) -> (Watcher, Sender<i32>, PathBuf) {
+        let of = format!("nomi-watch-{}-{name}.nomi", std::process::id());
+        let file = std::env::temp_dir().join(of);
+        std::fs::write(&file, "1").unwrap();
+        let (tell, signals) = channel();
+        let last = stamps(vec![file.clone()]);
+        (Watcher { signals, last }, tell, file)
+    }
+
+    /// The files that the watcher finds changed, when `at` is done at each look,
+    /// which has a number from 1 on, and how many looks that took.
+    fn changed(watcher: &mut Watcher, file: &Path, at: impl Fn(u32)) -> (String, u32) {
+        let looks = Cell::new(0);
+        let next = watcher.next(|| {
+            looks.set(looks.get() + 1);
+            at(looks.get());
+            vec![file.to_path_buf()]
+        });
+        std::fs::remove_file(file).unwrap();
+        let Next::Changed(files) = next else {
+            panic!("a signal");
+        };
+        (listed(&files), looks.get())
+    }
+
+    /// The first build or run, for one, goes on before the first look.
+    #[test]
+    fn a_change_before_the_first_look_is_one() {
+        let (mut watcher, _tell, file) = watches("early");
+        std::fs::write(&file, "one more").unwrap();
+        let (files, looks) = changed(&mut watcher, &file, |_| {});
+        assert_eq!((files, looks), (listed(&[file]), 2));
+    }
+
+    /// It is one change once a look finds what the look before it did.
+    #[test]
+    fn the_writes_of_one_save_are_one_change() {
+        let (mut watcher, _tell, file) = watches("save");
+        let (_, looks) = changed(&mut watcher, &file, |look| {
+            if look <= 3 {
+                std::fs::write(&file, "x".repeat(look as usize + 1)).unwrap();
+            }
+        });
+        assert_eq!(looks, 4);
+    }
+
+    #[test]
+    fn a_signal_ends_the_wait() {
+        let (mut watcher, tell, file) = watches("signal");
+        tell.send(130).unwrap();
+        let next = watcher.next(|| vec![file.clone()]);
+        std::fs::remove_file(&file).unwrap();
+        assert!(matches!(next, Next::Signal(130)));
+    }
+}

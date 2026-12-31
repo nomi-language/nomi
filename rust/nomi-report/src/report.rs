@@ -1,10 +1,10 @@
 //! The report of a run: a line for each test and the counts
 //! (rt/testreport.go).
 
-use nomi_text::diff::paint;
+use nomi_text::color::{paint, BOLD_RED};
 
 use crate::failure::Failure;
-use crate::layout::{line, style, write_failure_body};
+use crate::layout::{line, write_failure_body, Highlight, Looks};
 
 /// Why the engine could not run a test.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
@@ -144,7 +144,7 @@ pub enum LoadFailure<'a> {
 /// Writes outcomes and counts them.
 pub struct Reporter<'a> {
     out: &'a mut Vec<u8>,
-    color: bool,
+    looks: Looks,
     /// What it counted. A report that several write adds up theirs.
     pub counts: Counts,
 }
@@ -153,17 +153,27 @@ impl<'a> Reporter<'a> {
     pub fn new(out: &'a mut Vec<u8>, color: bool) -> Reporter<'a> {
         Reporter {
             out,
-            color,
+            looks: Looks::of(color),
             counts: Counts::default(),
         }
     }
 
+    /// Has the source in a colored report be what `with` makes of it.
+    pub fn highlighting(mut self, with: Highlight) -> Reporter<'a> {
+        self.looks = self.looks.highlighting(with);
+        self
+    }
+
     fn green(&self, text: &str) -> Vec<u8> {
-        paint(style(self.color).added, text.as_bytes())
+        paint(self.looks.style.added, text.as_bytes())
     }
 
     fn red(&self, text: &str) -> Vec<u8> {
-        let bold_red = if self.color { "\x1b[1m\x1b[31m" } else { "" };
+        let bold_red = if self.looks.is_colored() {
+            BOLD_RED
+        } else {
+            ""
+        };
         paint(bold_red, text.as_bytes())
     }
 
@@ -207,7 +217,7 @@ impl<'a> Reporter<'a> {
                 let fail = self.red("FAIL");
                 line(self.out, &[&fail, &" ", &name]);
                 self.output(output);
-                write_failure_body(self.out, failure, self.color);
+                write_failure_body(self.out, failure, &self.looks);
             }
         }
     }

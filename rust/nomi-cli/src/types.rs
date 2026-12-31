@@ -13,7 +13,7 @@ use nomi_compile::load::{self, beside, module_at, shown, Loaded, Unread};
 use nomi_compile::std::locale_data;
 use nomi_compile::typescript::{Ints, Writer};
 use nomi_compile::{text, Refused};
-use nomi_host::words;
+use nomi_host::{is_colored, words};
 use nomi_project::files::{nomi_files_but, root_of, whole};
 use nomi_project::{manifest, workspace, Settings, Workspace};
 use nomi_vm::{write_standard, Standard};
@@ -164,15 +164,15 @@ fn programs(files: &BTreeSet<PathBuf>) -> Result<Vec<PathBuf>, String> {
 /// it has an error.
 fn checked(entry: &Path) -> Result<(Loaded, Program), String> {
     let loaded = load::program(nomi_compile::std::shared(), entry).map_err(|why| match why {
-        Unread::Refused(_, all) => text(&all),
-        Unread::Project(_, of) => text(&[*of]),
+        Unread::Refused(_, all) => text(&all, is_colored(Standard::Error)),
+        Unread::Project(_, of) => text(&[*of], is_colored(Standard::Error)),
         Unread::Disk(why) => format!("nomi types: {}: {why}", shown(entry)),
     })?;
     let names = loaded.paths.iter();
     let names: BTreeMap<_, _> = names.map(|(&x, y)| (x, y.display().to_string())).collect();
     match nomi_compile::check(&loaded.sources, &names) {
         Ok(program) => Ok((loaded, program)),
-        Err(Refused::Checker(all)) => Err(text(&all)),
+        Err(Refused::Checker(all)) => Err(text(&all, is_colored(Standard::Error))),
         Err(Refused::Builder(why)) => Err(format!("nomi types: {}", why.0)),
     }
 }

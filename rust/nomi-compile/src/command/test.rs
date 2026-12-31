@@ -18,7 +18,7 @@ use std::time::Duration;
 use nomi_check::diagnostic::Diagnostic;
 use nomi_check::render::Report as Said;
 use nomi_effects::Cases as Walks;
-use nomi_host::FileSystem;
+use nomi_host::{is_colored, FileSystem};
 use nomi_regex::Regex;
 use nomi_report::{Blocked, Case, Counts, LoadFailure, Reporter};
 use nomi_text::quote::quote;
@@ -718,7 +718,9 @@ impl OfStd {
             let program = program(image)?;
             Ok(unit(module.to_string(), None, program, &Stopper::default()))
         };
-        make().map(OfStd).map_err(|why: Unmade| why.text())
+        make()
+            .map(OfStd)
+            .map_err(|why: Unmade| why.text(is_colored(Standard::Error)))
     }
 
     /// Runs the test `name`, and says whether it passed.
@@ -736,7 +738,7 @@ pub fn report(files: &[PathBuf]) -> Result<(String, Counts), String> {
     let mut out = Vec::new();
     let mut reporter = Reporter::new(&mut out, false);
     for file in files {
-        let ran = run_whole(file).map_err(|why| why.text())?;
+        let ran = run_whole(file).map_err(|why| why.text(is_colored(Standard::Error)))?;
         reporter.cases("", &ran);
     }
     reporter.summary();
@@ -798,7 +800,7 @@ impl Report {
     /// What `write` reports, and what it counts, which is added to the rest.
     fn text(&mut self, write: impl FnOnce(&mut Reporter)) -> (Vec<u8>, Counts) {
         let mut out = Vec::new();
-        let mut reporter = Reporter::new(&mut out, false);
+        let mut reporter = records::reporter(&mut out);
         write(&mut reporter);
         let counts = reporter.counts;
         self.counts += counts;
@@ -824,7 +826,7 @@ impl Report {
     /// A file whose tests did not run.
     fn failed(&mut self, file: &Path, why: &Unmade) {
         let label = shown(file);
-        let shown = why.text();
+        let shown = why.text(is_colored(Standard::Output));
         let failure = match why {
             Unmade::Errors(_) => LoadFailure::Lines(&shown),
             _ => LoadFailure::Text(&shown),
@@ -847,7 +849,7 @@ impl Report {
             return write_standard(Standard::Output, records::of_run(counts).as_bytes());
         }
         let mut out = Vec::new();
-        let mut reporter = Reporter::new(&mut out, false);
+        let mut reporter = records::reporter(&mut out);
         reporter.counts = counts;
         reporter.summary();
         write_standard(Standard::Output, &out);

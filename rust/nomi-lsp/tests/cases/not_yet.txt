@@ -1,39 +1,3 @@
-== snippets lsp/TestAnnotationHelpDiagnostic_ShowsTheAnnotationAndFixesIt/01
-source
-|{"base": "", "document": "main.nomi", "no_create": true, "no_related": true, "snippets": false, "not_yet": "the checker does not say yet which annotation would help"}
-|// OPEN: main.nomi
-|interface Reply
-|  fn body(r: self) -> String
-|end
-|
-|struct Page
-|  text: String
-|end
-|
-|impl Reply for Page
-|  fn body(p: Page) -> String
-|      p.text
-|  end
-|end
-|
-|typealias Handler (Int) -> Reply
-|
-|fn page(_n: Int) -> Page
-|    Page{text: "p"}
-|end
-|
-|fn routes() -> List<(String, Handler)>
-|    [("a", page)]
-|end
-|
-|fn main()
-|  mine = [("b", page)]
-|  _r = mine + routes()
-|end
-|
-code_action
-|{"at":"27:13-27:14","diagnostics":[{"message":"`+` needs two values of one type, and these are List<(String, (Int) -> Page)> and List<(String, (Int) -> Reply)>\nhelp: annotate the binding: `mine: List<(String, Handler)> = ...`","range":"27:13-27:14","severity":1,"source":"nomi-type"}],"only":["quickfix"]} => [{"edits":[["26:7-26:7",": List<(String, Handler)>"]],"kind":"quickfix","preferred":true,"title":"Annotate `mine` as `List<(String, Handler)>`"}]
-|
 == snippets lsp/TestHover_ImportedFileStructFieldReference/01
 source
 |{"base": "", "document": "main.nomi", "no_create": true, "no_related": true, "snippets": false, "not_yet": "an import of a document that is on no disk"}

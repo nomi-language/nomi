@@ -1407,7 +1407,7 @@ does
 |(left nomi.toml)
 |[package]
 |name = "hello"
-|entry_points = ["args", "bare/a", "bare/lib/b", "compiles", "dist/dated", "dist/gaps/apart", "dist/gaps/main", "dist/handles/alone", "dist/handles/beside", "dist/hosted/main", "dist/profiled", "dist/profiled_fault", "dist/tearing/main", "dist/watch/endless/reads", "dist/watch/endless/spins", "dist/watch/endless/waits", "dist/watch/main", "exit", "failed_main", "fault", "hello", "input", "loose", "refused", "tooled/tools/make", "unfinished", "untyped/main", "warned"]
+|entry_points = ["args", "bare/a", "bare/lib/b", "compiles", "dist/dated", "dist/gaps/apart", "dist/gaps/main", "dist/handles/alone", "dist/handles/beside", "dist/hosted/main", "dist/profiled", "dist/profiled_fault", "dist/rooted/main", "dist/rooted/tools/say", "dist/starts/advised", "dist/starts/boot_debug", "dist/starts/boot_display", "dist/starts/boot_string", "dist/starts/deadlock", "dist/starts/inputs", "dist/starts/later", "dist/starts/main_debug", "dist/starts/main_display", "dist/starts/main_ok", "dist/starts/main_string", "dist/starts/main_try", "dist/starts/main_value", "dist/starts/orphans", "dist/starts/own", "dist/starts/recurses", "dist/tearing/main", "dist/watch/endless/reads", "dist/watch/endless/spins", "dist/watch/endless/waits", "dist/watch/main", "exit", "failed_main", "fault", "hello", "input", "loose", "refused", "tooled/tools/make", "unfinished", "untyped/main", "warned"]
 |
 |
 == new init hello more
@@ -9179,6 +9179,8 @@ does
 |dist/held/main_test.nomi
 |dist/held/store/files.nomi
 |dist/profiled.nomi
+|dist/rooted/tools/say.nomi
+|dist/starts/deadlock.nomi
 |dist/tooled/kit/tools/say.nomi
 |dist/tooled/tools/own.nomi
 |dist/watch/endless/reads.nomi
@@ -9197,6 +9199,9 @@ does
 |untyped/shapes.nomi
 |
 |(stderr)
+|dist/rows/7.nomi:12:5: a `group` with a `subtests` block holds nothing else: its clock, boot, setup and tests go inside the block, which runs them once per row
+|dist/rows/8.nomi:16:5: a `group` with a `subtests` block holds nothing else: its clock, boot, setup and tests go inside the block, which runs them once per row
+|dist/rows/9.nomi:11:9: `subtests` in a group cannot hold another `subtests`: each row of the outer one boots the group once
 |dist/tearing/words.nomi:2:5: unterminated string; close it with "
 |malformed.nomi:4:17: expected ',' or ')' in argument list
 |torn.nomi:5:7: expected ':' after field name 'y'
@@ -14144,3 +14149,1167 @@ told
 told ''
 == cache-lines NOMI_ARTIFACT_CACHE= check hello.nomi
 told ''
+== starts run dist/starts/main_string.nomi
+does
+|before
+|
+|(stderr)
+|error: config file not found
+|
+|(status Some(1))
+|
+== starts run dist/starts/main_display.nomi
+does
+|
+|(stderr)
+|error: app.toml is missing (line 3)
+|
+|(status Some(1))
+|
+== starts run dist/starts/main_debug.nomi
+does
+|
+|(stderr)
+|error: Missing{path: "app.toml", line: 3}
+|
+|(status Some(1))
+|
+== starts run dist/starts/main_try.nomi
+does
+|
+|(stderr)
+|error: no port given
+|
+|(status Some(1))
+|
+== starts run dist/starts/main_ok.nomi
+does
+|fine
+|
+|(stderr)
+|
+|(status Some(0))
+|
+== starts run dist/starts/main_value.nomi
+does
+|
+|(stderr)
+|error: `main` must return `Unit` or `Result<Unit, E>`
+| --> dist/starts/main_value.nomi:1:14
+|  |
+|1 | fn main() -> Result<String, String>
+|  |              ^^^^^^^^^^^^^^^^^^^^^^
+|  = help: to show a value, print it with `io.print` and return `Ok(Unit)`
+|
+|(status Some(1))
+|
+== starts run dist/starts/boot_string.nomi
+does
+|last registered, first run
+|first registered, last run
+|
+|(stderr)
+|error: no port given
+|
+|(status Some(1))
+|
+== starts run dist/starts/boot_display.nomi
+does
+|
+|(stderr)
+|error: PORT is not set
+|
+|(status Some(1))
+|
+== starts run dist/starts/boot_debug.nomi
+does
+|
+|(stderr)
+|error: Missing{key: "PORT"}
+|
+|(status Some(1))
+|
+== starts run dist/starts/recurses.nomi
+does
+|start
+|
+|(stderr)
+|line 4: stack overflow: more than 100000 nested calls
+|
+|(status Some(1))
+|
+== starts run dist/starts/deadlock.nomi
+does
+|
+|(stderr)
+|line 14: every task is waiting, so none can run again:
+|  main waits for a task to end at dist/starts/deadlock.nomi:14
+|  the task spawned at std/concurrency.nomi:133 waits for a message to its actor
+|  the task spawned at dist/starts/deadlock.nomi:13 waits for an actor to answer a call
+|
+|(status Some(1))
+|
+== starts run dist/starts/advised.nomi
+does
+|a box 1
+|
+|(stderr)
+|
+|(status Some(0))
+|
+== starts build dist/starts/main_string.nomi && $ main_string
+does
+|
+|(stderr)
+|
+|(status Some(0))
+|before
+|
+|(stderr)
+|error: config file not found
+|
+|(status Some(1))
+|(left main_string)
+|(not text)
+|
+== starts build dist/starts/main_display.nomi && $ main_display
+does
+|
+|(stderr)
+|
+|(status Some(0))
+|
+|(stderr)
+|error: app.toml is missing (line 3)
+|
+|(status Some(1))
+|(left main_display)
+|(not text)
+|
+== starts build dist/starts/main_debug.nomi && $ main_debug
+does
+|
+|(stderr)
+|
+|(status Some(0))
+|
+|(stderr)
+|error: Missing{path: "app.toml", line: 3}
+|
+|(status Some(1))
+|(left main_debug)
+|(not text)
+|
+== starts build dist/starts/boot_string.nomi && $ boot_string
+does
+|
+|(stderr)
+|
+|(status Some(0))
+|last registered, first run
+|first registered, last run
+|
+|(stderr)
+|error: no port given
+|
+|(status Some(1))
+|(left boot_string)
+|(not text)
+|
+== starts build dist/starts/boot_display.nomi && $ boot_display
+does
+|
+|(stderr)
+|
+|(status Some(0))
+|
+|(stderr)
+|error: PORT is not set
+|
+|(status Some(1))
+|(left boot_display)
+|(not text)
+|
+== starts build dist/starts/boot_debug.nomi && $ boot_debug
+does
+|
+|(stderr)
+|
+|(status Some(0))
+|
+|(stderr)
+|error: Missing{key: "PORT"}
+|
+|(status Some(1))
+|(left boot_debug)
+|(not text)
+|
+== starts build dist/starts/recurses.nomi && $ recurses
+does
+|
+|(stderr)
+|
+|(status Some(0))
+|start
+|
+|(stderr)
+|line 4: stack overflow: more than 100000 nested calls
+|
+|(status Some(1))
+|(left recurses)
+|(not text)
+|
+== starts build dist/starts/deadlock.nomi && $ deadlock
+does
+|
+|(stderr)
+|
+|(status Some(0))
+|
+|(stderr)
+|line 14: every task is waiting, so none can run again:
+|  main waits for a task to end at deadlock.nomi:14
+|  the task spawned at std/concurrency.nomi:133 waits for a message to its actor
+|  the task spawned at deadlock.nomi:13 waits for an actor to answer a call
+|
+|(status Some(1))
+|(left deadlock)
+|(not text)
+|
+== starts check dist/starts/main_value.nomi
+does
+|
+|(stderr)
+|error: `main` must return `Unit` or `Result<Unit, E>`
+| --> dist/starts/main_value.nomi:1:14
+|  |
+|1 | fn main() -> Result<String, String>
+|  |              ^^^^^^^^^^^^^^^^^^^^^^
+|  = help: to show a value, print it with `io.print` and return `Ok(Unit)`
+|
+|(status Some(1))
+|
+== starts check dist/starts/advised.nomi
+does
+|ok dist/starts/advised.nomi
+|
+|(stderr)
+|warning: `T` is used only as the type of `value`, under one bound: write `value: Named`
+|  --> dist/starts/advised.nomi:17:10
+|   |
+|17 | fn label<T>(value: T) -> String where T: Named
+|   |          ^
+|   = help: a parameter of type Named takes a value of any implementor, as `T` does; keep `T` when the caller's type matters past the call
+|
+|(status Some(0))
+|
+== starts check --format json dist/starts/advised.nomi
+does
+|{"type":"diagnostic","file":"<dir>/dist/starts/advised.nomi","line":17,"col":10,"end_line":17,"end_col":11,"start_byte":199,"end_byte":200,"severity":"warning","code":"interface-value-parameter","message":"`T` is used only as the type of `value`, under one bound: write `value: Named`","hints":["a parameter of type Named takes a value of any implementor, as `T` does; keep `T` when the caller's type matters past the call"],"fix":{"title":"Write `value: Named`","edits":[{"line":17,"col":9,"end_line":17,"end_col":12,"start_byte":198,"end_byte":201,"text":""},{"line":17,"col":20,"end_line":17,"end_col":21,"start_byte":209,"end_byte":210,"text":"Named"},{"line":17,"col":32,"end_line":17,"end_col":47,"start_byte":221,"end_byte":236,"text":""},{"line":18,"col":10,"end_line":18,"end_col":11,"start_byte":246,"end_byte":247,"text":"Named"}]}}
+|{"type":"file","file":"<dir>/dist/starts/advised.nomi","status":"ok"}
+|{"type":"summary","files":1,"failed":0,"diagnostics":0}
+|
+|(stderr)
+|
+|(status Some(0))
+|
+== starts STARTED_AS=configured run dist/starts/inputs.nomi first --literal
+does
+|Some(configured)
+|[first, --literal]
+|
+|(stderr)
+|
+|(status Some(0))
+|
+== starts NOMI_STARTUP_NAME=app run dist/starts/later.nomi ada grace
+does
+|main app
+|later ada, grace
+|
+|(stderr)
+|
+|(status Some(0))
+|
+== starts effects dist/starts/inputs.nomi
+does
+|self: inputs
+|  effects            std::io, std::startup
+|  effects_in_tests   (none)
+|
+|dependencies
+|  effects            (none)
+|  effects_in_tests   (none)
+|  entries            (none)
+|
+|nomi.toml has no [effects.self] or [effects.dependencies] table; nomi effects --write writes these
+|
+|(stderr)
+|
+|(status Some(0))
+|
+== starts effects dist/starts/later.nomi
+does
+|self: later
+|  effects            std::io, std::startup, std::tasks, std::timer
+|  effects_in_tests   (none)
+|
+|dependencies
+|  effects            (none)
+|  effects_in_tests   (none)
+|  entries            (none)
+|
+|nomi.toml has no [effects.self] or [effects.dependencies] table; nomi effects --write writes these
+|
+|(stderr)
+|
+|(status Some(0))
+|
+== color NOMI_COLOR=always check refused.nomi
+does
+|
+|(stderr)
+|\e[1m\e[31merror:\e[0m \e[1mbinding 'x' is never read\e[0m
+| \e[36m-->\e[0m refused.nomi:9:5
+|  \e[36m|\e[0m
+|\e[36m9\e[0m \e[36m|\e[0m     \e[34mx\e[0m: \e[36mString\e[0m = \e[33m3\e[0m
+|  \e[36m|\e[0m     \e[1m\e[31m^\e[0m
+|  \e[36m=\e[0m \e[1mhelp:\e[0m prefix it with '_' if the value is intentionally ignored
+|
+|\e[1m\e[31merror:\e[0m \e[1margument 1: expected Int, got String\e[0m
+| \e[36m-->\e[0m refused.nomi:8:24
+|  \e[36m|\e[0m
+|\e[36m8\e[0m \e[36m|\e[0m     \e[34mio\e[0m.\e[34mprint\e[0m(\e[32m"${double("\e[0mtwo")}\e[32m")\e[0m
+|  \e[36m|\e[0m                        \e[1m\e[31m^^^\e[0m
+|
+|\e[1m\e[31merror:\e[0m \e[1mtype mismatch: expected String, got Int\e[0m
+| \e[36m-->\e[0m refused.nomi:9:17
+|  \e[36m|\e[0m
+|\e[36m9\e[0m \e[36m|\e[0m     \e[34mx\e[0m: \e[36mString\e[0m = \e[33m3\e[0m
+|  \e[36m|\e[0m                 \e[1m\e[31m^\e[0m
+|
+|\e[1m\e[31merror:\e[0m \e[1mundefined variable 'y'\e[0m
+|  \e[36m-->\e[0m refused.nomi:10:14
+|   \e[36m|\e[0m
+|\e[36m10\e[0m \e[36m|\e[0m     \e[34mio\e[0m.\e[34mprint\e[0m(\e[34my\e[0m)
+|   \e[36m|\e[0m              \e[1m\e[31m^\e[0m
+|   \e[36m=\e[0m \e[1mhelp:\e[0m did you mean 'x'?
+|
+|(status Some(1))
+|
+== color NOMI_COLOR=always check hello.nomi
+does
+|\e[32mok\e[0m hello.nomi
+|
+|(stderr)
+|
+|(status Some(0))
+|
+== color NOMI_COLOR=always check torn.nomi
+does
+|
+|(stderr)
+|\e[1m\e[31merror:\e[0m \e[1mexpected ':' after field name 'y'\e[0m
+| \e[36m-->\e[0m torn.nomi:5:7
+|  \e[36m|\e[0m
+|\e[36m5\e[0m \e[36m|\e[0m     \e[34my\e[0m \e[36mInt\e[0m
+|  \e[36m|\e[0m       \e[1m\e[31m^^^\e[0m
+|
+|\e[1m\e[31merror:\e[0m \e[1munexpected `->` in pattern\e[0m
+| \e[36m-->\e[0m torn.nomi:8:9
+|  \e[36m|\e[0m
+|\e[36m8\e[0m \e[36m|\e[0m \e[35mfn\e[0m \e[34mone\e[0m( -> \e[36mInt\e[0m
+|  \e[36m|\e[0m         \e[1m\e[31m^^\e[0m
+|
+|\e[1m\e[31merror:\e[0m \e[1mexpected `then` after the `if` condition\e[0m
+|  \e[36m-->\e[0m torn.nomi:13:8
+|   \e[36m|\e[0m
+|\e[36m13\e[0m \e[36m|\e[0m     \e[35mif\e[0m \e[34mtrue\e[0m
+|   \e[36m|\e[0m        \e[1m\e[31m^^^^\e[0m
+|
+|\e[1m\e[31merror:\e[0m \e[1mexpected ',' or ']' in list literal\e[0m
+|  \e[36m-->\e[0m torn.nomi:15:5
+|   \e[36m|\e[0m
+|\e[36m15\e[0m \e[36m|\e[0m     \e[35mend\e[0m
+|   \e[36m|\e[0m     \e[1m\e[31m^^^\e[0m
+|
+|\e[1m\e[31merror:\e[0m \e[1munexpected `end`\e[0m
+|  \e[36m-->\e[0m torn.nomi:16:1
+|   \e[36m|\e[0m
+|\e[36m16\e[0m \e[36m|\e[0m \e[35mend\e[0m
+|   \e[36m|\e[0m \e[1m\e[31m^^^\e[0m
+|
+|\e[1m\e[31merror:\e[0m \e[1mexpected ',' or ')' in argument list\e[0m
+|  \e[36m-->\e[0m torn.nomi:19:17
+|   \e[36m|\e[0m
+|\e[36m19\e[0m \e[36m|\e[0m     \e[34mio\e[0m.\e[34mprint\e[0m(\e[32m"a"\e[0m
+|   \e[36m|\e[0m                 \e[1m\e[31m^\e[0m
+|
+|(status Some(1))
+|
+== color NOMI_COLOR=always check --hints warned.nomi
+does
+|\e[32mok\e[0m warned.nomi
+|
+|(stderr)
+|\e[1m\e[33mwarning:\e[0m \e[1m`$name` is text here, not the value of `name`: Nomi interpolates with `${...}`, not `$`\e[0m
+|  \e[36m-->\e[0m warned.nomi:22:13
+|   \e[36m|\e[0m
+|\e[36m22\e[0m \e[36m|\e[0m     \e[32m"Hello, $name"\e[0m + \e[34mname\e[0m
+|   \e[36m|\e[0m             \e[1m\e[33m^^^^^\e[0m
+|   \e[36m=\e[0m \e[1mhelp:\e[0m to interpolate, write `"Hello, ${name}"`
+|\e[1m\e[33mwarning:\e[0m \e[1m`T` is used only as the type of `value`, under one bound: write `value: Named`\e[0m
+| \e[36m-->\e[0m warned.nomi:7:10
+|  \e[36m|\e[0m
+|\e[36m7\e[0m \e[36m|\e[0m \e[35mfn\e[0m \e[34mlabel\e[0m<\e[36mT\e[0m>(\e[34mvalue\e[0m: \e[36mT\e[0m) -> \e[36mString\e[0m \e[35mwhere\e[0m \e[36mT\e[0m: \e[36mNamed\e[0m
+|  \e[36m|\e[0m          \e[1m\e[33m^\e[0m
+|  \e[36m=\e[0m \e[1mhelp:\e[0m a parameter of type Named takes a value of any implementor, as `T` does; keep `T` when the caller's type matters past the call
+|
+|(status Some(0))
+|
+== color NOMI_COLOR=always check --format json refused.nomi
+does
+|{"type":"diagnostic","file":"<dir>/refused.nomi","line":9,"col":5,"end_line":9,"end_col":6,"start_byte":103,"end_byte":104,"severity":"error","code":"unused-binding","message":"binding 'x' is never read","hints":["prefix it with '_' if the value is intentionally ignored"]}
+|{"type":"diagnostic","file":"<dir>/refused.nomi","line":8,"col":24,"end_line":8,"end_col":27,"start_byte":89,"end_byte":92,"severity":"error","code":"argument-type-mismatch","args":["Int","String"],"message":"argument 1: expected Int, got String"}
+|{"type":"diagnostic","file":"<dir>/refused.nomi","line":9,"col":17,"end_line":9,"end_col":18,"start_byte":115,"end_byte":116,"severity":"error","message":"type mismatch: expected String, got Int"}
+|{"type":"diagnostic","file":"<dir>/refused.nomi","line":10,"col":14,"end_line":10,"end_col":15,"start_byte":130,"end_byte":131,"severity":"error","code":"undefined-variable","args":["y"],"message":"undefined variable 'y'","hints":["did you mean 'x'?"]}
+|{"type":"file","file":"<dir>/refused.nomi","status":"failed"}
+|{"type":"summary","files":1,"failed":1,"diagnostics":4}
+|
+|(stderr)
+|
+|(status Some(1))
+|
+== color NOMI_COLOR=always check --format short refused.nomi
+does
+|
+|(stderr)
+|refused.nomi:9:5: binding 'x' is never read
+|refused.nomi:9:5: help: prefix it with '_' if the value is intentionally ignored
+|refused.nomi:8:24: argument 1: expected Int, got String
+|refused.nomi:9:17: type mismatch: expected String, got Int
+|refused.nomi:10:14: undefined variable 'y'
+|refused.nomi:10:14: help: did you mean 'x'?
+|
+|(status Some(1))
+|
+== color NOMI_COLOR=always check dist/held
+does
+|
+|(stderr)
+|FAIL dist/held/main.nomi
+|\e[1m\e[31merror:\e[0m \e[1mthis package's own code has the effect std::fs, and [effects.self] allows it only std::io, std::random\e[0m
+|  \e[36m-->\e[0m dist/held/main.nomi:16:5
+|   \e[36m|\e[0m
+|\e[36m16\e[0m \e[36m|\e[0m     \e[34mfs\e[0m.\e[34mexists\e[0m(\e[34mpath\e[0m) == \e[36mOk\e[0m(\e[36mTrue\e[0m)
+|   \e[36m|\e[0m     \e[1m\e[31m^^\e[0m
+|   \e[36m=\e[0m \e[1mhelp:\e[0m reached from `is_there?`
+|   \e[36m=\e[0m \e[1mhelp:\e[0m add "std::fs" to effects under [effects.self] in nomi.toml, or remove the call
+|FAIL dist/held/store/files.nomi
+|\e[1m\e[31merror:\e[0m \e[1mstore has the effect std::fs, and its entry under [dependencies] allows it no effects\e[0m
+| \e[36m-->\e[0m dist/held/store/files.nomi:4:10
+|  \e[36m|\e[0m
+|\e[36m4\e[0m \e[36m|\e[0m     \e[35mcase\e[0m \e[34mfs\e[0m.\e[34mread_text\e[0m(\e[34mpath\e[0m)
+|  \e[36m|\e[0m          \e[1m\e[31m^^\e[0m
+|  \e[36m=\e[0m \e[1mhelp:\e[0m reached from `main`; `main` calls `both`; `both` calls `text`
+|  \e[36m=\e[0m \e[1mhelp:\e[0m add "std::fs" to effects of store under [dependencies] in nomi.toml, or remove the call
+|  \e[36m=\e[0m \e[1mhelp:\e[0m and 1 more call has the effect std::fs; --all-calls lists it
+|  \e[36m=\e[0m \e[1mnote:\e[0m your code has the effect std::fs in store here: `main` calls `both`; and 1 more place in your code; --all-calls lists it: dist/held/main.nomi:8:14
+|FAIL dist/held/store/files.nomi
+|\e[1m\e[31merror:\e[0m \e[1mstore has the effect std::fs, and its entry under [dependencies] allows it no effects\e[0m
+| \e[36m-->\e[0m dist/held/store/files.nomi:4:10
+|  \e[36m|\e[0m
+|\e[36m4\e[0m \e[36m|\e[0m     \e[35mcase\e[0m \e[34mfs\e[0m.\e[34mread_text\e[0m(\e[34mpath\e[0m)
+|  \e[36m|\e[0m          \e[1m\e[31m^^\e[0m
+|  \e[36m=\e[0m \e[1mhelp:\e[0m reached from `size`; `size` calls `text`
+|  \e[36m=\e[0m \e[1mhelp:\e[0m add "std::fs" to effects of store under [dependencies] in nomi.toml, or remove the call
+|  \e[36m=\e[0m \e[1mnote:\e[0m your code has the effect std::fs in store here: `size` calls `text`: dist/held/main.nomi:12:19
+|FAIL dist/held/main_test.nomi
+|\e[1m\e[31merror:\e[0m \e[1mthis package's tests have the effect std::fs, and [effects.self] allows them only std::io, std::random\e[0m
+|  \e[36m-->\e[0m dist/held/main_test.nomi:15:12
+|   \e[36m|\e[0m
+|\e[36m15\e[0m \e[36m|\e[0m     \e[35massert\e[0m \e[34mfs\e[0m.\e[34mexists\e[0m(\e[32m"nothing.txt"\e[0m) == \e[36mOk\e[0m(\e[36mFalse\e[0m)
+|   \e[36m|\e[0m            \e[1m\e[31m^^\e[0m
+|   \e[36m=\e[0m \e[1mhelp:\e[0m reached from test "looks itself"
+|   \e[36m=\e[0m \e[1mhelp:\e[0m add "std::fs" to effects_in_tests under [effects.self] in nomi.toml, or remove the call
+|
+|(status Some(1))
+|
+== color NOMI_COLOR=always run refused.nomi
+does
+|
+|(stderr)
+|\e[1m\e[31merror:\e[0m \e[1mbinding 'x' is never read\e[0m
+| \e[36m-->\e[0m refused.nomi:9:5
+|  \e[36m|\e[0m
+|\e[36m9\e[0m \e[36m|\e[0m     \e[34mx\e[0m: \e[36mString\e[0m = \e[33m3\e[0m
+|  \e[36m|\e[0m     \e[1m\e[31m^\e[0m
+|  \e[36m=\e[0m \e[1mhelp:\e[0m prefix it with '_' if the value is intentionally ignored
+|
+|\e[1m\e[31merror:\e[0m \e[1margument 1: expected Int, got String\e[0m
+| \e[36m-->\e[0m refused.nomi:8:24
+|  \e[36m|\e[0m
+|\e[36m8\e[0m \e[36m|\e[0m     \e[34mio\e[0m.\e[34mprint\e[0m(\e[32m"${double("\e[0mtwo")}\e[32m")\e[0m
+|  \e[36m|\e[0m                        \e[1m\e[31m^^^\e[0m
+|
+|\e[1m\e[31merror:\e[0m \e[1mtype mismatch: expected String, got Int\e[0m
+| \e[36m-->\e[0m refused.nomi:9:17
+|  \e[36m|\e[0m
+|\e[36m9\e[0m \e[36m|\e[0m     \e[34mx\e[0m: \e[36mString\e[0m = \e[33m3\e[0m
+|  \e[36m|\e[0m                 \e[1m\e[31m^\e[0m
+|
+|\e[1m\e[31merror:\e[0m \e[1mundefined variable 'y'\e[0m
+|  \e[36m-->\e[0m refused.nomi:10:14
+|   \e[36m|\e[0m
+|\e[36m10\e[0m \e[36m|\e[0m     \e[34mio\e[0m.\e[34mprint\e[0m(\e[34my\e[0m)
+|   \e[36m|\e[0m              \e[1m\e[31m^\e[0m
+|   \e[36m=\e[0m \e[1mhelp:\e[0m did you mean 'x'?
+|
+|(status Some(1))
+|
+== color NOMI_COLOR=always run warned.nomi
+does
+|a box 1
+|Hello, $nameyou
+|
+|(stderr)
+|\e[1m\e[33mwarning:\e[0m \e[1m`$name` is text here, not the value of `name`: Nomi interpolates with `${...}`, not `$`\e[0m
+|  \e[36m-->\e[0m warned.nomi:22:13
+|   \e[36m|\e[0m
+|\e[36m22\e[0m \e[36m|\e[0m     \e[32m"Hello, $name"\e[0m + \e[34mname\e[0m
+|   \e[36m|\e[0m             \e[1m\e[33m^^^^^\e[0m
+|   \e[36m=\e[0m \e[1mhelp:\e[0m to interpolate, write `"Hello, ${name}"`
+|
+|(status Some(0))
+|
+== color NOMI_COLOR=always build refused.nomi
+does
+|
+|(stderr)
+|\e[1m\e[31merror:\e[0m \e[1mbinding 'x' is never read\e[0m
+| \e[36m-->\e[0m refused.nomi:9:5
+|  \e[36m|\e[0m
+|\e[36m9\e[0m \e[36m|\e[0m     \e[34mx\e[0m: \e[36mString\e[0m = \e[33m3\e[0m
+|  \e[36m|\e[0m     \e[1m\e[31m^\e[0m
+|  \e[36m=\e[0m \e[1mhelp:\e[0m prefix it with '_' if the value is intentionally ignored
+|
+|\e[1m\e[31merror:\e[0m \e[1margument 1: expected Int, got String\e[0m
+| \e[36m-->\e[0m refused.nomi:8:24
+|  \e[36m|\e[0m
+|\e[36m8\e[0m \e[36m|\e[0m     \e[34mio\e[0m.\e[34mprint\e[0m(\e[32m"${double("\e[0mtwo")}\e[32m")\e[0m
+|  \e[36m|\e[0m                        \e[1m\e[31m^^^\e[0m
+|
+|\e[1m\e[31merror:\e[0m \e[1mtype mismatch: expected String, got Int\e[0m
+| \e[36m-->\e[0m refused.nomi:9:17
+|  \e[36m|\e[0m
+|\e[36m9\e[0m \e[36m|\e[0m     \e[34mx\e[0m: \e[36mString\e[0m = \e[33m3\e[0m
+|  \e[36m|\e[0m                 \e[1m\e[31m^\e[0m
+|
+|\e[1m\e[31merror:\e[0m \e[1mundefined variable 'y'\e[0m
+|  \e[36m-->\e[0m refused.nomi:10:14
+|   \e[36m|\e[0m
+|\e[36m10\e[0m \e[36m|\e[0m     \e[34mio\e[0m.\e[34mprint\e[0m(\e[34my\e[0m)
+|   \e[36m|\e[0m              \e[1m\e[31m^\e[0m
+|   \e[36m=\e[0m \e[1mhelp:\e[0m did you mean 'x'?
+|
+|(status Some(1))
+|
+== color CLICOLOR_FORCE=1 check hello.nomi
+does
+|\e[32mok\e[0m hello.nomi
+|
+|(stderr)
+|
+|(status Some(0))
+|
+== color NO_COLOR=1 CLICOLOR_FORCE=1 check hello.nomi
+does
+|ok hello.nomi
+|
+|(stderr)
+|
+|(status Some(0))
+|
+== color NO_COLOR=1 NOMI_COLOR=always check hello.nomi
+does
+|\e[32mok\e[0m hello.nomi
+|
+|(stderr)
+|
+|(status Some(0))
+|
+== color NOMI_COLOR=never CLICOLOR_FORCE=1 check hello.nomi
+does
+|ok hello.nomi
+|
+|(stderr)
+|
+|(status Some(0))
+|
+== starts-tests test dist/starts/named_test.nomi --run ^top
+does
+|ok dist/starts/named_test.nomi :: top level
+|test result: ok. 1 passed, 0 failed
+|
+|(stderr)
+|
+|(status Some(0))
+|
+== starts-tests test dist/starts/named_test.nomi --run=double
+does
+|ok dist/starts/named_test.nomi :: double //! test line 15
+|test result: ok. 1 passed, 0 failed
+|
+|(stderr)
+|
+|(status Some(0))
+|
+== starts-tests test dist/starts/named_test.nomi --run plain
+does
+|ok dist/starts/named_test.nomi :: plain / inner
+|test result: ok. 1 passed, 0 failed
+|
+|(stderr)
+|
+|(status Some(0))
+|
+== starts-tests test dist/starts/named_test.nomi --run \[memory\]
+does
+|ok dist/starts/named_test.nomi :: todo api [memory] / creates
+|  booting memory
+|ok dist/starts/named_test.nomi :: todo api [memory] / counts (3 cases)
+|  booting memory
+|test result: ok. 4 passed, 0 failed
+|
+|(stderr)
+|
+|(status Some(0))
+|
+== starts-tests test dist/starts/named_test.nomi --run \[sqlite\]\s/\screates
+does
+|ok dist/starts/named_test.nomi :: todo api [sqlite] / creates
+|  booting sqlite
+|test result: ok. 1 passed, 0 failed
+|
+|(stderr)
+|
+|(status Some(0))
+|
+== starts-tests test dist/starts/named_test.nomi --run counts
+does
+|ok dist/starts/named_test.nomi :: todo api [memory] / counts (3 cases)
+|  booting memory
+|ok dist/starts/named_test.nomi :: todo api [sqlite] / counts (3 cases)
+|  booting sqlite
+|test result: ok. 6 passed, 0 failed
+|
+|(stderr)
+|
+|(status Some(0))
+|
+== starts-tests test dist/starts/named_test.nomi --line 34 --run sqlite
+does
+|ok dist/starts/named_test.nomi :: todo api [sqlite] / creates
+|  booting sqlite
+|test result: ok. 1 passed, 0 failed
+|
+|(stderr)
+|
+|(status Some(0))
+|
+== starts-tests test dist/starts/named_test.nomi --line 25 --run memory
+does
+|
+|(stderr)
+|nomi test: no test at dist/starts/named_test.nomi:25 matches --run "memory"
+|
+|(status Some(1))
+|
+== starts-tests test dist/starts/named_test.nomi --run nothing
+does
+|
+|(stderr)
+|nomi test: no test matches --run "nothing"
+|
+|(status Some(1))
+|
+== starts-tests test dist/starts/recurses.nomi
+does
+|FAIL dist/starts/recurses.nomi :: recurses
+|  line 4: stack overflow: more than 100000 nested calls
+|ok dist/starts/recurses.nomi :: adds
+|test result: FAILED. 1 passed, 1 failed
+|
+|(stderr)
+|
+|(status Some(1))
+|
+== starts-tests NOMI_COLOR=always test dist/starts/report_test.nomi
+does
+|\e[32mok\e[0m dist/starts/report_test.nomi :: ok
+|\e[1m\e[31mFAIL\e[0m dist/starts/report_test.nomi :: bad
+|  \e[2mline 7: assertion failed\e[0m
+|    \e[35massert\e[0m \e[34mx\e[0m == \e[33m3\e[0m
+|    \e[2mvalues:\e[0m
+|      \e[34mx\e[0m
+|        \e[2m=\e[0m \e[33m2\e[0m
+|test result: \e[1m\e[31mFAILED\e[0m. \e[32m1\e[0m passed, \e[1m\e[31m1\e[0m failed
+|
+|(stderr)
+|
+|(status Some(1))
+|
+== starts-tests NOMI_COLOR=never test dist/starts/report_test.nomi
+does
+|ok dist/starts/report_test.nomi :: ok
+|FAIL dist/starts/report_test.nomi :: bad
+|  line 7: assertion failed
+|    assert x == 3
+|    values:
+|      x
+|        = 2
+|test result: FAILED. 1 passed, 1 failed
+|
+|(stderr)
+|
+|(status Some(1))
+|
+== starts-tests NOMI_COLOR=always test --format json dist/starts/report_test.nomi
+does
+|{"type":"test","file":"<dir>/dist/starts/report_test.nomi","line":1,"end_line":3,"name":"dist/starts/report_test.nomi :: ok","status":"passed","cases":1,"message":"","report":"\u001b[32mok\u001b[0m dist/starts/report_test.nomi :: ok\n"}
+|{"type":"test","file":"<dir>/dist/starts/report_test.nomi","line":5,"end_line":8,"name":"dist/starts/report_test.nomi :: bad","status":"failed","cases":1,"failed_cases":1,"message":"  line 7: assertion failed\n    assert x == 3\n    values:\n      x\n        = 2","error_line":7,"report":"\u001b[1m\u001b[31mFAIL\u001b[0m dist/starts/report_test.nomi :: bad\n  \u001b[2mline 7: assertion failed\u001b[0m\n    \u001b[35massert\u001b[0m \u001b[34mx\u001b[0m == \u001b[33m3\u001b[0m\n    \u001b[2mvalues:\u001b[0m\n      \u001b[34mx\u001b[0m\n        \u001b[2m=\u001b[0m \u001b[33m2\u001b[0m\n"}
+|{"type":"summary","passed":1,"failed":1,"blocked":0}
+|
+|(stderr)
+|
+|(status Some(1))
+|
+== starts-tests NOMI_COLOR=always test refused_test.nomi
+does
+|FAIL refused_test.nomi
+|\e[1m\e[31merror:\e[0m \e[1mundefined variable 'missing'\e[0m
+| \e[36m-->\e[0m refused_test.nomi:2:12
+|  \e[36m|\e[0m
+|\e[36m2\e[0m \e[36m|\e[0m     \e[35massert\e[0m \e[34mmissing\e[0m(\e[33m1\e[0m) == \e[33m1\e[0m
+|  \e[36m|\e[0m            \e[1m\e[31m^^^^^^^\e[0m
+|test result: \e[1m\e[31mFAILED\e[0m. \e[32m0\e[0m passed, \e[1m\e[31m1\e[0m failed
+|
+|(stderr)
+|
+|(status Some(1))
+|
+== starts-tests NOMI_COLOR=always test some_test.nomi
+does
+|\e[32mok\e[0m some_test.nomi :: half //! test line 3
+|\e[32mok\e[0m some_test.nomi :: passes
+|  said by a test
+|\e[1m\e[31mFAIL\e[0m some_test.nomi :: halves / is wrong
+|  \e[2mline 16: assertion failed\e[0m
+|    \e[35massert\e[0m \e[34mgot\e[0m == \e[33m5\e[0m
+|    \e[2mvalues:\e[0m
+|      \e[34mgot\e[0m
+|        \e[2m=\e[0m \e[33m4\e[0m
+|\e[1m\e[31mFAIL\e[0m some_test.nomi :: halves / falls
+|  line 21: `List.first(xs)` found nothing
+|\e[1m\e[31mFAIL\e[0m some_test.nomi :: rows
+|  \e[2msubtest \e[0m(\e[33m4\e[0m, \e[33m3\e[0m)\e[2m: line 27: assertion failed\e[0m
+|    \e[35massert\e[0m \e[34mhalf\e[0m(\e[34mn\e[0m) == \e[34mwant\e[0m
+|    \e[2mvalues:\e[0m
+|      \e[34mn\e[0m
+|        \e[2m=\e[0m \e[33m4\e[0m
+|      \e[34mhalf\e[0m(\e[34mn\e[0m)
+|        \e[2m=\e[0m \e[33m2\e[0m
+|      \e[34mwant\e[0m
+|        \e[2m=\e[0m \e[33m3\e[0m
+|  \e[2m1 of 3 subtests failed\e[0m
+|test result: \e[1m\e[31mFAILED\e[0m. \e[32m4\e[0m passed, \e[1m\e[31m3\e[0m failed
+|
+|(stderr)
+|
+|(status Some(1))
+|
+== starts check dist/starts/orphans.nomi
+does
+|
+|(stderr)
+|error: duplicate impl: `Debug` is implemented for `List` by modules <project entry>, std/lists; a type implements an interface once at each set of type arguments
+| --> dist/starts/orphans.nomi:9:1
+|  |
+|9 | impl Debug for List<Int>
+|  | ^^^^
+|
+|error: duplicate impl: `Debug` is implemented for `bool.Bool` by modules <project entry>, std/bool; a type implements an interface once at each set of type arguments
+| --> dist/starts/orphans.nomi:3:1
+|  |
+|3 | impl Debug for Bool
+|  | ^^^^
+|
+|error: orphan impl: `Debug` (declared in package "std") for `Bool` (declared in package "std") cannot be implemented in package "<dir>/dist/starts" (function `inspect`): the interface, the implementing type, or a type heading a type argument the interface's functions take must be declared in the implementing package
+| --> dist/starts/orphans.nomi:4:8
+|  |
+|4 |     fn inspect(_b: Bool) -> String
+|  |        ^^^^^^^
+|
+|error: orphan impl: `Debug` (declared in package "std") for `List` (declared in package "std") cannot be implemented in package "<dir>/dist/starts" (function `inspect`): the interface, the implementing type, or a type heading a type argument the interface's functions take must be declared in the implementing package
+|  --> dist/starts/orphans.nomi:10:8
+|   |
+|10 |     fn inspect(_xs: List<Int>) -> String
+|   |        ^^^^^^^
+|
+|(status Some(1))
+|
+== starts run dist/starts/orphans.nomi
+does
+|
+|(stderr)
+|error: duplicate impl: `Debug` is implemented for `List` by modules <project entry>, std/lists; a type implements an interface once at each set of type arguments
+| --> dist/starts/orphans.nomi:9:1
+|  |
+|9 | impl Debug for List<Int>
+|  | ^^^^
+|
+|error: duplicate impl: `Debug` is implemented for `bool.Bool` by modules <project entry>, std/bool; a type implements an interface once at each set of type arguments
+| --> dist/starts/orphans.nomi:3:1
+|  |
+|3 | impl Debug for Bool
+|  | ^^^^
+|
+|error: orphan impl: `Debug` (declared in package "std") for `Bool` (declared in package "std") cannot be implemented in package "<dir>/dist/starts" (function `inspect`): the interface, the implementing type, or a type heading a type argument the interface's functions take must be declared in the implementing package
+| --> dist/starts/orphans.nomi:4:8
+|  |
+|4 |     fn inspect(_b: Bool) -> String
+|  |        ^^^^^^^
+|
+|error: orphan impl: `Debug` (declared in package "std") for `List` (declared in package "std") cannot be implemented in package "<dir>/dist/starts" (function `inspect`): the interface, the implementing type, or a type heading a type argument the interface's functions take must be declared in the implementing package
+|  --> dist/starts/orphans.nomi:10:8
+|   |
+|10 |     fn inspect(_xs: List<Int>) -> String
+|   |        ^^^^^^^
+|
+|(status Some(1))
+|
+== starts run dist/starts/own.nomi
+does
+|mine
+|
+|(stderr)
+|
+|(status Some(0))
+|
+== starts in dist/rooted: run tools/say.nomi
+does
+|hello from the project root
+|
+|(stderr)
+|
+|(status Some(0))
+|
+== starts check dist/rows/1.nomi && check dist/rows/2.nomi && check dist/rows/3.nomi
+does
+|
+|(stderr)
+|error: the rows of a `subtests` block in a `group` are a list literal, such as `["memory", "sqlite"]`: each row's tests are named and counted when the tests are collected, before anything runs
+|  --> dist/rows/1.nomi:10:14
+|   |
+|10 |     subtests rows(), n
+|   |              ^^^^
+|   = help: write the rows in place; a test that needs computed rows runs a `subtests` statement in its body
+|
+|(status Some(1))
+|
+|(stderr)
+|error: a row of a `subtests` block in a `group` is a literal value, read when the tests are collected: a String, a number, True or False, or a tuple of them
+|  --> dist/rows/2.nomi:10:18
+|   |
+|10 |     subtests [1, 1 + 1], n
+|   |                  ^
+|   = help: compute the value in the boot line, the setup or the test from the row
+|
+|(status Some(1))
+|
+|(stderr)
+|error: `try` cannot be used in a row of a `subtests` block in a `group`: the rows are literal values, read when the tests are collected
+|  --> dist/rows/3.nomi:10:18
+|   |
+|10 |     subtests [1, try parse("2")], n
+|   |                  ^^^
+|
+|(status Some(1))
+|
+== starts check dist/rows/4.nomi && check dist/rows/5.nomi && check dist/rows/6.nomi && check dist/rows/7.nomi && check dist/rows/8.nomi && check dist/rows/9.nomi
+does
+|
+|(stderr)
+|error: a `subtests` pattern must match every row; bind it with a name or an irrefutable pattern and match it in the body
+|  --> dist/rows/4.nomi:10
+|   |
+|10 |     subtests [(1, 2)], (1, n)
+|   | ^
+|
+|(status Some(1))
+|
+|(stderr)
+|error: the name of a row of a `subtests` block in a `group` is a String column its pattern binds, such as `subtests [("memory", 1)], (store, workers), store`
+|  --> dist/rows/5.nomi:10:34
+|   |
+|10 |     subtests [(1, "a")], (n, s), "x"
+|   |                                  ^^^
+|
+|(status Some(1))
+|
+|(stderr)
+|error: the name of a `subtests` row must be a String, got Int
+|  --> dist/rows/6.nomi:10:34
+|   |
+|10 |     subtests [(1, "a")], (n, s), n
+|   |                                  ^
+|
+|(status Some(1))
+|
+|(stderr)
+|error: a `group` with a `subtests` block holds nothing else: its clock, boot, setup and tests go inside the block, which runs them once per row
+|  --> dist/rows/7.nomi:12:5
+|   |
+|12 |     subtests [1, 2], n
+|   |     ^^^^^^^^
+|
+|error: unexpected `end`
+|  --> dist/rows/7.nomi:16:5
+|   |
+|16 |     end
+|   |     ^^^
+|
+|(status Some(1))
+|
+|(stderr)
+|error: a `group` with a `subtests` block holds nothing else: its clock, boot, setup and tests go inside the block, which runs them once per row
+|  --> dist/rows/8.nomi:16:5
+|   |
+|16 |     test "u"
+|   |     ^^^^
+|
+|error: unexpected `end`
+|  --> dist/rows/8.nomi:19:1
+|   |
+|19 | end
+|   | ^^^
+|
+|(status Some(1))
+|
+|(stderr)
+|error: `subtests` in a group cannot hold another `subtests`: each row of the outer one boots the group once
+|  --> dist/rows/9.nomi:11:9
+|   |
+|11 |         subtests [3], m
+|   |         ^^^^^^^^
+|
+|error: unexpected `end`
+|  --> dist/rows/9.nomi:15:9
+|   |
+|15 |         end
+|   |         ^^^
+|
+|(status Some(1))
+|
+== starts-tests test dist/starts/rows_test.nomi
+does
+|ok dist/starts/rows_test.nomi :: todo api [memory] / boots the row's store
+|ok dist/starts/rows_test.nomi :: todo api [memory] / counts (2 cases)
+|FAIL dist/starts/rows_test.nomi :: todo api [sqlite] / boots the row's store
+|  line 17: assertion failed
+|    assert Config.store == "memory"
+|    values:
+|      Config.store
+|        = "sqlite"
+|ok dist/starts/rows_test.nomi :: todo api [sqlite] / counts (2 cases)
+|test result: FAILED. 5 passed, 1 failed
+|
+|(stderr)
+|
+|(status Some(1))
+|
+== starts-tests test dist/starts/rows_test.nomi --line 20
+does
+|ok dist/starts/rows_test.nomi :: todo api [memory] / counts (2 cases)
+|ok dist/starts/rows_test.nomi :: todo api [sqlite] / counts (2 cases)
+|test result: ok. 4 passed, 0 failed
+|
+|(stderr)
+|
+|(status Some(0))
+|
+== starts-tests test dist/starts/rows_test.nomi --line 13 --format json
+does
+|{"type":"test","file":"<dir>/dist/starts/rows_test.nomi","line":16,"end_line":18,"name":"dist/starts/rows_test.nomi :: todo api [memory] / boots the row's store","status":"passed","cases":1,"message":"","report":"ok dist/starts/rows_test.nomi :: todo api [memory] / boots the row's store\n"}
+|{"type":"test","file":"<dir>/dist/starts/rows_test.nomi","line":20,"end_line":24,"name":"dist/starts/rows_test.nomi :: todo api [memory] / counts","status":"passed","cases":2,"message":"","report":"ok dist/starts/rows_test.nomi :: todo api [memory] / counts (2 cases)\n"}
+|{"type":"test","file":"<dir>/dist/starts/rows_test.nomi","line":16,"end_line":18,"name":"dist/starts/rows_test.nomi :: todo api [sqlite] / boots the row's store","status":"failed","cases":1,"failed_cases":1,"message":"  line 17: assertion failed\n    assert Config.store == \"memory\"\n    values:\n      Config.store\n        = \"sqlite\"","error_line":17,"report":"FAIL dist/starts/rows_test.nomi :: todo api [sqlite] / boots the row's store\n  line 17: assertion failed\n    assert Config.store == \"memory\"\n    values:\n      Config.store\n        = \"sqlite\"\n"}
+|{"type":"test","file":"<dir>/dist/starts/rows_test.nomi","line":20,"end_line":24,"name":"dist/starts/rows_test.nomi :: todo api [sqlite] / counts","status":"passed","cases":2,"message":"","report":"ok dist/starts/rows_test.nomi :: todo api [sqlite] / counts (2 cases)\n"}
+|{"type":"summary","passed":5,"failed":1,"blocked":0}
+|
+|(stderr)
+|
+|(status Some(1))
+|
+== starts-tests link <repository>/lib/storage/s3 dist/secret/s3 && link <repository>/lib/sql/postgres dist/secret/postgres && test dist/secret/secrets_test.nomi
+does
+|FAIL dist/secret/secrets_test.nomi :: values
+|  dbg line 30: bucket() = Config{endpoint: Url{scheme: "http", user: None, host: "localhost:9000", path: "", raw_path: None, query: None, fragment: None, raw_fragment: None, opaque_part: None, omit_host: False}, bucket: "photos", credentials: Credentials{access_key: "minio", secret_key: Secret(<hidden>)}, region: "us-east-1", addressing: Path, payload: Signed, acl: None, cache_control: None, public_base: None, timeout: 30s, retries: 2}
+|  dbg line 31: database() = Config{host: "db", port: 5432, user: "ann", password: Some(Secret(<hidden>)), database: "shop", ssl_mode: Prefer, ssl_root_cert: None, ssl_cert: None, ssl_key: None, connect_timeout: None, settings: [], max_conns: 4, max_lifetime: 1h, max_idle: 30m}
+|  line 32: assertion failed
+|    assert [bucket()] == [] or [database()] == [] or [key()] == []
+|    values:
+|      [bucket()]
+|        = [Config{acl: None, addressing: Path, bucket: "photos", cache_control: None, credentials: Credentials{access_key: "minio", secret_key: Secret(<hidden>)}, endpoint: Url{fragment: None, host: "localhost:9000", omit_host: False, opaque_part: None, path: "", query: None, raw_fragment: None, raw_path: None, scheme: "http", user: None}, payload: Signed, public_base: None, region: "us-east-1", retries: 2, timeout: 30s}]
+|      [bucket()] == []
+|        = False
+|      [database()]
+|        = [Config{connect_timeout: None, database: "shop", host: "db", max_conns: 4, max_idle: 30m, max_lifetime: 1h, password: Some(Secret(<hidden>)), port: 5432, settings: [], ssl_cert: None, ssl_key: None, ssl_mode: Prefer, ssl_root_cert: None, user: "ann"}]
+|      [database()] == []
+|        = False
+|      [bucket()] == [] or [database()] == []
+|        = False
+|      [key()]
+|        = [CancelKey{config: Config{host: "db", port: 5432, user: "ann", password: Some(Secret(<hidden>)), database: "shop", ssl_mode: Prefer, ssl_root_cert: None, ssl_cert: None, ssl_key: None, connect_timeout: None, settings: [], max_conns: 4, max_lifetime: 1h, max_idle: 30m}, tls: False, process: 7, secret: <hidden>}]
+|      [key()] == []
+|        = False
+|FAIL dist/secret/secrets_test.nomi :: returned
+|  line 36: test returned early
+|    try fail((bucket(), database(), key()))
+|    returned:
+|      Err((Config{acl: None, addressing: Path, bucket: "photos", cache_control: None, credentials: Credentials{access_key: "minio", secret_key: Secret(<hidden>)}, endpoint: Url{fragment: None, host: "localhost:9000", omit_host: False, opaque_part: None, path: "", query: None, raw_fragment: None, raw_path: None, scheme: "http", user: None}, payload: Signed, public_base: None, region: "us-east-1", retries: 2, timeout: 30s}, Config{connect_timeout: None, database: "shop", host: "db", max_conns: 4, max_idle: 30m, max_lifetime: 1h, password: Some(Secret(<hidden>)), port: 5432, settings: [], ssl_cert: None, ssl_key: None, ssl_mode: Prefer, ssl_root_cert: None, user: "ann"}, CancelKey{config: Config{host: "db", port: 5432, user: "ann", password: Some(Secret(<hidden>)), database: "shop", ssl_mode: Prefer, ssl_root_cert: None, ssl_cert: None, ssl_key: None, connect_timeout: None, settings: [], max_conns: 4, max_lifetime: 1h, max_idle: 30m}, tls: False, process: 7, secret: <hidden>}))
+|test result: FAILED. 0 passed, 2 failed
+|
+|(stderr)
+|
+|(status Some(1))
+|(left dist/secret/postgres, a link to <repository>/lib/sql/postgres)
+|(left dist/secret/s3, a link to <repository>/lib/storage/s3)
+|
+== watch in dist/watch/endless: run --watch waits.nomi ~ ready ~ put ../../../malformed.nomi waits.nomi ~ running again ~ error ~ put quick.txt waits.nomi ~ running again ~ hello ~ stop
+does
+|ready
+|hello
+|
+|(stderr)
+|waits.nomi changed; running again
+|error: expected ',' or ')' in argument list
+| --> waits.nomi:4:17
+|  |
+|4 |     io.print("a"
+|  |                 ^
+|waits.nomi changed; running again
+|
+|(status Some(130))
+|(left dist/watch/endless/boot.txt)
+|ran
+|(left dist/watch/endless/main.txt)
+|ran
+|(left dist/watch/endless/waits.nomi)
+|import std::io
+|
+|fn main()
+|    io.print("hello")
+|end
+|
+|
+== run run -
+does
+|
+|(stderr)
+|nomi run: -: no such file or directory
+|
+|(status Some(1))
+|
+== check check -
+does
+|
+|(stderr)
+|nomi check: -: no such file or directory
+|
+|(status Some(1))
+|
+== fmt fmt -
+does
+|
+|(stderr)
+|nomi fmt: -: no such file or directory
+|
+|(status Some(1))
+|
+== watch in dist/watch/endless: run --watch spins.nomi ~ ready ~ stop
+does
+|ready
+|
+|(stderr)
+|
+|(status Some(130))
+|
+== starts-tests NOMI_COLOR=always test --format json refused_test.nomi
+does
+|{"type":"file","file":"<dir>/refused_test.nomi","name":"refused_test.nomi","status":"failed","message":"refused_test.nomi:2:12: undefined variable 'missing'","report":"FAIL refused_test.nomi\n\u001b[1m\u001b[31merror:\u001b[0m \u001b[1mundefined variable 'missing'\u001b[0m\n \u001b[36m-->\u001b[0m refused_test.nomi:2:12\n  \u001b[36m|\u001b[0m\n\u001b[36m2\u001b[0m \u001b[36m|\u001b[0m     \u001b[35massert\u001b[0m \u001b[34mmissing\u001b[0m(\u001b[33m1\u001b[0m) == \u001b[33m1\u001b[0m\n  \u001b[36m|\u001b[0m            \u001b[1m\u001b[31m^^^^^^^\u001b[0m\n"}
+|{"type":"summary","passed":0,"failed":1,"blocked":0}
+|
+|(stderr)
+|
+|(status Some(1))
+|
+== starts-tests in dist/picked: test bad_test.nomi --line 1
+does
+|FAIL bad_test.nomi
+|error: undefined type or variant 'Missing'
+| --> bad_test.nomi:6:5
+|  |
+|6 |     Missing.value
+|  |     ^^^^^^^
+|test result: FAILED. 0 passed, 1 failed
+|
+|(stderr)
+|
+|(status Some(1))
+|
+== starts-tests in dist/picked: test imports_test.nomi --line 6
+does
+|ok imports_test.nomi :: selected
+|test result: ok. 1 passed, 0 failed
+|
+|(stderr)
+|
+|(status Some(0))
+|
+== starts-tests in dist/picked: test attached.nomi --line 2
+does
+|FAIL attached.nomi :: answer //! test lines 1-2
+|  line 2: assertion failed
+|    assert value == 41
+|    values:
+|      value
+|        = 42
+|test result: FAILED. 0 passed, 1 failed
+|
+|(stderr)
+|
+|(status Some(1))
+|
+== starts-tests in dist/picked: test setup_test.nomi
+does
+|ok setup_test.nomi :: setup cleanup / one
+|  body one
+|  close db
+|ok setup_test.nomi :: setup cleanup / two
+|  body two
+|  close db
+|test result: ok. 2 passed, 0 failed
+|
+|(stderr)
+|
+|(status Some(0))
+|
+== starts-tests in dist/picked: test env_test.nomi
+does
+|ok env_test.nomi :: a run of tests says so
+|test result: ok. 1 passed, 0 failed
+|
+|(stderr)
+|
+|(status Some(0))
+|

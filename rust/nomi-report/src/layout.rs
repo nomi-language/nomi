@@ -3,7 +3,8 @@
 use std::collections::HashMap;
 
 use nomi_text::codepoint;
-use nomi_text::diff::{paint, Style};
+use nomi_text::color::paint;
+use nomi_text::diff::Style;
 
 use crate::failure::{AssertionFailure, EarlyReturnFailure, Failure, Stage};
 
@@ -15,11 +16,63 @@ pub(crate) fn line(out: &mut Vec<u8>, parts: &[&dyn AsRef<[u8]>]) {
     out.push(b'\n');
 }
 
-pub(crate) fn style(color: bool) -> Style {
-    if color {
-        Style::COLOR
-    } else {
-        Style::PLAIN
+/// Colors a piece of Nomi source.
+pub type Highlight = fn(&str) -> String;
+
+/// How a report is colored.
+#[derive(Clone, Copy)]
+pub(crate) struct Looks {
+    pub style: Style,
+    /// Absent where source stays as it is.
+    source: Option<Highlight>,
+}
+
+impl Looks {
+    pub const PLAIN: Looks = Looks {
+        style: Style::PLAIN,
+        source: None,
+    };
+
+    pub fn of(color: bool) -> Looks {
+        match color {
+            true => Looks {
+                style: Style::COLOR,
+                source: None,
+            },
+            false => Looks::PLAIN,
+        }
+    }
+
+    pub fn is_colored(&self) -> bool {
+        !self.style.label.is_empty()
+    }
+
+    /// It with source as `with` colors it, when it is colored at all.
+    pub fn highlighting(self, with: Highlight) -> Looks {
+        Looks {
+            source: self.is_colored().then_some(with),
+            ..self
+        }
+    }
+
+    fn label(&self, text: &str) -> Vec<u8> {
+        paint(self.style.label, text.as_bytes())
+    }
+
+    /// A piece of source, or a value as source spells it.
+    fn source(&self, text: &str) -> String {
+        self.source.map_or_else(|| text.to_string(), |x| x(text))
+    }
+
+    /// Source, each of its lines at `indent`. A blank line is written empty.
+    fn write_source(&self, out: &mut Vec<u8>, indent: &str, source: &str) {
+        for source in source.split('\n') {
+            if source.chars().all(codepoint::is_white_space) {
+                line(out, &[]);
+            } else {
+                line(out, &[&indent, &self.source(source)]);
+            }
+        }
     }
 }
 
@@ -32,7 +85,7 @@ fn text(out: Vec<u8>) -> String {
 pub fn write_assertion_failure(out: &mut Vec<u8>, failure: &AssertionFailure, color: bool) {
     let block = Block {
         indent: "  ",
-        style: style(color),
+        looks: Looks::of(color),
     };
     block.write_report(out, failure);
 }
@@ -43,7 +96,7 @@ pub fn format_assertion_failure(failure: &AssertionFailure) -> String {
     let mut out = Vec::new();
     let block = Block {
         indent: "",
-        style: Style::PLAIN,
+        looks: Looks::PLAIN,
     };
     block.write_report(&mut out, failure);
     text(out).trim_end_matches('\n').to_string()
@@ -54,7 +107,7 @@ pub fn format_early_return_failure(failure: &EarlyReturnFailure) -> String {
     let mut out = Vec::new();
     line(&mut out, &[&failure.to_string()]);
     if !failure.expr.is_empty() {
-        write_source(&mut out, "  ", &failure.expr);
+        Looks::PLAIN.write_source(&mut out, "  ", &failure.expr);
     }
     line(&mut out, &[&"  returned:"]);
     out.extend_from_slice(b"    ");
@@ -63,44 +116,38 @@ pub fn format_early_return_failure(failure: &EarlyReturnFailure) -> String {
 }
 
 /// The block under a FAIL line.
-pub(crate) fn write_failure_body(out: &mut Vec<u8>, failure: &Failure, color: bool) {
+pub(crate) fn write_failure_body(out: &mut Vec<u8>, failure: &Failure, looks: &Looks) {
     match failure {
-        Failure::Assertion(failure) => write_assertion_failure(out, failure, color),
-        Failure::EarlyReturn(failure) => write_early_return(out, failure, &style(color)),
+        Failure::Assertion(failure) => {
+            let block = Block {
+                indent: "  ",
+                looks: *looks,
+            };
+            block.write_report(out, failure);
+        }
+        Failure::EarlyReturn(failure) => write_early_return(out, failure, looks),
         Failure::Fault(text) => line(out, &[&"  ", &text.replace('\n', "\n  ")]),
     }
 }
 
-fn write_early_return(out: &mut Vec<u8>, failure: &EarlyReturnFailure, style: &Style) {
-    let label = |text: &str| paint(style.label, text.as_bytes());
-    line(out, &[&"  ", &label(&failure.to_string())]);
+fn write_early_return(out: &mut Vec<u8>, failure: &EarlyReturnFailure, looks: &Looks) {
+    line(out, &[&"  ", &looks.label(&failure.to_string())]);
     if !failure.expr.is_empty() {
-        write_source(out, "    ", &failure.expr);
+        looks.write_source(out, "    ", &failure.expr);
     }
-    line(out, &[&"    ", &label("returned:")]);
-    line(out, &[&"      ", &failure.value]);
-}
-
-/// Source, each of its lines at `indent`. A blank line is written empty.
-fn write_source(out: &mut Vec<u8>, indent: &str, source: &str) {
-    for source in source.split('\n') {
-        if source.chars().all(codepoint::is_white_space) {
-            line(out, &[]);
-        } else {
-            line(out, &[&indent, &source]);
-        }
-    }
+    line(out, &[&"    ", &looks.label("returned:")]);
+    line(out, &[&"      ", &looks.source(&failure.value)]);
 }
 
 /// How an assertion's report is laid out.
 struct Block<'a> {
     indent: &'a str,
-    style: Style,
+    looks: Looks,
 }
 
 impl Block<'_> {
     fn label(&self, text: &str) -> Vec<u8> {
-        paint(self.style.label, text.as_bytes())
+        self.looks.label(text)
     }
 
     /// A line `depth` levels into the block.
@@ -121,7 +168,7 @@ impl Block<'_> {
         for sub in &failure.subtests {
             let header = [
                 self.label("subtest "),
-                sub.row.as_bytes().to_vec(),
+                self.looks.source(&sub.row).into_bytes(),
                 self.label(&format!(": {}", sub.failure)),
             ];
             self.write_block(out, &sub.failure, &header.concat());
@@ -133,14 +180,14 @@ impl Block<'_> {
     fn write_block(&self, out: &mut Vec<u8>, failure: &AssertionFailure, header: &[u8]) {
         line(out, &[&self.indent, &header]);
         if names_keyword(&failure.expr, &failure.keyword) {
-            write_source(out, &self.at(1), &failure.expr);
+            self.looks.write_source(out, &self.at(1), &failure.expr);
         } else {
             let echo = format!("{} {}", failure.keyword, failure.expr);
-            write_source(out, &self.at(1), &echo);
+            self.looks.write_source(out, &self.at(1), &echo);
         }
         if let Some(binding) = &failure.binding {
             self.heading(out, 1, "defined as:");
-            write_source(out, &self.at(2), &binding.expr);
+            self.looks.write_source(out, &self.at(2), &binding.expr);
             if !binding.pipeline.is_empty() {
                 // These stages are shown whole, and an operand's are not: the
                 // expression above them is whole too.
@@ -152,7 +199,7 @@ impl Block<'_> {
         }
         self.write_values(out, failure);
         if let Some(diff) = &failure.diff {
-            diff.view().write(out, &self.at(1), &self.style);
+            diff.view().write(out, &self.at(1), &self.looks.style);
         }
         if !failure.details.is_empty() {
             self.heading(out, 1, "details:");
@@ -162,10 +209,8 @@ impl Block<'_> {
             }
         }
         if !failure.actual.is_empty() && failure.diff.is_none() {
-            line(
-                out,
-                &[&self.at(1), &self.label("actual:"), &" ", &failure.actual],
-            );
+            let actual = self.looks.source(&failure.actual);
+            line(out, &[&self.at(1), &self.label("actual:"), &" ", &actual]);
         }
     }
 
@@ -197,7 +242,8 @@ impl Block<'_> {
 
     /// Source, and `= <value>` under it.
     fn write_value(&self, out: &mut Vec<u8>, expr: &str, value: &str) {
-        write_source(out, &self.at(2), expr);
+        self.looks.write_source(out, &self.at(2), expr);
+        let value = self.looks.source(value);
         line(out, &[&self.at(3), &self.label("="), &" ", &value]);
     }
 }
