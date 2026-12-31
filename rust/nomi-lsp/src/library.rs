@@ -32,7 +32,7 @@ impl Library {
 
     pub fn load() -> Result<Library, Failure> {
         Ok(Library {
-            sources: nomi_compile::std::sources()?,
+            sources: nomi_compile::std::shared().cloned().map_err(Clone::clone)?,
             copy: OnceLock::new(),
             view: OnceLock::new(),
         })

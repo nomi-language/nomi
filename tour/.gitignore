@@ -52,3 +52,4 @@ pnpm-debug.log*
 # scripts/build-tour-wasm.sh's build and vendoring directory, staged from here
 # into public/nomi/
 /.wasm-build/
+/.wasm-build-rs/

@@ -1,12 +1,11 @@
 //! Base64 as Go's `encoding/base64` reads and writes it with padding, over
 //! any alphabet: PEM's is the standard one, and bcrypt has its own.
 
-pub(crate) const STANDARD: &[u8; 64] =
-    b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+pub const STANDARD: &[u8; 64] = b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
 
 /// `src` decoded, or the offset it stops being base64 at. Line ends are
 /// skipped wherever they are, and bits past the last whole byte are ignored.
-pub(crate) fn decode(alphabet: &[u8; 64], src: &[u8]) -> Result<Vec<u8>, usize> {
+pub fn decode(alphabet: &[u8; 64], src: &[u8]) -> Result<Vec<u8>, usize> {
     let line_end = |at: usize| matches!(src.get(at), Some(b'\n' | b'\r'));
     let mut out = Vec::with_capacity(src.len() / 4 * 3);
     let mut at = 0;
@@ -59,7 +58,7 @@ pub(crate) fn decode(alphabet: &[u8; 64], src: &[u8]) -> Result<Vec<u8>, usize> 
 }
 
 /// `src` encoded, with padding when `padded`.
-pub(crate) fn encode(alphabet: &[u8; 64], src: &[u8], padded: bool) -> String {
+pub fn encode(alphabet: &[u8; 64], src: &[u8], padded: bool) -> String {
     let mut out = String::with_capacity(src.len().div_ceil(3) * 4);
     for chunk in src.chunks(3) {
         let mut held = [0u8; 4];

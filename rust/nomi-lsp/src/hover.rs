@@ -37,7 +37,7 @@ pub fn hover(at: &At, marks: &[Mark]) -> Value {
 }
 
 /// What `marks` say at `pos`, in the token that starts at `start`, each once.
-fn effects(marks: &[Mark], pos: Pos, start: Pos) -> Vec<&str> {
+pub fn effects(marks: &[Mark], pos: Pos, start: Pos) -> Vec<&str> {
     let place = |x: Pos| (x.line as i32, x.col as i32);
     let is_here = |x: &&Mark| {
         let from = (x.at.line, x.at.col);
