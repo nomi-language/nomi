@@ -5,6 +5,36 @@
 # what the Rust compiler or engine does not do yet: the record has Go's answer,
 # and its line goes when the program comes out.
 
+# The note of an iterator that never ends points at the start of the pipe.
+vmhost/infinite_iter_agreement/TestInfiniteIterCheckAgreesWithTheRuntime@81b31870 :: Go is wrong: the note names Range.step_by and has the place of the pipe's first stage
+vmhost/infinite_iter_agreement/TestInfiniteIterCheckAgreesWithTheRuntime@9b5454f8 :: Go is wrong: the note names Range.step_by and has the place of the pipe's first stage
+vmhost/infinite_iter_agreement/TestInfiniteIterCheckAgreesWithTheRuntime@a86f78f3 :: Go is wrong: the note names Range.step_by and has the place of the pipe's first stage
+vmhost/infinite_iter_agreement/TestInfiniteIterCheckAgreesWithTheRuntime@e1e6aace :: Go is wrong: the note names Range.step_by and has the place of the pipe's first stage
+vmhost/infinite_iter_agreement/TestInfiniteIterCheckAgreesWithTheRuntime@f1cc04b6 :: Go is wrong: the note names Range.step_by and has the place of the pipe's first stage
+
+# The place, the order and the notes of an error.
+vmhost/refused_form/TestOpaque_ARefusedConstructionOfATypeWithARuleIsOneDiagnostic@e5c67b98 :: Go is wrong: the error of a call form in a dbg statement has the place of the statement
+vmhost/written_impl_bound/TestWrittenImplBound_StillAsksItsWhereClause@f95659c9 :: Go is wrong: the error has a note that points at the error itself
+vmhost/display_records/TestDisplayRecord_ATypedLiteralsFailureRendersByItsRecord@32a3b72c :: Go is wrong: a bad literal in a generic function is said after those below it
+irbuild/cotenant/TestCoTenant_APrivateIfaceFieldOfAPublicStructIsAFrontEndError@4b3bc2d7 :: of two files that import each other, the unused import of one is said before the exposed type of the other
+
+# The words of an error.
+vmhost/containercompare/TestLoad_OrderingOverAnAnonymousStructIsACompileError@60df2c00 :: says that an anonymous struct lacks Comparable as it does of any other type, and at the function's name
+vmhost/generic_chain/TestSubtype_AGenericRefusalNamesTheInstance@dcdcedaf :: shows a type parameter that nothing settles as _ and not by its name
+vmhost/secret_debug/TestSecretDebug_ACipherKeyHasNoDisplayAndNoToJson@6037ab58 :: names the module of PrivateKey, since another module of std, which the program does not load, has a type of the name with the impl
+vmhost/seeded_hash/TestSeededHash_CompileTimeChecksDoNotReadAHash@b6cb6a7a :: shows a rule of several lines as it is written and not as nomi fmt lays it out
+
+# An error that is not said.
+vmhost/lowering_gaps/TestFrontEndAcceptsSoItLowersRotating@cedde383 :: a binding whose type nothing settles is one error, and Go says a second one where it is read
+vmhost/subtype_checks/TestSubtype_AGenericSubtypesLiteralNeedsNoNameInScope@8c06df21 :: a literal of a generic subtype does not ask the type's where clause, so its rule has no body to run
+
+# What a program prints.
+vmhost/embeds_display/TestEmbedsEnum_AWrittenImplRendersItsEmbeddedValuesByPosition@aa82450b :: an embedded value inside a value held as Display or Debug is shown by its own type and not by the enum of its place
+vmhost/catalog_load/TestCatalogLoad_ABuiltProgramChecksAsTheProgramDoes@64b0ffa8 :: a run has the table of a phrase that no function it reaches uses, so a catalog's entry for it is taken
+
+# A module that only Go's tests have.
+vmhost/programstd/TestProgramStd_AStructHoldsAnActorOverItsFilesInterface@af83a7b7 :: std::_fixtures::actors is a module that Go's tests add to std, and nomi has none of the name
+
 analysis/main_params/TestCheckMainParams_RejectsParameters@6a4bbe93 :: `main` with parameters is not refused
 analysis/main_params/TestCheckMainParams_RejectsParameters@6b0d6bd1 :: `main` with parameters is not refused
 analysis/main_params/TestCheckMainParams_RejectsParameters@953cb21e :: `main` with parameters is not refused
@@ -13,11 +43,6 @@ analysis/checker_typed_literal/TestTypedLiteral_TwoImplsForASqlModulesTypeAreADu
 frontend/phrases/TestPhrases_EachCheckRefuses@e587143b :: a catalog that nothing reads is not refused
 frontend/phrases/TestPhrases_EachCheckRefuses@fd05fde7 :: a catalog that nothing reads is not refused
 frontend/phrases/TestPhrases_EachCheckRefuses@fd854b0a :: a catalog that nothing reads is not refused
-analysis/call_form_not_needed/TestCallForm_AValueAlreadyOfTheTypeIsNotBuiltAgain@30b49b6f :: a constructor that is given a value of its own type gets no error, or the message of another case
-analysis/call_form_not_needed/TestCallForm_AValueAlreadyOfTheTypeIsNotBuiltAgain@5e1286c0 :: a constructor that is given a value of its own type gets no error, or the message of another case
-analysis/call_form_not_needed/TestCallForm_AValueAlreadyOfTheTypeIsNotBuiltAgain@cd683c70 :: a constructor that is given a value of its own type gets no error, or the message of another case
-analysis/call_form_not_needed/TestCallForm_AValueAlreadyOfTheTypeIsNotBuiltAgain@dcea9d4b :: a constructor that is given a value of its own type gets no error, or the message of another case
-analysis/call_form_not_needed/TestCallForm_AValueAlreadyOfTheTypeIsNotBuiltAgain@dd4f3994 :: a constructor that is given a value of its own type gets no error, or the message of another case
 analysis/embed_paths_interface/TestEmbeddedPathsCheckTheSameAgainstInterfaces@d559aebb :: a literal path is not checked against the files of an `embed`
 frontend/embed_paths/TestEmbedPaths_ALiteralNamingWhatIsNotEmbeddedIsRefused@17be0e43 :: a literal path is not checked against the files of an `embed`
 frontend/embed_paths/TestEmbedPaths_ALiteralNamingWhatIsNotEmbeddedIsRefused@1a951776 :: a literal path is not checked against the files of an `embed`
@@ -64,14 +89,6 @@ frontend/interface_position/TestInterfacePosition_OneErrorPerCause@df7a781a :: a
 frontend/interface_position/TestInterfacePosition_OneErrorPerCause@f07f7829 :: a slot of a typed literal that takes another interface gets the message of `in`
 analysis/is/TestIs_Errors@47602a3a :: a type that is not known is written `_`, and Go writes `?`
 parser/hash_syntax/TestDeclarationOrLambda@edb72f0c :: a type that is not known is written `_`, and Go writes `?`
-analysis/checker_typed_literal/TestTypedLiteral_ASecondInterfaceProviderIsRejected@c173393b :: a typed literal that two functions could build is not refused
-analysis/checker_typed_literal/TestTypedLiteral_ASecondInterfaceProviderIsRejected@cc51bf93 :: a typed literal that two functions could build is not refused
-analysis/checker_typed_literal/TestTypedLiteral_ASecondInterfaceProviderIsRejected@f1bd1eaf :: a typed literal that two functions could build is not refused
-analysis/checker_typed_literal/TestTypedLiteral_ASecondInterfaceProviderIsRejected@f5703735 :: a typed literal that two functions could build is not refused
-analysis/checker_typed_literal/TestTypedLiteral_AmbiguousHandlerIsRejected@26218f24 :: a typed literal that two functions could build is not refused
-analysis/checker_typed_literal/TestTypedLiteral_AmbiguousHandlerIsRejected@27ccd714 :: a typed literal that two functions could build is not refused
-analysis/checker_typed_literal/TestTypedLiteral_AmbiguousHandlerIsRejected@35b6886a :: a typed literal that two functions could build is not refused
-analysis/checker_typed_literal/TestTypedLiteral_AmbiguousHandlerIsRejected@58d13ce0 :: a typed literal that two functions could build is not refused
 analysis/checker_typed_literal/TestTypedLiteral_SlotOfAnotherInterfaceTypeIsRefused@d7f1667f :: a value of an interface's type in a slot gets another message
 frontend/interface_position/TestInterfacePosition_OneErrorPerCause@9e1e51d8 :: an error of the checker's is missing, and the builder then stops at a body
 frontend/nouns/TestNouns_EachCheckRefuses@2c1bc865 :: an error of the checker's is missing, and the builder then stops at a body
@@ -83,9 +100,7 @@ frontend/import_name_collision/TestDeclarationNamedLikeAFileImportTakesTheName@6
 frontend/import_name_collision/TestDeclarationNamedLikeAFileImportTakesTheName@a7e00fef :: an import whose name a declaration takes is also said to be unused
 frontend/import_name_collision/TestDeclarationNamedLikeAFileImportTakesTheName@e67071f4 :: an import whose name a declaration takes is also said to be unused
 frontend/import_name_collision/TestDeclarationNamedLikeAFileImportTakesTheName@f9c7e9ae :: an import whose name a declaration takes is also said to be unused
-analysis/project_build/TestImplCollision_CrossModuleRejected@03eebce6 :: an orphan impl's error names the package `.`, and Go names its directory
-analysis/project_build/TestImplCollision_SameFileRejected@2565e695 :: an orphan impl's error names the package `.`, and Go names its directory
-parser/parser_type_body/TestParseExternType_BodyHoldsFunctions@091d49c3 :: an orphan impl's error names the package `.`, and Go names its directory
+analysis/project_build/TestImplCollision_CrossModuleRejected@03eebce6 :: the same errors come out in another order, and an import of a module whose impl is refused is also said to be unused
 frontend/interface_position/TestInterfacePosition_OneErrorPerCause@12ca206e :: the bounds of an impl are not checked for a slot of a typed literal
 frontend/interface_position/TestInterfacePosition_OneErrorPerCause@c63303de :: the bounds of an impl are not checked for a slot of a typed literal
 analysis/manifest_workspace/TestWorkspaceFile_AProblemStopsAMembersBuild@043f9900 :: the caret of an error in nomi-workspace.toml has another length

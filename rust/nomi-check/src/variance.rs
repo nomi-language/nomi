@@ -76,9 +76,9 @@ pub fn run(sources: &Sources, program: &mut Program) {
             Shape::Struct { .. } | Shape::Distinct { .. } => std,
             _ => true,
         };
-        if fixed {
-            table.insert(decl, vec![Variance::BOTH; ty.params.len()]);
-        } else {
+        // One that is not in the table converts at none of its arguments, for
+        // no reason that its parts show.
+        if !fixed {
             table.insert(decl, vec![Variance::default(); ty.params.len()]);
             open.push((decl, ty.params.clone(), program.held(decl)));
         }

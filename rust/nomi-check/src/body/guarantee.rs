@@ -7,7 +7,7 @@
 //! function runs on a value of the interface only when nothing but its one
 //! `self` parameter needs the type the value holds.
 
-use nomi_syntax::ast::{self, NodeId, NodeKind};
+use nomi_syntax::ast::{self, Node, NodeId, NodeKind};
 use nomi_syntax::shape::{cast, walk, Field};
 use nomi_syntax::token::Pos;
 
@@ -17,10 +17,11 @@ use crate::known::Item;
 use crate::lack::Lack;
 use crate::print::spelled;
 use crate::program::{DeclKind, Meaning, Shape};
-use crate::source::starts_at;
+use crate::source::{starts_at, Extent};
 use crate::types::TypeKind;
 use crate::unguaranteed::{By, Subject, Unguaranteed, Unknowable, Whose};
 
+use super::call::Callee;
 use super::syntax::{argument, path_text, pattern_text};
 use super::Checker;
 
@@ -343,6 +344,41 @@ impl<'a> Checker<'_, 'a> {
             self.lack(site.whole, lack);
         }
         true
+    }
+
+    /// Reports a call of a function of an impl for a generic type, by the name
+    /// of the type, that does not say what the type is of, as `Wrap.symbol()`
+    /// does for `impl Unit2 for Wrap<T>`. A signature that has the type takes
+    /// that from there, and an impl for one instance is that instance's.
+    pub(super) fn unnamed_instance(&mut self, callee: &Callee<'a>) {
+        let program = &self.declared.program;
+        // One named alone is the impl's own, called for the same type.
+        let qualified = |x: &&Node| matches!(x.kind, NodeKind::FieldAccess(_));
+        let (Some(decl), Some(func)) = (callee.decl, callee.func.filter(qualified)) else {
+            return;
+        };
+        let of = program.decls[decl].holder.and_then(|id| {
+            let of = &program.impls[id];
+            let is_generic = !program.head(id)?.params.is_empty();
+            Some((of.receiver?, of.interface?)).filter(|_| is_generic)
+        });
+        let (Some((owner, interface)), Meaning::Function(own)) = (of, program.meaning(decl)) else {
+            return;
+        };
+        let mut named = false;
+        program.types.walk(own.ty, &mut |kind| {
+            named |= matches!(kind, TypeKind::Named(x, _) if *x == owner);
+        });
+        if named {
+            return;
+        }
+        let lack = Lack::UnnamedInstance {
+            owner,
+            interface,
+            function: program.decls[decl].name,
+            takes: !callee.ty.params.is_empty(),
+        };
+        self.lack(Extent::from(func), lack);
     }
 
     // What to write instead.

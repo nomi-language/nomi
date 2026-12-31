@@ -3,7 +3,7 @@
 use nomi_check::elaborate::{self as recorded, Fill};
 use nomi_check::program::DeclKind;
 
-use super::names::{name_of, Name};
+use super::names::{checked, name_of, Name};
 use super::stmts::pipe_texts;
 use super::*;
 
@@ -131,14 +131,7 @@ impl<'a> Reader<'_, 'a> {
                 let ExprKind::Piped(_, text, _) = &value.kind else {
                     return gap("a `check` of a stage with no text");
                 };
-                Ok(ExprKind::Assert(Box::new(Assertion {
-                    keyword: Keyword::Check,
-                    pos,
-                    text: text.clone(),
-                    value,
-                    defined: None,
-                    stages: Vec::new(),
-                })))
+                Ok(checked(pos, text.clone(), value))
             }
             _ => gap("a `check` of no one value"),
         }

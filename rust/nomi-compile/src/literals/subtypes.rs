@@ -5,6 +5,7 @@ use std::collections::{HashMap, HashSet};
 use nomi_build::input::{Checker, FnId, Home};
 use nomi_build::program::Made;
 use nomi_check::arena::{DeclId, FileId, Id, TypeId};
+use nomi_check::elaborate::Rule;
 use nomi_check::misfit::article;
 use nomi_check::program::{DeclKind, Shape};
 use nomi_check::render::Report;
@@ -39,7 +40,7 @@ struct Literal<'a> {
     at: At<'a>,
     ty: TypeId,
     made: Option<u32>,
-    rules: Vec<(TypeId, u32)>,
+    rules: Vec<(Rule, u32)>,
 }
 
 /// A literal as its errors name it.
@@ -93,7 +94,7 @@ impl<'a> Pass<'_, 'a> {
             out.push(self.report((file, pos, Pos::default()), code, message, hint));
         }
         for x in &self.held(files) {
-            let last = x.rules.last().and_then(|x| self.declared(x.0));
+            let last = x.rules.last().and_then(|x| self.declared(x.0.ty));
             if last.is_some_and(|x| refused.contains(&x)) {
                 continue;
             }
@@ -187,18 +188,21 @@ impl<'a> Pass<'_, 'a> {
                 at,
                 ty: x.ty,
                 made: x.made,
-                rules: x.rules.clone(),
+                rules: self.rules_of(x, at, &by_place),
             };
             if let Some((of_type, arg)) = self.wrapped(x, at) {
                 let same = self.declared(x.ty) == Some(of_type);
-                let inner = by_place.get(&(x.file, arg));
+                if same && self.is_of_inner(of_type, (x.file, arg)) {
+                    continue;
+                }
                 if self.is_checked(of_type) {
                     within.insert((x.file, arg));
                     let arg = self.world.node((x.file, arg));
                     of.at = arg.filter(|_| same).unwrap_or(at);
-                } else if let Some(inner) = inner {
+                } else if let Some(inner) = by_place.get(&(x.file, arg)) {
                     // The type has no rule but its struct's.
-                    of.rules.retain(|x| !inner.rules.iter().any(|y| y.0 == x.0));
+                    of.rules
+                        .retain(|x| !inner.rules.iter().any(|y| y.0.ty == x.0.ty));
                 }
             }
             out.push(((x.file, x.at), of));
@@ -208,6 +212,35 @@ impl<'a> Pass<'_, 'a> {
         let mut out: Vec<Literal> = out.into_iter().map(|x| x.1).collect();
         out.sort_by_key(|x| (x.file != entry, x.file.index(), x.at.head.pos));
         out
+    }
+
+    /// The rules of the literal `x`, and those of a type that the value in it
+    /// names: `Over(S3["a"])` is an S3 too.
+    fn rules_of(
+        &self,
+        x: &Held,
+        at: At<'_>,
+        by_place: &HashMap<(FileId, NodeId), &Held>,
+    ) -> Vec<(Rule, u32)> {
+        let inner = || {
+            let (of_type, arg) = self.wrapped(x, at)?;
+            let inner = by_place.get(&(x.file, arg))?;
+            let node = self.world.node((x.file, arg))?;
+            let is_one = self.is_checked(of_type) && inner.at != x.at;
+            is_one.then(|| self.rules_of(inner, node, by_place))
+        };
+        let Some(inner) = inner() else {
+            return x.rules.clone();
+        };
+        let rules = |all: &[(Rule, u32)]| all.iter().map(|x| x.0).collect();
+        let both = Rule::beside(rules(&inner), rules(&x.rules));
+        let site = |rule: &Rule| {
+            let mut all = x.rules.iter().chain(&inner);
+            all.find(|x| x.0.ty == rule.ty).map(|x| x.1)
+        };
+        both.into_iter()
+            .filter_map(|x| Some((x, site(&x)?)))
+            .collect()
     }
 
     /// The type that a literal with a type's name in front of one value names,
@@ -234,6 +267,26 @@ impl<'a> Pass<'_, 'a> {
         let called = p.elaboration.calls.get(&(x.file, x.at))?.decl?;
         let is_type = matches!(p.decls[called].kind, DeclKind::Distinct);
         is_type.then_some((called, arg.head.id))
+    }
+
+    /// Whether the literal `arg`, in the call form of `of_type`, is one of the
+    /// type that this is over: it is written from parts, and `of_type` adds no
+    /// rule (`checkedCtorArg` in internal/analysis/subtype_check.go).
+    fn is_of_inner(&self, of_type: DeclId, arg: (FileId, NodeId)) -> bool {
+        let of_parts = self.world.node(arg).and_then(node).is_some_and(|x| {
+            matches!(
+                x.kind,
+                NodeKind::ListLit(_)
+                    | NodeKind::MapLit(_)
+                    | NodeKind::TupleLit(_)
+                    | NodeKind::RangeLit(_)
+                    | NodeKind::StructLit(_)
+            )
+        });
+        let p = self.world.program.borrow();
+        let shape = p.type_decl(of_type).map(|x| &x.shape);
+        let adds = !matches!(shape, Some(Shape::Distinct { .. })) || p.rules.contains_key(&of_type);
+        of_parts && !adds
     }
 
     /// Whether a value of a type is made one through a rule: the type has one,
@@ -280,7 +333,7 @@ impl<'a> Pass<'_, 'a> {
         sites: &HashMap<u32, FuncId>,
         within: &[(FileId, Pos)],
     ) -> Option<Refused> {
-        let of = self.named(x);
+        let of = self.named(x.at, x.ty);
         let ty = &of.ty;
         let owner = ty.split('<').next().unwrap_or(ty);
         let instead = format!("build the value with `{owner}.option_from(...)`");
@@ -341,11 +394,12 @@ impl<'a> Pass<'_, 'a> {
             }
         }
         for &(rule, site) in &x.rules {
+            let of = &self.named(x.at, rule.by);
             let answer = value(site);
             if matches!(&answer, Ok(x) if held(x).is_none_or(|x| x.0 != "None")) {
                 continue;
             }
-            let broken = self.broken(x.ty, rule);
+            let broken = self.broken(rule.by, rule.ty);
             let (step, text) = (&broken.ty, &broken.rule);
             let not_run = format!(
                 "{} cannot be checked as {} {step} when the program is compiled: its rule `{text}`",
@@ -387,9 +441,10 @@ impl<'a> Pass<'_, 'a> {
         None
     }
 
-    fn named(&self, x: &Literal<'_>) -> Named {
-        let node = node(x.at);
-        let ty = self.world.program.borrow().display(x.ty);
+    /// The literal at `at` as a `ty`.
+    fn named(&self, at: At<'_>, ty: TypeId) -> Named {
+        let node = node(at);
+        let ty = self.world.program.borrow().display(ty);
         Named {
             text: node
                 .as_ref()

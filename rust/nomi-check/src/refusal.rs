@@ -34,8 +34,6 @@ pub enum Refusal {
     Piped { label: Box<str>, more: usize },
     /// A struct that is not given one record.
     TakesRecord { whole: Name, got: usize },
-    /// A record, for a struct with a rule.
-    RuledRecord { label: Box<str>, whole: Name },
     /// A type whose values only its own file makes. `by` is the function of
     /// the type that would make one, when that is how.
     Opaque {
@@ -139,11 +137,6 @@ impl Refusal {
                      struct's fields"
                 )
             }
-            Refusal::RuledRecord { label, whole } => format!(
-                "{label}(...) takes a literal: {} is a validated struct, and a record computed \
-                 when the program runs may not satisfy its rule",
-                text(whole)
-            ),
             Refusal::Opaque {
                 whole,
                 home,
