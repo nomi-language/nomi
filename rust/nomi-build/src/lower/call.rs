@@ -1111,11 +1111,10 @@ impl Builder<'_> {
         let (target, by) = match self.target(callee)? {
             Target::Fn(target) => (target, None),
             Target::Dispatched(target, by) => (target, Some(by)),
-            Target::Structural(..) => {
-                let (lhs, rhs) = self.operands(l, r, None, true)?;
+            Target::Structural(_, of) => {
                 return match using {
                     OperatorUse::Equal(op) | OperatorUse::Rank(op) => {
-                        self.compared(e.pos, op, lhs, rhs)
+                        self.by_value(e.pos, op, of, l, r)
                     }
                     OperatorUse::Value => gap("an operator the language makes of a type's parts"),
                 };

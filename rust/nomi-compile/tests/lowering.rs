@@ -261,3 +261,53 @@ end
 "#;
     assert_eq!(ran(text), "[62, 7, 20]\n[8, 11, 8]\n");
 }
+
+/// One of a type that an enum embeds is compared with one of the enum as the
+/// enum, on either side.
+#[test]
+fn an_embedded_value_is_compared_as_its_enum() {
+    let text = r#"import std::io
+
+struct Circle
+    radius: Float
+end
+
+enum Shape
+    embeds Circle
+    Point
+end
+
+derive Equatable for Circle
+
+derive Equatable for Shape
+
+enum Grown
+    embeds Circle
+    Large
+end
+
+impl Equatable for Grown
+    fn equal?(a: Grown, b: Grown) -> Bool
+        case (a, b)
+            (.Large, .Large) -> True
+            (.Circle{radius: r}, .Circle{radius: q}) -> r + 1.0 == q
+            _ -> False
+        end
+    end
+end
+
+fn main()
+    c = Circle{radius: 1.0}
+    s: Shape = c
+    p: Shape = Shape.Point
+    io.print("${c == s} ${s == c} ${c == p} ${p != c}")
+    io.print("${Some(c) == Some(s)} ${Some(p) == Some(c)} ${Some(c) != Some(p)}")
+    g: Grown = Circle{radius: 2.0}
+    io.print("${c == g} ${g == c}")
+    e: Equatable = c
+    io.print("${c == e} ${e == c}")
+end
+"#;
+    let want = "True True False True\nTrue False True\nTrue False\nTrue True\n";
+    assert_eq!(ran(text), want);
+}
