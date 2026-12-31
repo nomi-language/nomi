@@ -556,3 +556,47 @@ pub type B List<main.A> end
         ]
     );
 }
+
+#[test]
+fn a_subtype_of_a_type_parameter_says_how_to_check_its_base() {
+    let text = said(&[(
+        "main",
+        r"fn head(xs: List<Int>) -> Int
+    NonEmptyList.first(xs)
+end
+
+fn main()
+    dbg head([1])
+end
+",
+    )]);
+    assert_eq!(
+        text,
+        [
+            r"main.nomi:2:24: argument 1: expected NonEmptyList<T>, got List<Int>",
+            r"help: NonEmptyList is a subtype of List<T>; check the value with `NonEmptyList.option_from(...)`, which is `Some` when it satisfies `fn list -> not Iter.empty?(list)` and `None` when not"
+        ]
+    );
+}
+
+#[test]
+fn a_type_of_std_says_its_arguments_are_exact() {
+    let text = said(&[(
+        "main",
+        r#"import std::http.Route
+
+fn main()
+    a = Route"GET /users/{id}"
+    b: Route<{id: Int}> = a
+    dbg b
+end
+"#,
+    )]);
+    assert_eq!(
+        text,
+        [
+            r"main.nomi:5:27: type mismatch: expected Route<{id: Int}>, got Route<{id: String}>",
+            r"help: Route<{id: String}> does not convert to Route<{id: Int}>: Route's type arguments compare exactly, since its values carry them; build a new Route<{id: Int}> from the value's parts"
+        ]
+    );
+}
