@@ -1921,14 +1921,14 @@ T
 C book/lists-from-numbers.md:L5002
 E 0
 N 0
-H 9f184bcd9803806a4f5713143abcab4103e2953e24c2e1889d5f1a033690030d
+H 0f394381f59fc6ca299d20b9d6d975ef8fc848ddb48f00959ba482156d784022
 T dbg line 4: Iter.count(1..=15) = 15
-T dbg line 5: Iter.count("crabs") = 5
+T dbg line 5: Iter.count(String.graphemes("crabs")) = 5
 T dbg line 6: Iter.count(held) = 2
-T dbg line 7: Iter.to_list("abc") = ["a", "b", "c"]
+T dbg line 7: Iter.to_list(String.graphemes("abc")) = ["a", "b", "c"]
 T dbg line 8: Iter.to_set([1, 2, 2]) = Set[1, 2]
 T
-C book/lists-from-numbers.md:L5037
+C book/lists-from-numbers.md:L5038
 E 0
 N 0
 H 962011a5cecf9a4f5e27f02166b4495c0529d630faae3635cc84c1d2c4f1bd4a
@@ -1938,7 +1938,7 @@ T dbg line 4: Iter.sum(3..=6) = 18
 T dbg line 5: tens(3) = [10, 20, 30]
 T dbg line 6: tens(0) = []
 T
-C book/lists-from-numbers.md:L5075
+C book/lists-from-numbers.md:L5076
 E 1
 N 1
 H ccae9e330711225e9479d207f411430e7c27ac3f0470eea36b66ef8551fd6cd6
@@ -1957,7 +1957,7 @@ T         = [2]
 T ok no squares
 T test result: FAILED. 1 passed, 2 failed
 T
-C book/lists-from-numbers.md:L5131
+C book/lists-from-numbers.md:L5132
 E 1
 N 1
 H e6a65feb24234794dc0b5a5c0bf2b03b3be48e02922b717fd58e5a2945e06d9a
@@ -1985,7 +1985,7 @@ T       heart_spots(0)
 T         = [0.0]
 T test result: FAILED. 0 passed, 3 failed
 T
-C book/lists-from-numbers.md:L5188
+C book/lists-from-numbers.md:L5189
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
@@ -6627,9 +6627,9 @@ T
 C scalars-and-strings.md:L308
 E 0
 N 0
-H cff6393d182403018e5caea07c68973571060a71844d3567a0734c3cb596e6db
+H 3f525418f42c1930f1d03c3ab58e04d22b66d344cf4e349de3f3ce570d8cc383
 T dbg line 2: String.length("café") = 4
-T dbg line 3: Iter.to_list("café") = ["c", "a", "f", "é"]
+T dbg line 3: Iter.to_list(String.graphemes("café")) = ["c", "a", "f", "é"]
 T dbg line 9:
 T   "café"
 T   |> String.to_codepoints()
