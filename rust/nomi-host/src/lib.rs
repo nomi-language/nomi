@@ -191,7 +191,7 @@ use nomi_text::{codepoint, literal, normalize};
 use nomi_zones::civil::{Date, Naive, Offset, Time};
 use nomi_zones::DateTime;
 
-pub use ask::{Ask, Outside, Wants};
+pub use ask::{Ask, Ending, Outside, Wants};
 pub use asked::Asked;
 pub use canvas::{Controller, Display, Input, Screen, Shown};
 pub use compiler::{can_compile, compile_with, Compiler, Diagnostic, Hover, Project, Runs, Texts};
@@ -285,6 +285,12 @@ pub trait Context {
     /// What ends a wait of the running task for something outside the program
     /// ([`Wants::Outside`]). A wake that comes before the wait ends that too.
     fn waker(&self) -> Waker;
+
+    /// What tells of the end of the program. That of a caller which is no
+    /// program never comes.
+    fn ending(&self) -> Shared<Ending> {
+        Shared::default()
+    }
 
     /// Does this once. It may take without end, so the program's other tasks go
     /// on, and the program's end does not wait for it.

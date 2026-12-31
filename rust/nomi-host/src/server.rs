@@ -9,7 +9,8 @@
 //! request is written by the task that gives it, which goes on with the
 //! connection then. So a client that goes away while its request is being
 //! answered is noticed while some task waits in `next`, which `serve` does all
-//! the time.
+//! the time. It hears there too that the program begins to shut down
+//! ([`Context::ending`]), and shuts the server down.
 //!
 //! Whoever goes on with a connection holds the lock of that one and of no
 //! other. The locks of [`State`] and of the bells are held for a moment, with
@@ -87,6 +88,9 @@ struct Rules {
     headers: i64,
     /// Whether the server answers `OPTIONS *` itself.
     answers_options: bool,
+    /// How long it goes on with its requests once the program shuts down, in
+    /// nanoseconds.
+    ends_within: i64,
     /// Whether it speaks HTTP/1, HTTP/2 over TLS, and HTTP/2 without.
     speaks: [bool; 3],
     http2: Limits,
@@ -938,9 +942,11 @@ impl Server {
 
     /// Is done with a connection.
     fn close(&self, connection: &Connection, held: &mut Held) {
-        self.release(connection, held);
         held.line.close();
         self.tell(&held.line, Turns::Closed);
+        // Without its last connection a server that ends is over, and the program
+        // is told nothing more.
+        self.release(connection, held);
     }
 
     /// Takes a connection out of the server's hands.
@@ -1056,6 +1062,11 @@ impl Server {
                 return;
             }
             state.stands = Stands::Ending(until);
+            // It is there before anybody finds the server over.
+            if let Some(function) = &self.hooks.on_shutdown {
+                let wants = Wants::Call(function.clone(), Vec::new());
+                state.calls.push_back((wants, None));
+            }
         }
         self.keeps_alive.store(false, Ordering::Relaxed);
         self.door.close();
@@ -1066,7 +1077,7 @@ impl Server {
             // One with nothing to do ends.
             connection.bell.wake_by_ref();
         }
-        self.call(&self.hooks.on_shutdown, Vec::new);
+        self.bells.waiting.wake_all();
     }
 }
 
@@ -1130,7 +1141,17 @@ impl Operation for Next {
             }
             let waker = &cx.waker();
             let wait = server.bells.waiting.list(waker).or(server.door.list(waker));
-            let again = server.accept()?;
+            let ending = cx.ending();
+            let wait = wait.or(ending.list(waker));
+            if ending.has_begun() && server.stands() == Stands::Serving {
+                server.shutdown(server.rules.ends_within);
+                continue;
+            }
+            let again = match server.stands() {
+                Stands::Serving => server.accept()?,
+                Stands::Ending(until) if !server.end() => Some(until),
+                _ => continue,
+            };
             if let Some(times) = server.is_quiet() {
                 return Ok(Turn::Wait(Wants::Outside(wait.or(times).by(again))));
             }
@@ -1212,6 +1233,7 @@ fn listen(cx: &mut dyn Context, a: &[Value]) -> Result<Reply, Halt> {
         octets: usize::try_from(octets).unwrap_or(usize::MAX),
         headers: limit(1).unwrap_or(500),
         answers_options: flags.get(1) == Some(&true),
+        ends_within: time(4),
         speaks,
         http2: Limits::of(&numbers(a, 7)?, &argument::<Vec<bool>>(a, 8)?, true, head),
     });
