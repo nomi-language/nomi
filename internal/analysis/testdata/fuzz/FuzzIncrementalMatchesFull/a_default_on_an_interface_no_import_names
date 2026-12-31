@@ -1,0 +1,4 @@
+go test fuzz v1
+uint(226) // unseen interface
+uint(0) // iface
+string("pub interface Sized\n    fn len(value: self) -> Int\n\n    fn size(value: self) -> Int\n        Sized.len(value)\n    end\nend\n")

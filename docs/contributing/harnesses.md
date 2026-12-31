@@ -541,9 +541,11 @@ fails on an operation it does not know.
 
 ### Fuzz targets
 
-Three crates have a fuzz target. A target has the name of the Go one whose
-saved inputs it reads from `vmhost/testdata/fuzz/<Target>/`, and holds the same
-rule. In each, a panic breaks the rule too.
+A fuzz target is a rule and the inputs that it holds the rule to. It has the
+name of the Go one whose saved inputs it reads, from `testdata/fuzz/<Target>/`
+in the Go one's package. In each, a panic breaks the rule too.
+
+Three take a program:
 
 - `FuzzFormatKeepsMeaning` (`rust/nomi-format/tests/fuzz.rs`): the formatted
   text parses to the same tree, has the same comments, formats to itself, and
@@ -557,22 +559,66 @@ rule. In each, a panic breaks the rule too.
   so within a number of steps. It does the same when each update makes a new
   value (`Program::copying`), and from the image that `nomi build` writes.
 
+Four are of the language server, in `rust/nomi-lsp/tests/fuzz.rs`. An edit is a
+new text of a file, then that text without a stretch of it, with a character
+typed there, and with a block of its lines pasted:
+
+- `FuzzLSPSurvivesEdits`: after each edit of a program there is an answer to
+  each request, and none is of an error inside the server.
+- `FuzzIncrementalMatchesFull`: after each edit of a file of a project, the
+  server says of every file, and answers, what a server that starts then does.
+- `FuzzOpenFromRecordMatchesFull`: so it does when a file changes, in the editor
+  or on the disk, after the project's program is checked and before its other
+  files are open.
+- `FuzzCheckFromInterfacesMatchesFull`: the check of an edited file with the
+  bodies of no other, which the server publishes first, says nothing that the
+  check of the whole program does not. The Go target checks a file against the
+  stored interfaces of the others. The Rust checker stores none.
+
+Three are of other parts:
+
+- `FuzzCachedBuildMatchesFresh` (`rust/nomi-cli/tests/fuzz.rs`): after each edit
+  of a file of a project, `nomi check` and `nomi test` say the same with the
+  records of earlier runs as with none, where every test runs. A record that a
+  command writes, the next one reads.
+- `FuzzTemplateEscaping` (`rust/nomi-vm/tests/fuzz_templates.rs`): an `Html`
+  literal has the same tags and attributes whatever text is in its slots.
+- `FuzzTokens` (`rust/nomi-phrase/tests/fuzz.rs`): the pieces that an editor
+  colors in a message are in order, share nothing, and are whole characters.
+
+Go's `FuzzStoredReductionsMatchTheProgram` has no Rust one. It is of the facts
+that Go's language server stores for each file, and the Rust server stores none.
+
 A target is an ordinary test. It replays the saved inputs, and then makes new
 ones, each from its number: programs that a generator writes by their types,
-and the programs of the repository, laid out another way or with a mistake.
-`NOMI_FUZZ` says how many it makes, 60 without it, or which, as `5000..9000`:
+the programs of the repository, laid out another way or with a mistake, and
+edits of the projects below `tests/`. `NOMI_FUZZ` says how many it makes, 60
+without it, or which, as `5000..9000`:
 
 ```sh
 NOMI_FUZZ=5000 cargo test --release --manifest-path rust/Cargo.toml -p nomi-format --test fuzz -- --nocapture
 NOMI_FUZZ=5000 cargo test --release --manifest-path rust/Cargo.toml -p nomi-compile --test fuzz -- --nocapture
 NOMI_FUZZ=5000 cargo test --release --manifest-path rust/Cargo.toml -p nomi-vm --test fuzz -- --nocapture
+NOMI_FUZZ=1000 cargo test --release --manifest-path rust/Cargo.toml -p nomi-lsp --test fuzz -- --nocapture
+NOMI_FUZZ=1000 cargo test --release --manifest-path rust/Cargo.toml -p nomi-cli --test fuzz -- --nocapture
+NOMI_FUZZ=5000 cargo test --release --manifest-path rust/Cargo.toml -p nomi-vm --test fuzz_templates -- --nocapture
+NOMI_FUZZ=1000000 cargo test --release --manifest-path rust/Cargo.toml -p nomi-phrase --test fuzz -- --nocapture
 ```
+
+The release profile links slowly. `CARGO_PROFILE_RELEASE_LTO=off` and
+`CARGO_PROFILE_RELEASE_CODEGEN_UNITS=16` make a build of a target quick, and
+want a `CARGO_TARGET_DIR` of their own.
 
 Each prints how many inputs came to each class. One that breaks the rule is
 written to `rust/target/tmp/fuzz/<Target>/` in the form of a saved input. Made
 small and moved to the saved inputs, it is replayed from then on, by the Go
 target too. What the targets share is `rust/nomi-syntax/tests/fuzz/`: the
-reader of saved inputs, the loop, the generators and the seeds.
+reader of saved inputs, the loop, the generators, the seeds and the projects.
+
+A saved input names a project and a file of it by their places in a list, which
+moves as `tests/` grows. So each has the name after it, as in
+`uint(30) // 11-interfaces-and-impls/container_impls`. Go reads the number, and
+Rust the name.
 
 ### Committed cases
 

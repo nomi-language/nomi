@@ -10,3 +10,7 @@ nomi-locale = { path = "../nomi-locale" }
 nomi-num = { path = "../nomi-num" }
 nomi-text = { path = "../nomi-text" }
 nomi-zones = { path = "../nomi-zones" }
+
+# The fuzz targets of the workspace share their loop, which writes programs too.
+[dev-dependencies]
+nomi-syntax = { path = "../nomi-syntax" }
