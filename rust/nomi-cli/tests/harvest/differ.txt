@@ -341,7 +341,6 @@ analysis/operator_type_args/TestCallTypeArgs_AnOperatorCallsImplementorIsItsLeft
 analysis/operator_type_args/TestCallTypeArgs_AnOperatorCallsImplementorIsItsLeftOperand@61b139ff :: what an operator of given type arguments takes is said of what it gives
 analysis/checker/TestEqualityBoolSingletonVariantsOk@5ed27020 :: `True` and `False` are said to be types, where Go reads them as values
 parser/parser/TestParseBareControlFollowedByComment@101a4eca :: Go is wrong: a `continue` outside a loop, last in its function, is an internal compiler error
-analysis/checker_stdlib/TestCheckerBreakAtTopLevel@91036dc5 :: a `pub` function over an internal type is not refused
 analysis/type_name_value/TestTypeName_PipedIntoAStructIsTheCallForm@93197963 :: a call form given more than the piped record has other words and another place
 analysis/validated_over_validated/TestValidatedOverType_WhatIsNoLiteralOfTheTypeIsRefused@9ee157da :: a call form over a tuple takes its elements through two types
 analysis/call_receiver/TestCallReceiver_EveryInterfaceCallRecordsItsReceiverAndForm@db28f8f6 :: a call of an interface's function on a type that lacks the impl is accepted
@@ -357,7 +356,6 @@ analysis/app_fields_recursion/TestAppFields_ReadThroughAStdlibFunction@708d737e 
 analysis/unknown_type_cascade/TestUnknownType_IsTheOneError@7e18a1ec :: a type with an error is also said to lack an impl
 analysis/dot_variant_earlier_element/TestDotVariant_AVariantAgainstANonEnumIsStillReported@b87fdbf6 :: a variant's short form where a number is asked for is not refused there
 analysis/generic_alias/TestGenericAlias_Rejected@0ed3e5ba :: an alias of two types joined by `and` is not refused
-analysis/file_level_statement/TestFileLevelStatement_IsAnErrorAtTheStatement@211066ea :: an assertion at the top of a file has a second error
 parser/parser/TestParseAttachedTestOnTypeBodyExternFunction@94089638 :: an impl of std's interface for std's type is said to be an orphan and a duplicate
 analysis/subtype_rule_call/TestNarrowing_ACallOfASubtypesRuleUsesItsImport@57e552f6 :: an import that only another module's rule names is not said to be unused
 parser/parser/TestParseImplHeader_HostFn@996dc3a4 :: an orphan impl of std's interface for std's type is not refused
