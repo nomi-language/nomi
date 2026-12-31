@@ -755,6 +755,18 @@ impl Temps<'_> {
         }
     }
 
+    /// Writes what a search found, or leaves the cell empty.
+    pub(crate) fn hold(&mut self, dst: Temp, found: Option<Value>) -> Result<(), Halt> {
+        match (found, self.cells.get_mut(dst.0 as usize)) {
+            (Some(value), _) => self.write(dst, value),
+            (None, Some(cell)) => {
+                *cell = None;
+                Ok(())
+            }
+            (None, None) => Err(Halt::malformed("a search that answers nothing")),
+        }
+    }
+
     pub(crate) fn list(&self, operand: Temp) -> Result<&List, Halt> {
         match self.get(operand)? {
             Value::List(xs) => Ok(xs),

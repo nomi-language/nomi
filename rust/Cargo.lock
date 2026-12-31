@@ -1175,15 +1175,18 @@ dependencies = [
  "nomi-cache",
  "nomi-check",
  "nomi-compile",
+ "nomi-crypto",
  "nomi-dap",
  "nomi-host",
  "nomi-lsp",
  "nomi-mcp",
  "nomi-phrase",
  "nomi-project",
+ "nomi-report",
  "nomi-syntax",
  "nomi-text",
  "nomi-vm",
+ "nomi-web",
  "serde_json",
 ]
 

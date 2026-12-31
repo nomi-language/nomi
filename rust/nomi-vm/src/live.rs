@@ -43,7 +43,7 @@ use nomi_image::{ProjKind, Temp};
 use nomi_rt::Str;
 
 use crate::link::{Exit, Link, Operand, Step, Steps};
-use crate::make::Plan;
+use crate::make::{Change, Plan};
 use crate::program::Program;
 
 /// A set of cells, and of fields of the records in them.
@@ -93,7 +93,7 @@ fn cell(operand: Temp) -> Option<usize> {
 }
 
 /// The update a step makes: the record's cell and what it replaces.
-fn update(link: &Link) -> Option<(usize, &[(Str, Temp)])> {
+fn update(link: &Link) -> Option<(usize, &[Change])> {
     let Link::Make(plan) = link else { return None };
     match &**plan {
         Plan::Update(base, changes) => Some((cell(*base)?, changes)),
@@ -118,7 +118,7 @@ impl Fields {
         let steps = blocks.iter().flat_map(|block| &block.steps);
         for (record, changes) in steps.filter_map(|step| update(&step.link)) {
             let known = fields.of.entry(record).or_default();
-            for (name, _) in changes {
+            for Change { name, .. } in changes {
                 if known.iter().all(|(other, _)| other != name) {
                     known.push((name.clone(), fields.places));
                     fields.places += 1;
@@ -195,12 +195,7 @@ struct Reads<'a> {
 impl Reads<'_> {
     /// Adds what `reader` reads: each cell and every field of the record in
     /// it. Of the last operand it reads none of the fields in `spared`.
-    fn read<R>(
-        &mut self,
-        reader: &mut R,
-        operands: impl Fn(&mut R, &mut See),
-        mut spared: &[(Str, Temp)],
-    ) {
+    fn read<R>(&mut self, reader: &mut R, operands: impl Fn(&mut R, &mut See), mut spared: &[Str]) {
         let mut reads = Vec::new();
         operands(reader, &mut |operand| reads.push((cell(*operand), false)));
         for (cell, is_last) in reads.iter_mut().rev() {
@@ -208,7 +203,7 @@ impl Reads<'_> {
             let Some(cell) = *cell else { continue };
             *is_last = self.needed.add(cell);
             for (name, place) in self.fields.of(cell) {
-                if spared.iter().all(|(other, _)| other != name) {
+                if spared.iter().all(|other| other != name) {
                     self.needed.add(*place);
                 }
             }
@@ -228,7 +223,9 @@ impl Reads<'_> {
     fn link(&mut self, link: &mut Link) {
         let Some((record, field)) = self.fields.read(self.program, link) else {
             // An update reads the record last.
-            let spared = update(link).map(|(_, changes)| changes.to_vec());
+            let names =
+                |changes: &[Change]| changes.iter().map(|c| c.name.clone()).collect::<Vec<_>>();
+            let spared = update(link).map(|(_, changes)| names(changes));
             let operands = |link: &mut Link, mut see: &mut See| link.operands(&mut see);
             return self.read(link, operands, &spared.unwrap_or_default());
         };

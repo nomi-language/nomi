@@ -1,7 +1,7 @@
 //! Small programs for tests, built as the graph the compiler would make.
 
 use nomi_image::*;
-use nomi_rt::{Halt, Shared, Value};
+use nomi_rt::{Halt, Shared, Value, OPTION};
 
 use crate::drive::Drive;
 use crate::frame::Ready;
@@ -884,6 +884,24 @@ impl Body<'_> {
                 field: StrId(0),
                 embeds: None,
                 drop: 0,
+            })
+        })
+    }
+
+    /// Whether an Option is a Some.
+    pub(crate) fn is_some(&mut self, subj: Temp) -> Temp {
+        let (sym, text) = (Some(self.build.symbol(OPTION)), self.build.str("Some"));
+        self.emit(|pos, dst| {
+            Instr::Match(Match {
+                pos,
+                dst,
+                subj,
+                arg: Temp::NONE,
+                kind: MatchKind::Variant,
+                sym,
+                text,
+                idx: 0,
+                embeds: None,
             })
         })
     }
