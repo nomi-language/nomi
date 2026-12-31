@@ -1,0 +1,3055 @@
+# Programs that tests of the Go compiler and engine ran, and what each prints.
+# rust/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 29
+declared-cases 0
+failing 0
+C TestNarrowing_AUsersCollectionSubtypeHoldsSomething@1fe01ce6
+A check main.nomi
+E 1
+N 0
+H 420869829d6caa0f7a0fbd4777afa44b88169a1e4c93f24ecfda89e1eb826621
+S -- main.nomi 946 --
+S subtype Short List<Int>
+S     when fn xs -> Iter.count(xs) < 4
+S end
+S
+S subtype Lower String
+S     when fn s -> String.lowercase(s) == s
+S end
+S
+S subtype Few<T> Vector<T>
+S     when fn v -> Vector.length(v) < 4
+S end
+S
+S subtype Tags Set<String>
+S     when fn s -> Set.size(s) < 9
+S end
+S
+S subtype Scores Map<String, Int>
+S     when fn m -> Map.size(m) < 9
+S end
+S
+S subtype Pair NonEmptyList<Int>
+S     when fn xs -> List.length(xs) == 2
+S end
+S
+S fn ne_list(NonEmptyList<Int>) -> Int
+S     1
+S end
+S
+S fn ne_string(NonEmptyString) -> Int
+S     1
+S end
+S
+S fn ne_vector(NonEmptyVector<String>) -> Int
+S     1
+S end
+S
+S fn ne_set(NonEmptySet<String>) -> Int
+S     1
+S end
+S
+S fn ne_map(NonEmptyMap<String, Int>) -> Int
+S     1
+S end
+S
+S fn short(Short) -> Int
+S     1
+S end
+S
+S fn short_and(NonEmptyList<Int> and Short) -> Int
+S     1
+S end
+S
+S fn pos(PositiveInt) -> Int
+S     1
+S end
+S
+S fn f(s: Short, low: Lower, few: Few<String>, tags: Tags, scores: Scores, pair: Pair) -> Int
+S     if s == [] then return 0
+S     ne_list(s) + short(s)
+S end
+S
+S
+T --- stderr ---
+T error: parameter 'low' is never read
+T   --> main.nomi:57:16
+T    |
+T 57 | fn f(s: Short, low: Lower, few: Few<String>, tags: Tags, scores: Scores, pair: Pair) -> Int
+T    |                ^^^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'few' is never read
+T   --> main.nomi:57:28
+T    |
+T 57 | fn f(s: Short, low: Lower, few: Few<String>, tags: Tags, scores: Scores, pair: Pair) -> Int
+T    |                            ^^^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'tags' is never read
+T   --> main.nomi:57:46
+T    |
+T 57 | fn f(s: Short, low: Lower, few: Few<String>, tags: Tags, scores: Scores, pair: Pair) -> Int
+T    |                                              ^^^^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'scores' is never read
+T   --> main.nomi:57:58
+T    |
+T 57 | fn f(s: Short, low: Lower, few: Few<String>, tags: Tags, scores: Scores, pair: Pair) -> Int
+T    |                                                          ^^^^^^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'pair' is never read
+T   --> main.nomi:57:74
+T    |
+T 57 | fn f(s: Short, low: Lower, few: Few<String>, tags: Tags, scores: Scores, pair: Pair) -> Int
+T    |                                                                          ^^^^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+C TestNarrowing_AUsersCollectionSubtypeHoldsSomething@48c8829b
+A check main.nomi
+E 1
+N 0
+H 2fd066f8df8385e35918cb83b9fad0e2fdae1e544f1b03492a857dd635daa4db
+S -- main.nomi 947 --
+S subtype Short List<Int>
+S     when fn xs -> Iter.count(xs) < 4
+S end
+S
+S subtype Lower String
+S     when fn s -> String.lowercase(s) == s
+S end
+S
+S subtype Few<T> Vector<T>
+S     when fn v -> Vector.length(v) < 4
+S end
+S
+S subtype Tags Set<String>
+S     when fn s -> Set.size(s) < 9
+S end
+S
+S subtype Scores Map<String, Int>
+S     when fn m -> Map.size(m) < 9
+S end
+S
+S subtype Pair NonEmptyList<Int>
+S     when fn xs -> List.length(xs) == 2
+S end
+S
+S fn ne_list(NonEmptyList<Int>) -> Int
+S     1
+S end
+S
+S fn ne_string(NonEmptyString) -> Int
+S     1
+S end
+S
+S fn ne_vector(NonEmptyVector<String>) -> Int
+S     1
+S end
+S
+S fn ne_set(NonEmptySet<String>) -> Int
+S     1
+S end
+S
+S fn ne_map(NonEmptyMap<String, Int>) -> Int
+S     1
+S end
+S
+S fn short(Short) -> Int
+S     1
+S end
+S
+S fn short_and(NonEmptyList<Int> and Short) -> Int
+S     1
+S end
+S
+S fn pos(PositiveInt) -> Int
+S     1
+S end
+S
+S fn f(s: Short, low: Lower, few: Few<String>, tags: Tags, scores: Scores, pair: Pair) -> Int
+S     if Iter.empty?(tags) then return 0
+S     ne_set(tags)
+S end
+S
+S
+T --- stderr ---
+T error: parameter 's' is never read
+T   --> main.nomi:57:6
+T    |
+T 57 | fn f(s: Short, low: Lower, few: Few<String>, tags: Tags, scores: Scores, pair: Pair) -> Int
+T    |      ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'low' is never read
+T   --> main.nomi:57:16
+T    |
+T 57 | fn f(s: Short, low: Lower, few: Few<String>, tags: Tags, scores: Scores, pair: Pair) -> Int
+T    |                ^^^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'few' is never read
+T   --> main.nomi:57:28
+T    |
+T 57 | fn f(s: Short, low: Lower, few: Few<String>, tags: Tags, scores: Scores, pair: Pair) -> Int
+T    |                            ^^^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'scores' is never read
+T   --> main.nomi:57:58
+T    |
+T 57 | fn f(s: Short, low: Lower, few: Few<String>, tags: Tags, scores: Scores, pair: Pair) -> Int
+T    |                                                          ^^^^^^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'pair' is never read
+T   --> main.nomi:57:74
+T    |
+T 57 | fn f(s: Short, low: Lower, few: Few<String>, tags: Tags, scores: Scores, pair: Pair) -> Int
+T    |                                                                          ^^^^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+C TestNarrowing_AUsersCollectionSubtypeHoldsSomething@5448665b
+A check main.nomi
+E 1
+N 0
+H 0d02ae8688b23917643f8e14aaf55b1899c51975956b73a1831844594ec18b17
+S -- main.nomi 941 --
+S subtype Short List<Int>
+S     when fn xs -> Iter.count(xs) < 4
+S end
+S
+S subtype Lower String
+S     when fn s -> String.lowercase(s) == s
+S end
+S
+S subtype Few<T> Vector<T>
+S     when fn v -> Vector.length(v) < 4
+S end
+S
+S subtype Tags Set<String>
+S     when fn s -> Set.size(s) < 9
+S end
+S
+S subtype Scores Map<String, Int>
+S     when fn m -> Map.size(m) < 9
+S end
+S
+S subtype Pair NonEmptyList<Int>
+S     when fn xs -> List.length(xs) == 2
+S end
+S
+S fn ne_list(NonEmptyList<Int>) -> Int
+S     1
+S end
+S
+S fn ne_string(NonEmptyString) -> Int
+S     1
+S end
+S
+S fn ne_vector(NonEmptyVector<String>) -> Int
+S     1
+S end
+S
+S fn ne_set(NonEmptySet<String>) -> Int
+S     1
+S end
+S
+S fn ne_map(NonEmptyMap<String, Int>) -> Int
+S     1
+S end
+S
+S fn short(Short) -> Int
+S     1
+S end
+S
+S fn short_and(NonEmptyList<Int> and Short) -> Int
+S     1
+S end
+S
+S fn pos(PositiveInt) -> Int
+S     1
+S end
+S
+S fn f(s: Short, low: Lower, few: Few<String>, tags: Tags, scores: Scores, pair: Pair) -> Int
+S     if few == [] then return 0
+S     ne_vector(few)
+S end
+S
+S
+T --- stderr ---
+T error: parameter 's' is never read
+T   --> main.nomi:57:6
+T    |
+T 57 | fn f(s: Short, low: Lower, few: Few<String>, tags: Tags, scores: Scores, pair: Pair) -> Int
+T    |      ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'low' is never read
+T   --> main.nomi:57:16
+T    |
+T 57 | fn f(s: Short, low: Lower, few: Few<String>, tags: Tags, scores: Scores, pair: Pair) -> Int
+T    |                ^^^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'tags' is never read
+T   --> main.nomi:57:46
+T    |
+T 57 | fn f(s: Short, low: Lower, few: Few<String>, tags: Tags, scores: Scores, pair: Pair) -> Int
+T    |                                              ^^^^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'scores' is never read
+T   --> main.nomi:57:58
+T    |
+T 57 | fn f(s: Short, low: Lower, few: Few<String>, tags: Tags, scores: Scores, pair: Pair) -> Int
+T    |                                                          ^^^^^^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'pair' is never read
+T   --> main.nomi:57:74
+T    |
+T 57 | fn f(s: Short, low: Lower, few: Few<String>, tags: Tags, scores: Scores, pair: Pair) -> Int
+T    |                                                                          ^^^^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+C TestNarrowing_AUsersCollectionSubtypeHoldsSomething@619988e5
+A check main.nomi
+E 1
+N 0
+H dc984abf5476da6536db801b26db34193d9be59201b111ea440ba11b83e1a73b
+S -- main.nomi 945 --
+S subtype Short List<Int>
+S     when fn xs -> Iter.count(xs) < 4
+S end
+S
+S subtype Lower String
+S     when fn s -> String.lowercase(s) == s
+S end
+S
+S subtype Few<T> Vector<T>
+S     when fn v -> Vector.length(v) < 4
+S end
+S
+S subtype Tags Set<String>
+S     when fn s -> Set.size(s) < 9
+S end
+S
+S subtype Scores Map<String, Int>
+S     when fn m -> Map.size(m) < 9
+S end
+S
+S subtype Pair NonEmptyList<Int>
+S     when fn xs -> List.length(xs) == 2
+S end
+S
+S fn ne_list(NonEmptyList<Int>) -> Int
+S     1
+S end
+S
+S fn ne_string(NonEmptyString) -> Int
+S     1
+S end
+S
+S fn ne_vector(NonEmptyVector<String>) -> Int
+S     1
+S end
+S
+S fn ne_set(NonEmptySet<String>) -> Int
+S     1
+S end
+S
+S fn ne_map(NonEmptyMap<String, Int>) -> Int
+S     1
+S end
+S
+S fn short(Short) -> Int
+S     1
+S end
+S
+S fn short_and(NonEmptyList<Int> and Short) -> Int
+S     1
+S end
+S
+S fn pos(PositiveInt) -> Int
+S     1
+S end
+S
+S fn f(s: Short, low: Lower, few: Few<String>, tags: Tags, scores: Scores, pair: Pair) -> Int
+S     if {"a" => _} = scores then ne_map(scores) else 0
+S end
+S
+S
+T --- stderr ---
+T error: parameter 's' is never read
+T   --> main.nomi:57:6
+T    |
+T 57 | fn f(s: Short, low: Lower, few: Few<String>, tags: Tags, scores: Scores, pair: Pair) -> Int
+T    |      ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'low' is never read
+T   --> main.nomi:57:16
+T    |
+T 57 | fn f(s: Short, low: Lower, few: Few<String>, tags: Tags, scores: Scores, pair: Pair) -> Int
+T    |                ^^^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'few' is never read
+T   --> main.nomi:57:28
+T    |
+T 57 | fn f(s: Short, low: Lower, few: Few<String>, tags: Tags, scores: Scores, pair: Pair) -> Int
+T    |                            ^^^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'tags' is never read
+T   --> main.nomi:57:46
+T    |
+T 57 | fn f(s: Short, low: Lower, few: Few<String>, tags: Tags, scores: Scores, pair: Pair) -> Int
+T    |                                              ^^^^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'pair' is never read
+T   --> main.nomi:57:74
+T    |
+T 57 | fn f(s: Short, low: Lower, few: Few<String>, tags: Tags, scores: Scores, pair: Pair) -> Int
+T    |                                                                          ^^^^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+C TestNarrowing_AUsersCollectionSubtypeHoldsSomething@772fa8ef
+A check main.nomi
+E 1
+N 0
+H 420869829d6caa0f7a0fbd4777afa44b88169a1e4c93f24ecfda89e1eb826621
+S -- main.nomi 956 --
+S subtype Short List<Int>
+S     when fn xs -> Iter.count(xs) < 4
+S end
+S
+S subtype Lower String
+S     when fn s -> String.lowercase(s) == s
+S end
+S
+S subtype Few<T> Vector<T>
+S     when fn v -> Vector.length(v) < 4
+S end
+S
+S subtype Tags Set<String>
+S     when fn s -> Set.size(s) < 9
+S end
+S
+S subtype Scores Map<String, Int>
+S     when fn m -> Map.size(m) < 9
+S end
+S
+S subtype Pair NonEmptyList<Int>
+S     when fn xs -> List.length(xs) == 2
+S end
+S
+S fn ne_list(NonEmptyList<Int>) -> Int
+S     1
+S end
+S
+S fn ne_string(NonEmptyString) -> Int
+S     1
+S end
+S
+S fn ne_vector(NonEmptyVector<String>) -> Int
+S     1
+S end
+S
+S fn ne_set(NonEmptySet<String>) -> Int
+S     1
+S end
+S
+S fn ne_map(NonEmptyMap<String, Int>) -> Int
+S     1
+S end
+S
+S fn short(Short) -> Int
+S     1
+S end
+S
+S fn short_and(NonEmptyList<Int> and Short) -> Int
+S     1
+S end
+S
+S fn pos(PositiveInt) -> Int
+S     1
+S end
+S
+S fn f(s: Short, low: Lower, few: Few<String>, tags: Tags, scores: Scores, pair: Pair) -> Int
+S     if s == [] then return 0
+S     t = s
+S     ne_list(t) + short(t)
+S end
+S
+S
+T --- stderr ---
+T error: parameter 'low' is never read
+T   --> main.nomi:57:16
+T    |
+T 57 | fn f(s: Short, low: Lower, few: Few<String>, tags: Tags, scores: Scores, pair: Pair) -> Int
+T    |                ^^^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'few' is never read
+T   --> main.nomi:57:28
+T    |
+T 57 | fn f(s: Short, low: Lower, few: Few<String>, tags: Tags, scores: Scores, pair: Pair) -> Int
+T    |                            ^^^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'tags' is never read
+T   --> main.nomi:57:46
+T    |
+T 57 | fn f(s: Short, low: Lower, few: Few<String>, tags: Tags, scores: Scores, pair: Pair) -> Int
+T    |                                              ^^^^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'scores' is never read
+T   --> main.nomi:57:58
+T    |
+T 57 | fn f(s: Short, low: Lower, few: Few<String>, tags: Tags, scores: Scores, pair: Pair) -> Int
+T    |                                                          ^^^^^^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'pair' is never read
+T   --> main.nomi:57:74
+T    |
+T 57 | fn f(s: Short, low: Lower, few: Few<String>, tags: Tags, scores: Scores, pair: Pair) -> Int
+T    |                                                                          ^^^^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+C TestNarrowing_AUsersCollectionSubtypeHoldsSomething@80b20827
+A check main.nomi
+E 1
+N 0
+H 420869829d6caa0f7a0fbd4777afa44b88169a1e4c93f24ecfda89e1eb826621
+S -- main.nomi 940 --
+S subtype Short List<Int>
+S     when fn xs -> Iter.count(xs) < 4
+S end
+S
+S subtype Lower String
+S     when fn s -> String.lowercase(s) == s
+S end
+S
+S subtype Few<T> Vector<T>
+S     when fn v -> Vector.length(v) < 4
+S end
+S
+S subtype Tags Set<String>
+S     when fn s -> Set.size(s) < 9
+S end
+S
+S subtype Scores Map<String, Int>
+S     when fn m -> Map.size(m) < 9
+S end
+S
+S subtype Pair NonEmptyList<Int>
+S     when fn xs -> List.length(xs) == 2
+S end
+S
+S fn ne_list(NonEmptyList<Int>) -> Int
+S     1
+S end
+S
+S fn ne_string(NonEmptyString) -> Int
+S     1
+S end
+S
+S fn ne_vector(NonEmptyVector<String>) -> Int
+S     1
+S end
+S
+S fn ne_set(NonEmptySet<String>) -> Int
+S     1
+S end
+S
+S fn ne_map(NonEmptyMap<String, Int>) -> Int
+S     1
+S end
+S
+S fn short(Short) -> Int
+S     1
+S end
+S
+S fn short_and(NonEmptyList<Int> and Short) -> Int
+S     1
+S end
+S
+S fn pos(PositiveInt) -> Int
+S     1
+S end
+S
+S fn f(s: Short, low: Lower, few: Few<String>, tags: Tags, scores: Scores, pair: Pair) -> Int
+S     if s |> Iter.empty?() then 0 else ne_list(s)
+S end
+S
+S
+T --- stderr ---
+T error: parameter 'low' is never read
+T   --> main.nomi:57:16
+T    |
+T 57 | fn f(s: Short, low: Lower, few: Few<String>, tags: Tags, scores: Scores, pair: Pair) -> Int
+T    |                ^^^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'few' is never read
+T   --> main.nomi:57:28
+T    |
+T 57 | fn f(s: Short, low: Lower, few: Few<String>, tags: Tags, scores: Scores, pair: Pair) -> Int
+T    |                            ^^^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'tags' is never read
+T   --> main.nomi:57:46
+T    |
+T 57 | fn f(s: Short, low: Lower, few: Few<String>, tags: Tags, scores: Scores, pair: Pair) -> Int
+T    |                                              ^^^^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'scores' is never read
+T   --> main.nomi:57:58
+T    |
+T 57 | fn f(s: Short, low: Lower, few: Few<String>, tags: Tags, scores: Scores, pair: Pair) -> Int
+T    |                                                          ^^^^^^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'pair' is never read
+T   --> main.nomi:57:74
+T    |
+T 57 | fn f(s: Short, low: Lower, few: Few<String>, tags: Tags, scores: Scores, pair: Pair) -> Int
+T    |                                                                          ^^^^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+C TestNarrowing_AUsersCollectionSubtypeHoldsSomething@849f39d1
+A check main.nomi
+E 1
+N 0
+H 420869829d6caa0f7a0fbd4777afa44b88169a1e4c93f24ecfda89e1eb826621
+S -- main.nomi 935 --
+S subtype Short List<Int>
+S     when fn xs -> Iter.count(xs) < 4
+S end
+S
+S subtype Lower String
+S     when fn s -> String.lowercase(s) == s
+S end
+S
+S subtype Few<T> Vector<T>
+S     when fn v -> Vector.length(v) < 4
+S end
+S
+S subtype Tags Set<String>
+S     when fn s -> Set.size(s) < 9
+S end
+S
+S subtype Scores Map<String, Int>
+S     when fn m -> Map.size(m) < 9
+S end
+S
+S subtype Pair NonEmptyList<Int>
+S     when fn xs -> List.length(xs) == 2
+S end
+S
+S fn ne_list(NonEmptyList<Int>) -> Int
+S     1
+S end
+S
+S fn ne_string(NonEmptyString) -> Int
+S     1
+S end
+S
+S fn ne_vector(NonEmptyVector<String>) -> Int
+S     1
+S end
+S
+S fn ne_set(NonEmptySet<String>) -> Int
+S     1
+S end
+S
+S fn ne_map(NonEmptyMap<String, Int>) -> Int
+S     1
+S end
+S
+S fn short(Short) -> Int
+S     1
+S end
+S
+S fn short_and(NonEmptyList<Int> and Short) -> Int
+S     1
+S end
+S
+S fn pos(PositiveInt) -> Int
+S     1
+S end
+S
+S fn f(s: Short, low: Lower, few: Few<String>, tags: Tags, scores: Scores, pair: Pair) -> Int
+S     if s == [] then return 0
+S     ne_list(s)
+S end
+S
+S
+T --- stderr ---
+T error: parameter 'low' is never read
+T   --> main.nomi:57:16
+T    |
+T 57 | fn f(s: Short, low: Lower, few: Few<String>, tags: Tags, scores: Scores, pair: Pair) -> Int
+T    |                ^^^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'few' is never read
+T   --> main.nomi:57:28
+T    |
+T 57 | fn f(s: Short, low: Lower, few: Few<String>, tags: Tags, scores: Scores, pair: Pair) -> Int
+T    |                            ^^^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'tags' is never read
+T   --> main.nomi:57:46
+T    |
+T 57 | fn f(s: Short, low: Lower, few: Few<String>, tags: Tags, scores: Scores, pair: Pair) -> Int
+T    |                                              ^^^^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'scores' is never read
+T   --> main.nomi:57:58
+T    |
+T 57 | fn f(s: Short, low: Lower, few: Few<String>, tags: Tags, scores: Scores, pair: Pair) -> Int
+T    |                                                          ^^^^^^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'pair' is never read
+T   --> main.nomi:57:74
+T    |
+T 57 | fn f(s: Short, low: Lower, few: Few<String>, tags: Tags, scores: Scores, pair: Pair) -> Int
+T    |                                                                          ^^^^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+C TestNarrowing_AUsersCollectionSubtypeHoldsSomething@896a7c73
+A check main.nomi
+E 1
+N 0
+H 420869829d6caa0f7a0fbd4777afa44b88169a1e4c93f24ecfda89e1eb826621
+S -- main.nomi 936 --
+S subtype Short List<Int>
+S     when fn xs -> Iter.count(xs) < 4
+S end
+S
+S subtype Lower String
+S     when fn s -> String.lowercase(s) == s
+S end
+S
+S subtype Few<T> Vector<T>
+S     when fn v -> Vector.length(v) < 4
+S end
+S
+S subtype Tags Set<String>
+S     when fn s -> Set.size(s) < 9
+S end
+S
+S subtype Scores Map<String, Int>
+S     when fn m -> Map.size(m) < 9
+S end
+S
+S subtype Pair NonEmptyList<Int>
+S     when fn xs -> List.length(xs) == 2
+S end
+S
+S fn ne_list(NonEmptyList<Int>) -> Int
+S     1
+S end
+S
+S fn ne_string(NonEmptyString) -> Int
+S     1
+S end
+S
+S fn ne_vector(NonEmptyVector<String>) -> Int
+S     1
+S end
+S
+S fn ne_set(NonEmptySet<String>) -> Int
+S     1
+S end
+S
+S fn ne_map(NonEmptyMap<String, Int>) -> Int
+S     1
+S end
+S
+S fn short(Short) -> Int
+S     1
+S end
+S
+S fn short_and(NonEmptyList<Int> and Short) -> Int
+S     1
+S end
+S
+S fn pos(PositiveInt) -> Int
+S     1
+S end
+S
+S fn f(s: Short, low: Lower, few: Few<String>, tags: Tags, scores: Scores, pair: Pair) -> Int
+S     if Iter.empty?(s) then 0 else ne_list(s)
+S end
+S
+S
+T --- stderr ---
+T error: parameter 'low' is never read
+T   --> main.nomi:57:16
+T    |
+T 57 | fn f(s: Short, low: Lower, few: Few<String>, tags: Tags, scores: Scores, pair: Pair) -> Int
+T    |                ^^^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'few' is never read
+T   --> main.nomi:57:28
+T    |
+T 57 | fn f(s: Short, low: Lower, few: Few<String>, tags: Tags, scores: Scores, pair: Pair) -> Int
+T    |                            ^^^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'tags' is never read
+T   --> main.nomi:57:46
+T    |
+T 57 | fn f(s: Short, low: Lower, few: Few<String>, tags: Tags, scores: Scores, pair: Pair) -> Int
+T    |                                              ^^^^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'scores' is never read
+T   --> main.nomi:57:58
+T    |
+T 57 | fn f(s: Short, low: Lower, few: Few<String>, tags: Tags, scores: Scores, pair: Pair) -> Int
+T    |                                                          ^^^^^^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'pair' is never read
+T   --> main.nomi:57:74
+T    |
+T 57 | fn f(s: Short, low: Lower, few: Few<String>, tags: Tags, scores: Scores, pair: Pair) -> Int
+T    |                                                                          ^^^^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+C TestNarrowing_AUsersCollectionSubtypeHoldsSomething@92a97b19
+A check main.nomi
+E 1
+N 0
+H 420869829d6caa0f7a0fbd4777afa44b88169a1e4c93f24ecfda89e1eb826621
+S -- main.nomi 939 --
+S subtype Short List<Int>
+S     when fn xs -> Iter.count(xs) < 4
+S end
+S
+S subtype Lower String
+S     when fn s -> String.lowercase(s) == s
+S end
+S
+S subtype Few<T> Vector<T>
+S     when fn v -> Vector.length(v) < 4
+S end
+S
+S subtype Tags Set<String>
+S     when fn s -> Set.size(s) < 9
+S end
+S
+S subtype Scores Map<String, Int>
+S     when fn m -> Map.size(m) < 9
+S end
+S
+S subtype Pair NonEmptyList<Int>
+S     when fn xs -> List.length(xs) == 2
+S end
+S
+S fn ne_list(NonEmptyList<Int>) -> Int
+S     1
+S end
+S
+S fn ne_string(NonEmptyString) -> Int
+S     1
+S end
+S
+S fn ne_vector(NonEmptyVector<String>) -> Int
+S     1
+S end
+S
+S fn ne_set(NonEmptySet<String>) -> Int
+S     1
+S end
+S
+S fn ne_map(NonEmptyMap<String, Int>) -> Int
+S     1
+S end
+S
+S fn short(Short) -> Int
+S     1
+S end
+S
+S fn short_and(NonEmptyList<Int> and Short) -> Int
+S     1
+S end
+S
+S fn pos(PositiveInt) -> Int
+S     1
+S end
+S
+S fn f(s: Short, low: Lower, few: Few<String>, tags: Tags, scores: Scores, pair: Pair) -> Int
+S     if s == [] then return 0
+S     ne_list([..s])
+S end
+S
+S
+T --- stderr ---
+T error: parameter 'low' is never read
+T   --> main.nomi:57:16
+T    |
+T 57 | fn f(s: Short, low: Lower, few: Few<String>, tags: Tags, scores: Scores, pair: Pair) -> Int
+T    |                ^^^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'few' is never read
+T   --> main.nomi:57:28
+T    |
+T 57 | fn f(s: Short, low: Lower, few: Few<String>, tags: Tags, scores: Scores, pair: Pair) -> Int
+T    |                            ^^^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'tags' is never read
+T   --> main.nomi:57:46
+T    |
+T 57 | fn f(s: Short, low: Lower, few: Few<String>, tags: Tags, scores: Scores, pair: Pair) -> Int
+T    |                                              ^^^^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'scores' is never read
+T   --> main.nomi:57:58
+T    |
+T 57 | fn f(s: Short, low: Lower, few: Few<String>, tags: Tags, scores: Scores, pair: Pair) -> Int
+T    |                                                          ^^^^^^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'pair' is never read
+T   --> main.nomi:57:74
+T    |
+T 57 | fn f(s: Short, low: Lower, few: Few<String>, tags: Tags, scores: Scores, pair: Pair) -> Int
+T    |                                                                          ^^^^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+C TestNarrowing_AUsersCollectionSubtypeHoldsSomething@98e78456
+A check main.nomi
+E 1
+N 0
+H 420869829d6caa0f7a0fbd4777afa44b88169a1e4c93f24ecfda89e1eb826621
+S -- main.nomi 933 --
+S subtype Short List<Int>
+S     when fn xs -> Iter.count(xs) < 4
+S end
+S
+S subtype Lower String
+S     when fn s -> String.lowercase(s) == s
+S end
+S
+S subtype Few<T> Vector<T>
+S     when fn v -> Vector.length(v) < 4
+S end
+S
+S subtype Tags Set<String>
+S     when fn s -> Set.size(s) < 9
+S end
+S
+S subtype Scores Map<String, Int>
+S     when fn m -> Map.size(m) < 9
+S end
+S
+S subtype Pair NonEmptyList<Int>
+S     when fn xs -> List.length(xs) == 2
+S end
+S
+S fn ne_list(NonEmptyList<Int>) -> Int
+S     1
+S end
+S
+S fn ne_string(NonEmptyString) -> Int
+S     1
+S end
+S
+S fn ne_vector(NonEmptyVector<String>) -> Int
+S     1
+S end
+S
+S fn ne_set(NonEmptySet<String>) -> Int
+S     1
+S end
+S
+S fn ne_map(NonEmptyMap<String, Int>) -> Int
+S     1
+S end
+S
+S fn short(Short) -> Int
+S     1
+S end
+S
+S fn short_and(NonEmptyList<Int> and Short) -> Int
+S     1
+S end
+S
+S fn pos(PositiveInt) -> Int
+S     1
+S end
+S
+S fn f(s: Short, low: Lower, few: Few<String>, tags: Tags, scores: Scores, pair: Pair) -> Int
+S     if s == [1, 2] then ne_list(s) else 0
+S end
+S
+S
+T --- stderr ---
+T error: parameter 'low' is never read
+T   --> main.nomi:57:16
+T    |
+T 57 | fn f(s: Short, low: Lower, few: Few<String>, tags: Tags, scores: Scores, pair: Pair) -> Int
+T    |                ^^^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'few' is never read
+T   --> main.nomi:57:28
+T    |
+T 57 | fn f(s: Short, low: Lower, few: Few<String>, tags: Tags, scores: Scores, pair: Pair) -> Int
+T    |                            ^^^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'tags' is never read
+T   --> main.nomi:57:46
+T    |
+T 57 | fn f(s: Short, low: Lower, few: Few<String>, tags: Tags, scores: Scores, pair: Pair) -> Int
+T    |                                              ^^^^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'scores' is never read
+T   --> main.nomi:57:58
+T    |
+T 57 | fn f(s: Short, low: Lower, few: Few<String>, tags: Tags, scores: Scores, pair: Pair) -> Int
+T    |                                                          ^^^^^^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'pair' is never read
+T   --> main.nomi:57:74
+T    |
+T 57 | fn f(s: Short, low: Lower, few: Few<String>, tags: Tags, scores: Scores, pair: Pair) -> Int
+T    |                                                                          ^^^^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+C TestNarrowing_AUsersCollectionSubtypeHoldsSomething@a7df9366
+A check main.nomi
+E 1
+N 0
+H 420869829d6caa0f7a0fbd4777afa44b88169a1e4c93f24ecfda89e1eb826621
+S -- main.nomi 935 --
+S subtype Short List<Int>
+S     when fn xs -> Iter.count(xs) < 4
+S end
+S
+S subtype Lower String
+S     when fn s -> String.lowercase(s) == s
+S end
+S
+S subtype Few<T> Vector<T>
+S     when fn v -> Vector.length(v) < 4
+S end
+S
+S subtype Tags Set<String>
+S     when fn s -> Set.size(s) < 9
+S end
+S
+S subtype Scores Map<String, Int>
+S     when fn m -> Map.size(m) < 9
+S end
+S
+S subtype Pair NonEmptyList<Int>
+S     when fn xs -> List.length(xs) == 2
+S end
+S
+S fn ne_list(NonEmptyList<Int>) -> Int
+S     1
+S end
+S
+S fn ne_string(NonEmptyString) -> Int
+S     1
+S end
+S
+S fn ne_vector(NonEmptyVector<String>) -> Int
+S     1
+S end
+S
+S fn ne_set(NonEmptySet<String>) -> Int
+S     1
+S end
+S
+S fn ne_map(NonEmptyMap<String, Int>) -> Int
+S     1
+S end
+S
+S fn short(Short) -> Int
+S     1
+S end
+S
+S fn short_and(NonEmptyList<Int> and Short) -> Int
+S     1
+S end
+S
+S fn pos(PositiveInt) -> Int
+S     1
+S end
+S
+S fn f(s: Short, low: Lower, few: Few<String>, tags: Tags, scores: Scores, pair: Pair) -> Int
+S     if s is [] then return 0
+S     ne_list(s)
+S end
+S
+S
+T --- stderr ---
+T error: parameter 'low' is never read
+T   --> main.nomi:57:16
+T    |
+T 57 | fn f(s: Short, low: Lower, few: Few<String>, tags: Tags, scores: Scores, pair: Pair) -> Int
+T    |                ^^^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'few' is never read
+T   --> main.nomi:57:28
+T    |
+T 57 | fn f(s: Short, low: Lower, few: Few<String>, tags: Tags, scores: Scores, pair: Pair) -> Int
+T    |                            ^^^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'tags' is never read
+T   --> main.nomi:57:46
+T    |
+T 57 | fn f(s: Short, low: Lower, few: Few<String>, tags: Tags, scores: Scores, pair: Pair) -> Int
+T    |                                              ^^^^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'scores' is never read
+T   --> main.nomi:57:58
+T    |
+T 57 | fn f(s: Short, low: Lower, few: Few<String>, tags: Tags, scores: Scores, pair: Pair) -> Int
+T    |                                                          ^^^^^^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'pair' is never read
+T   --> main.nomi:57:74
+T    |
+T 57 | fn f(s: Short, low: Lower, few: Few<String>, tags: Tags, scores: Scores, pair: Pair) -> Int
+T    |                                                                          ^^^^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+C TestNarrowing_AUsersCollectionSubtypeHoldsSomething@ab18e510
+A check main.nomi
+E 1
+N 0
+H 420869829d6caa0f7a0fbd4777afa44b88169a1e4c93f24ecfda89e1eb826621
+S -- main.nomi 961 --
+S subtype Short List<Int>
+S     when fn xs -> Iter.count(xs) < 4
+S end
+S
+S subtype Lower String
+S     when fn s -> String.lowercase(s) == s
+S end
+S
+S subtype Few<T> Vector<T>
+S     when fn v -> Vector.length(v) < 4
+S end
+S
+S subtype Tags Set<String>
+S     when fn s -> Set.size(s) < 9
+S end
+S
+S subtype Scores Map<String, Int>
+S     when fn m -> Map.size(m) < 9
+S end
+S
+S subtype Pair NonEmptyList<Int>
+S     when fn xs -> List.length(xs) == 2
+S end
+S
+S fn ne_list(NonEmptyList<Int>) -> Int
+S     1
+S end
+S
+S fn ne_string(NonEmptyString) -> Int
+S     1
+S end
+S
+S fn ne_vector(NonEmptyVector<String>) -> Int
+S     1
+S end
+S
+S fn ne_set(NonEmptySet<String>) -> Int
+S     1
+S end
+S
+S fn ne_map(NonEmptyMap<String, Int>) -> Int
+S     1
+S end
+S
+S fn short(Short) -> Int
+S     1
+S end
+S
+S fn short_and(NonEmptyList<Int> and Short) -> Int
+S     1
+S end
+S
+S fn pos(PositiveInt) -> Int
+S     1
+S end
+S
+S fn f(s: Short, low: Lower, few: Few<String>, tags: Tags, scores: Scores, pair: Pair) -> Int
+S     case s
+S         []      -> 0
+S         [_, ..] -> ne_list(s)
+S     end
+S end
+S
+S
+T --- stderr ---
+T error: parameter 'low' is never read
+T   --> main.nomi:57:16
+T    |
+T 57 | fn f(s: Short, low: Lower, few: Few<String>, tags: Tags, scores: Scores, pair: Pair) -> Int
+T    |                ^^^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'few' is never read
+T   --> main.nomi:57:28
+T    |
+T 57 | fn f(s: Short, low: Lower, few: Few<String>, tags: Tags, scores: Scores, pair: Pair) -> Int
+T    |                            ^^^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'tags' is never read
+T   --> main.nomi:57:46
+T    |
+T 57 | fn f(s: Short, low: Lower, few: Few<String>, tags: Tags, scores: Scores, pair: Pair) -> Int
+T    |                                              ^^^^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'scores' is never read
+T   --> main.nomi:57:58
+T    |
+T 57 | fn f(s: Short, low: Lower, few: Few<String>, tags: Tags, scores: Scores, pair: Pair) -> Int
+T    |                                                          ^^^^^^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'pair' is never read
+T   --> main.nomi:57:74
+T    |
+T 57 | fn f(s: Short, low: Lower, few: Few<String>, tags: Tags, scores: Scores, pair: Pair) -> Int
+T    |                                                                          ^^^^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+C TestNarrowing_AUsersCollectionSubtypeHoldsSomething@b43a80c3
+A check main.nomi
+E 1
+N 0
+H 0444b06a036d1e99b303fbd1df434fe59a0f4eb946e74cc7f4d066fc3a5d659e
+S -- main.nomi 941 --
+S subtype Short List<Int>
+S     when fn xs -> Iter.count(xs) < 4
+S end
+S
+S subtype Lower String
+S     when fn s -> String.lowercase(s) == s
+S end
+S
+S subtype Few<T> Vector<T>
+S     when fn v -> Vector.length(v) < 4
+S end
+S
+S subtype Tags Set<String>
+S     when fn s -> Set.size(s) < 9
+S end
+S
+S subtype Scores Map<String, Int>
+S     when fn m -> Map.size(m) < 9
+S end
+S
+S subtype Pair NonEmptyList<Int>
+S     when fn xs -> List.length(xs) == 2
+S end
+S
+S fn ne_list(NonEmptyList<Int>) -> Int
+S     1
+S end
+S
+S fn ne_string(NonEmptyString) -> Int
+S     1
+S end
+S
+S fn ne_vector(NonEmptyVector<String>) -> Int
+S     1
+S end
+S
+S fn ne_set(NonEmptySet<String>) -> Int
+S     1
+S end
+S
+S fn ne_map(NonEmptyMap<String, Int>) -> Int
+S     1
+S end
+S
+S fn short(Short) -> Int
+S     1
+S end
+S
+S fn short_and(NonEmptyList<Int> and Short) -> Int
+S     1
+S end
+S
+S fn pos(PositiveInt) -> Int
+S     1
+S end
+S
+S fn f(s: Short, low: Lower, few: Few<String>, tags: Tags, scores: Scores, pair: Pair) -> Int
+S     if low == "" then return 0
+S     ne_string(low)
+S end
+S
+S
+T --- stderr ---
+T error: parameter 's' is never read
+T   --> main.nomi:57:6
+T    |
+T 57 | fn f(s: Short, low: Lower, few: Few<String>, tags: Tags, scores: Scores, pair: Pair) -> Int
+T    |      ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'few' is never read
+T   --> main.nomi:57:28
+T    |
+T 57 | fn f(s: Short, low: Lower, few: Few<String>, tags: Tags, scores: Scores, pair: Pair) -> Int
+T    |                            ^^^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'tags' is never read
+T   --> main.nomi:57:46
+T    |
+T 57 | fn f(s: Short, low: Lower, few: Few<String>, tags: Tags, scores: Scores, pair: Pair) -> Int
+T    |                                              ^^^^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'scores' is never read
+T   --> main.nomi:57:58
+T    |
+T 57 | fn f(s: Short, low: Lower, few: Few<String>, tags: Tags, scores: Scores, pair: Pair) -> Int
+T    |                                                          ^^^^^^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'pair' is never read
+T   --> main.nomi:57:74
+T    |
+T 57 | fn f(s: Short, low: Lower, few: Few<String>, tags: Tags, scores: Scores, pair: Pair) -> Int
+T    |                                                                          ^^^^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+C TestNarrowing_AUsersCollectionSubtypeHoldsSomething@c094700b
+A check main.nomi
+E 1
+N 0
+H 420869829d6caa0f7a0fbd4777afa44b88169a1e4c93f24ecfda89e1eb826621
+S -- main.nomi 948 --
+S subtype Short List<Int>
+S     when fn xs -> Iter.count(xs) < 4
+S end
+S
+S subtype Lower String
+S     when fn s -> String.lowercase(s) == s
+S end
+S
+S subtype Few<T> Vector<T>
+S     when fn v -> Vector.length(v) < 4
+S end
+S
+S subtype Tags Set<String>
+S     when fn s -> Set.size(s) < 9
+S end
+S
+S subtype Scores Map<String, Int>
+S     when fn m -> Map.size(m) < 9
+S end
+S
+S subtype Pair NonEmptyList<Int>
+S     when fn xs -> List.length(xs) == 2
+S end
+S
+S fn ne_list(NonEmptyList<Int>) -> Int
+S     1
+S end
+S
+S fn ne_string(NonEmptyString) -> Int
+S     1
+S end
+S
+S fn ne_vector(NonEmptyVector<String>) -> Int
+S     1
+S end
+S
+S fn ne_set(NonEmptySet<String>) -> Int
+S     1
+S end
+S
+S fn ne_map(NonEmptyMap<String, Int>) -> Int
+S     1
+S end
+S
+S fn short(Short) -> Int
+S     1
+S end
+S
+S fn short_and(NonEmptyList<Int> and Short) -> Int
+S     1
+S end
+S
+S fn pos(PositiveInt) -> Int
+S     1
+S end
+S
+S fn f(s: Short, low: Lower, few: Few<String>, tags: Tags, scores: Scores, pair: Pair) -> Int
+S     [first, ..] = s else return 0
+S     ne_list(s) + first
+S end
+S
+S
+T --- stderr ---
+T error: parameter 'low' is never read
+T   --> main.nomi:57:16
+T    |
+T 57 | fn f(s: Short, low: Lower, few: Few<String>, tags: Tags, scores: Scores, pair: Pair) -> Int
+T    |                ^^^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'few' is never read
+T   --> main.nomi:57:28
+T    |
+T 57 | fn f(s: Short, low: Lower, few: Few<String>, tags: Tags, scores: Scores, pair: Pair) -> Int
+T    |                            ^^^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'tags' is never read
+T   --> main.nomi:57:46
+T    |
+T 57 | fn f(s: Short, low: Lower, few: Few<String>, tags: Tags, scores: Scores, pair: Pair) -> Int
+T    |                                              ^^^^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'scores' is never read
+T   --> main.nomi:57:58
+T    |
+T 57 | fn f(s: Short, low: Lower, few: Few<String>, tags: Tags, scores: Scores, pair: Pair) -> Int
+T    |                                                          ^^^^^^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'pair' is never read
+T   --> main.nomi:57:74
+T    |
+T 57 | fn f(s: Short, low: Lower, few: Few<String>, tags: Tags, scores: Scores, pair: Pair) -> Int
+T    |                                                                          ^^^^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+C TestNarrowing_AUsersCollectionSubtypeHoldsSomething@c216e8f6
+A check main.nomi
+E 1
+N 0
+H 420869829d6caa0f7a0fbd4777afa44b88169a1e4c93f24ecfda89e1eb826621
+S -- main.nomi 990 --
+S subtype Short List<Int>
+S     when fn xs -> Iter.count(xs) < 4
+S end
+S
+S subtype Lower String
+S     when fn s -> String.lowercase(s) == s
+S end
+S
+S subtype Few<T> Vector<T>
+S     when fn v -> Vector.length(v) < 4
+S end
+S
+S subtype Tags Set<String>
+S     when fn s -> Set.size(s) < 9
+S end
+S
+S subtype Scores Map<String, Int>
+S     when fn m -> Map.size(m) < 9
+S end
+S
+S subtype Pair NonEmptyList<Int>
+S     when fn xs -> List.length(xs) == 2
+S end
+S
+S fn ne_list(NonEmptyList<Int>) -> Int
+S     1
+S end
+S
+S fn ne_string(NonEmptyString) -> Int
+S     1
+S end
+S
+S fn ne_vector(NonEmptyVector<String>) -> Int
+S     1
+S end
+S
+S fn ne_set(NonEmptySet<String>) -> Int
+S     1
+S end
+S
+S fn ne_map(NonEmptyMap<String, Int>) -> Int
+S     1
+S end
+S
+S fn short(Short) -> Int
+S     1
+S end
+S
+S fn short_and(NonEmptyList<Int> and Short) -> Int
+S     1
+S end
+S
+S fn pos(PositiveInt) -> Int
+S     1
+S end
+S
+S fn f(s: Short, low: Lower, few: Few<String>, tags: Tags, scores: Scores, pair: Pair) -> Int
+S     case s
+S         [_, ..] as all -> ne_list(all) + short(all)
+S         _              -> 0
+S     end
+S end
+S
+S
+T --- stderr ---
+T error: parameter 'low' is never read
+T   --> main.nomi:57:16
+T    |
+T 57 | fn f(s: Short, low: Lower, few: Few<String>, tags: Tags, scores: Scores, pair: Pair) -> Int
+T    |                ^^^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'few' is never read
+T   --> main.nomi:57:28
+T    |
+T 57 | fn f(s: Short, low: Lower, few: Few<String>, tags: Tags, scores: Scores, pair: Pair) -> Int
+T    |                            ^^^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'tags' is never read
+T   --> main.nomi:57:46
+T    |
+T 57 | fn f(s: Short, low: Lower, few: Few<String>, tags: Tags, scores: Scores, pair: Pair) -> Int
+T    |                                              ^^^^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'scores' is never read
+T   --> main.nomi:57:58
+T    |
+T 57 | fn f(s: Short, low: Lower, few: Few<String>, tags: Tags, scores: Scores, pair: Pair) -> Int
+T    |                                                          ^^^^^^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'pair' is never read
+T   --> main.nomi:57:74
+T    |
+T 57 | fn f(s: Short, low: Lower, few: Few<String>, tags: Tags, scores: Scores, pair: Pair) -> Int
+T    |                                                                          ^^^^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+C TestNarrowing_AUsersCollectionSubtypeHoldsSomething@c5cca25f
+A check main.nomi
+E 1
+N 0
+H 98cd17920dd1be842142698552adb04942de261ac287360b3e3ff864fbeebeb4
+S -- main.nomi 909 --
+S subtype Short List<Int>
+S     when fn xs -> Iter.count(xs) < 4
+S end
+S
+S subtype Lower String
+S     when fn s -> String.lowercase(s) == s
+S end
+S
+S subtype Few<T> Vector<T>
+S     when fn v -> Vector.length(v) < 4
+S end
+S
+S subtype Tags Set<String>
+S     when fn s -> Set.size(s) < 9
+S end
+S
+S subtype Scores Map<String, Int>
+S     when fn m -> Map.size(m) < 9
+S end
+S
+S subtype Pair NonEmptyList<Int>
+S     when fn xs -> List.length(xs) == 2
+S end
+S
+S fn ne_list(NonEmptyList<Int>) -> Int
+S     1
+S end
+S
+S fn ne_string(NonEmptyString) -> Int
+S     1
+S end
+S
+S fn ne_vector(NonEmptyVector<String>) -> Int
+S     1
+S end
+S
+S fn ne_set(NonEmptySet<String>) -> Int
+S     1
+S end
+S
+S fn ne_map(NonEmptyMap<String, Int>) -> Int
+S     1
+S end
+S
+S fn short(Short) -> Int
+S     1
+S end
+S
+S fn short_and(NonEmptyList<Int> and Short) -> Int
+S     1
+S end
+S
+S fn pos(PositiveInt) -> Int
+S     1
+S end
+S
+S fn f(s: Short, low: Lower, few: Few<String>, tags: Tags, scores: Scores, pair: Pair) -> Int
+S     ne_list(pair)
+S end
+S
+S
+T --- stderr ---
+T error: parameter 's' is never read
+T   --> main.nomi:57:6
+T    |
+T 57 | fn f(s: Short, low: Lower, few: Few<String>, tags: Tags, scores: Scores, pair: Pair) -> Int
+T    |      ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'low' is never read
+T   --> main.nomi:57:16
+T    |
+T 57 | fn f(s: Short, low: Lower, few: Few<String>, tags: Tags, scores: Scores, pair: Pair) -> Int
+T    |                ^^^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'few' is never read
+T   --> main.nomi:57:28
+T    |
+T 57 | fn f(s: Short, low: Lower, few: Few<String>, tags: Tags, scores: Scores, pair: Pair) -> Int
+T    |                            ^^^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'tags' is never read
+T   --> main.nomi:57:46
+T    |
+T 57 | fn f(s: Short, low: Lower, few: Few<String>, tags: Tags, scores: Scores, pair: Pair) -> Int
+T    |                                              ^^^^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'scores' is never read
+T   --> main.nomi:57:58
+T    |
+T 57 | fn f(s: Short, low: Lower, few: Few<String>, tags: Tags, scores: Scores, pair: Pair) -> Int
+T    |                                                          ^^^^^^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+C TestNarrowing_AUsersCollectionSubtypeHoldsSomething@cb9e0b38
+A check main.nomi
+E 1
+N 0
+H 420869829d6caa0f7a0fbd4777afa44b88169a1e4c93f24ecfda89e1eb826621
+S -- main.nomi 944 --
+S subtype Short List<Int>
+S     when fn xs -> Iter.count(xs) < 4
+S end
+S
+S subtype Lower String
+S     when fn s -> String.lowercase(s) == s
+S end
+S
+S subtype Few<T> Vector<T>
+S     when fn v -> Vector.length(v) < 4
+S end
+S
+S subtype Tags Set<String>
+S     when fn s -> Set.size(s) < 9
+S end
+S
+S subtype Scores Map<String, Int>
+S     when fn m -> Map.size(m) < 9
+S end
+S
+S subtype Pair NonEmptyList<Int>
+S     when fn xs -> List.length(xs) == 2
+S end
+S
+S fn ne_list(NonEmptyList<Int>) -> Int
+S     1
+S end
+S
+S fn ne_string(NonEmptyString) -> Int
+S     1
+S end
+S
+S fn ne_vector(NonEmptyVector<String>) -> Int
+S     1
+S end
+S
+S fn ne_set(NonEmptySet<String>) -> Int
+S     1
+S end
+S
+S fn ne_map(NonEmptyMap<String, Int>) -> Int
+S     1
+S end
+S
+S fn short(Short) -> Int
+S     1
+S end
+S
+S fn short_and(NonEmptyList<Int> and Short) -> Int
+S     1
+S end
+S
+S fn pos(PositiveInt) -> Int
+S     1
+S end
+S
+S fn f(s: Short, low: Lower, few: Few<String>, tags: Tags, scores: Scores, pair: Pair) -> Int
+S     if s == [] then return 0
+S     pos(List.length(s))
+S end
+S
+S
+T --- stderr ---
+T error: parameter 'low' is never read
+T   --> main.nomi:57:16
+T    |
+T 57 | fn f(s: Short, low: Lower, few: Few<String>, tags: Tags, scores: Scores, pair: Pair) -> Int
+T    |                ^^^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'few' is never read
+T   --> main.nomi:57:28
+T    |
+T 57 | fn f(s: Short, low: Lower, few: Few<String>, tags: Tags, scores: Scores, pair: Pair) -> Int
+T    |                            ^^^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'tags' is never read
+T   --> main.nomi:57:46
+T    |
+T 57 | fn f(s: Short, low: Lower, few: Few<String>, tags: Tags, scores: Scores, pair: Pair) -> Int
+T    |                                              ^^^^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'scores' is never read
+T   --> main.nomi:57:58
+T    |
+T 57 | fn f(s: Short, low: Lower, few: Few<String>, tags: Tags, scores: Scores, pair: Pair) -> Int
+T    |                                                          ^^^^^^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'pair' is never read
+T   --> main.nomi:57:74
+T    |
+T 57 | fn f(s: Short, low: Lower, few: Few<String>, tags: Tags, scores: Scores, pair: Pair) -> Int
+T    |                                                                          ^^^^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+C TestNarrowing_AUsersCollectionSubtypeHoldsSomething@cbc089ec
+A check main.nomi
+E 1
+N 0
+H 420869829d6caa0f7a0fbd4777afa44b88169a1e4c93f24ecfda89e1eb826621
+S -- main.nomi 951 --
+S subtype Short List<Int>
+S     when fn xs -> Iter.count(xs) < 4
+S end
+S
+S subtype Lower String
+S     when fn s -> String.lowercase(s) == s
+S end
+S
+S subtype Few<T> Vector<T>
+S     when fn v -> Vector.length(v) < 4
+S end
+S
+S subtype Tags Set<String>
+S     when fn s -> Set.size(s) < 9
+S end
+S
+S subtype Scores Map<String, Int>
+S     when fn m -> Map.size(m) < 9
+S end
+S
+S subtype Pair NonEmptyList<Int>
+S     when fn xs -> List.length(xs) == 2
+S end
+S
+S fn ne_list(NonEmptyList<Int>) -> Int
+S     1
+S end
+S
+S fn ne_string(NonEmptyString) -> Int
+S     1
+S end
+S
+S fn ne_vector(NonEmptyVector<String>) -> Int
+S     1
+S end
+S
+S fn ne_set(NonEmptySet<String>) -> Int
+S     1
+S end
+S
+S fn ne_map(NonEmptyMap<String, Int>) -> Int
+S     1
+S end
+S
+S fn short(Short) -> Int
+S     1
+S end
+S
+S fn short_and(NonEmptyList<Int> and Short) -> Int
+S     1
+S end
+S
+S fn pos(PositiveInt) -> Int
+S     1
+S end
+S
+S fn f(s: Short, low: Lower, few: Few<String>, tags: Tags, scores: Scores, pair: Pair) -> Int
+S     case s
+S         [] -> 0
+S         _  -> ne_list(s)
+S     end
+S end
+S
+S
+T --- stderr ---
+T error: parameter 'low' is never read
+T   --> main.nomi:57:16
+T    |
+T 57 | fn f(s: Short, low: Lower, few: Few<String>, tags: Tags, scores: Scores, pair: Pair) -> Int
+T    |                ^^^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'few' is never read
+T   --> main.nomi:57:28
+T    |
+T 57 | fn f(s: Short, low: Lower, few: Few<String>, tags: Tags, scores: Scores, pair: Pair) -> Int
+T    |                            ^^^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'tags' is never read
+T   --> main.nomi:57:46
+T    |
+T 57 | fn f(s: Short, low: Lower, few: Few<String>, tags: Tags, scores: Scores, pair: Pair) -> Int
+T    |                                              ^^^^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'scores' is never read
+T   --> main.nomi:57:58
+T    |
+T 57 | fn f(s: Short, low: Lower, few: Few<String>, tags: Tags, scores: Scores, pair: Pair) -> Int
+T    |                                                          ^^^^^^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'pair' is never read
+T   --> main.nomi:57:74
+T    |
+T 57 | fn f(s: Short, low: Lower, few: Few<String>, tags: Tags, scores: Scores, pair: Pair) -> Int
+T    |                                                                          ^^^^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+C TestNarrowing_AUsersCollectionSubtypeHoldsSomething@cf07a7f7
+A check main.nomi
+E 1
+N 0
+H 0444b06a036d1e99b303fbd1df434fe59a0f4eb946e74cc7f4d066fc3a5d659e
+S -- main.nomi 938 --
+S subtype Short List<Int>
+S     when fn xs -> Iter.count(xs) < 4
+S end
+S
+S subtype Lower String
+S     when fn s -> String.lowercase(s) == s
+S end
+S
+S subtype Few<T> Vector<T>
+S     when fn v -> Vector.length(v) < 4
+S end
+S
+S subtype Tags Set<String>
+S     when fn s -> Set.size(s) < 9
+S end
+S
+S subtype Scores Map<String, Int>
+S     when fn m -> Map.size(m) < 9
+S end
+S
+S subtype Pair NonEmptyList<Int>
+S     when fn xs -> List.length(xs) == 2
+S end
+S
+S fn ne_list(NonEmptyList<Int>) -> Int
+S     1
+S end
+S
+S fn ne_string(NonEmptyString) -> Int
+S     1
+S end
+S
+S fn ne_vector(NonEmptyVector<String>) -> Int
+S     1
+S end
+S
+S fn ne_set(NonEmptySet<String>) -> Int
+S     1
+S end
+S
+S fn ne_map(NonEmptyMap<String, Int>) -> Int
+S     1
+S end
+S
+S fn short(Short) -> Int
+S     1
+S end
+S
+S fn short_and(NonEmptyList<Int> and Short) -> Int
+S     1
+S end
+S
+S fn pos(PositiveInt) -> Int
+S     1
+S end
+S
+S fn f(s: Short, low: Lower, few: Few<String>, tags: Tags, scores: Scores, pair: Pair) -> Int
+S     if low == "abc" then ne_string(low) else 0
+S end
+S
+S
+T --- stderr ---
+T error: parameter 's' is never read
+T   --> main.nomi:57:6
+T    |
+T 57 | fn f(s: Short, low: Lower, few: Few<String>, tags: Tags, scores: Scores, pair: Pair) -> Int
+T    |      ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'few' is never read
+T   --> main.nomi:57:28
+T    |
+T 57 | fn f(s: Short, low: Lower, few: Few<String>, tags: Tags, scores: Scores, pair: Pair) -> Int
+T    |                            ^^^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'tags' is never read
+T   --> main.nomi:57:46
+T    |
+T 57 | fn f(s: Short, low: Lower, few: Few<String>, tags: Tags, scores: Scores, pair: Pair) -> Int
+T    |                                              ^^^^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'scores' is never read
+T   --> main.nomi:57:58
+T    |
+T 57 | fn f(s: Short, low: Lower, few: Few<String>, tags: Tags, scores: Scores, pair: Pair) -> Int
+T    |                                                          ^^^^^^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'pair' is never read
+T   --> main.nomi:57:74
+T    |
+T 57 | fn f(s: Short, low: Lower, few: Few<String>, tags: Tags, scores: Scores, pair: Pair) -> Int
+T    |                                                                          ^^^^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+C TestNarrowing_AUsersCollectionSubtypeHoldsSomething@d6003732
+A check main.nomi
+E 1
+N 0
+H 420869829d6caa0f7a0fbd4777afa44b88169a1e4c93f24ecfda89e1eb826621
+S -- main.nomi 937 --
+S subtype Short List<Int>
+S     when fn xs -> Iter.count(xs) < 4
+S end
+S
+S subtype Lower String
+S     when fn s -> String.lowercase(s) == s
+S end
+S
+S subtype Few<T> Vector<T>
+S     when fn v -> Vector.length(v) < 4
+S end
+S
+S subtype Tags Set<String>
+S     when fn s -> Set.size(s) < 9
+S end
+S
+S subtype Scores Map<String, Int>
+S     when fn m -> Map.size(m) < 9
+S end
+S
+S subtype Pair NonEmptyList<Int>
+S     when fn xs -> List.length(xs) == 2
+S end
+S
+S fn ne_list(NonEmptyList<Int>) -> Int
+S     1
+S end
+S
+S fn ne_string(NonEmptyString) -> Int
+S     1
+S end
+S
+S fn ne_vector(NonEmptyVector<String>) -> Int
+S     1
+S end
+S
+S fn ne_set(NonEmptySet<String>) -> Int
+S     1
+S end
+S
+S fn ne_map(NonEmptyMap<String, Int>) -> Int
+S     1
+S end
+S
+S fn short(Short) -> Int
+S     1
+S end
+S
+S fn short_and(NonEmptyList<Int> and Short) -> Int
+S     1
+S end
+S
+S fn pos(PositiveInt) -> Int
+S     1
+S end
+S
+S fn f(s: Short, low: Lower, few: Few<String>, tags: Tags, scores: Scores, pair: Pair) -> Int
+S     if s == [] then return 0
+S     short_and(s)
+S end
+S
+S
+T --- stderr ---
+T error: parameter 'low' is never read
+T   --> main.nomi:57:16
+T    |
+T 57 | fn f(s: Short, low: Lower, few: Few<String>, tags: Tags, scores: Scores, pair: Pair) -> Int
+T    |                ^^^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'few' is never read
+T   --> main.nomi:57:28
+T    |
+T 57 | fn f(s: Short, low: Lower, few: Few<String>, tags: Tags, scores: Scores, pair: Pair) -> Int
+T    |                            ^^^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'tags' is never read
+T   --> main.nomi:57:46
+T    |
+T 57 | fn f(s: Short, low: Lower, few: Few<String>, tags: Tags, scores: Scores, pair: Pair) -> Int
+T    |                                              ^^^^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'scores' is never read
+T   --> main.nomi:57:58
+T    |
+T 57 | fn f(s: Short, low: Lower, few: Few<String>, tags: Tags, scores: Scores, pair: Pair) -> Int
+T    |                                                          ^^^^^^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'pair' is never read
+T   --> main.nomi:57:74
+T    |
+T 57 | fn f(s: Short, low: Lower, few: Few<String>, tags: Tags, scores: Scores, pair: Pair) -> Int
+T    |                                                                          ^^^^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+C TestNarrowing_AUsersCollectionSubtypeHoldsSomething@ee49b6e6
+A check main.nomi
+E 1
+N 0
+H 420869829d6caa0f7a0fbd4777afa44b88169a1e4c93f24ecfda89e1eb826621
+S -- main.nomi 933 --
+S subtype Short List<Int>
+S     when fn xs -> Iter.count(xs) < 4
+S end
+S
+S subtype Lower String
+S     when fn s -> String.lowercase(s) == s
+S end
+S
+S subtype Few<T> Vector<T>
+S     when fn v -> Vector.length(v) < 4
+S end
+S
+S subtype Tags Set<String>
+S     when fn s -> Set.size(s) < 9
+S end
+S
+S subtype Scores Map<String, Int>
+S     when fn m -> Map.size(m) < 9
+S end
+S
+S subtype Pair NonEmptyList<Int>
+S     when fn xs -> List.length(xs) == 2
+S end
+S
+S fn ne_list(NonEmptyList<Int>) -> Int
+S     1
+S end
+S
+S fn ne_string(NonEmptyString) -> Int
+S     1
+S end
+S
+S fn ne_vector(NonEmptyVector<String>) -> Int
+S     1
+S end
+S
+S fn ne_set(NonEmptySet<String>) -> Int
+S     1
+S end
+S
+S fn ne_map(NonEmptyMap<String, Int>) -> Int
+S     1
+S end
+S
+S fn short(Short) -> Int
+S     1
+S end
+S
+S fn short_and(NonEmptyList<Int> and Short) -> Int
+S     1
+S end
+S
+S fn pos(PositiveInt) -> Int
+S     1
+S end
+S
+S fn f(s: Short, low: Lower, few: Few<String>, tags: Tags, scores: Scores, pair: Pair) -> Int
+S     if [_, ..] = s then ne_list(s) else 0
+S end
+S
+S
+T --- stderr ---
+T error: parameter 'low' is never read
+T   --> main.nomi:57:16
+T    |
+T 57 | fn f(s: Short, low: Lower, few: Few<String>, tags: Tags, scores: Scores, pair: Pair) -> Int
+T    |                ^^^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'few' is never read
+T   --> main.nomi:57:28
+T    |
+T 57 | fn f(s: Short, low: Lower, few: Few<String>, tags: Tags, scores: Scores, pair: Pair) -> Int
+T    |                            ^^^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'tags' is never read
+T   --> main.nomi:57:46
+T    |
+T 57 | fn f(s: Short, low: Lower, few: Few<String>, tags: Tags, scores: Scores, pair: Pair) -> Int
+T    |                                              ^^^^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'scores' is never read
+T   --> main.nomi:57:58
+T    |
+T 57 | fn f(s: Short, low: Lower, few: Few<String>, tags: Tags, scores: Scores, pair: Pair) -> Int
+T    |                                                          ^^^^^^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'pair' is never read
+T   --> main.nomi:57:74
+T    |
+T 57 | fn f(s: Short, low: Lower, few: Few<String>, tags: Tags, scores: Scores, pair: Pair) -> Int
+T    |                                                                          ^^^^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+C TestNarrowing_AUsersCollectionSubtypeHoldsSomething@eeb21550
+A check main.nomi
+E 1
+N 0
+H 420869829d6caa0f7a0fbd4777afa44b88169a1e4c93f24ecfda89e1eb826621
+S -- main.nomi 929 --
+S subtype Short List<Int>
+S     when fn xs -> Iter.count(xs) < 4
+S end
+S
+S subtype Lower String
+S     when fn s -> String.lowercase(s) == s
+S end
+S
+S subtype Few<T> Vector<T>
+S     when fn v -> Vector.length(v) < 4
+S end
+S
+S subtype Tags Set<String>
+S     when fn s -> Set.size(s) < 9
+S end
+S
+S subtype Scores Map<String, Int>
+S     when fn m -> Map.size(m) < 9
+S end
+S
+S subtype Pair NonEmptyList<Int>
+S     when fn xs -> List.length(xs) == 2
+S end
+S
+S fn ne_list(NonEmptyList<Int>) -> Int
+S     1
+S end
+S
+S fn ne_string(NonEmptyString) -> Int
+S     1
+S end
+S
+S fn ne_vector(NonEmptyVector<String>) -> Int
+S     1
+S end
+S
+S fn ne_set(NonEmptySet<String>) -> Int
+S     1
+S end
+S
+S fn ne_map(NonEmptyMap<String, Int>) -> Int
+S     1
+S end
+S
+S fn short(Short) -> Int
+S     1
+S end
+S
+S fn short_and(NonEmptyList<Int> and Short) -> Int
+S     1
+S end
+S
+S fn pos(PositiveInt) -> Int
+S     1
+S end
+S
+S fn f(s: Short, low: Lower, few: Few<String>, tags: Tags, scores: Scores, pair: Pair) -> Int
+S     if s != [] then ne_list(s) else 0
+S end
+S
+S
+T --- stderr ---
+T error: parameter 'low' is never read
+T   --> main.nomi:57:16
+T    |
+T 57 | fn f(s: Short, low: Lower, few: Few<String>, tags: Tags, scores: Scores, pair: Pair) -> Int
+T    |                ^^^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'few' is never read
+T   --> main.nomi:57:28
+T    |
+T 57 | fn f(s: Short, low: Lower, few: Few<String>, tags: Tags, scores: Scores, pair: Pair) -> Int
+T    |                            ^^^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'tags' is never read
+T   --> main.nomi:57:46
+T    |
+T 57 | fn f(s: Short, low: Lower, few: Few<String>, tags: Tags, scores: Scores, pair: Pair) -> Int
+T    |                                              ^^^^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'scores' is never read
+T   --> main.nomi:57:58
+T    |
+T 57 | fn f(s: Short, low: Lower, few: Few<String>, tags: Tags, scores: Scores, pair: Pair) -> Int
+T    |                                                          ^^^^^^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'pair' is never read
+T   --> main.nomi:57:74
+T    |
+T 57 | fn f(s: Short, low: Lower, few: Few<String>, tags: Tags, scores: Scores, pair: Pair) -> Int
+T    |                                                                          ^^^^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+C TestNarrowing_AUsersCollectionSubtypeHoldsSomething@fe897f26
+A check main.nomi
+E 1
+N 0
+H dc984abf5476da6536db801b26db34193d9be59201b111ea440ba11b83e1a73b
+S -- main.nomi 944 --
+S subtype Short List<Int>
+S     when fn xs -> Iter.count(xs) < 4
+S end
+S
+S subtype Lower String
+S     when fn s -> String.lowercase(s) == s
+S end
+S
+S subtype Few<T> Vector<T>
+S     when fn v -> Vector.length(v) < 4
+S end
+S
+S subtype Tags Set<String>
+S     when fn s -> Set.size(s) < 9
+S end
+S
+S subtype Scores Map<String, Int>
+S     when fn m -> Map.size(m) < 9
+S end
+S
+S subtype Pair NonEmptyList<Int>
+S     when fn xs -> List.length(xs) == 2
+S end
+S
+S fn ne_list(NonEmptyList<Int>) -> Int
+S     1
+S end
+S
+S fn ne_string(NonEmptyString) -> Int
+S     1
+S end
+S
+S fn ne_vector(NonEmptyVector<String>) -> Int
+S     1
+S end
+S
+S fn ne_set(NonEmptySet<String>) -> Int
+S     1
+S end
+S
+S fn ne_map(NonEmptyMap<String, Int>) -> Int
+S     1
+S end
+S
+S fn short(Short) -> Int
+S     1
+S end
+S
+S fn short_and(NonEmptyList<Int> and Short) -> Int
+S     1
+S end
+S
+S fn pos(PositiveInt) -> Int
+S     1
+S end
+S
+S fn f(s: Short, low: Lower, few: Few<String>, tags: Tags, scores: Scores, pair: Pair) -> Int
+S     if scores == {} then return 0
+S     ne_map(scores)
+S end
+S
+S
+T --- stderr ---
+T error: parameter 's' is never read
+T   --> main.nomi:57:6
+T    |
+T 57 | fn f(s: Short, low: Lower, few: Few<String>, tags: Tags, scores: Scores, pair: Pair) -> Int
+T    |      ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'low' is never read
+T   --> main.nomi:57:16
+T    |
+T 57 | fn f(s: Short, low: Lower, few: Few<String>, tags: Tags, scores: Scores, pair: Pair) -> Int
+T    |                ^^^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'few' is never read
+T   --> main.nomi:57:28
+T    |
+T 57 | fn f(s: Short, low: Lower, few: Few<String>, tags: Tags, scores: Scores, pair: Pair) -> Int
+T    |                            ^^^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'tags' is never read
+T   --> main.nomi:57:46
+T    |
+T 57 | fn f(s: Short, low: Lower, few: Few<String>, tags: Tags, scores: Scores, pair: Pair) -> Int
+T    |                                              ^^^^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'pair' is never read
+T   --> main.nomi:57:74
+T    |
+T 57 | fn f(s: Short, low: Lower, few: Few<String>, tags: Tags, scores: Scores, pair: Pair) -> Int
+T    |                                                                          ^^^^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+C TestNarrowing_AUsersCollectionSubtypeUncheckedIsOnlyItself@0748f657
+A check main.nomi
+E 1
+N 0
+H a170f76237c9b68a0f803d17428f2e56f1fe4e95166709884bba60af064be472
+S -- main.nomi 939 --
+S subtype Short List<Int>
+S     when fn xs -> Iter.count(xs) < 4
+S end
+S
+S subtype Lower String
+S     when fn s -> String.lowercase(s) == s
+S end
+S
+S subtype Few<T> Vector<T>
+S     when fn v -> Vector.length(v) < 4
+S end
+S
+S subtype Tags Set<String>
+S     when fn s -> Set.size(s) < 9
+S end
+S
+S subtype Scores Map<String, Int>
+S     when fn m -> Map.size(m) < 9
+S end
+S
+S subtype Pair NonEmptyList<Int>
+S     when fn xs -> List.length(xs) == 2
+S end
+S
+S fn ne_list(NonEmptyList<Int>) -> Int
+S     1
+S end
+S
+S fn ne_string(NonEmptyString) -> Int
+S     1
+S end
+S
+S fn ne_vector(NonEmptyVector<String>) -> Int
+S     1
+S end
+S
+S fn ne_set(NonEmptySet<String>) -> Int
+S     1
+S end
+S
+S fn ne_map(NonEmptyMap<String, Int>) -> Int
+S     1
+S end
+S
+S fn short(Short) -> Int
+S     1
+S end
+S
+S fn short_and(NonEmptyList<Int> and Short) -> Int
+S     1
+S end
+S
+S fn pos(PositiveInt) -> Int
+S     1
+S end
+S
+S fn f(s: Short, low: Lower, few: Few<String>, tags: Tags, scores: Scores, pair: Pair) -> Int
+S     if few == [] then return 0
+S     ne_list(few)
+S end
+S
+S
+T --- stderr ---
+T error: parameter 's' is never read
+T   --> main.nomi:57:6
+T    |
+T 57 | fn f(s: Short, low: Lower, few: Few<String>, tags: Tags, scores: Scores, pair: Pair) -> Int
+T    |      ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'low' is never read
+T   --> main.nomi:57:16
+T    |
+T 57 | fn f(s: Short, low: Lower, few: Few<String>, tags: Tags, scores: Scores, pair: Pair) -> Int
+T    |                ^^^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'tags' is never read
+T   --> main.nomi:57:46
+T    |
+T 57 | fn f(s: Short, low: Lower, few: Few<String>, tags: Tags, scores: Scores, pair: Pair) -> Int
+T    |                                              ^^^^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'scores' is never read
+T   --> main.nomi:57:58
+T    |
+T 57 | fn f(s: Short, low: Lower, few: Few<String>, tags: Tags, scores: Scores, pair: Pair) -> Int
+T    |                                                          ^^^^^^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'pair' is never read
+T   --> main.nomi:57:74
+T    |
+T 57 | fn f(s: Short, low: Lower, few: Few<String>, tags: Tags, scores: Scores, pair: Pair) -> Int
+T    |                                                                          ^^^^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: argument 1: expected NonEmptyList<Int>, got Few<String>
+T   --> main.nomi:59:13
+T    |
+T 59 |     ne_list(few)
+T    |             ^^^
+T
+C TestNarrowing_AUsersCollectionSubtypeUncheckedIsOnlyItself@145ff92e
+A check main.nomi
+E 1
+N 0
+H 5eea0a933b6d720d499432bb850ae4724960be52c2db04d40c2db2ce8e5212dc
+S -- main.nomi 906 --
+S subtype Short List<Int>
+S     when fn xs -> Iter.count(xs) < 4
+S end
+S
+S subtype Lower String
+S     when fn s -> String.lowercase(s) == s
+S end
+S
+S subtype Few<T> Vector<T>
+S     when fn v -> Vector.length(v) < 4
+S end
+S
+S subtype Tags Set<String>
+S     when fn s -> Set.size(s) < 9
+S end
+S
+S subtype Scores Map<String, Int>
+S     when fn m -> Map.size(m) < 9
+S end
+S
+S subtype Pair NonEmptyList<Int>
+S     when fn xs -> List.length(xs) == 2
+S end
+S
+S fn ne_list(NonEmptyList<Int>) -> Int
+S     1
+S end
+S
+S fn ne_string(NonEmptyString) -> Int
+S     1
+S end
+S
+S fn ne_vector(NonEmptyVector<String>) -> Int
+S     1
+S end
+S
+S fn ne_set(NonEmptySet<String>) -> Int
+S     1
+S end
+S
+S fn ne_map(NonEmptyMap<String, Int>) -> Int
+S     1
+S end
+S
+S fn short(Short) -> Int
+S     1
+S end
+S
+S fn short_and(NonEmptyList<Int> and Short) -> Int
+S     1
+S end
+S
+S fn pos(PositiveInt) -> Int
+S     1
+S end
+S
+S fn f(s: Short, low: Lower, few: Few<String>, tags: Tags, scores: Scores, pair: Pair) -> Int
+S     ne_list(s)
+S end
+S
+S
+T --- stderr ---
+T error: parameter 'low' is never read
+T   --> main.nomi:57:16
+T    |
+T 57 | fn f(s: Short, low: Lower, few: Few<String>, tags: Tags, scores: Scores, pair: Pair) -> Int
+T    |                ^^^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'few' is never read
+T   --> main.nomi:57:28
+T    |
+T 57 | fn f(s: Short, low: Lower, few: Few<String>, tags: Tags, scores: Scores, pair: Pair) -> Int
+T    |                            ^^^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'tags' is never read
+T   --> main.nomi:57:46
+T    |
+T 57 | fn f(s: Short, low: Lower, few: Few<String>, tags: Tags, scores: Scores, pair: Pair) -> Int
+T    |                                              ^^^^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'scores' is never read
+T   --> main.nomi:57:58
+T    |
+T 57 | fn f(s: Short, low: Lower, few: Few<String>, tags: Tags, scores: Scores, pair: Pair) -> Int
+T    |                                                          ^^^^^^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'pair' is never read
+T   --> main.nomi:57:74
+T    |
+T 57 | fn f(s: Short, low: Lower, few: Few<String>, tags: Tags, scores: Scores, pair: Pair) -> Int
+T    |                                                                          ^^^^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: argument 1: expected NonEmptyList<Int>, got Short
+T   --> main.nomi:58:13
+T    |
+T 58 |     ne_list(s)
+T    |             ^
+T
+C TestNarrowing_AUsersCollectionSubtypeUncheckedIsOnlyItself@8c3e6934
+A check main.nomi
+E 1
+N 0
+H 6d68f2621e0dc0c837bdb1607111df774c33e31864f779ae98aca0bc3d52cdd7
+S -- main.nomi 932 --
+S subtype Short List<Int>
+S     when fn xs -> Iter.count(xs) < 4
+S end
+S
+S subtype Lower String
+S     when fn s -> String.lowercase(s) == s
+S end
+S
+S subtype Few<T> Vector<T>
+S     when fn v -> Vector.length(v) < 4
+S end
+S
+S subtype Tags Set<String>
+S     when fn s -> Set.size(s) < 9
+S end
+S
+S subtype Scores Map<String, Int>
+S     when fn m -> Map.size(m) < 9
+S end
+S
+S subtype Pair NonEmptyList<Int>
+S     when fn xs -> List.length(xs) == 2
+S end
+S
+S fn ne_list(NonEmptyList<Int>) -> Int
+S     1
+S end
+S
+S fn ne_string(NonEmptyString) -> Int
+S     1
+S end
+S
+S fn ne_vector(NonEmptyVector<String>) -> Int
+S     1
+S end
+S
+S fn ne_set(NonEmptySet<String>) -> Int
+S     1
+S end
+S
+S fn ne_map(NonEmptyMap<String, Int>) -> Int
+S     1
+S end
+S
+S fn short(Short) -> Int
+S     1
+S end
+S
+S fn short_and(NonEmptyList<Int> and Short) -> Int
+S     1
+S end
+S
+S fn pos(PositiveInt) -> Int
+S     1
+S end
+S
+S fn f(s: Short, low: Lower, few: Few<String>, tags: Tags, scores: Scores, pair: Pair) -> Int
+S     if [_, _] = s then 0 else ne_list(s)
+S end
+S
+S
+T --- stderr ---
+T error: parameter 'low' is never read
+T   --> main.nomi:57:16
+T    |
+T 57 | fn f(s: Short, low: Lower, few: Few<String>, tags: Tags, scores: Scores, pair: Pair) -> Int
+T    |                ^^^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'few' is never read
+T   --> main.nomi:57:28
+T    |
+T 57 | fn f(s: Short, low: Lower, few: Few<String>, tags: Tags, scores: Scores, pair: Pair) -> Int
+T    |                            ^^^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'tags' is never read
+T   --> main.nomi:57:46
+T    |
+T 57 | fn f(s: Short, low: Lower, few: Few<String>, tags: Tags, scores: Scores, pair: Pair) -> Int
+T    |                                              ^^^^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'scores' is never read
+T   --> main.nomi:57:58
+T    |
+T 57 | fn f(s: Short, low: Lower, few: Few<String>, tags: Tags, scores: Scores, pair: Pair) -> Int
+T    |                                                          ^^^^^^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'pair' is never read
+T   --> main.nomi:57:74
+T    |
+T 57 | fn f(s: Short, low: Lower, few: Few<String>, tags: Tags, scores: Scores, pair: Pair) -> Int
+T    |                                                                          ^^^^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: argument 1: expected NonEmptyList<Int>, got Short
+T   --> main.nomi:58:39
+T    |
+T 58 |     if [_, _] = s then 0 else ne_list(s)
+T    |                                       ^
+T
+C TestNarrowing_AUsersCollectionSubtypeUncheckedIsOnlyItself@a0de709a
+A check main.nomi
+E 1
+N 0
+H 0b81bf9cd8bcf4c26e0af0822fe3bc591d9df8b5275d31f06a78ee425fec26f3
+S -- main.nomi 910 --
+S subtype Short List<Int>
+S     when fn xs -> Iter.count(xs) < 4
+S end
+S
+S subtype Lower String
+S     when fn s -> String.lowercase(s) == s
+S end
+S
+S subtype Few<T> Vector<T>
+S     when fn v -> Vector.length(v) < 4
+S end
+S
+S subtype Tags Set<String>
+S     when fn s -> Set.size(s) < 9
+S end
+S
+S subtype Scores Map<String, Int>
+S     when fn m -> Map.size(m) < 9
+S end
+S
+S subtype Pair NonEmptyList<Int>
+S     when fn xs -> List.length(xs) == 2
+S end
+S
+S fn ne_list(NonEmptyList<Int>) -> Int
+S     1
+S end
+S
+S fn ne_string(NonEmptyString) -> Int
+S     1
+S end
+S
+S fn ne_vector(NonEmptyVector<String>) -> Int
+S     1
+S end
+S
+S fn ne_set(NonEmptySet<String>) -> Int
+S     1
+S end
+S
+S fn ne_map(NonEmptyMap<String, Int>) -> Int
+S     1
+S end
+S
+S fn short(Short) -> Int
+S     1
+S end
+S
+S fn short_and(NonEmptyList<Int> and Short) -> Int
+S     1
+S end
+S
+S fn pos(PositiveInt) -> Int
+S     1
+S end
+S
+S fn f(s: Short, low: Lower, few: Few<String>, tags: Tags, scores: Scores, pair: Pair) -> Int
+S     ne_string(low)
+S end
+S
+S
+T --- stderr ---
+T error: parameter 's' is never read
+T   --> main.nomi:57:6
+T    |
+T 57 | fn f(s: Short, low: Lower, few: Few<String>, tags: Tags, scores: Scores, pair: Pair) -> Int
+T    |      ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'few' is never read
+T   --> main.nomi:57:28
+T    |
+T 57 | fn f(s: Short, low: Lower, few: Few<String>, tags: Tags, scores: Scores, pair: Pair) -> Int
+T    |                            ^^^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'tags' is never read
+T   --> main.nomi:57:46
+T    |
+T 57 | fn f(s: Short, low: Lower, few: Few<String>, tags: Tags, scores: Scores, pair: Pair) -> Int
+T    |                                              ^^^^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'scores' is never read
+T   --> main.nomi:57:58
+T    |
+T 57 | fn f(s: Short, low: Lower, few: Few<String>, tags: Tags, scores: Scores, pair: Pair) -> Int
+T    |                                                          ^^^^^^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'pair' is never read
+T   --> main.nomi:57:74
+T    |
+T 57 | fn f(s: Short, low: Lower, few: Few<String>, tags: Tags, scores: Scores, pair: Pair) -> Int
+T    |                                                                          ^^^^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: argument 1: expected NonEmptyString, got Lower
+T   --> main.nomi:58:15
+T    |
+T 58 |     ne_string(low)
+T    |               ^^^
+T
+C TestNarrowing_AUsersCollectionSubtypeUncheckedIsOnlyItself@a5a5e482
+A check main.nomi
+E 1
+N 0
+H 5160cde29260507bd493f4558c42a3b1fbf21d9d7389036caf7e9293cbc97bb3
+S -- main.nomi 929 --
+S subtype Short List<Int>
+S     when fn xs -> Iter.count(xs) < 4
+S end
+S
+S subtype Lower String
+S     when fn s -> String.lowercase(s) == s
+S end
+S
+S subtype Few<T> Vector<T>
+S     when fn v -> Vector.length(v) < 4
+S end
+S
+S subtype Tags Set<String>
+S     when fn s -> Set.size(s) < 9
+S end
+S
+S subtype Scores Map<String, Int>
+S     when fn m -> Map.size(m) < 9
+S end
+S
+S subtype Pair NonEmptyList<Int>
+S     when fn xs -> List.length(xs) == 2
+S end
+S
+S fn ne_list(NonEmptyList<Int>) -> Int
+S     1
+S end
+S
+S fn ne_string(NonEmptyString) -> Int
+S     1
+S end
+S
+S fn ne_vector(NonEmptyVector<String>) -> Int
+S     1
+S end
+S
+S fn ne_set(NonEmptySet<String>) -> Int
+S     1
+S end
+S
+S fn ne_map(NonEmptyMap<String, Int>) -> Int
+S     1
+S end
+S
+S fn short(Short) -> Int
+S     1
+S end
+S
+S fn short_and(NonEmptyList<Int> and Short) -> Int
+S     1
+S end
+S
+S fn pos(PositiveInt) -> Int
+S     1
+S end
+S
+S fn f(s: Short, low: Lower, few: Few<String>, tags: Tags, scores: Scores, pair: Pair) -> Int
+S     if s == [] then ne_list(s) else 0
+S end
+S
+S
+T --- stderr ---
+T error: parameter 'low' is never read
+T   --> main.nomi:57:16
+T    |
+T 57 | fn f(s: Short, low: Lower, few: Few<String>, tags: Tags, scores: Scores, pair: Pair) -> Int
+T    |                ^^^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'few' is never read
+T   --> main.nomi:57:28
+T    |
+T 57 | fn f(s: Short, low: Lower, few: Few<String>, tags: Tags, scores: Scores, pair: Pair) -> Int
+T    |                            ^^^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'tags' is never read
+T   --> main.nomi:57:46
+T    |
+T 57 | fn f(s: Short, low: Lower, few: Few<String>, tags: Tags, scores: Scores, pair: Pair) -> Int
+T    |                                              ^^^^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'scores' is never read
+T   --> main.nomi:57:58
+T    |
+T 57 | fn f(s: Short, low: Lower, few: Few<String>, tags: Tags, scores: Scores, pair: Pair) -> Int
+T    |                                                          ^^^^^^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'pair' is never read
+T   --> main.nomi:57:74
+T    |
+T 57 | fn f(s: Short, low: Lower, few: Few<String>, tags: Tags, scores: Scores, pair: Pair) -> Int
+T    |                                                                          ^^^^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: argument 1: expected NonEmptyList<Int>, got Short
+T   --> main.nomi:58:29
+T    |
+T 58 |     if s == [] then ne_list(s) else 0
+T    |                             ^
+T
+C TestNarrowing_AUsersCollectionSubtypeUncheckedIsOnlyItself@aac72e0e
+A check main.nomi
+E 1
+N 0
+H 2e2f080699b7ad0d050c898a2af8d96c081e2ce9908852dc7d911842fc73e987
+S -- main.nomi 952 --
+S subtype Short List<Int>
+S     when fn xs -> Iter.count(xs) < 4
+S end
+S
+S subtype Lower String
+S     when fn s -> String.lowercase(s) == s
+S end
+S
+S subtype Few<T> Vector<T>
+S     when fn v -> Vector.length(v) < 4
+S end
+S
+S subtype Tags Set<String>
+S     when fn s -> Set.size(s) < 9
+S end
+S
+S subtype Scores Map<String, Int>
+S     when fn m -> Map.size(m) < 9
+S end
+S
+S subtype Pair NonEmptyList<Int>
+S     when fn xs -> List.length(xs) == 2
+S end
+S
+S fn ne_list(NonEmptyList<Int>) -> Int
+S     1
+S end
+S
+S fn ne_string(NonEmptyString) -> Int
+S     1
+S end
+S
+S fn ne_vector(NonEmptyVector<String>) -> Int
+S     1
+S end
+S
+S fn ne_set(NonEmptySet<String>) -> Int
+S     1
+S end
+S
+S fn ne_map(NonEmptyMap<String, Int>) -> Int
+S     1
+S end
+S
+S fn short(Short) -> Int
+S     1
+S end
+S
+S fn short_and(NonEmptyList<Int> and Short) -> Int
+S     1
+S end
+S
+S fn pos(PositiveInt) -> Int
+S     1
+S end
+S
+S fn f(s: Short, low: Lower, few: Few<String>, tags: Tags, scores: Scores, pair: Pair) -> Int
+S     k = if s == [] then 0 else ne_list(s)
+S     k + ne_list(s)
+S end
+S
+S
+T --- stderr ---
+T error: parameter 'low' is never read
+T   --> main.nomi:57:16
+T    |
+T 57 | fn f(s: Short, low: Lower, few: Few<String>, tags: Tags, scores: Scores, pair: Pair) -> Int
+T    |                ^^^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'few' is never read
+T   --> main.nomi:57:28
+T    |
+T 57 | fn f(s: Short, low: Lower, few: Few<String>, tags: Tags, scores: Scores, pair: Pair) -> Int
+T    |                            ^^^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'tags' is never read
+T   --> main.nomi:57:46
+T    |
+T 57 | fn f(s: Short, low: Lower, few: Few<String>, tags: Tags, scores: Scores, pair: Pair) -> Int
+T    |                                              ^^^^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'scores' is never read
+T   --> main.nomi:57:58
+T    |
+T 57 | fn f(s: Short, low: Lower, few: Few<String>, tags: Tags, scores: Scores, pair: Pair) -> Int
+T    |                                                          ^^^^^^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'pair' is never read
+T   --> main.nomi:57:74
+T    |
+T 57 | fn f(s: Short, low: Lower, few: Few<String>, tags: Tags, scores: Scores, pair: Pair) -> Int
+T    |                                                                          ^^^^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: argument 1: expected NonEmptyList<Int>, got Short
+T   --> main.nomi:59:17
+T    |
+T 59 |     k + ne_list(s)
+T    |                 ^
+T

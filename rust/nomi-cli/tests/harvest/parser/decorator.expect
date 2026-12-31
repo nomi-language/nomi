@@ -1,0 +1,236 @@
+# Programs that tests of the Go compiler and engine ran, and what each prints.
+# rust/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 11
+declared-cases 0
+failing 0
+C TestParseDecoratorIsRejectedEverywhere@027c1647
+A check main.nomi
+E 1
+N 0
+H 266ed61becf80d048ce2f15ac190126926138440656fd8fe816b42d4ac41a26a
+S -- main.nomi 53 --
+S //! assert f() == 0
+S @uses logger
+S fn f() -> Int { 0 }
+S
+S
+T --- stderr ---
+T error: `@uses` is not supported: Nomi has no decorators
+T  --> main.nomi:2:1
+T   |
+T 2 | @uses logger
+T   | ^
+T
+T error: unexpected `{`: a function's body starts on the line after its header and ends at `end`
+T  --> main.nomi:3:15
+T   |
+T 3 | fn f() -> Int { 0 }
+T   |               ^
+T
+C TestParseDecoratorIsRejectedEverywhere@17608ef5
+A check main.nomi
+E 1
+N 0
+H 7f5e9e09e7fb29a8693e2b6f555e7dc68153b723a0fd544ea0bdeb341997efb5
+S -- main.nomi 56 --
+S impl Dog
+S   @uses logger
+S   fn f(d: Dog) -> Int { 0 }
+S end
+S
+S
+T --- stderr ---
+T error: `@uses` is not supported: Nomi has no decorators
+T  --> main.nomi:2:3
+T   |
+T 2 |   @uses logger
+T   |   ^
+T
+T error: unexpected `{`: a function's body starts on the line after its header and ends at `end`
+T  --> main.nomi:3:23
+T   |
+T 3 |   fn f(d: Dog) -> Int { 0 }
+T   |                       ^
+T
+C TestParseDecoratorIsRejectedEverywhere@1ed190f4
+A check main.nomi
+E 1
+N 0
+H b153a11b7f58ed25fd8a585345192128f0c59c262134cf3b901b90640e9d23cc
+S -- main.nomi 24 --
+S @ 1
+S fn f() -> Int { 0 }
+S
+S
+T --- stderr ---
+T error: unexpected '@': Nomi has no decorators
+T  --> main.nomi:1:1
+T   |
+T 1 | @ 1
+T   | ^
+T
+T error: unexpected `{`: a function's body starts on the line after its header and ends at `end`
+T  --> main.nomi:2:15
+T   |
+T 2 | fn f() -> Int { 0 }
+T   |               ^
+T
+C TestParseDecoratorIsRejectedEverywhere@3a48d54c
+A check main.nomi
+E 1
+N 0
+H 3698e12c97b9dd6ffbedeb7d7ce9ab039da62f0089353a14e7c7cfb845786b2e
+S -- main.nomi 35 --
+S @uses logger
+S pub host type Tok end
+S
+S
+T --- stderr ---
+T error: `@uses` is not supported: Nomi has no decorators
+T  --> main.nomi:1:1
+T   |
+T 1 | @uses logger
+T   | ^
+T
+C TestParseDecoratorIsRejectedEverywhere@541cd72e
+A check main.nomi
+E 1
+N 0
+H ea2dd8f2a67c321985db17069c97e5ff325db8183f40f29e12f3ac06fbe79267
+S -- main.nomi 45 --
+S struct Dog
+S   @uses logger
+S   name: String
+S end
+S
+S
+T --- stderr ---
+T error: `@uses` is not supported: Nomi has no decorators
+T  --> main.nomi:2:3
+T   |
+T 2 |   @uses logger
+T   |   ^
+T
+C TestParseDecoratorIsRejectedEverywhere@59987758
+A check main.nomi
+E 1
+N 0
+H ea2dd8f2a67c321985db17069c97e5ff325db8183f40f29e12f3ac06fbe79267
+S -- main.nomi 40 --
+S enum Status
+S   @uses logger
+S   Active
+S end
+S
+S
+T --- stderr ---
+T error: `@uses` is not supported: Nomi has no decorators
+T  --> main.nomi:2:3
+T   |
+T 2 |   @uses logger
+T   |   ^
+T
+C TestParseDecoratorIsRejectedEverywhere@b0bbf643
+A check main.nomi
+E 1
+N 0
+H d17fef3da8d0413f62ac92757a49de819d7a5ad4c2a9e570c963a0a689f4439d
+S -- main.nomi 25 --
+S @for
+S fn f() -> Int { 0 }
+S
+S
+T --- stderr ---
+T error: `@for` is not supported: Nomi has no decorators
+T  --> main.nomi:1:1
+T   |
+T 1 | @for
+T   | ^
+T
+T error: unexpected `{`: a function's body starts on the line after its header and ends at `end`
+T  --> main.nomi:2:15
+T   |
+T 2 | fn f() -> Int { 0 }
+T   |               ^
+T
+C TestParseDecoratorIsRejectedEverywhere@c983a3b3
+A check main.nomi
+E 1
+N 0
+H 40030fc530e4c7ea06e6e79955b4fb25ca2d827050303a36af76a65717c78644
+S -- main.nomi 33 --
+S @uses logger
+S fn f() -> Int { 0 }
+S
+S
+T --- stderr ---
+T error: `@uses` is not supported: Nomi has no decorators
+T  --> main.nomi:1:1
+T   |
+T 1 | @uses logger
+T   | ^
+T
+T error: unexpected `{`: a function's body starts on the line after its header and ends at `end`
+T  --> main.nomi:2:15
+T   |
+T 2 | fn f() -> Int { 0 }
+T   |               ^
+T
+C TestParseDecoratorIsRejectedEverywhere@f025a431
+A check main.nomi
+E 1
+N 0
+H 3698e12c97b9dd6ffbedeb7d7ce9ab039da62f0089353a14e7c7cfb845786b2e
+S -- main.nomi 39 --
+S @uses logger
+S struct Point
+S   x: Int
+S end
+S
+S
+T --- stderr ---
+T error: `@uses` is not supported: Nomi has no decorators
+T  --> main.nomi:1:1
+T   |
+T 1 | @uses logger
+T   | ^
+T
+C TestParseDecoratorIsRejectedEverywhere@f2a456ee
+A check main.nomi
+E 1
+N 0
+H 89b260cd8881bf57fd798b11d2c9638a70cd4a3d9dbe62a0b66aef29b747349a
+S -- main.nomi 28 --
+S @inline
+S fn f() -> Int { 0 }
+S
+S
+T --- stderr ---
+T error: `@inline` is not supported: Nomi has no decorators
+T  --> main.nomi:1:1
+T   |
+T 1 | @inline
+T   | ^
+T
+T error: unexpected `{`: a function's body starts on the line after its header and ends at `end`
+T  --> main.nomi:2:15
+T   |
+T 2 | fn f() -> Int { 0 }
+T   |               ^
+T
+C TestParseUsesIsAnIdentifier@16af0ab6
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 37 --
+S fn uses(uses: Int) -> Int
+S   uses
+S end
+S
+S
+T ok main.nomi
+T

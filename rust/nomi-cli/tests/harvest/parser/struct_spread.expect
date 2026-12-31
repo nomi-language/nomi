@@ -1,0 +1,83 @@
+# Programs that tests of the Go compiler and engine ran, and what each prints.
+# rust/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 5
+declared-cases 0
+failing 0
+C TestParseStructSpreadRejectsBadPositions@523534d8
+A check main.nomi
+E 1
+N 0
+H 82a7f45393aaca4879f0c000549f6d3624a752478a18def4da2963b302f0c8a4
+S -- main.nomi 13 --
+S x = {a:, ..p}
+S
+T --- stderr ---
+T error: struct spread `..` must be the first element
+T  --> main.nomi:1:10
+T   |
+T 1 | x = {a:, ..p}
+T   |          ^^
+T
+C TestParseStructSpreadRejectsBadPositions@53cffbff
+A check main.nomi
+E 1
+N 0
+H 4d64b95190312ed4c8f69ef46ae11f21096590ad9619a1d52fc1fa4218c2b273
+S -- main.nomi 20 --
+S x = {..a, x: 1, ..b}
+S
+T --- stderr ---
+T error: struct spread `..` must be the first element
+T  --> main.nomi:1:17
+T   |
+T 1 | x = {..a, x: 1, ..b}
+T   |                 ^^
+T
+C TestParseStructSpreadRejectsBadPositions@6f9d9fa0
+A check main.nomi
+E 1
+N 0
+H d67ada77130c94dd1c5f353857e301d762470f7e738671add49e0e8d5dfe7dbf
+S -- main.nomi 15 --
+S x = {a: 1, ..p}
+S
+T --- stderr ---
+T error: struct spread `..` must be the first element
+T  --> main.nomi:1:12
+T   |
+T 1 | x = {a: 1, ..p}
+T   |            ^^
+T
+C TestParseStructSpreadRejectsBadPositions@80beb912
+A check main.nomi
+E 1
+N 0
+H 774433f41b319bbf804621404f6799bfb6c917b888d11ef422772c98bdcc8f45
+S -- main.nomi 12 --
+S x = Cfg{..p}
+S
+T --- stderr ---
+T error: struct spread `..` has no named form; write `{..base, field: value}` — the spread head carries the type
+T  --> main.nomi:1:9
+T   |
+T 1 | x = Cfg{..p}
+T   |         ^^
+T
+C TestParseStructSpreadRejectsBadPositions@915edda5
+A check main.nomi
+E 1
+N 0
+H b391918289cd510563e790226bc2c5daaeaea3533eae2c095cb6c87dd96fa6b5
+S -- main.nomi 18 --
+S x = Cfg{..p, a: 1}
+S
+T --- stderr ---
+T error: struct spread `..` has no named form; write `{..base, field: value}` — the spread head carries the type
+T  --> main.nomi:1:9
+T   |
+T 1 | x = Cfg{..p, a: 1}
+T   |         ^^
+T

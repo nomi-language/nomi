@@ -1,0 +1,116 @@
+# Programs that tests of the Go compiler and engine ran, and what each prints.
+# rust/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 4
+declared-cases 0
+failing 0
+C TestTurbofishChecker_ArityMismatch_Rejected@0d6dd979
+A check main.nomi
+E 1
+N 0
+H 04825801df9cf767c1579a9da3721b0466d71fe4108a43fb1879950c5611ed73
+S -- main.nomi 125 --
+S fn empty<T>(_capacity: Int) -> List<T>
+S   []
+S end
+S fn main() -> Unit
+S   xs = empty<Int, String>(4)
+S   r = List.concat(xs, [5])
+S end
+S
+T --- stderr ---
+T error: binding 'r' is never read
+T  --> main.nomi:6:3
+T   |
+T 6 |   r = List.concat(xs, [5])
+T   |   ^
+T   = help: prefix it with '_' if the value is intentionally ignored
+T
+T error: expected 1 type argument(s), got 2
+T  --> main.nomi:5:8
+T   |
+T 5 |   xs = empty<Int, String>(4)
+T   |        ^^^^^^^^^^^^^^^^^^^^^
+T
+C TestTurbofishChecker_ConsistentUsage_Clean@6945c6d1
+A check main.nomi
+E 1
+N 0
+H a7b2ad4863fddbc8e2209c88742ea3d0b4f3714360611b22497f46bad1956b04
+S -- main.nomi 101 --
+S fn empty<T>(_capacity: Int) -> List<T>
+S   []
+S end
+S fn main() -> Unit
+S   xs: List<Int> = empty<Int>(4)
+S end
+S
+T --- stderr ---
+T error: binding 'xs' is never read
+T  --> main.nomi:5:3
+T   |
+T 5 |   xs: List<Int> = empty<Int>(4)
+T   |   ^^
+T   = help: prefix it with '_' if the value is intentionally ignored
+T
+C TestTurbofishChecker_PinsReturnParam_ConflictRejected@12eb3bf9
+A check main.nomi
+E 1
+N 0
+H e08ef76d10c7b8e20c0c7a1079f3ef8e48bec87eef23be99a85ba2d4ae841fc2
+S -- main.nomi 104 --
+S fn empty<T>(_capacity: Int) -> List<T>
+S   []
+S end
+S fn main() -> Unit
+S   xs: List<String> = empty<Int>(4)
+S end
+S
+T --- stderr ---
+T error: binding 'xs' is never read
+T  --> main.nomi:5:3
+T   |
+T 5 |   xs: List<String> = empty<Int>(4)
+T   |   ^^
+T   = help: prefix it with '_' if the value is intentionally ignored
+T
+T error: type mismatch: expected List<String>, got List<Int>
+T  --> main.nomi:5:22
+T   |
+T 5 |   xs: List<String> = empty<Int>(4)
+T   |                      ^^^^^^^^^^^^^
+T
+C TestTurbofishChecker_UnknownTypeArgument_Rejected@7c7b84fb
+A check main.nomi
+E 1
+N 0
+H eccd0d9358c2c17fbd43a6471ef005a77aa3587299d42afb75eacaee796b9b72
+S -- main.nomi 171 --
+S
+S fn ident<T>(x: T) -> T
+S   x
+S end
+S
+S fn main()
+S   _ = Map.size(Map.put<String, Nope>({}, "a", 1))
+S   _ = ident<Nope>(1)
+S   type Meters Int end
+S   _ = ident<Meters>(Meters(2))
+S end
+S
+S
+T --- stderr ---
+T error: unknown type "Nope"
+T  --> main.nomi:7:32
+T   |
+T 7 |   _ = Map.size(Map.put<String, Nope>({}, "a", 1))
+T   |                                ^^^^
+T
+T error: unknown type "Nope"
+T  --> main.nomi:8:13
+T   |
+T 8 |   _ = ident<Nope>(1)
+T   |             ^^^^
+T

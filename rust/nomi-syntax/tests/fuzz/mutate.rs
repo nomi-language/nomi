@@ -103,7 +103,8 @@ pub fn mutated(n: u64) -> Input {
     }
 }
 
-fn changed(text: &str, random: &mut Random) -> String {
+/// `text` with one to four changes.
+pub fn changed(text: &str, random: &mut Random) -> String {
     let mut text = text.to_string();
     for _ in 0..1 + random.below(4) {
         text = match random.below(8) {

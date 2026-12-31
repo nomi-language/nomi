@@ -1,8 +1,10 @@
 //! What the fuzz targets of several crates share.
 //!
-//! A target is a rule and the inputs that it holds the rule to. An input is a
-//! source text. With `// FILE: <path>` lines it is several files, the first of
-//! them the entry; without, it is one file, `main.nomi` ([`Files`]).
+//! A target is a rule and the inputs that it holds the rule to. An input of most
+//! is a source text. With `// FILE: <path>` lines it is several files, the first
+//! of them the entry; without, it is one file, `main.nomi` ([`Files`]). Another
+//! is a file of a project with a new text ([`projects::Edited`]), and what else
+//! can be one is [`Saved`].
 //!
 //! A target has two tests. One goes through its saved inputs ([`replay`]),
 //! each a text that once broke the rule. The other makes new ones, each from
@@ -11,11 +13,12 @@
 //! What goes on in an input is bounded by counts, so a run ends.
 //!
 //! An input that breaks the rule is written below Cargo's `target/tmp/fuzz`, in
-//! the form of the saved ones. To keep it, make it small and move it to
-//! [`SAVED`]; each file there is replayed.
+//! the form of the saved ones. To keep it, make it small and move it to where
+//! the target's are ([`SAVED`]); each file there is replayed.
 //!
 //! [`programs`] writes well-typed programs, [`layout`] lays a text out
-//! another way, and [`mutate`] breaks one of the [`seeds`].
+//! another way, and [`mutate`] breaks one of the [`seeds`]. [`projects`] has
+//! the programs of several files that an edit is made in.
 
 use std::any::Any;
 use std::collections::BTreeMap;
@@ -28,11 +31,20 @@ use std::sync::Mutex;
 pub mod layout;
 pub mod mutate;
 pub mod programs;
+pub mod projects;
 pub mod random;
 pub mod seeds;
 
-/// Where the saved inputs of each target are, in a directory of its name.
-const SAVED: &str = "vmhost/testdata/fuzz";
+/// The directories that have `testdata/fuzz/<target>`, with the saved inputs of
+/// a target. Go reads them beside the test that has the Go one.
+const SAVED: &[&str] = &[
+    "cmd/nomi",
+    "internal/analysis",
+    "internal/htmltemplate",
+    "internal/lsp",
+    "internal/mf2",
+    "vmhost",
+];
 
 const FUZZ: &str = "NOMI_FUZZ";
 
@@ -49,9 +61,44 @@ const SHOWN: usize = 5;
 const STACK: usize = 256 << 20;
 
 #[derive(Clone)]
-pub struct Input {
+pub struct Input<T = Vec<u8>> {
     pub name: String,
-    pub text: Vec<u8>,
+    pub text: T,
+}
+
+/// A value on a line of a saved input.
+#[derive(Clone, Debug, PartialEq)]
+pub enum Value {
+    Text(Vec<u8>),
+    /// A place in a list, with what is there now, in a comment. The place is
+    /// Go's to read, and the list grows.
+    Place(usize, String),
+    Flag(bool),
+}
+
+/// What an input is made of.
+pub trait Saved: Sized + Send {
+    fn of(values: Vec<Value>) -> Option<Self>;
+    fn values(&self) -> Vec<Value>;
+    /// It as a reader is to see it.
+    fn shown(&self) -> String;
+}
+
+impl Saved for Vec<u8> {
+    fn of(values: Vec<Value>) -> Option<Vec<u8>> {
+        match <[Value; 1]>::try_from(values) {
+            Ok([Value::Text(text)]) => Some(text),
+            _ => None,
+        }
+    }
+
+    fn values(&self) -> Vec<Value> {
+        vec![Value::Text(self.clone())]
+    }
+
+    fn shown(&self) -> String {
+        numbered(&String::from_utf8_lossy(self))
+    }
 }
 
 /// What came of an input: the name of its class, or how it breaks the rule.
@@ -66,8 +113,13 @@ pub fn root() -> PathBuf {
 
 /// Holds each saved input of `target` to `rule`, which is given a directory
 /// that is not there yet, and the text.
-pub fn replay(target: &str, rule: impl Fn(&Path, &[u8]) -> Held + Sync) -> Tally {
-    let dir = root().join(SAVED).join(target);
+pub fn replay<T: Saved>(target: &str, rule: impl Fn(&Path, &T) -> Held + Sync) -> Tally {
+    let dirs = SAVED
+        .iter()
+        .map(|x| Path::new(x).join("testdata/fuzz").join(target));
+    let below = { dirs }.find(|x| root().join(x).is_dir());
+    let below = below.unwrap_or_else(|| panic!("{target} has no directory of saved inputs"));
+    let dir = root().join(&below);
     let files = std::fs::read_dir(&dir).unwrap_or_else(|e| panic!("{}: {e}", dir.display()));
     let mut files: Vec<PathBuf> = files.map(|x| x.expect("a file").path()).collect();
     files.sort();
@@ -76,7 +128,7 @@ pub fn replay(target: &str, rule: impl Fn(&Path, &[u8]) -> Held + Sync) -> Tally
         let file = std::fs::read_to_string(path).expect("a saved input is text");
         let name = path.file_name().expect("a file has a name");
         Input {
-            name: format!("{SAVED}/{target}/{}", name.to_string_lossy()),
+            name: below.join(name).display().to_string(),
             text: decoded(&file).unwrap_or_else(|why| panic!("{}: {why}", path.display())),
         }
     };
@@ -86,10 +138,10 @@ pub fn replay(target: &str, rule: impl Fn(&Path, &[u8]) -> Held + Sync) -> Tally
 
 /// Holds the inputs that `make` gives for the numbers that [`FUZZ`] asks for to
 /// `rule`.
-pub fn generate(
+pub fn generate<T: Saved>(
     target: &str,
-    make: impl Fn(u64) -> Input + Sync,
-    rule: impl Fn(&Path, &[u8]) -> Held + Sync,
+    make: impl Fn(u64) -> Input<T> + Sync,
+    rule: impl Fn(&Path, &T) -> Held + Sync,
 ) -> Tally {
     let asked = std::env::var(FUZZ).ok();
     let numbers = asked.as_deref().map_or(Some(0..COUNT), numbers);
@@ -104,13 +156,13 @@ fn numbers(asked: &str) -> Option<Range<u64>> {
     }
 }
 
-fn each(
+fn each<T: Saved>(
     target: &str,
     numbers: Range<u64>,
-    make: impl Fn(u64) -> Input + Sync,
-    rule: impl Fn(&Path, &[u8]) -> Held + Sync,
+    make: impl Fn(u64) -> Input<T> + Sync,
+    rule: impl Fn(&Path, &T) -> Held + Sync,
 ) -> Tally {
-    // The two tests of a target run at one time.
+    // The tests of a target run at one time.
     static RUNS: AtomicUsize = AtomicUsize::new(0);
     let run = RUNS.fetch_add(1, Ordering::Relaxed);
     let dir = Path::new(env!("CARGO_TARGET_TMPDIR")).join("fuzz");
@@ -118,7 +170,7 @@ fn each(
     let all: Vec<u64> = numbers.collect();
     let next = AtomicUsize::new(0);
     let tally = Mutex::new(Tally::new());
-    let broken: Mutex<Vec<(Input, String)>> = Mutex::default();
+    let broken: Mutex<Vec<(Input<T>, String)>> = Mutex::default();
     let one = |n: u64| {
         let input = make(n);
         let of_it = work.join(n.to_string());
@@ -160,7 +212,7 @@ fn each(
         std::fs::write(&path, encoded(&input.text)).expect("an input is written");
         println!("\n{} ({}): {why}", input.name, path.display());
         if at < SHOWN {
-            println!("{}", numbered(&String::from_utf8_lossy(&input.text)));
+            println!("{}", input.text.shown());
         }
     }
     panic!("{} of {count} inputs break the rule", broken.len());
@@ -178,25 +230,46 @@ pub fn numbered(text: &str) -> String {
     lines.map(|(n, x)| format!("{:4} | {x}\n", n + 1)).collect()
 }
 
-/// The text of a saved input: one argument of the type `string` on a line after
-/// [`HEADER`], as Go quotes it.
-fn decoded(file: &str) -> Result<Vec<u8>, String> {
+/// What a saved input holds: after [`HEADER`], a Go expression on each line.
+fn decoded<T: Saved>(file: &str) -> Result<T, String> {
     let mut lines = file.lines();
     if lines.next() != Some(HEADER) {
         return Err(format!("the first line is not {HEADER:?}"));
     }
-    let args: Vec<&str> = lines.filter(|x| !x.is_empty()).collect();
-    let [arg] = args[..] else {
-        return Err(format!("{} arguments, and not one", args.len()));
-    };
-    let body = arg.strip_prefix("string(\"");
-    let body = body.and_then(|x| x.strip_suffix("\")"));
-    let body = body.ok_or("the argument is no string")?;
-    unquoted(body).ok_or_else(|| "an escape that is none".to_string())
+    let lines = lines.filter(|x| !x.is_empty());
+    let values = lines.map(|x| value(x).ok_or_else(|| format!("{x} is no value of an input")));
+    let values = values.collect::<Result<_, _>>()?;
+    T::of(values).ok_or_else(|| "the values are not those of the target".to_string())
 }
 
-/// `text` as [`decoded`] reads it.
-fn encoded(text: &[u8]) -> String {
+fn value(line: &str) -> Option<Value> {
+    let (of, rest) = line.split_once('(')?;
+    match of {
+        "string" => {
+            let body = rest.strip_prefix('"')?.strip_suffix("\")")?;
+            Some(Value::Text(unquoted(body)?))
+        }
+        "uint" => {
+            let (place, name) = rest.split_once(')')?;
+            let name = name.trim_start().strip_prefix("//").unwrap_or(name);
+            Some(Value::Place(place.parse().ok()?, name.trim().to_string()))
+        }
+        "bool" => Some(Value::Flag(rest.strip_suffix(')')?.parse().ok()?)),
+        _ => None,
+    }
+}
+
+/// `input` as [`decoded`] reads it.
+fn encoded(input: &impl Saved) -> String {
+    let lines = input.values().into_iter().map(|x| match x {
+        Value::Text(text) => format!("string(\"{}\")\n", quoted(&text)),
+        Value::Place(place, name) => format!("uint({place}) // {name}\n"),
+        Value::Flag(is_so) => format!("bool({is_so})\n"),
+    });
+    format!("{HEADER}\n{}", lines.collect::<String>())
+}
+
+fn quoted(text: &[u8]) -> String {
     let mut body = String::new();
     for chunk in text.utf8_chunks() {
         for c in chunk.valid().chars() {
@@ -209,7 +282,7 @@ fn encoded(text: &[u8]) -> String {
         }
         body.extend(chunk.invalid().iter().map(|x| format!("\\x{x:02x}")));
     }
-    format!("{HEADER}\nstring(\"{body}\")\n")
+    body
 }
 
 fn unquoted(body: &str) -> Option<Vec<u8>> {
@@ -244,12 +317,18 @@ fn unquoted(body: &str) -> Option<Vec<u8>> {
 #[test]
 fn a_saved_input_is_read_as_go_writes_it() {
     let quoted = r#"string("a\n\t\"b\\\x00\xff\u00e9\U0001f600é'")"#;
-    let file = format!("{HEADER}\n{quoted}\n");
-    let want = b"a\n\t\"b\\\x00\xff\xc3\xa9\xf0\x9f\x98\x80\xc3\xa9'";
-    assert_eq!(decoded(&file).unwrap(), want);
-    assert_eq!(decoded(&encoded(want)).unwrap(), want);
-    let why = decoded(&format!("{HEADER}\nuint(1)\n")).unwrap_err();
-    assert_eq!(why, "the argument is no string");
+    let read = |lines: &str| decoded::<Vec<u8>>(&format!("{HEADER}\n{lines}\n"));
+    let want = b"a\n\t\"b\\\x00\xff\xc3\xa9\xf0\x9f\x98\x80\xc3\xa9'".to_vec();
+    assert_eq!(read(quoted), Ok(want.clone()));
+    assert_eq!(decoded(&encoded(&want)), Ok(want));
+    let why = read("uint(1)").unwrap_err();
+    assert_eq!(why, "the values are not those of the target");
+    let why = read("string(\"\\q\")").unwrap_err();
+    assert_eq!(why, "string(\"\\q\") is no value of an input");
+    let place = Value::Place(12, "a/b".into());
+    assert_eq!(value("uint(12) // a/b"), Some(place));
+    assert_eq!(value("uint(12)"), Some(Value::Place(12, String::new())));
+    assert_eq!(value("bool(true)"), Some(Value::Flag(true)));
 }
 
 /// The files of an input, the entry first.

@@ -1,0 +1,2524 @@
+# Programs that tests of the Go compiler and engine ran, and what each prints.
+# rust/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 47
+declared-cases 0
+failing 0
+C TestInterfaceValueHint_DoesNotFire@0e0de444
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 793 --
+S pub interface Pub
+S     fn shown(value: self) -> String
+S end
+S
+S impl Pub for Box
+S     fn shown(value: Box) -> String
+S         "${value.n}"
+S     end
+S end
+S
+S interface Named
+S     fn name(value: self) -> String
+S     fn same?(a: self, b: self) -> Bool
+S     fn copy(value: self) -> self
+S     fn make() -> self
+S end
+S
+S struct Box
+S     n: Int
+S end
+S
+S impl Named for Box
+S     fn name(value: Box) -> String
+S         "box ${value.n}"
+S     end
+S
+S     fn same?(a: Box, b: Box) -> Bool
+S         a.n == b.n
+S     end
+S
+S     fn copy(value: Box) -> Box
+S         value
+S     end
+S
+S     fn make() -> Box
+S         Box{n: 0}
+S     end
+S end
+S
+S interface Ranked<K>
+S     fn rank(value: self) -> K
+S end
+S
+S impl Ranked<Int> for Box
+S     fn rank(value: Box) -> Int
+S         value.n
+S     end
+S end
+S
+S fn listed<T>(value: T) -> Int where T: Named
+S     Iter.count([value])
+S end
+S
+S
+T ok main.nomi
+T
+C TestInterfaceValueHint_DoesNotFire@1ab7f66c
+A check main.nomi
+E 1
+N 0
+H c6077504969d55a1c28fc89c4a80cfcc76fe7caf0a531434447b4285f28ba39d
+S -- main.nomi 911 --
+S pub interface Pub
+S     fn shown(value: self) -> String
+S end
+S
+S impl Pub for Box
+S     fn shown(value: Box) -> String
+S         "${value.n}"
+S     end
+S end
+S
+S interface Named
+S     fn name(value: self) -> String
+S     fn same?(a: self, b: self) -> Bool
+S     fn copy(value: self) -> self
+S     fn make() -> self
+S end
+S
+S struct Box
+S     n: Int
+S end
+S
+S impl Named for Box
+S     fn name(value: Box) -> String
+S         "box ${value.n}"
+S     end
+S
+S     fn same?(a: Box, b: Box) -> Bool
+S         a.n == b.n
+S     end
+S
+S     fn copy(value: Box) -> Box
+S         value
+S     end
+S
+S     fn make() -> Box
+S         Box{n: 0}
+S     end
+S end
+S
+S interface Ranked<K>
+S     fn rank(value: self) -> K
+S end
+S
+S impl Ranked<Int> for Box
+S     fn rank(value: Box) -> Int
+S         value.n
+S     end
+S end
+S
+S interface Tagger
+S     fn tag<T>(t: self, value: T) -> String where T: Named
+S end
+S
+S impl Tagger for Box
+S     fn tag<T>(t: Box, value: T) -> String where T: Named
+S         T.name(value)
+S     end
+S end
+S
+S
+T --- stderr ---
+T error: parameter 't' is never read
+T   --> main.nomi:55:15
+T    |
+T 55 |     fn tag<T>(t: Box, value: T) -> String where T: Named
+T    |               ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+C TestInterfaceValueHint_DoesNotFire@1b9e9572
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 834 --
+S pub interface Pub
+S     fn shown(value: self) -> String
+S end
+S
+S impl Pub for Box
+S     fn shown(value: Box) -> String
+S         "${value.n}"
+S     end
+S end
+S
+S interface Named
+S     fn name(value: self) -> String
+S     fn same?(a: self, b: self) -> Bool
+S     fn copy(value: self) -> self
+S     fn make() -> self
+S end
+S
+S struct Box
+S     n: Int
+S end
+S
+S impl Named for Box
+S     fn name(value: Box) -> String
+S         "box ${value.n}"
+S     end
+S
+S     fn same?(a: Box, b: Box) -> Bool
+S         a.n == b.n
+S     end
+S
+S     fn copy(value: Box) -> Box
+S         value
+S     end
+S
+S     fn make() -> Box
+S         Box{n: 0}
+S     end
+S end
+S
+S interface Ranked<K>
+S     fn rank(value: self) -> K
+S end
+S
+S impl Ranked<Int> for Box
+S     fn rank(value: Box) -> Int
+S         value.n
+S     end
+S end
+S
+S fn label<T>(value: T) -> String where T: Named
+S     T.name(value)
+S end
+S
+S fn main()
+S     _ = label<Box>(Box{n: 1})
+S end
+S
+S
+T ok main.nomi
+T
+C TestInterfaceValueHint_DoesNotFire@1c625b50
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 806 --
+S pub interface Pub
+S     fn shown(value: self) -> String
+S end
+S
+S impl Pub for Box
+S     fn shown(value: Box) -> String
+S         "${value.n}"
+S     end
+S end
+S
+S interface Named
+S     fn name(value: self) -> String
+S     fn same?(a: self, b: self) -> Bool
+S     fn copy(value: self) -> self
+S     fn make() -> self
+S end
+S
+S struct Box
+S     n: Int
+S end
+S
+S impl Named for Box
+S     fn name(value: Box) -> String
+S         "box ${value.n}"
+S     end
+S
+S     fn same?(a: Box, b: Box) -> Bool
+S         a.n == b.n
+S     end
+S
+S     fn copy(value: Box) -> Box
+S         value
+S     end
+S
+S     fn make() -> Box
+S         Box{n: 0}
+S     end
+S end
+S
+S interface Ranked<K>
+S     fn rank(value: self) -> K
+S end
+S
+S impl Ranked<Int> for Box
+S     fn rank(value: Box) -> Int
+S         value.n
+S     end
+S end
+S
+S fn fresh<T>(value: T) -> String where T: Named
+S     _ = value
+S     T.name(T.make())
+S end
+S
+S
+T ok main.nomi
+T
+C TestInterfaceValueHint_DoesNotFire@24353713
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 798 --
+S pub interface Pub
+S     fn shown(value: self) -> String
+S end
+S
+S impl Pub for Box
+S     fn shown(value: Box) -> String
+S         "${value.n}"
+S     end
+S end
+S
+S interface Named
+S     fn name(value: self) -> String
+S     fn same?(a: self, b: self) -> Bool
+S     fn copy(value: self) -> self
+S     fn make() -> self
+S end
+S
+S struct Box
+S     n: Int
+S end
+S
+S impl Named for Box
+S     fn name(value: Box) -> String
+S         "box ${value.n}"
+S     end
+S
+S     fn same?(a: Box, b: Box) -> Bool
+S         a.n == b.n
+S     end
+S
+S     fn copy(value: Box) -> Box
+S         value
+S     end
+S
+S     fn make() -> Box
+S         Box{n: 0}
+S     end
+S end
+S
+S interface Ranked<K>
+S     fn rank(value: self) -> K
+S end
+S
+S impl Ranked<Int> for Box
+S     fn rank(value: Box) -> Int
+S         value.n
+S     end
+S end
+S
+S fn both<T>(a: T, b: T) -> String where T: Named
+S     T.name(a) + T.name(b)
+S end
+S
+S
+T ok main.nomi
+T
+C TestInterfaceValueHint_DoesNotFire@2e0fab24
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 812 --
+S pub interface Pub
+S     fn shown(value: self) -> String
+S end
+S
+S impl Pub for Box
+S     fn shown(value: Box) -> String
+S         "${value.n}"
+S     end
+S end
+S
+S interface Named
+S     fn name(value: self) -> String
+S     fn same?(a: self, b: self) -> Bool
+S     fn copy(value: self) -> self
+S     fn make() -> self
+S end
+S
+S struct Box
+S     n: Int
+S end
+S
+S impl Named for Box
+S     fn name(value: Box) -> String
+S         "box ${value.n}"
+S     end
+S
+S     fn same?(a: Box, b: Box) -> Bool
+S         a.n == b.n
+S     end
+S
+S     fn copy(value: Box) -> Box
+S         value
+S     end
+S
+S     fn make() -> Box
+S         Box{n: 0}
+S     end
+S end
+S
+S interface Ranked<K>
+S     fn rank(value: self) -> K
+S end
+S
+S impl Ranked<Int> for Box
+S     fn rank(value: Box) -> Int
+S         value.n
+S     end
+S end
+S
+S fn two<T>(value: T) -> String where T: Named, T: Display
+S     "${value}${T.name(value)}"
+S end
+S
+S
+T ok main.nomi
+T
+C TestInterfaceValueHint_DoesNotFire@2f20b579
+A check main.nomi
+E 1
+N 0
+H 8e91e5946de5838b8275aee34e44dfcb2b373e87d52d188d3d8ee2974a080e83
+S -- main.nomi 829 --
+S pub interface Pub
+S     fn shown(value: self) -> String
+S end
+S
+S impl Pub for Box
+S     fn shown(value: Box) -> String
+S         "${value.n}"
+S     end
+S end
+S
+S interface Named
+S     fn name(value: self) -> String
+S     fn same?(a: self, b: self) -> Bool
+S     fn copy(value: self) -> self
+S     fn make() -> self
+S end
+S
+S struct Box
+S     n: Int
+S end
+S
+S impl Named for Box
+S     fn name(value: Box) -> String
+S         "box ${value.n}"
+S     end
+S
+S     fn same?(a: Box, b: Box) -> Bool
+S         a.n == b.n
+S     end
+S
+S     fn copy(value: Box) -> Box
+S         value
+S     end
+S
+S     fn make() -> Box
+S         Box{n: 0}
+S     end
+S end
+S
+S interface Ranked<K>
+S     fn rank(value: self) -> K
+S end
+S
+S impl Ranked<Int> for Box
+S     fn rank(value: Box) -> Int
+S         value.n
+S     end
+S end
+S
+S interface Tagger
+S     fn tag<T>(t: self, value: T) -> String where T: Named
+S         T.name(value)
+S     end
+S end
+S
+S
+T --- stderr ---
+T error: parameter 't' is never read
+T   --> main.nomi:51:15
+T    |
+T 51 |     fn tag<T>(t: self, value: T) -> String where T: Named
+T    |               ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+C TestInterfaceValueHint_DoesNotFire@33c2acb6
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 790 --
+S pub interface Pub
+S     fn shown(value: self) -> String
+S end
+S
+S impl Pub for Box
+S     fn shown(value: Box) -> String
+S         "${value.n}"
+S     end
+S end
+S
+S interface Named
+S     fn name(value: self) -> String
+S     fn same?(a: self, b: self) -> Bool
+S     fn copy(value: self) -> self
+S     fn make() -> self
+S end
+S
+S struct Box
+S     n: Int
+S end
+S
+S impl Named for Box
+S     fn name(value: Box) -> String
+S         "box ${value.n}"
+S     end
+S
+S     fn same?(a: Box, b: Box) -> Bool
+S         a.n == b.n
+S     end
+S
+S     fn copy(value: Box) -> Box
+S         value
+S     end
+S
+S     fn make() -> Box
+S         Box{n: 0}
+S     end
+S end
+S
+S interface Ranked<K>
+S     fn rank(value: self) -> K
+S end
+S
+S impl Ranked<Int> for Box
+S     fn rank(value: Box) -> Int
+S         value.n
+S     end
+S end
+S
+S fn eq?<T>(value: T) -> Bool where T: Equatable
+S     value == value
+S end
+S
+S
+T ok main.nomi
+T
+C TestInterfaceValueHint_DoesNotFire@36aea5be
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 797 --
+S pub interface Pub
+S     fn shown(value: self) -> String
+S end
+S
+S impl Pub for Box
+S     fn shown(value: Box) -> String
+S         "${value.n}"
+S     end
+S end
+S
+S interface Named
+S     fn name(value: self) -> String
+S     fn same?(a: self, b: self) -> Bool
+S     fn copy(value: self) -> self
+S     fn make() -> self
+S end
+S
+S struct Box
+S     n: Int
+S end
+S
+S impl Named for Box
+S     fn name(value: Box) -> String
+S         "box ${value.n}"
+S     end
+S
+S     fn same?(a: Box, b: Box) -> Bool
+S         a.n == b.n
+S     end
+S
+S     fn copy(value: Box) -> Box
+S         value
+S     end
+S
+S     fn make() -> Box
+S         Box{n: 0}
+S     end
+S end
+S
+S interface Ranked<K>
+S     fn rank(value: self) -> K
+S end
+S
+S impl Ranked<Int> for Box
+S     fn rank(value: Box) -> Int
+S         value.n
+S     end
+S end
+S
+S fn ascribed<T>(value: T) -> String where T: Named
+S     T.name(value as T)
+S end
+S
+S
+T ok main.nomi
+T
+C TestInterfaceValueHint_DoesNotFire@3e517118
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 800 --
+S pub interface Pub
+S     fn shown(value: self) -> String
+S end
+S
+S impl Pub for Box
+S     fn shown(value: Box) -> String
+S         "${value.n}"
+S     end
+S end
+S
+S interface Named
+S     fn name(value: self) -> String
+S     fn same?(a: self, b: self) -> Bool
+S     fn copy(value: self) -> self
+S     fn make() -> self
+S end
+S
+S struct Box
+S     n: Int
+S end
+S
+S impl Named for Box
+S     fn name(value: Box) -> String
+S         "box ${value.n}"
+S     end
+S
+S     fn same?(a: Box, b: Box) -> Bool
+S         a.n == b.n
+S     end
+S
+S     fn copy(value: Box) -> Box
+S         value
+S     end
+S
+S     fn make() -> Box
+S         Box{n: 0}
+S     end
+S end
+S
+S interface Ranked<K>
+S     fn rank(value: self) -> K
+S end
+S
+S impl Ranked<Int> for Box
+S     fn rank(value: Box) -> Int
+S         value.n
+S     end
+S end
+S
+S fn self_same?<T>(value: T) -> Bool where T: Named
+S     T.same?(value, value)
+S end
+S
+S
+T ok main.nomi
+T
+C TestInterfaceValueHint_DoesNotFire@55bf07ff
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 779 --
+S pub interface Pub
+S     fn shown(value: self) -> String
+S end
+S
+S impl Pub for Box
+S     fn shown(value: Box) -> String
+S         "${value.n}"
+S     end
+S end
+S
+S interface Named
+S     fn name(value: self) -> String
+S     fn same?(a: self, b: self) -> Bool
+S     fn copy(value: self) -> self
+S     fn make() -> self
+S end
+S
+S struct Box
+S     n: Int
+S end
+S
+S impl Named for Box
+S     fn name(value: Box) -> String
+S         "box ${value.n}"
+S     end
+S
+S     fn same?(a: Box, b: Box) -> Bool
+S         a.n == b.n
+S     end
+S
+S     fn copy(value: Box) -> Box
+S         value
+S     end
+S
+S     fn make() -> Box
+S         Box{n: 0}
+S     end
+S end
+S
+S interface Ranked<K>
+S     fn rank(value: self) -> K
+S end
+S
+S impl Ranked<Int> for Box
+S     fn rank(value: Box) -> Int
+S         value.n
+S     end
+S end
+S
+S fn any<T>(value: T) -> String
+S     Debug.inspect(value)
+S end
+S
+S
+T ok main.nomi
+T
+C TestInterfaceValueHint_DoesNotFire@5f74eae4
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 795 --
+S pub interface Pub
+S     fn shown(value: self) -> String
+S end
+S
+S impl Pub for Box
+S     fn shown(value: Box) -> String
+S         "${value.n}"
+S     end
+S end
+S
+S interface Named
+S     fn name(value: self) -> String
+S     fn same?(a: self, b: self) -> Bool
+S     fn copy(value: self) -> self
+S     fn make() -> self
+S end
+S
+S struct Box
+S     n: Int
+S end
+S
+S impl Named for Box
+S     fn name(value: Box) -> String
+S         "box ${value.n}"
+S     end
+S
+S     fn same?(a: Box, b: Box) -> Bool
+S         a.n == b.n
+S     end
+S
+S     fn copy(value: Box) -> Box
+S         value
+S     end
+S
+S     fn make() -> Box
+S         Box{n: 0}
+S     end
+S end
+S
+S interface Ranked<K>
+S     fn rank(value: self) -> K
+S end
+S
+S impl Ranked<Int> for Box
+S     fn rank(value: Box) -> Int
+S         value.n
+S     end
+S end
+S
+S fn dup<T>(value: T) -> String where T: Named
+S     T.name(T.copy(value))
+S end
+S
+S
+T ok main.nomi
+T
+C TestInterfaceValueHint_DoesNotFire@7239ffd6
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 793 --
+S pub interface Pub
+S     fn shown(value: self) -> String
+S end
+S
+S impl Pub for Box
+S     fn shown(value: Box) -> String
+S         "${value.n}"
+S     end
+S end
+S
+S interface Named
+S     fn name(value: self) -> String
+S     fn same?(a: self, b: self) -> Bool
+S     fn copy(value: self) -> self
+S     fn make() -> self
+S end
+S
+S struct Box
+S     n: Int
+S end
+S
+S impl Named for Box
+S     fn name(value: Box) -> String
+S         "box ${value.n}"
+S     end
+S
+S     fn same?(a: Box, b: Box) -> Bool
+S         a.n == b.n
+S     end
+S
+S     fn copy(value: Box) -> Box
+S         value
+S     end
+S
+S     fn make() -> Box
+S         Box{n: 0}
+S     end
+S end
+S
+S interface Ranked<K>
+S     fn rank(value: self) -> K
+S end
+S
+S impl Ranked<Int> for Box
+S     fn rank(value: Box) -> Int
+S         value.n
+S     end
+S end
+S
+S pub fn label<T>(value: T) -> String where T: Named
+S     T.name(value)
+S end
+S
+S
+T ok main.nomi
+T
+C TestInterfaceValueHint_DoesNotFire@7d3def9c
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 802 --
+S pub interface Pub
+S     fn shown(value: self) -> String
+S end
+S
+S impl Pub for Box
+S     fn shown(value: Box) -> String
+S         "${value.n}"
+S     end
+S end
+S
+S interface Named
+S     fn name(value: self) -> String
+S     fn same?(a: self, b: self) -> Bool
+S     fn copy(value: self) -> self
+S     fn make() -> self
+S end
+S
+S struct Box
+S     n: Int
+S end
+S
+S impl Named for Box
+S     fn name(value: Box) -> String
+S         "box ${value.n}"
+S     end
+S
+S     fn same?(a: Box, b: Box) -> Bool
+S         a.n == b.n
+S     end
+S
+S     fn copy(value: Box) -> Box
+S         value
+S     end
+S
+S     fn make() -> Box
+S         Box{n: 0}
+S     end
+S end
+S
+S interface Ranked<K>
+S     fn rank(value: self) -> K
+S end
+S
+S impl Ranked<Int> for Box
+S     fn rank(value: Box) -> Int
+S         value.n
+S     end
+S end
+S
+S fn typed<T>(value: T) -> String where T: Named
+S     v: T = value
+S     T.name(v)
+S end
+S
+S
+T ok main.nomi
+T
+C TestInterfaceValueHint_DoesNotFire@8bc716da
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 775 --
+S pub interface Pub
+S     fn shown(value: self) -> String
+S end
+S
+S impl Pub for Box
+S     fn shown(value: Box) -> String
+S         "${value.n}"
+S     end
+S end
+S
+S interface Named
+S     fn name(value: self) -> String
+S     fn same?(a: self, b: self) -> Bool
+S     fn copy(value: self) -> self
+S     fn make() -> self
+S end
+S
+S struct Box
+S     n: Int
+S end
+S
+S impl Named for Box
+S     fn name(value: Box) -> String
+S         "box ${value.n}"
+S     end
+S
+S     fn same?(a: Box, b: Box) -> Bool
+S         a.n == b.n
+S     end
+S
+S     fn copy(value: Box) -> Box
+S         value
+S     end
+S
+S     fn make() -> Box
+S         Box{n: 0}
+S     end
+S end
+S
+S interface Ranked<K>
+S     fn rank(value: self) -> K
+S end
+S
+S impl Ranked<Int> for Box
+S     fn rank(value: Box) -> Int
+S         value.n
+S     end
+S end
+S
+S fn pick<T>(value: T) -> T where T: Named
+S     value
+S end
+S
+S
+T ok main.nomi
+T
+C TestInterfaceValueHint_DoesNotFire@b2d3b82e
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 814 --
+S pub interface Pub
+S     fn shown(value: self) -> String
+S end
+S
+S impl Pub for Box
+S     fn shown(value: Box) -> String
+S         "${value.n}"
+S     end
+S end
+S
+S interface Named
+S     fn name(value: self) -> String
+S     fn same?(a: self, b: self) -> Bool
+S     fn copy(value: self) -> self
+S     fn make() -> self
+S end
+S
+S struct Box
+S     n: Int
+S end
+S
+S impl Named for Box
+S     fn name(value: Box) -> String
+S         "box ${value.n}"
+S     end
+S
+S     fn same?(a: Box, b: Box) -> Bool
+S         a.n == b.n
+S     end
+S
+S     fn copy(value: Box) -> Box
+S         value
+S     end
+S
+S     fn make() -> Box
+S         Box{n: 0}
+S     end
+S end
+S
+S interface Ranked<K>
+S     fn rank(value: self) -> K
+S end
+S
+S impl Ranked<Int> for Box
+S     fn rank(value: Box) -> Int
+S         value.n
+S     end
+S end
+S
+S fn listed<T>(value: T) -> Int where T: Named
+S     xs: List<T> = [value]
+S     Iter.count(xs)
+S end
+S
+S
+T ok main.nomi
+T
+C TestInterfaceValueHint_DoesNotFire@cf875f15
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 807 --
+S pub interface Pub
+S     fn shown(value: self) -> String
+S end
+S
+S impl Pub for Box
+S     fn shown(value: Box) -> String
+S         "${value.n}"
+S     end
+S end
+S
+S interface Named
+S     fn name(value: self) -> String
+S     fn same?(a: self, b: self) -> Bool
+S     fn copy(value: self) -> self
+S     fn make() -> self
+S end
+S
+S struct Box
+S     n: Int
+S end
+S
+S impl Named for Box
+S     fn name(value: Box) -> String
+S         "box ${value.n}"
+S     end
+S
+S     fn same?(a: Box, b: Box) -> Bool
+S         a.n == b.n
+S     end
+S
+S     fn copy(value: Box) -> Box
+S         value
+S     end
+S
+S     fn make() -> Box
+S         Box{n: 0}
+S     end
+S end
+S
+S interface Ranked<K>
+S     fn rank(value: self) -> K
+S end
+S
+S impl Ranked<Int> for Box
+S     fn rank(value: Box) -> Int
+S         value.n
+S     end
+S end
+S
+S fn holds<T, K>(value: T, k: K) -> K where T: Ranked<K>
+S     _ = T.rank(value)
+S     k
+S end
+S
+S
+T ok main.nomi
+T
+C TestInterfaceValueHint_DoesNotFire@ee6ad309
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 796 --
+S pub interface Pub
+S     fn shown(value: self) -> String
+S end
+S
+S impl Pub for Box
+S     fn shown(value: Box) -> String
+S         "${value.n}"
+S     end
+S end
+S
+S interface Named
+S     fn name(value: self) -> String
+S     fn same?(a: self, b: self) -> Bool
+S     fn copy(value: self) -> self
+S     fn make() -> self
+S end
+S
+S struct Box
+S     n: Int
+S end
+S
+S impl Named for Box
+S     fn name(value: Box) -> String
+S         "box ${value.n}"
+S     end
+S
+S     fn same?(a: Box, b: Box) -> Bool
+S         a.n == b.n
+S     end
+S
+S     fn copy(value: Box) -> Box
+S         value
+S     end
+S
+S     fn make() -> Box
+S         Box{n: 0}
+S     end
+S end
+S
+S interface Ranked<K>
+S     fn rank(value: self) -> K
+S end
+S
+S impl Ranked<Int> for Box
+S     fn rank(value: Box) -> Int
+S         value.n
+S     end
+S end
+S
+S fn all<T>(values: List<T>) -> Int where T: Named
+S     Iter.count(values)
+S end
+S
+S
+T ok main.nomi
+T
+C TestInterfaceValueHint_Fires@32f127ec
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 798 --
+S pub interface Pub
+S     fn shown(value: self) -> String
+S end
+S
+S impl Pub for Box
+S     fn shown(value: Box) -> String
+S         "${value.n}"
+S     end
+S end
+S
+S interface Named
+S     fn name(value: self) -> String
+S     fn same?(a: self, b: self) -> Bool
+S     fn copy(value: self) -> self
+S     fn make() -> self
+S end
+S
+S struct Box
+S     n: Int
+S end
+S
+S impl Named for Box
+S     fn name(value: Box) -> String
+S         "box ${value.n}"
+S     end
+S
+S     fn same?(a: Box, b: Box) -> Bool
+S         a.n == b.n
+S     end
+S
+S     fn copy(value: Box) -> Box
+S         value
+S     end
+S
+S     fn make() -> Box
+S         Box{n: 0}
+S     end
+S end
+S
+S interface Ranked<K>
+S     fn rank(value: self) -> K
+S end
+S
+S impl Ranked<Int> for Box
+S     fn rank(value: Box) -> Int
+S         value.n
+S     end
+S end
+S
+S fn shown(value: Display) -> String
+S     "${value} ${Debug.inspect(value)}"
+S end
+S
+S
+T ok main.nomi
+T
+C TestInterfaceValueHint_Fires@4a0ccbbb
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 822 --
+S pub interface Pub
+S     fn shown(value: self) -> String
+S end
+S
+S impl Pub for Box
+S     fn shown(value: Box) -> String
+S         "${value.n}"
+S     end
+S end
+S
+S interface Named
+S     fn name(value: self) -> String
+S     fn same?(a: self, b: self) -> Bool
+S     fn copy(value: self) -> self
+S     fn make() -> self
+S end
+S
+S struct Box
+S     n: Int
+S end
+S
+S impl Named for Box
+S     fn name(value: Box) -> String
+S         "box ${value.n}"
+S     end
+S
+S     fn same?(a: Box, b: Box) -> Bool
+S         a.n == b.n
+S     end
+S
+S     fn copy(value: Box) -> Box
+S         value
+S     end
+S
+S     fn make() -> Box
+S         Box{n: 0}
+S     end
+S end
+S
+S interface Ranked<K>
+S     fn rank(value: self) -> K
+S end
+S
+S impl Ranked<Int> for Box
+S     fn rank(value: Box) -> Int
+S         value.n
+S     end
+S end
+S
+S fn label<U>(value: Named, other: U) -> U where U: Display
+S     _ = value |> Named.name()
+S     other
+S end
+S
+S
+T ok main.nomi
+T
+C TestInterfaceValueHint_Fires@50aae21a
+A check main.nomi
+E 0
+N 0
+H 2a4d2d0a0995098901dfeffa6d310962b5af4f78b87473475c6c2709920ee618
+S -- main.nomi 823 --
+S pub interface Pub
+S     fn shown(value: self) -> String
+S end
+S
+S impl Pub for Box
+S     fn shown(value: Box) -> String
+S         "${value.n}"
+S     end
+S end
+S
+S interface Named
+S     fn name(value: self) -> String
+S     fn same?(a: self, b: self) -> Bool
+S     fn copy(value: self) -> self
+S     fn make() -> self
+S end
+S
+S struct Box
+S     n: Int
+S end
+S
+S impl Named for Box
+S     fn name(value: Box) -> String
+S         "box ${value.n}"
+S     end
+S
+S     fn same?(a: Box, b: Box) -> Bool
+S         a.n == b.n
+S     end
+S
+S     fn copy(value: Box) -> Box
+S         value
+S     end
+S
+S     fn make() -> Box
+S         Box{n: 0}
+S     end
+S end
+S
+S interface Ranked<K>
+S     fn rank(value: self) -> K
+S end
+S
+S impl Ranked<Int> for Box
+S     fn rank(value: Box) -> Int
+S         value.n
+S     end
+S end
+S
+S fn label<U, T>(other: U, value: T) -> U where U: Display, T: Named
+S     _ = T.name(value)
+S     other
+S end
+S
+S
+T ok main.nomi
+T --- stderr ---
+T warning: `T` is used only as the type of `value`, under one bound: write `value: Named`
+T   --> main.nomi:50:13
+T    |
+T 50 | fn label<U, T>(other: U, value: T) -> U where U: Display, T: Named
+T    |             ^
+T    = help: a parameter of type Named takes a value of any implementor, as `T` does; keep `T` when the caller's type matters past the call
+T
+C TestInterfaceValueHint_Fires@56f0d3b3
+A check main.nomi
+E 0
+N 0
+H 6490109ab4adf75a0eaa51219627a344e28d20e45daf226253e519a6e7f454d6
+S -- main.nomi 792 --
+S pub interface Pub
+S     fn shown(value: self) -> String
+S end
+S
+S impl Pub for Box
+S     fn shown(value: Box) -> String
+S         "${value.n}"
+S     end
+S end
+S
+S interface Named
+S     fn name(value: self) -> String
+S     fn same?(a: self, b: self) -> Bool
+S     fn copy(value: self) -> self
+S     fn make() -> self
+S end
+S
+S struct Box
+S     n: Int
+S end
+S
+S impl Named for Box
+S     fn name(value: Box) -> String
+S         "box ${value.n}"
+S     end
+S
+S     fn same?(a: Box, b: Box) -> Bool
+S         a.n == b.n
+S     end
+S
+S     fn copy(value: Box) -> Box
+S         value
+S     end
+S
+S     fn make() -> Box
+S         Box{n: 0}
+S     end
+S end
+S
+S interface Ranked<K>
+S     fn rank(value: self) -> K
+S end
+S
+S impl Ranked<Int> for Box
+S     fn rank(value: Box) -> Int
+S         value.n
+S     end
+S end
+S
+S pub fn label<T>(value: T) -> String where T: Pub
+S     T.shown(value)
+S end
+S
+S
+T ok main.nomi
+T --- stderr ---
+T warning: `T` is used only as the type of `value`, under one bound: write `value: Pub`
+T   --> main.nomi:50:14
+T    |
+T 50 | pub fn label<T>(value: T) -> String where T: Pub
+T    |              ^
+T    = help: a parameter of type Pub takes a value of any implementor, as `T` does; keep `T` when the caller's type matters past the call
+T
+C TestInterfaceValueHint_Fires@7bf2ef8d
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 785 --
+S pub interface Pub
+S     fn shown(value: self) -> String
+S end
+S
+S impl Pub for Box
+S     fn shown(value: Box) -> String
+S         "${value.n}"
+S     end
+S end
+S
+S interface Named
+S     fn name(value: self) -> String
+S     fn same?(a: self, b: self) -> Bool
+S     fn copy(value: self) -> self
+S     fn make() -> self
+S end
+S
+S struct Box
+S     n: Int
+S end
+S
+S impl Named for Box
+S     fn name(value: Box) -> String
+S         "box ${value.n}"
+S     end
+S
+S     fn same?(a: Box, b: Box) -> Bool
+S         a.n == b.n
+S     end
+S
+S     fn copy(value: Box) -> Box
+S         value
+S     end
+S
+S     fn make() -> Box
+S         Box{n: 0}
+S     end
+S end
+S
+S interface Ranked<K>
+S     fn rank(value: self) -> K
+S end
+S
+S impl Ranked<Int> for Box
+S     fn rank(value: Box) -> Int
+S         value.n
+S     end
+S end
+S
+S fn top(value: Ranked<Int>) -> Int
+S     Ranked.rank(value) + 1
+S end
+S
+S
+T ok main.nomi
+T
+C TestInterfaceValueHint_Fires@801df358
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 818 --
+S pub interface Pub
+S     fn shown(value: self) -> String
+S end
+S
+S impl Pub for Box
+S     fn shown(value: Box) -> String
+S         "${value.n}"
+S     end
+S end
+S
+S interface Named
+S     fn name(value: self) -> String
+S     fn same?(a: self, b: self) -> Bool
+S     fn copy(value: self) -> self
+S     fn make() -> self
+S end
+S
+S struct Box
+S     n: Int
+S end
+S
+S impl Named for Box
+S     fn name(value: Box) -> String
+S         "box ${value.n}"
+S     end
+S
+S     fn same?(a: Box, b: Box) -> Bool
+S         a.n == b.n
+S     end
+S
+S     fn copy(value: Box) -> Box
+S         value
+S     end
+S
+S     fn make() -> Box
+S         Box{n: 0}
+S     end
+S end
+S
+S interface Ranked<K>
+S     fn rank(value: self) -> K
+S end
+S
+S impl Ranked<Int> for Box
+S     fn rank(value: Box) -> Int
+S         value.n
+S     end
+S end
+S
+S fn label<U>(other: U, value: Named) -> U where U: Display
+S     _ = Named.name(value)
+S     other
+S end
+S
+S
+T ok main.nomi
+T
+C TestInterfaceValueHint_Fires@86eb2c32
+A check main.nomi
+E 0
+N 0
+H 32de24898d111115d8606557aa69df8e4e9e4ade2e53c597aa4c2b0c38c06b18
+S -- main.nomi 827 --
+S pub interface Pub
+S     fn shown(value: self) -> String
+S end
+S
+S impl Pub for Box
+S     fn shown(value: Box) -> String
+S         "${value.n}"
+S     end
+S end
+S
+S interface Named
+S     fn name(value: self) -> String
+S     fn same?(a: self, b: self) -> Bool
+S     fn copy(value: self) -> self
+S     fn make() -> self
+S end
+S
+S struct Box
+S     n: Int
+S end
+S
+S impl Named for Box
+S     fn name(value: Box) -> String
+S         "box ${value.n}"
+S     end
+S
+S     fn same?(a: Box, b: Box) -> Bool
+S         a.n == b.n
+S     end
+S
+S     fn copy(value: Box) -> Box
+S         value
+S     end
+S
+S     fn make() -> Box
+S         Box{n: 0}
+S     end
+S end
+S
+S interface Ranked<K>
+S     fn rank(value: self) -> K
+S end
+S
+S impl Ranked<Int> for Box
+S     fn rank(value: Box) -> Int
+S         value.n
+S     end
+S end
+S
+S fn label<T, U>(value: T, other: U) -> U where T: Named, U: Display
+S     _ = value |> T.name()
+S     other
+S end
+S
+S
+T ok main.nomi
+T --- stderr ---
+T warning: `T` is used only as the type of `value`, under one bound: write `value: Named`
+T   --> main.nomi:50:10
+T    |
+T 50 | fn label<T, U>(value: T, other: U) -> U where T: Named, U: Display
+T    |          ^
+T    = help: a parameter of type Named takes a value of any implementor, as `T` does; keep `T` when the caller's type matters past the call
+T
+C TestInterfaceValueHint_Fires@abea79db
+A check main.nomi
+E 1
+N 0
+H 39cc8dc1e4ad96cbc22ad1163c8e4cd47767891a75eafa45bcb1751d3b8d41c1
+S -- main.nomi 832 --
+S pub interface Pub
+S     fn shown(value: self) -> String
+S end
+S
+S impl Pub for Box
+S     fn shown(value: Box) -> String
+S         "${value.n}"
+S     end
+S end
+S
+S interface Named
+S     fn name(value: self) -> String
+S     fn same?(a: self, b: self) -> Bool
+S     fn copy(value: self) -> self
+S     fn make() -> self
+S end
+S
+S struct Box
+S     n: Int
+S end
+S
+S impl Named for Box
+S     fn name(value: Box) -> String
+S         "box ${value.n}"
+S     end
+S
+S     fn same?(a: Box, b: Box) -> Bool
+S         a.n == b.n
+S     end
+S
+S     fn copy(value: Box) -> Box
+S         value
+S     end
+S
+S     fn make() -> Box
+S         Box{n: 0}
+S     end
+S end
+S
+S interface Ranked<K>
+S     fn rank(value: self) -> K
+S end
+S
+S impl Ranked<Int> for Box
+S     fn rank(value: Box) -> Int
+S         value.n
+S     end
+S end
+S
+S impl Box
+S     fn tag<T>(b: Box, value: T) -> String where T: Named
+S         "${b.n} ${T.name(value)}"
+S     end
+S end
+S
+S
+T --- stderr ---
+T error: `Box` is a type, and `impl Box` takes an interface: write these functions in the body of `Box`'s declaration, before its `end`
+T   --> main.nomi:50:1
+T    |
+T 50 | impl Box
+T    | ^^^^
+T
+C TestInterfaceValueHint_Fires@c409f2f8
+A check main.nomi
+E 1
+N 0
+H 39cc8dc1e4ad96cbc22ad1163c8e4cd47767891a75eafa45bcb1751d3b8d41c1
+S -- main.nomi 822 --
+S pub interface Pub
+S     fn shown(value: self) -> String
+S end
+S
+S impl Pub for Box
+S     fn shown(value: Box) -> String
+S         "${value.n}"
+S     end
+S end
+S
+S interface Named
+S     fn name(value: self) -> String
+S     fn same?(a: self, b: self) -> Bool
+S     fn copy(value: self) -> self
+S     fn make() -> self
+S end
+S
+S struct Box
+S     n: Int
+S end
+S
+S impl Named for Box
+S     fn name(value: Box) -> String
+S         "box ${value.n}"
+S     end
+S
+S     fn same?(a: Box, b: Box) -> Bool
+S         a.n == b.n
+S     end
+S
+S     fn copy(value: Box) -> Box
+S         value
+S     end
+S
+S     fn make() -> Box
+S         Box{n: 0}
+S     end
+S end
+S
+S interface Ranked<K>
+S     fn rank(value: self) -> K
+S end
+S
+S impl Ranked<Int> for Box
+S     fn rank(value: Box) -> Int
+S         value.n
+S     end
+S end
+S
+S impl Box
+S     fn tag(b: Box, value: Named) -> String
+S         "${b.n} ${Named.name(value)}"
+S     end
+S end
+S
+S
+T --- stderr ---
+T error: `Box` is a type, and `impl Box` takes an interface: write these functions in the body of `Box`'s declaration, before its `end`
+T   --> main.nomi:50:1
+T    |
+T 50 | impl Box
+T    | ^^^^
+T
+C TestInterfaceValueHint_Fires@d9421ed6
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 786 --
+S pub interface Pub
+S     fn shown(value: self) -> String
+S end
+S
+S impl Pub for Box
+S     fn shown(value: Box) -> String
+S         "${value.n}"
+S     end
+S end
+S
+S interface Named
+S     fn name(value: self) -> String
+S     fn same?(a: self, b: self) -> Bool
+S     fn copy(value: self) -> self
+S     fn make() -> self
+S end
+S
+S struct Box
+S     n: Int
+S end
+S
+S impl Named for Box
+S     fn name(value: Box) -> String
+S         "box ${value.n}"
+S     end
+S
+S     fn same?(a: Box, b: Box) -> Bool
+S         a.n == b.n
+S     end
+S
+S     fn copy(value: Box) -> Box
+S         value
+S     end
+S
+S     fn make() -> Box
+S         Box{n: 0}
+S     end
+S end
+S
+S interface Ranked<K>
+S     fn rank(value: self) -> K
+S end
+S
+S impl Ranked<Int> for Box
+S     fn rank(value: Box) -> Int
+S         value.n
+S     end
+S end
+S
+S fn label(value: Named) -> String
+S     "a ${Named.name(value)}"
+S end
+S
+S
+T ok main.nomi
+T
+C TestInterfaceValueHint_Fires@ea7b6ebe
+A check main.nomi
+E 0
+N 0
+H 137cab729e7050627e11fd3076e05dac55646c696eabdb0a8e141d3c79292264
+S -- main.nomi 794 --
+S pub interface Pub
+S     fn shown(value: self) -> String
+S end
+S
+S impl Pub for Box
+S     fn shown(value: Box) -> String
+S         "${value.n}"
+S     end
+S end
+S
+S interface Named
+S     fn name(value: self) -> String
+S     fn same?(a: self, b: self) -> Bool
+S     fn copy(value: self) -> self
+S     fn make() -> self
+S end
+S
+S struct Box
+S     n: Int
+S end
+S
+S impl Named for Box
+S     fn name(value: Box) -> String
+S         "box ${value.n}"
+S     end
+S
+S     fn same?(a: Box, b: Box) -> Bool
+S         a.n == b.n
+S     end
+S
+S     fn copy(value: Box) -> Box
+S         value
+S     end
+S
+S     fn make() -> Box
+S         Box{n: 0}
+S     end
+S end
+S
+S interface Ranked<K>
+S     fn rank(value: self) -> K
+S end
+S
+S impl Ranked<Int> for Box
+S     fn rank(value: Box) -> Int
+S         value.n
+S     end
+S end
+S
+S fn top<T>(value: T) -> Int where T: Ranked<Int>
+S     T.rank(value) + 1
+S end
+S
+S
+T ok main.nomi
+T --- stderr ---
+T warning: `T` is used only as the type of `value`, under one bound: write `value: Ranked<Int>`
+T   --> main.nomi:50:8
+T    |
+T 50 | fn top<T>(value: T) -> Int where T: Ranked<Int>
+T    |        ^
+T    = help: a parameter of type Ranked<Int> takes a value of any implementor, as `T` does; keep `T` when the caller's type matters past the call
+T
+C TestInterfaceValueHint_Fires@ef2eb699
+A check main.nomi
+E 0
+N 0
+H b9428bd15a825e6ea6c0896e8d0aeadc719351188e63d34ce38685714bbb338b
+S -- main.nomi 812 --
+S pub interface Pub
+S     fn shown(value: self) -> String
+S end
+S
+S impl Pub for Box
+S     fn shown(value: Box) -> String
+S         "${value.n}"
+S     end
+S end
+S
+S interface Named
+S     fn name(value: self) -> String
+S     fn same?(a: self, b: self) -> Bool
+S     fn copy(value: self) -> self
+S     fn make() -> self
+S end
+S
+S struct Box
+S     n: Int
+S end
+S
+S impl Named for Box
+S     fn name(value: Box) -> String
+S         "box ${value.n}"
+S     end
+S
+S     fn same?(a: Box, b: Box) -> Bool
+S         a.n == b.n
+S     end
+S
+S     fn copy(value: Box) -> Box
+S         value
+S     end
+S
+S     fn make() -> Box
+S         Box{n: 0}
+S     end
+S end
+S
+S interface Ranked<K>
+S     fn rank(value: self) -> K
+S end
+S
+S impl Ranked<Int> for Box
+S     fn rank(value: Box) -> Int
+S         value.n
+S     end
+S end
+S
+S fn shown<T>(value: T) -> String where T: Display
+S     "${value} ${Debug.inspect(value)}"
+S end
+S
+S
+T ok main.nomi
+T --- stderr ---
+T warning: `T` is used only as the type of `value`, under one bound: write `value: Display`
+T   --> main.nomi:50:10
+T    |
+T 50 | fn shown<T>(value: T) -> String where T: Display
+T    |          ^
+T    = help: a parameter of type Display takes a value of any implementor, as `T` does; keep `T` when the caller's type matters past the call
+T
+C TestInterfaceValueHint_Fires@ef8db9e8
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 780 --
+S pub interface Pub
+S     fn shown(value: self) -> String
+S end
+S
+S impl Pub for Box
+S     fn shown(value: Box) -> String
+S         "${value.n}"
+S     end
+S end
+S
+S interface Named
+S     fn name(value: self) -> String
+S     fn same?(a: self, b: self) -> Bool
+S     fn copy(value: self) -> self
+S     fn make() -> self
+S end
+S
+S struct Box
+S     n: Int
+S end
+S
+S impl Named for Box
+S     fn name(value: Box) -> String
+S         "box ${value.n}"
+S     end
+S
+S     fn same?(a: Box, b: Box) -> Bool
+S         a.n == b.n
+S     end
+S
+S     fn copy(value: Box) -> Box
+S         value
+S     end
+S
+S     fn make() -> Box
+S         Box{n: 0}
+S     end
+S end
+S
+S interface Ranked<K>
+S     fn rank(value: self) -> K
+S end
+S
+S impl Ranked<Int> for Box
+S     fn rank(value: Box) -> Int
+S         value.n
+S     end
+S end
+S
+S pub fn label(value: Pub) -> String
+S     Pub.shown(value)
+S end
+S
+S
+T ok main.nomi
+T
+C TestInterfaceValueHint_Fires@f68ada78
+A check main.nomi
+E 0
+N 0
+H 0d8e132e2f48f3a43b36038372c4f271b0f5edc6e25a60e242503f9f3066f6f8
+S -- main.nomi 796 --
+S pub interface Pub
+S     fn shown(value: self) -> String
+S end
+S
+S impl Pub for Box
+S     fn shown(value: Box) -> String
+S         "${value.n}"
+S     end
+S end
+S
+S interface Named
+S     fn name(value: self) -> String
+S     fn same?(a: self, b: self) -> Bool
+S     fn copy(value: self) -> self
+S     fn make() -> self
+S end
+S
+S struct Box
+S     n: Int
+S end
+S
+S impl Named for Box
+S     fn name(value: Box) -> String
+S         "box ${value.n}"
+S     end
+S
+S     fn same?(a: Box, b: Box) -> Bool
+S         a.n == b.n
+S     end
+S
+S     fn copy(value: Box) -> Box
+S         value
+S     end
+S
+S     fn make() -> Box
+S         Box{n: 0}
+S     end
+S end
+S
+S interface Ranked<K>
+S     fn rank(value: self) -> K
+S end
+S
+S impl Ranked<Int> for Box
+S     fn rank(value: Box) -> Int
+S         value.n
+S     end
+S end
+S
+S fn label<T>(value: T) -> String where T: Named
+S     "a ${T.name(value)}"
+S end
+S
+S
+T ok main.nomi
+T --- stderr ---
+T warning: `T` is used only as the type of `value`, under one bound: write `value: Named`
+T   --> main.nomi:50:10
+T    |
+T 50 | fn label<T>(value: T) -> String where T: Named
+T    |          ^
+T    = help: a parameter of type Named takes a value of any implementor, as `T` does; keep `T` when the caller's type matters past the call
+T
+C TestInterfaceValueHint_FiresForAPerProgramStdInterface@6a9fbc97
+A check main.nomi
+E 0
+N 0
+H d79a224d492a14eeff36268b07854e046cec407914601d6370f0a107f67158b8
+S -- main.nomi 101 --
+S import std::sql.{ToSql, Value}
+S
+S fn bind<T>(value: T) -> Value where T: ToSql
+S     T.to_sql(value)
+S end
+S
+S
+T ok main.nomi
+T --- stderr ---
+T warning: `T` is used only as the type of `value`, under one bound: write `value: ToSql`
+T  --> main.nomi:3:9
+T   |
+T 3 | fn bind<T>(value: T) -> Value where T: ToSql
+T   |         ^
+T   = help: a parameter of type ToSql takes a value of any implementor, as `T` does; keep `T` when the caller's type matters past the call
+T
+C TestInterfaceValueHint_Position@38b23057
+A check main.nomi
+E 0
+N 0
+H 0d8e132e2f48f3a43b36038372c4f271b0f5edc6e25a60e242503f9f3066f6f8
+S -- main.nomi 789 --
+S pub interface Pub
+S     fn shown(value: self) -> String
+S end
+S
+S impl Pub for Box
+S     fn shown(value: Box) -> String
+S         "${value.n}"
+S     end
+S end
+S
+S interface Named
+S     fn name(value: self) -> String
+S     fn same?(a: self, b: self) -> Bool
+S     fn copy(value: self) -> self
+S     fn make() -> self
+S end
+S
+S struct Box
+S     n: Int
+S end
+S
+S impl Named for Box
+S     fn name(value: Box) -> String
+S         "box ${value.n}"
+S     end
+S
+S     fn same?(a: Box, b: Box) -> Bool
+S         a.n == b.n
+S     end
+S
+S     fn copy(value: Box) -> Box
+S         value
+S     end
+S
+S     fn make() -> Box
+S         Box{n: 0}
+S     end
+S end
+S
+S interface Ranked<K>
+S     fn rank(value: self) -> K
+S end
+S
+S impl Ranked<Int> for Box
+S     fn rank(value: Box) -> Int
+S         value.n
+S     end
+S end
+S
+S fn label<T>(value: T) -> String where T: Named
+S     T.name(value)
+S end
+S
+S
+T ok main.nomi
+T --- stderr ---
+T warning: `T` is used only as the type of `value`, under one bound: write `value: Named`
+T   --> main.nomi:50:10
+T    |
+T 50 | fn label<T>(value: T) -> String where T: Named
+T    |          ^
+T    = help: a parameter of type Named takes a value of any implementor, as `T` does; keep `T` when the caller's type matters past the call
+T
+C TestInterfaceValueParam_MismatchHelp@14837695
+A check main.nomi
+E 1
+N 0
+H 9cd04fe5190c1adc686ff675ffb5d3c32595c6d4773ed335dc8791f6c43d6e51
+S -- main.nomi 297 --
+S import std::matcher.Matcher
+S
+S interface Named
+S     fn name(value: self) -> String
+S end
+S
+S struct Point
+S     x: Int
+S end
+S
+S fn has?(text: String, m: Matcher) -> Bool
+S     Matcher.contained_in?(m, text)
+S end
+S
+S fn label(value: Named) -> String
+S     Named.name(value)
+S end
+S
+S fn main()
+S     _ = label(Point{x: 1})
+S end
+S
+S
+T --- stderr ---
+T error: argument 1: expected Named, got Point
+T   --> main.nomi:20:15
+T    |
+T 20 |     _ = label(Point{x: 1})
+T    |               ^^^^^^^^^^^
+T    = help: write an `impl Named for Point` block with `fn name(value: Point) -> String`
+T
+C TestInterfaceValueParam_MismatchHelp@9503df64
+A check main.nomi
+E 1
+N 0
+H c79e53fc243a075b180146629b9b9f3e1bc06a1671c470e41a1f97229fab9d07
+S -- main.nomi 293 --
+S import std::matcher.Matcher
+S
+S interface Named
+S     fn name(value: self) -> String
+S end
+S
+S struct Point
+S     x: Int
+S end
+S
+S fn has?(text: String, m: Matcher) -> Bool
+S     Matcher.contained_in?(m, text)
+S end
+S
+S fn label(value: Named) -> String
+S     Named.name(value)
+S end
+S
+S fn main()
+S     _ = has?("abc", 3)
+S end
+S
+S
+T --- stderr ---
+T error: argument 2: expected Matcher, got Int
+T   --> main.nomi:20:21
+T    |
+T 20 |     _ = has?("abc", 3)
+T    |                     ^
+T    = help: only std can implement `Matcher` for `Int`; `Codepoint`, `Regex` and `String` implement it
+T
+C TestStringIsNoIter@409d05be
+A check main.nomi
+E 1
+N 0
+H 6654e8b826fa081f9b1342ba3bc79af2ab2b4b9242916184fc049f8a625385c2
+S -- main.nomi 211 --
+S subtype Digit String
+S     when fn s -> String.length(s) == 1
+S end
+S
+S fn joined(names: Iter<String>) -> String
+S     String.join(names)
+S end
+S
+S fn use(d: Digit, n: NonEmptyString)
+S     _ = (d, n)
+S     _ = joined("abc")
+S end
+S
+S
+T --- stderr ---
+T error: argument 1: expected Iter<String>, got String
+T   --> main.nomi:11:16
+T    |
+T 11 |     _ = joined("abc")
+T    |                ^^^^^
+T    = help: a String is walked by `String.graphemes(s)`, `String.to_codepoints(s)` or `String.to_bytes(s)`
+T
+C TestStringIsNoIter@661febce
+A check main.nomi
+E 1
+N 0
+H a2360f58e704c3bc44aff31be87a5123575e047e2c4cb1e3fb1970727d9494aa
+S -- main.nomi 219 --
+S subtype Digit String
+S     when fn s -> String.length(s) == 1
+S end
+S
+S fn joined(names: Iter<String>) -> String
+S     String.join(names)
+S end
+S
+S fn use(d: Digit, n: NonEmptyString)
+S     _ = (d, n)
+S     _ = "abc" |> Iter.count()
+S end
+S
+S
+T --- stderr ---
+T error: `Iter.count` takes an Iter as its first argument, but the pipe passes a String, which does not implement Iter
+T   --> main.nomi:11:18
+T    |
+T 11 |     _ = "abc" |> Iter.count()
+T    |                  ^^^^^^^^^^
+T    = help: a String is walked by `String.graphemes(s)`, `String.to_codepoints(s)` or `String.to_bytes(s)`
+T    = note: the piped value is a String: main.nomi:11:9
+T
+C TestStringIsNoIter@719e37fd
+A check main.nomi
+E 1
+N 0
+H dd56b5e2134d2e472a1619631887938901834294926a4ad6ecee630be99f75bd
+S -- main.nomi 215 --
+S subtype Digit String
+S     when fn s -> String.length(s) == 1
+S end
+S
+S fn joined(names: Iter<String>) -> String
+S     String.join(names)
+S end
+S
+S fn use(d: Digit, n: NonEmptyString)
+S     _ = (d, n)
+S     _ = Iter.count("abc")
+S end
+S
+S
+T --- stderr ---
+T error: argument 1: String does not implement Iter
+T   --> main.nomi:11:20
+T    |
+T 11 |     _ = Iter.count("abc")
+T    |                    ^^^^^
+T    = help: a String is walked by `String.graphemes(s)`, `String.to_codepoints(s)` or `String.to_bytes(s)`
+T
+C TestStringIsNoIter@9b26c662
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 233 --
+S subtype Digit String
+S     when fn s -> String.length(s) == 1
+S end
+S
+S fn joined(names: Iter<String>) -> String
+S     String.join(names)
+S end
+S
+S fn use(d: Digit, n: NonEmptyString)
+S     _ = (d, n)
+S     _ = Iter.count(String.graphemes("abc"))
+S end
+S
+S
+T ok main.nomi
+T
+C TestStringIsNoIter@9cf4f61d
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 237 --
+S subtype Digit String
+S     when fn s -> String.length(s) == 1
+S end
+S
+S fn joined(names: Iter<String>) -> String
+S     String.join(names)
+S end
+S
+S fn use(d: Digit, n: NonEmptyString)
+S     _ = (d, n)
+S     _ = Iter.count(String.to_codepoints("abc"))
+S end
+S
+S
+T ok main.nomi
+T
+C TestStringIsNoIter@a1f1296a
+A check main.nomi
+E 1
+N 0
+H 3209eacf7c5743e66d4fd46025536782f8461df50e2b6307c603e4f508ab7a25
+S -- main.nomi 222 --
+S subtype Digit String
+S     when fn s -> String.length(s) == 1
+S end
+S
+S fn joined(names: Iter<String>) -> String
+S     String.join(names)
+S end
+S
+S fn use(d: Digit, n: NonEmptyString)
+S     _ = (d, n)
+S     _ = String.join("abc", ", ")
+S end
+S
+S
+T --- stderr ---
+T error: argument 1: expected Iter<String>, got String
+T   --> main.nomi:11:21
+T    |
+T 11 |     _ = String.join("abc", ", ")
+T    |                     ^^^^^
+T    = help: a String is walked by `String.graphemes(s)`, `String.to_codepoints(s)` or `String.to_bytes(s)`
+T
+C TestStringIsNoIter@b7b599e0
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 225 --
+S subtype Digit String
+S     when fn s -> String.length(s) == 1
+S end
+S
+S fn joined(names: Iter<String>) -> String
+S     String.join(names)
+S end
+S
+S fn use(d: Digit, n: NonEmptyString)
+S     _ = (d, n)
+S     _ = joined(String.graphemes(n))
+S end
+S
+S
+T ok main.nomi
+T
+C TestStringIsNoIter@bd064e00
+A check main.nomi
+E 1
+N 0
+H 1cd14c34b32f0f0d8f47478a8d93aaa89934f113871d98fb39bef619e98ef047
+S -- main.nomi 211 --
+S subtype Digit String
+S     when fn s -> String.length(s) == 1
+S end
+S
+S fn joined(names: Iter<String>) -> String
+S     String.join(names)
+S end
+S
+S fn use(d: Digit, n: NonEmptyString)
+S     _ = (d, n)
+S     _ = Iter.count(n)
+S end
+S
+S
+T --- stderr ---
+T error: argument 1: NonEmptyString does not implement Iter
+T   --> main.nomi:11:20
+T    |
+T 11 |     _ = Iter.count(n)
+T    |                    ^
+T    = help: a String is walked by `String.graphemes(s)`, `String.to_codepoints(s)` or `String.to_bytes(s)`
+T
+C TestStringIsNoIter@d6d0c434
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 232 --
+S subtype Digit String
+S     when fn s -> String.length(s) == 1
+S end
+S
+S fn joined(names: Iter<String>) -> String
+S     String.join(names)
+S end
+S
+S fn use(d: Digit, n: NonEmptyString)
+S     _ = (d, n)
+S     _ = Iter.count(String.to_bytes("abc"))
+S end
+S
+S
+T ok main.nomi
+T
+C TestStringIsNoIter@de6d895f
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 236 --
+S subtype Digit String
+S     when fn s -> String.length(s) == 1
+S end
+S
+S fn joined(names: Iter<String>) -> String
+S     String.join(names)
+S end
+S
+S fn use(d: Digit, n: NonEmptyString)
+S     _ = (d, n)
+S     _ = String.join(String.graphemes(d), ", ")
+S end
+S
+S
+T ok main.nomi
+T
+C TestStringIsNoIter@f9d38084
+A check main.nomi
+E 1
+N 0
+H 75f80c027e6c525d3eca5e8ae123f73898664b57dc85508065e226e311ce27f9
+S -- main.nomi 211 --
+S subtype Digit String
+S     when fn s -> String.length(s) == 1
+S end
+S
+S fn joined(names: Iter<String>) -> String
+S     String.join(names)
+S end
+S
+S fn use(d: Digit, n: NonEmptyString)
+S     _ = (d, n)
+S     _ = Iter.count(d)
+S end
+S
+S
+T --- stderr ---
+T error: argument 1: Digit does not implement Iter
+T   --> main.nomi:11:20
+T    |
+T 11 |     _ = Iter.count(d)
+T    |                    ^
+T    = help: a String is walked by `String.graphemes(s)`, `String.to_codepoints(s)` or `String.to_bytes(s)`
+T

@@ -1,0 +1,687 @@
+# Programs that tests of the Go compiler and engine ran, and what each prints.
+# rust/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 32
+declared-cases 0
+failing 0
+C TestBlockImport_TypeStaysInsideItsBlock@dcafd36c
+A check main.nomi
+E 1
+N 0
+H 892416484f57398517a1e69afec8bee16d99ab4bd9ce58aabd760bb1258cfca5
+S -- main.nomi 117 --
+S fn f() -> Unit
+S   import std::json.Json
+S   dbg Json.Null
+S   Unit
+S end
+S
+S fn main()
+S   x: Json = Json.Null
+S   dbg x
+S   f()
+S end
+S
+S
+T --- stderr ---
+T error: unknown type "Json"
+T  --> main.nomi:8:6
+T   |
+T 8 |   x: Json = Json.Null
+T   |      ^^^^
+T   = help: import `std::json.Json`
+T
+T error: undefined type or variant 'Json'
+T  --> main.nomi:8:13
+T   |
+T 8 |   x: Json = Json.Null
+T   |             ^^^^
+T   = help: import `std::json.Json`
+T
+C TestBlockImport_UnknownMemberRejectedAsAtFileLevel@10481db5
+A check main.nomi
+E 1
+N 0
+H 2b2da01c73c1535534317bd68fe394d00fe41b17288904ba5d874a7aa2c9a92b
+S -- main.nomi 94 --
+S fn main()
+S   import std::json.Json
+S   x = Json.ShapeError{path: [], nope: 1}
+S   dbg x
+S   Unit
+S end
+S
+S
+T --- stderr ---
+T error: Json.ShapeError has no field 'nope'
+T  --> main.nomi:3:33
+T   |
+T 3 |   x = Json.ShapeError{path: [], nope: 1}
+T   |                                 ^^^^
+T
+T error: missing field 'expected' of Json.ShapeError
+T  --> main.nomi:3:7
+T   |
+T 3 |   x = Json.ShapeError{path: [], nope: 1}
+T   |       ^^^^
+T
+T error: missing field 'got' of Json.ShapeError
+T  --> main.nomi:3:7
+T   |
+T 3 |   x = Json.ShapeError{path: [], nope: 1}
+T   |       ^^^^
+T
+C TestBlockImport_UnknownMemberRejectedAsAtFileLevel@16f590c5
+A check main.nomi
+E 1
+N 0
+H e6bc2e1931e77f1554f8227559a991c63cd417d8dfed42b421560ca1418609c3
+S -- main.nomi 125 --
+S fn main()
+S   import std::json.Json
+S   x = Json.Null
+S   y = case x
+S     Json.Number(n) -> n
+S     _ -> 2.0
+S   end
+S   dbg y
+S   Unit
+S end
+S
+S
+T --- stderr ---
+T error: variant Number not found in enum Json
+T  --> main.nomi:5:5
+T   |
+T 5 |     Json.Number(n) -> n
+T   |     ^^^^
+T
+C TestBlockImport_UnknownMemberRejectedAsAtFileLevel@27f5cde3
+A check main.nomi
+E 1
+N 0
+H 9eb34877d5e0b72647096c9202a4fca7510afd4c8788d576dbaa6b6551752b92
+S -- main.nomi 74 --
+S import std::json
+S fn main()
+S   x = json.Json.Number(1.0)
+S   dbg x
+S   Unit
+S end
+S
+S
+T --- stderr ---
+T error: type 'json.Json' has no member 'Number'
+T  --> main.nomi:3:17
+T   |
+T 3 |   x = json.Json.Number(1.0)
+T   |                 ^^^^^^
+T
+C TestBlockImport_UnknownMemberRejectedAsAtFileLevel@2f6c1518
+A check main.nomi
+E 1
+N 0
+H f9a6133b37ffe015839bf88d911a634b4ac50fbd1d5f9f4a1c14528ef1a8d536
+S -- main.nomi 74 --
+S import std::json.Json
+S fn main()
+S   x = Json.Number(1.5)
+S   dbg x
+S   Unit
+S end
+S
+S
+T --- stderr ---
+T error: type 'Json' has no member 'Number'
+T  --> main.nomi:3:12
+T   |
+T 3 |   x = Json.Number(1.5)
+T   |            ^^^^^^
+T
+C TestBlockImport_UnknownMemberRejectedAsAtFileLevel@4a111f8d
+A check main.nomi
+E 1
+N 0
+H edae05b41cf58c8d092af05ca55415d0c5d7870818fd89a78446f0858f5b4d04
+S -- main.nomi 75 --
+S fn main()
+S   import std::json.Json
+S   x = Json.Nope.Snake
+S   dbg x
+S   Unit
+S end
+S
+S
+T --- stderr ---
+T error: type 'Json' has no member 'Nope'
+T  --> main.nomi:3:12
+T   |
+T 3 |   x = Json.Nope.Snake
+T   |            ^^^^
+T
+C TestBlockImport_UnknownMemberRejectedAsAtFileLevel@58ffbead
+A check main.nomi
+E 1
+N 0
+H df7ff5b3d55a791d496af37e1c1bae8725bde98b5e40d83986c3a59fb7f25a8f
+S -- main.nomi 68 --
+S fn main()
+S   import std::json.ToJson
+S   dbg ToJson.nope(1)
+S   Unit
+S end
+S
+S
+T --- stderr ---
+T error: type 'ToJson' has no member 'nope'
+T  --> main.nomi:3:14
+T   |
+T 3 |   dbg ToJson.nope(1)
+T   |              ^^^^
+T
+C TestBlockImport_UnknownMemberRejectedAsAtFileLevel@8404c69a
+A check main.nomi
+E 1
+N 0
+H 2abfed91a7509c2f998c504bec95754a738c7cd735e60fa922db0893ed8e8dba
+S -- main.nomi 76 --
+S import std::json.Json as J
+S fn main()
+S   x = J.Number(1.0)
+S   dbg x
+S   Unit
+S end
+S
+S
+T --- stderr ---
+T error: type 'J' has no member 'Number'
+T  --> main.nomi:3:9
+T   |
+T 3 |   x = J.Number(1.0)
+T   |         ^^^^^^
+T
+C TestBlockImport_UnknownMemberRejectedAsAtFileLevel@846c65fe
+A check main.nomi
+E 1
+N 0
+H 7bb4ffd6988c7ad29058f56dad25b07de4a04176ba393c8d1fdc84ce30cc9f04
+S -- main.nomi 67 --
+S import std::json.Json
+S fn main()
+S   x = Json.Nope
+S   dbg x
+S   Unit
+S end
+S
+S
+T --- stderr ---
+T error: type 'Json' has no member 'Nope'
+T  --> main.nomi:3:12
+T   |
+T 3 |   x = Json.Nope
+T   |            ^^^^
+T
+C TestBlockImport_UnknownMemberRejectedAsAtFileLevel@a1f9a359
+A check main.nomi
+E 1
+N 0
+H f9a6133b37ffe015839bf88d911a634b4ac50fbd1d5f9f4a1c14528ef1a8d536
+S -- main.nomi 76 --
+S fn main()
+S   import std::json.Json
+S   x = Json.Number(1.5)
+S   dbg x
+S   Unit
+S end
+S
+S
+T --- stderr ---
+T error: type 'Json' has no member 'Number'
+T  --> main.nomi:3:12
+T   |
+T 3 |   x = Json.Number(1.5)
+T   |            ^^^^^^
+T
+C TestBlockImport_UnknownMemberRejectedAsAtFileLevel@b982b3cd
+A check main.nomi
+E 1
+N 0
+H 8227fc6fa8f49c2262f38e00b7a413d17183624c1104a52e8b56a8a85b4786d5
+S -- main.nomi 112 --
+S import std::json.Json
+S fn main()
+S   x = Json.Null
+S   y = case x
+S     .Nope -> 1
+S     _ -> 2
+S   end
+S   dbg y
+S   Unit
+S end
+S
+S
+T --- stderr ---
+T error: variant Nope not found in enum Json
+T  --> main.nomi:5:5
+T   |
+T 5 |     .Nope -> 1
+T   |     ^
+T
+C TestBlockImport_UnknownMemberRejectedAsAtFileLevel@bf46c9c6
+A check main.nomi
+E 1
+N 0
+H df7ff5b3d55a791d496af37e1c1bae8725bde98b5e40d83986c3a59fb7f25a8f
+S -- main.nomi 66 --
+S import std::json.ToJson
+S fn main()
+S   dbg ToJson.nope(1)
+S   Unit
+S end
+S
+S
+T --- stderr ---
+T error: type 'ToJson' has no member 'nope'
+T  --> main.nomi:3:14
+T   |
+T 3 |   dbg ToJson.nope(1)
+T   |              ^^^^
+T
+C TestBlockImport_UnknownMemberRejectedAsAtFileLevel@c2159df8
+A check main.nomi
+E 1
+N 0
+H 9eb34877d5e0b72647096c9202a4fca7510afd4c8788d576dbaa6b6551752b92
+S -- main.nomi 76 --
+S fn main()
+S   import std::json
+S   x = json.Json.Number(1.0)
+S   dbg x
+S   Unit
+S end
+S
+S
+T --- stderr ---
+T error: type 'json.Json' has no member 'Number'
+T  --> main.nomi:3:17
+T   |
+T 3 |   x = json.Json.Number(1.0)
+T   |                 ^^^^^^
+T
+C TestBlockImport_UnknownMemberRejectedAsAtFileLevel@ca100d9b
+A check main.nomi
+E 1
+N 0
+H e6bc2e1931e77f1554f8227559a991c63cd417d8dfed42b421560ca1418609c3
+S -- main.nomi 123 --
+S import std::json.Json
+S fn main()
+S   x = Json.Null
+S   y = case x
+S     Json.Number(n) -> n
+S     _ -> 2.0
+S   end
+S   dbg y
+S   Unit
+S end
+S
+S
+T --- stderr ---
+T error: variant Number not found in enum Json
+T  --> main.nomi:5:5
+T   |
+T 5 |     Json.Number(n) -> n
+T   |     ^^^^
+T
+C TestBlockImport_UnknownMemberRejectedAsAtFileLevel@ca9e81db
+A check main.nomi
+E 1
+N 0
+H 038dcf274efb7ca28b72eff89795a79b5fb8f3256412498b3f311108a0703ee0
+S -- main.nomi 74 --
+S fn main()
+S   import std::json.Json
+S   x = Json.nope("1")
+S   dbg x
+S   Unit
+S end
+S
+S
+T --- stderr ---
+T error: type 'Json' has no member 'nope'
+T  --> main.nomi:3:12
+T   |
+T 3 |   x = Json.nope("1")
+T   |            ^^^^
+T
+C TestBlockImport_UnknownMemberRejectedAsAtFileLevel@ceb15175
+A check main.nomi
+E 1
+N 0
+H feda3f371deb67ef64155e36303e9f85b29d0b94a2dcaf297774b24b5ffbcf5b
+S -- main.nomi 76 --
+S fn main()
+S   import std::duration.Duration
+S   dbg Duration.nope(1)
+S   Unit
+S end
+S
+S
+T --- stderr ---
+T error: type 'Duration' has no member 'nope'
+T  --> main.nomi:3:16
+T   |
+T 3 |   dbg Duration.nope(1)
+T   |                ^^^^
+T
+C TestBlockImport_UnknownMemberRejectedAsAtFileLevel@dabd9dc8
+A check main.nomi
+E 1
+N 0
+H 2abfed91a7509c2f998c504bec95754a738c7cd735e60fa922db0893ed8e8dba
+S -- main.nomi 78 --
+S fn main()
+S   import std::json.Json as J
+S   x = J.Number(1.0)
+S   dbg x
+S   Unit
+S end
+S
+S
+T --- stderr ---
+T error: type 'J' has no member 'Number'
+T  --> main.nomi:3:9
+T   |
+T 3 |   x = J.Number(1.0)
+T   |         ^^^^^^
+T
+C TestBlockImport_UnknownMemberRejectedAsAtFileLevel@db97bf38
+A check main.nomi
+E 1
+N 0
+H edae05b41cf58c8d092af05ca55415d0c5d7870818fd89a78446f0858f5b4d04
+S -- main.nomi 73 --
+S import std::json.Json
+S fn main()
+S   x = Json.Nope.Snake
+S   dbg x
+S   Unit
+S end
+S
+S
+T --- stderr ---
+T error: type 'Json' has no member 'Nope'
+T  --> main.nomi:3:12
+T   |
+T 3 |   x = Json.Nope.Snake
+T   |            ^^^^
+T
+C TestBlockImport_UnknownMemberRejectedAsAtFileLevel@df1a7e45
+A check main.nomi
+E 1
+N 0
+H 2b2da01c73c1535534317bd68fe394d00fe41b17288904ba5d874a7aa2c9a92b
+S -- main.nomi 92 --
+S import std::json.Json
+S fn main()
+S   x = Json.ShapeError{path: [], nope: 1}
+S   dbg x
+S   Unit
+S end
+S
+S
+T --- stderr ---
+T error: Json.ShapeError has no field 'nope'
+T  --> main.nomi:3:33
+T   |
+T 3 |   x = Json.ShapeError{path: [], nope: 1}
+T   |                                 ^^^^
+T
+T error: missing field 'expected' of Json.ShapeError
+T  --> main.nomi:3:7
+T   |
+T 3 |   x = Json.ShapeError{path: [], nope: 1}
+T   |       ^^^^
+T
+T error: missing field 'got' of Json.ShapeError
+T  --> main.nomi:3:7
+T   |
+T 3 |   x = Json.ShapeError{path: [], nope: 1}
+T   |       ^^^^
+T
+C TestBlockImport_UnknownMemberRejectedAsAtFileLevel@e80e594a
+A check main.nomi
+E 1
+N 0
+H 038dcf274efb7ca28b72eff89795a79b5fb8f3256412498b3f311108a0703ee0
+S -- main.nomi 72 --
+S import std::json.Json
+S fn main()
+S   x = Json.nope("1")
+S   dbg x
+S   Unit
+S end
+S
+S
+T --- stderr ---
+T error: type 'Json' has no member 'nope'
+T  --> main.nomi:3:12
+T   |
+T 3 |   x = Json.nope("1")
+T   |            ^^^^
+T
+C TestBlockImport_UnknownMemberRejectedAsAtFileLevel@ea3239df
+A check main.nomi
+E 1
+N 0
+H feda3f371deb67ef64155e36303e9f85b29d0b94a2dcaf297774b24b5ffbcf5b
+S -- main.nomi 74 --
+S import std::duration.Duration
+S fn main()
+S   dbg Duration.nope(1)
+S   Unit
+S end
+S
+S
+T --- stderr ---
+T error: type 'Duration' has no member 'nope'
+T  --> main.nomi:3:16
+T   |
+T 3 |   dbg Duration.nope(1)
+T   |                ^^^^
+T
+C TestBlockImport_UnknownMemberRejectedAsAtFileLevel@f2785e50
+A check main.nomi
+E 1
+N 0
+H 7bb4ffd6988c7ad29058f56dad25b07de4a04176ba393c8d1fdc84ce30cc9f04
+S -- main.nomi 69 --
+S fn main()
+S   import std::json.Json
+S   x = Json.Nope
+S   dbg x
+S   Unit
+S end
+S
+S
+T --- stderr ---
+T error: type 'Json' has no member 'Nope'
+T  --> main.nomi:3:12
+T   |
+T 3 |   x = Json.Nope
+T   |            ^^^^
+T
+C TestBlockImport_UnknownMemberRejectedAsAtFileLevel@ffd64c75
+A check main.nomi
+E 1
+N 0
+H 8227fc6fa8f49c2262f38e00b7a413d17183624c1104a52e8b56a8a85b4786d5
+S -- main.nomi 114 --
+S fn main()
+S   import std::json.Json
+S   x = Json.Null
+S   y = case x
+S     .Nope -> 1
+S     _ -> 2
+S   end
+S   dbg y
+S   Unit
+S end
+S
+S
+T --- stderr ---
+T error: variant Nope not found in enum Json
+T  --> main.nomi:5:5
+T   |
+T 5 |     .Nope -> 1
+T   |     ^
+T
+C TestBlockImport_ValidMembersAccepted@01ea8f60
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 141 --
+S fn main()
+S   import std::json.Json
+S   x = Json.Null
+S   y = case x
+S     Json.Float(n) -> n
+S     .Null -> 0.0
+S     _ -> 2.0
+S   end
+S   dbg y
+S   Unit
+S end
+S
+S
+T ok main.nomi
+T
+C TestBlockImport_ValidMembersAccepted@3eba885d
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 97 --
+S fn main()
+S   import std::duration.Duration
+S   d: Duration = Duration.seconds(1)
+S   dbg d
+S   Unit
+S end
+S
+S
+T ok main.nomi
+T
+C TestBlockImport_ValidMembersAccepted@67387d5f
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 83 --
+S fn main()
+S   import std::json.Json
+S   x: List<Json> = [Json.Null]
+S   dbg x
+S   Unit
+S end
+S
+S
+T ok main.nomi
+T
+C TestBlockImport_ValidMembersAccepted@9901b6b8
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 80 --
+S fn main()
+S   import std::json
+S   x: json.Json = json.Json.Null
+S   dbg x
+S   Unit
+S end
+S
+S
+T ok main.nomi
+T
+C TestBlockImport_ValidMembersAccepted@9ed00e5a
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 74 --
+S fn main()
+S   import std::json.Json as J
+S   x: J = J.Null
+S   dbg x
+S   Unit
+S end
+S
+S
+T ok main.nomi
+T
+C TestBlockImport_ValidMembersAccepted@a14f4d8d
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 94 --
+S fn main()
+S   import std::json.Json
+S   x = Json.Arr([Json.Int(1), Json.Null])
+S   dbg x
+S   Unit
+S end
+S
+S
+T ok main.nomi
+T
+C TestBlockImport_ValidMembersAccepted@cff7fa2f
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 71 --
+S fn main()
+S   import std::json.ToJson
+S   dbg ToJson.to_json(1)
+S   Unit
+S end
+S
+S
+T ok main.nomi
+T
+C TestBlockImport_ValidMembersAccepted@e5643a47
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 81 --
+S fn main()
+S   import std::json.Json
+S   x: Json = Json.Float(1.5)
+S   dbg x
+S   Unit
+S end
+S
+S
+T ok main.nomi
+T
+C TestBlockImport_ValidMembersAccepted@e8dcf3c3
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 70 --
+S fn main()
+S   import std::json.Json
+S   dbg Json.decode("[1]")
+S   Unit
+S end
+S
+S
+T ok main.nomi
+T

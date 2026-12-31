@@ -1,0 +1,165 @@
+# Programs that tests of the Go compiler and engine ran, and what each prints.
+# rust/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 8
+declared-cases 0
+failing 0
+C TestTypePrefixedListLit_DistinctIsNotTheListItWraps@41c8765e
+A check main.nomi
+E 1
+N 0
+H a64d0bd60f9076c7a371f249d51fde2c541642a274140dd511f48779cf221b1a
+S -- main.nomi 100 --
+S type Ids List<Int> end
+S fn f(xs: List<Int>) -> List<Int>
+S     xs
+S end
+S fn main()
+S   _y = f(Ids[1, 2])
+S end
+S
+T --- stderr ---
+T error: argument 1: expected List<Int>, got Ids
+T  --> main.nomi:6:10
+T   |
+T 6 |   _y = f(Ids[1, 2])
+T   |          ^^^^^^^^^
+T
+C TestTypePrefixedListLit_DotVariantWhereAListIsExpected@86fb2f71
+A check main.nomi
+E 1
+N 0
+H cd4cbc3524ef89daf16fb4ed76092895b29a07532247cc02d50401c65c63ec61
+S -- main.nomi 39 --
+S fn main()
+S   _z: List<Int> = .Arr[1]
+S end
+S
+T --- stderr ---
+T error: .Arr resolves only to enum variants, but the expected type at this position is List<Int>
+T  --> main.nomi:2:19
+T   |
+T 2 |   _z: List<Int> = .Arr[1]
+T   |                   ^
+T
+C TestTypePrefixedListLit_UnknownPrefixWhereAListIsExpected@c97f1ccd
+A check main.nomi
+E 1
+N 0
+H 075ffffae9923643307b8375439d7e2b27bb7fc523b1decfe680216df3237730
+S -- main.nomi 40 --
+S fn main()
+S   _n = Iter.count(X[1, 2])
+S end
+S
+T --- stderr ---
+T error: undefined type X
+T  --> main.nomi:2:19
+T   |
+T 2 |   _n = Iter.count(X[1, 2])
+T   |                   ^
+T
+C TestTypePrefixedListLit_UnknownPrefixWhereAListIsExpected@e508af61
+A check main.nomi
+E 1
+N 0
+H 6a418ab330698a5697fb8debc4eacaf19e1fa74573a35fca143ed9267d25d734
+S -- main.nomi 39 --
+S fn main()
+S   _x: List<Int> = X[1, 2]
+S end
+S
+T --- stderr ---
+T error: undefined type X
+T  --> main.nomi:2:19
+T   |
+T 2 |   _x: List<Int> = X[1, 2]
+T   |                   ^
+T
+C TestTypePrefixedListLit_UnknownPrefixWhereAListIsExpected@ee17196c
+A check main.nomi
+E 1
+N 0
+H 5cf3b35779f73cb414e5617acaf82aaf37e960b9b85ebad9924823a03791e5bb
+S -- main.nomi 80 --
+S struct Holder
+S   items: List<Int>
+S end
+S fn main()
+S   _c = Holder{items: X[1, 2]}
+S end
+S
+T --- stderr ---
+T error: undefined type X
+T  --> main.nomi:5:22
+T   |
+T 5 |   _c = Holder{items: X[1, 2]}
+T   |                      ^
+T
+C TestTypePrefixedListLit_UnknownPrefixWhereAListIsExpected@f781a568
+A check main.nomi
+E 1
+N 0
+H 61b8d05ac42cecdb32536818bc648b7600f8403a9974a2f3b55348a597bb873d
+S -- main.nomi 72 --
+S fn f(xs: List<Int>) -> List<Int>
+S     xs
+S end
+S fn main()
+S   _y = f(X[1])
+S end
+S
+T --- stderr ---
+T error: undefined type X
+T  --> main.nomi:5:10
+T   |
+T 5 |   _y = f(X[1])
+T   |          ^
+T
+C TestTypePrefixedListLit_ValidFormsCheck@043b427a
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 267 --
+S enum JV
+S   Num Int
+S   Arr List<JV>
+S end
+S type Ids List<Int> end
+S fn arr() -> JV
+S     .Arr[.Num(1), .Arr[.Num(2)]]
+S end
+S fn main()
+S   _a: JV = JV.Arr[.Num(1), .Num(2)]
+S   _b: JV = .Arr[.Num(3)]
+S   _ids: Ids = Ids[4, 5]
+S   _vs: List<JV> = [.Arr[.Num(6)], JV.Arr[]]
+S   _c = arr()
+S end
+S
+T ok main.nomi
+T
+C TestTypePrefixedListLit_VariantIsNotTheListItWraps@b6571ee2
+A check main.nomi
+E 1
+N 0
+H 5fb4095a07f58fc1224b65f35d791f588780a04f8e4f0e5a167105f5dadf474b
+S -- main.nomi 86 --
+S enum JV
+S   Num Int
+S   Arr List<JV>
+S end
+S fn main()
+S   _xs: List<JV> = JV.Arr[JV.Num(1)]
+S end
+S
+T --- stderr ---
+T error: type mismatch: expected List<JV>, got JV
+T  --> main.nomi:6:19
+T   |
+T 6 |   _xs: List<JV> = JV.Arr[JV.Num(1)]
+T   |                   ^^^^^^^^^^^^^^^^^
+T

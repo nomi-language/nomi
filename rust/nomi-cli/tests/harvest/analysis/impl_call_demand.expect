@@ -1,0 +1,37 @@
+# Programs that tests of the Go compiler and engine ran, and what each prints.
+# rust/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 1
+declared-cases 0
+failing 0
+C TestTypeQualifiedImplDemandDoesNotDoubleReport@52b1263f
+A check main.nomi
+E 1
+N 0
+H cd10abd36e54f4c5313b660a9f49b26089847e61d6437dda5661103b07e5a928
+S -- main.nomi 197 --
+S struct DisplayBox<T>
+S   value: T
+S end
+S
+S struct Plain
+S   tag: String
+S end
+S
+S derive Display for DisplayBox<T> where T: Display
+S
+S fn main()
+S   _ = DisplayBox.to_string(DisplayBox{value: Plain{tag: "a"}})
+S end
+S
+S
+T --- stderr ---
+T error: no impl of `Display` for `Plain` (required by the call `DisplayBox.to_string`)
+T   --> main.nomi:12:27
+T    |
+T 12 |   _ = DisplayBox.to_string(DisplayBox{value: Plain{tag: "a"}})
+T    |                           ^
+T    = help: add `derive Display` to `Plain` or write an `impl Display for Plain` block
+T

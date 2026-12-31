@@ -33,7 +33,7 @@ use nomi_syntax::ast::{FuncDef, Ident, NodeKind};
 use nomi_syntax::shape::{cast, walk, Field, View};
 use nomi_vm::{run_on, run_tests, Clock, Host, Outcome, Program, Ran, Stopper, TestFile, Unit};
 
-// The targets of three crates share it, and no one uses all of it.
+// The targets of several crates share it, and no one uses all of it.
 #[allow(dead_code)]
 #[path = "../../nomi-syntax/tests/fuzz/mod.rs"]
 mod fuzz;
@@ -278,7 +278,7 @@ fn rule(dir: &Path, text: &[u8], ends: bool) -> Held {
 
 #[test]
 fn the_saved_inputs_run() {
-    let tally = replay(TARGET, |dir, text| rule(dir, text, false));
+    let tally = replay(TARGET, |dir, text: &Vec<u8>| rule(dir, text, false));
     assert!(tally.contains_key("ok"), "no input is a program");
 }
 

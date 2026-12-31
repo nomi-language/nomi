@@ -1,0 +1,64 @@
+# Programs that tests of the Go compiler and engine ran, and what each prints.
+# rust/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 2
+declared-cases 0
+failing 0
+C TestVisibilityHelp_OnlyForAPackageTheReaderCanEdit@584054ac
+A check app/main.nomi
+E 1
+N 0
+H c17273e9fb665cbe0b96c28b98c2a9cbb8832a13c6aa1b2505a790c7349aea1e
+S -- app/main.nomi 51 --
+S import vault
+S
+S fn main()
+S     _ = vault.hidden()
+S end
+S
+S -- app/nomi.toml 122 --
+S [package]
+S name = "app"
+S entry_points = ["main"]
+S
+S [dependencies]
+S vault = { repo = "example.com/vault", version = "v0.1.0" }
+S
+S
+T --- stderr ---
+T error: nomi.lock has no entry for package example.com/vault v0.1.0; run `nomi fetch` to add it
+T  --> app/main.nomi:1:1
+T   |
+T 1 | import vault
+T   | ^^^^^^
+T
+C TestVisibilityHelp_OnlyForAPackageTheReaderCanEdit@addde9e5
+A check app/main.nomi
+E 1
+N 0
+H c17273e9fb665cbe0b96c28b98c2a9cbb8832a13c6aa1b2505a790c7349aea1e
+S -- app/main.nomi 51 --
+S import vault
+S
+S fn main()
+S     _ = vault.secret()
+S end
+S
+S -- app/nomi.toml 122 --
+S [package]
+S name = "app"
+S entry_points = ["main"]
+S
+S [dependencies]
+S vault = { repo = "example.com/vault", version = "v0.1.0" }
+S
+S
+T --- stderr ---
+T error: nomi.lock has no entry for package example.com/vault v0.1.0; run `nomi fetch` to add it
+T  --> app/main.nomi:1:1
+T   |
+T 1 | import vault
+T   | ^^^^^^
+T

@@ -1,0 +1,149 @@
+# Programs that tests of the Go compiler and engine ran, and what each prints.
+# rust/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 6
+declared-cases 0
+failing 0
+C TestCFamilyShiftsAreErrors@1761161c
+A check main.nomi
+E 1
+N 0
+H adaa61798a61ec57788ee6d95cb41c710946dd391bee7709ac6908d38b58ebe4
+S -- main.nomi 11 --
+S x = a >> 1
+S
+S
+T --- stderr ---
+T error: Nomi spells shift right `>>>`: write `a >>> n`, not `a >> n`
+T  --> main.nomi:1:7
+T   |
+T 1 | x = a >> 1
+T   |       ^
+T
+C TestCFamilyShiftsAreErrors@4fad0cea
+A check main.nomi
+E 1
+N 0
+H 2a11913b5e8d4c9e712b04f3f0cc1d543ad2661094b8cd572da69b6a1d6a8683
+S -- main.nomi 11 --
+S x = a && b
+S
+S
+T --- stderr ---
+T error: Nomi spells logical and `and`: write `a and b`, not `a && b`
+T  --> main.nomi:1:7
+T   |
+T 1 | x = a && b
+T   |       ^^
+T
+C TestCFamilyShiftsAreErrors@c89287dd
+A check main.nomi
+E 1
+N 0
+H 3a80d7f0e4779f7bb1347c5effacd87fddbbfa07b19afb40f089db5327d1cf51
+S -- main.nomi 11 --
+S x = a << 1
+S
+S
+T --- stderr ---
+T error: Nomi spells shift left `<<<`: write `a <<< n`, not `a << n`
+T  --> main.nomi:1:7
+T   |
+T 1 | x = a << 1
+T   |       ^^
+T
+C TestCFamilyShiftsAreErrors@d29badbc
+A check main.nomi
+E 1
+N 0
+H f217f64963bde706a347a06a6fc057695866724e39cdbe1c5a61083ab5589c9f
+S -- main.nomi 11 --
+S x = a || b
+S
+S
+T --- stderr ---
+T error: Nomi spells logical or `or`: write `a or b`, not `a || b`
+T  --> main.nomi:1:7
+T   |
+T 1 | x = a || b
+T   |       ^
+T
+C TestCFamilyShiftsAreErrors@eb3a19e6
+A check main.nomi
+E 1
+N 0
+H e5c930dd7325841e4b998023f305192365425777a92b7fd3109256b35dda89b7
+S -- main.nomi 7 --
+S x = ~a
+S
+S
+T --- stderr ---
+T error: Nomi spells bitwise not `~~~`: write `~~~n`
+T  --> main.nomi:1:5
+T   |
+T 1 | x = ~a
+T   |     ^
+T
+C TestNestedTypeArgumentsCloseWithAdjacentAngles@e094d9ca
+A check main.nomi
+E 1
+N 0
+H fc1ffa4a42b154db044037f8a61b377107f26e32e7c4dcb84f4c4e686f7c7afd
+S -- main.nomi 455 --
+S type Deep List<List<List<Int>>> end
+S
+S type Pair Map<String, List<Int>> end
+S
+S struct Holder
+S     m: Map<String, List<List<Int>>>
+S     n: List<List<Int>>
+S end
+S
+S fn f(x: Map<String, List<List<Int>>>) -> List<List<List<Int>>>
+S     y: List<List<List<Int>>> = Iter.to_list<List<List<Int>>>(x)
+S     z = Iter.to_map<String, List<List<Int>>>(y)
+S     w: Map<String, List<Int>> = Iter.to_map<String, List<Int>>(z)
+S     v = w |> Iter.to_list<List<List<Int>>>()
+S     v >>> 1
+S end
+S
+S
+T --- stderr ---
+T error: argument 1: expected Iter<List<List<Int>>>, got Map<String, List<List<Int>>>
+T   --> main.nomi:11:62
+T    |
+T 11 |     y: List<List<List<Int>>> = Iter.to_list<List<List<Int>>>(x)
+T    |                                                              ^
+T    = help: only std can implement `Iter` for `Map<String, List<List<Int>>>`; wrap it in a type of your own that implements `Iter`
+T
+T error: argument 1: expected Iter<(String, List<List<Int>>)>, got List<List<List<Int>>>
+T   --> main.nomi:12:46
+T    |
+T 12 |     z = Iter.to_map<String, List<List<Int>>>(y)
+T    |                                              ^
+T    = help: only std can implement `Iter` for `List<List<List<Int>>>`; wrap it in a type of your own that implements `Iter`
+T
+T error: argument 1: expected Iter<(String, List<Int>)>, got Map<String, List<List<Int>>>
+T   --> main.nomi:13:64
+T    |
+T 13 |     w: Map<String, List<Int>> = Iter.to_map<String, List<Int>>(z)
+T    |                                                                ^
+T    = help: only std can implement `Iter` for `Map<String, List<List<Int>>>`; wrap it in a type of your own that implements `Iter`
+T
+T error: `Iter.to_list` takes an Iter<List<List<Int>>> as its first argument, but the pipe passes a Map<String, List<Int>>
+T   --> main.nomi:14:14
+T    |
+T 14 |     v = w |> Iter.to_list<List<List<Int>>>()
+T    |              ^^^^^^^^^^^^
+T    = help: only std can implement `Iter` for `Map<String, List<Int>>`; wrap it in a type of your own that implements `Iter`
+T    = note: the piped value is a Map<String, List<Int>>: main.nomi:14:9
+T
+T error: no impl of `ShiftRight` for `List` (required via shift right operator `>>>`)
+T   --> main.nomi:15:7
+T    |
+T 15 |     v >>> 1
+T    |       ^
+T    = help: write an `impl ShiftRight<Rhs, Out> for List` block with `fn shift_right(lhs: List, rhs: Rhs) -> Out`
+T

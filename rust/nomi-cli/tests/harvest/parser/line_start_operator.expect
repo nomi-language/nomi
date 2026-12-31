@@ -1,0 +1,1129 @@
+# Programs that tests of the Go compiler and engine ran, and what each prints.
+# rust/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 55
+declared-cases 0
+failing 0
+C TestBinaryOperatorStartingALine@107036e2
+A check main.nomi
+E 1
+N 0
+H 92ef30ba36531c52695b3435ea08ff33c398ef4b270b8c882575420edbe86a76
+S -- main.nomi 39 --
+S fn f()
+S     assert 1 + 1
+S         + 2
+S end
+S
+T --- stderr ---
+T error: `+` cannot start a line: the line break ended the expression before it
+T  --> main.nomi:3:9
+T   |
+T 3 |         + 2
+T   |         ^
+T   = help: put `+` at the end of the previous line, so the expression continues onto this one
+T
+C TestBinaryOperatorStartingALine@25d38c1d
+A check main.nomi
+E 1
+N 0
+H 827660c1d57e4407c6a67505d81f015a1495194f2d90ec4e936b9aaa8b27f35d
+S -- main.nomi 43 --
+S fn f?() -> Bool
+S     (1 + 1
+S         / 2)
+S end
+S
+T --- stderr ---
+T error: `/` cannot start a line: the line break ended the expression before it
+T  --> main.nomi:3:9
+T   |
+T 3 |         / 2)
+T   |         ^
+T   = help: put `/` at the end of the previous line, so the expression continues onto this one
+T
+C TestBinaryOperatorStartingALine@2d22b0be
+A check main.nomi
+E 1
+N 0
+H 004a0a4066ff51870306c38d7570f9c5f2ead4e1c60668b88d7bb635f6104a0b
+S -- main.nomi 40 --
+S fn f?() -> Bool
+S     x = g(1)
+S     + 2
+S end
+S
+T --- stderr ---
+T error: `+` cannot start a line: the line break ended the expression before it
+T  --> main.nomi:3:5
+T   |
+T 3 |     + 2
+T   |     ^
+T   = help: put `+` at the end of the previous line, so the expression continues onto this one
+T
+C TestBinaryOperatorStartingALine@5a4a868c
+A check main.nomi
+E 1
+N 0
+H fc5574fe824318d428b76ba8d565e070f1e54d0bd53357388bbced1c44a1b002
+S -- main.nomi 39 --
+S fn f()
+S     assert 1 + 1
+S         / 2
+S end
+S
+T --- stderr ---
+T error: `/` cannot start a line: the line break ended the expression before it
+T  --> main.nomi:3:9
+T   |
+T 3 |         / 2
+T   |         ^
+T   = help: put `/` at the end of the previous line, so the expression continues onto this one
+T
+C TestBinaryOperatorStartingALine@6cda82e2
+A check main.nomi
+E 1
+N 0
+H fc5574fe824318d428b76ba8d565e070f1e54d0bd53357388bbced1c44a1b002
+S -- main.nomi 60 --
+S fn f?() -> Bool
+S     x = Vector[1, 2] // pair
+S         / 2
+S end
+S
+T --- stderr ---
+T error: `/` cannot start a line: the line break ended the expression before it
+T  --> main.nomi:3:9
+T   |
+T 3 |         / 2
+T   |         ^
+T   = help: put `/` at the end of the previous line, so the expression continues onto this one
+T
+C TestBinaryOperatorStartingALine@6ff60cf2
+A check main.nomi
+E 1
+N 0
+H 50f71d32c4fe6fcbea60be1918527904619710a476c655499574f09a37e624bd
+S -- main.nomi 43 --
+S fn f?() -> Bool
+S     (1 + 1
+S         + 2)
+S end
+S
+T --- stderr ---
+T error: `+` cannot start a line: the line break ended the expression before it
+T  --> main.nomi:3:9
+T   |
+T 3 |         + 2)
+T   |         ^
+T   = help: put `+` at the end of the previous line, so the expression continues onto this one
+T
+C TestBinaryOperatorStartingALine@74148504
+A check main.nomi
+E 1
+N 0
+H 92ef30ba36531c52695b3435ea08ff33c398ef4b270b8c882575420edbe86a76
+S -- main.nomi 60 --
+S fn f?() -> Bool
+S     x = Vector[1, 2] // pair
+S         + 2
+S end
+S
+T --- stderr ---
+T error: `+` cannot start a line: the line break ended the expression before it
+T  --> main.nomi:3:9
+T   |
+T 3 |         + 2
+T   |         ^
+T   = help: put `+` at the end of the previous line, so the expression continues onto this one
+T
+C TestBinaryOperatorStartingALine@7894572f
+A check main.nomi
+E 1
+N 0
+H a6615565fc1534a3afe4e89029269a558193c117e820e85d572357d6bace868b
+S -- main.nomi 43 --
+S fn f?() -> Bool
+S     (1 + 1
+S         * 2)
+S end
+S
+T --- stderr ---
+T error: `*` cannot start a line: the line break ended the expression before it
+T  --> main.nomi:3:9
+T   |
+T 3 |         * 2)
+T   |         ^
+T   = help: put `*` at the end of the previous line, so the expression continues onto this one
+T
+C TestBinaryOperatorStartingALine@89c7b1f6
+A check main.nomi
+E 1
+N 0
+H d2c21fd688c8064283837ef8f36febe0adf82dc1e24284f95393ad9d3a7c1ea8
+S -- main.nomi 40 --
+S fn f?() -> Bool
+S     x = g(1)
+S     / 2
+S end
+S
+T --- stderr ---
+T error: `/` cannot start a line: the line break ended the expression before it
+T  --> main.nomi:3:5
+T   |
+T 3 |     / 2
+T   |     ^
+T   = help: put `/` at the end of the previous line, so the expression continues onto this one
+T
+C TestBinaryOperatorStartingALine@a18a74c0
+A check main.nomi
+E 1
+N 0
+H 59de9cbec85a4d822d83c3714b22fae1e1704d74253e78ebea9c86eb35abc2b4
+S -- main.nomi 60 --
+S fn f?() -> Bool
+S     x = Vector[1, 2] // pair
+S         * 2
+S end
+S
+T --- stderr ---
+T error: `*` cannot start a line: the line break ended the expression before it
+T  --> main.nomi:3:9
+T   |
+T 3 |         * 2
+T   |         ^
+T   = help: put `*` at the end of the previous line, so the expression continues onto this one
+T
+C TestBinaryOperatorStartingALine@c90bfab0
+A check main.nomi
+E 1
+N 0
+H 59de9cbec85a4d822d83c3714b22fae1e1704d74253e78ebea9c86eb35abc2b4
+S -- main.nomi 39 --
+S fn f()
+S     assert 1 + 1
+S         * 2
+S end
+S
+T --- stderr ---
+T error: `*` cannot start a line: the line break ended the expression before it
+T  --> main.nomi:3:9
+T   |
+T 3 |         * 2
+T   |         ^
+T   = help: put `*` at the end of the previous line, so the expression continues onto this one
+T
+C TestBinaryOperatorStartingALine@d310bf64
+A check main.nomi
+E 1
+N 0
+H 64ded37b009b41183e22f32ebf180a184d085bc55e8aa8fd99034a4ee1154a9d
+S -- main.nomi 40 --
+S fn f?() -> Bool
+S     x = g(1)
+S     * 2
+S end
+S
+T --- stderr ---
+T error: `*` cannot start a line: the line break ended the expression before it
+T  --> main.nomi:3:5
+T   |
+T 3 |     * 2
+T   |     ^
+T   = help: put `*` at the end of the previous line, so the expression continues onto this one
+T
+C TestComparisonOrBooleanOperatorContinuesALine@07459400
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 44 --
+S fn f?() -> Bool
+S     (1 + 1
+S         <= 2)
+S end
+S
+T ok main.nomi
+T
+C TestComparisonOrBooleanOperatorContinuesALine@0b4f9a40
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 44 --
+S fn f?() -> Bool
+S     (1 + 1
+S         == 2)
+S end
+S
+T ok main.nomi
+T
+C TestComparisonOrBooleanOperatorContinuesALine@0c6ff36f
+A check main.nomi
+E 1
+N 0
+H 03aafc00930680673e8749e788298ff1617865bd1eaa3731a7521c3b77046b8a
+S -- main.nomi 40 --
+S fn f()
+S     assert 1 + 1
+S         >= 2
+S end
+S
+T --- stderr ---
+T error: `assert` can return AssertionFailure, but the enclosing function returns Unit
+T  --> main.nomi:2:5
+T   |
+T 2 |     assert 1 + 1
+T   |     ^^^^^^
+T
+T error: return type mismatch: expected Unit, got Bool
+T  --> main.nomi:1:4
+T   |
+T 1 | fn f()
+T   |    ^
+T
+C TestComparisonOrBooleanOperatorContinuesALine@0fcf365d
+A check main.nomi
+E 1
+N 0
+H 03aafc00930680673e8749e788298ff1617865bd1eaa3731a7521c3b77046b8a
+S -- main.nomi 40 --
+S fn f()
+S     assert 1 + 1
+S         == 2
+S end
+S
+T --- stderr ---
+T error: `assert` can return AssertionFailure, but the enclosing function returns Unit
+T  --> main.nomi:2:5
+T   |
+T 2 |     assert 1 + 1
+T   |     ^^^^^^
+T
+T error: return type mismatch: expected Unit, got Bool
+T  --> main.nomi:1:4
+T   |
+T 1 | fn f()
+T   |    ^
+T
+C TestComparisonOrBooleanOperatorContinuesALine@185f4d03
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 43 --
+S fn f?() -> Bool
+S     (1 + 1
+S         < 2)
+S end
+S
+T ok main.nomi
+T
+C TestComparisonOrBooleanOperatorContinuesALine@186044dc
+A check main.nomi
+E 1
+N 0
+H 03aafc00930680673e8749e788298ff1617865bd1eaa3731a7521c3b77046b8a
+S -- main.nomi 40 --
+S fn f()
+S     assert 1 + 1
+S         <= 2
+S end
+S
+T --- stderr ---
+T error: `assert` can return AssertionFailure, but the enclosing function returns Unit
+T  --> main.nomi:2:5
+T   |
+T 2 |     assert 1 + 1
+T   |     ^^^^^^
+T
+T error: return type mismatch: expected Unit, got Bool
+T  --> main.nomi:1:4
+T   |
+T 1 | fn f()
+T   |    ^
+T
+C TestComparisonOrBooleanOperatorContinuesALine@1b20a939
+A check main.nomi
+E 1
+N 0
+H 14949dea3ce992fed451556b5e9fe9ce2271f97a0f9b5ba74817c96452cab708
+S -- main.nomi 51 --
+S fn f?() -> Bool
+S     x = g(1)
+S         == 2
+S     x
+S end
+S
+T --- stderr ---
+T error: undefined variable 'g'
+T  --> main.nomi:2:9
+T   |
+T 2 |     x = g(1)
+T   |         ^
+T   = help: did you mean 'x'?
+T
+C TestComparisonOrBooleanOperatorContinuesALine@1bd76dac
+A check main.nomi
+E 1
+N 0
+H 03aafc00930680673e8749e788298ff1617865bd1eaa3731a7521c3b77046b8a
+S -- main.nomi 40 --
+S fn f()
+S     assert 1 + 1
+S         != 2
+S end
+S
+T --- stderr ---
+T error: `assert` can return AssertionFailure, but the enclosing function returns Unit
+T  --> main.nomi:2:5
+T   |
+T 2 |     assert 1 + 1
+T   |     ^^^^^^
+T
+T error: return type mismatch: expected Unit, got Bool
+T  --> main.nomi:1:4
+T   |
+T 1 | fn f()
+T   |    ^
+T
+C TestComparisonOrBooleanOperatorContinuesALine@1c0da40d
+A check main.nomi
+E 1
+N 0
+H 0b118ac2895a0cea68f5729a3329dd905ec8478b02871cab4fcc60c833cfe671
+S -- main.nomi 59 --
+S fn f?() -> Bool
+S     x = g(1) // first
+S         > 2
+S     x
+S end
+S
+T --- stderr ---
+T error: undefined variable 'g'
+T  --> main.nomi:2:9
+T   |
+T 2 |     x = g(1) // first
+T   |         ^
+T   = help: did you mean 'x'?
+T
+C TestComparisonOrBooleanOperatorContinuesALine@34da1408
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 44 --
+S fn f?() -> Bool
+S     (1 + 1
+S         != 2)
+S end
+S
+T ok main.nomi
+T
+C TestComparisonOrBooleanOperatorContinuesALine@3b7e895d
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 44 --
+S fn f?() -> Bool
+S     (1 + 1
+S         >= 2)
+S end
+S
+T ok main.nomi
+T
+C TestComparisonOrBooleanOperatorContinuesALine@43370975
+A check main.nomi
+E 1
+N 0
+H 11300275fe390e96c85f99e0298a2b5749a5ae073c7908fe86423883a447d8c5
+S -- main.nomi 60 --
+S fn f?() -> Bool
+S     x = g(1) // first
+S         or 2
+S     x
+S end
+S
+T --- stderr ---
+T error: undefined variable 'g'
+T  --> main.nomi:2:9
+T   |
+T 2 |     x = g(1) // first
+T   |         ^
+T   = help: did you mean 'x'?
+T
+T error: 'or' operands must be Bool, got Int
+T  --> main.nomi:3:12
+T   |
+T 3 |         or 2
+T   |            ^
+T
+C TestComparisonOrBooleanOperatorContinuesALine@4491039f
+A check main.nomi
+E 1
+N 0
+H 14949dea3ce992fed451556b5e9fe9ce2271f97a0f9b5ba74817c96452cab708
+S -- main.nomi 51 --
+S fn f?() -> Bool
+S     x = g(1)
+S         >= 2
+S     x
+S end
+S
+T --- stderr ---
+T error: undefined variable 'g'
+T  --> main.nomi:2:9
+T   |
+T 2 |     x = g(1)
+T   |         ^
+T   = help: did you mean 'x'?
+T
+C TestComparisonOrBooleanOperatorContinuesALine@6b8214fa
+A check main.nomi
+E 1
+N 0
+H 14949dea3ce992fed451556b5e9fe9ce2271f97a0f9b5ba74817c96452cab708
+S -- main.nomi 50 --
+S fn f?() -> Bool
+S     x = g(1)
+S         > 2
+S     x
+S end
+S
+T --- stderr ---
+T error: undefined variable 'g'
+T  --> main.nomi:2:9
+T   |
+T 2 |     x = g(1)
+T   |         ^
+T   = help: did you mean 'x'?
+T
+C TestComparisonOrBooleanOperatorContinuesALine@7221dc3c
+A check main.nomi
+E 1
+N 0
+H 14949dea3ce992fed451556b5e9fe9ce2271f97a0f9b5ba74817c96452cab708
+S -- main.nomi 50 --
+S fn f?() -> Bool
+S     x = g(1)
+S         < 2
+S     x
+S end
+S
+T --- stderr ---
+T error: undefined variable 'g'
+T  --> main.nomi:2:9
+T   |
+T 2 |     x = g(1)
+T   |         ^
+T   = help: did you mean 'x'?
+T
+C TestComparisonOrBooleanOperatorContinuesALine@747c7211
+A check main.nomi
+E 1
+N 0
+H 29d290fbe1bcc0dae139ef4df7d84a40998aea666943d61f2e2835741053bbbe
+S -- main.nomi 44 --
+S fn f?() -> Bool
+S     (1 + 1
+S         or 2)
+S end
+S
+T --- stderr ---
+T error: 'or' operands must be Bool, got Int
+T  --> main.nomi:2:6
+T   |
+T 2 |     (1 + 1
+T   |      ^
+T
+T error: 'or' operands must be Bool, got Int
+T  --> main.nomi:3:12
+T   |
+T 3 |         or 2)
+T   |            ^
+T
+C TestComparisonOrBooleanOperatorContinuesALine@7b00359b
+A check main.nomi
+E 1
+N 0
+H 01e733ba339cc8a2239cbbeea64a310c9f1b78c60ad67d1ab581dbc53a9dc80b
+S -- main.nomi 51 --
+S fn f?() -> Bool
+S     x = g(1)
+S         or 2
+S     x
+S end
+S
+T --- stderr ---
+T error: undefined variable 'g'
+T  --> main.nomi:2:9
+T   |
+T 2 |     x = g(1)
+T   |         ^
+T   = help: did you mean 'x'?
+T
+T error: 'or' operands must be Bool, got Int
+T  --> main.nomi:3:12
+T   |
+T 3 |         or 2
+T   |            ^
+T
+C TestComparisonOrBooleanOperatorContinuesALine@83c8f8a5
+A check main.nomi
+E 1
+N 0
+H 0b118ac2895a0cea68f5729a3329dd905ec8478b02871cab4fcc60c833cfe671
+S -- main.nomi 60 --
+S fn f?() -> Bool
+S     x = g(1) // first
+S         <= 2
+S     x
+S end
+S
+T --- stderr ---
+T error: undefined variable 'g'
+T  --> main.nomi:2:9
+T   |
+T 2 |     x = g(1) // first
+T   |         ^
+T   = help: did you mean 'x'?
+T
+C TestComparisonOrBooleanOperatorContinuesALine@88565ee0
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 43 --
+S fn f?() -> Bool
+S     (1 + 1
+S         > 2)
+S end
+S
+T ok main.nomi
+T
+C TestComparisonOrBooleanOperatorContinuesALine@88638b26
+A check main.nomi
+E 1
+N 0
+H 03aafc00930680673e8749e788298ff1617865bd1eaa3731a7521c3b77046b8a
+S -- main.nomi 39 --
+S fn f()
+S     assert 1 + 1
+S         < 2
+S end
+S
+T --- stderr ---
+T error: `assert` can return AssertionFailure, but the enclosing function returns Unit
+T  --> main.nomi:2:5
+T   |
+T 2 |     assert 1 + 1
+T   |     ^^^^^^
+T
+T error: return type mismatch: expected Unit, got Bool
+T  --> main.nomi:1:4
+T   |
+T 1 | fn f()
+T   |    ^
+T
+C TestComparisonOrBooleanOperatorContinuesALine@9abff7cf
+A check main.nomi
+E 1
+N 0
+H 872354b0c65d1968619b14618462481bf2466af72ae806db4312ee051de9527f
+S -- main.nomi 52 --
+S fn f?() -> Bool
+S     x = g(1)
+S         and 2
+S     x
+S end
+S
+T --- stderr ---
+T error: undefined variable 'g'
+T  --> main.nomi:2:9
+T   |
+T 2 |     x = g(1)
+T   |         ^
+T   = help: did you mean 'x'?
+T
+T error: 'and' operands must be Bool, got Int
+T  --> main.nomi:3:13
+T   |
+T 3 |         and 2
+T   |             ^
+T
+C TestComparisonOrBooleanOperatorContinuesALine@9e86dfda
+A check main.nomi
+E 1
+N 0
+H 14949dea3ce992fed451556b5e9fe9ce2271f97a0f9b5ba74817c96452cab708
+S -- main.nomi 51 --
+S fn f?() -> Bool
+S     x = g(1)
+S         != 2
+S     x
+S end
+S
+T --- stderr ---
+T error: undefined variable 'g'
+T  --> main.nomi:2:9
+T   |
+T 2 |     x = g(1)
+T   |         ^
+T   = help: did you mean 'x'?
+T
+C TestComparisonOrBooleanOperatorContinuesALine@addeeb75
+A check main.nomi
+E 1
+N 0
+H b25ac7c913f0564a069ec1d83d188ab53f5f59f17e79ce82b21b3d5a832355e7
+S -- main.nomi 45 --
+S fn f?() -> Bool
+S     (1 + 1
+S         and 2)
+S end
+S
+T --- stderr ---
+T error: 'and' operands must be Bool, got Int
+T  --> main.nomi:2:6
+T   |
+T 2 |     (1 + 1
+T   |      ^
+T
+T error: 'and' operands must be Bool, got Int
+T  --> main.nomi:3:13
+T   |
+T 3 |         and 2)
+T   |             ^
+T
+C TestComparisonOrBooleanOperatorContinuesALine@b05227b6
+A check main.nomi
+E 1
+N 0
+H 0b118ac2895a0cea68f5729a3329dd905ec8478b02871cab4fcc60c833cfe671
+S -- main.nomi 59 --
+S fn f?() -> Bool
+S     x = g(1) // first
+S         < 2
+S     x
+S end
+S
+T --- stderr ---
+T error: undefined variable 'g'
+T  --> main.nomi:2:9
+T   |
+T 2 |     x = g(1) // first
+T   |         ^
+T   = help: did you mean 'x'?
+T
+C TestComparisonOrBooleanOperatorContinuesALine@b47527cb
+A check main.nomi
+E 1
+N 0
+H 0b118ac2895a0cea68f5729a3329dd905ec8478b02871cab4fcc60c833cfe671
+S -- main.nomi 60 --
+S fn f?() -> Bool
+S     x = g(1) // first
+S         == 2
+S     x
+S end
+S
+T --- stderr ---
+T error: undefined variable 'g'
+T  --> main.nomi:2:9
+T   |
+T 2 |     x = g(1) // first
+T   |         ^
+T   = help: did you mean 'x'?
+T
+C TestComparisonOrBooleanOperatorContinuesALine@bb22dd8a
+A check main.nomi
+E 1
+N 0
+H 0b118ac2895a0cea68f5729a3329dd905ec8478b02871cab4fcc60c833cfe671
+S -- main.nomi 60 --
+S fn f?() -> Bool
+S     x = g(1) // first
+S         >= 2
+S     x
+S end
+S
+T --- stderr ---
+T error: undefined variable 'g'
+T  --> main.nomi:2:9
+T   |
+T 2 |     x = g(1) // first
+T   |         ^
+T   = help: did you mean 'x'?
+T
+C TestComparisonOrBooleanOperatorContinuesALine@bea53df8
+A check main.nomi
+E 1
+N 0
+H 251b67d679b80342a35e360baf179c96b3a2625ffc1850c8fa0d1313a86dd4d8
+S -- main.nomi 61 --
+S fn f?() -> Bool
+S     x = g(1) // first
+S         and 2
+S     x
+S end
+S
+T --- stderr ---
+T error: undefined variable 'g'
+T  --> main.nomi:2:9
+T   |
+T 2 |     x = g(1) // first
+T   |         ^
+T   = help: did you mean 'x'?
+T
+T error: 'and' operands must be Bool, got Int
+T  --> main.nomi:3:13
+T   |
+T 3 |         and 2
+T   |             ^
+T
+C TestComparisonOrBooleanOperatorContinuesALine@c7e4d7d6
+A check main.nomi
+E 1
+N 0
+H 143188c980057fd8959774d35736af16dcdf537066039af6ae53ea1d8ce5f426
+S -- main.nomi 40 --
+S fn f()
+S     assert 1 + 1
+S         or 2
+S end
+S
+T --- stderr ---
+T error: 'or' operands must be Bool, got Int
+T  --> main.nomi:2:12
+T   |
+T 2 |     assert 1 + 1
+T   |            ^
+T
+T error: 'or' operands must be Bool, got Int
+T  --> main.nomi:3:12
+T   |
+T 3 |         or 2
+T   |            ^
+T
+T error: `assert` can return AssertionFailure, but the enclosing function returns Unit
+T  --> main.nomi:2:5
+T   |
+T 2 |     assert 1 + 1
+T   |     ^^^^^^
+T
+T error: return type mismatch: expected Unit, got Bool
+T  --> main.nomi:1:4
+T   |
+T 1 | fn f()
+T   |    ^
+T
+C TestComparisonOrBooleanOperatorContinuesALine@d7aac6d4
+A check main.nomi
+E 1
+N 0
+H 66634886928ee920648fd93eb52ac8a8947ca66d1eb524807a12935580aced93
+S -- main.nomi 41 --
+S fn f()
+S     assert 1 + 1
+S         and 2
+S end
+S
+T --- stderr ---
+T error: 'and' operands must be Bool, got Int
+T  --> main.nomi:2:12
+T   |
+T 2 |     assert 1 + 1
+T   |            ^
+T
+T error: 'and' operands must be Bool, got Int
+T  --> main.nomi:3:13
+T   |
+T 3 |         and 2
+T   |             ^
+T
+T error: `assert` can return AssertionFailure, but the enclosing function returns Unit
+T  --> main.nomi:2:5
+T   |
+T 2 |     assert 1 + 1
+T   |     ^^^^^^
+T
+T error: return type mismatch: expected Unit, got Bool
+T  --> main.nomi:1:4
+T   |
+T 1 | fn f()
+T   |    ^
+T
+C TestComparisonOrBooleanOperatorContinuesALine@ddba3a8f
+A check main.nomi
+E 1
+N 0
+H 03aafc00930680673e8749e788298ff1617865bd1eaa3731a7521c3b77046b8a
+S -- main.nomi 39 --
+S fn f()
+S     assert 1 + 1
+S         > 2
+S end
+S
+T --- stderr ---
+T error: `assert` can return AssertionFailure, but the enclosing function returns Unit
+T  --> main.nomi:2:5
+T   |
+T 2 |     assert 1 + 1
+T   |     ^^^^^^
+T
+T error: return type mismatch: expected Unit, got Bool
+T  --> main.nomi:1:4
+T   |
+T 1 | fn f()
+T   |    ^
+T
+C TestComparisonOrBooleanOperatorContinuesALine@e6d65e3a
+A check main.nomi
+E 1
+N 0
+H 14949dea3ce992fed451556b5e9fe9ce2271f97a0f9b5ba74817c96452cab708
+S -- main.nomi 51 --
+S fn f?() -> Bool
+S     x = g(1)
+S         <= 2
+S     x
+S end
+S
+T --- stderr ---
+T error: undefined variable 'g'
+T  --> main.nomi:2:9
+T   |
+T 2 |     x = g(1)
+T   |         ^
+T   = help: did you mean 'x'?
+T
+C TestComparisonOrBooleanOperatorContinuesALine@f24f02c2
+A check main.nomi
+E 1
+N 0
+H 0b118ac2895a0cea68f5729a3329dd905ec8478b02871cab4fcc60c833cfe671
+S -- main.nomi 60 --
+S fn f?() -> Bool
+S     x = g(1) // first
+S         != 2
+S     x
+S end
+S
+T --- stderr ---
+T error: undefined variable 'g'
+T  --> main.nomi:2:9
+T   |
+T 2 |     x = g(1) // first
+T   |         ^
+T   = help: did you mean 'x'?
+T
+C TestNameStartingWithAndOrOrStartsAStatement@3bac5774
+A check main.nomi
+E 1
+N 0
+H 7e427c7ea20a24d65bedd3fc7d60ef8667d952d58d658f6eede8aab28f2a9cfa
+S -- main.nomi 51 --
+S fn f(android: Int) -> Int
+S     x = 1
+S     android
+S end
+S
+T --- stderr ---
+T error: binding 'x' is never read
+T  --> main.nomi:2:5
+T   |
+T 2 |     x = 1
+T   |     ^
+T   = help: prefix it with '_' if the value is intentionally ignored
+T
+C TestNameStartingWithAndOrOrStartsAStatement@7f2674c9
+A check main.nomi
+E 1
+N 0
+H 7e427c7ea20a24d65bedd3fc7d60ef8667d952d58d658f6eede8aab28f2a9cfa
+S -- main.nomi 47 --
+S fn f(order: Int) -> Int
+S     x = 1
+S     order
+S end
+S
+T --- stderr ---
+T error: binding 'x' is never read
+T  --> main.nomi:2:5
+T   |
+T 2 |     x = 1
+T   |     ^
+T   = help: prefix it with '_' if the value is intentionally ignored
+T
+C TestNameStartingWithAndOrOrStartsAStatement@a82afda5
+A check main.nomi
+E 1
+N 0
+H 8e8965990061ed15eec179efeecf896d24abfcad663f1a242b9d3ecfa4b6abf0
+S -- main.nomi 47 --
+S fn f?() -> Bool
+S     x = g(1)
+S     or_else(x)
+S end
+S
+T --- stderr ---
+T error: undefined variable 'g'
+T  --> main.nomi:2:9
+T   |
+T 2 |     x = g(1)
+T   |         ^
+T   = help: did you mean 'x'?
+T
+T error: undefined variable 'or_else'
+T  --> main.nomi:3:5
+T   |
+T 3 |     or_else(x)
+T   |     ^^^^^^^
+T
+C TestOperatorEndingALineAndPipeStartingOneParse@82fcc649
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 56 --
+S fn f() -> List<Int>
+S     [1, 2]
+S     |> Iter.to_list()
+S end
+S
+T ok main.nomi
+T
+C TestOperatorEndingALineAndPipeStartingOneParse@bf089bb4
+A check main.nomi
+E 1
+N 0
+H 350a74ffccdc2f8dcec693824dc87b1f737096265a692f289d9ddaa5ef6fdbcd
+S -- main.nomi 40 --
+S fn f()
+S     assert 1 + 1 ==
+S         2
+S end
+S
+T --- stderr ---
+T error: `assert` can return AssertionFailure, but the enclosing function returns Unit
+T  --> main.nomi:2:5
+T   |
+T 2 |     assert 1 + 1 ==
+T   |     ^^^^^^
+T
+T error: return type mismatch: expected Unit, got Bool
+T  --> main.nomi:1:4
+T   |
+T 1 | fn f()
+T   |    ^
+T
+C TestUnexpectedTokensAreShownAsWritten@14f1f125
+A check main.nomi
+E 1
+N 0
+H 35c080d662afbdba66d77475b0de4e8101be9b2ce6067a3a917adcec5b20c8af
+S -- main.nomi 27 --
+S fn f() -> Int
+S     x = )
+S end
+S
+T --- stderr ---
+T error: unexpected `)`
+T  --> main.nomi:2:9
+T   |
+T 2 |     x = )
+T   |         ^
+T
+C TestUnexpectedTokensAreShownAsWritten@29fa1199
+A check main.nomi
+E 1
+N 0
+H 712c71ad81aa484d20087025b4f5199728b3275a9dd7bd57af0a9afd9b9eee25
+S -- main.nomi 18 --
+S struct S
+S     ,
+S end
+S
+T --- stderr ---
+T error: expected field name in struct `S` body, got `,`
+T  --> main.nomi:2:5
+T   |
+T 2 |     ,
+T   |     ^
+T
+C TestUnexpectedTokensAreShownAsWritten@97137a0a
+A check main.nomi
+E 1
+N 0
+H f05ec8492c59618613bcf3785788a3a714be5b72a4b46219e767f4e324a5f1b4
+S -- main.nomi 39 --
+S fn f() -> Int
+S     x = "a${)}"
+S     1
+S end
+S
+T --- stderr ---
+T error: unexpected `)`
+T  --> main.nomi:2:13
+T   |
+T 2 |     x = "a${)}"
+T   |             ^
+T
+C TestUnexpectedTokensAreShownAsWritten@a0fa31a7
+A check main.nomi
+E 1
+N 0
+H 25417f336acf3d059ba87c570d370ea039b773e227f8beb9f95a0423f7ce6790
+S -- main.nomi 32 --
+S fn f?() -> Bool
+S     x = == 2
+S end
+S
+T --- stderr ---
+T error: `==` needs an operand before it
+T  --> main.nomi:2:9
+T   |
+T 2 |     x = == 2
+T   |         ^^
+T
+C TestUnexpectedTokensAreShownAsWritten@a9b1a808
+A check main.nomi
+E 1
+N 0
+H 4403ab1bd9e5cbb350073b06e4c58920fbcc7b925dad154a2effc2d928432745
+S -- main.nomi 55 --
+S fn f(n: Int) -> Int
+S     case n
+S         => 1
+S     end
+S end
+S
+T --- stderr ---
+T error: unexpected `=>` in case pattern
+T  --> main.nomi:3:9
+T   |
+T 3 |         => 1
+T   |         ^^
+T
+C TestUnexpectedTokensAreShownAsWritten@c96c5d74
+A check main.nomi
+E 1
+N 0
+H c54d2d5b2393be2328b6838c5ef54e4fe51bf5e84db28db929618e8c801c9890
+S -- main.nomi 20 --
+S fn f()
+S
+S     == 2
+S end
+S
+T --- stderr ---
+T error: `==` cannot start a line: the line break ended the expression before it
+T  --> main.nomi:3:5
+T   |
+T 3 |     == 2
+T   |     ^^
+T   = help: put `==` at the end of the previous line, so the expression continues onto this one
+T

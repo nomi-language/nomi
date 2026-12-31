@@ -1,0 +1,199 @@
+# Programs that tests of the Go compiler and engine ran, and what each prints.
+# rust/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 5
+declared-cases 0
+failing 0
+C TestInherentImplClash_GenericReceiver@f7a152ff
+A check main.nomi
+E 1
+N 0
+H 3559501350fa98e667a4d9937e0c4e7995247f5067b6dad3559d275313312643
+S -- main.nomi 234 --
+S struct Wrap<T>
+S     value: T
+S
+S     fn to_string(_w: Wrap<T>, _width: Int) -> String
+S         "wide wrap"
+S     end
+S end
+S
+S impl Display for Wrap<T>
+S     fn to_string(_self: Wrap<T>) -> String
+S         "wrap"
+S     end
+S end
+S
+S fn main()
+S     Unit
+S end
+S
+S
+T --- stderr ---
+T error: `Wrap.to_string` is already `Display`'s `to_string` for `Wrap`, and Nomi does not overload, so a call `Wrap.to_string(...)` would name both; give this function another name
+T  --> main.nomi:4:8
+T   |
+T 4 |     fn to_string(_w: Wrap<T>, _width: Int) -> String
+T   |        ^^^^^^^^^
+T
+C TestInherentImplClash_ImplDeclaredAfterTheInherentFn@6cf2aa78
+A check main.nomi
+E 1
+N 0
+H 42f24423900fc1354b287ae48b0bb27a3987725648c24bf1fb40061796185381
+S -- main.nomi 236 --
+S struct Box
+S     n: Int
+S
+S     fn multiply(lhs: Box, _factor: Float) -> Box
+S         lhs
+S     end
+S end
+S
+S impl Multiply<Int, Box> for Box
+S     fn multiply(lhs: Box, rhs: Int) -> Box
+S         Box{n: lhs.n * rhs}
+S     end
+S end
+S
+S fn main()
+S     Unit
+S end
+S
+S
+T --- stderr ---
+T error: `Box.multiply` is already `Multiply<Int, Box>`'s `multiply` for `Box`, and Nomi does not overload, so a call `Box.multiply(...)` would name both; give this function another name
+T  --> main.nomi:4:8
+T   |
+T 4 |     fn multiply(lhs: Box, _factor: Float) -> Box
+T   |        ^^^^^^^^
+T
+C TestInherentImplClash_ImplInAnotherFile@d2ec8300
+A check main.nomi
+E 1
+N 0
+H 245e073770ce39292eb15e8825efb0187dfa78dbeceae6620bd40c5b196e12d2
+S -- main.nomi 158 --
+S import shapes.Box
+S
+S impl Multiply<Int, Box> for Box
+S     fn multiply(lhs: Box, rhs: Int) -> Box
+S         Box{n: lhs.n * rhs}
+S     end
+S end
+S
+S fn main()
+S     Unit
+S end
+S
+S -- shapes.nomi 104 --
+S pub struct Box
+S     n: Int
+S
+S     pub fn multiply(lhs: Box, _factor: Float) -> Box
+S         lhs
+S     end
+S end
+S
+S
+T --- stderr ---
+T error: `Box.multiply` is already `Multiply<Int, Box>`'s `multiply` for `Box`, and Nomi does not overload, so a call `Box.multiply(...)` would name both; give this function another name
+T  --> shapes.nomi:4:12
+T   |
+T 4 |     pub fn multiply(lhs: Box, _factor: Float) -> Box
+T   |            ^^^^^^^^
+T
+C TestInherentImplClash_InherentFnNamedAsAnImplFn@a7df2d1f
+A check main.nomi
+E 1
+N 0
+H 40c2c8a70c64d30832916ccc4c4df6a9516716b64def903d0bad1ac8f3adf8c6
+S -- main.nomi 236 --
+S impl Multiply<Int, Box> for Box
+S     fn multiply(lhs: Box, rhs: Int) -> Box
+S         Box{n: lhs.n * rhs}
+S     end
+S end
+S
+S struct Box
+S     n: Int
+S
+S     fn multiply(lhs: Box, _factor: Float) -> Box
+S         lhs
+S     end
+S end
+S
+S fn main()
+S     Unit
+S end
+S
+S
+T --- stderr ---
+T error: `Box.multiply` is already `Multiply<Int, Box>`'s `multiply` for `Box`, and Nomi does not overload, so a call `Box.multiply(...)` would name both; give this function another name
+T   --> main.nomi:10:8
+T    |
+T 10 |     fn multiply(lhs: Box, _factor: Float) -> Box
+T    |        ^^^^^^^^
+T
+C TestInherentImplClash_OtherNamesAndOtherTypesAreNoClash@48e1463e
+A check main.nomi
+E 1
+N 0
+H 80bf9425bde73e4dc338b757537c7154b544cee69241a3fa39d3a29955462e03
+S -- main.nomi 371 --
+S import other
+S
+S struct Box
+S     n: Int
+S
+S     fn multiply_by(lhs: Box, _factor: Float) -> Box
+S         lhs
+S     end
+S end
+S
+S impl Multiply<Int, Box> for Box
+S     fn multiply(lhs: Box, rhs: Int) -> Box
+S         Box{n: lhs.n * rhs}
+S     end
+S end
+S
+S fn main()
+S     a = Box.multiply_by(Box{n: 1}, 1.5)
+S     b = other.Box.multiply(other.Box{n: 1}, 2)
+S     assert a.n == 1
+S     assert b.n == 2
+S end
+S
+S -- other.nomi 146 --
+S pub struct Box
+S     n: Int
+S end
+S
+S impl Multiply<Int, Box> for Box
+S     fn multiply(lhs: Box, rhs: Int) -> Box
+S         Box{n: lhs.n * rhs}
+S     end
+S end
+S
+S
+T --- stderr ---
+T error: `assert` can return AssertionFailure, but the enclosing function returns Unit
+T   --> main.nomi:20:5
+T    |
+T 20 |     assert a.n == 1
+T    |     ^^^^^^
+T
+T error: `assert` can return AssertionFailure, but the enclosing function returns Unit
+T   --> main.nomi:21:5
+T    |
+T 21 |     assert b.n == 2
+T    |     ^^^^^^
+T
+T error: return type mismatch: expected Unit, got Bool
+T   --> main.nomi:21:5
+T    |
+T 21 |     assert b.n == 2
+T    |     ^^^^^^^^^^^^^^^
+T

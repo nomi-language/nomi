@@ -1,0 +1,412 @@
+# Programs that tests of the Go compiler and engine ran, and what each prints.
+# rust/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 8
+declared-cases 0
+failing 0
+C TestCallForm_ALiteralOfAnotherTypeIsNamedAsOne@142ef7f0
+A check main.nomi
+E 1
+N 0
+H fbe8ca1542160eea4dbaee63137301fa0133d2d6559449f00935aba13fb870e7
+S -- main.nomi 451 --
+S subtype Small Int
+S     when fn n -> n < 100
+S end
+S
+S subtype Smallest Small
+S     when fn n -> n < 10
+S end
+S
+S type UserId Int end
+S
+S type Other Int end
+S
+S subtype Admin UserId
+S     when fn UserId(n) -> n < 10
+S end
+S
+S type Outer UserId
+S     when fn UserId(n) -> n < 10
+S end
+S
+S type Badge Admin end
+S
+S subtype Short<T> List<T>
+S     when fn xs -> List.length(xs) < 4
+S end
+S
+S subtype Tiny<T> Short<T>
+S     when fn xs -> List.length(xs) < 2
+S end
+S
+S fn f()
+S     _a = Smallest(Small(5))
+S end
+S
+S
+T --- stderr ---
+T error: Smallest(...) takes a literal of Int, and `Small(5)` is a literal of Small
+T   --> main.nomi:32:19
+T    |
+T 32 |     _a = Smallest(Small(5))
+T    |                   ^^^^^^^^
+T    = help: Smallest is a subtype of Small; check the value with `Smallest.option_from(...)`, which is `Some` when it satisfies `fn n -> n < 10` and `None` when not
+T
+C TestCallForm_ALiteralOfAnotherTypeIsNamedAsOne@3724959b
+A check main.nomi
+E 1
+N 0
+H 19391de1794fed1894047797fdea3beff6b30987746e2a7613e830bc7b415ec9
+S -- main.nomi 448 --
+S subtype Small Int
+S     when fn n -> n < 100
+S end
+S
+S subtype Smallest Small
+S     when fn n -> n < 10
+S end
+S
+S type UserId Int end
+S
+S type Other Int end
+S
+S subtype Admin UserId
+S     when fn UserId(n) -> n < 10
+S end
+S
+S type Outer UserId
+S     when fn UserId(n) -> n < 10
+S end
+S
+S type Badge Admin end
+S
+S subtype Short<T> List<T>
+S     when fn xs -> List.length(xs) < 4
+S end
+S
+S subtype Tiny<T> Short<T>
+S     when fn xs -> List.length(xs) < 2
+S end
+S
+S fn f()
+S     _a = Badge(Other(5))
+S end
+S
+S
+T --- stderr ---
+T error: Badge(...) takes a literal of UserId, and `Other(5)` is a literal of Other
+T   --> main.nomi:32:16
+T    |
+T 32 |     _a = Badge(Other(5))
+T    |                ^^^^^^^^
+T
+C TestCallForm_ALiteralOfAnotherTypeIsNamedAsOne@45be4cdf
+A check main.nomi
+E 1
+N 0
+H 6467525849bd04eab4762fedc43ed048ee8909bfba71fde964e778b459998129
+S -- main.nomi 462 --
+S subtype Small Int
+S     when fn n -> n < 100
+S end
+S
+S subtype Smallest Small
+S     when fn n -> n < 10
+S end
+S
+S type UserId Int end
+S
+S type Other Int end
+S
+S subtype Admin UserId
+S     when fn UserId(n) -> n < 10
+S end
+S
+S type Outer UserId
+S     when fn UserId(n) -> n < 10
+S end
+S
+S type Badge Admin end
+S
+S subtype Short<T> List<T>
+S     when fn xs -> List.length(xs) < 4
+S end
+S
+S subtype Tiny<T> Short<T>
+S     when fn xs -> List.length(xs) < 2
+S end
+S
+S fn f(s: Small, o: Other)
+S     _a = Smallest(s)
+S end
+S
+S
+T --- stderr ---
+T error: parameter 'o' is never read
+T   --> main.nomi:31:16
+T    |
+T 31 | fn f(s: Small, o: Other)
+T    |                ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: Smallest(...) takes a literal: Smallest is a subtype, and a Small computed when the program runs may not satisfy its rule
+T   --> main.nomi:32:19
+T    |
+T 32 |     _a = Smallest(s)
+T    |                   ^
+T    = help: check the value with `Smallest.option_from(...)`, which is `Some` when it satisfies `fn n -> n < 10` and `None` when not
+T    = help: or test it with the pattern `Smallest(name)`: in a `case` arm, as `if Smallest(name) = value`, or as `value is Smallest(_)`
+T
+C TestCallForm_ALiteralOfAnotherTypeIsNamedAsOne@646ff1b3
+A check main.nomi
+E 1
+N 0
+H 0496dcc9a36bc509016df5ac30d61f5dab2d2cc3f58871e21564157d1fa59136
+S -- main.nomi 449 --
+S subtype Small Int
+S     when fn n -> n < 100
+S end
+S
+S subtype Smallest Small
+S     when fn n -> n < 10
+S end
+S
+S type UserId Int end
+S
+S type Other Int end
+S
+S subtype Admin UserId
+S     when fn UserId(n) -> n < 10
+S end
+S
+S type Outer UserId
+S     when fn UserId(n) -> n < 10
+S end
+S
+S type Badge Admin end
+S
+S subtype Short<T> List<T>
+S     when fn xs -> List.length(xs) < 4
+S end
+S
+S subtype Tiny<T> Short<T>
+S     when fn xs -> List.length(xs) < 2
+S end
+S
+S fn f()
+S     _a = Tiny(Short["a"])
+S end
+S
+S
+T --- stderr ---
+T error: Tiny(...) takes a literal of List<String>, and `Short["a"]` is a literal of Short<String>
+T   --> main.nomi:32:15
+T    |
+T 32 |     _a = Tiny(Short["a"])
+T    |               ^^^^^^^^^^
+T    = help: Tiny is a subtype of Short<String>; check the value with `Tiny.option_from(...)`, which is `Some` when it satisfies `fn xs -> List.length(xs) < 2` and `None` when not
+T
+C TestCallForm_ALiteralOfAnotherTypeIsNamedAsOne@8bf92ecb
+A check main.nomi
+E 1
+N 0
+H 16493807b13ec479b26a95af5576bb943a5798287651f40e5d737a6917577d1d
+S -- main.nomi 448 --
+S subtype Small Int
+S     when fn n -> n < 100
+S end
+S
+S subtype Smallest Small
+S     when fn n -> n < 10
+S end
+S
+S type UserId Int end
+S
+S type Other Int end
+S
+S subtype Admin UserId
+S     when fn UserId(n) -> n < 10
+S end
+S
+S type Outer UserId
+S     when fn UserId(n) -> n < 10
+S end
+S
+S type Badge Admin end
+S
+S subtype Short<T> List<T>
+S     when fn xs -> List.length(xs) < 4
+S end
+S
+S subtype Tiny<T> Short<T>
+S     when fn xs -> List.length(xs) < 2
+S end
+S
+S fn f()
+S     _a = Outer(Other(5))
+S end
+S
+S
+T --- stderr ---
+T error: Outer(...) takes a literal of UserId, and `Other(5)` is a literal of Other
+T   --> main.nomi:32:16
+T    |
+T 32 |     _a = Outer(Other(5))
+T    |                ^^^^^^^^
+T
+C TestCallForm_ALiteralOfAnotherTypeIsNamedAsOne@9f5a447c
+A check main.nomi
+E 1
+N 0
+H b1c274e4c051418d1a2b1d6950c32ef79f26e23e6395d0c882d81ce34f77867e
+S -- main.nomi 448 --
+S subtype Small Int
+S     when fn n -> n < 100
+S end
+S
+S subtype Smallest Small
+S     when fn n -> n < 10
+S end
+S
+S type UserId Int end
+S
+S type Other Int end
+S
+S subtype Admin UserId
+S     when fn UserId(n) -> n < 10
+S end
+S
+S type Outer UserId
+S     when fn UserId(n) -> n < 10
+S end
+S
+S type Badge Admin end
+S
+S subtype Short<T> List<T>
+S     when fn xs -> List.length(xs) < 4
+S end
+S
+S subtype Tiny<T> Short<T>
+S     when fn xs -> List.length(xs) < 2
+S end
+S
+S fn f()
+S     _a = Admin(Other(5))
+S end
+S
+S
+T --- stderr ---
+T error: Admin(...) takes a literal of UserId, and `Other(5)` is a literal of Other
+T   --> main.nomi:32:16
+T    |
+T 32 |     _a = Admin(Other(5))
+T    |                ^^^^^^^^
+T
+C TestCallForm_ALiteralOfAnotherTypeIsNamedAsOne@be775a4b
+A check main.nomi
+E 1
+N 0
+H e6ede70f57f7a4d87e369cc32178d3ec379b6c37e59b359655757dc925b3e393
+S -- main.nomi 459 --
+S subtype Small Int
+S     when fn n -> n < 100
+S end
+S
+S subtype Smallest Small
+S     when fn n -> n < 10
+S end
+S
+S type UserId Int end
+S
+S type Other Int end
+S
+S subtype Admin UserId
+S     when fn UserId(n) -> n < 10
+S end
+S
+S type Outer UserId
+S     when fn UserId(n) -> n < 10
+S end
+S
+S type Badge Admin end
+S
+S subtype Short<T> List<T>
+S     when fn xs -> List.length(xs) < 4
+S end
+S
+S subtype Tiny<T> Short<T>
+S     when fn xs -> List.length(xs) < 2
+S end
+S
+S fn f(s: Small, o: Other)
+S     _a = Outer(o)
+S end
+S
+S
+T --- stderr ---
+T error: parameter 's' is never read
+T   --> main.nomi:31:6
+T    |
+T 31 | fn f(s: Small, o: Other)
+T    |      ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: Outer(...) takes a literal: Outer is a validated type, and an Other computed when the program runs may not satisfy its rule `fn UserId(n) -> n < 10`
+T   --> main.nomi:32:16
+T    |
+T 32 |     _a = Outer(o)
+T    |                ^
+T    = help: check the value with `Outer.option_from(o)`, an `Option<Outer>`
+T
+C TestCallForm_ALiteralOfAnotherTypeIsNamedAsOne@df8b3c60
+A check main.nomi
+E 1
+N 0
+H 7dc5d227eda2f19ba1ce95555bcc9a2ab83509f07fd0a6673f6fe9439a03c3b1
+S -- main.nomi 455 --
+S subtype Small Int
+S     when fn n -> n < 100
+S end
+S
+S subtype Smallest Small
+S     when fn n -> n < 10
+S end
+S
+S type UserId Int end
+S
+S type Other Int end
+S
+S subtype Admin UserId
+S     when fn UserId(n) -> n < 10
+S end
+S
+S type Outer UserId
+S     when fn UserId(n) -> n < 10
+S end
+S
+S type Badge Admin end
+S
+S subtype Short<T> List<T>
+S     when fn xs -> List.length(xs) < 4
+S end
+S
+S subtype Tiny<T> Short<T>
+S     when fn xs -> List.length(xs) < 2
+S end
+S
+S fn f()
+S     _a = Small(5) |> Smallest()
+S end
+S
+S
+T --- stderr ---
+T error: Smallest(...) takes a literal of Int, and `Small(5)` is a literal of Small
+T   --> main.nomi:32:10
+T    |
+T 32 |     _a = Small(5) |> Smallest()
+T    |          ^^^^^^^^
+T    = help: Smallest is a subtype of Small; check the value with `Smallest.option_from(...)`, which is `Some` when it satisfies `fn n -> n < 10` and `None` when not
+T

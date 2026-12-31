@@ -1,0 +1,375 @@
+# Programs that tests of the Go compiler and engine ran, and what each prints.
+# rust/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 21
+declared-cases 0
+failing 0
+C TestConfusion_AStdMemberTypoNamesTheMember@c94a9e36
+A check main.nomi
+E 1
+N 0
+H 0ceb2d62cd11122165db785fae8e4d337c74129ff4efa71ae926252c612fb7a9
+S -- main.nomi 50 --
+S fn f(xs: List<Int>) -> Int
+S     Iter.coutn(xs)
+S end
+S
+S
+T --- stderr ---
+T error: type 'Iter' has no member 'coutn'
+T  --> main.nomi:2:10
+T   |
+T 2 |     Iter.coutn(xs)
+T   |          ^^^^^
+T   = help: did you mean 'count'?
+T
+C TestConfusion_AStdMemberTypoNamesTheMember@d35c6ae1
+A check main.nomi
+E 1
+N 0
+H c1345758ece618fe92b7c942f5d0973aba143b76aa8d87e91820c97979282eec
+S -- main.nomi 48 --
+S fn f(xs: List<Int>) -> Int
+S     List.sum(xs)
+S end
+S
+S
+T --- stderr ---
+T error: type 'List' has no member 'sum'
+T  --> main.nomi:2:10
+T   |
+T 2 |     List.sum(xs)
+T   |          ^^^
+T   = help: `sum` is an `Iter` function, and works on a List: write `Iter.sum(...)`
+T
+C TestConfusion_AStdMemberTypoNamesTheMember@dd41b2ad
+A check main.nomi
+E 1
+N 0
+H 4ccda8949a25ec43079ad41fcaa1c35f96fd079d29e49bd39dc9e29abf8e919c
+S -- main.nomi 49 --
+S fn f(xs: List<Int>) -> Int
+S     Iter.summ(xs)
+S end
+S
+S
+T --- stderr ---
+T error: type 'Iter' has no member 'summ'
+T  --> main.nomi:2:10
+T   |
+T 2 |     Iter.summ(xs)
+T   |          ^^^^
+T   = help: did you mean 'sum'?
+T
+C TestConfusion_AStdMemberTypoNamesTheMember@eb0d7827
+A check main.nomi
+E 1
+N 0
+H 9bb6e7e1e51c264a6dfb43d31fb8bba4464ec9d8f0b8af2b64dd0c118c1af51e
+S -- main.nomi 51 --
+S fn f(xs: List<Int>) -> Int
+S     List.lenght(xs)
+S end
+S
+S
+T --- stderr ---
+T error: type 'List' has no member 'lenght'
+T  --> main.nomi:2:10
+T   |
+T 2 |     List.lenght(xs)
+T   |          ^^^^^^
+T   = help: did you mean 'length'?
+T
+C TestConfusion_AStdMemberTypoNamesTheMember@eeec9709
+A check main.nomi
+E 1
+N 0
+H 7cb99d68e7f2e6b22428c3c18bd9b5ef49c1f58007b06ed0f96c045274b66140
+S -- main.nomi 77 --
+S fn f(xs: List<Int>) -> Int
+S     List.get(xs, 0) |> Option.with_default(0)
+S end
+S
+S
+T --- stderr ---
+T error: type 'List' has no member 'get'
+T  --> main.nomi:2:10
+T   |
+T 2 |     List.get(xs, 0) |> Option.with_default(0)
+T   |          ^^^
+T   = help: `get` is an `Iter` function, and works on a List: write `Iter.get(...)`
+T
+C TestConfusion_CheckerNamesNomisSpelling@07378893
+A check main.nomi
+E 1
+N 0
+H 14bc03831d3671a106fd614a589e03a106bbd93f7dd2457611d7b685551af455
+S -- main.nomi 53 --
+S fn f() -> Option<Int>
+S   x: Option<Int> = nil
+S   x
+S end
+S
+S
+T --- stderr ---
+T error: undefined variable 'nil'
+T  --> main.nomi:2:20
+T   |
+T 2 |   x: Option<Int> = nil
+T   |                    ^^^
+T   = help: Nomi has no null: a value that may be absent is an `Option<T>`, `None` or `Some(value)`
+T
+C TestConfusion_CheckerNamesNomisSpelling@475f45ff
+A check main.nomi
+E 1
+N 0
+H 86c6157d672a08555fc921ea12c2570b729ef8dbe393d1b172c518cdcae09e3b
+S -- main.nomi 45 --
+S fn f() -> String
+S   n = 1
+S   n.to_string()
+S end
+S
+S
+T --- stderr ---
+T error: Int has no field 'to_string'
+T  --> main.nomi:3:5
+T   |
+T 3 |   n.to_string()
+T   |     ^^^^^^^^^
+T   = help: Nomi has no method calls: write `Int.to_string(n)`
+T
+C TestConfusion_CheckerNamesNomisSpelling@4ba57bad
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 50 --
+S fn f() -> Int
+S   xs = [1, 2]
+S   List.length(xs)
+S end
+S
+S
+T ok main.nomi
+T
+C TestConfusion_CheckerNamesNomisSpelling@54724eca
+A check main.nomi
+E 1
+N 0
+H abbf44a90511af5f7791a1614bc8adcb34d1444215f00221003780a11cf6ccca
+S -- main.nomi 68 --
+S fn f() -> String
+S   s = "a,b"
+S   s.split(",") |> String.join("-")
+S end
+S
+S
+T --- stderr ---
+T error: String has no field 'split'
+T  --> main.nomi:3:5
+T   |
+T 3 |   s.split(",") |> String.join("-")
+T   |     ^^^^^
+T   = help: Nomi has no method calls: write `String.split(s, ...)`, with the value first
+T
+C TestConfusion_CheckerNamesNomisSpelling@69efb023
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 53 --
+S fn f() -> String
+S   s = "a"
+S   String.uppercase(s)
+S end
+S
+S
+T ok main.nomi
+T
+C TestConfusion_CheckerNamesNomisSpelling@7707d762
+A check main.nomi
+E 1
+N 0
+H a9726eb7f6c3b3ac39dfeab03fcc0e4e6cb240173086b1b739ab07d4b46f6b5e
+S -- main.nomi 43 --
+S fn f() -> Int
+S   xs = [1, 2]
+S   xs.len()
+S end
+S
+S
+T --- stderr ---
+T error: List<Int> has no field 'len'
+T  --> main.nomi:3:6
+T   |
+T 3 |   xs.len()
+T   |      ^^^
+T   = help: Nomi has no method calls: write `List.length(xs)`
+T
+C TestConfusion_CheckerNamesNomisSpelling@a2d78969
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 41 --
+S fn f?() -> Bool
+S   x: Bool = True
+S   x
+S end
+S
+S
+T ok main.nomi
+T
+C TestConfusion_CheckerNamesNomisSpelling@aae36165
+A check main.nomi
+E 1
+N 0
+H 4d4d9a799d166bbe735bef569adf856a566e8461e35213be12dce822e8e69a9b
+S -- main.nomi 44 --
+S fn f() -> String
+S   n = 1
+S   to_string(n)
+S end
+S
+S
+T --- stderr ---
+T error: undefined variable 'to_string'
+T  --> main.nomi:3:3
+T   |
+T 3 |   to_string(n)
+T   |   ^^^^^^^^^
+T   = help: Nomi calls an interface's function through the interface or a type: `Display.to_string(...)`
+T
+C TestConfusion_CheckerNamesNomisSpelling@ab1e3032
+A check main.nomi
+E 1
+N 0
+H 983bbb7f39f19942840775682c9f0686335b7894b18ec5ba9451ed7715fe6f29
+S -- main.nomi 49 --
+S fn f() -> String
+S   s = "a"
+S   s.toUpperCase()
+S end
+S
+S
+T --- stderr ---
+T error: String has no field 'toUpperCase'
+T  --> main.nomi:3:5
+T   |
+T 3 |   s.toUpperCase()
+T   |     ^^^^^^^^^^^
+T   = help: Nomi has no method calls: write `String.uppercase(s)`
+T
+C TestConfusion_CheckerNamesNomisSpelling@aea215c4
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 57 --
+S fn f() -> Option<Int>
+S   xs = [1, 2]
+S   List.first(xs)
+S end
+S
+S
+T ok main.nomi
+T
+C TestConfusion_CheckerNamesNomisSpelling@b255511c
+A check main.nomi
+E 1
+N 0
+H ef37454bdde17648f8934f72e6d10d6867f6801782ed3e598ad785bf7c429dff
+S -- main.nomi 52 --
+S fn f() -> Option<Int>
+S   xs = [1, 2]
+S   xs.head()
+S end
+S
+S
+T --- stderr ---
+T error: List<Int> has no field 'head'
+T  --> main.nomi:3:6
+T   |
+T 3 |   xs.head()
+T   |      ^^^^
+T   = help: Nomi has no method calls: write `List.first(xs)`
+T
+C TestConfusion_CheckerNamesNomisSpelling@cfb5a86c
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 54 --
+S fn f() -> Option<Int>
+S   x: Option<Int> = None
+S   x
+S end
+S
+S
+T ok main.nomi
+T
+C TestConfusion_CheckerNamesNomisSpelling@d5f0f070
+A check main.nomi
+E 1
+N 0
+H 1f1c848f1bd1047f050dd466dc0437440e6339a1c7ddd83d3596815ed358fbe7
+S -- main.nomi 56 --
+S fn f() -> Option<Int>
+S   xs = [1, 2]
+S   List.head(xs)
+S end
+S
+S
+T --- stderr ---
+T error: type 'List' has no member 'head'
+T  --> main.nomi:3:8
+T   |
+T 3 |   List.head(xs)
+T   |        ^^^^
+T   = help: did you mean `List.first`?
+T
+C TestConfusion_CheckerNamesNomisSpelling@d625ac9c
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 48 --
+S fn f() -> String
+S   n = 1
+S   Int.to_string(n)
+S end
+S
+S
+T ok main.nomi
+T
+C TestConfusion_CheckerNamesNomisSpelling@de198068
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 52 --
+S fn f() -> String
+S   n = 1
+S   Display.to_string(n)
+S end
+S
+S
+T ok main.nomi
+T
+C TestConfusion_CheckerNamesNomisSpelling@e87d0f46
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 76 --
+S fn f() -> String
+S   s = "a,b"
+S   String.split(s, ",") |> String.join("-")
+S end
+S
+S
+T ok main.nomi
+T

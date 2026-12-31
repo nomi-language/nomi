@@ -1,0 +1,2298 @@
+# Programs that tests of the Go compiler and engine ran, and what each prints.
+# rust/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 43
+declared-cases 0
+failing 0
+C TestGenericChain_ACallFormIsSolvedFromAValueAlreadyChecked@1989317e
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 704 --
+S type Short<T> List<T>
+S     when fn xs -> List.length(xs) < 4
+S end
+S
+S type Tiny<T> Short<T>
+S     when fn Short(xs) -> List.length(xs) < 2
+S end
+S
+S type Mini<T> Tiny<T>
+S     when fn Tiny(Short(xs)) -> List.length(xs) < 1
+S end
+S
+S subtype S<T> List<T>
+S     when fn xs -> List.length(xs) < 4
+S end
+S
+S subtype S2<T> S<T>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S subtype S3<T> S2<T>
+S     when fn xs -> List.length(xs) < 2
+S end
+S
+S type Pair<A, B> (A, B) end
+S
+S type Flip<A, B> Pair<B, A>
+S     when fn Pair(_, _) -> True
+S end
+S
+S subtype Swapped<A, B> Pair<B, A>
+S     when fn Pair(_, _) -> True
+S end
+S
+S type Held<T> S<T> end
+S
+S type Over<T> S<T>
+S     when fn xs -> List.length(xs) < 2
+S end
+S
+S fn f(xs: S<String>) -> Held<String>
+S     xs |> Held()
+S end
+S
+S
+T ok main.nomi
+T
+C TestGenericChain_ACallFormIsSolvedFromAValueAlreadyChecked@202c057e
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 695 --
+S type Short<T> List<T>
+S     when fn xs -> List.length(xs) < 4
+S end
+S
+S type Tiny<T> Short<T>
+S     when fn Short(xs) -> List.length(xs) < 2
+S end
+S
+S type Mini<T> Tiny<T>
+S     when fn Tiny(Short(xs)) -> List.length(xs) < 1
+S end
+S
+S subtype S<T> List<T>
+S     when fn xs -> List.length(xs) < 4
+S end
+S
+S subtype S2<T> S<T>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S subtype S3<T> S2<T>
+S     when fn xs -> List.length(xs) < 2
+S end
+S
+S type Pair<A, B> (A, B) end
+S
+S type Flip<A, B> Pair<B, A>
+S     when fn Pair(_, _) -> True
+S end
+S
+S subtype Swapped<A, B> Pair<B, A>
+S     when fn Pair(_, _) -> True
+S end
+S
+S type Held<T> S<T> end
+S
+S type Over<T> S<T>
+S     when fn xs -> List.length(xs) < 2
+S end
+S
+S fn f(xs: S3<Int>) -> Held<Int>
+S     Held(xs)
+S end
+S
+S
+T ok main.nomi
+T
+C TestGenericChain_ACallFormIsSolvedFromAValueAlreadyChecked@62ac5f61
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 698 --
+S type Short<T> List<T>
+S     when fn xs -> List.length(xs) < 4
+S end
+S
+S type Tiny<T> Short<T>
+S     when fn Short(xs) -> List.length(xs) < 2
+S end
+S
+S type Mini<T> Tiny<T>
+S     when fn Tiny(Short(xs)) -> List.length(xs) < 1
+S end
+S
+S subtype S<T> List<T>
+S     when fn xs -> List.length(xs) < 4
+S end
+S
+S subtype S2<T> S<T>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S subtype S3<T> S2<T>
+S     when fn xs -> List.length(xs) < 2
+S end
+S
+S type Pair<A, B> (A, B) end
+S
+S type Flip<A, B> Pair<B, A>
+S     when fn Pair(_, _) -> True
+S end
+S
+S subtype Swapped<A, B> Pair<B, A>
+S     when fn Pair(_, _) -> True
+S end
+S
+S type Held<T> S<T> end
+S
+S type Over<T> S<T>
+S     when fn xs -> List.length(xs) < 2
+S end
+S
+S fn f(xs: S<String>) -> S<String>
+S     xs |> S()
+S end
+S
+S
+T ok main.nomi
+T
+C TestGenericChain_ACallFormIsSolvedFromAValueAlreadyChecked@6b2509a7
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 719 --
+S type Short<T> List<T>
+S     when fn xs -> List.length(xs) < 4
+S end
+S
+S type Tiny<T> Short<T>
+S     when fn Short(xs) -> List.length(xs) < 2
+S end
+S
+S type Mini<T> Tiny<T>
+S     when fn Tiny(Short(xs)) -> List.length(xs) < 1
+S end
+S
+S subtype S<T> List<T>
+S     when fn xs -> List.length(xs) < 4
+S end
+S
+S subtype S2<T> S<T>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S subtype S3<T> S2<T>
+S     when fn xs -> List.length(xs) < 2
+S end
+S
+S type Pair<A, B> (A, B) end
+S
+S type Flip<A, B> Pair<B, A>
+S     when fn Pair(_, _) -> True
+S end
+S
+S subtype Swapped<A, B> Pair<B, A>
+S     when fn Pair(_, _) -> True
+S end
+S
+S type Held<T> S<T> end
+S
+S type Over<T> S<T>
+S     when fn xs -> List.length(xs) < 2
+S end
+S
+S fn f() -> Int
+S     Held(inner) = Held(S["a"])
+S     List.length(inner)
+S end
+S
+S
+T ok main.nomi
+T
+C TestGenericChain_ACallFormIsSolvedFromAValueAlreadyChecked@7d0cb015
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 695 --
+S type Short<T> List<T>
+S     when fn xs -> List.length(xs) < 4
+S end
+S
+S type Tiny<T> Short<T>
+S     when fn Short(xs) -> List.length(xs) < 2
+S end
+S
+S type Mini<T> Tiny<T>
+S     when fn Tiny(Short(xs)) -> List.length(xs) < 1
+S end
+S
+S subtype S<T> List<T>
+S     when fn xs -> List.length(xs) < 4
+S end
+S
+S subtype S2<T> S<T>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S subtype S3<T> S2<T>
+S     when fn xs -> List.length(xs) < 2
+S end
+S
+S type Pair<A, B> (A, B) end
+S
+S type Flip<A, B> Pair<B, A>
+S     when fn Pair(_, _) -> True
+S end
+S
+S subtype Swapped<A, B> Pair<B, A>
+S     when fn Pair(_, _) -> True
+S end
+S
+S type Held<T> S<T> end
+S
+S type Over<T> S<T>
+S     when fn xs -> List.length(xs) < 2
+S end
+S
+S fn f(xs: S3<String>) -> S<String>
+S     S(xs)
+S end
+S
+S
+T ok main.nomi
+T
+C TestGenericChain_ACallFormIsSolvedFromAValueAlreadyChecked@c3cfb3fe
+A check main.nomi
+E 1
+N 0
+H 14d10e83067fc43f78fb4159603a2d02920dc688533b4b7565b4a862b41dc453
+S -- main.nomi 697 --
+S type Short<T> List<T>
+S     when fn xs -> List.length(xs) < 4
+S end
+S
+S type Tiny<T> Short<T>
+S     when fn Short(xs) -> List.length(xs) < 2
+S end
+S
+S type Mini<T> Tiny<T>
+S     when fn Tiny(Short(xs)) -> List.length(xs) < 1
+S end
+S
+S subtype S<T> List<T>
+S     when fn xs -> List.length(xs) < 4
+S end
+S
+S subtype S2<T> S<T>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S subtype S3<T> S2<T>
+S     when fn xs -> List.length(xs) < 2
+S end
+S
+S type Pair<A, B> (A, B) end
+S
+S type Flip<A, B> Pair<B, A>
+S     when fn Pair(_, _) -> True
+S end
+S
+S subtype Swapped<A, B> Pair<B, A>
+S     when fn Pair(_, _) -> True
+S end
+S
+S type Held<T> S<T> end
+S
+S type Over<T> S<T>
+S     when fn xs -> List.length(xs) < 2
+S end
+S
+S fn f(xs: S<String>) -> Held<Int>
+S     Held(xs)
+S end
+S
+S
+T --- stderr ---
+T error: Held(...) takes a literal or a S<Int>: Held wraps the subtype S<Int>, and a S<String> computed when the program runs may not be one
+T   --> main.nomi:42:10
+T    |
+T 42 |     Held(xs)
+T    |          ^^
+T    = help: check the value with `Held.option_from(xs)`, an `Option<Held<Int>>`
+T
+C TestGenericChain_ACallFormIsSolvedFromAValueAlreadyChecked@d92c454c
+A check main.nomi
+E 1
+N 0
+H 22e95dd74815be9b8fa91e0be73be8fc3e6e97607bd792e60f33ad22d1928a65
+S -- main.nomi 731 --
+S type Short<T> List<T>
+S     when fn xs -> List.length(xs) < 4
+S end
+S
+S type Tiny<T> Short<T>
+S     when fn Short(xs) -> List.length(xs) < 2
+S end
+S
+S type Mini<T> Tiny<T>
+S     when fn Tiny(Short(xs)) -> List.length(xs) < 1
+S end
+S
+S subtype S<T> List<T>
+S     when fn xs -> List.length(xs) < 4
+S end
+S
+S subtype S2<T> S<T>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S subtype S3<T> S2<T>
+S     when fn xs -> List.length(xs) < 2
+S end
+S
+S type Pair<A, B> (A, B) end
+S
+S type Flip<A, B> Pair<B, A>
+S     when fn Pair(_, _) -> True
+S end
+S
+S subtype Swapped<A, B> Pair<B, A>
+S     when fn Pair(_, _) -> True
+S end
+S
+S type Held<T> S<T> end
+S
+S type Over<T> S<T>
+S     when fn xs -> List.length(xs) < 2
+S end
+S
+S fn f(xs: List<String>) -> Int
+S     Held(inner) = Held(xs)
+S     List.length(inner)
+S end
+S
+S
+T --- stderr ---
+T error: Held(...) takes a literal or a S<String>: Held wraps the subtype S<String>, and a List<String> computed when the program runs may not be one
+T   --> main.nomi:42:24
+T    |
+T 42 |     Held(inner) = Held(xs)
+T    |                        ^^
+T    = help: check the value with `Held.option_from(xs)`, an `Option<Held<String>>`
+T
+C TestGenericChain_ACallFormIsSolvedFromAValueAlreadyChecked@e5ed340e
+A check main.nomi
+E 1
+N 0
+H f2ecebcfb2473c5d6970553843ac85b1a305b7a1261d7ad65589784592611a4d
+S -- main.nomi 697 --
+S type Short<T> List<T>
+S     when fn xs -> List.length(xs) < 4
+S end
+S
+S type Tiny<T> Short<T>
+S     when fn Short(xs) -> List.length(xs) < 2
+S end
+S
+S type Mini<T> Tiny<T>
+S     when fn Tiny(Short(xs)) -> List.length(xs) < 1
+S end
+S
+S subtype S<T> List<T>
+S     when fn xs -> List.length(xs) < 4
+S end
+S
+S subtype S2<T> S<T>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S subtype S3<T> S2<T>
+S     when fn xs -> List.length(xs) < 2
+S end
+S
+S type Pair<A, B> (A, B) end
+S
+S type Flip<A, B> Pair<B, A>
+S     when fn Pair(_, _) -> True
+S end
+S
+S subtype Swapped<A, B> Pair<B, A>
+S     when fn Pair(_, _) -> True
+S end
+S
+S type Held<T> S<T> end
+S
+S type Over<T> S<T>
+S     when fn xs -> List.length(xs) < 2
+S end
+S
+S fn f(xs: List<String>) -> S<String>
+S     S(xs)
+S end
+S
+S
+T --- stderr ---
+T error: S(...) takes a literal: S is a subtype, and a List<String> computed when the program runs may not satisfy its rule
+T   --> main.nomi:42:7
+T    |
+T 42 |     S(xs)
+T    |       ^^
+T    = help: check the value with `S.option_from(...)`, which is `Some` when it satisfies `fn xs -> List.length(xs) < 4` and `None` when not
+T    = help: or test it with the pattern `S(name)`: in a `case` arm, as `if S(name) = value`, or as `value is S(_)`
+T
+C TestGenericChain_ACallFormIsSolvedFromAValueAlreadyChecked@ea45d47f
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 721 --
+S type Short<T> List<T>
+S     when fn xs -> List.length(xs) < 4
+S end
+S
+S type Tiny<T> Short<T>
+S     when fn Short(xs) -> List.length(xs) < 2
+S end
+S
+S type Mini<T> Tiny<T>
+S     when fn Tiny(Short(xs)) -> List.length(xs) < 1
+S end
+S
+S subtype S<T> List<T>
+S     when fn xs -> List.length(xs) < 4
+S end
+S
+S subtype S2<T> S<T>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S subtype S3<T> S2<T>
+S     when fn xs -> List.length(xs) < 2
+S end
+S
+S type Pair<A, B> (A, B) end
+S
+S type Flip<A, B> Pair<B, A>
+S     when fn Pair(_, _) -> True
+S end
+S
+S subtype Swapped<A, B> Pair<B, A>
+S     when fn Pair(_, _) -> True
+S end
+S
+S type Held<T> S<T> end
+S
+S type Over<T> S<T>
+S     when fn xs -> List.length(xs) < 2
+S end
+S
+S fn f() -> Int
+S     Held(inner) = Held(S(["a"]))
+S     List.length(inner)
+S end
+S
+S
+T ok main.nomi
+T
+C TestGenericChain_ACallFormIsSolvedFromAValueAlreadyChecked@f4163bd5
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 694 --
+S type Short<T> List<T>
+S     when fn xs -> List.length(xs) < 4
+S end
+S
+S type Tiny<T> Short<T>
+S     when fn Short(xs) -> List.length(xs) < 2
+S end
+S
+S type Mini<T> Tiny<T>
+S     when fn Tiny(Short(xs)) -> List.length(xs) < 1
+S end
+S
+S subtype S<T> List<T>
+S     when fn xs -> List.length(xs) < 4
+S end
+S
+S subtype S2<T> S<T>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S subtype S3<T> S2<T>
+S     when fn xs -> List.length(xs) < 2
+S end
+S
+S type Pair<A, B> (A, B) end
+S
+S type Flip<A, B> Pair<B, A>
+S     when fn Pair(_, _) -> True
+S end
+S
+S subtype Swapped<A, B> Pair<B, A>
+S     when fn Pair(_, _) -> True
+S end
+S
+S type Held<T> S<T> end
+S
+S type Over<T> S<T>
+S     when fn xs -> List.length(xs) < 2
+S end
+S
+S fn f(xs: S<String>) -> S<String>
+S     S(xs)
+S end
+S
+S
+T ok main.nomi
+T
+C TestGenericChain_ACallFormIsSolvedFromAValueAlreadyChecked@f60791af
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 728 --
+S type Short<T> List<T>
+S     when fn xs -> List.length(xs) < 4
+S end
+S
+S type Tiny<T> Short<T>
+S     when fn Short(xs) -> List.length(xs) < 2
+S end
+S
+S type Mini<T> Tiny<T>
+S     when fn Tiny(Short(xs)) -> List.length(xs) < 1
+S end
+S
+S subtype S<T> List<T>
+S     when fn xs -> List.length(xs) < 4
+S end
+S
+S subtype S2<T> S<T>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S subtype S3<T> S2<T>
+S     when fn xs -> List.length(xs) < 2
+S end
+S
+S type Pair<A, B> (A, B) end
+S
+S type Flip<A, B> Pair<B, A>
+S     when fn Pair(_, _) -> True
+S end
+S
+S subtype Swapped<A, B> Pair<B, A>
+S     when fn Pair(_, _) -> True
+S end
+S
+S type Held<T> S<T> end
+S
+S type Over<T> S<T>
+S     when fn xs -> List.length(xs) < 2
+S end
+S
+S fn f(xs: S<String>) -> Int
+S     Held(inner) = Held(xs)
+S     List.length(inner)
+S end
+S
+S
+T ok main.nomi
+T
+C TestGenericChain_ACallFormIsSolvedFromAValueAlreadyChecked@f9f793b5
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 700 --
+S type Short<T> List<T>
+S     when fn xs -> List.length(xs) < 4
+S end
+S
+S type Tiny<T> Short<T>
+S     when fn Short(xs) -> List.length(xs) < 2
+S end
+S
+S type Mini<T> Tiny<T>
+S     when fn Tiny(Short(xs)) -> List.length(xs) < 1
+S end
+S
+S subtype S<T> List<T>
+S     when fn xs -> List.length(xs) < 4
+S end
+S
+S subtype S2<T> S<T>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S subtype S3<T> S2<T>
+S     when fn xs -> List.length(xs) < 2
+S end
+S
+S type Pair<A, B> (A, B) end
+S
+S type Flip<A, B> Pair<B, A>
+S     when fn Pair(_, _) -> True
+S end
+S
+S subtype Swapped<A, B> Pair<B, A>
+S     when fn Pair(_, _) -> True
+S end
+S
+S type Held<T> S<T> end
+S
+S type Over<T> S<T>
+S     when fn xs -> List.length(xs) < 2
+S end
+S
+S fn f(xs: S<String>) -> Held<String>
+S     Held(xs)
+S end
+S
+S
+T ok main.nomi
+T
+C TestGenericChain_ARefusalNamesTheInstanceWritten@0653bce1
+A check main.nomi
+E 1
+N 0
+H da15dbbdf81b8fe0675e4f18f67f66bc10c96eb87885253e7344c9c6606ff564
+S -- main.nomi 681 --
+S type Short<T> List<T>
+S     when fn xs -> List.length(xs) < 4
+S end
+S
+S type Tiny<T> Short<T>
+S     when fn Short(xs) -> List.length(xs) < 2
+S end
+S
+S type Mini<T> Tiny<T>
+S     when fn Tiny(Short(xs)) -> List.length(xs) < 1
+S end
+S
+S subtype S<T> List<T>
+S     when fn xs -> List.length(xs) < 4
+S end
+S
+S subtype S2<T> S<T>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S subtype S3<T> S2<T>
+S     when fn xs -> List.length(xs) < 2
+S end
+S
+S type Pair<A, B> (A, B) end
+S
+S type Flip<A, B> Pair<B, A>
+S     when fn Pair(_, _) -> True
+S end
+S
+S subtype Swapped<A, B> Pair<B, A>
+S     when fn Pair(_, _) -> True
+S end
+S
+S type Held<T> S<T> end
+S
+S type Over<T> S<T>
+S     when fn xs -> List.length(xs) < 2
+S end
+S
+S fn f(n: Int)
+S     _a = Flip(n)
+S end
+S
+S
+T --- stderr ---
+T error: Flip(...) takes a literal: Flip is a validated type, and an Int computed when the program runs may not satisfy its rule `fn Pair(_, _) -> True`
+T   --> main.nomi:42:15
+T    |
+T 42 |     _a = Flip(n)
+T    |               ^
+T    = help: check the value with `Flip.option_from(n)`, an `Option<Flip<A, B>>`
+T
+C TestGenericChain_ARefusalNamesTheInstanceWritten@41d83bec
+A check main.nomi
+E 1
+N 0
+H 7344564e3033f9f6bb61cb072f523980ae28f0836b3f9a18bbe65ddb2d805694
+S -- main.nomi 680 --
+S type Short<T> List<T>
+S     when fn xs -> List.length(xs) < 4
+S end
+S
+S type Tiny<T> Short<T>
+S     when fn Short(xs) -> List.length(xs) < 2
+S end
+S
+S type Mini<T> Tiny<T>
+S     when fn Tiny(Short(xs)) -> List.length(xs) < 1
+S end
+S
+S subtype S<T> List<T>
+S     when fn xs -> List.length(xs) < 4
+S end
+S
+S subtype S2<T> S<T>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S subtype S3<T> S2<T>
+S     when fn xs -> List.length(xs) < 2
+S end
+S
+S type Pair<A, B> (A, B) end
+S
+S type Flip<A, B> Pair<B, A>
+S     when fn Pair(_, _) -> True
+S end
+S
+S subtype Swapped<A, B> Pair<B, A>
+S     when fn Pair(_, _) -> True
+S end
+S
+S type Held<T> S<T> end
+S
+S type Over<T> S<T>
+S     when fn xs -> List.length(xs) < 2
+S end
+S
+S fn f()
+S     _a = S2(S(["a"]))
+S end
+S
+S
+T --- stderr ---
+T error: S2(...) takes a literal of List<String>, and `S(["a"])` is a literal of S<String>
+T   --> main.nomi:42:13
+T    |
+T 42 |     _a = S2(S(["a"]))
+T    |             ^^^^^^^^
+T    = help: S2 is a subtype of S<String>; check the value with `S2.option_from(...)`, which is `Some` when it satisfies `fn xs -> List.length(xs) < 3` and `None` when not
+T
+C TestGenericChain_ARefusalNamesTheInstanceWritten@48b19e3e
+A check main.nomi
+E 1
+N 0
+H 08353dba5399d05a6388b9c8c9148aa2f7bf34d5acb187345d51304e1ef5568f
+S -- main.nomi 677 --
+S type Short<T> List<T>
+S     when fn xs -> List.length(xs) < 4
+S end
+S
+S type Tiny<T> Short<T>
+S     when fn Short(xs) -> List.length(xs) < 2
+S end
+S
+S type Mini<T> Tiny<T>
+S     when fn Tiny(Short(xs)) -> List.length(xs) < 1
+S end
+S
+S subtype S<T> List<T>
+S     when fn xs -> List.length(xs) < 4
+S end
+S
+S subtype S2<T> S<T>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S subtype S3<T> S2<T>
+S     when fn xs -> List.length(xs) < 2
+S end
+S
+S type Pair<A, B> (A, B) end
+S
+S type Flip<A, B> Pair<B, A>
+S     when fn Pair(_, _) -> True
+S end
+S
+S subtype Swapped<A, B> Pair<B, A>
+S     when fn Pair(_, _) -> True
+S end
+S
+S type Held<T> S<T> end
+S
+S type Over<T> S<T>
+S     when fn xs -> List.length(xs) < 2
+S end
+S
+S fn f()
+S     _a = 5 |> S2()
+S end
+S
+S
+T --- stderr ---
+T error: type mismatch: expected S2<T>, got Int
+T   --> main.nomi:42:10
+T    |
+T 42 |     _a = 5 |> S2()
+T    |          ^
+T
+C TestGenericChain_ARefusalNamesTheInstanceWritten@4c82f8e9
+A check main.nomi
+E 1
+N 0
+H 87ca279a9a6950fcad7bab5c77a5815db01af9a247731f2e3965a0c79434d6c5
+S -- main.nomi 673 --
+S type Short<T> List<T>
+S     when fn xs -> List.length(xs) < 4
+S end
+S
+S type Tiny<T> Short<T>
+S     when fn Short(xs) -> List.length(xs) < 2
+S end
+S
+S type Mini<T> Tiny<T>
+S     when fn Tiny(Short(xs)) -> List.length(xs) < 1
+S end
+S
+S subtype S<T> List<T>
+S     when fn xs -> List.length(xs) < 4
+S end
+S
+S subtype S2<T> S<T>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S subtype S3<T> S2<T>
+S     when fn xs -> List.length(xs) < 2
+S end
+S
+S type Pair<A, B> (A, B) end
+S
+S type Flip<A, B> Pair<B, A>
+S     when fn Pair(_, _) -> True
+S end
+S
+S subtype Swapped<A, B> Pair<B, A>
+S     when fn Pair(_, _) -> True
+S end
+S
+S type Held<T> S<T> end
+S
+S type Over<T> S<T>
+S     when fn xs -> List.length(xs) < 2
+S end
+S
+S fn f()
+S     _a = S2(5)
+S end
+S
+S
+T --- stderr ---
+T error: type mismatch: expected S2<T>, got Int
+T   --> main.nomi:42:13
+T    |
+T 42 |     _a = S2(5)
+T    |             ^
+T
+C TestGenericChain_ARefusalNamesTheInstanceWritten@62fdd0bf
+A check main.nomi
+E 1
+N 0
+H 5264a5c3a6dc1212f3c48861fe0529667dad988e98b2c73adda640743b0c7c38
+S -- main.nomi 692 --
+S type Short<T> List<T>
+S     when fn xs -> List.length(xs) < 4
+S end
+S
+S type Tiny<T> Short<T>
+S     when fn Short(xs) -> List.length(xs) < 2
+S end
+S
+S type Mini<T> Tiny<T>
+S     when fn Tiny(Short(xs)) -> List.length(xs) < 1
+S end
+S
+S subtype S<T> List<T>
+S     when fn xs -> List.length(xs) < 4
+S end
+S
+S subtype S2<T> S<T>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S subtype S3<T> S2<T>
+S     when fn xs -> List.length(xs) < 2
+S end
+S
+S type Pair<A, B> (A, B) end
+S
+S type Flip<A, B> Pair<B, A>
+S     when fn Pair(_, _) -> True
+S end
+S
+S subtype Swapped<A, B> Pair<B, A>
+S     when fn Pair(_, _) -> True
+S end
+S
+S type Held<T> S<T> end
+S
+S type Over<T> S<T>
+S     when fn xs -> List.length(xs) < 2
+S end
+S
+S fn f(xs: List<String>)
+S     _a = Tiny(xs)
+S end
+S
+S
+T --- stderr ---
+T error: Tiny(...) takes a literal: Tiny is a validated type, and a List<String> computed when the program runs may not satisfy its rule `fn Short(xs) -> List.length(xs) < 2`
+T   --> main.nomi:42:15
+T    |
+T 42 |     _a = Tiny(xs)
+T    |               ^^
+T    = help: check the value with `Tiny.option_from(xs)`, an `Option<Tiny<String>>`
+T
+C TestGenericChain_ARefusalNamesTheInstanceWritten@781618ad
+A check main.nomi
+E 1
+N 0
+H e439231492520f76ca15dfa196efa703a39b9ba2897975ca43088cccd7733460
+S -- main.nomi 696 --
+S type Short<T> List<T>
+S     when fn xs -> List.length(xs) < 4
+S end
+S
+S type Tiny<T> Short<T>
+S     when fn Short(xs) -> List.length(xs) < 2
+S end
+S
+S type Mini<T> Tiny<T>
+S     when fn Tiny(Short(xs)) -> List.length(xs) < 1
+S end
+S
+S subtype S<T> List<T>
+S     when fn xs -> List.length(xs) < 4
+S end
+S
+S subtype S2<T> S<T>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S subtype S3<T> S2<T>
+S     when fn xs -> List.length(xs) < 2
+S end
+S
+S type Pair<A, B> (A, B) end
+S
+S type Flip<A, B> Pair<B, A>
+S     when fn Pair(_, _) -> True
+S end
+S
+S subtype Swapped<A, B> Pair<B, A>
+S     when fn Pair(_, _) -> True
+S end
+S
+S type Held<T> S<T> end
+S
+S type Over<T> S<T>
+S     when fn xs -> List.length(xs) < 2
+S end
+S
+S fn f(xs: List<String>)
+S     _a = xs |> Tiny()
+S end
+S
+S
+T --- stderr ---
+T error: Tiny(...) takes a literal: Tiny is a validated type, and a List<String> computed when the program runs may not satisfy its rule `fn Short(xs) -> List.length(xs) < 2`
+T   --> main.nomi:42:10
+T    |
+T 42 |     _a = xs |> Tiny()
+T    |          ^^
+T    = help: check the value with `Tiny.option_from(xs)`, an `Option<Tiny<String>>`
+T
+C TestGenericChain_ARefusalNamesTheInstanceWritten@8d4cd9f0
+A check main.nomi
+E 1
+N 0
+H 36da94fbfa455ee277085116e9c1e76d5c58f64e51eb5bdbbc9fa578bb52913a
+S -- main.nomi 686 --
+S type Short<T> List<T>
+S     when fn xs -> List.length(xs) < 4
+S end
+S
+S type Tiny<T> Short<T>
+S     when fn Short(xs) -> List.length(xs) < 2
+S end
+S
+S type Mini<T> Tiny<T>
+S     when fn Tiny(Short(xs)) -> List.length(xs) < 1
+S end
+S
+S subtype S<T> List<T>
+S     when fn xs -> List.length(xs) < 4
+S end
+S
+S subtype S2<T> S<T>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S subtype S3<T> S2<T>
+S     when fn xs -> List.length(xs) < 2
+S end
+S
+S type Pair<A, B> (A, B) end
+S
+S type Flip<A, B> Pair<B, A>
+S     when fn Pair(_, _) -> True
+S end
+S
+S subtype Swapped<A, B> Pair<B, A>
+S     when fn Pair(_, _) -> True
+S end
+S
+S type Held<T> S<T> end
+S
+S type Over<T> S<T>
+S     when fn xs -> List.length(xs) < 2
+S end
+S
+S fn f(x: String)
+S     _a = Tiny([x])
+S end
+S
+S
+T --- stderr ---
+T error: Tiny(...) takes a literal: Tiny is a validated type, and a value computed when the program runs may not satisfy its rule `fn Short(xs) -> List.length(xs) < 2`
+T   --> main.nomi:42:16
+T    |
+T 42 |     _a = Tiny([x])
+T    |                ^
+T    = help: check the value with `Tiny.option_from([x])`, an `Option<Tiny<String>>`
+T
+C TestGenericChain_ARefusalNamesTheInstanceWritten@b65e8675
+A check main.nomi
+E 1
+N 0
+H 568a4363bb5c0dfec62e7615684bc474472ae43e514b1b18fddb71365e7d941d
+S -- main.nomi 692 --
+S type Short<T> List<T>
+S     when fn xs -> List.length(xs) < 4
+S end
+S
+S type Tiny<T> Short<T>
+S     when fn Short(xs) -> List.length(xs) < 2
+S end
+S
+S type Mini<T> Tiny<T>
+S     when fn Tiny(Short(xs)) -> List.length(xs) < 1
+S end
+S
+S subtype S<T> List<T>
+S     when fn xs -> List.length(xs) < 4
+S end
+S
+S subtype S2<T> S<T>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S subtype S3<T> S2<T>
+S     when fn xs -> List.length(xs) < 2
+S end
+S
+S type Pair<A, B> (A, B) end
+S
+S type Flip<A, B> Pair<B, A>
+S     when fn Pair(_, _) -> True
+S end
+S
+S subtype Swapped<A, B> Pair<B, A>
+S     when fn Pair(_, _) -> True
+S end
+S
+S type Held<T> S<T> end
+S
+S type Over<T> S<T>
+S     when fn xs -> List.length(xs) < 2
+S end
+S
+S fn f(xs: List<String>)
+S     _a = Held(xs)
+S end
+S
+S
+T --- stderr ---
+T error: Held(...) takes a literal or a S<String>: Held wraps the subtype S<String>, and a List<String> computed when the program runs may not be one
+T   --> main.nomi:42:15
+T    |
+T 42 |     _a = Held(xs)
+T    |               ^^
+T    = help: check the value with `Held.option_from(xs)`, an `Option<Held<String>>`
+T
+C TestGenericChain_ARefusalNamesTheInstanceWritten@d8ee9118
+A check main.nomi
+E 1
+N 0
+H 9c68e305b4ef2e5cd8a66d696348ba0fdf32ba4318849bd5ce45d63cf1d1ef7a
+S -- main.nomi 675 --
+S type Short<T> List<T>
+S     when fn xs -> List.length(xs) < 4
+S end
+S
+S type Tiny<T> Short<T>
+S     when fn Short(xs) -> List.length(xs) < 2
+S end
+S
+S type Mini<T> Tiny<T>
+S     when fn Tiny(Short(xs)) -> List.length(xs) < 1
+S end
+S
+S subtype S<T> List<T>
+S     when fn xs -> List.length(xs) < 4
+S end
+S
+S subtype S2<T> S<T>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S subtype S3<T> S2<T>
+S     when fn xs -> List.length(xs) < 2
+S end
+S
+S type Pair<A, B> (A, B) end
+S
+S type Flip<A, B> Pair<B, A>
+S     when fn Pair(_, _) -> True
+S end
+S
+S subtype Swapped<A, B> Pair<B, A>
+S     when fn Pair(_, _) -> True
+S end
+S
+S type Held<T> S<T> end
+S
+S type Over<T> S<T>
+S     when fn xs -> List.length(xs) < 2
+S end
+S
+S fn f()
+S     _a = Tiny(5)
+S end
+S
+S
+T --- stderr ---
+T error: type mismatch: expected Tiny<T>, got Int
+T   --> main.nomi:42:15
+T    |
+T 42 |     _a = Tiny(5)
+T    |               ^
+T
+C TestGenericChain_OneParameterNameIsTwoParameters@0f9d297d
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 692 --
+S type Short<T> List<T>
+S     when fn xs -> List.length(xs) < 4
+S end
+S
+S type Tiny<T> Short<T>
+S     when fn Short(xs) -> List.length(xs) < 2
+S end
+S
+S type Mini<T> Tiny<T>
+S     when fn Tiny(Short(xs)) -> List.length(xs) < 1
+S end
+S
+S subtype S<T> List<T>
+S     when fn xs -> List.length(xs) < 4
+S end
+S
+S subtype S2<T> S<T>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S subtype S3<T> S2<T>
+S     when fn xs -> List.length(xs) < 2
+S end
+S
+S type Pair<A, B> (A, B) end
+S
+S type Flip<A, B> Pair<B, A>
+S     when fn Pair(_, _) -> True
+S end
+S
+S subtype Swapped<A, B> Pair<B, A>
+S     when fn Pair(_, _) -> True
+S end
+S
+S type Held<T> S<T> end
+S
+S type Over<T> S<T>
+S     when fn xs -> List.length(xs) < 2
+S end
+S
+S fn main()
+S     _a = Mini(Tiny(Short([])))
+S end
+S
+S
+T ok main.nomi
+T
+C TestGenericChain_OneParameterNameIsTwoParameters@10ed0fe6
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 685 --
+S type Short<T> List<T>
+S     when fn xs -> List.length(xs) < 4
+S end
+S
+S type Tiny<T> Short<T>
+S     when fn Short(xs) -> List.length(xs) < 2
+S end
+S
+S type Mini<T> Tiny<T>
+S     when fn Tiny(Short(xs)) -> List.length(xs) < 1
+S end
+S
+S subtype S<T> List<T>
+S     when fn xs -> List.length(xs) < 4
+S end
+S
+S subtype S2<T> S<T>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S subtype S3<T> S2<T>
+S     when fn xs -> List.length(xs) < 2
+S end
+S
+S type Pair<A, B> (A, B) end
+S
+S type Flip<A, B> Pair<B, A>
+S     when fn Pair(_, _) -> True
+S end
+S
+S subtype Swapped<A, B> Pair<B, A>
+S     when fn Pair(_, _) -> True
+S end
+S
+S type Held<T> S<T> end
+S
+S type Over<T> S<T>
+S     when fn xs -> List.length(xs) < 2
+S end
+S
+S fn main()
+S     _a = Over(S(["a"]))
+S end
+S
+S
+T ok main.nomi
+T
+C TestGenericChain_OneParameterNameIsTwoParameters@1daba6ca
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 708 --
+S type Short<T> List<T>
+S     when fn xs -> List.length(xs) < 4
+S end
+S
+S type Tiny<T> Short<T>
+S     when fn Short(xs) -> List.length(xs) < 2
+S end
+S
+S type Mini<T> Tiny<T>
+S     when fn Tiny(Short(xs)) -> List.length(xs) < 1
+S end
+S
+S subtype S<T> List<T>
+S     when fn xs -> List.length(xs) < 4
+S end
+S
+S subtype S2<T> S<T>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S subtype S3<T> S2<T>
+S     when fn xs -> List.length(xs) < 2
+S end
+S
+S type Pair<A, B> (A, B) end
+S
+S type Flip<A, B> Pair<B, A>
+S     when fn Pair(_, _) -> True
+S end
+S
+S subtype Swapped<A, B> Pair<B, A>
+S     when fn Pair(_, _) -> True
+S end
+S
+S type Held<T> S<T> end
+S
+S type Over<T> S<T>
+S     when fn xs -> List.length(xs) < 2
+S end
+S
+S fn main()
+S     _a: Flip<Int, String> = Flip(Pair("a", 1))
+S end
+S
+S
+T ok main.nomi
+T
+C TestGenericChain_OneParameterNameIsTwoParameters@589d3f42
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 683 --
+S type Short<T> List<T>
+S     when fn xs -> List.length(xs) < 4
+S end
+S
+S type Tiny<T> Short<T>
+S     when fn Short(xs) -> List.length(xs) < 2
+S end
+S
+S type Mini<T> Tiny<T>
+S     when fn Tiny(Short(xs)) -> List.length(xs) < 1
+S end
+S
+S subtype S<T> List<T>
+S     when fn xs -> List.length(xs) < 4
+S end
+S
+S subtype S2<T> S<T>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S subtype S3<T> S2<T>
+S     when fn xs -> List.length(xs) < 2
+S end
+S
+S type Pair<A, B> (A, B) end
+S
+S type Flip<A, B> Pair<B, A>
+S     when fn Pair(_, _) -> True
+S end
+S
+S subtype Swapped<A, B> Pair<B, A>
+S     when fn Pair(_, _) -> True
+S end
+S
+S type Held<T> S<T> end
+S
+S type Over<T> S<T>
+S     when fn xs -> List.length(xs) < 2
+S end
+S
+S fn main()
+S     _a: S3<Int> = [1]
+S end
+S
+S
+T ok main.nomi
+T
+C TestGenericChain_OneParameterNameIsTwoParameters@7e2e596c
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 689 --
+S type Short<T> List<T>
+S     when fn xs -> List.length(xs) < 4
+S end
+S
+S type Tiny<T> Short<T>
+S     when fn Short(xs) -> List.length(xs) < 2
+S end
+S
+S type Mini<T> Tiny<T>
+S     when fn Tiny(Short(xs)) -> List.length(xs) < 1
+S end
+S
+S subtype S<T> List<T>
+S     when fn xs -> List.length(xs) < 4
+S end
+S
+S subtype S2<T> S<T>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S subtype S3<T> S2<T>
+S     when fn xs -> List.length(xs) < 2
+S end
+S
+S type Pair<A, B> (A, B) end
+S
+S type Flip<A, B> Pair<B, A>
+S     when fn Pair(_, _) -> True
+S end
+S
+S subtype Swapped<A, B> Pair<B, A>
+S     when fn Pair(_, _) -> True
+S end
+S
+S type Held<T> S<T> end
+S
+S type Over<T> S<T>
+S     when fn xs -> List.length(xs) < 2
+S end
+S
+S fn main()
+S     _a = Tiny(Short(["a"]))
+S end
+S
+S
+T ok main.nomi
+T
+C TestGenericChain_OneParameterNameIsTwoParameters@7e90a8df
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 689 --
+S type Short<T> List<T>
+S     when fn xs -> List.length(xs) < 4
+S end
+S
+S type Tiny<T> Short<T>
+S     when fn Short(xs) -> List.length(xs) < 2
+S end
+S
+S type Mini<T> Tiny<T>
+S     when fn Tiny(Short(xs)) -> List.length(xs) < 1
+S end
+S
+S subtype S<T> List<T>
+S     when fn xs -> List.length(xs) < 4
+S end
+S
+S subtype S2<T> S<T>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S subtype S3<T> S2<T>
+S     when fn xs -> List.length(xs) < 2
+S end
+S
+S type Pair<A, B> (A, B) end
+S
+S type Flip<A, B> Pair<B, A>
+S     when fn Pair(_, _) -> True
+S end
+S
+S subtype Swapped<A, B> Pair<B, A>
+S     when fn Pair(_, _) -> True
+S end
+S
+S type Held<T> S<T> end
+S
+S type Over<T> S<T>
+S     when fn xs -> List.length(xs) < 2
+S end
+S
+S fn main()
+S     _a = Flip(Pair("a", 1))
+S end
+S
+S
+T ok main.nomi
+T
+C TestGenericChain_OneParameterNameIsTwoParameters@95e3c5e4
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 686 --
+S type Short<T> List<T>
+S     when fn xs -> List.length(xs) < 4
+S end
+S
+S type Tiny<T> Short<T>
+S     when fn Short(xs) -> List.length(xs) < 2
+S end
+S
+S type Mini<T> Tiny<T>
+S     when fn Tiny(Short(xs)) -> List.length(xs) < 1
+S end
+S
+S subtype S<T> List<T>
+S     when fn xs -> List.length(xs) < 4
+S end
+S
+S subtype S2<T> S<T>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S subtype S3<T> S2<T>
+S     when fn xs -> List.length(xs) < 2
+S end
+S
+S type Pair<A, B> (A, B) end
+S
+S type Flip<A, B> Pair<B, A>
+S     when fn Pair(_, _) -> True
+S end
+S
+S subtype Swapped<A, B> Pair<B, A>
+S     when fn Pair(_, _) -> True
+S end
+S
+S type Held<T> S<T> end
+S
+S type Over<T> S<T>
+S     when fn xs -> List.length(xs) < 2
+S end
+S
+S fn main()
+S     _a = ["a"] |> Tiny()
+S end
+S
+S
+T ok main.nomi
+T
+C TestGenericChain_OneParameterNameIsTwoParameters@9afd1aa7
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 705 --
+S type Short<T> List<T>
+S     when fn xs -> List.length(xs) < 4
+S end
+S
+S type Tiny<T> Short<T>
+S     when fn Short(xs) -> List.length(xs) < 2
+S end
+S
+S type Mini<T> Tiny<T>
+S     when fn Tiny(Short(xs)) -> List.length(xs) < 1
+S end
+S
+S subtype S<T> List<T>
+S     when fn xs -> List.length(xs) < 4
+S end
+S
+S subtype S2<T> S<T>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S subtype S3<T> S2<T>
+S     when fn xs -> List.length(xs) < 2
+S end
+S
+S type Pair<A, B> (A, B) end
+S
+S type Flip<A, B> Pair<B, A>
+S     when fn Pair(_, _) -> True
+S end
+S
+S subtype Swapped<A, B> Pair<B, A>
+S     when fn Pair(_, _) -> True
+S end
+S
+S type Held<T> S<T> end
+S
+S type Over<T> S<T>
+S     when fn xs -> List.length(xs) < 2
+S end
+S
+S fn main()
+S     _a: Swapped<Int, String> = Pair("a", 1)
+S end
+S
+S
+T ok main.nomi
+T
+C TestGenericChain_OneParameterNameIsTwoParameters@9e9e4f49
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 682 --
+S type Short<T> List<T>
+S     when fn xs -> List.length(xs) < 4
+S end
+S
+S type Tiny<T> Short<T>
+S     when fn Short(xs) -> List.length(xs) < 2
+S end
+S
+S type Mini<T> Tiny<T>
+S     when fn Tiny(Short(xs)) -> List.length(xs) < 1
+S end
+S
+S subtype S<T> List<T>
+S     when fn xs -> List.length(xs) < 4
+S end
+S
+S subtype S2<T> S<T>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S subtype S3<T> S2<T>
+S     when fn xs -> List.length(xs) < 2
+S end
+S
+S type Pair<A, B> (A, B) end
+S
+S type Flip<A, B> Pair<B, A>
+S     when fn Pair(_, _) -> True
+S end
+S
+S subtype Swapped<A, B> Pair<B, A>
+S     when fn Pair(_, _) -> True
+S end
+S
+S type Held<T> S<T> end
+S
+S type Over<T> S<T>
+S     when fn xs -> List.length(xs) < 2
+S end
+S
+S fn main()
+S     _a = Tiny(["a"])
+S end
+S
+S
+T ok main.nomi
+T
+C TestGenericChain_OneParameterNameIsTwoParameters@abe94c21
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 680 --
+S type Short<T> List<T>
+S     when fn xs -> List.length(xs) < 4
+S end
+S
+S type Tiny<T> Short<T>
+S     when fn Short(xs) -> List.length(xs) < 2
+S end
+S
+S type Mini<T> Tiny<T>
+S     when fn Tiny(Short(xs)) -> List.length(xs) < 1
+S end
+S
+S subtype S<T> List<T>
+S     when fn xs -> List.length(xs) < 4
+S end
+S
+S subtype S2<T> S<T>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S subtype S3<T> S2<T>
+S     when fn xs -> List.length(xs) < 2
+S end
+S
+S type Pair<A, B> (A, B) end
+S
+S type Flip<A, B> Pair<B, A>
+S     when fn Pair(_, _) -> True
+S end
+S
+S subtype Swapped<A, B> Pair<B, A>
+S     when fn Pair(_, _) -> True
+S end
+S
+S type Held<T> S<T> end
+S
+S type Over<T> S<T>
+S     when fn xs -> List.length(xs) < 2
+S end
+S
+S fn main()
+S     _a = S3(["a"])
+S end
+S
+S
+T ok main.nomi
+T
+C TestGenericChain_OneParameterNameIsTwoParameters@aed12c9b
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 682 --
+S type Short<T> List<T>
+S     when fn xs -> List.length(xs) < 4
+S end
+S
+S type Tiny<T> Short<T>
+S     when fn Short(xs) -> List.length(xs) < 2
+S end
+S
+S type Mini<T> Tiny<T>
+S     when fn Tiny(Short(xs)) -> List.length(xs) < 1
+S end
+S
+S subtype S<T> List<T>
+S     when fn xs -> List.length(xs) < 4
+S end
+S
+S subtype S2<T> S<T>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S subtype S3<T> S2<T>
+S     when fn xs -> List.length(xs) < 2
+S end
+S
+S type Pair<A, B> (A, B) end
+S
+S type Flip<A, B> Pair<B, A>
+S     when fn Pair(_, _) -> True
+S end
+S
+S subtype Swapped<A, B> Pair<B, A>
+S     when fn Pair(_, _) -> True
+S end
+S
+S type Held<T> S<T> end
+S
+S type Over<T> S<T>
+S     when fn xs -> List.length(xs) < 2
+S end
+S
+S fn main()
+S     _a = Over(["a"])
+S end
+S
+S
+T ok main.nomi
+T
+C TestGenericChain_OneParameterNameIsTwoParameters@bb12d3e5
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 692 --
+S type Short<T> List<T>
+S     when fn xs -> List.length(xs) < 4
+S end
+S
+S type Tiny<T> Short<T>
+S     when fn Short(xs) -> List.length(xs) < 2
+S end
+S
+S type Mini<T> Tiny<T>
+S     when fn Tiny(Short(xs)) -> List.length(xs) < 1
+S end
+S
+S subtype S<T> List<T>
+S     when fn xs -> List.length(xs) < 4
+S end
+S
+S subtype S2<T> S<T>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S subtype S3<T> S2<T>
+S     when fn xs -> List.length(xs) < 2
+S end
+S
+S type Pair<A, B> (A, B) end
+S
+S type Flip<A, B> Pair<B, A>
+S     when fn Pair(_, _) -> True
+S end
+S
+S subtype Swapped<A, B> Pair<B, A>
+S     when fn Pair(_, _) -> True
+S end
+S
+S type Held<T> S<T> end
+S
+S type Over<T> S<T>
+S     when fn xs -> List.length(xs) < 2
+S end
+S
+S fn main()
+S     _a: Over<Int> = Over(S[1])
+S end
+S
+S
+T ok main.nomi
+T
+C TestGenericChain_OneParameterNameIsTwoParameters@bb945b9a
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 683 --
+S type Short<T> List<T>
+S     when fn xs -> List.length(xs) < 4
+S end
+S
+S type Tiny<T> Short<T>
+S     when fn Short(xs) -> List.length(xs) < 2
+S end
+S
+S type Mini<T> Tiny<T>
+S     when fn Tiny(Short(xs)) -> List.length(xs) < 1
+S end
+S
+S subtype S<T> List<T>
+S     when fn xs -> List.length(xs) < 4
+S end
+S
+S subtype S2<T> S<T>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S subtype S3<T> S2<T>
+S     when fn xs -> List.length(xs) < 2
+S end
+S
+S type Pair<A, B> (A, B) end
+S
+S type Flip<A, B> Pair<B, A>
+S     when fn Pair(_, _) -> True
+S end
+S
+S subtype Swapped<A, B> Pair<B, A>
+S     when fn Pair(_, _) -> True
+S end
+S
+S type Held<T> S<T> end
+S
+S type Over<T> S<T>
+S     when fn xs -> List.length(xs) < 2
+S end
+S
+S fn main()
+S     _a = Over(S["a"])
+S end
+S
+S
+T ok main.nomi
+T
+C TestGenericChain_OneParameterNameIsTwoParameters@bcc3b2c8
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 198 --
+S type Short<T> List<T>
+S     when fn xs -> List.length(xs) < 4
+S end
+S
+S type Tiny<U> Short<U>
+S     when fn Short(xs) -> List.length(xs) < 2
+S end
+S
+S fn main()
+S     _a = Tiny(["a"])
+S     _b = Tiny(Short["a"])
+S end
+S
+S
+T ok main.nomi
+T
+C TestGenericChain_OneParameterNameIsTwoParameters@bdf1547f
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 694 --
+S type Short<T> List<T>
+S     when fn xs -> List.length(xs) < 4
+S end
+S
+S type Tiny<T> Short<T>
+S     when fn Short(xs) -> List.length(xs) < 2
+S end
+S
+S type Mini<T> Tiny<T>
+S     when fn Tiny(Short(xs)) -> List.length(xs) < 1
+S end
+S
+S subtype S<T> List<T>
+S     when fn xs -> List.length(xs) < 4
+S end
+S
+S subtype S2<T> S<T>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S subtype S3<T> S2<T>
+S     when fn xs -> List.length(xs) < 2
+S end
+S
+S type Pair<A, B> (A, B) end
+S
+S type Flip<A, B> Pair<B, A>
+S     when fn Pair(_, _) -> True
+S end
+S
+S subtype Swapped<A, B> Pair<B, A>
+S     when fn Pair(_, _) -> True
+S end
+S
+S type Held<T> S<T> end
+S
+S type Over<T> S<T>
+S     when fn xs -> List.length(xs) < 2
+S end
+S
+S fn main()
+S     _a: Over<Int> = Over(S([1]))
+S end
+S
+S
+T ok main.nomi
+T
+C TestGenericChain_OneParameterNameIsTwoParameters@d198c2b9
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 691 --
+S type Short<T> List<T>
+S     when fn xs -> List.length(xs) < 4
+S end
+S
+S type Tiny<T> Short<T>
+S     when fn Short(xs) -> List.length(xs) < 2
+S end
+S
+S type Mini<T> Tiny<T>
+S     when fn Tiny(Short(xs)) -> List.length(xs) < 1
+S end
+S
+S subtype S<T> List<T>
+S     when fn xs -> List.length(xs) < 4
+S end
+S
+S subtype S2<T> S<T>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S subtype S3<T> S2<T>
+S     when fn xs -> List.length(xs) < 2
+S end
+S
+S type Pair<A, B> (A, B) end
+S
+S type Flip<A, B> Pair<B, A>
+S     when fn Pair(_, _) -> True
+S end
+S
+S subtype Swapped<A, B> Pair<B, A>
+S     when fn Pair(_, _) -> True
+S end
+S
+S type Held<T> S<T> end
+S
+S type Over<T> S<T>
+S     when fn xs -> List.length(xs) < 2
+S end
+S
+S fn main()
+S     _a: Tiny<Int> = Tiny([1])
+S end
+S
+S
+T ok main.nomi
+T
+C TestGenericChain_OneParameterNameIsTwoParameters@f39ecb08
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 687 --
+S type Short<T> List<T>
+S     when fn xs -> List.length(xs) < 4
+S end
+S
+S type Tiny<T> Short<T>
+S     when fn Short(xs) -> List.length(xs) < 2
+S end
+S
+S type Mini<T> Tiny<T>
+S     when fn Tiny(Short(xs)) -> List.length(xs) < 1
+S end
+S
+S subtype S<T> List<T>
+S     when fn xs -> List.length(xs) < 4
+S end
+S
+S subtype S2<T> S<T>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S subtype S3<T> S2<T>
+S     when fn xs -> List.length(xs) < 2
+S end
+S
+S type Pair<A, B> (A, B) end
+S
+S type Flip<A, B> Pair<B, A>
+S     when fn Pair(_, _) -> True
+S end
+S
+S subtype Swapped<A, B> Pair<B, A>
+S     when fn Pair(_, _) -> True
+S end
+S
+S type Held<T> S<T> end
+S
+S type Over<T> S<T>
+S     when fn xs -> List.length(xs) < 2
+S end
+S
+S fn main()
+S     _a = Tiny(Short["a"])
+S end
+S
+S
+T ok main.nomi
+T
+C TestGenericChain_OneParameterNameIsTwoParameters@fa3d8650
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 691 --
+S type Short<T> List<T>
+S     when fn xs -> List.length(xs) < 4
+S end
+S
+S type Tiny<T> Short<T>
+S     when fn Short(xs) -> List.length(xs) < 2
+S end
+S
+S type Mini<T> Tiny<T>
+S     when fn Tiny(Short(xs)) -> List.length(xs) < 1
+S end
+S
+S subtype S<T> List<T>
+S     when fn xs -> List.length(xs) < 4
+S end
+S
+S subtype S2<T> S<T>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S subtype S3<T> S2<T>
+S     when fn xs -> List.length(xs) < 2
+S end
+S
+S type Pair<A, B> (A, B) end
+S
+S type Flip<A, B> Pair<B, A>
+S     when fn Pair(_, _) -> True
+S end
+S
+S subtype Swapped<A, B> Pair<B, A>
+S     when fn Pair(_, _) -> True
+S end
+S
+S type Held<T> S<T> end
+S
+S type Over<T> S<T>
+S     when fn xs -> List.length(xs) < 2
+S end
+S
+S fn main()
+S     _a = Short["a"] |> Tiny()
+S end
+S
+S
+T ok main.nomi
+T
+C TestGenericChain_OneParameterNameIsTwoParameters@fc437786
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 678 --
+S type Short<T> List<T>
+S     when fn xs -> List.length(xs) < 4
+S end
+S
+S type Tiny<T> Short<T>
+S     when fn Short(xs) -> List.length(xs) < 2
+S end
+S
+S type Mini<T> Tiny<T>
+S     when fn Tiny(Short(xs)) -> List.length(xs) < 1
+S end
+S
+S subtype S<T> List<T>
+S     when fn xs -> List.length(xs) < 4
+S end
+S
+S subtype S2<T> S<T>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S subtype S3<T> S2<T>
+S     when fn xs -> List.length(xs) < 2
+S end
+S
+S type Pair<A, B> (A, B) end
+S
+S type Flip<A, B> Pair<B, A>
+S     when fn Pair(_, _) -> True
+S end
+S
+S subtype Swapped<A, B> Pair<B, A>
+S     when fn Pair(_, _) -> True
+S end
+S
+S type Held<T> S<T> end
+S
+S type Over<T> S<T>
+S     when fn xs -> List.length(xs) < 2
+S end
+S
+S fn main()
+S     _a = S3["a"]
+S end
+S
+S
+T ok main.nomi
+T
+C TestGenericChain_TheOrderOfTheDeclarationsChangesNothing@247878fb
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 581 --
+S type Tiny<T> Short<T>
+S     when fn Short(xs) -> List.length(xs) < 2
+S end
+S
+S type Short<T> List<T>
+S     when fn xs -> List.length(xs) < 4
+S end
+S
+S subtype S2<T> S<T>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S subtype S<T> List<T>
+S     when fn xs -> List.length(xs) < 4
+S end
+S
+S fn id<T>(t: Tiny<T>) -> Tiny<T>
+S     t
+S end
+S
+S fn main()
+S     _a = Tiny(["a"])
+S     _b = Tiny(Short["a"])
+S     _c = Tiny(Short(["a"]))
+S     _d: Tiny<Int> = Tiny([1])
+S     _e = id(Tiny(["a"]))
+S     _f = Some(Tiny(Short["a"]))
+S     _g = [Tiny(["a"]), Tiny(Short["b"])]
+S     _h = S2(["a"])
+S     _i = S2["a"]
+S     _j: S2<Int> = [1]
+S end
+S
+S
+T ok main.nomi
+T
+C TestGenericChain_TheOrderOfTheDeclarationsChangesNothing@3c512507
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 581 --
+S type Short<T> List<T>
+S     when fn xs -> List.length(xs) < 4
+S end
+S
+S type Tiny<T> Short<T>
+S     when fn Short(xs) -> List.length(xs) < 2
+S end
+S
+S subtype S<T> List<T>
+S     when fn xs -> List.length(xs) < 4
+S end
+S
+S subtype S2<T> S<T>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S fn id<T>(t: Tiny<T>) -> Tiny<T>
+S     t
+S end
+S
+S fn main()
+S     _a = Tiny(["a"])
+S     _b = Tiny(Short["a"])
+S     _c = Tiny(Short(["a"]))
+S     _d: Tiny<Int> = Tiny([1])
+S     _e = id(Tiny(["a"]))
+S     _f = Some(Tiny(Short["a"]))
+S     _g = [Tiny(["a"]), Tiny(Short["b"])]
+S     _h = S2(["a"])
+S     _i = S2["a"]
+S     _j: S2<Int> = [1]
+S end
+S
+S
+T ok main.nomi
+T
+C TestGenericChain_TheOrderOfTheDeclarationsChangesNothing@8945e617
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 582 --
+S fn id<T>(t: Tiny<T>) -> Tiny<T>
+S     t
+S end
+S
+S fn main()
+S     _a = Tiny(["a"])
+S     _b = Tiny(Short["a"])
+S     _c = Tiny(Short(["a"]))
+S     _d: Tiny<Int> = Tiny([1])
+S     _e = id(Tiny(["a"]))
+S     _f = Some(Tiny(Short["a"]))
+S     _g = [Tiny(["a"]), Tiny(Short["b"])]
+S     _h = S2(["a"])
+S     _i = S2["a"]
+S     _j: S2<Int> = [1]
+S end
+S
+S subtype S2<T> S<T>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S type Tiny<T> Short<T>
+S     when fn Short(xs) -> List.length(xs) < 2
+S end
+S
+S subtype S<T> List<T>
+S     when fn xs -> List.length(xs) < 4
+S end
+S
+S type Short<T> List<T>
+S     when fn xs -> List.length(xs) < 4
+S end
+S
+S
+S
+T ok main.nomi
+T

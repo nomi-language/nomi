@@ -1,0 +1,9489 @@
+# Programs that tests of the Go compiler and engine ran, and what each prints.
+# rust/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 98
+declared-cases 0
+failing 0
+C TestNarrowing_ACallOfARuleOverTheParent@196e4a43
+A check main.nomi
+E 1
+N 0
+H c11878ef12b6d00cd486073a36d61baa90f16fd5f96b6a4d6d97760ff9ad3d9c
+S -- main.nomi 215 --
+S subtype Port PositiveInt
+S     when in_range?
+S end
+S
+S fn in_range?(n: PositiveInt) -> Bool
+S     n <= 65535
+S end
+S
+S fn port(p: Port) -> Int
+S     p
+S end
+S
+S fn f(n: Int) -> Int
+S     if in_range?(n) and n > 0 then port(n) else 0
+S end
+S
+S
+T --- stderr ---
+T error: argument 1: expected PositiveInt, got Int
+T   --> main.nomi:14:18
+T    |
+T 14 |     if in_range?(n) and n > 0 then port(n) else 0
+T    |                  ^
+T    = help: PositiveInt is a subtype of NonNegativeInt and NonZeroInt; check the value with `PositiveInt.option_from(...)`, which is `Some` when it satisfies `fn n -> n > 0` and `None` when not
+T
+T error: argument 1: expected Port, got PositiveInt
+T   --> main.nomi:14:41
+T    |
+T 14 |     if in_range?(n) and n > 0 then port(n) else 0
+T    |                                         ^
+T    = help: Port is a subtype of PositiveInt; check the value with `Port.option_from(...)`, which is `Some` when it satisfies `in_range?` and `None` when not
+T
+C TestNarrowing_ACallOfARuleOverTheParent@23a52ff2
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 249 --
+S subtype Port PositiveInt
+S     when in_range?
+S end
+S
+S fn in_range?(n: PositiveInt) -> Bool
+S     n <= 65535
+S end
+S
+S fn port(p: Port) -> Int
+S     p
+S end
+S
+S fn f(n: Int) -> Int
+S     case
+S         n <= 0 -> 0
+S         in_range?(n) -> port(n)
+S         _ -> 0
+S     end
+S end
+S
+S
+T ok main.nomi
+T
+C TestNarrowing_ACallOfARuleOverTheParent@28247bb8
+A check main.nomi
+E 1
+N 0
+H 37d0ecf47e178f9b06ad93b836c8098a107708d93e4387cefc819b70e73fefc4
+S -- main.nomi 216 --
+S subtype Port PositiveInt
+S     when in_range?
+S end
+S
+S fn in_range?(n: PositiveInt) -> Bool
+S     n <= 65535
+S end
+S
+S fn port(p: Port) -> Int
+S     p
+S end
+S
+S fn f(n: Int) -> Int
+S     if n >= 0 and in_range?(n) then port(n) else 0
+S end
+S
+S
+T --- stderr ---
+T error: argument 1: expected PositiveInt, got NonNegativeInt
+T   --> main.nomi:14:29
+T    |
+T 14 |     if n >= 0 and in_range?(n) then port(n) else 0
+T    |                             ^
+T    = help: PositiveInt is a subtype of NonNegativeInt and NonZeroInt; check the value with `PositiveInt.option_from(...)`, which is `Some` when it satisfies `fn n -> n > 0` and `None` when not
+T
+T error: argument 1: expected Port, got NonNegativeInt
+T   --> main.nomi:14:42
+T    |
+T 14 |     if n >= 0 and in_range?(n) then port(n) else 0
+T    |                                          ^
+T    = help: Port is a subtype of PositiveInt; check the value with `Port.option_from(...)`, which is `Some` when it satisfies `in_range?` and `None` when not
+T
+C TestNarrowing_ACallOfARuleOverTheParent@43d2f019
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 272 --
+S subtype Port PositiveInt
+S     when in_range?
+S end
+S
+S fn in_range?(n: PositiveInt) -> Bool
+S     n <= 65535
+S end
+S
+S fn port(p: Port) -> Int
+S     p
+S end
+S
+S fn f(n: Int) -> Int
+S     if n <= 0 then
+S         return 0
+S     else if not in_range?(n) then
+S         return 0
+S     end
+S     port(n)
+S end
+S
+S
+T ok main.nomi
+T
+C TestNarrowing_ACallOfARuleOverTheParent@830fb498
+A check main.nomi
+E 1
+N 0
+H b9d947bfafd050bf17e3264b7cce435ca8c35f2d11d1725d5725cb0673439330
+S -- main.nomi 248 --
+S subtype Port PositiveInt
+S     when in_range?
+S end
+S
+S fn in_range?(n: PositiveInt) -> Bool
+S     n <= 65535
+S end
+S
+S fn port(p: Port) -> Int
+S     p
+S end
+S
+S fn f(n: Int) -> Int
+S     case
+S         n < 0 -> 0
+S         in_range?(n) -> port(n)
+S         _ -> 0
+S     end
+S end
+S
+S
+T --- stderr ---
+T error: argument 1: expected PositiveInt, got NonNegativeInt
+T   --> main.nomi:16:19
+T    |
+T 16 |         in_range?(n) -> port(n)
+T    |                   ^
+T    = help: PositiveInt is a subtype of NonNegativeInt and NonZeroInt; check the value with `PositiveInt.option_from(...)`, which is `Some` when it satisfies `fn n -> n > 0` and `None` when not
+T
+T error: argument 1: expected Port, got NonNegativeInt
+T   --> main.nomi:16:30
+T    |
+T 16 |         in_range?(n) -> port(n)
+T    |                              ^
+T    = help: Port is a subtype of PositiveInt; check the value with `Port.option_from(...)`, which is `Some` when it satisfies `in_range?` and `None` when not
+T
+C TestNarrowing_ACallOfARuleOverTheParent@a6a96ab1
+A check main.nomi
+E 1
+N 0
+H c1b136a1b86559ffff3fad1a1c244fd39d3d7d92ba5da46f0ed386a94ae6a7a2
+S -- main.nomi 252 --
+S subtype Port PositiveInt
+S     when in_range?
+S end
+S
+S fn in_range?(n: PositiveInt) -> Bool
+S     n <= 65535
+S end
+S
+S fn port(p: Port) -> Int
+S     p
+S end
+S
+S fn f(n: Int) -> Int
+S     case
+S         n < 0 -> 0
+S         not in_range?(n) -> 0
+S         _ -> port(n)
+S     end
+S end
+S
+S
+T --- stderr ---
+T error: argument 1: expected PositiveInt, got NonNegativeInt
+T   --> main.nomi:16:23
+T    |
+T 16 |         not in_range?(n) -> 0
+T    |                       ^
+T    = help: PositiveInt is a subtype of NonNegativeInt and NonZeroInt; check the value with `PositiveInt.option_from(...)`, which is `Some` when it satisfies `fn n -> n > 0` and `None` when not
+T
+T error: argument 1: expected Port, got NonNegativeInt
+T   --> main.nomi:17:19
+T    |
+T 17 |         _ -> port(n)
+T    |                   ^
+T    = help: Port is a subtype of PositiveInt; check the value with `Port.option_from(...)`, which is `Some` when it satisfies `in_range?` and `None` when not
+T
+C TestNarrowing_ACallOfARuleOverTheParent@a82da780
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 253 --
+S subtype Port PositiveInt
+S     when in_range?
+S end
+S
+S fn in_range?(n: PositiveInt) -> Bool
+S     n <= 65535
+S end
+S
+S fn port(p: Port) -> Int
+S     p
+S end
+S
+S fn f(n: Int) -> Int
+S     case
+S         n <= 0 -> 0
+S         not in_range?(n) -> 0
+S         _ -> port(n)
+S     end
+S end
+S
+S
+T ok main.nomi
+T
+C TestNarrowing_ACallOfARuleOverTheParent@b301bd7d
+A check main.nomi
+E 1
+N 0
+H 03f40607baed413bbef34a6280eded3e6db2e53149818c0cce5e38c8e93a17d1
+S -- main.nomi 271 --
+S subtype Port PositiveInt
+S     when in_range?
+S end
+S
+S fn in_range?(n: PositiveInt) -> Bool
+S     n <= 65535
+S end
+S
+S fn port(p: Port) -> Int
+S     p
+S end
+S
+S fn f(n: Int) -> Int
+S     if n < 0 then
+S         return 0
+S     else if not in_range?(n) then
+S         return 0
+S     end
+S     port(n)
+S end
+S
+S
+T --- stderr ---
+T error: argument 1: expected PositiveInt, got NonNegativeInt
+T   --> main.nomi:16:27
+T    |
+T 16 |     else if not in_range?(n) then
+T    |                           ^
+T    = help: PositiveInt is a subtype of NonNegativeInt and NonZeroInt; check the value with `PositiveInt.option_from(...)`, which is `Some` when it satisfies `fn n -> n > 0` and `None` when not
+T
+T error: argument 1: expected Port, got NonNegativeInt
+T   --> main.nomi:19:10
+T    |
+T 19 |     port(n)
+T    |          ^
+T    = help: Port is a subtype of PositiveInt; check the value with `Port.option_from(...)`, which is `Some` when it satisfies `in_range?` and `None` when not
+T
+C TestNarrowing_ACallOfARuleOverTheParent@d1764ee0
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 215 --
+S subtype Port PositiveInt
+S     when in_range?
+S end
+S
+S fn in_range?(n: PositiveInt) -> Bool
+S     n <= 65535
+S end
+S
+S fn port(p: Port) -> Int
+S     p
+S end
+S
+S fn f(n: Int) -> Int
+S     if n > 0 and in_range?(n) then port(n) else 0
+S end
+S
+S
+T ok main.nomi
+T
+C TestNarrowing_ACallOfASubtypesRuleNarrowsToIt@1eb4b225
+A check main.nomi
+E 1
+N 0
+H aa863e119b7d56e7ce2d433954183ce94e18fbfcb236fd4545d6c3a573bc0597
+S -- main.nomi 1049 --
+S fn even?(n: Int) -> Bool
+S     Int.remainder(n, 2) == 0
+S end
+S
+S fn even_too?(n: Int) -> Bool
+S     even?(n)
+S end
+S
+S fn lower?(s: String) -> Bool
+S     String.lowercase(s) == s
+S end
+S
+S fn short?<T>(xs: List<T>) -> Bool
+S     List.length(xs) < 3
+S end
+S
+S subtype Even Int
+S     when even?
+S end
+S
+S subtype Twin Int
+S     when even?
+S end
+S
+S subtype EvenPositive PositiveInt
+S     when even?
+S end
+S
+S subtype Written Int
+S     when fn n -> even?(n)
+S end
+S
+S subtype Lower String
+S     when lower?
+S end
+S
+S subtype Short<T> List<T>
+S     when short?
+S end
+S
+S type Tag String
+S     when lower?
+S end
+S
+S fn half(n: Even) -> Int
+S     n / 2
+S end
+S
+S fn twin(n: Twin) -> Int
+S     n
+S end
+S
+S fn both(n: Even and Twin) -> Int
+S     n
+S end
+S
+S fn even_positive(n: EvenPositive) -> Int
+S     n
+S end
+S
+S fn written(n: Written) -> Int
+S     n
+S end
+S
+S fn lower(s: Lower) -> Int
+S     String.length(s)
+S end
+S
+S fn short(xs: Short<Int>) -> Int
+S     List.length(xs)
+S end
+S
+S fn tag(t: Tag) -> Int
+S     _ = t
+S     1
+S end
+S
+S fn f(n: Int, p: PositiveInt, t: String, xs: List<Int>) -> Int
+S     case n
+S         _ when even?(n) -> half(n)
+S         _                 -> 0
+S     end
+S end
+S
+S
+T --- stderr ---
+T error: parameter 'p' is never read
+T   --> main.nomi:78:14
+T    |
+T 78 | fn f(n: Int, p: PositiveInt, t: String, xs: List<Int>) -> Int
+T    |              ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 't' is never read
+T   --> main.nomi:78:30
+T    |
+T 78 | fn f(n: Int, p: PositiveInt, t: String, xs: List<Int>) -> Int
+T    |                              ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'xs' is never read
+T   --> main.nomi:78:41
+T    |
+T 78 | fn f(n: Int, p: PositiveInt, t: String, xs: List<Int>) -> Int
+T    |                                         ^^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+C TestNarrowing_ACallOfASubtypesRuleNarrowsToIt@26d3f060
+A check main.nomi
+E 1
+N 0
+H aa863e119b7d56e7ce2d433954183ce94e18fbfcb236fd4545d6c3a573bc0597
+S -- main.nomi 1019 --
+S fn even?(n: Int) -> Bool
+S     Int.remainder(n, 2) == 0
+S end
+S
+S fn even_too?(n: Int) -> Bool
+S     even?(n)
+S end
+S
+S fn lower?(s: String) -> Bool
+S     String.lowercase(s) == s
+S end
+S
+S fn short?<T>(xs: List<T>) -> Bool
+S     List.length(xs) < 3
+S end
+S
+S subtype Even Int
+S     when even?
+S end
+S
+S subtype Twin Int
+S     when even?
+S end
+S
+S subtype EvenPositive PositiveInt
+S     when even?
+S end
+S
+S subtype Written Int
+S     when fn n -> even?(n)
+S end
+S
+S subtype Lower String
+S     when lower?
+S end
+S
+S subtype Short<T> List<T>
+S     when short?
+S end
+S
+S type Tag String
+S     when lower?
+S end
+S
+S fn half(n: Even) -> Int
+S     n / 2
+S end
+S
+S fn twin(n: Twin) -> Int
+S     n
+S end
+S
+S fn both(n: Even and Twin) -> Int
+S     n
+S end
+S
+S fn even_positive(n: EvenPositive) -> Int
+S     n
+S end
+S
+S fn written(n: Written) -> Int
+S     n
+S end
+S
+S fn lower(s: Lower) -> Int
+S     String.length(s)
+S end
+S
+S fn short(xs: Short<Int>) -> Int
+S     List.length(xs)
+S end
+S
+S fn tag(t: Tag) -> Int
+S     _ = t
+S     1
+S end
+S
+S fn f(n: Int, p: PositiveInt, t: String, xs: List<Int>) -> Int
+S     if n > 0 and even?(n) then even_positive(n) else 0
+S end
+S
+S
+T --- stderr ---
+T error: parameter 'p' is never read
+T   --> main.nomi:78:14
+T    |
+T 78 | fn f(n: Int, p: PositiveInt, t: String, xs: List<Int>) -> Int
+T    |              ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 't' is never read
+T   --> main.nomi:78:30
+T    |
+T 78 | fn f(n: Int, p: PositiveInt, t: String, xs: List<Int>) -> Int
+T    |                              ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'xs' is never read
+T   --> main.nomi:78:41
+T    |
+T 78 | fn f(n: Int, p: PositiveInt, t: String, xs: List<Int>) -> Int
+T    |                                         ^^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+C TestNarrowing_ACallOfASubtypesRuleNarrowsToIt@42988737
+A check main.nomi
+E 1
+N 0
+H 02f5373976f1bcfce0f7effe0a1bfaf75e6943106d2d630c87fc2354c71bab43
+S -- main.nomi 1004 --
+S fn even?(n: Int) -> Bool
+S     Int.remainder(n, 2) == 0
+S end
+S
+S fn even_too?(n: Int) -> Bool
+S     even?(n)
+S end
+S
+S fn lower?(s: String) -> Bool
+S     String.lowercase(s) == s
+S end
+S
+S fn short?<T>(xs: List<T>) -> Bool
+S     List.length(xs) < 3
+S end
+S
+S subtype Even Int
+S     when even?
+S end
+S
+S subtype Twin Int
+S     when even?
+S end
+S
+S subtype EvenPositive PositiveInt
+S     when even?
+S end
+S
+S subtype Written Int
+S     when fn n -> even?(n)
+S end
+S
+S subtype Lower String
+S     when lower?
+S end
+S
+S subtype Short<T> List<T>
+S     when short?
+S end
+S
+S type Tag String
+S     when lower?
+S end
+S
+S fn half(n: Even) -> Int
+S     n / 2
+S end
+S
+S fn twin(n: Twin) -> Int
+S     n
+S end
+S
+S fn both(n: Even and Twin) -> Int
+S     n
+S end
+S
+S fn even_positive(n: EvenPositive) -> Int
+S     n
+S end
+S
+S fn written(n: Written) -> Int
+S     n
+S end
+S
+S fn lower(s: Lower) -> Int
+S     String.length(s)
+S end
+S
+S fn short(xs: Short<Int>) -> Int
+S     List.length(xs)
+S end
+S
+S fn tag(t: Tag) -> Int
+S     _ = t
+S     1
+S end
+S
+S fn f(n: Int, p: PositiveInt, t: String, xs: List<Int>) -> Int
+S     if short?(xs) then short(xs) else 0
+S end
+S
+S
+T --- stderr ---
+T error: parameter 'n' is never read
+T   --> main.nomi:78:6
+T    |
+T 78 | fn f(n: Int, p: PositiveInt, t: String, xs: List<Int>) -> Int
+T    |      ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'p' is never read
+T   --> main.nomi:78:14
+T    |
+T 78 | fn f(n: Int, p: PositiveInt, t: String, xs: List<Int>) -> Int
+T    |              ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 't' is never read
+T   --> main.nomi:78:30
+T    |
+T 78 | fn f(n: Int, p: PositiveInt, t: String, xs: List<Int>) -> Int
+T    |                              ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+C TestNarrowing_ACallOfASubtypesRuleNarrowsToIt@44cb8a59
+A check main.nomi
+E 1
+N 0
+H aa863e119b7d56e7ce2d433954183ce94e18fbfcb236fd4545d6c3a573bc0597
+S -- main.nomi 1025 --
+S fn even?(n: Int) -> Bool
+S     Int.remainder(n, 2) == 0
+S end
+S
+S fn even_too?(n: Int) -> Bool
+S     even?(n)
+S end
+S
+S fn lower?(s: String) -> Bool
+S     String.lowercase(s) == s
+S end
+S
+S fn short?<T>(xs: List<T>) -> Bool
+S     List.length(xs) < 3
+S end
+S
+S subtype Even Int
+S     when even?
+S end
+S
+S subtype Twin Int
+S     when even?
+S end
+S
+S subtype EvenPositive PositiveInt
+S     when even?
+S end
+S
+S subtype Written Int
+S     when fn n -> even?(n)
+S end
+S
+S subtype Lower String
+S     when lower?
+S end
+S
+S subtype Short<T> List<T>
+S     when short?
+S end
+S
+S type Tag String
+S     when lower?
+S end
+S
+S fn half(n: Even) -> Int
+S     n / 2
+S end
+S
+S fn twin(n: Twin) -> Int
+S     n
+S end
+S
+S fn both(n: Even and Twin) -> Int
+S     n
+S end
+S
+S fn even_positive(n: EvenPositive) -> Int
+S     n
+S end
+S
+S fn written(n: Written) -> Int
+S     n
+S end
+S
+S fn lower(s: Lower) -> Int
+S     String.length(s)
+S end
+S
+S fn short(xs: Short<Int>) -> Int
+S     List.length(xs)
+S end
+S
+S fn tag(t: Tag) -> Int
+S     _ = t
+S     1
+S end
+S
+S fn f(n: Int, p: PositiveInt, t: String, xs: List<Int>) -> Int
+S     if n > 0 and (n |> even?()) then even_positive(n) else 0
+S end
+S
+S
+T --- stderr ---
+T error: parameter 'p' is never read
+T   --> main.nomi:78:14
+T    |
+T 78 | fn f(n: Int, p: PositiveInt, t: String, xs: List<Int>) -> Int
+T    |              ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 't' is never read
+T   --> main.nomi:78:30
+T    |
+T 78 | fn f(n: Int, p: PositiveInt, t: String, xs: List<Int>) -> Int
+T    |                              ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'xs' is never read
+T   --> main.nomi:78:41
+T    |
+T 78 | fn f(n: Int, p: PositiveInt, t: String, xs: List<Int>) -> Int
+T    |                                         ^^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+C TestNarrowing_ACallOfASubtypesRuleNarrowsToIt@6da14801
+A check main.nomi
+E 1
+N 0
+H aa863e119b7d56e7ce2d433954183ce94e18fbfcb236fd4545d6c3a573bc0597
+S -- main.nomi 1010 --
+S fn even?(n: Int) -> Bool
+S     Int.remainder(n, 2) == 0
+S end
+S
+S fn even_too?(n: Int) -> Bool
+S     even?(n)
+S end
+S
+S fn lower?(s: String) -> Bool
+S     String.lowercase(s) == s
+S end
+S
+S fn short?<T>(xs: List<T>) -> Bool
+S     List.length(xs) < 3
+S end
+S
+S subtype Even Int
+S     when even?
+S end
+S
+S subtype Twin Int
+S     when even?
+S end
+S
+S subtype EvenPositive PositiveInt
+S     when even?
+S end
+S
+S subtype Written Int
+S     when fn n -> even?(n)
+S end
+S
+S subtype Lower String
+S     when lower?
+S end
+S
+S subtype Short<T> List<T>
+S     when short?
+S end
+S
+S type Tag String
+S     when lower?
+S end
+S
+S fn half(n: Even) -> Int
+S     n / 2
+S end
+S
+S fn twin(n: Twin) -> Int
+S     n
+S end
+S
+S fn both(n: Even and Twin) -> Int
+S     n
+S end
+S
+S fn even_positive(n: EvenPositive) -> Int
+S     n
+S end
+S
+S fn written(n: Written) -> Int
+S     n
+S end
+S
+S fn lower(s: Lower) -> Int
+S     String.length(s)
+S end
+S
+S fn short(xs: Short<Int>) -> Int
+S     List.length(xs)
+S end
+S
+S fn tag(t: Tag) -> Int
+S     _ = t
+S     1
+S end
+S
+S fn f(n: Int, p: PositiveInt, t: String, xs: List<Int>) -> Int
+S     if even?(n) and half(n) > 2 then 1 else 0
+S end
+S
+S
+T --- stderr ---
+T error: parameter 'p' is never read
+T   --> main.nomi:78:14
+T    |
+T 78 | fn f(n: Int, p: PositiveInt, t: String, xs: List<Int>) -> Int
+T    |              ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 't' is never read
+T   --> main.nomi:78:30
+T    |
+T 78 | fn f(n: Int, p: PositiveInt, t: String, xs: List<Int>) -> Int
+T    |                              ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'xs' is never read
+T   --> main.nomi:78:41
+T    |
+T 78 | fn f(n: Int, p: PositiveInt, t: String, xs: List<Int>) -> Int
+T    |                                         ^^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+C TestNarrowing_ACallOfASubtypesRuleNarrowsToIt@8f7a2d14
+A check main.nomi
+E 1
+N 0
+H aa863e119b7d56e7ce2d433954183ce94e18fbfcb236fd4545d6c3a573bc0597
+S -- main.nomi 1033 --
+S fn even?(n: Int) -> Bool
+S     Int.remainder(n, 2) == 0
+S end
+S
+S fn even_too?(n: Int) -> Bool
+S     even?(n)
+S end
+S
+S fn lower?(s: String) -> Bool
+S     String.lowercase(s) == s
+S end
+S
+S fn short?<T>(xs: List<T>) -> Bool
+S     List.length(xs) < 3
+S end
+S
+S subtype Even Int
+S     when even?
+S end
+S
+S subtype Twin Int
+S     when even?
+S end
+S
+S subtype EvenPositive PositiveInt
+S     when even?
+S end
+S
+S subtype Written Int
+S     when fn n -> even?(n)
+S end
+S
+S subtype Lower String
+S     when lower?
+S end
+S
+S subtype Short<T> List<T>
+S     when short?
+S end
+S
+S type Tag String
+S     when lower?
+S end
+S
+S fn half(n: Even) -> Int
+S     n / 2
+S end
+S
+S fn twin(n: Twin) -> Int
+S     n
+S end
+S
+S fn both(n: Even and Twin) -> Int
+S     n
+S end
+S
+S fn even_positive(n: EvenPositive) -> Int
+S     n
+S end
+S
+S fn written(n: Written) -> Int
+S     n
+S end
+S
+S fn lower(s: Lower) -> Int
+S     String.length(s)
+S end
+S
+S fn short(xs: Short<Int>) -> Int
+S     List.length(xs)
+S end
+S
+S fn tag(t: Tag) -> Int
+S     _ = t
+S     1
+S end
+S
+S fn f(n: Int, p: PositiveInt, t: String, xs: List<Int>) -> Int
+S     case
+S         even?(n) -> half(n)
+S         _          -> 0
+S     end
+S end
+S
+S
+T --- stderr ---
+T error: parameter 'p' is never read
+T   --> main.nomi:78:14
+T    |
+T 78 | fn f(n: Int, p: PositiveInt, t: String, xs: List<Int>) -> Int
+T    |              ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 't' is never read
+T   --> main.nomi:78:30
+T    |
+T 78 | fn f(n: Int, p: PositiveInt, t: String, xs: List<Int>) -> Int
+T    |                              ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'xs' is never read
+T   --> main.nomi:78:41
+T    |
+T 78 | fn f(n: Int, p: PositiveInt, t: String, xs: List<Int>) -> Int
+T    |                                         ^^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+C TestNarrowing_ACallOfASubtypesRuleNarrowsToIt@9bf94b7f
+A check main.nomi
+E 1
+N 0
+H aa863e119b7d56e7ce2d433954183ce94e18fbfcb236fd4545d6c3a573bc0597
+S -- main.nomi 1021 --
+S fn even?(n: Int) -> Bool
+S     Int.remainder(n, 2) == 0
+S end
+S
+S fn even_too?(n: Int) -> Bool
+S     even?(n)
+S end
+S
+S fn lower?(s: String) -> Bool
+S     String.lowercase(s) == s
+S end
+S
+S fn short?<T>(xs: List<T>) -> Bool
+S     List.length(xs) < 3
+S end
+S
+S subtype Even Int
+S     when even?
+S end
+S
+S subtype Twin Int
+S     when even?
+S end
+S
+S subtype EvenPositive PositiveInt
+S     when even?
+S end
+S
+S subtype Written Int
+S     when fn n -> even?(n)
+S end
+S
+S subtype Lower String
+S     when lower?
+S end
+S
+S subtype Short<T> List<T>
+S     when short?
+S end
+S
+S type Tag String
+S     when lower?
+S end
+S
+S fn half(n: Even) -> Int
+S     n / 2
+S end
+S
+S fn twin(n: Twin) -> Int
+S     n
+S end
+S
+S fn both(n: Even and Twin) -> Int
+S     n
+S end
+S
+S fn even_positive(n: EvenPositive) -> Int
+S     n
+S end
+S
+S fn written(n: Written) -> Int
+S     n
+S end
+S
+S fn lower(s: Lower) -> Int
+S     String.length(s)
+S end
+S
+S fn short(xs: Short<Int>) -> Int
+S     List.length(xs)
+S end
+S
+S fn tag(t: Tag) -> Int
+S     _ = t
+S     1
+S end
+S
+S fn f(n: Int, p: PositiveInt, t: String, xs: List<Int>) -> Int
+S     if even?(n) and n != 0 then half(n) + 100 / n else 0
+S end
+S
+S
+T --- stderr ---
+T error: parameter 'p' is never read
+T   --> main.nomi:78:14
+T    |
+T 78 | fn f(n: Int, p: PositiveInt, t: String, xs: List<Int>) -> Int
+T    |              ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 't' is never read
+T   --> main.nomi:78:30
+T    |
+T 78 | fn f(n: Int, p: PositiveInt, t: String, xs: List<Int>) -> Int
+T    |                              ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'xs' is never read
+T   --> main.nomi:78:41
+T    |
+T 78 | fn f(n: Int, p: PositiveInt, t: String, xs: List<Int>) -> Int
+T    |                                         ^^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+C TestNarrowing_ACallOfASubtypesRuleNarrowsToIt@a8d75229
+A check main.nomi
+E 1
+N 0
+H aa863e119b7d56e7ce2d433954183ce94e18fbfcb236fd4545d6c3a573bc0597
+S -- main.nomi 1004 --
+S fn even?(n: Int) -> Bool
+S     Int.remainder(n, 2) == 0
+S end
+S
+S fn even_too?(n: Int) -> Bool
+S     even?(n)
+S end
+S
+S fn lower?(s: String) -> Bool
+S     String.lowercase(s) == s
+S end
+S
+S fn short?<T>(xs: List<T>) -> Bool
+S     List.length(xs) < 3
+S end
+S
+S subtype Even Int
+S     when even?
+S end
+S
+S subtype Twin Int
+S     when even?
+S end
+S
+S subtype EvenPositive PositiveInt
+S     when even?
+S end
+S
+S subtype Written Int
+S     when fn n -> even?(n)
+S end
+S
+S subtype Lower String
+S     when lower?
+S end
+S
+S subtype Short<T> List<T>
+S     when short?
+S end
+S
+S type Tag String
+S     when lower?
+S end
+S
+S fn half(n: Even) -> Int
+S     n / 2
+S end
+S
+S fn twin(n: Twin) -> Int
+S     n
+S end
+S
+S fn both(n: Even and Twin) -> Int
+S     n
+S end
+S
+S fn even_positive(n: EvenPositive) -> Int
+S     n
+S end
+S
+S fn written(n: Written) -> Int
+S     n
+S end
+S
+S fn lower(s: Lower) -> Int
+S     String.length(s)
+S end
+S
+S fn short(xs: Short<Int>) -> Int
+S     List.length(xs)
+S end
+S
+S fn tag(t: Tag) -> Int
+S     _ = t
+S     1
+S end
+S
+S fn f(n: Int, p: PositiveInt, t: String, xs: List<Int>) -> Int
+S     if n |> even?() then half(n) else 0
+S end
+S
+S
+T --- stderr ---
+T error: parameter 'p' is never read
+T   --> main.nomi:78:14
+T    |
+T 78 | fn f(n: Int, p: PositiveInt, t: String, xs: List<Int>) -> Int
+T    |              ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 't' is never read
+T   --> main.nomi:78:30
+T    |
+T 78 | fn f(n: Int, p: PositiveInt, t: String, xs: List<Int>) -> Int
+T    |                              ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'xs' is never read
+T   --> main.nomi:78:41
+T    |
+T 78 | fn f(n: Int, p: PositiveInt, t: String, xs: List<Int>) -> Int
+T    |                                         ^^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+C TestNarrowing_ACallOfASubtypesRuleNarrowsToIt@ae979907
+A check main.nomi
+E 1
+N 0
+H aa863e119b7d56e7ce2d433954183ce94e18fbfcb236fd4545d6c3a573bc0597
+S -- main.nomi 1010 --
+S fn even?(n: Int) -> Bool
+S     Int.remainder(n, 2) == 0
+S end
+S
+S fn even_too?(n: Int) -> Bool
+S     even?(n)
+S end
+S
+S fn lower?(s: String) -> Bool
+S     String.lowercase(s) == s
+S end
+S
+S fn short?<T>(xs: List<T>) -> Bool
+S     List.length(xs) < 3
+S end
+S
+S subtype Even Int
+S     when even?
+S end
+S
+S subtype Twin Int
+S     when even?
+S end
+S
+S subtype EvenPositive PositiveInt
+S     when even?
+S end
+S
+S subtype Written Int
+S     when fn n -> even?(n)
+S end
+S
+S subtype Lower String
+S     when lower?
+S end
+S
+S subtype Short<T> List<T>
+S     when short?
+S end
+S
+S type Tag String
+S     when lower?
+S end
+S
+S fn half(n: Even) -> Int
+S     n / 2
+S end
+S
+S fn twin(n: Twin) -> Int
+S     n
+S end
+S
+S fn both(n: Even and Twin) -> Int
+S     n
+S end
+S
+S fn even_positive(n: EvenPositive) -> Int
+S     n
+S end
+S
+S fn written(n: Written) -> Int
+S     n
+S end
+S
+S fn lower(s: Lower) -> Int
+S     String.length(s)
+S end
+S
+S fn short(xs: Short<Int>) -> Int
+S     List.length(xs)
+S end
+S
+S fn tag(t: Tag) -> Int
+S     _ = t
+S     1
+S end
+S
+S fn f(n: Int, p: PositiveInt, t: String, xs: List<Int>) -> Int
+S     if not even?(n) then return 0
+S     half(n)
+S end
+S
+S
+T --- stderr ---
+T error: parameter 'p' is never read
+T   --> main.nomi:78:14
+T    |
+T 78 | fn f(n: Int, p: PositiveInt, t: String, xs: List<Int>) -> Int
+T    |              ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 't' is never read
+T   --> main.nomi:78:30
+T    |
+T 78 | fn f(n: Int, p: PositiveInt, t: String, xs: List<Int>) -> Int
+T    |                              ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'xs' is never read
+T   --> main.nomi:78:41
+T    |
+T 78 | fn f(n: Int, p: PositiveInt, t: String, xs: List<Int>) -> Int
+T    |                                         ^^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+C TestNarrowing_ACallOfASubtypesRuleNarrowsToIt@af52e834
+A check main.nomi
+E 1
+N 0
+H 6965af9c4c0f14c058026b60ff012c2b8a58f7f6dac8ea791fbb97e4c92ab761
+S -- main.nomi 1009 --
+S fn even?(n: Int) -> Bool
+S     Int.remainder(n, 2) == 0
+S end
+S
+S fn even_too?(n: Int) -> Bool
+S     even?(n)
+S end
+S
+S fn lower?(s: String) -> Bool
+S     String.lowercase(s) == s
+S end
+S
+S fn short?<T>(xs: List<T>) -> Bool
+S     List.length(xs) < 3
+S end
+S
+S subtype Even Int
+S     when even?
+S end
+S
+S subtype Twin Int
+S     when even?
+S end
+S
+S subtype EvenPositive PositiveInt
+S     when even?
+S end
+S
+S subtype Written Int
+S     when fn n -> even?(n)
+S end
+S
+S subtype Lower String
+S     when lower?
+S end
+S
+S subtype Short<T> List<T>
+S     when short?
+S end
+S
+S type Tag String
+S     when lower?
+S end
+S
+S fn half(n: Even) -> Int
+S     n / 2
+S end
+S
+S fn twin(n: Twin) -> Int
+S     n
+S end
+S
+S fn both(n: Even and Twin) -> Int
+S     n
+S end
+S
+S fn even_positive(n: EvenPositive) -> Int
+S     n
+S end
+S
+S fn written(n: Written) -> Int
+S     n
+S end
+S
+S fn lower(s: Lower) -> Int
+S     String.length(s)
+S end
+S
+S fn short(xs: Short<Int>) -> Int
+S     List.length(xs)
+S end
+S
+S fn tag(t: Tag) -> Int
+S     _ = t
+S     1
+S end
+S
+S fn f(n: Int, p: PositiveInt, t: String, xs: List<Int>) -> Int
+S     if even?(p) then even_positive(p) else 0
+S end
+S
+S
+T --- stderr ---
+T error: parameter 'n' is never read
+T   --> main.nomi:78:6
+T    |
+T 78 | fn f(n: Int, p: PositiveInt, t: String, xs: List<Int>) -> Int
+T    |      ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 't' is never read
+T   --> main.nomi:78:30
+T    |
+T 78 | fn f(n: Int, p: PositiveInt, t: String, xs: List<Int>) -> Int
+T    |                              ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'xs' is never read
+T   --> main.nomi:78:41
+T    |
+T 78 | fn f(n: Int, p: PositiveInt, t: String, xs: List<Int>) -> Int
+T    |                                         ^^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+C TestNarrowing_ACallOfASubtypesRuleNarrowsToIt@b650c059
+A check main.nomi
+E 1
+N 0
+H aa863e119b7d56e7ce2d433954183ce94e18fbfcb236fd4545d6c3a573bc0597
+S -- main.nomi 1020 --
+S fn even?(n: Int) -> Bool
+S     Int.remainder(n, 2) == 0
+S end
+S
+S fn even_too?(n: Int) -> Bool
+S     even?(n)
+S end
+S
+S fn lower?(s: String) -> Bool
+S     String.lowercase(s) == s
+S end
+S
+S fn short?<T>(xs: List<T>) -> Bool
+S     List.length(xs) < 3
+S end
+S
+S subtype Even Int
+S     when even?
+S end
+S
+S subtype Twin Int
+S     when even?
+S end
+S
+S subtype EvenPositive PositiveInt
+S     when even?
+S end
+S
+S subtype Written Int
+S     when fn n -> even?(n)
+S end
+S
+S subtype Lower String
+S     when lower?
+S end
+S
+S subtype Short<T> List<T>
+S     when short?
+S end
+S
+S type Tag String
+S     when lower?
+S end
+S
+S fn half(n: Even) -> Int
+S     n / 2
+S end
+S
+S fn twin(n: Twin) -> Int
+S     n
+S end
+S
+S fn both(n: Even and Twin) -> Int
+S     n
+S end
+S
+S fn even_positive(n: EvenPositive) -> Int
+S     n
+S end
+S
+S fn written(n: Written) -> Int
+S     n
+S end
+S
+S fn lower(s: Lower) -> Int
+S     String.length(s)
+S end
+S
+S fn short(xs: Short<Int>) -> Int
+S     List.length(xs)
+S end
+S
+S fn tag(t: Tag) -> Int
+S     _ = t
+S     1
+S end
+S
+S fn f(n: Int, p: PositiveInt, t: String, xs: List<Int>) -> Int
+S     if even?(n) then half(n) + twin(n) + both(n) else 0
+S end
+S
+S
+T --- stderr ---
+T error: parameter 'p' is never read
+T   --> main.nomi:78:14
+T    |
+T 78 | fn f(n: Int, p: PositiveInt, t: String, xs: List<Int>) -> Int
+T    |              ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 't' is never read
+T   --> main.nomi:78:30
+T    |
+T 78 | fn f(n: Int, p: PositiveInt, t: String, xs: List<Int>) -> Int
+T    |                              ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'xs' is never read
+T   --> main.nomi:78:41
+T    |
+T 78 | fn f(n: Int, p: PositiveInt, t: String, xs: List<Int>) -> Int
+T    |                                         ^^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+C TestNarrowing_ACallOfASubtypesRuleNarrowsToIt@ba5d6fbe
+A check main.nomi
+E 1
+N 0
+H aa863e119b7d56e7ce2d433954183ce94e18fbfcb236fd4545d6c3a573bc0597
+S -- main.nomi 1037 --
+S fn even?(n: Int) -> Bool
+S     Int.remainder(n, 2) == 0
+S end
+S
+S fn even_too?(n: Int) -> Bool
+S     even?(n)
+S end
+S
+S fn lower?(s: String) -> Bool
+S     String.lowercase(s) == s
+S end
+S
+S fn short?<T>(xs: List<T>) -> Bool
+S     List.length(xs) < 3
+S end
+S
+S subtype Even Int
+S     when even?
+S end
+S
+S subtype Twin Int
+S     when even?
+S end
+S
+S subtype EvenPositive PositiveInt
+S     when even?
+S end
+S
+S subtype Written Int
+S     when fn n -> even?(n)
+S end
+S
+S subtype Lower String
+S     when lower?
+S end
+S
+S subtype Short<T> List<T>
+S     when short?
+S end
+S
+S type Tag String
+S     when lower?
+S end
+S
+S fn half(n: Even) -> Int
+S     n / 2
+S end
+S
+S fn twin(n: Twin) -> Int
+S     n
+S end
+S
+S fn both(n: Even and Twin) -> Int
+S     n
+S end
+S
+S fn even_positive(n: EvenPositive) -> Int
+S     n
+S end
+S
+S fn written(n: Written) -> Int
+S     n
+S end
+S
+S fn lower(s: Lower) -> Int
+S     String.length(s)
+S end
+S
+S fn short(xs: Short<Int>) -> Int
+S     List.length(xs)
+S end
+S
+S fn tag(t: Tag) -> Int
+S     _ = t
+S     1
+S end
+S
+S fn f(n: Int, p: PositiveInt, t: String, xs: List<Int>) -> Int
+S     if n <= 0 then return 0
+S     if even?(n) then even_positive(n) else 0
+S end
+S
+S
+T --- stderr ---
+T error: parameter 'p' is never read
+T   --> main.nomi:78:14
+T    |
+T 78 | fn f(n: Int, p: PositiveInt, t: String, xs: List<Int>) -> Int
+T    |              ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 't' is never read
+T   --> main.nomi:78:30
+T    |
+T 78 | fn f(n: Int, p: PositiveInt, t: String, xs: List<Int>) -> Int
+T    |                              ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'xs' is never read
+T   --> main.nomi:78:41
+T    |
+T 78 | fn f(n: Int, p: PositiveInt, t: String, xs: List<Int>) -> Int
+T    |                                         ^^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+C TestNarrowing_ACallOfASubtypesRuleNarrowsToIt@c2a5380f
+A check main.nomi
+E 1
+N 0
+H 5380a9c9efd6da4283564c87466238462d1729d51752044e3c9a6ca561b8940b
+S -- main.nomi 1002 --
+S fn even?(n: Int) -> Bool
+S     Int.remainder(n, 2) == 0
+S end
+S
+S fn even_too?(n: Int) -> Bool
+S     even?(n)
+S end
+S
+S fn lower?(s: String) -> Bool
+S     String.lowercase(s) == s
+S end
+S
+S fn short?<T>(xs: List<T>) -> Bool
+S     List.length(xs) < 3
+S end
+S
+S subtype Even Int
+S     when even?
+S end
+S
+S subtype Twin Int
+S     when even?
+S end
+S
+S subtype EvenPositive PositiveInt
+S     when even?
+S end
+S
+S subtype Written Int
+S     when fn n -> even?(n)
+S end
+S
+S subtype Lower String
+S     when lower?
+S end
+S
+S subtype Short<T> List<T>
+S     when short?
+S end
+S
+S type Tag String
+S     when lower?
+S end
+S
+S fn half(n: Even) -> Int
+S     n / 2
+S end
+S
+S fn twin(n: Twin) -> Int
+S     n
+S end
+S
+S fn both(n: Even and Twin) -> Int
+S     n
+S end
+S
+S fn even_positive(n: EvenPositive) -> Int
+S     n
+S end
+S
+S fn written(n: Written) -> Int
+S     n
+S end
+S
+S fn lower(s: Lower) -> Int
+S     String.length(s)
+S end
+S
+S fn short(xs: Short<Int>) -> Int
+S     List.length(xs)
+S end
+S
+S fn tag(t: Tag) -> Int
+S     _ = t
+S     1
+S end
+S
+S fn f(n: Int, p: PositiveInt, t: String, xs: List<Int>) -> Int
+S     if lower?(t) then lower(t) else 0
+S end
+S
+S
+T --- stderr ---
+T error: parameter 'n' is never read
+T   --> main.nomi:78:6
+T    |
+T 78 | fn f(n: Int, p: PositiveInt, t: String, xs: List<Int>) -> Int
+T    |      ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'p' is never read
+T   --> main.nomi:78:14
+T    |
+T 78 | fn f(n: Int, p: PositiveInt, t: String, xs: List<Int>) -> Int
+T    |              ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'xs' is never read
+T   --> main.nomi:78:41
+T    |
+T 78 | fn f(n: Int, p: PositiveInt, t: String, xs: List<Int>) -> Int
+T    |                                         ^^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+C TestNarrowing_ACallOfASubtypesRuleNarrowsToIt@d8c0104a
+A check main.nomi
+E 1
+N 0
+H aa863e119b7d56e7ce2d433954183ce94e18fbfcb236fd4545d6c3a573bc0597
+S -- main.nomi 1039 --
+S fn even?(n: Int) -> Bool
+S     Int.remainder(n, 2) == 0
+S end
+S
+S fn even_too?(n: Int) -> Bool
+S     even?(n)
+S end
+S
+S fn lower?(s: String) -> Bool
+S     String.lowercase(s) == s
+S end
+S
+S fn short?<T>(xs: List<T>) -> Bool
+S     List.length(xs) < 3
+S end
+S
+S subtype Even Int
+S     when even?
+S end
+S
+S subtype Twin Int
+S     when even?
+S end
+S
+S subtype EvenPositive PositiveInt
+S     when even?
+S end
+S
+S subtype Written Int
+S     when fn n -> even?(n)
+S end
+S
+S subtype Lower String
+S     when lower?
+S end
+S
+S subtype Short<T> List<T>
+S     when short?
+S end
+S
+S type Tag String
+S     when lower?
+S end
+S
+S fn half(n: Even) -> Int
+S     n / 2
+S end
+S
+S fn twin(n: Twin) -> Int
+S     n
+S end
+S
+S fn both(n: Even and Twin) -> Int
+S     n
+S end
+S
+S fn even_positive(n: EvenPositive) -> Int
+S     n
+S end
+S
+S fn written(n: Written) -> Int
+S     n
+S end
+S
+S fn lower(s: Lower) -> Int
+S     String.length(s)
+S end
+S
+S fn short(xs: Short<Int>) -> Int
+S     List.length(xs)
+S end
+S
+S fn tag(t: Tag) -> Int
+S     _ = t
+S     1
+S end
+S
+S fn f(n: Int, p: PositiveInt, t: String, xs: List<Int>) -> Int
+S     [n] |> Iter.map(fn k -> if even?(k) then half(k) else 0) |> Iter.sum()
+S end
+S
+S
+T --- stderr ---
+T error: parameter 'p' is never read
+T   --> main.nomi:78:14
+T    |
+T 78 | fn f(n: Int, p: PositiveInt, t: String, xs: List<Int>) -> Int
+T    |              ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 't' is never read
+T   --> main.nomi:78:30
+T    |
+T 78 | fn f(n: Int, p: PositiveInt, t: String, xs: List<Int>) -> Int
+T    |                              ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'xs' is never read
+T   --> main.nomi:78:41
+T    |
+T 78 | fn f(n: Int, p: PositiveInt, t: String, xs: List<Int>) -> Int
+T    |                                         ^^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+C TestNarrowing_ACallOfASubtypesRuleNarrowsToIt@db864dbc
+A check main.nomi
+E 1
+N 0
+H aa863e119b7d56e7ce2d433954183ce94e18fbfcb236fd4545d6c3a573bc0597
+S -- main.nomi 1077 --
+S fn even?(n: Int) -> Bool
+S     Int.remainder(n, 2) == 0
+S end
+S
+S fn even_too?(n: Int) -> Bool
+S     even?(n)
+S end
+S
+S fn lower?(s: String) -> Bool
+S     String.lowercase(s) == s
+S end
+S
+S fn short?<T>(xs: List<T>) -> Bool
+S     List.length(xs) < 3
+S end
+S
+S subtype Even Int
+S     when even?
+S end
+S
+S subtype Twin Int
+S     when even?
+S end
+S
+S subtype EvenPositive PositiveInt
+S     when even?
+S end
+S
+S subtype Written Int
+S     when fn n -> even?(n)
+S end
+S
+S subtype Lower String
+S     when lower?
+S end
+S
+S subtype Short<T> List<T>
+S     when short?
+S end
+S
+S type Tag String
+S     when lower?
+S end
+S
+S fn half(n: Even) -> Int
+S     n / 2
+S end
+S
+S fn twin(n: Twin) -> Int
+S     n
+S end
+S
+S fn both(n: Even and Twin) -> Int
+S     n
+S end
+S
+S fn even_positive(n: EvenPositive) -> Int
+S     n
+S end
+S
+S fn written(n: Written) -> Int
+S     n
+S end
+S
+S fn lower(s: Lower) -> Int
+S     String.length(s)
+S end
+S
+S fn short(xs: Short<Int>) -> Int
+S     List.length(xs)
+S end
+S
+S fn tag(t: Tag) -> Int
+S     _ = t
+S     1
+S end
+S
+S fn f(n: Int, p: PositiveInt, t: String, xs: List<Int>) -> Int
+S     case n
+S         _ when n > 0 and even?(n) -> even_positive(n)
+S         _                          -> 0
+S     end
+S end
+S
+S
+T --- stderr ---
+T error: parameter 'p' is never read
+T   --> main.nomi:78:14
+T    |
+T 78 | fn f(n: Int, p: PositiveInt, t: String, xs: List<Int>) -> Int
+T    |              ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 't' is never read
+T   --> main.nomi:78:30
+T    |
+T 78 | fn f(n: Int, p: PositiveInt, t: String, xs: List<Int>) -> Int
+T    |                              ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'xs' is never read
+T   --> main.nomi:78:41
+T    |
+T 78 | fn f(n: Int, p: PositiveInt, t: String, xs: List<Int>) -> Int
+T    |                                         ^^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+C TestNarrowing_ACallOfASubtypesRuleNarrowsToIt@dfd56944
+A check main.nomi
+E 1
+N 0
+H aa863e119b7d56e7ce2d433954183ce94e18fbfcb236fd4545d6c3a573bc0597
+S -- main.nomi 1031 --
+S fn even?(n: Int) -> Bool
+S     Int.remainder(n, 2) == 0
+S end
+S
+S fn even_too?(n: Int) -> Bool
+S     even?(n)
+S end
+S
+S fn lower?(s: String) -> Bool
+S     String.lowercase(s) == s
+S end
+S
+S fn short?<T>(xs: List<T>) -> Bool
+S     List.length(xs) < 3
+S end
+S
+S subtype Even Int
+S     when even?
+S end
+S
+S subtype Twin Int
+S     when even?
+S end
+S
+S subtype EvenPositive PositiveInt
+S     when even?
+S end
+S
+S subtype Written Int
+S     when fn n -> even?(n)
+S end
+S
+S subtype Lower String
+S     when lower?
+S end
+S
+S subtype Short<T> List<T>
+S     when short?
+S end
+S
+S type Tag String
+S     when lower?
+S end
+S
+S fn half(n: Even) -> Int
+S     n / 2
+S end
+S
+S fn twin(n: Twin) -> Int
+S     n
+S end
+S
+S fn both(n: Even and Twin) -> Int
+S     n
+S end
+S
+S fn even_positive(n: EvenPositive) -> Int
+S     n
+S end
+S
+S fn written(n: Written) -> Int
+S     n
+S end
+S
+S fn lower(s: Lower) -> Int
+S     String.length(s)
+S end
+S
+S fn short(xs: Short<Int>) -> Int
+S     List.length(xs)
+S end
+S
+S fn tag(t: Tag) -> Int
+S     _ = t
+S     1
+S end
+S
+S fn f(n: Int, p: PositiveInt, t: String, xs: List<Int>) -> Int
+S     if not (n > 0 and even?(n)) then return 0
+S     even_positive(n)
+S end
+S
+S
+T --- stderr ---
+T error: parameter 'p' is never read
+T   --> main.nomi:78:14
+T    |
+T 78 | fn f(n: Int, p: PositiveInt, t: String, xs: List<Int>) -> Int
+T    |              ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 't' is never read
+T   --> main.nomi:78:30
+T    |
+T 78 | fn f(n: Int, p: PositiveInt, t: String, xs: List<Int>) -> Int
+T    |                              ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'xs' is never read
+T   --> main.nomi:78:41
+T    |
+T 78 | fn f(n: Int, p: PositiveInt, t: String, xs: List<Int>) -> Int
+T    |                                         ^^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+C TestNarrowing_ACallOfASubtypesRuleNarrowsToIt@e10f3bc1
+A check main.nomi
+E 1
+N 0
+H aa863e119b7d56e7ce2d433954183ce94e18fbfcb236fd4545d6c3a573bc0597
+S -- main.nomi 1000 --
+S fn even?(n: Int) -> Bool
+S     Int.remainder(n, 2) == 0
+S end
+S
+S fn even_too?(n: Int) -> Bool
+S     even?(n)
+S end
+S
+S fn lower?(s: String) -> Bool
+S     String.lowercase(s) == s
+S end
+S
+S fn short?<T>(xs: List<T>) -> Bool
+S     List.length(xs) < 3
+S end
+S
+S subtype Even Int
+S     when even?
+S end
+S
+S subtype Twin Int
+S     when even?
+S end
+S
+S subtype EvenPositive PositiveInt
+S     when even?
+S end
+S
+S subtype Written Int
+S     when fn n -> even?(n)
+S end
+S
+S subtype Lower String
+S     when lower?
+S end
+S
+S subtype Short<T> List<T>
+S     when short?
+S end
+S
+S type Tag String
+S     when lower?
+S end
+S
+S fn half(n: Even) -> Int
+S     n / 2
+S end
+S
+S fn twin(n: Twin) -> Int
+S     n
+S end
+S
+S fn both(n: Even and Twin) -> Int
+S     n
+S end
+S
+S fn even_positive(n: EvenPositive) -> Int
+S     n
+S end
+S
+S fn written(n: Written) -> Int
+S     n
+S end
+S
+S fn lower(s: Lower) -> Int
+S     String.length(s)
+S end
+S
+S fn short(xs: Short<Int>) -> Int
+S     List.length(xs)
+S end
+S
+S fn tag(t: Tag) -> Int
+S     _ = t
+S     1
+S end
+S
+S fn f(n: Int, p: PositiveInt, t: String, xs: List<Int>) -> Int
+S     if even?(n) then half(n) else 0
+S end
+S
+S
+T --- stderr ---
+T error: parameter 'p' is never read
+T   --> main.nomi:78:14
+T    |
+T 78 | fn f(n: Int, p: PositiveInt, t: String, xs: List<Int>) -> Int
+T    |              ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 't' is never read
+T   --> main.nomi:78:30
+T    |
+T 78 | fn f(n: Int, p: PositiveInt, t: String, xs: List<Int>) -> Int
+T    |                              ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'xs' is never read
+T   --> main.nomi:78:41
+T    |
+T 78 | fn f(n: Int, p: PositiveInt, t: String, xs: List<Int>) -> Int
+T    |                                         ^^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+C TestNarrowing_ACallOfASubtypesRuleNarrowsToIt@fca1ec4e
+A check main.nomi
+E 1
+N 0
+H aa863e119b7d56e7ce2d433954183ce94e18fbfcb236fd4545d6c3a573bc0597
+S -- main.nomi 1023 --
+S fn even?(n: Int) -> Bool
+S     Int.remainder(n, 2) == 0
+S end
+S
+S fn even_too?(n: Int) -> Bool
+S     even?(n)
+S end
+S
+S fn lower?(s: String) -> Bool
+S     String.lowercase(s) == s
+S end
+S
+S fn short?<T>(xs: List<T>) -> Bool
+S     List.length(xs) < 3
+S end
+S
+S subtype Even Int
+S     when even?
+S end
+S
+S subtype Twin Int
+S     when even?
+S end
+S
+S subtype EvenPositive PositiveInt
+S     when even?
+S end
+S
+S subtype Written Int
+S     when fn n -> even?(n)
+S end
+S
+S subtype Lower String
+S     when lower?
+S end
+S
+S subtype Short<T> List<T>
+S     when short?
+S end
+S
+S type Tag String
+S     when lower?
+S end
+S
+S fn half(n: Even) -> Int
+S     n / 2
+S end
+S
+S fn twin(n: Twin) -> Int
+S     n
+S end
+S
+S fn both(n: Even and Twin) -> Int
+S     n
+S end
+S
+S fn even_positive(n: EvenPositive) -> Int
+S     n
+S end
+S
+S fn written(n: Written) -> Int
+S     n
+S end
+S
+S fn lower(s: Lower) -> Int
+S     String.length(s)
+S end
+S
+S fn short(xs: Short<Int>) -> Int
+S     List.length(xs)
+S end
+S
+S fn tag(t: Tag) -> Int
+S     _ = t
+S     1
+S end
+S
+S fn f(n: Int, p: PositiveInt, t: String, xs: List<Int>) -> Int
+S     if n <= 0 or not even?(n) then 0 else even_positive(n)
+S end
+S
+S
+T --- stderr ---
+T error: parameter 'p' is never read
+T   --> main.nomi:78:14
+T    |
+T 78 | fn f(n: Int, p: PositiveInt, t: String, xs: List<Int>) -> Int
+T    |              ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 't' is never read
+T   --> main.nomi:78:30
+T    |
+T 78 | fn f(n: Int, p: PositiveInt, t: String, xs: List<Int>) -> Int
+T    |                              ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'xs' is never read
+T   --> main.nomi:78:41
+T    |
+T 78 | fn f(n: Int, p: PositiveInt, t: String, xs: List<Int>) -> Int
+T    |                                         ^^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+C TestNarrowing_ACallOfASubtypesRuleProvesNoMore@0216562b
+A check main.nomi
+E 1
+N 0
+H fc16b184b13effa9f0fa036e36c379b906fd892e1a5617519648a8276fefa78e
+S -- main.nomi 1003 --
+S fn even?(n: Int) -> Bool
+S     Int.remainder(n, 2) == 0
+S end
+S
+S fn even_too?(n: Int) -> Bool
+S     even?(n)
+S end
+S
+S fn lower?(s: String) -> Bool
+S     String.lowercase(s) == s
+S end
+S
+S fn short?<T>(xs: List<T>) -> Bool
+S     List.length(xs) < 3
+S end
+S
+S subtype Even Int
+S     when even?
+S end
+S
+S subtype Twin Int
+S     when even?
+S end
+S
+S subtype EvenPositive PositiveInt
+S     when even?
+S end
+S
+S subtype Written Int
+S     when fn n -> even?(n)
+S end
+S
+S subtype Lower String
+S     when lower?
+S end
+S
+S subtype Short<T> List<T>
+S     when short?
+S end
+S
+S type Tag String
+S     when lower?
+S end
+S
+S fn half(n: Even) -> Int
+S     n / 2
+S end
+S
+S fn twin(n: Twin) -> Int
+S     n
+S end
+S
+S fn both(n: Even and Twin) -> Int
+S     n
+S end
+S
+S fn even_positive(n: EvenPositive) -> Int
+S     n
+S end
+S
+S fn written(n: Written) -> Int
+S     n
+S end
+S
+S fn lower(s: Lower) -> Int
+S     String.length(s)
+S end
+S
+S fn short(xs: Short<Int>) -> Int
+S     List.length(xs)
+S end
+S
+S fn tag(t: Tag) -> Int
+S     _ = t
+S     1
+S end
+S
+S fn f(n: Int, p: PositiveInt, t: String, xs: List<Int>) -> Int
+S     if even?(n) then written(n) else 0
+S end
+S
+S
+T --- stderr ---
+T error: parameter 'p' is never read
+T   --> main.nomi:78:14
+T    |
+T 78 | fn f(n: Int, p: PositiveInt, t: String, xs: List<Int>) -> Int
+T    |              ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 't' is never read
+T   --> main.nomi:78:30
+T    |
+T 78 | fn f(n: Int, p: PositiveInt, t: String, xs: List<Int>) -> Int
+T    |                              ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'xs' is never read
+T   --> main.nomi:78:41
+T    |
+T 78 | fn f(n: Int, p: PositiveInt, t: String, xs: List<Int>) -> Int
+T    |                                         ^^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: argument 1: expected Written, got Even and Twin
+T   --> main.nomi:79:30
+T    |
+T 79 |     if even?(n) then written(n) else 0
+T    |                              ^
+T
+C TestNarrowing_ACallOfASubtypesRuleProvesNoMore@07e7cb53
+A check main.nomi
+E 1
+N 0
+H 06845911c0cab7993e1daf8ef9b2f3fdd979bba01bed62e7c3a6575e3ec5b913
+S -- main.nomi 1009 --
+S fn even?(n: Int) -> Bool
+S     Int.remainder(n, 2) == 0
+S end
+S
+S fn even_too?(n: Int) -> Bool
+S     even?(n)
+S end
+S
+S fn lower?(s: String) -> Bool
+S     String.lowercase(s) == s
+S end
+S
+S fn short?<T>(xs: List<T>) -> Bool
+S     List.length(xs) < 3
+S end
+S
+S subtype Even Int
+S     when even?
+S end
+S
+S subtype Twin Int
+S     when even?
+S end
+S
+S subtype EvenPositive PositiveInt
+S     when even?
+S end
+S
+S subtype Written Int
+S     when fn n -> even?(n)
+S end
+S
+S subtype Lower String
+S     when lower?
+S end
+S
+S subtype Short<T> List<T>
+S     when short?
+S end
+S
+S type Tag String
+S     when lower?
+S end
+S
+S fn half(n: Even) -> Int
+S     n / 2
+S end
+S
+S fn twin(n: Twin) -> Int
+S     n
+S end
+S
+S fn both(n: Even and Twin) -> Int
+S     n
+S end
+S
+S fn even_positive(n: EvenPositive) -> Int
+S     n
+S end
+S
+S fn written(n: Written) -> Int
+S     n
+S end
+S
+S fn lower(s: Lower) -> Int
+S     String.length(s)
+S end
+S
+S fn short(xs: Short<Int>) -> Int
+S     List.length(xs)
+S end
+S
+S fn tag(t: Tag) -> Int
+S     _ = t
+S     1
+S end
+S
+S fn f(n: Int, p: PositiveInt, t: String, xs: List<Int>) -> Int
+S     if even?(n) then even_positive(n) else 0
+S end
+S
+S
+T --- stderr ---
+T error: parameter 'p' is never read
+T   --> main.nomi:78:14
+T    |
+T 78 | fn f(n: Int, p: PositiveInt, t: String, xs: List<Int>) -> Int
+T    |              ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 't' is never read
+T   --> main.nomi:78:30
+T    |
+T 78 | fn f(n: Int, p: PositiveInt, t: String, xs: List<Int>) -> Int
+T    |                              ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'xs' is never read
+T   --> main.nomi:78:41
+T    |
+T 78 | fn f(n: Int, p: PositiveInt, t: String, xs: List<Int>) -> Int
+T    |                                         ^^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: argument 1: expected EvenPositive, got Even and Twin
+T   --> main.nomi:79:36
+T    |
+T 79 |     if even?(n) then even_positive(n) else 0
+T    |                                    ^
+T
+C TestNarrowing_ACallOfASubtypesRuleProvesNoMore@081010ad
+A check main.nomi
+E 1
+N 0
+H e8f844b5bcb6790551b7d5f9f3bbbfe81c73382178f3c1d322944a75764b62b4
+S -- main.nomi 1016 --
+S fn even?(n: Int) -> Bool
+S     Int.remainder(n, 2) == 0
+S end
+S
+S fn even_too?(n: Int) -> Bool
+S     even?(n)
+S end
+S
+S fn lower?(s: String) -> Bool
+S     String.lowercase(s) == s
+S end
+S
+S fn short?<T>(xs: List<T>) -> Bool
+S     List.length(xs) < 3
+S end
+S
+S subtype Even Int
+S     when even?
+S end
+S
+S subtype Twin Int
+S     when even?
+S end
+S
+S subtype EvenPositive PositiveInt
+S     when even?
+S end
+S
+S subtype Written Int
+S     when fn n -> even?(n)
+S end
+S
+S subtype Lower String
+S     when lower?
+S end
+S
+S subtype Short<T> List<T>
+S     when short?
+S end
+S
+S type Tag String
+S     when lower?
+S end
+S
+S fn half(n: Even) -> Int
+S     n / 2
+S end
+S
+S fn twin(n: Twin) -> Int
+S     n
+S end
+S
+S fn both(n: Even and Twin) -> Int
+S     n
+S end
+S
+S fn even_positive(n: EvenPositive) -> Int
+S     n
+S end
+S
+S fn written(n: Written) -> Int
+S     n
+S end
+S
+S fn lower(s: Lower) -> Int
+S     String.length(s)
+S end
+S
+S fn short(xs: Short<Int>) -> Int
+S     List.length(xs)
+S end
+S
+S fn tag(t: Tag) -> Int
+S     _ = t
+S     1
+S end
+S
+S fn f(n: Int, p: PositiveInt, t: String, xs: List<Int>) -> Int
+S     rule = even?
+S     if rule(n) then half(n) else 0
+S end
+S
+S
+T --- stderr ---
+T error: parameter 'p' is never read
+T   --> main.nomi:78:14
+T    |
+T 78 | fn f(n: Int, p: PositiveInt, t: String, xs: List<Int>) -> Int
+T    |              ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 't' is never read
+T   --> main.nomi:78:30
+T    |
+T 78 | fn f(n: Int, p: PositiveInt, t: String, xs: List<Int>) -> Int
+T    |                              ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'xs' is never read
+T   --> main.nomi:78:41
+T    |
+T 78 | fn f(n: Int, p: PositiveInt, t: String, xs: List<Int>) -> Int
+T    |                                         ^^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: argument 1: expected Even, got Int
+T   --> main.nomi:80:26
+T    |
+T 80 |     if rule(n) then half(n) else 0
+T    |                          ^
+T    = help: Even is a subtype of Int; check the value with `Even.option_from(...)`, which is `Some` when it satisfies `even?` and `None` when not
+T
+C TestNarrowing_ACallOfASubtypesRuleProvesNoMore@68dd7162
+A check main.nomi
+E 1
+N 0
+H 8a28efaa0f31e6b55c7413870ab0d3685bf79e1b6c511b148bc58e321270568c
+S -- main.nomi 1000 --
+S fn even?(n: Int) -> Bool
+S     Int.remainder(n, 2) == 0
+S end
+S
+S fn even_too?(n: Int) -> Bool
+S     even?(n)
+S end
+S
+S fn lower?(s: String) -> Bool
+S     String.lowercase(s) == s
+S end
+S
+S fn short?<T>(xs: List<T>) -> Bool
+S     List.length(xs) < 3
+S end
+S
+S subtype Even Int
+S     when even?
+S end
+S
+S subtype Twin Int
+S     when even?
+S end
+S
+S subtype EvenPositive PositiveInt
+S     when even?
+S end
+S
+S subtype Written Int
+S     when fn n -> even?(n)
+S end
+S
+S subtype Lower String
+S     when lower?
+S end
+S
+S subtype Short<T> List<T>
+S     when short?
+S end
+S
+S type Tag String
+S     when lower?
+S end
+S
+S fn half(n: Even) -> Int
+S     n / 2
+S end
+S
+S fn twin(n: Twin) -> Int
+S     n
+S end
+S
+S fn both(n: Even and Twin) -> Int
+S     n
+S end
+S
+S fn even_positive(n: EvenPositive) -> Int
+S     n
+S end
+S
+S fn written(n: Written) -> Int
+S     n
+S end
+S
+S fn lower(s: Lower) -> Int
+S     String.length(s)
+S end
+S
+S fn short(xs: Short<Int>) -> Int
+S     List.length(xs)
+S end
+S
+S fn tag(t: Tag) -> Int
+S     _ = t
+S     1
+S end
+S
+S fn f(n: Int, p: PositiveInt, t: String, xs: List<Int>) -> Int
+S     if lower?(t) then tag(t) else 0
+S end
+S
+S
+T --- stderr ---
+T error: parameter 'n' is never read
+T   --> main.nomi:78:6
+T    |
+T 78 | fn f(n: Int, p: PositiveInt, t: String, xs: List<Int>) -> Int
+T    |      ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'p' is never read
+T   --> main.nomi:78:14
+T    |
+T 78 | fn f(n: Int, p: PositiveInt, t: String, xs: List<Int>) -> Int
+T    |              ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'xs' is never read
+T   --> main.nomi:78:41
+T    |
+T 78 | fn f(n: Int, p: PositiveInt, t: String, xs: List<Int>) -> Int
+T    |                                         ^^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: argument 1: expected Tag, got Lower
+T   --> main.nomi:79:27
+T    |
+T 79 |     if lower?(t) then tag(t) else 0
+T    |                           ^
+T
+C TestNarrowing_ACallOfASubtypesRuleProvesNoMore@6d9d77ae
+A check main.nomi
+E 1
+N 0
+H 2e61e4f7eab53ee456c96e7bc6c0624de9c69f2e196fc091112b4bf86b61fb14
+S -- main.nomi 1004 --
+S fn even?(n: Int) -> Bool
+S     Int.remainder(n, 2) == 0
+S end
+S
+S fn even_too?(n: Int) -> Bool
+S     even?(n)
+S end
+S
+S fn lower?(s: String) -> Bool
+S     String.lowercase(s) == s
+S end
+S
+S fn short?<T>(xs: List<T>) -> Bool
+S     List.length(xs) < 3
+S end
+S
+S subtype Even Int
+S     when even?
+S end
+S
+S subtype Twin Int
+S     when even?
+S end
+S
+S subtype EvenPositive PositiveInt
+S     when even?
+S end
+S
+S subtype Written Int
+S     when fn n -> even?(n)
+S end
+S
+S subtype Lower String
+S     when lower?
+S end
+S
+S subtype Short<T> List<T>
+S     when short?
+S end
+S
+S type Tag String
+S     when lower?
+S end
+S
+S fn half(n: Even) -> Int
+S     n / 2
+S end
+S
+S fn twin(n: Twin) -> Int
+S     n
+S end
+S
+S fn both(n: Even and Twin) -> Int
+S     n
+S end
+S
+S fn even_positive(n: EvenPositive) -> Int
+S     n
+S end
+S
+S fn written(n: Written) -> Int
+S     n
+S end
+S
+S fn lower(s: Lower) -> Int
+S     String.length(s)
+S end
+S
+S fn short(xs: Short<Int>) -> Int
+S     List.length(xs)
+S end
+S
+S fn tag(t: Tag) -> Int
+S     _ = t
+S     1
+S end
+S
+S fn f(n: Int, p: PositiveInt, t: String, xs: List<Int>) -> Int
+S     if even_too?(n) then half(n) else 0
+S end
+S
+S
+T --- stderr ---
+T error: parameter 'p' is never read
+T   --> main.nomi:78:14
+T    |
+T 78 | fn f(n: Int, p: PositiveInt, t: String, xs: List<Int>) -> Int
+T    |              ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 't' is never read
+T   --> main.nomi:78:30
+T    |
+T 78 | fn f(n: Int, p: PositiveInt, t: String, xs: List<Int>) -> Int
+T    |                              ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'xs' is never read
+T   --> main.nomi:78:41
+T    |
+T 78 | fn f(n: Int, p: PositiveInt, t: String, xs: List<Int>) -> Int
+T    |                                         ^^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: argument 1: expected Even, got Int
+T   --> main.nomi:79:31
+T    |
+T 79 |     if even_too?(n) then half(n) else 0
+T    |                               ^
+T    = help: Even is a subtype of Int; check the value with `Even.option_from(...)`, which is `Some` when it satisfies `even?` and `None` when not
+T
+C TestNarrowing_ACallOfASubtypesRuleProvesNoMore@77fe8be3
+A check main.nomi
+E 1
+N 0
+H e9a6ab58de09b397002182057102e42b57814381a696402d712d3359aa0b40e9
+S -- main.nomi 1006 --
+S fn even?(n: Int) -> Bool
+S     Int.remainder(n, 2) == 0
+S end
+S
+S fn even_too?(n: Int) -> Bool
+S     even?(n)
+S end
+S
+S fn lower?(s: String) -> Bool
+S     String.lowercase(s) == s
+S end
+S
+S fn short?<T>(xs: List<T>) -> Bool
+S     List.length(xs) < 3
+S end
+S
+S subtype Even Int
+S     when even?
+S end
+S
+S subtype Twin Int
+S     when even?
+S end
+S
+S subtype EvenPositive PositiveInt
+S     when even?
+S end
+S
+S subtype Written Int
+S     when fn n -> even?(n)
+S end
+S
+S subtype Lower String
+S     when lower?
+S end
+S
+S subtype Short<T> List<T>
+S     when short?
+S end
+S
+S type Tag String
+S     when lower?
+S end
+S
+S fn half(n: Even) -> Int
+S     n / 2
+S end
+S
+S fn twin(n: Twin) -> Int
+S     n
+S end
+S
+S fn both(n: Even and Twin) -> Int
+S     n
+S end
+S
+S fn even_positive(n: EvenPositive) -> Int
+S     n
+S end
+S
+S fn written(n: Written) -> Int
+S     n
+S end
+S
+S fn lower(s: Lower) -> Int
+S     String.length(s)
+S end
+S
+S fn short(xs: Short<Int>) -> Int
+S     List.length(xs)
+S end
+S
+S fn tag(t: Tag) -> Int
+S     _ = t
+S     1
+S end
+S
+S fn f(n: Int, p: PositiveInt, t: String, xs: List<Int>) -> Int
+S     if even?(n) then return 0
+S     half(n)
+S end
+S
+S
+T --- stderr ---
+T error: parameter 'p' is never read
+T   --> main.nomi:78:14
+T    |
+T 78 | fn f(n: Int, p: PositiveInt, t: String, xs: List<Int>) -> Int
+T    |              ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 't' is never read
+T   --> main.nomi:78:30
+T    |
+T 78 | fn f(n: Int, p: PositiveInt, t: String, xs: List<Int>) -> Int
+T    |                              ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'xs' is never read
+T   --> main.nomi:78:41
+T    |
+T 78 | fn f(n: Int, p: PositiveInt, t: String, xs: List<Int>) -> Int
+T    |                                         ^^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: argument 1: expected Even, got Int
+T   --> main.nomi:80:10
+T    |
+T 80 |     half(n)
+T    |          ^
+T    = help: Even is a subtype of Int; check the value with `Even.option_from(...)`, which is `Some` when it satisfies `even?` and `None` when not
+T
+C TestNarrowing_ACallOfASubtypesRuleProvesNoMore@806a9ab5
+A check main.nomi
+E 1
+N 0
+H 2ec43a5a7db0a1955d5e2fee9264eedd63db835dc478d873c9ac257871309b6f
+S -- main.nomi 1016 --
+S fn even?(n: Int) -> Bool
+S     Int.remainder(n, 2) == 0
+S end
+S
+S fn even_too?(n: Int) -> Bool
+S     even?(n)
+S end
+S
+S fn lower?(s: String) -> Bool
+S     String.lowercase(s) == s
+S end
+S
+S fn short?<T>(xs: List<T>) -> Bool
+S     List.length(xs) < 3
+S end
+S
+S subtype Even Int
+S     when even?
+S end
+S
+S subtype Twin Int
+S     when even?
+S end
+S
+S subtype EvenPositive PositiveInt
+S     when even?
+S end
+S
+S subtype Written Int
+S     when fn n -> even?(n)
+S end
+S
+S subtype Lower String
+S     when lower?
+S end
+S
+S subtype Short<T> List<T>
+S     when short?
+S end
+S
+S type Tag String
+S     when lower?
+S end
+S
+S fn half(n: Even) -> Int
+S     n / 2
+S end
+S
+S fn twin(n: Twin) -> Int
+S     n
+S end
+S
+S fn both(n: Even and Twin) -> Int
+S     n
+S end
+S
+S fn even_positive(n: EvenPositive) -> Int
+S     n
+S end
+S
+S fn written(n: Written) -> Int
+S     n
+S end
+S
+S fn lower(s: Lower) -> Int
+S     String.length(s)
+S end
+S
+S fn short(xs: Short<Int>) -> Int
+S     List.length(xs)
+S end
+S
+S fn tag(t: Tag) -> Int
+S     _ = t
+S     1
+S end
+S
+S fn f(n: Int, p: PositiveInt, t: String, xs: List<Int>) -> Int
+S     if Int.remainder(n, 2) == 0 then half(n) else 0
+S end
+S
+S
+T --- stderr ---
+T error: parameter 'p' is never read
+T   --> main.nomi:78:14
+T    |
+T 78 | fn f(n: Int, p: PositiveInt, t: String, xs: List<Int>) -> Int
+T    |              ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 't' is never read
+T   --> main.nomi:78:30
+T    |
+T 78 | fn f(n: Int, p: PositiveInt, t: String, xs: List<Int>) -> Int
+T    |                              ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'xs' is never read
+T   --> main.nomi:78:41
+T    |
+T 78 | fn f(n: Int, p: PositiveInt, t: String, xs: List<Int>) -> Int
+T    |                                         ^^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: argument 1: expected Even, got Int
+T   --> main.nomi:79:43
+T    |
+T 79 |     if Int.remainder(n, 2) == 0 then half(n) else 0
+T    |                                           ^
+T    = help: Even is a subtype of Int; check the value with `Even.option_from(...)`, which is `Some` when it satisfies `even?` and `None` when not
+T
+C TestNarrowing_ACallOfASubtypesRuleProvesNoMore@b48a9e87
+A check main.nomi
+E 1
+N 0
+H e7a832a9105ad33df3733202230a091b8a570b4b9a9dd0cf692e7c9c202bded0
+S -- main.nomi 1004 --
+S fn even?(n: Int) -> Bool
+S     Int.remainder(n, 2) == 0
+S end
+S
+S fn even_too?(n: Int) -> Bool
+S     even?(n)
+S end
+S
+S fn lower?(s: String) -> Bool
+S     String.lowercase(s) == s
+S end
+S
+S fn short?<T>(xs: List<T>) -> Bool
+S     List.length(xs) < 3
+S end
+S
+S subtype Even Int
+S     when even?
+S end
+S
+S subtype Twin Int
+S     when even?
+S end
+S
+S subtype EvenPositive PositiveInt
+S     when even?
+S end
+S
+S subtype Written Int
+S     when fn n -> even?(n)
+S end
+S
+S subtype Lower String
+S     when lower?
+S end
+S
+S subtype Short<T> List<T>
+S     when short?
+S end
+S
+S type Tag String
+S     when lower?
+S end
+S
+S fn half(n: Even) -> Int
+S     n / 2
+S end
+S
+S fn twin(n: Twin) -> Int
+S     n
+S end
+S
+S fn both(n: Even and Twin) -> Int
+S     n
+S end
+S
+S fn even_positive(n: EvenPositive) -> Int
+S     n
+S end
+S
+S fn written(n: Written) -> Int
+S     n
+S end
+S
+S fn lower(s: Lower) -> Int
+S     String.length(s)
+S end
+S
+S fn short(xs: Short<Int>) -> Int
+S     List.length(xs)
+S end
+S
+S fn tag(t: Tag) -> Int
+S     _ = t
+S     1
+S end
+S
+S fn f(n: Int, p: PositiveInt, t: String, xs: List<Int>) -> Int
+S     if even?(n + 0) then half(n) else 0
+S end
+S
+S
+T --- stderr ---
+T error: parameter 'p' is never read
+T   --> main.nomi:78:14
+T    |
+T 78 | fn f(n: Int, p: PositiveInt, t: String, xs: List<Int>) -> Int
+T    |              ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 't' is never read
+T   --> main.nomi:78:30
+T    |
+T 78 | fn f(n: Int, p: PositiveInt, t: String, xs: List<Int>) -> Int
+T    |                              ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'xs' is never read
+T   --> main.nomi:78:41
+T    |
+T 78 | fn f(n: Int, p: PositiveInt, t: String, xs: List<Int>) -> Int
+T    |                                         ^^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: argument 1: expected Even, got Int
+T   --> main.nomi:79:31
+T    |
+T 79 |     if even?(n + 0) then half(n) else 0
+T    |                               ^
+T    = help: Even is a subtype of Int; check the value with `Even.option_from(...)`, which is `Some` when it satisfies `even?` and `None` when not
+T
+C TestNarrowing_ACallOfASubtypesRuleProvesNoMore@c2cc423f
+A check main.nomi
+E 1
+N 0
+H b5bcf16cd095509e99865e2e487f62a44d0b0552a9c73a4581f43e0aa2577963
+S -- main.nomi 1000 --
+S fn even?(n: Int) -> Bool
+S     Int.remainder(n, 2) == 0
+S end
+S
+S fn even_too?(n: Int) -> Bool
+S     even?(n)
+S end
+S
+S fn lower?(s: String) -> Bool
+S     String.lowercase(s) == s
+S end
+S
+S fn short?<T>(xs: List<T>) -> Bool
+S     List.length(xs) < 3
+S end
+S
+S subtype Even Int
+S     when even?
+S end
+S
+S subtype Twin Int
+S     when even?
+S end
+S
+S subtype EvenPositive PositiveInt
+S     when even?
+S end
+S
+S subtype Written Int
+S     when fn n -> even?(n)
+S end
+S
+S subtype Lower String
+S     when lower?
+S end
+S
+S subtype Short<T> List<T>
+S     when short?
+S end
+S
+S type Tag String
+S     when lower?
+S end
+S
+S fn half(n: Even) -> Int
+S     n / 2
+S end
+S
+S fn twin(n: Twin) -> Int
+S     n
+S end
+S
+S fn both(n: Even and Twin) -> Int
+S     n
+S end
+S
+S fn even_positive(n: EvenPositive) -> Int
+S     n
+S end
+S
+S fn written(n: Written) -> Int
+S     n
+S end
+S
+S fn lower(s: Lower) -> Int
+S     String.length(s)
+S end
+S
+S fn short(xs: Short<Int>) -> Int
+S     List.length(xs)
+S end
+S
+S fn tag(t: Tag) -> Int
+S     _ = t
+S     1
+S end
+S
+S fn f(n: Int, p: PositiveInt, t: String, xs: List<Int>) -> Int
+S     if even?(n) then 0 else half(n)
+S end
+S
+S
+T --- stderr ---
+T error: parameter 'p' is never read
+T   --> main.nomi:78:14
+T    |
+T 78 | fn f(n: Int, p: PositiveInt, t: String, xs: List<Int>) -> Int
+T    |              ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 't' is never read
+T   --> main.nomi:78:30
+T    |
+T 78 | fn f(n: Int, p: PositiveInt, t: String, xs: List<Int>) -> Int
+T    |                              ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'xs' is never read
+T   --> main.nomi:78:41
+T    |
+T 78 | fn f(n: Int, p: PositiveInt, t: String, xs: List<Int>) -> Int
+T    |                                         ^^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: argument 1: expected Even, got Int
+T   --> main.nomi:79:34
+T    |
+T 79 |     if even?(n) then 0 else half(n)
+T    |                                  ^
+T    = help: Even is a subtype of Int; check the value with `Even.option_from(...)`, which is `Some` when it satisfies `even?` and `None` when not
+T
+C TestNarrowing_ACallOfASubtypesRuleProvesNoMore@ca70818f
+A check main.nomi
+E 1
+N 0
+H e5aad174b4b12a89a3ecb511720d164c52ff4b96ab231e68ee20ebba7dd50a5e
+S -- main.nomi 1019 --
+S fn even?(n: Int) -> Bool
+S     Int.remainder(n, 2) == 0
+S end
+S
+S fn even_too?(n: Int) -> Bool
+S     even?(n)
+S end
+S
+S fn lower?(s: String) -> Bool
+S     String.lowercase(s) == s
+S end
+S
+S fn short?<T>(xs: List<T>) -> Bool
+S     List.length(xs) < 3
+S end
+S
+S subtype Even Int
+S     when even?
+S end
+S
+S subtype Twin Int
+S     when even?
+S end
+S
+S subtype EvenPositive PositiveInt
+S     when even?
+S end
+S
+S subtype Written Int
+S     when fn n -> even?(n)
+S end
+S
+S subtype Lower String
+S     when lower?
+S end
+S
+S subtype Short<T> List<T>
+S     when short?
+S end
+S
+S type Tag String
+S     when lower?
+S end
+S
+S fn half(n: Even) -> Int
+S     n / 2
+S end
+S
+S fn twin(n: Twin) -> Int
+S     n
+S end
+S
+S fn both(n: Even and Twin) -> Int
+S     n
+S end
+S
+S fn even_positive(n: EvenPositive) -> Int
+S     n
+S end
+S
+S fn written(n: Written) -> Int
+S     n
+S end
+S
+S fn lower(s: Lower) -> Int
+S     String.length(s)
+S end
+S
+S fn short(xs: Short<Int>) -> Int
+S     List.length(xs)
+S end
+S
+S fn tag(t: Tag) -> Int
+S     _ = t
+S     1
+S end
+S
+S fn f(n: Int, p: PositiveInt, t: String, xs: List<Int>) -> Int
+S     if even?(n) and n > 0 then even_positive(n) else 0
+S end
+S
+S
+T --- stderr ---
+T error: parameter 'p' is never read
+T   --> main.nomi:78:14
+T    |
+T 78 | fn f(n: Int, p: PositiveInt, t: String, xs: List<Int>) -> Int
+T    |              ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 't' is never read
+T   --> main.nomi:78:30
+T    |
+T 78 | fn f(n: Int, p: PositiveInt, t: String, xs: List<Int>) -> Int
+T    |                              ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'xs' is never read
+T   --> main.nomi:78:41
+T    |
+T 78 | fn f(n: Int, p: PositiveInt, t: String, xs: List<Int>) -> Int
+T    |                                         ^^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: argument 1: expected EvenPositive, got Even and Twin
+T   --> main.nomi:79:46
+T    |
+T 79 |     if even?(n) and n > 0 then even_positive(n) else 0
+T    |                                              ^
+T
+C TestNarrowing_ACallOfASubtypesRuleProvesNoMore@f92ec31b
+A check main.nomi
+E 1
+N 0
+H 82a2ae82262b3b32653848b94e36ff88401163f7c726326927bcb5874c3d0b47
+S -- main.nomi 1020 --
+S fn even?(n: Int) -> Bool
+S     Int.remainder(n, 2) == 0
+S end
+S
+S fn even_too?(n: Int) -> Bool
+S     even?(n)
+S end
+S
+S fn lower?(s: String) -> Bool
+S     String.lowercase(s) == s
+S end
+S
+S fn short?<T>(xs: List<T>) -> Bool
+S     List.length(xs) < 3
+S end
+S
+S subtype Even Int
+S     when even?
+S end
+S
+S subtype Twin Int
+S     when even?
+S end
+S
+S subtype EvenPositive PositiveInt
+S     when even?
+S end
+S
+S subtype Written Int
+S     when fn n -> even?(n)
+S end
+S
+S subtype Lower String
+S     when lower?
+S end
+S
+S subtype Short<T> List<T>
+S     when short?
+S end
+S
+S type Tag String
+S     when lower?
+S end
+S
+S fn half(n: Even) -> Int
+S     n / 2
+S end
+S
+S fn twin(n: Twin) -> Int
+S     n
+S end
+S
+S fn both(n: Even and Twin) -> Int
+S     n
+S end
+S
+S fn even_positive(n: EvenPositive) -> Int
+S     n
+S end
+S
+S fn written(n: Written) -> Int
+S     n
+S end
+S
+S fn lower(s: Lower) -> Int
+S     String.length(s)
+S end
+S
+S fn short(xs: Short<Int>) -> Int
+S     List.length(xs)
+S end
+S
+S fn tag(t: Tag) -> Int
+S     _ = t
+S     1
+S end
+S
+S fn f(n: Int, p: PositiveInt, t: String, xs: List<Int>) -> Int
+S     if n >= 0 and even?(n) then even_positive(n) else 0
+S end
+S
+S
+T --- stderr ---
+T error: parameter 'p' is never read
+T   --> main.nomi:78:14
+T    |
+T 78 | fn f(n: Int, p: PositiveInt, t: String, xs: List<Int>) -> Int
+T    |              ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 't' is never read
+T   --> main.nomi:78:30
+T    |
+T 78 | fn f(n: Int, p: PositiveInt, t: String, xs: List<Int>) -> Int
+T    |                              ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'xs' is never read
+T   --> main.nomi:78:41
+T    |
+T 78 | fn f(n: Int, p: PositiveInt, t: String, xs: List<Int>) -> Int
+T    |                                         ^^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: argument 1: expected EvenPositive, got Even and NonNegativeInt and Twin
+T   --> main.nomi:79:47
+T    |
+T 79 |     if n >= 0 and even?(n) then even_positive(n) else 0
+T    |                                               ^
+T
+C TestNarrowing_ACallOfASubtypesRuleProvesNoMore@ffa96306
+A check main.nomi
+E 1
+N 0
+H 54dd5e04fb6d9f8f87fbb74aea1cb25bba0bf60956a2ce79d7560e64c7da5b0c
+S -- main.nomi 1018 --
+S fn even?(n: Int) -> Bool
+S     Int.remainder(n, 2) == 0
+S end
+S
+S fn even_too?(n: Int) -> Bool
+S     even?(n)
+S end
+S
+S fn lower?(s: String) -> Bool
+S     String.lowercase(s) == s
+S end
+S
+S fn short?<T>(xs: List<T>) -> Bool
+S     List.length(xs) < 3
+S end
+S
+S subtype Even Int
+S     when even?
+S end
+S
+S subtype Twin Int
+S     when even?
+S end
+S
+S subtype EvenPositive PositiveInt
+S     when even?
+S end
+S
+S subtype Written Int
+S     when fn n -> even?(n)
+S end
+S
+S subtype Lower String
+S     when lower?
+S end
+S
+S subtype Short<T> List<T>
+S     when short?
+S end
+S
+S type Tag String
+S     when lower?
+S end
+S
+S fn half(n: Even) -> Int
+S     n / 2
+S end
+S
+S fn twin(n: Twin) -> Int
+S     n
+S end
+S
+S fn both(n: Even and Twin) -> Int
+S     n
+S end
+S
+S fn even_positive(n: EvenPositive) -> Int
+S     n
+S end
+S
+S fn written(n: Written) -> Int
+S     n
+S end
+S
+S fn lower(s: Lower) -> Int
+S     String.length(s)
+S end
+S
+S fn short(xs: Short<Int>) -> Int
+S     List.length(xs)
+S end
+S
+S fn tag(t: Tag) -> Int
+S     _ = t
+S     1
+S end
+S
+S fn f(n: Int, p: PositiveInt, t: String, xs: List<Int>) -> Int
+S     if n > 0 or even?(n) then even_positive(n) else 0
+S end
+S
+S
+T --- stderr ---
+T error: parameter 'p' is never read
+T   --> main.nomi:78:14
+T    |
+T 78 | fn f(n: Int, p: PositiveInt, t: String, xs: List<Int>) -> Int
+T    |              ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 't' is never read
+T   --> main.nomi:78:30
+T    |
+T 78 | fn f(n: Int, p: PositiveInt, t: String, xs: List<Int>) -> Int
+T    |                              ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'xs' is never read
+T   --> main.nomi:78:41
+T    |
+T 78 | fn f(n: Int, p: PositiveInt, t: String, xs: List<Int>) -> Int
+T    |                                         ^^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: argument 1: expected EvenPositive, got Int
+T   --> main.nomi:79:45
+T    |
+T 79 |     if n > 0 or even?(n) then even_positive(n) else 0
+T    |                                             ^
+T    = help: EvenPositive is a subtype of PositiveInt; check the value with `EvenPositive.option_from(...)`, which is `Some` when it satisfies `even?` and `None` when not
+T
+C TestNarrowing_ACallOfASubtypesRuleUsesItsImport@20d32e93
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- checks.nomi 252 --
+S pub fn email?(s: String) -> Bool
+S     String.contains?(s, "@")
+S end
+S
+S pub fn looks_like_email?(s: String) -> Bool
+S     String.contains?(s, "@")
+S end
+S
+S pub subtype Checked String
+S     when email?
+S end
+S
+S pub fn checked(s: Checked) -> Int
+S     String.length(s)
+S end
+S
+S -- front.nomi 24 --
+S pub import mail.{Email}
+S
+S -- mail.nomi 124 --
+S import checks
+S
+S pub subtype Email String
+S     when checks.email?
+S end
+S
+S pub fn send(to: Email) -> Int
+S     String.length(to)
+S end
+S
+S -- main.nomi 117 --
+S import checks
+S import mail.{self, Email}
+S
+S fn f(s: String) -> Int
+S     if checks.email?(s) then mail.send(s) else 0
+S end
+S
+S
+T ok main.nomi
+T
+C TestNarrowing_ACallOfASubtypesRuleUsesItsImport@29d27e5a
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- checks.nomi 252 --
+S pub fn email?(s: String) -> Bool
+S     String.contains?(s, "@")
+S end
+S
+S pub fn looks_like_email?(s: String) -> Bool
+S     String.contains?(s, "@")
+S end
+S
+S pub subtype Checked String
+S     when email?
+S end
+S
+S pub fn checked(s: Checked) -> Int
+S     String.length(s)
+S end
+S
+S -- front.nomi 24 --
+S pub import mail.{Email}
+S
+S -- mail.nomi 124 --
+S import checks
+S
+S pub subtype Email String
+S     when checks.email?
+S end
+S
+S pub fn send(to: Email) -> Int
+S     String.length(to)
+S end
+S
+S -- main.nomi 124 --
+S import checks
+S import mail
+S import front.{Email}
+S
+S fn f(s: String) -> Int
+S     if checks.email?(s) then mail.send(s) else 0
+S end
+S
+S
+T ok main.nomi
+T
+C TestNarrowing_ACallOfASubtypesRuleUsesItsImport@2db5383b
+A check main.nomi
+E 1
+N 0
+H 12fed7139354633bcd423d21277fe56d0bf4fe04d0e5a181387607a8ff55f4f6
+S -- main.nomi 151 --
+S import checks
+S import mail
+S import checks.{Checked}
+S
+S fn f(s: String) -> Int
+S     if checks.email?(s) then checks.checked(s) + mail.send("a@b") else 0
+S end
+S
+S
+T --- stderr ---
+T error: no module `checks`: no file checks.nomi in this file's directory
+T  --> main.nomi:1:8
+T   |
+T 1 | import checks
+T   |        ^^^^^^
+T
+T error: no module `mail`: no file mail.nomi in this file's directory
+T  --> main.nomi:2:8
+T   |
+T 2 | import mail
+T   |        ^^^^
+T   = help: did you mean 'main'?
+T
+T error: no module `checks`: no file checks.nomi in this file's directory
+T  --> main.nomi:3:8
+T   |
+T 3 | import checks.{Checked}
+T   |        ^^^^^^
+T
+C TestNarrowing_ACallOfASubtypesRuleUsesItsImport@314103e7
+A check main.nomi
+E 1
+N 0
+H 69b503f24eb8b37ff4fd364e5e14b138dd6dfc0fee57bbdd2e0fa8c904a913bc
+S -- checks.nomi 252 --
+S pub fn email?(s: String) -> Bool
+S     String.contains?(s, "@")
+S end
+S
+S pub fn looks_like_email?(s: String) -> Bool
+S     String.contains?(s, "@")
+S end
+S
+S pub subtype Checked String
+S     when email?
+S end
+S
+S pub fn checked(s: Checked) -> Int
+S     String.length(s)
+S end
+S
+S -- front.nomi 24 --
+S pub import mail.{Email}
+S
+S -- mail.nomi 124 --
+S import checks
+S
+S pub subtype Email String
+S     when checks.email?
+S end
+S
+S pub fn send(to: Email) -> Int
+S     String.length(to)
+S end
+S
+S -- main.nomi 103 --
+S import checks
+S import mail
+S
+S fn f(s: String) -> Int
+S     if checks.email?(s) then mail.send(s) else 0
+S end
+S
+S
+T --- stderr ---
+T error: argument 1: expected Email, got Checked
+T  --> main.nomi:5:40
+T   |
+T 5 |     if checks.email?(s) then mail.send(s) else 0
+T   |                                        ^
+T
+C TestNarrowing_ACallOfASubtypesRuleUsesItsImport@444a1956
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- checks.nomi 252 --
+S pub fn email?(s: String) -> Bool
+S     String.contains?(s, "@")
+S end
+S
+S pub fn looks_like_email?(s: String) -> Bool
+S     String.contains?(s, "@")
+S end
+S
+S pub subtype Checked String
+S     when email?
+S end
+S
+S pub fn checked(s: Checked) -> Int
+S     String.length(s)
+S end
+S
+S -- front.nomi 24 --
+S pub import mail.{Email}
+S
+S -- mail.nomi 124 --
+S import checks
+S
+S pub subtype Email String
+S     when checks.email?
+S end
+S
+S pub fn send(to: Email) -> Int
+S     String.length(to)
+S end
+S
+S -- main.nomi 149 --
+S import checks
+S import mail.{self, Email}
+S import front.{Email as Address}
+S
+S fn f(s: String) -> Int
+S     if checks.email?(s) then mail.send(s) else 0
+S end
+S
+S
+T ok main.nomi
+T
+C TestNarrowing_ACallOfASubtypesRuleUsesItsImport@4509b79c
+A check main.nomi
+E 1
+N 0
+H a59a1b033fea97cc5d28029423ac6b589654bb97633c1669a428591827af4c8e
+S -- checks.nomi 252 --
+S pub fn email?(s: String) -> Bool
+S     String.contains?(s, "@")
+S end
+S
+S pub fn looks_like_email?(s: String) -> Bool
+S     String.contains?(s, "@")
+S end
+S
+S pub subtype Checked String
+S     when email?
+S end
+S
+S pub fn checked(s: Checked) -> Int
+S     String.length(s)
+S end
+S
+S -- front.nomi 24 --
+S pub import mail.{Email}
+S
+S -- mail.nomi 124 --
+S import checks
+S
+S pub subtype Email String
+S     when checks.email?
+S end
+S
+S pub fn send(to: Email) -> Int
+S     String.length(to)
+S end
+S
+S -- main.nomi 126 --
+S import checks
+S import mail.{self, Email}
+S
+S fn f(s: String) -> Int
+S     if checks.email?(s + "") then mail.send("a@b") else 0
+S end
+S
+S
+T --- stderr ---
+T error: imported name 'Email' is unused — remove it from the import
+T  --> main.nomi:2:20
+T   |
+T 2 | import mail.{self, Email}
+T   |                    ^^^^^
+T
+C TestNarrowing_ACallOfASubtypesRuleUsesItsImport@57e552f6
+A check main.nomi
+E 1
+N 0
+H 4a4032287785c9c9f11452a5d975a2278cb9dbfd0e3922c3e88badc28fb0ae23
+S -- checks.nomi 252 --
+S pub fn email?(s: String) -> Bool
+S     String.contains?(s, "@")
+S end
+S
+S pub fn looks_like_email?(s: String) -> Bool
+S     String.contains?(s, "@")
+S end
+S
+S pub subtype Checked String
+S     when email?
+S end
+S
+S pub fn checked(s: Checked) -> Int
+S     String.length(s)
+S end
+S
+S -- front.nomi 24 --
+S pub import mail.{Email}
+S
+S -- mail.nomi 124 --
+S import checks
+S
+S pub subtype Email String
+S     when checks.email?
+S end
+S
+S pub fn send(to: Email) -> Int
+S     String.length(to)
+S end
+S
+S -- main.nomi 151 --
+S import checks
+S import mail
+S import checks.{Checked}
+S
+S fn f(s: String) -> Int
+S     if checks.email?(s) then checks.checked(s) + mail.send("a@b") else 0
+S end
+S
+S
+T --- stderr ---
+T error: imported name 'Checked' is unused — remove it from the import
+T  --> main.nomi:3:16
+T   |
+T 3 | import checks.{Checked}
+T   |                ^^^^^^^
+T
+C TestNarrowing_ACallOfASubtypesRuleUsesItsImport@58c7ab4b
+A check main.nomi
+E 1
+N 0
+H 93252326c70e8ff8540095022d0a3b731e5edaa036a60de6ef8c435045bf6749
+S -- main.nomi 149 --
+S import checks
+S import mail.{self, Email}
+S import front.{Email as Address}
+S
+S fn f(s: String) -> Int
+S     if checks.email?(s) then mail.send(s) else 0
+S end
+S
+S
+T --- stderr ---
+T error: no module `checks`: no file checks.nomi in this file's directory
+T  --> main.nomi:1:8
+T   |
+T 1 | import checks
+T   |        ^^^^^^
+T
+T error: no module `mail`: no file mail.nomi in this file's directory
+T  --> main.nomi:2:8
+T   |
+T 2 | import mail.{self, Email}
+T   |        ^^^^
+T   = help: did you mean 'main'?
+T
+T error: no module `front`: no file front.nomi in this file's directory
+T  --> main.nomi:3:8
+T   |
+T 3 | import front.{Email as Address}
+T   |        ^^^^^
+T
+T error: import alias "Address" must be snake_case
+T  --> main.nomi:3:24
+T   |
+T 3 | import front.{Email as Address}
+T   |                        ^^^^^^^
+T
+C TestNarrowing_ACallOfASubtypesRuleUsesItsImport@69141df2
+A check main.nomi
+E 1
+N 0
+H 0595c4755acab667644bcdcbd2121f5616753d596e905b5cad8610877cb46136
+S -- checks.nomi 252 --
+S pub fn email?(s: String) -> Bool
+S     String.contains?(s, "@")
+S end
+S
+S pub fn looks_like_email?(s: String) -> Bool
+S     String.contains?(s, "@")
+S end
+S
+S pub subtype Checked String
+S     when email?
+S end
+S
+S pub fn checked(s: Checked) -> Int
+S     String.length(s)
+S end
+S
+S -- front.nomi 24 --
+S pub import mail.{Email}
+S
+S -- mail.nomi 124 --
+S import checks
+S
+S pub subtype Email String
+S     when checks.email?
+S end
+S
+S pub fn send(to: Email) -> Int
+S     String.length(to)
+S end
+S
+S -- main.nomi 153 --
+S import checks
+S import mail.{self, Email}
+S
+S fn f(s: String, e: Email) -> Int
+S     if checks.looks_like_email?(s) then mail.send(s) + mail.send(e) else 0
+S end
+S
+S
+T --- stderr ---
+T error: argument 1: expected Email, got String
+T  --> main.nomi:5:51
+T   |
+T 5 |     if checks.looks_like_email?(s) then mail.send(s) + mail.send(e) else 0
+T   |                                                   ^
+T   = help: Email is a subtype of String; check the value with `Email.option_from(...)`, which is `Some` when it satisfies `checks.email?` and `None` when not
+T
+C TestNarrowing_ACallOfASubtypesRuleUsesItsImport@6acc8fbf
+A check main.nomi
+E 1
+N 0
+H 0d32e5ee325ac6d574a6c387ce29a87a1127d8fd604174a053ea4074fea6fce4
+S -- main.nomi 126 --
+S import checks
+S import mail.{self, Email}
+S
+S fn f(s: String) -> Int
+S     if checks.email?(s + "") then mail.send("a@b") else 0
+S end
+S
+S
+T --- stderr ---
+T error: no module `checks`: no file checks.nomi in this file's directory
+T  --> main.nomi:1:8
+T   |
+T 1 | import checks
+T   |        ^^^^^^
+T
+T error: no module `mail`: no file mail.nomi in this file's directory
+T  --> main.nomi:2:8
+T   |
+T 2 | import mail.{self, Email}
+T   |        ^^^^
+T   = help: did you mean 'main'?
+T
+C TestNarrowing_ACallOfASubtypesRuleUsesItsImport@6e4cae85
+A check main.nomi
+E 1
+N 0
+H a82bfbae1054f40c0be1a3589e1ebb2958902fafb9f61776cd0eb6c306d9c907
+S -- main.nomi 128 --
+S import checks
+S import mail.{self, Email as Address}
+S
+S fn f(s: String) -> Int
+S     if checks.email?(s) then mail.send(s) else 0
+S end
+S
+S
+T --- stderr ---
+T error: no module `checks`: no file checks.nomi in this file's directory
+T  --> main.nomi:1:8
+T   |
+T 1 | import checks
+T   |        ^^^^^^
+T
+T error: no module `mail`: no file mail.nomi in this file's directory
+T  --> main.nomi:2:8
+T   |
+T 2 | import mail.{self, Email as Address}
+T   |        ^^^^
+T   = help: did you mean 'main'?
+T
+T error: import alias "Address" must be snake_case
+T  --> main.nomi:2:29
+T   |
+T 2 | import mail.{self, Email as Address}
+T   |                             ^^^^^^^
+T
+C TestNarrowing_ACallOfASubtypesRuleUsesItsImport@803c52e5
+A check main.nomi
+E 1
+N 0
+H 0d32e5ee325ac6d574a6c387ce29a87a1127d8fd604174a053ea4074fea6fce4
+S -- main.nomi 121 --
+S import checks
+S import mail.{self, Email}
+S
+S fn f(s: String) -> Int
+S     if s |> checks.email?() then mail.send(s) else 0
+S end
+S
+S
+T --- stderr ---
+T error: no module `checks`: no file checks.nomi in this file's directory
+T  --> main.nomi:1:8
+T   |
+T 1 | import checks
+T   |        ^^^^^^
+T
+T error: no module `mail`: no file mail.nomi in this file's directory
+T  --> main.nomi:2:8
+T   |
+T 2 | import mail.{self, Email}
+T   |        ^^^^
+T   = help: did you mean 'main'?
+T
+C TestNarrowing_ACallOfASubtypesRuleUsesItsImport@81f228ae
+A check main.nomi
+E 1
+N 0
+H 0d32e5ee325ac6d574a6c387ce29a87a1127d8fd604174a053ea4074fea6fce4
+S -- main.nomi 117 --
+S import checks
+S import mail.{self, Email}
+S
+S fn f(s: String) -> Int
+S     if checks.email?(s) then mail.send(s) else 0
+S end
+S
+S
+T --- stderr ---
+T error: no module `checks`: no file checks.nomi in this file's directory
+T  --> main.nomi:1:8
+T   |
+T 1 | import checks
+T   |        ^^^^^^
+T
+T error: no module `mail`: no file mail.nomi in this file's directory
+T  --> main.nomi:2:8
+T   |
+T 2 | import mail.{self, Email}
+T   |        ^^^^
+T   = help: did you mean 'main'?
+T
+C TestNarrowing_ACallOfASubtypesRuleUsesItsImport@82769fdc
+A check main.nomi
+E 1
+N 0
+H 8c999a9993865b28e38b4c0d07a9a77051804a95cb7daae3884e2b7d69911b3c
+S -- main.nomi 124 --
+S import checks
+S import mail
+S import front.{Email}
+S
+S fn f(s: String) -> Int
+S     if checks.email?(s) then mail.send(s) else 0
+S end
+S
+S
+T --- stderr ---
+T error: no module `checks`: no file checks.nomi in this file's directory
+T  --> main.nomi:1:8
+T   |
+T 1 | import checks
+T   |        ^^^^^^
+T
+T error: no module `mail`: no file mail.nomi in this file's directory
+T  --> main.nomi:2:8
+T   |
+T 2 | import mail
+T   |        ^^^^
+T   = help: did you mean 'main'?
+T
+T error: no module `front`: no file front.nomi in this file's directory
+T  --> main.nomi:3:8
+T   |
+T 3 | import front.{Email}
+T   |        ^^^^^
+T
+C TestNarrowing_ACallOfASubtypesRuleUsesItsImport@91edb4a3
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- checks.nomi 252 --
+S pub fn email?(s: String) -> Bool
+S     String.contains?(s, "@")
+S end
+S
+S pub fn looks_like_email?(s: String) -> Bool
+S     String.contains?(s, "@")
+S end
+S
+S pub subtype Checked String
+S     when email?
+S end
+S
+S pub fn checked(s: Checked) -> Int
+S     String.length(s)
+S end
+S
+S -- front.nomi 24 --
+S pub import mail.{Email}
+S
+S -- mail.nomi 124 --
+S import checks
+S
+S pub subtype Email String
+S     when checks.email?
+S end
+S
+S pub fn send(to: Email) -> Int
+S     String.length(to)
+S end
+S
+S -- main.nomi 128 --
+S import checks
+S import mail.{self, Email as Address}
+S
+S fn f(s: String) -> Int
+S     if checks.email?(s) then mail.send(s) else 0
+S end
+S
+S
+T ok main.nomi
+T
+C TestNarrowing_ACallOfASubtypesRuleUsesItsImport@a5c98c7e
+A check main.nomi
+E 1
+N 0
+H 2ba53f0b628485f48adde5af36f3549630df679a9a0581b3c435202e76af5cab
+S -- main.nomi 103 --
+S import checks
+S import mail
+S
+S fn f(s: String) -> Int
+S     if checks.email?(s) then mail.send(s) else 0
+S end
+S
+S
+T --- stderr ---
+T error: no module `checks`: no file checks.nomi in this file's directory
+T  --> main.nomi:1:8
+T   |
+T 1 | import checks
+T   |        ^^^^^^
+T
+T error: no module `mail`: no file mail.nomi in this file's directory
+T  --> main.nomi:2:8
+T   |
+T 2 | import mail
+T   |        ^^^^
+T   = help: did you mean 'main'?
+T
+C TestNarrowing_ACallOfASubtypesRuleUsesItsImport@adda79e9
+A check main.nomi
+E 1
+N 0
+H 0d32e5ee325ac6d574a6c387ce29a87a1127d8fd604174a053ea4074fea6fce4
+S -- main.nomi 132 --
+S import checks
+S import mail.{self, Email}
+S
+S fn f(s: String) -> Int
+S     if checks.looks_like_email?(s) then mail.send("a@b") else 0
+S end
+S
+S
+T --- stderr ---
+T error: no module `checks`: no file checks.nomi in this file's directory
+T  --> main.nomi:1:8
+T   |
+T 1 | import checks
+T   |        ^^^^^^
+T
+T error: no module `mail`: no file mail.nomi in this file's directory
+T  --> main.nomi:2:8
+T   |
+T 2 | import mail.{self, Email}
+T   |        ^^^^
+T   = help: did you mean 'main'?
+T
+C TestNarrowing_ACallOfASubtypesRuleUsesItsImport@c4a9bdfd
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- checks.nomi 252 --
+S pub fn email?(s: String) -> Bool
+S     String.contains?(s, "@")
+S end
+S
+S pub fn looks_like_email?(s: String) -> Bool
+S     String.contains?(s, "@")
+S end
+S
+S pub subtype Checked String
+S     when email?
+S end
+S
+S pub fn checked(s: Checked) -> Int
+S     String.length(s)
+S end
+S
+S -- front.nomi 24 --
+S pub import mail.{Email}
+S
+S -- mail.nomi 124 --
+S import checks
+S
+S pub subtype Email String
+S     when checks.email?
+S end
+S
+S pub fn send(to: Email) -> Int
+S     String.length(to)
+S end
+S
+S -- main.nomi 121 --
+S import checks
+S import mail.{self, Email}
+S
+S fn f(s: String) -> Int
+S     if s |> checks.email?() then mail.send(s) else 0
+S end
+S
+S
+T ok main.nomi
+T
+C TestNarrowing_ACallOfASubtypesRuleUsesItsImport@f5d241a9
+A check main.nomi
+E 1
+N 0
+H a59a1b033fea97cc5d28029423ac6b589654bb97633c1669a428591827af4c8e
+S -- checks.nomi 252 --
+S pub fn email?(s: String) -> Bool
+S     String.contains?(s, "@")
+S end
+S
+S pub fn looks_like_email?(s: String) -> Bool
+S     String.contains?(s, "@")
+S end
+S
+S pub subtype Checked String
+S     when email?
+S end
+S
+S pub fn checked(s: Checked) -> Int
+S     String.length(s)
+S end
+S
+S -- front.nomi 24 --
+S pub import mail.{Email}
+S
+S -- mail.nomi 124 --
+S import checks
+S
+S pub subtype Email String
+S     when checks.email?
+S end
+S
+S pub fn send(to: Email) -> Int
+S     String.length(to)
+S end
+S
+S -- main.nomi 132 --
+S import checks
+S import mail.{self, Email}
+S
+S fn f(s: String) -> Int
+S     if checks.looks_like_email?(s) then mail.send("a@b") else 0
+S end
+S
+S
+T --- stderr ---
+T error: imported name 'Email' is unused — remove it from the import
+T  --> main.nomi:2:20
+T   |
+T 2 | import mail.{self, Email}
+T   |                    ^^^^^
+T
+C TestNarrowing_ACallOfAnotherModulesRuleNarrows@22f2d261
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- mail.nomi 247 --
+S pub fn email?(s: String) -> Bool
+S     String.contains?(s, "@")
+S end
+S
+S pub fn looks_like_email?(s: String) -> Bool
+S     String.contains?(s, "@")
+S end
+S
+S pub subtype Email String
+S     when email?
+S end
+S
+S pub fn send(to: Email) -> Int
+S     String.length(to)
+S end
+S
+S -- main.nomi 212 --
+S import mail
+S import mail.{email? as valid?}
+S
+S subtype Local String
+S     when mail.email?
+S end
+S
+S fn local(s: Local) -> Int
+S     String.length(s)
+S end
+S
+S fn f(s: String) -> Int
+S     if valid?(s) then mail.send(s) else 0
+S end
+S
+S
+T ok main.nomi
+T
+C TestNarrowing_ACallOfAnotherModulesRuleNarrows@adb40d90
+A check main.nomi
+E 1
+N 0
+H d5bf651bd876ca2f8bd98637707a29149ae5346f2a3ac75666ef9b5c4d2fcfa8
+S -- mail.nomi 247 --
+S pub fn email?(s: String) -> Bool
+S     String.contains?(s, "@")
+S end
+S
+S pub fn looks_like_email?(s: String) -> Bool
+S     String.contains?(s, "@")
+S end
+S
+S pub subtype Email String
+S     when email?
+S end
+S
+S pub fn send(to: Email) -> Int
+S     String.length(to)
+S end
+S
+S -- main.nomi 124 --
+S import mail
+S import mail.{looks_like_email? as email?}
+S
+S fn f(s: String) -> Int
+S     if email?(s) then mail.send(s) else 0
+S end
+S
+S
+T --- stderr ---
+T error: argument 1: expected Email, got String
+T  --> main.nomi:5:33
+T   |
+T 5 |     if email?(s) then mail.send(s) else 0
+T   |                                 ^
+T   = help: Email is a subtype of String; check the value with `Email.option_from(...)`, which is `Some` when it satisfies `email?` and `None` when not
+T
+C TestNarrowing_ACallOfAnotherModulesRuleNarrows@dbd498c0
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- mail.nomi 247 --
+S pub fn email?(s: String) -> Bool
+S     String.contains?(s, "@")
+S end
+S
+S pub fn looks_like_email?(s: String) -> Bool
+S     String.contains?(s, "@")
+S end
+S
+S pub subtype Email String
+S     when email?
+S end
+S
+S pub fn send(to: Email) -> Int
+S     String.length(to)
+S end
+S
+S -- main.nomi 217 --
+S import mail
+S import mail.{email? as valid?}
+S
+S subtype Local String
+S     when mail.email?
+S end
+S
+S fn local(s: Local) -> Int
+S     String.length(s)
+S end
+S
+S fn f(s: String) -> Int
+S     if mail.email?(s) then mail.send(s) else 0
+S end
+S
+S
+T ok main.nomi
+T
+C TestNarrowing_ACallOfAnotherModulesRuleNarrows@de8638e5
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- mail.nomi 247 --
+S pub fn email?(s: String) -> Bool
+S     String.contains?(s, "@")
+S end
+S
+S pub fn looks_like_email?(s: String) -> Bool
+S     String.contains?(s, "@")
+S end
+S
+S pub subtype Email String
+S     when email?
+S end
+S
+S pub fn send(to: Email) -> Int
+S     String.length(to)
+S end
+S
+S -- main.nomi 223 --
+S import mail
+S import mail.{email? as valid?}
+S
+S subtype Local String
+S     when mail.email?
+S end
+S
+S fn local(s: Local) -> Int
+S     String.length(s)
+S end
+S
+S fn f(s: String) -> Int
+S     if valid?(s) then local(s) + mail.send(s) else 0
+S end
+S
+S
+T ok main.nomi
+T
+C TestNarrowing_ACallOfAnotherModulesRuleNarrows@fc56fa13
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- mail.nomi 247 --
+S pub fn email?(s: String) -> Bool
+S     String.contains?(s, "@")
+S end
+S
+S pub fn looks_like_email?(s: String) -> Bool
+S     String.contains?(s, "@")
+S end
+S
+S pub subtype Email String
+S     when email?
+S end
+S
+S pub fn send(to: Email) -> Int
+S     String.length(to)
+S end
+S
+S -- main.nomi 216 --
+S import mail
+S import mail.{email? as valid?}
+S
+S subtype Local String
+S     when mail.email?
+S end
+S
+S fn local(s: Local) -> Int
+S     String.length(s)
+S end
+S
+S fn f(s: String) -> Int
+S     if s |> valid?() then mail.send(s) else 0
+S end
+S
+S
+T ok main.nomi
+T
+C TestNarrowing_AndProvesWhatNestedIfsDo@06cde038
+A check main.nomi
+E 1
+N 0
+H e17be028a97b74043b82031e2175118ab84f9454e8cdda67218f31c1f1376c45
+S -- main.nomi 1261 --
+S subtype SmallEvenPositive EvenPositive
+S     when small?
+S end
+S
+S subtype LowerSome NonEmptyString
+S     when lower?
+S end
+S
+S subtype Near Int
+S     when near?
+S end
+S
+S fn small?(n: Int) -> Bool
+S     n < 100
+S end
+S
+S fn near?(n: Int) -> Bool
+S     n < 1000
+S end
+S
+S fn even?(n: Int) -> Bool
+S     Int.remainder(n, 2) == 0
+S end
+S
+S fn even_too?(n: Int) -> Bool
+S     even?(n)
+S end
+S
+S fn lower?(s: String) -> Bool
+S     String.lowercase(s) == s
+S end
+S
+S fn short?<T>(xs: List<T>) -> Bool
+S     List.length(xs) < 3
+S end
+S
+S subtype Even Int
+S     when even?
+S end
+S
+S subtype Twin Int
+S     when even?
+S end
+S
+S subtype EvenPositive PositiveInt
+S     when even?
+S end
+S
+S subtype Written Int
+S     when fn n -> even?(n)
+S end
+S
+S subtype Lower String
+S     when lower?
+S end
+S
+S subtype Short<T> List<T>
+S     when short?
+S end
+S
+S type Tag String
+S     when lower?
+S end
+S
+S fn half(n: Even) -> Int
+S     n / 2
+S end
+S
+S fn twin(n: Twin) -> Int
+S     n
+S end
+S
+S fn both(n: Even and Twin) -> Int
+S     n
+S end
+S
+S fn even_positive(n: EvenPositive) -> Int
+S     n
+S end
+S
+S fn written(n: Written) -> Int
+S     n
+S end
+S
+S fn lower(s: Lower) -> Int
+S     String.length(s)
+S end
+S
+S fn short(xs: Short<Int>) -> Int
+S     List.length(xs)
+S end
+S
+S fn tag(t: Tag) -> Int
+S     _ = t
+S     1
+S end
+S
+S fn f(n: Int, p: PositiveInt, t: String, xs: List<Int>) -> Int
+S     if n > 0 then if n |> even?() then tag(n) else 0 else 0
+S end
+S
+S
+T --- stderr ---
+T error: parameter 'p' is never read
+T   --> main.nomi:98:14
+T    |
+T 98 | fn f(n: Int, p: PositiveInt, t: String, xs: List<Int>) -> Int
+T    |              ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 't' is never read
+T   --> main.nomi:98:30
+T    |
+T 98 | fn f(n: Int, p: PositiveInt, t: String, xs: List<Int>) -> Int
+T    |                              ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'xs' is never read
+T   --> main.nomi:98:41
+T    |
+T 98 | fn f(n: Int, p: PositiveInt, t: String, xs: List<Int>) -> Int
+T    |                                         ^^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: argument 1: expected Tag, got Even and EvenPositive and Twin
+T   --> main.nomi:99:44
+T    |
+T 99 |     if n > 0 then if n |> even?() then tag(n) else 0 else 0
+T    |                                            ^
+T
+C TestNarrowing_AndProvesWhatNestedIfsDo@0f1dc1cd
+A check main.nomi
+E 1
+N 0
+H 26a2c7076b20cfede6f9b4ecb695367365cc4dca056e2127f434b4904c57717f
+S -- main.nomi 1256 --
+S subtype SmallEvenPositive EvenPositive
+S     when small?
+S end
+S
+S subtype LowerSome NonEmptyString
+S     when lower?
+S end
+S
+S subtype Near Int
+S     when near?
+S end
+S
+S fn small?(n: Int) -> Bool
+S     n < 100
+S end
+S
+S fn near?(n: Int) -> Bool
+S     n < 1000
+S end
+S
+S fn even?(n: Int) -> Bool
+S     Int.remainder(n, 2) == 0
+S end
+S
+S fn even_too?(n: Int) -> Bool
+S     even?(n)
+S end
+S
+S fn lower?(s: String) -> Bool
+S     String.lowercase(s) == s
+S end
+S
+S fn short?<T>(xs: List<T>) -> Bool
+S     List.length(xs) < 3
+S end
+S
+S subtype Even Int
+S     when even?
+S end
+S
+S subtype Twin Int
+S     when even?
+S end
+S
+S subtype EvenPositive PositiveInt
+S     when even?
+S end
+S
+S subtype Written Int
+S     when fn n -> even?(n)
+S end
+S
+S subtype Lower String
+S     when lower?
+S end
+S
+S subtype Short<T> List<T>
+S     when short?
+S end
+S
+S type Tag String
+S     when lower?
+S end
+S
+S fn half(n: Even) -> Int
+S     n / 2
+S end
+S
+S fn twin(n: Twin) -> Int
+S     n
+S end
+S
+S fn both(n: Even and Twin) -> Int
+S     n
+S end
+S
+S fn even_positive(n: EvenPositive) -> Int
+S     n
+S end
+S
+S fn written(n: Written) -> Int
+S     n
+S end
+S
+S fn lower(s: Lower) -> Int
+S     String.length(s)
+S end
+S
+S fn short(xs: Short<Int>) -> Int
+S     List.length(xs)
+S end
+S
+S fn tag(t: Tag) -> Int
+S     _ = t
+S     1
+S end
+S
+S fn f(n: Int, p: PositiveInt, t: String, xs: List<Int>) -> Int
+S     if n >= 0 then if n != 0 then tag(n) else 0 else 0
+S end
+S
+S
+T --- stderr ---
+T error: parameter 'p' is never read
+T   --> main.nomi:98:14
+T    |
+T 98 | fn f(n: Int, p: PositiveInt, t: String, xs: List<Int>) -> Int
+T    |              ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 't' is never read
+T   --> main.nomi:98:30
+T    |
+T 98 | fn f(n: Int, p: PositiveInt, t: String, xs: List<Int>) -> Int
+T    |                              ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'xs' is never read
+T   --> main.nomi:98:41
+T    |
+T 98 | fn f(n: Int, p: PositiveInt, t: String, xs: List<Int>) -> Int
+T    |                                         ^^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: argument 1: expected Tag, got PositiveInt
+T   --> main.nomi:99:39
+T    |
+T 99 |     if n >= 0 then if n != 0 then tag(n) else 0 else 0
+T    |                                       ^
+T
+C TestNarrowing_AndProvesWhatNestedIfsDo@2b291c56
+A check main.nomi
+E 1
+N 0
+H d540f114eee0945d7c2ebee85ce29a9f8ce9eb884b79d8fe2609da4b7f81ee0d
+S -- main.nomi 1281 --
+S subtype SmallEvenPositive EvenPositive
+S     when small?
+S end
+S
+S subtype LowerSome NonEmptyString
+S     when lower?
+S end
+S
+S subtype Near Int
+S     when near?
+S end
+S
+S fn small?(n: Int) -> Bool
+S     n < 100
+S end
+S
+S fn near?(n: Int) -> Bool
+S     n < 1000
+S end
+S
+S fn even?(n: Int) -> Bool
+S     Int.remainder(n, 2) == 0
+S end
+S
+S fn even_too?(n: Int) -> Bool
+S     even?(n)
+S end
+S
+S fn lower?(s: String) -> Bool
+S     String.lowercase(s) == s
+S end
+S
+S fn short?<T>(xs: List<T>) -> Bool
+S     List.length(xs) < 3
+S end
+S
+S subtype Even Int
+S     when even?
+S end
+S
+S subtype Twin Int
+S     when even?
+S end
+S
+S subtype EvenPositive PositiveInt
+S     when even?
+S end
+S
+S subtype Written Int
+S     when fn n -> even?(n)
+S end
+S
+S subtype Lower String
+S     when lower?
+S end
+S
+S subtype Short<T> List<T>
+S     when short?
+S end
+S
+S type Tag String
+S     when lower?
+S end
+S
+S fn half(n: Even) -> Int
+S     n / 2
+S end
+S
+S fn twin(n: Twin) -> Int
+S     n
+S end
+S
+S fn both(n: Even and Twin) -> Int
+S     n
+S end
+S
+S fn even_positive(n: EvenPositive) -> Int
+S     n
+S end
+S
+S fn written(n: Written) -> Int
+S     n
+S end
+S
+S fn lower(s: Lower) -> Int
+S     String.length(s)
+S end
+S
+S fn short(xs: Short<Int>) -> Int
+S     List.length(xs)
+S end
+S
+S fn tag(t: Tag) -> Int
+S     _ = t
+S     1
+S end
+S
+S fn f(n: Int, p: PositiveInt, t: String, xs: List<Int>) -> Int
+S     if n > 0 then if near?(n) then if even?(n) then tag(n) else 0 else 0 else 0
+S end
+S
+S
+T --- stderr ---
+T error: parameter 'p' is never read
+T   --> main.nomi:98:14
+T    |
+T 98 | fn f(n: Int, p: PositiveInt, t: String, xs: List<Int>) -> Int
+T    |              ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 't' is never read
+T   --> main.nomi:98:30
+T    |
+T 98 | fn f(n: Int, p: PositiveInt, t: String, xs: List<Int>) -> Int
+T    |                              ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'xs' is never read
+T   --> main.nomi:98:41
+T    |
+T 98 | fn f(n: Int, p: PositiveInt, t: String, xs: List<Int>) -> Int
+T    |                                         ^^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: argument 1: expected Tag, got Even and EvenPositive and Near and Twin
+T   --> main.nomi:99:57
+T    |
+T 99 |     if n > 0 then if near?(n) then if even?(n) then tag(n) else 0 else 0 else 0
+T    |                                                         ^
+T
+C TestNarrowing_AndProvesWhatNestedIfsDo@387e88ae
+A check main.nomi
+E 1
+N 0
+H d27001e5b6abf278ba832c7efd29f0e43f9e4afa6d97459fe0b23ca45d839afa
+S -- main.nomi 1257 --
+S subtype SmallEvenPositive EvenPositive
+S     when small?
+S end
+S
+S subtype LowerSome NonEmptyString
+S     when lower?
+S end
+S
+S subtype Near Int
+S     when near?
+S end
+S
+S fn small?(n: Int) -> Bool
+S     n < 100
+S end
+S
+S fn near?(n: Int) -> Bool
+S     n < 1000
+S end
+S
+S fn even?(n: Int) -> Bool
+S     Int.remainder(n, 2) == 0
+S end
+S
+S fn even_too?(n: Int) -> Bool
+S     even?(n)
+S end
+S
+S fn lower?(s: String) -> Bool
+S     String.lowercase(s) == s
+S end
+S
+S fn short?<T>(xs: List<T>) -> Bool
+S     List.length(xs) < 3
+S end
+S
+S subtype Even Int
+S     when even?
+S end
+S
+S subtype Twin Int
+S     when even?
+S end
+S
+S subtype EvenPositive PositiveInt
+S     when even?
+S end
+S
+S subtype Written Int
+S     when fn n -> even?(n)
+S end
+S
+S subtype Lower String
+S     when lower?
+S end
+S
+S subtype Short<T> List<T>
+S     when short?
+S end
+S
+S type Tag String
+S     when lower?
+S end
+S
+S fn half(n: Even) -> Int
+S     n / 2
+S end
+S
+S fn twin(n: Twin) -> Int
+S     n
+S end
+S
+S fn both(n: Even and Twin) -> Int
+S     n
+S end
+S
+S fn even_positive(n: EvenPositive) -> Int
+S     n
+S end
+S
+S fn written(n: Written) -> Int
+S     n
+S end
+S
+S fn lower(s: Lower) -> Int
+S     String.length(s)
+S end
+S
+S fn short(xs: Short<Int>) -> Int
+S     List.length(xs)
+S end
+S
+S fn tag(t: Tag) -> Int
+S     _ = t
+S     1
+S end
+S
+S fn f(n: Int, p: PositiveInt, t: String, xs: List<Int>) -> Int
+S     if even?(n) then if n > 0 then tag(n) else 0 else 0
+S end
+S
+S
+T --- stderr ---
+T error: parameter 'p' is never read
+T   --> main.nomi:98:14
+T    |
+T 98 | fn f(n: Int, p: PositiveInt, t: String, xs: List<Int>) -> Int
+T    |              ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 't' is never read
+T   --> main.nomi:98:30
+T    |
+T 98 | fn f(n: Int, p: PositiveInt, t: String, xs: List<Int>) -> Int
+T    |                              ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'xs' is never read
+T   --> main.nomi:98:41
+T    |
+T 98 | fn f(n: Int, p: PositiveInt, t: String, xs: List<Int>) -> Int
+T    |                                         ^^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: argument 1: expected Tag, got Even and Twin
+T   --> main.nomi:99:40
+T    |
+T 99 |     if even?(n) then if n > 0 then tag(n) else 0 else 0
+T    |                                        ^
+T
+C TestNarrowing_AndProvesWhatNestedIfsDo@48ba8daa
+A check main.nomi
+E 1
+N 0
+H 599254d74532a6a0392ed1b10719702c1d032dd562e2e5b8f8c87a7730d73d2c
+S -- main.nomi 1260 --
+S subtype SmallEvenPositive EvenPositive
+S     when small?
+S end
+S
+S subtype LowerSome NonEmptyString
+S     when lower?
+S end
+S
+S subtype Near Int
+S     when near?
+S end
+S
+S fn small?(n: Int) -> Bool
+S     n < 100
+S end
+S
+S fn near?(n: Int) -> Bool
+S     n < 1000
+S end
+S
+S fn even?(n: Int) -> Bool
+S     Int.remainder(n, 2) == 0
+S end
+S
+S fn even_too?(n: Int) -> Bool
+S     even?(n)
+S end
+S
+S fn lower?(s: String) -> Bool
+S     String.lowercase(s) == s
+S end
+S
+S fn short?<T>(xs: List<T>) -> Bool
+S     List.length(xs) < 3
+S end
+S
+S subtype Even Int
+S     when even?
+S end
+S
+S subtype Twin Int
+S     when even?
+S end
+S
+S subtype EvenPositive PositiveInt
+S     when even?
+S end
+S
+S subtype Written Int
+S     when fn n -> even?(n)
+S end
+S
+S subtype Lower String
+S     when lower?
+S end
+S
+S subtype Short<T> List<T>
+S     when short?
+S end
+S
+S type Tag String
+S     when lower?
+S end
+S
+S fn half(n: Even) -> Int
+S     n / 2
+S end
+S
+S fn twin(n: Twin) -> Int
+S     n
+S end
+S
+S fn both(n: Even and Twin) -> Int
+S     n
+S end
+S
+S fn even_positive(n: EvenPositive) -> Int
+S     n
+S end
+S
+S fn written(n: Written) -> Int
+S     n
+S end
+S
+S fn lower(s: Lower) -> Int
+S     String.length(s)
+S end
+S
+S fn short(xs: Short<Int>) -> Int
+S     List.length(xs)
+S end
+S
+S fn tag(t: Tag) -> Int
+S     _ = t
+S     1
+S end
+S
+S fn f(n: Int, p: PositiveInt, t: String, xs: List<Int>) -> Int
+S     if n > 0 and even?(n) and small?(n) then tag(n) else 0
+S end
+S
+S
+T --- stderr ---
+T error: parameter 'p' is never read
+T   --> main.nomi:98:14
+T    |
+T 98 | fn f(n: Int, p: PositiveInt, t: String, xs: List<Int>) -> Int
+T    |              ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 't' is never read
+T   --> main.nomi:98:30
+T    |
+T 98 | fn f(n: Int, p: PositiveInt, t: String, xs: List<Int>) -> Int
+T    |                              ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'xs' is never read
+T   --> main.nomi:98:41
+T    |
+T 98 | fn f(n: Int, p: PositiveInt, t: String, xs: List<Int>) -> Int
+T    |                                         ^^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: argument 1: expected Tag, got Even and SmallEvenPositive and Twin
+T   --> main.nomi:99:50
+T    |
+T 99 |     if n > 0 and even?(n) and small?(n) then tag(n) else 0
+T    |                                                  ^
+T
+C TestNarrowing_AndProvesWhatNestedIfsDo@667b431c
+A check main.nomi
+E 1
+N 0
+H 305c5cad4d62e3001d2243a71fdeb5916743475f4d752a7865332974065867f4
+S -- main.nomi 1257 --
+S subtype SmallEvenPositive EvenPositive
+S     when small?
+S end
+S
+S subtype LowerSome NonEmptyString
+S     when lower?
+S end
+S
+S subtype Near Int
+S     when near?
+S end
+S
+S fn small?(n: Int) -> Bool
+S     n < 100
+S end
+S
+S fn near?(n: Int) -> Bool
+S     n < 1000
+S end
+S
+S fn even?(n: Int) -> Bool
+S     Int.remainder(n, 2) == 0
+S end
+S
+S fn even_too?(n: Int) -> Bool
+S     even?(n)
+S end
+S
+S fn lower?(s: String) -> Bool
+S     String.lowercase(s) == s
+S end
+S
+S fn short?<T>(xs: List<T>) -> Bool
+S     List.length(xs) < 3
+S end
+S
+S subtype Even Int
+S     when even?
+S end
+S
+S subtype Twin Int
+S     when even?
+S end
+S
+S subtype EvenPositive PositiveInt
+S     when even?
+S end
+S
+S subtype Written Int
+S     when fn n -> even?(n)
+S end
+S
+S subtype Lower String
+S     when lower?
+S end
+S
+S subtype Short<T> List<T>
+S     when short?
+S end
+S
+S type Tag String
+S     when lower?
+S end
+S
+S fn half(n: Even) -> Int
+S     n / 2
+S end
+S
+S fn twin(n: Twin) -> Int
+S     n
+S end
+S
+S fn both(n: Even and Twin) -> Int
+S     n
+S end
+S
+S fn even_positive(n: EvenPositive) -> Int
+S     n
+S end
+S
+S fn written(n: Written) -> Int
+S     n
+S end
+S
+S fn lower(s: Lower) -> Int
+S     String.length(s)
+S end
+S
+S fn short(xs: Short<Int>) -> Int
+S     List.length(xs)
+S end
+S
+S fn tag(t: Tag) -> Int
+S     _ = t
+S     1
+S end
+S
+S fn f(n: Int, p: PositiveInt, t: String, xs: List<Int>) -> Int
+S     if n > 0 then if even?(n) then tag(n) else 0 else 0
+S end
+S
+S
+T --- stderr ---
+T error: parameter 'p' is never read
+T   --> main.nomi:98:14
+T    |
+T 98 | fn f(n: Int, p: PositiveInt, t: String, xs: List<Int>) -> Int
+T    |              ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 't' is never read
+T   --> main.nomi:98:30
+T    |
+T 98 | fn f(n: Int, p: PositiveInt, t: String, xs: List<Int>) -> Int
+T    |                              ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'xs' is never read
+T   --> main.nomi:98:41
+T    |
+T 98 | fn f(n: Int, p: PositiveInt, t: String, xs: List<Int>) -> Int
+T    |                                         ^^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: argument 1: expected Tag, got Even and EvenPositive and Twin
+T   --> main.nomi:99:40
+T    |
+T 99 |     if n > 0 then if even?(n) then tag(n) else 0 else 0
+T    |                                        ^
+T
+C TestNarrowing_AndProvesWhatNestedIfsDo@750e867d
+A check main.nomi
+E 1
+N 0
+H a5bbcaf993f31a4c6939969f92652548afd836837e11cb31d9c92d5057fb1f16
+S -- main.nomi 1252 --
+S subtype SmallEvenPositive EvenPositive
+S     when small?
+S end
+S
+S subtype LowerSome NonEmptyString
+S     when lower?
+S end
+S
+S subtype Near Int
+S     when near?
+S end
+S
+S fn small?(n: Int) -> Bool
+S     n < 100
+S end
+S
+S fn near?(n: Int) -> Bool
+S     n < 1000
+S end
+S
+S fn even?(n: Int) -> Bool
+S     Int.remainder(n, 2) == 0
+S end
+S
+S fn even_too?(n: Int) -> Bool
+S     even?(n)
+S end
+S
+S fn lower?(s: String) -> Bool
+S     String.lowercase(s) == s
+S end
+S
+S fn short?<T>(xs: List<T>) -> Bool
+S     List.length(xs) < 3
+S end
+S
+S subtype Even Int
+S     when even?
+S end
+S
+S subtype Twin Int
+S     when even?
+S end
+S
+S subtype EvenPositive PositiveInt
+S     when even?
+S end
+S
+S subtype Written Int
+S     when fn n -> even?(n)
+S end
+S
+S subtype Lower String
+S     when lower?
+S end
+S
+S subtype Short<T> List<T>
+S     when short?
+S end
+S
+S type Tag String
+S     when lower?
+S end
+S
+S fn half(n: Even) -> Int
+S     n / 2
+S end
+S
+S fn twin(n: Twin) -> Int
+S     n
+S end
+S
+S fn both(n: Even and Twin) -> Int
+S     n
+S end
+S
+S fn even_positive(n: EvenPositive) -> Int
+S     n
+S end
+S
+S fn written(n: Written) -> Int
+S     n
+S end
+S
+S fn lower(s: Lower) -> Int
+S     String.length(s)
+S end
+S
+S fn short(xs: Short<Int>) -> Int
+S     List.length(xs)
+S end
+S
+S fn tag(t: Tag) -> Int
+S     _ = t
+S     1
+S end
+S
+S fn f(n: Int, p: PositiveInt, t: String, xs: List<Int>) -> Int
+S     if n > 0 and (n |> even?()) then tag(n) else 0
+S end
+S
+S
+T --- stderr ---
+T error: parameter 'p' is never read
+T   --> main.nomi:98:14
+T    |
+T 98 | fn f(n: Int, p: PositiveInt, t: String, xs: List<Int>) -> Int
+T    |              ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 't' is never read
+T   --> main.nomi:98:30
+T    |
+T 98 | fn f(n: Int, p: PositiveInt, t: String, xs: List<Int>) -> Int
+T    |                              ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'xs' is never read
+T   --> main.nomi:98:41
+T    |
+T 98 | fn f(n: Int, p: PositiveInt, t: String, xs: List<Int>) -> Int
+T    |                                         ^^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: argument 1: expected Tag, got Even and EvenPositive and Twin
+T   --> main.nomi:99:42
+T    |
+T 99 |     if n > 0 and (n |> even?()) then tag(n) else 0
+T    |                                          ^
+T
+C TestNarrowing_AndProvesWhatNestedIfsDo@78645984
+A check main.nomi
+E 1
+N 0
+H 42c11f1019aa39c5b277743c02bc4c7891c1919ad96263e1e5fc332957579db8
+S -- main.nomi 1262 --
+S subtype SmallEvenPositive EvenPositive
+S     when small?
+S end
+S
+S subtype LowerSome NonEmptyString
+S     when lower?
+S end
+S
+S subtype Near Int
+S     when near?
+S end
+S
+S fn small?(n: Int) -> Bool
+S     n < 100
+S end
+S
+S fn near?(n: Int) -> Bool
+S     n < 1000
+S end
+S
+S fn even?(n: Int) -> Bool
+S     Int.remainder(n, 2) == 0
+S end
+S
+S fn even_too?(n: Int) -> Bool
+S     even?(n)
+S end
+S
+S fn lower?(s: String) -> Bool
+S     String.lowercase(s) == s
+S end
+S
+S fn short?<T>(xs: List<T>) -> Bool
+S     List.length(xs) < 3
+S end
+S
+S subtype Even Int
+S     when even?
+S end
+S
+S subtype Twin Int
+S     when even?
+S end
+S
+S subtype EvenPositive PositiveInt
+S     when even?
+S end
+S
+S subtype Written Int
+S     when fn n -> even?(n)
+S end
+S
+S subtype Lower String
+S     when lower?
+S end
+S
+S subtype Short<T> List<T>
+S     when short?
+S end
+S
+S type Tag String
+S     when lower?
+S end
+S
+S fn half(n: Even) -> Int
+S     n / 2
+S end
+S
+S fn twin(n: Twin) -> Int
+S     n
+S end
+S
+S fn both(n: Even and Twin) -> Int
+S     n
+S end
+S
+S fn even_positive(n: EvenPositive) -> Int
+S     n
+S end
+S
+S fn written(n: Written) -> Int
+S     n
+S end
+S
+S fn lower(s: Lower) -> Int
+S     String.length(s)
+S end
+S
+S fn short(xs: Short<Int>) -> Int
+S     List.length(xs)
+S end
+S
+S fn tag(t: Tag) -> Int
+S     _ = t
+S     1
+S end
+S
+S fn f(n: Int, p: PositiveInt, t: String, xs: List<Int>) -> Int
+S     if n <= 0 then 0 else if not even?(n) then 0 else tag(n)
+S end
+S
+S
+T --- stderr ---
+T error: parameter 'p' is never read
+T   --> main.nomi:98:14
+T    |
+T 98 | fn f(n: Int, p: PositiveInt, t: String, xs: List<Int>) -> Int
+T    |              ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 't' is never read
+T   --> main.nomi:98:30
+T    |
+T 98 | fn f(n: Int, p: PositiveInt, t: String, xs: List<Int>) -> Int
+T    |                              ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'xs' is never read
+T   --> main.nomi:98:41
+T    |
+T 98 | fn f(n: Int, p: PositiveInt, t: String, xs: List<Int>) -> Int
+T    |                                         ^^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: argument 1: expected Tag, got Even and EvenPositive and Twin
+T   --> main.nomi:99:59
+T    |
+T 99 |     if n <= 0 then 0 else if not even?(n) then 0 else tag(n)
+T    |                                                           ^
+T
+C TestNarrowing_AndProvesWhatNestedIfsDo@7cf68685
+A check main.nomi
+E 1
+N 0
+H 873aae5eb56b3290a38aecdeaaa7a833de839bf1b00ccdf2a2a6d46a0a350256
+S -- main.nomi 1260 --
+S subtype SmallEvenPositive EvenPositive
+S     when small?
+S end
+S
+S subtype LowerSome NonEmptyString
+S     when lower?
+S end
+S
+S subtype Near Int
+S     when near?
+S end
+S
+S fn small?(n: Int) -> Bool
+S     n < 100
+S end
+S
+S fn near?(n: Int) -> Bool
+S     n < 1000
+S end
+S
+S fn even?(n: Int) -> Bool
+S     Int.remainder(n, 2) == 0
+S end
+S
+S fn even_too?(n: Int) -> Bool
+S     even?(n)
+S end
+S
+S fn lower?(s: String) -> Bool
+S     String.lowercase(s) == s
+S end
+S
+S fn short?<T>(xs: List<T>) -> Bool
+S     List.length(xs) < 3
+S end
+S
+S subtype Even Int
+S     when even?
+S end
+S
+S subtype Twin Int
+S     when even?
+S end
+S
+S subtype EvenPositive PositiveInt
+S     when even?
+S end
+S
+S subtype Written Int
+S     when fn n -> even?(n)
+S end
+S
+S subtype Lower String
+S     when lower?
+S end
+S
+S subtype Short<T> List<T>
+S     when short?
+S end
+S
+S type Tag String
+S     when lower?
+S end
+S
+S fn half(n: Even) -> Int
+S     n / 2
+S end
+S
+S fn twin(n: Twin) -> Int
+S     n
+S end
+S
+S fn both(n: Even and Twin) -> Int
+S     n
+S end
+S
+S fn even_positive(n: EvenPositive) -> Int
+S     n
+S end
+S
+S fn written(n: Written) -> Int
+S     n
+S end
+S
+S fn lower(s: Lower) -> Int
+S     String.length(s)
+S end
+S
+S fn short(xs: Short<Int>) -> Int
+S     List.length(xs)
+S end
+S
+S fn tag(t: Tag) -> Int
+S     _ = t
+S     1
+S end
+S
+S fn f(n: Int, p: PositiveInt, t: String, xs: List<Int>) -> Int
+S     if t != "" then if lower?(t) then tag(t) else 0 else 0
+S end
+S
+S
+T --- stderr ---
+T error: parameter 'n' is never read
+T   --> main.nomi:98:6
+T    |
+T 98 | fn f(n: Int, p: PositiveInt, t: String, xs: List<Int>) -> Int
+T    |      ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'p' is never read
+T   --> main.nomi:98:14
+T    |
+T 98 | fn f(n: Int, p: PositiveInt, t: String, xs: List<Int>) -> Int
+T    |              ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'xs' is never read
+T   --> main.nomi:98:41
+T    |
+T 98 | fn f(n: Int, p: PositiveInt, t: String, xs: List<Int>) -> Int
+T    |                                         ^^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: argument 1: expected Tag, got Lower and LowerSome
+T   --> main.nomi:99:43
+T    |
+T 99 |     if t != "" then if lower?(t) then tag(t) else 0 else 0
+T    |                                           ^
+T
+C TestNarrowing_AndProvesWhatNestedIfsDo@8324435a
+A check main.nomi
+E 1
+N 0
+H bda6be69ff204283f43131b4d7b19be340dd1286a6d4602232c265f7383b79e7
+S -- main.nomi 1256 --
+S subtype SmallEvenPositive EvenPositive
+S     when small?
+S end
+S
+S subtype LowerSome NonEmptyString
+S     when lower?
+S end
+S
+S subtype Near Int
+S     when near?
+S end
+S
+S fn small?(n: Int) -> Bool
+S     n < 100
+S end
+S
+S fn near?(n: Int) -> Bool
+S     n < 1000
+S end
+S
+S fn even?(n: Int) -> Bool
+S     Int.remainder(n, 2) == 0
+S end
+S
+S fn even_too?(n: Int) -> Bool
+S     even?(n)
+S end
+S
+S fn lower?(s: String) -> Bool
+S     String.lowercase(s) == s
+S end
+S
+S fn short?<T>(xs: List<T>) -> Bool
+S     List.length(xs) < 3
+S end
+S
+S subtype Even Int
+S     when even?
+S end
+S
+S subtype Twin Int
+S     when even?
+S end
+S
+S subtype EvenPositive PositiveInt
+S     when even?
+S end
+S
+S subtype Written Int
+S     when fn n -> even?(n)
+S end
+S
+S subtype Lower String
+S     when lower?
+S end
+S
+S subtype Short<T> List<T>
+S     when short?
+S end
+S
+S type Tag String
+S     when lower?
+S end
+S
+S fn half(n: Even) -> Int
+S     n / 2
+S end
+S
+S fn twin(n: Twin) -> Int
+S     n
+S end
+S
+S fn both(n: Even and Twin) -> Int
+S     n
+S end
+S
+S fn even_positive(n: EvenPositive) -> Int
+S     n
+S end
+S
+S fn written(n: Written) -> Int
+S     n
+S end
+S
+S fn lower(s: Lower) -> Int
+S     String.length(s)
+S end
+S
+S fn short(xs: Short<Int>) -> Int
+S     List.length(xs)
+S end
+S
+S fn tag(t: Tag) -> Int
+S     _ = t
+S     1
+S end
+S
+S fn f(n: Int, p: PositiveInt, t: String, xs: List<Int>) -> Int
+S     if p == 3 then if n >= p then tag(n) else 0 else 0
+S end
+S
+S
+T --- stderr ---
+T error: parameter 't' is never read
+T   --> main.nomi:98:30
+T    |
+T 98 | fn f(n: Int, p: PositiveInt, t: String, xs: List<Int>) -> Int
+T    |                              ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'xs' is never read
+T   --> main.nomi:98:41
+T    |
+T 98 | fn f(n: Int, p: PositiveInt, t: String, xs: List<Int>) -> Int
+T    |                                         ^^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: argument 1: expected Tag, got PositiveInt
+T   --> main.nomi:99:39
+T    |
+T 99 |     if p == 3 then if n >= p then tag(n) else 0 else 0
+T    |                                       ^
+T
+C TestNarrowing_AndProvesWhatNestedIfsDo@84513c5f
+A check main.nomi
+E 1
+N 0
+H 4626429fddef96263bcb1926d4bc6ccff4d2c214cda9be53a2cce75f3fd1fbae
+S -- main.nomi 1261 --
+S subtype SmallEvenPositive EvenPositive
+S     when small?
+S end
+S
+S subtype LowerSome NonEmptyString
+S     when lower?
+S end
+S
+S subtype Near Int
+S     when near?
+S end
+S
+S fn small?(n: Int) -> Bool
+S     n < 100
+S end
+S
+S fn near?(n: Int) -> Bool
+S     n < 1000
+S end
+S
+S fn even?(n: Int) -> Bool
+S     Int.remainder(n, 2) == 0
+S end
+S
+S fn even_too?(n: Int) -> Bool
+S     even?(n)
+S end
+S
+S fn lower?(s: String) -> Bool
+S     String.lowercase(s) == s
+S end
+S
+S fn short?<T>(xs: List<T>) -> Bool
+S     List.length(xs) < 3
+S end
+S
+S subtype Even Int
+S     when even?
+S end
+S
+S subtype Twin Int
+S     when even?
+S end
+S
+S subtype EvenPositive PositiveInt
+S     when even?
+S end
+S
+S subtype Written Int
+S     when fn n -> even?(n)
+S end
+S
+S subtype Lower String
+S     when lower?
+S end
+S
+S subtype Short<T> List<T>
+S     when short?
+S end
+S
+S type Tag String
+S     when lower?
+S end
+S
+S fn half(n: Even) -> Int
+S     n / 2
+S end
+S
+S fn twin(n: Twin) -> Int
+S     n
+S end
+S
+S fn both(n: Even and Twin) -> Int
+S     n
+S end
+S
+S fn even_positive(n: EvenPositive) -> Int
+S     n
+S end
+S
+S fn written(n: Written) -> Int
+S     n
+S end
+S
+S fn lower(s: Lower) -> Int
+S     String.length(s)
+S end
+S
+S fn short(xs: Short<Int>) -> Int
+S     List.length(xs)
+S end
+S
+S fn tag(t: Tag) -> Int
+S     _ = t
+S     1
+S end
+S
+S fn f(n: Int, p: PositiveInt, t: String, xs: List<Int>) -> Int
+S     if n > 0 then if n is Even(_) then tag(n) else 0 else 0
+S end
+S
+S
+T --- stderr ---
+T error: parameter 'p' is never read
+T   --> main.nomi:98:14
+T    |
+T 98 | fn f(n: Int, p: PositiveInt, t: String, xs: List<Int>) -> Int
+T    |              ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 't' is never read
+T   --> main.nomi:98:30
+T    |
+T 98 | fn f(n: Int, p: PositiveInt, t: String, xs: List<Int>) -> Int
+T    |                              ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'xs' is never read
+T   --> main.nomi:98:41
+T    |
+T 98 | fn f(n: Int, p: PositiveInt, t: String, xs: List<Int>) -> Int
+T    |                                         ^^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: argument 1: expected Tag, got Even and PositiveInt
+T   --> main.nomi:99:44
+T    |
+T 99 |     if n > 0 then if n is Even(_) then tag(n) else 0 else 0
+T    |                                            ^
+T
+C TestNarrowing_AndProvesWhatNestedIfsDo@8501d203
+A check main.nomi
+E 1
+N 0
+H bb2cc4fd2b13497b10fb39483abf52cfc23649d6dac137313cd556f8ade448fe
+S -- main.nomi 1262 --
+S subtype SmallEvenPositive EvenPositive
+S     when small?
+S end
+S
+S subtype LowerSome NonEmptyString
+S     when lower?
+S end
+S
+S subtype Near Int
+S     when near?
+S end
+S
+S fn small?(n: Int) -> Bool
+S     n < 100
+S end
+S
+S fn near?(n: Int) -> Bool
+S     n < 1000
+S end
+S
+S fn even?(n: Int) -> Bool
+S     Int.remainder(n, 2) == 0
+S end
+S
+S fn even_too?(n: Int) -> Bool
+S     even?(n)
+S end
+S
+S fn lower?(s: String) -> Bool
+S     String.lowercase(s) == s
+S end
+S
+S fn short?<T>(xs: List<T>) -> Bool
+S     List.length(xs) < 3
+S end
+S
+S subtype Even Int
+S     when even?
+S end
+S
+S subtype Twin Int
+S     when even?
+S end
+S
+S subtype EvenPositive PositiveInt
+S     when even?
+S end
+S
+S subtype Written Int
+S     when fn n -> even?(n)
+S end
+S
+S subtype Lower String
+S     when lower?
+S end
+S
+S subtype Short<T> List<T>
+S     when short?
+S end
+S
+S type Tag String
+S     when lower?
+S end
+S
+S fn half(n: Even) -> Int
+S     n / 2
+S end
+S
+S fn twin(n: Twin) -> Int
+S     n
+S end
+S
+S fn both(n: Even and Twin) -> Int
+S     n
+S end
+S
+S fn even_positive(n: EvenPositive) -> Int
+S     n
+S end
+S
+S fn written(n: Written) -> Int
+S     n
+S end
+S
+S fn lower(s: Lower) -> Int
+S     String.length(s)
+S end
+S
+S fn short(xs: Short<Int>) -> Int
+S     List.length(xs)
+S end
+S
+S fn tag(t: Tag) -> Int
+S     _ = t
+S     1
+S end
+S
+S fn f(n: Int, p: PositiveInt, t: String, xs: List<Int>) -> Int
+S     if n > 0 and (even?(n) and small?(n)) then tag(n) else 0
+S end
+S
+S
+T --- stderr ---
+T error: parameter 'p' is never read
+T   --> main.nomi:98:14
+T    |
+T 98 | fn f(n: Int, p: PositiveInt, t: String, xs: List<Int>) -> Int
+T    |              ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 't' is never read
+T   --> main.nomi:98:30
+T    |
+T 98 | fn f(n: Int, p: PositiveInt, t: String, xs: List<Int>) -> Int
+T    |                              ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'xs' is never read
+T   --> main.nomi:98:41
+T    |
+T 98 | fn f(n: Int, p: PositiveInt, t: String, xs: List<Int>) -> Int
+T    |                                         ^^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: argument 1: expected Tag, got Even and SmallEvenPositive and Twin
+T   --> main.nomi:99:52
+T    |
+T 99 |     if n > 0 and (even?(n) and small?(n)) then tag(n) else 0
+T    |                                                    ^
+T
+C TestNarrowing_AndProvesWhatNestedIfsDo@886ad3a2
+A check main.nomi
+E 1
+N 0
+H 05f951fc9149cca54db7ecd31ee8c7f0d63ef61fe9bc17916a82339e964941cb
+S -- main.nomi 1246 --
+S subtype SmallEvenPositive EvenPositive
+S     when small?
+S end
+S
+S subtype LowerSome NonEmptyString
+S     when lower?
+S end
+S
+S subtype Near Int
+S     when near?
+S end
+S
+S fn small?(n: Int) -> Bool
+S     n < 100
+S end
+S
+S fn near?(n: Int) -> Bool
+S     n < 1000
+S end
+S
+S fn even?(n: Int) -> Bool
+S     Int.remainder(n, 2) == 0
+S end
+S
+S fn even_too?(n: Int) -> Bool
+S     even?(n)
+S end
+S
+S fn lower?(s: String) -> Bool
+S     String.lowercase(s) == s
+S end
+S
+S fn short?<T>(xs: List<T>) -> Bool
+S     List.length(xs) < 3
+S end
+S
+S subtype Even Int
+S     when even?
+S end
+S
+S subtype Twin Int
+S     when even?
+S end
+S
+S subtype EvenPositive PositiveInt
+S     when even?
+S end
+S
+S subtype Written Int
+S     when fn n -> even?(n)
+S end
+S
+S subtype Lower String
+S     when lower?
+S end
+S
+S subtype Short<T> List<T>
+S     when short?
+S end
+S
+S type Tag String
+S     when lower?
+S end
+S
+S fn half(n: Even) -> Int
+S     n / 2
+S end
+S
+S fn twin(n: Twin) -> Int
+S     n
+S end
+S
+S fn both(n: Even and Twin) -> Int
+S     n
+S end
+S
+S fn even_positive(n: EvenPositive) -> Int
+S     n
+S end
+S
+S fn written(n: Written) -> Int
+S     n
+S end
+S
+S fn lower(s: Lower) -> Int
+S     String.length(s)
+S end
+S
+S fn short(xs: Short<Int>) -> Int
+S     List.length(xs)
+S end
+S
+S fn tag(t: Tag) -> Int
+S     _ = t
+S     1
+S end
+S
+S fn f(n: Int, p: PositiveInt, t: String, xs: List<Int>) -> Int
+S     if even?(n) and n > 0 then tag(n) else 0
+S end
+S
+S
+T --- stderr ---
+T error: parameter 'p' is never read
+T   --> main.nomi:98:14
+T    |
+T 98 | fn f(n: Int, p: PositiveInt, t: String, xs: List<Int>) -> Int
+T    |              ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 't' is never read
+T   --> main.nomi:98:30
+T    |
+T 98 | fn f(n: Int, p: PositiveInt, t: String, xs: List<Int>) -> Int
+T    |                              ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'xs' is never read
+T   --> main.nomi:98:41
+T    |
+T 98 | fn f(n: Int, p: PositiveInt, t: String, xs: List<Int>) -> Int
+T    |                                         ^^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: argument 1: expected Tag, got Even and Twin
+T   --> main.nomi:99:36
+T    |
+T 99 |     if even?(n) and n > 0 then tag(n) else 0
+T    |                                    ^
+T
+C TestNarrowing_AndProvesWhatNestedIfsDo@a0df1e92
+A check main.nomi
+E 1
+N 0
+H b609b278fe9160200fab34ebf9e7832eaf6862621c2480646795ee3535f902b7
+S -- main.nomi 1282 --
+S subtype SmallEvenPositive EvenPositive
+S     when small?
+S end
+S
+S subtype LowerSome NonEmptyString
+S     when lower?
+S end
+S
+S subtype Near Int
+S     when near?
+S end
+S
+S fn small?(n: Int) -> Bool
+S     n < 100
+S end
+S
+S fn near?(n: Int) -> Bool
+S     n < 1000
+S end
+S
+S fn even?(n: Int) -> Bool
+S     Int.remainder(n, 2) == 0
+S end
+S
+S fn even_too?(n: Int) -> Bool
+S     even?(n)
+S end
+S
+S fn lower?(s: String) -> Bool
+S     String.lowercase(s) == s
+S end
+S
+S fn short?<T>(xs: List<T>) -> Bool
+S     List.length(xs) < 3
+S end
+S
+S subtype Even Int
+S     when even?
+S end
+S
+S subtype Twin Int
+S     when even?
+S end
+S
+S subtype EvenPositive PositiveInt
+S     when even?
+S end
+S
+S subtype Written Int
+S     when fn n -> even?(n)
+S end
+S
+S subtype Lower String
+S     when lower?
+S end
+S
+S subtype Short<T> List<T>
+S     when short?
+S end
+S
+S type Tag String
+S     when lower?
+S end
+S
+S fn half(n: Even) -> Int
+S     n / 2
+S end
+S
+S fn twin(n: Twin) -> Int
+S     n
+S end
+S
+S fn both(n: Even and Twin) -> Int
+S     n
+S end
+S
+S fn even_positive(n: EvenPositive) -> Int
+S     n
+S end
+S
+S fn written(n: Written) -> Int
+S     n
+S end
+S
+S fn lower(s: Lower) -> Int
+S     String.length(s)
+S end
+S
+S fn short(xs: Short<Int>) -> Int
+S     List.length(xs)
+S end
+S
+S fn tag(t: Tag) -> Int
+S     _ = t
+S     1
+S end
+S
+S fn f(n: Int, p: PositiveInt, t: String, xs: List<Int>) -> Int
+S     if n > 0 then if even?(n) then if small?(n) then tag(n) else 0 else 0 else 0
+S end
+S
+S
+T --- stderr ---
+T error: parameter 'p' is never read
+T   --> main.nomi:98:14
+T    |
+T 98 | fn f(n: Int, p: PositiveInt, t: String, xs: List<Int>) -> Int
+T    |              ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 't' is never read
+T   --> main.nomi:98:30
+T    |
+T 98 | fn f(n: Int, p: PositiveInt, t: String, xs: List<Int>) -> Int
+T    |                              ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'xs' is never read
+T   --> main.nomi:98:41
+T    |
+T 98 | fn f(n: Int, p: PositiveInt, t: String, xs: List<Int>) -> Int
+T    |                                         ^^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: argument 1: expected Tag, got Even and SmallEvenPositive and Twin
+T   --> main.nomi:99:58
+T    |
+T 99 |     if n > 0 then if even?(n) then if small?(n) then tag(n) else 0 else 0 else 0
+T    |                                                          ^
+T
+C TestNarrowing_AndProvesWhatNestedIfsDo@b48ad227
+A check main.nomi
+E 1
+N 0
+H 6bcac261069a4871de1715c317f5d2be5af91ddcacbb779bc588a0991d2adcd9
+S -- main.nomi 1245 --
+S subtype SmallEvenPositive EvenPositive
+S     when small?
+S end
+S
+S subtype LowerSome NonEmptyString
+S     when lower?
+S end
+S
+S subtype Near Int
+S     when near?
+S end
+S
+S fn small?(n: Int) -> Bool
+S     n < 100
+S end
+S
+S fn near?(n: Int) -> Bool
+S     n < 1000
+S end
+S
+S fn even?(n: Int) -> Bool
+S     Int.remainder(n, 2) == 0
+S end
+S
+S fn even_too?(n: Int) -> Bool
+S     even?(n)
+S end
+S
+S fn lower?(s: String) -> Bool
+S     String.lowercase(s) == s
+S end
+S
+S fn short?<T>(xs: List<T>) -> Bool
+S     List.length(xs) < 3
+S end
+S
+S subtype Even Int
+S     when even?
+S end
+S
+S subtype Twin Int
+S     when even?
+S end
+S
+S subtype EvenPositive PositiveInt
+S     when even?
+S end
+S
+S subtype Written Int
+S     when fn n -> even?(n)
+S end
+S
+S subtype Lower String
+S     when lower?
+S end
+S
+S subtype Short<T> List<T>
+S     when short?
+S end
+S
+S type Tag String
+S     when lower?
+S end
+S
+S fn half(n: Even) -> Int
+S     n / 2
+S end
+S
+S fn twin(n: Twin) -> Int
+S     n
+S end
+S
+S fn both(n: Even and Twin) -> Int
+S     n
+S end
+S
+S fn even_positive(n: EvenPositive) -> Int
+S     n
+S end
+S
+S fn written(n: Written) -> Int
+S     n
+S end
+S
+S fn lower(s: Lower) -> Int
+S     String.length(s)
+S end
+S
+S fn short(xs: Short<Int>) -> Int
+S     List.length(xs)
+S end
+S
+S fn tag(t: Tag) -> Int
+S     _ = t
+S     1
+S end
+S
+S fn f(n: Int, p: PositiveInt, t: String, xs: List<Int>) -> Int
+S     if n >= 0 and n != 0 then tag(n) else 0
+S end
+S
+S
+T --- stderr ---
+T error: parameter 'p' is never read
+T   --> main.nomi:98:14
+T    |
+T 98 | fn f(n: Int, p: PositiveInt, t: String, xs: List<Int>) -> Int
+T    |              ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 't' is never read
+T   --> main.nomi:98:30
+T    |
+T 98 | fn f(n: Int, p: PositiveInt, t: String, xs: List<Int>) -> Int
+T    |                              ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'xs' is never read
+T   --> main.nomi:98:41
+T    |
+T 98 | fn f(n: Int, p: PositiveInt, t: String, xs: List<Int>) -> Int
+T    |                                         ^^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: argument 1: expected Tag, got PositiveInt
+T   --> main.nomi:99:35
+T    |
+T 99 |     if n >= 0 and n != 0 then tag(n) else 0
+T    |                                   ^
+T
+C TestNarrowing_AndProvesWhatNestedIfsDo@b636dd4e
+A check main.nomi
+E 1
+N 0
+H 473ca194b493fae56d0b5756500ddb53fdf14c809885a2961ea7202668f3067a
+S -- main.nomi 1271 --
+S subtype SmallEvenPositive EvenPositive
+S     when small?
+S end
+S
+S subtype LowerSome NonEmptyString
+S     when lower?
+S end
+S
+S subtype Near Int
+S     when near?
+S end
+S
+S fn small?(n: Int) -> Bool
+S     n < 100
+S end
+S
+S fn near?(n: Int) -> Bool
+S     n < 1000
+S end
+S
+S fn even?(n: Int) -> Bool
+S     Int.remainder(n, 2) == 0
+S end
+S
+S fn even_too?(n: Int) -> Bool
+S     even?(n)
+S end
+S
+S fn lower?(s: String) -> Bool
+S     String.lowercase(s) == s
+S end
+S
+S fn short?<T>(xs: List<T>) -> Bool
+S     List.length(xs) < 3
+S end
+S
+S subtype Even Int
+S     when even?
+S end
+S
+S subtype Twin Int
+S     when even?
+S end
+S
+S subtype EvenPositive PositiveInt
+S     when even?
+S end
+S
+S subtype Written Int
+S     when fn n -> even?(n)
+S end
+S
+S subtype Lower String
+S     when lower?
+S end
+S
+S subtype Short<T> List<T>
+S     when short?
+S end
+S
+S type Tag String
+S     when lower?
+S end
+S
+S fn half(n: Even) -> Int
+S     n / 2
+S end
+S
+S fn twin(n: Twin) -> Int
+S     n
+S end
+S
+S fn both(n: Even and Twin) -> Int
+S     n
+S end
+S
+S fn even_positive(n: EvenPositive) -> Int
+S     n
+S end
+S
+S fn written(n: Written) -> Int
+S     n
+S end
+S
+S fn lower(s: Lower) -> Int
+S     String.length(s)
+S end
+S
+S fn short(xs: Short<Int>) -> Int
+S     List.length(xs)
+S end
+S
+S fn tag(t: Tag) -> Int
+S     _ = t
+S     1
+S end
+S
+S fn f(n: Int, p: PositiveInt, t: String, xs: List<Int>) -> Int
+S     if n is PositiveInt(_) then if even?(n) then tag(n) else 0 else 0
+S end
+S
+S
+T --- stderr ---
+T error: parameter 'p' is never read
+T   --> main.nomi:98:14
+T    |
+T 98 | fn f(n: Int, p: PositiveInt, t: String, xs: List<Int>) -> Int
+T    |              ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 't' is never read
+T   --> main.nomi:98:30
+T    |
+T 98 | fn f(n: Int, p: PositiveInt, t: String, xs: List<Int>) -> Int
+T    |                              ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'xs' is never read
+T   --> main.nomi:98:41
+T    |
+T 98 | fn f(n: Int, p: PositiveInt, t: String, xs: List<Int>) -> Int
+T    |                                         ^^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: argument 1: expected Tag, got Even and EvenPositive and Twin
+T   --> main.nomi:99:54
+T    |
+T 99 |     if n is PositiveInt(_) then if even?(n) then tag(n) else 0 else 0
+T    |                                                      ^
+T
+C TestNarrowing_AndProvesWhatNestedIfsDo@b7da361f
+A check main.nomi
+E 1
+N 0
+H 5e6217e8e73ba3ae1aeda24be6ba0be7bc923c44de3b702c23cdbb2c38d307fa
+S -- main.nomi 1259 --
+S subtype SmallEvenPositive EvenPositive
+S     when small?
+S end
+S
+S subtype LowerSome NonEmptyString
+S     when lower?
+S end
+S
+S subtype Near Int
+S     when near?
+S end
+S
+S fn small?(n: Int) -> Bool
+S     n < 100
+S end
+S
+S fn near?(n: Int) -> Bool
+S     n < 1000
+S end
+S
+S fn even?(n: Int) -> Bool
+S     Int.remainder(n, 2) == 0
+S end
+S
+S fn even_too?(n: Int) -> Bool
+S     even?(n)
+S end
+S
+S fn lower?(s: String) -> Bool
+S     String.lowercase(s) == s
+S end
+S
+S fn short?<T>(xs: List<T>) -> Bool
+S     List.length(xs) < 3
+S end
+S
+S subtype Even Int
+S     when even?
+S end
+S
+S subtype Twin Int
+S     when even?
+S end
+S
+S subtype EvenPositive PositiveInt
+S     when even?
+S end
+S
+S subtype Written Int
+S     when fn n -> even?(n)
+S end
+S
+S subtype Lower String
+S     when lower?
+S end
+S
+S subtype Short<T> List<T>
+S     when short?
+S end
+S
+S type Tag String
+S     when lower?
+S end
+S
+S fn half(n: Even) -> Int
+S     n / 2
+S end
+S
+S fn twin(n: Twin) -> Int
+S     n
+S end
+S
+S fn both(n: Even and Twin) -> Int
+S     n
+S end
+S
+S fn even_positive(n: EvenPositive) -> Int
+S     n
+S end
+S
+S fn written(n: Written) -> Int
+S     n
+S end
+S
+S fn lower(s: Lower) -> Int
+S     String.length(s)
+S end
+S
+S fn short(xs: Short<Int>) -> Int
+S     List.length(xs)
+S end
+S
+S fn tag(t: Tag) -> Int
+S     _ = t
+S     1
+S end
+S
+S fn f(n: Int, p: PositiveInt, t: String, xs: List<Int>) -> Int
+S     if n > 0 and near?(n) and even?(n) then tag(n) else 0
+S end
+S
+S
+T --- stderr ---
+T error: parameter 'p' is never read
+T   --> main.nomi:98:14
+T    |
+T 98 | fn f(n: Int, p: PositiveInt, t: String, xs: List<Int>) -> Int
+T    |              ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 't' is never read
+T   --> main.nomi:98:30
+T    |
+T 98 | fn f(n: Int, p: PositiveInt, t: String, xs: List<Int>) -> Int
+T    |                              ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'xs' is never read
+T   --> main.nomi:98:41
+T    |
+T 98 | fn f(n: Int, p: PositiveInt, t: String, xs: List<Int>) -> Int
+T    |                                         ^^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: argument 1: expected Tag, got Even and EvenPositive and Near and Twin
+T   --> main.nomi:99:49
+T    |
+T 99 |     if n > 0 and near?(n) and even?(n) then tag(n) else 0
+T    |                                                 ^
+T
+C TestNarrowing_AndProvesWhatNestedIfsDo@bd5e2fb4
+A check main.nomi
+E 1
+N 0
+H 60e027ad26e8ec708fc0a19a7d0053d8e95d1c000b3be6f855d87357e85f9722
+S -- main.nomi 1250 --
+S subtype SmallEvenPositive EvenPositive
+S     when small?
+S end
+S
+S subtype LowerSome NonEmptyString
+S     when lower?
+S end
+S
+S subtype Near Int
+S     when near?
+S end
+S
+S fn small?(n: Int) -> Bool
+S     n < 100
+S end
+S
+S fn near?(n: Int) -> Bool
+S     n < 1000
+S end
+S
+S fn even?(n: Int) -> Bool
+S     Int.remainder(n, 2) == 0
+S end
+S
+S fn even_too?(n: Int) -> Bool
+S     even?(n)
+S end
+S
+S fn lower?(s: String) -> Bool
+S     String.lowercase(s) == s
+S end
+S
+S fn short?<T>(xs: List<T>) -> Bool
+S     List.length(xs) < 3
+S end
+S
+S subtype Even Int
+S     when even?
+S end
+S
+S subtype Twin Int
+S     when even?
+S end
+S
+S subtype EvenPositive PositiveInt
+S     when even?
+S end
+S
+S subtype Written Int
+S     when fn n -> even?(n)
+S end
+S
+S subtype Lower String
+S     when lower?
+S end
+S
+S subtype Short<T> List<T>
+S     when short?
+S end
+S
+S type Tag String
+S     when lower?
+S end
+S
+S fn half(n: Even) -> Int
+S     n / 2
+S end
+S
+S fn twin(n: Twin) -> Int
+S     n
+S end
+S
+S fn both(n: Even and Twin) -> Int
+S     n
+S end
+S
+S fn even_positive(n: EvenPositive) -> Int
+S     n
+S end
+S
+S fn written(n: Written) -> Int
+S     n
+S end
+S
+S fn lower(s: Lower) -> Int
+S     String.length(s)
+S end
+S
+S fn short(xs: Short<Int>) -> Int
+S     List.length(xs)
+S end
+S
+S fn tag(t: Tag) -> Int
+S     _ = t
+S     1
+S end
+S
+S fn f(n: Int, p: PositiveInt, t: String, xs: List<Int>) -> Int
+S     if n <= 0 or not even?(n) then 0 else tag(n)
+S end
+S
+S
+T --- stderr ---
+T error: parameter 'p' is never read
+T   --> main.nomi:98:14
+T    |
+T 98 | fn f(n: Int, p: PositiveInt, t: String, xs: List<Int>) -> Int
+T    |              ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 't' is never read
+T   --> main.nomi:98:30
+T    |
+T 98 | fn f(n: Int, p: PositiveInt, t: String, xs: List<Int>) -> Int
+T    |                              ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'xs' is never read
+T   --> main.nomi:98:41
+T    |
+T 98 | fn f(n: Int, p: PositiveInt, t: String, xs: List<Int>) -> Int
+T    |                                         ^^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: argument 1: expected Tag, got Even and EvenPositive and Twin
+T   --> main.nomi:99:47
+T    |
+T 99 |     if n <= 0 or not even?(n) then 0 else tag(n)
+T    |                                               ^
+T
+C TestNarrowing_AndProvesWhatNestedIfsDo@c6d186cc
+A check main.nomi
+E 1
+N 0
+H bd58daac685c7a5a735364b0f9a20d7f20b102961575be7916de15f32e6ca2c2
+S -- main.nomi 1260 --
+S subtype SmallEvenPositive EvenPositive
+S     when small?
+S end
+S
+S subtype LowerSome NonEmptyString
+S     when lower?
+S end
+S
+S subtype Near Int
+S     when near?
+S end
+S
+S fn small?(n: Int) -> Bool
+S     n < 100
+S end
+S
+S fn near?(n: Int) -> Bool
+S     n < 1000
+S end
+S
+S fn even?(n: Int) -> Bool
+S     Int.remainder(n, 2) == 0
+S end
+S
+S fn even_too?(n: Int) -> Bool
+S     even?(n)
+S end
+S
+S fn lower?(s: String) -> Bool
+S     String.lowercase(s) == s
+S end
+S
+S fn short?<T>(xs: List<T>) -> Bool
+S     List.length(xs) < 3
+S end
+S
+S subtype Even Int
+S     when even?
+S end
+S
+S subtype Twin Int
+S     when even?
+S end
+S
+S subtype EvenPositive PositiveInt
+S     when even?
+S end
+S
+S subtype Written Int
+S     when fn n -> even?(n)
+S end
+S
+S subtype Lower String
+S     when lower?
+S end
+S
+S subtype Short<T> List<T>
+S     when short?
+S end
+S
+S type Tag String
+S     when lower?
+S end
+S
+S fn half(n: Even) -> Int
+S     n / 2
+S end
+S
+S fn twin(n: Twin) -> Int
+S     n
+S end
+S
+S fn both(n: Even and Twin) -> Int
+S     n
+S end
+S
+S fn even_positive(n: EvenPositive) -> Int
+S     n
+S end
+S
+S fn written(n: Written) -> Int
+S     n
+S end
+S
+S fn lower(s: Lower) -> Int
+S     String.length(s)
+S end
+S
+S fn short(xs: Short<Int>) -> Int
+S     List.length(xs)
+S end
+S
+S fn tag(t: Tag) -> Int
+S     _ = t
+S     1
+S end
+S
+S fn f(n: Int, p: PositiveInt, t: String, xs: List<Int>) -> Int
+S     if n is PositiveInt(_) and even?(n) then tag(n) else 0
+S end
+S
+S
+T --- stderr ---
+T error: parameter 'p' is never read
+T   --> main.nomi:98:14
+T    |
+T 98 | fn f(n: Int, p: PositiveInt, t: String, xs: List<Int>) -> Int
+T    |              ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 't' is never read
+T   --> main.nomi:98:30
+T    |
+T 98 | fn f(n: Int, p: PositiveInt, t: String, xs: List<Int>) -> Int
+T    |                              ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'xs' is never read
+T   --> main.nomi:98:41
+T    |
+T 98 | fn f(n: Int, p: PositiveInt, t: String, xs: List<Int>) -> Int
+T    |                                         ^^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: argument 1: expected Tag, got Even and EvenPositive and Twin
+T   --> main.nomi:99:50
+T    |
+T 99 |     if n is PositiveInt(_) and even?(n) then tag(n) else 0
+T    |                                                  ^
+T
+C TestNarrowing_AndProvesWhatNestedIfsDo@d039c175
+A check main.nomi
+E 1
+N 0
+H 6544e86092a039bff10668c0fd6ea765b8f7ed62240d33ebb638d53aab5b2ba5
+S -- main.nomi 1245 --
+S subtype SmallEvenPositive EvenPositive
+S     when small?
+S end
+S
+S subtype LowerSome NonEmptyString
+S     when lower?
+S end
+S
+S subtype Near Int
+S     when near?
+S end
+S
+S fn small?(n: Int) -> Bool
+S     n < 100
+S end
+S
+S fn near?(n: Int) -> Bool
+S     n < 1000
+S end
+S
+S fn even?(n: Int) -> Bool
+S     Int.remainder(n, 2) == 0
+S end
+S
+S fn even_too?(n: Int) -> Bool
+S     even?(n)
+S end
+S
+S fn lower?(s: String) -> Bool
+S     String.lowercase(s) == s
+S end
+S
+S fn short?<T>(xs: List<T>) -> Bool
+S     List.length(xs) < 3
+S end
+S
+S subtype Even Int
+S     when even?
+S end
+S
+S subtype Twin Int
+S     when even?
+S end
+S
+S subtype EvenPositive PositiveInt
+S     when even?
+S end
+S
+S subtype Written Int
+S     when fn n -> even?(n)
+S end
+S
+S subtype Lower String
+S     when lower?
+S end
+S
+S subtype Short<T> List<T>
+S     when short?
+S end
+S
+S type Tag String
+S     when lower?
+S end
+S
+S fn half(n: Even) -> Int
+S     n / 2
+S end
+S
+S fn twin(n: Twin) -> Int
+S     n
+S end
+S
+S fn both(n: Even and Twin) -> Int
+S     n
+S end
+S
+S fn even_positive(n: EvenPositive) -> Int
+S     n
+S end
+S
+S fn written(n: Written) -> Int
+S     n
+S end
+S
+S fn lower(s: Lower) -> Int
+S     String.length(s)
+S end
+S
+S fn short(xs: Short<Int>) -> Int
+S     List.length(xs)
+S end
+S
+S fn tag(t: Tag) -> Int
+S     _ = t
+S     1
+S end
+S
+S fn f(n: Int, p: PositiveInt, t: String, xs: List<Int>) -> Int
+S     if p == 3 and n >= p then tag(n) else 0
+S end
+S
+S
+T --- stderr ---
+T error: parameter 't' is never read
+T   --> main.nomi:98:30
+T    |
+T 98 | fn f(n: Int, p: PositiveInt, t: String, xs: List<Int>) -> Int
+T    |                              ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'xs' is never read
+T   --> main.nomi:98:41
+T    |
+T 98 | fn f(n: Int, p: PositiveInt, t: String, xs: List<Int>) -> Int
+T    |                                         ^^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: argument 1: expected Tag, got PositiveInt
+T   --> main.nomi:99:35
+T    |
+T 99 |     if p == 3 and n >= p then tag(n) else 0
+T    |                                   ^
+T
+C TestNarrowing_AndProvesWhatNestedIfsDo@e2a46cbd
+A check main.nomi
+E 1
+N 0
+H 926e9ccbed563a1ba0ae85223f4c78cd4d44be956fd27e790260f36b5a27f3d6
+S -- main.nomi 1246 --
+S subtype SmallEvenPositive EvenPositive
+S     when small?
+S end
+S
+S subtype LowerSome NonEmptyString
+S     when lower?
+S end
+S
+S subtype Near Int
+S     when near?
+S end
+S
+S fn small?(n: Int) -> Bool
+S     n < 100
+S end
+S
+S fn near?(n: Int) -> Bool
+S     n < 1000
+S end
+S
+S fn even?(n: Int) -> Bool
+S     Int.remainder(n, 2) == 0
+S end
+S
+S fn even_too?(n: Int) -> Bool
+S     even?(n)
+S end
+S
+S fn lower?(s: String) -> Bool
+S     String.lowercase(s) == s
+S end
+S
+S fn short?<T>(xs: List<T>) -> Bool
+S     List.length(xs) < 3
+S end
+S
+S subtype Even Int
+S     when even?
+S end
+S
+S subtype Twin Int
+S     when even?
+S end
+S
+S subtype EvenPositive PositiveInt
+S     when even?
+S end
+S
+S subtype Written Int
+S     when fn n -> even?(n)
+S end
+S
+S subtype Lower String
+S     when lower?
+S end
+S
+S subtype Short<T> List<T>
+S     when short?
+S end
+S
+S type Tag String
+S     when lower?
+S end
+S
+S fn half(n: Even) -> Int
+S     n / 2
+S end
+S
+S fn twin(n: Twin) -> Int
+S     n
+S end
+S
+S fn both(n: Even and Twin) -> Int
+S     n
+S end
+S
+S fn even_positive(n: EvenPositive) -> Int
+S     n
+S end
+S
+S fn written(n: Written) -> Int
+S     n
+S end
+S
+S fn lower(s: Lower) -> Int
+S     String.length(s)
+S end
+S
+S fn short(xs: Short<Int>) -> Int
+S     List.length(xs)
+S end
+S
+S fn tag(t: Tag) -> Int
+S     _ = t
+S     1
+S end
+S
+S fn f(n: Int, p: PositiveInt, t: String, xs: List<Int>) -> Int
+S     if n > 0 and even?(n) then tag(n) else 0
+S end
+S
+S
+T --- stderr ---
+T error: parameter 'p' is never read
+T   --> main.nomi:98:14
+T    |
+T 98 | fn f(n: Int, p: PositiveInt, t: String, xs: List<Int>) -> Int
+T    |              ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 't' is never read
+T   --> main.nomi:98:30
+T    |
+T 98 | fn f(n: Int, p: PositiveInt, t: String, xs: List<Int>) -> Int
+T    |                              ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'xs' is never read
+T   --> main.nomi:98:41
+T    |
+T 98 | fn f(n: Int, p: PositiveInt, t: String, xs: List<Int>) -> Int
+T    |                                         ^^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: argument 1: expected Tag, got Even and EvenPositive and Twin
+T   --> main.nomi:99:36
+T    |
+T 99 |     if n > 0 and even?(n) then tag(n) else 0
+T    |                                    ^
+T
+C TestNarrowing_AndProvesWhatNestedIfsDo@e96a1d66
+A check main.nomi
+E 1
+N 0
+H 3b84e504f4908582f696c09a8c92504bd5dbc68c18ec4a5e54d6492d5cab2aab
+S -- main.nomi 1249 --
+S subtype SmallEvenPositive EvenPositive
+S     when small?
+S end
+S
+S subtype LowerSome NonEmptyString
+S     when lower?
+S end
+S
+S subtype Near Int
+S     when near?
+S end
+S
+S fn small?(n: Int) -> Bool
+S     n < 100
+S end
+S
+S fn near?(n: Int) -> Bool
+S     n < 1000
+S end
+S
+S fn even?(n: Int) -> Bool
+S     Int.remainder(n, 2) == 0
+S end
+S
+S fn even_too?(n: Int) -> Bool
+S     even?(n)
+S end
+S
+S fn lower?(s: String) -> Bool
+S     String.lowercase(s) == s
+S end
+S
+S fn short?<T>(xs: List<T>) -> Bool
+S     List.length(xs) < 3
+S end
+S
+S subtype Even Int
+S     when even?
+S end
+S
+S subtype Twin Int
+S     when even?
+S end
+S
+S subtype EvenPositive PositiveInt
+S     when even?
+S end
+S
+S subtype Written Int
+S     when fn n -> even?(n)
+S end
+S
+S subtype Lower String
+S     when lower?
+S end
+S
+S subtype Short<T> List<T>
+S     when short?
+S end
+S
+S type Tag String
+S     when lower?
+S end
+S
+S fn half(n: Even) -> Int
+S     n / 2
+S end
+S
+S fn twin(n: Twin) -> Int
+S     n
+S end
+S
+S fn both(n: Even and Twin) -> Int
+S     n
+S end
+S
+S fn even_positive(n: EvenPositive) -> Int
+S     n
+S end
+S
+S fn written(n: Written) -> Int
+S     n
+S end
+S
+S fn lower(s: Lower) -> Int
+S     String.length(s)
+S end
+S
+S fn short(xs: Short<Int>) -> Int
+S     List.length(xs)
+S end
+S
+S fn tag(t: Tag) -> Int
+S     _ = t
+S     1
+S end
+S
+S fn f(n: Int, p: PositiveInt, t: String, xs: List<Int>) -> Int
+S     if t != "" and lower?(t) then tag(t) else 0
+S end
+S
+S
+T --- stderr ---
+T error: parameter 'n' is never read
+T   --> main.nomi:98:6
+T    |
+T 98 | fn f(n: Int, p: PositiveInt, t: String, xs: List<Int>) -> Int
+T    |      ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'p' is never read
+T   --> main.nomi:98:14
+T    |
+T 98 | fn f(n: Int, p: PositiveInt, t: String, xs: List<Int>) -> Int
+T    |              ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'xs' is never read
+T   --> main.nomi:98:41
+T    |
+T 98 | fn f(n: Int, p: PositiveInt, t: String, xs: List<Int>) -> Int
+T    |                                         ^^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: argument 1: expected Tag, got Lower and LowerSome
+T   --> main.nomi:99:39
+T    |
+T 99 |     if t != "" and lower?(t) then tag(t) else 0
+T    |                                       ^
+T
+C TestNarrowing_AndProvesWhatNestedIfsDo@f4ea4942
+A check main.nomi
+E 1
+N 0
+H 141d5e0c0f84a093e716ecd292a8e36d9f2d194f38d9ac653bf3a83112ea5dc9
+S -- main.nomi 1250 --
+S subtype SmallEvenPositive EvenPositive
+S     when small?
+S end
+S
+S subtype LowerSome NonEmptyString
+S     when lower?
+S end
+S
+S subtype Near Int
+S     when near?
+S end
+S
+S fn small?(n: Int) -> Bool
+S     n < 100
+S end
+S
+S fn near?(n: Int) -> Bool
+S     n < 1000
+S end
+S
+S fn even?(n: Int) -> Bool
+S     Int.remainder(n, 2) == 0
+S end
+S
+S fn even_too?(n: Int) -> Bool
+S     even?(n)
+S end
+S
+S fn lower?(s: String) -> Bool
+S     String.lowercase(s) == s
+S end
+S
+S fn short?<T>(xs: List<T>) -> Bool
+S     List.length(xs) < 3
+S end
+S
+S subtype Even Int
+S     when even?
+S end
+S
+S subtype Twin Int
+S     when even?
+S end
+S
+S subtype EvenPositive PositiveInt
+S     when even?
+S end
+S
+S subtype Written Int
+S     when fn n -> even?(n)
+S end
+S
+S subtype Lower String
+S     when lower?
+S end
+S
+S subtype Short<T> List<T>
+S     when short?
+S end
+S
+S type Tag String
+S     when lower?
+S end
+S
+S fn half(n: Even) -> Int
+S     n / 2
+S end
+S
+S fn twin(n: Twin) -> Int
+S     n
+S end
+S
+S fn both(n: Even and Twin) -> Int
+S     n
+S end
+S
+S fn even_positive(n: EvenPositive) -> Int
+S     n
+S end
+S
+S fn written(n: Written) -> Int
+S     n
+S end
+S
+S fn lower(s: Lower) -> Int
+S     String.length(s)
+S end
+S
+S fn short(xs: Short<Int>) -> Int
+S     List.length(xs)
+S end
+S
+S fn tag(t: Tag) -> Int
+S     _ = t
+S     1
+S end
+S
+S fn f(n: Int, p: PositiveInt, t: String, xs: List<Int>) -> Int
+S     if n > 0 and n is Even(_) then tag(n) else 0
+S end
+S
+S
+T --- stderr ---
+T error: parameter 'p' is never read
+T   --> main.nomi:98:14
+T    |
+T 98 | fn f(n: Int, p: PositiveInt, t: String, xs: List<Int>) -> Int
+T    |              ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 't' is never read
+T   --> main.nomi:98:30
+T    |
+T 98 | fn f(n: Int, p: PositiveInt, t: String, xs: List<Int>) -> Int
+T    |                              ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'xs' is never read
+T   --> main.nomi:98:41
+T    |
+T 98 | fn f(n: Int, p: PositiveInt, t: String, xs: List<Int>) -> Int
+T    |                                         ^^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: argument 1: expected Tag, got Even and PositiveInt
+T   --> main.nomi:99:40
+T    |
+T 99 |     if n > 0 and n is Even(_) then tag(n) else 0
+T    |                                        ^
+T
+C TestNarrowing_ArmsAndChainsProveWhatNestedIfsDo@0af053c1
+A check main.nomi
+E 1
+N 0
+H 07cd1d71f5d0ba36073e98c82a9fcb01ed8ef1f9871696ab487a09465278ca0a
+S -- main.nomi 1288 --
+S subtype SmallEvenPositive EvenPositive
+S     when small?
+S end
+S
+S subtype LowerSome NonEmptyString
+S     when lower?
+S end
+S
+S subtype Near Int
+S     when near?
+S end
+S
+S fn small?(n: Int) -> Bool
+S     n < 100
+S end
+S
+S fn near?(n: Int) -> Bool
+S     n < 1000
+S end
+S
+S fn even?(n: Int) -> Bool
+S     Int.remainder(n, 2) == 0
+S end
+S
+S fn even_too?(n: Int) -> Bool
+S     even?(n)
+S end
+S
+S fn lower?(s: String) -> Bool
+S     String.lowercase(s) == s
+S end
+S
+S fn short?<T>(xs: List<T>) -> Bool
+S     List.length(xs) < 3
+S end
+S
+S subtype Even Int
+S     when even?
+S end
+S
+S subtype Twin Int
+S     when even?
+S end
+S
+S subtype EvenPositive PositiveInt
+S     when even?
+S end
+S
+S subtype Written Int
+S     when fn n -> even?(n)
+S end
+S
+S subtype Lower String
+S     when lower?
+S end
+S
+S subtype Short<T> List<T>
+S     when short?
+S end
+S
+S type Tag String
+S     when lower?
+S end
+S
+S fn half(n: Even) -> Int
+S     n / 2
+S end
+S
+S fn twin(n: Twin) -> Int
+S     n
+S end
+S
+S fn both(n: Even and Twin) -> Int
+S     n
+S end
+S
+S fn even_positive(n: EvenPositive) -> Int
+S     n
+S end
+S
+S fn written(n: Written) -> Int
+S     n
+S end
+S
+S fn lower(s: Lower) -> Int
+S     String.length(s)
+S end
+S
+S fn short(xs: Short<Int>) -> Int
+S     List.length(xs)
+S end
+S
+S fn tag(t: Tag) -> Int
+S     _ = t
+S     1
+S end
+S
+S fn f(n: Int, p: PositiveInt, t: String, xs: List<Int>) -> Int
+S     case n
+S         0       -> 0
+S         Even(_) -> tag(n)
+S         _       -> 0
+S     end
+S end
+S
+S
+T --- stderr ---
+T error: parameter 'p' is never read
+T   --> main.nomi:98:14
+T    |
+T 98 | fn f(n: Int, p: PositiveInt, t: String, xs: List<Int>) -> Int
+T    |              ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 't' is never read
+T   --> main.nomi:98:30
+T    |
+T 98 | fn f(n: Int, p: PositiveInt, t: String, xs: List<Int>) -> Int
+T    |                              ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'xs' is never read
+T   --> main.nomi:98:41
+T    |
+T 98 | fn f(n: Int, p: PositiveInt, t: String, xs: List<Int>) -> Int
+T    |                                         ^^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: argument 1: expected Tag, got Even and NonZeroInt
+T    --> main.nomi:101:24
+T     |
+T 101 |         Even(_) -> tag(n)
+T     |                        ^
+T
+C TestNarrowing_ArmsAndChainsProveWhatNestedIfsDo@1055c093
+A check main.nomi
+E 1
+N 0
+H 610168ed89ada5ad60cb427d489b00261a126d3d51918a9ba449bc252834693b
+S -- main.nomi 1303 --
+S subtype SmallEvenPositive EvenPositive
+S     when small?
+S end
+S
+S subtype LowerSome NonEmptyString
+S     when lower?
+S end
+S
+S subtype Near Int
+S     when near?
+S end
+S
+S fn small?(n: Int) -> Bool
+S     n < 100
+S end
+S
+S fn near?(n: Int) -> Bool
+S     n < 1000
+S end
+S
+S fn even?(n: Int) -> Bool
+S     Int.remainder(n, 2) == 0
+S end
+S
+S fn even_too?(n: Int) -> Bool
+S     even?(n)
+S end
+S
+S fn lower?(s: String) -> Bool
+S     String.lowercase(s) == s
+S end
+S
+S fn short?<T>(xs: List<T>) -> Bool
+S     List.length(xs) < 3
+S end
+S
+S subtype Even Int
+S     when even?
+S end
+S
+S subtype Twin Int
+S     when even?
+S end
+S
+S subtype EvenPositive PositiveInt
+S     when even?
+S end
+S
+S subtype Written Int
+S     when fn n -> even?(n)
+S end
+S
+S subtype Lower String
+S     when lower?
+S end
+S
+S subtype Short<T> List<T>
+S     when short?
+S end
+S
+S type Tag String
+S     when lower?
+S end
+S
+S fn half(n: Even) -> Int
+S     n / 2
+S end
+S
+S fn twin(n: Twin) -> Int
+S     n
+S end
+S
+S fn both(n: Even and Twin) -> Int
+S     n
+S end
+S
+S fn even_positive(n: EvenPositive) -> Int
+S     n
+S end
+S
+S fn written(n: Written) -> Int
+S     n
+S end
+S
+S fn lower(s: Lower) -> Int
+S     String.length(s)
+S end
+S
+S fn short(xs: Short<Int>) -> Int
+S     List.length(xs)
+S end
+S
+S fn tag(t: Tag) -> Int
+S     _ = t
+S     1
+S end
+S
+S fn f(n: Int, p: PositiveInt, t: String, xs: List<Int>) -> Int
+S     case n
+S         0            -> 0
+S         Even(_) as m -> tag(m)
+S         _            -> 0
+S     end
+S end
+S
+S
+T --- stderr ---
+T error: parameter 'p' is never read
+T   --> main.nomi:98:14
+T    |
+T 98 | fn f(n: Int, p: PositiveInt, t: String, xs: List<Int>) -> Int
+T    |              ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 't' is never read
+T   --> main.nomi:98:30
+T    |
+T 98 | fn f(n: Int, p: PositiveInt, t: String, xs: List<Int>) -> Int
+T    |                              ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'xs' is never read
+T   --> main.nomi:98:41
+T    |
+T 98 | fn f(n: Int, p: PositiveInt, t: String, xs: List<Int>) -> Int
+T    |                                         ^^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: argument 1: expected Tag, got Even and NonZeroInt
+T    --> main.nomi:101:29
+T     |
+T 101 |         Even(_) as m -> tag(m)
+T     |                             ^
+T
+C TestNarrowing_ArmsAndChainsProveWhatNestedIfsDo@17f8886c
+A check main.nomi
+E 1
+N 0
+H 6df0f2b5c097df19f390aef9df7c5300cd34a2e644c0e9c1f0e9fb7e933e94ed
+S -- main.nomi 1295 --
+S subtype SmallEvenPositive EvenPositive
+S     when small?
+S end
+S
+S subtype LowerSome NonEmptyString
+S     when lower?
+S end
+S
+S subtype Near Int
+S     when near?
+S end
+S
+S fn small?(n: Int) -> Bool
+S     n < 100
+S end
+S
+S fn near?(n: Int) -> Bool
+S     n < 1000
+S end
+S
+S fn even?(n: Int) -> Bool
+S     Int.remainder(n, 2) == 0
+S end
+S
+S fn even_too?(n: Int) -> Bool
+S     even?(n)
+S end
+S
+S fn lower?(s: String) -> Bool
+S     String.lowercase(s) == s
+S end
+S
+S fn short?<T>(xs: List<T>) -> Bool
+S     List.length(xs) < 3
+S end
+S
+S subtype Even Int
+S     when even?
+S end
+S
+S subtype Twin Int
+S     when even?
+S end
+S
+S subtype EvenPositive PositiveInt
+S     when even?
+S end
+S
+S subtype Written Int
+S     when fn n -> even?(n)
+S end
+S
+S subtype Lower String
+S     when lower?
+S end
+S
+S subtype Short<T> List<T>
+S     when short?
+S end
+S
+S type Tag String
+S     when lower?
+S end
+S
+S fn half(n: Even) -> Int
+S     n / 2
+S end
+S
+S fn twin(n: Twin) -> Int
+S     n
+S end
+S
+S fn both(n: Even and Twin) -> Int
+S     n
+S end
+S
+S fn even_positive(n: EvenPositive) -> Int
+S     n
+S end
+S
+S fn written(n: Written) -> Int
+S     n
+S end
+S
+S fn lower(s: Lower) -> Int
+S     String.length(s)
+S end
+S
+S fn short(xs: Short<Int>) -> Int
+S     List.length(xs)
+S end
+S
+S fn tag(t: Tag) -> Int
+S     _ = t
+S     1
+S end
+S
+S fn f(n: Int, p: PositiveInt, t: String, xs: List<Int>) -> Int
+S     Iter.loop(n, fn k ->
+S         if k > 0 then if even?(k) then tag(k) else 0 else 0
+S     end)
+S end
+S
+S
+T --- stderr ---
+T error: parameter 'p' is never read
+T   --> main.nomi:98:14
+T    |
+T 98 | fn f(n: Int, p: PositiveInt, t: String, xs: List<Int>) -> Int
+T    |              ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 't' is never read
+T   --> main.nomi:98:30
+T    |
+T 98 | fn f(n: Int, p: PositiveInt, t: String, xs: List<Int>) -> Int
+T    |                              ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'xs' is never read
+T   --> main.nomi:98:41
+T    |
+T 98 | fn f(n: Int, p: PositiveInt, t: String, xs: List<Int>) -> Int
+T    |                                         ^^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: argument 1: expected Tag, got Even and EvenPositive and Twin
+T    --> main.nomi:100:44
+T     |
+T 100 |         if k > 0 then if even?(k) then tag(k) else 0 else 0
+T     |                                            ^
+T
+C TestNarrowing_ArmsAndChainsProveWhatNestedIfsDo@4d8fe94f
+A check main.nomi
+E 1
+N 0
+H ae65fd3708a107df05184b741d37b7a9dfcf4271291f6f7792cde87ff29f3534
+S -- main.nomi 1301 --
+S subtype SmallEvenPositive EvenPositive
+S     when small?
+S end
+S
+S subtype LowerSome NonEmptyString
+S     when lower?
+S end
+S
+S subtype Near Int
+S     when near?
+S end
+S
+S fn small?(n: Int) -> Bool
+S     n < 100
+S end
+S
+S fn near?(n: Int) -> Bool
+S     n < 1000
+S end
+S
+S fn even?(n: Int) -> Bool
+S     Int.remainder(n, 2) == 0
+S end
+S
+S fn even_too?(n: Int) -> Bool
+S     even?(n)
+S end
+S
+S fn lower?(s: String) -> Bool
+S     String.lowercase(s) == s
+S end
+S
+S fn short?<T>(xs: List<T>) -> Bool
+S     List.length(xs) < 3
+S end
+S
+S subtype Even Int
+S     when even?
+S end
+S
+S subtype Twin Int
+S     when even?
+S end
+S
+S subtype EvenPositive PositiveInt
+S     when even?
+S end
+S
+S subtype Written Int
+S     when fn n -> even?(n)
+S end
+S
+S subtype Lower String
+S     when lower?
+S end
+S
+S subtype Short<T> List<T>
+S     when short?
+S end
+S
+S type Tag String
+S     when lower?
+S end
+S
+S fn half(n: Even) -> Int
+S     n / 2
+S end
+S
+S fn twin(n: Twin) -> Int
+S     n
+S end
+S
+S fn both(n: Even and Twin) -> Int
+S     n
+S end
+S
+S fn even_positive(n: EvenPositive) -> Int
+S     n
+S end
+S
+S fn written(n: Written) -> Int
+S     n
+S end
+S
+S fn lower(s: Lower) -> Int
+S     String.length(s)
+S end
+S
+S fn short(xs: Short<Int>) -> Int
+S     List.length(xs)
+S end
+S
+S fn tag(t: Tag) -> Int
+S     _ = t
+S     1
+S end
+S
+S fn f(n: Int, p: PositiveInt, t: String, xs: List<Int>) -> Int
+S     case
+S         n <= 0       -> 0
+S         not even?(n) -> 0
+S         _            -> tag(n)
+S     end
+S end
+S
+S
+T --- stderr ---
+T error: parameter 'p' is never read
+T   --> main.nomi:98:14
+T    |
+T 98 | fn f(n: Int, p: PositiveInt, t: String, xs: List<Int>) -> Int
+T    |              ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 't' is never read
+T   --> main.nomi:98:30
+T    |
+T 98 | fn f(n: Int, p: PositiveInt, t: String, xs: List<Int>) -> Int
+T    |                              ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'xs' is never read
+T   --> main.nomi:98:41
+T    |
+T 98 | fn f(n: Int, p: PositiveInt, t: String, xs: List<Int>) -> Int
+T    |                                         ^^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: argument 1: expected Tag, got Even and EvenPositive and Twin
+T    --> main.nomi:102:29
+T     |
+T 102 |         _            -> tag(n)
+T     |                             ^
+T
+C TestNarrowing_ArmsAndChainsProveWhatNestedIfsDo@99ec2e2e
+A check main.nomi
+E 1
+N 0
+H 3d07bc5c5c440ed0f72689af882d2cf7d61a5296004bfaebeb633ef8ae82dee5
+S -- main.nomi 1236 --
+S subtype SmallEvenPositive EvenPositive
+S     when small?
+S end
+S
+S subtype LowerSome NonEmptyString
+S     when lower?
+S end
+S
+S subtype Near Int
+S     when near?
+S end
+S
+S fn small?(n: Int) -> Bool
+S     n < 100
+S end
+S
+S fn near?(n: Int) -> Bool
+S     n < 1000
+S end
+S
+S fn even?(n: Int) -> Bool
+S     Int.remainder(n, 2) == 0
+S end
+S
+S fn even_too?(n: Int) -> Bool
+S     even?(n)
+S end
+S
+S fn lower?(s: String) -> Bool
+S     String.lowercase(s) == s
+S end
+S
+S fn short?<T>(xs: List<T>) -> Bool
+S     List.length(xs) < 3
+S end
+S
+S subtype Even Int
+S     when even?
+S end
+S
+S subtype Twin Int
+S     when even?
+S end
+S
+S subtype EvenPositive PositiveInt
+S     when even?
+S end
+S
+S subtype Written Int
+S     when fn n -> even?(n)
+S end
+S
+S subtype Lower String
+S     when lower?
+S end
+S
+S subtype Short<T> List<T>
+S     when short?
+S end
+S
+S type Tag String
+S     when lower?
+S end
+S
+S fn half(n: Even) -> Int
+S     n / 2
+S end
+S
+S fn twin(n: Twin) -> Int
+S     n
+S end
+S
+S fn both(n: Even and Twin) -> Int
+S     n
+S end
+S
+S fn even_positive(n: EvenPositive) -> Int
+S     n
+S end
+S
+S fn written(n: Written) -> Int
+S     n
+S end
+S
+S fn lower(s: Lower) -> Int
+S     String.length(s)
+S end
+S
+S fn short(xs: Short<Int>) -> Int
+S     List.length(xs)
+S end
+S
+S fn tag(t: Tag) -> Int
+S     _ = t
+S     1
+S end
+S
+S fn f(n: Int, p: PositiveInt, t: String, xs: List<Int>) -> Int
+S     if even?(n) then tag(n) else 0
+S end
+S
+S
+T --- stderr ---
+T error: parameter 'p' is never read
+T   --> main.nomi:98:14
+T    |
+T 98 | fn f(n: Int, p: PositiveInt, t: String, xs: List<Int>) -> Int
+T    |              ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 't' is never read
+T   --> main.nomi:98:30
+T    |
+T 98 | fn f(n: Int, p: PositiveInt, t: String, xs: List<Int>) -> Int
+T    |                              ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'xs' is never read
+T   --> main.nomi:98:41
+T    |
+T 98 | fn f(n: Int, p: PositiveInt, t: String, xs: List<Int>) -> Int
+T    |                                         ^^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: argument 1: expected Tag, got Even and Twin
+T   --> main.nomi:99:26
+T    |
+T 99 |     if even?(n) then tag(n) else 0
+T    |                          ^
+T
+C TestNarrowing_ArmsAndChainsProveWhatNestedIfsDo@b9b27814
+A check main.nomi
+E 1
+N 0
+H 718cc4ac7fc1e2e4cc1791b0c6656634dc8bbf7c04dbd66fe759cdddd886e027
+S -- main.nomi 1289 --
+S subtype SmallEvenPositive EvenPositive
+S     when small?
+S end
+S
+S subtype LowerSome NonEmptyString
+S     when lower?
+S end
+S
+S subtype Near Int
+S     when near?
+S end
+S
+S fn small?(n: Int) -> Bool
+S     n < 100
+S end
+S
+S fn near?(n: Int) -> Bool
+S     n < 1000
+S end
+S
+S fn even?(n: Int) -> Bool
+S     Int.remainder(n, 2) == 0
+S end
+S
+S fn even_too?(n: Int) -> Bool
+S     even?(n)
+S end
+S
+S fn lower?(s: String) -> Bool
+S     String.lowercase(s) == s
+S end
+S
+S fn short?<T>(xs: List<T>) -> Bool
+S     List.length(xs) < 3
+S end
+S
+S subtype Even Int
+S     when even?
+S end
+S
+S subtype Twin Int
+S     when even?
+S end
+S
+S subtype EvenPositive PositiveInt
+S     when even?
+S end
+S
+S subtype Written Int
+S     when fn n -> even?(n)
+S end
+S
+S subtype Lower String
+S     when lower?
+S end
+S
+S subtype Short<T> List<T>
+S     when short?
+S end
+S
+S type Tag String
+S     when lower?
+S end
+S
+S fn half(n: Even) -> Int
+S     n / 2
+S end
+S
+S fn twin(n: Twin) -> Int
+S     n
+S end
+S
+S fn both(n: Even and Twin) -> Int
+S     n
+S end
+S
+S fn even_positive(n: EvenPositive) -> Int
+S     n
+S end
+S
+S fn written(n: Written) -> Int
+S     n
+S end
+S
+S fn lower(s: Lower) -> Int
+S     String.length(s)
+S end
+S
+S fn short(xs: Short<Int>) -> Int
+S     List.length(xs)
+S end
+S
+S fn tag(t: Tag) -> Int
+S     _ = t
+S     1
+S end
+S
+S fn f(n: Int, p: PositiveInt, t: String, xs: List<Int>) -> Int
+S     case
+S         n <= 0   -> 0
+S         even?(n) -> tag(n)
+S         _        -> 0
+S     end
+S end
+S
+S
+T --- stderr ---
+T error: parameter 'p' is never read
+T   --> main.nomi:98:14
+T    |
+T 98 | fn f(n: Int, p: PositiveInt, t: String, xs: List<Int>) -> Int
+T    |              ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 't' is never read
+T   --> main.nomi:98:30
+T    |
+T 98 | fn f(n: Int, p: PositiveInt, t: String, xs: List<Int>) -> Int
+T    |                              ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'xs' is never read
+T   --> main.nomi:98:41
+T    |
+T 98 | fn f(n: Int, p: PositiveInt, t: String, xs: List<Int>) -> Int
+T    |                                         ^^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: argument 1: expected Tag, got Even and EvenPositive and Twin
+T    --> main.nomi:101:25
+T     |
+T 101 |         even?(n) -> tag(n)
+T     |                         ^
+T
+C TestNarrowing_ArmsAndChainsProveWhatNestedIfsDo@bea4b5b5
+A check main.nomi
+E 1
+N 0
+H ac5220a36d0d26540647420754245c3770b9bb87a554170c80a4b0d8b243c9ab
+S -- main.nomi 1360 --
+S subtype SmallEvenPositive EvenPositive
+S     when small?
+S end
+S
+S subtype LowerSome NonEmptyString
+S     when lower?
+S end
+S
+S subtype Near Int
+S     when near?
+S end
+S
+S fn small?(n: Int) -> Bool
+S     n < 100
+S end
+S
+S fn near?(n: Int) -> Bool
+S     n < 1000
+S end
+S
+S fn even?(n: Int) -> Bool
+S     Int.remainder(n, 2) == 0
+S end
+S
+S fn even_too?(n: Int) -> Bool
+S     even?(n)
+S end
+S
+S fn lower?(s: String) -> Bool
+S     String.lowercase(s) == s
+S end
+S
+S fn short?<T>(xs: List<T>) -> Bool
+S     List.length(xs) < 3
+S end
+S
+S subtype Even Int
+S     when even?
+S end
+S
+S subtype Twin Int
+S     when even?
+S end
+S
+S subtype EvenPositive PositiveInt
+S     when even?
+S end
+S
+S subtype Written Int
+S     when fn n -> even?(n)
+S end
+S
+S subtype Lower String
+S     when lower?
+S end
+S
+S subtype Short<T> List<T>
+S     when short?
+S end
+S
+S type Tag String
+S     when lower?
+S end
+S
+S fn half(n: Even) -> Int
+S     n / 2
+S end
+S
+S fn twin(n: Twin) -> Int
+S     n
+S end
+S
+S fn both(n: Even and Twin) -> Int
+S     n
+S end
+S
+S fn even_positive(n: EvenPositive) -> Int
+S     n
+S end
+S
+S fn written(n: Written) -> Int
+S     n
+S end
+S
+S fn lower(s: Lower) -> Int
+S     String.length(s)
+S end
+S
+S fn short(xs: Short<Int>) -> Int
+S     List.length(xs)
+S end
+S
+S fn tag(t: Tag) -> Int
+S     _ = t
+S     1
+S end
+S
+S fn f(n: Int, p: PositiveInt, t: String, xs: List<Int>) -> Int
+S     Iter.loop(n, fn k ->
+S         if k <= 0 then
+S             break 0
+S         else if not even?(k) then
+S             continue
+S         end
+S         tag(k)
+S     end)
+S end
+S
+S
+T --- stderr ---
+T error: parameter 'p' is never read
+T   --> main.nomi:98:14
+T    |
+T 98 | fn f(n: Int, p: PositiveInt, t: String, xs: List<Int>) -> Int
+T    |              ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 't' is never read
+T   --> main.nomi:98:30
+T    |
+T 98 | fn f(n: Int, p: PositiveInt, t: String, xs: List<Int>) -> Int
+T    |                              ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'xs' is never read
+T   --> main.nomi:98:41
+T    |
+T 98 | fn f(n: Int, p: PositiveInt, t: String, xs: List<Int>) -> Int
+T    |                                         ^^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: argument 1: expected Tag, got Even and EvenPositive and Twin
+T    --> main.nomi:105:13
+T     |
+T 105 |         tag(k)
+T     |             ^
+T
+C TestNarrowing_ArmsAndChainsProveWhatNestedIfsDo@ce3688da
+A check main.nomi
+E 1
+N 0
+H 8bdb8bbd57dcc3e3fcb57f03578dba459a05ad69fdb723f3a7406ce2fd17ec7f
+S -- main.nomi 1303 --
+S subtype SmallEvenPositive EvenPositive
+S     when small?
+S end
+S
+S subtype LowerSome NonEmptyString
+S     when lower?
+S end
+S
+S subtype Near Int
+S     when near?
+S end
+S
+S fn small?(n: Int) -> Bool
+S     n < 100
+S end
+S
+S fn near?(n: Int) -> Bool
+S     n < 1000
+S end
+S
+S fn even?(n: Int) -> Bool
+S     Int.remainder(n, 2) == 0
+S end
+S
+S fn even_too?(n: Int) -> Bool
+S     even?(n)
+S end
+S
+S fn lower?(s: String) -> Bool
+S     String.lowercase(s) == s
+S end
+S
+S fn short?<T>(xs: List<T>) -> Bool
+S     List.length(xs) < 3
+S end
+S
+S subtype Even Int
+S     when even?
+S end
+S
+S subtype Twin Int
+S     when even?
+S end
+S
+S subtype EvenPositive PositiveInt
+S     when even?
+S end
+S
+S subtype Written Int
+S     when fn n -> even?(n)
+S end
+S
+S subtype Lower String
+S     when lower?
+S end
+S
+S subtype Short<T> List<T>
+S     when short?
+S end
+S
+S type Tag String
+S     when lower?
+S end
+S
+S fn half(n: Even) -> Int
+S     n / 2
+S end
+S
+S fn twin(n: Twin) -> Int
+S     n
+S end
+S
+S fn both(n: Even and Twin) -> Int
+S     n
+S end
+S
+S fn even_positive(n: EvenPositive) -> Int
+S     n
+S end
+S
+S fn written(n: Written) -> Int
+S     n
+S end
+S
+S fn lower(s: Lower) -> Int
+S     String.length(s)
+S end
+S
+S fn short(xs: Short<Int>) -> Int
+S     List.length(xs)
+S end
+S
+S fn tag(t: Tag) -> Int
+S     _ = t
+S     1
+S end
+S
+S fn f(n: Int, p: PositiveInt, t: String, xs: List<Int>) -> Int
+S     if n <= 0 then
+S         return 0
+S     else if not even?(n) then
+S         return 0
+S     end
+S     tag(n)
+S end
+S
+S
+T --- stderr ---
+T error: parameter 'p' is never read
+T   --> main.nomi:98:14
+T    |
+T 98 | fn f(n: Int, p: PositiveInt, t: String, xs: List<Int>) -> Int
+T    |              ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 't' is never read
+T   --> main.nomi:98:30
+T    |
+T 98 | fn f(n: Int, p: PositiveInt, t: String, xs: List<Int>) -> Int
+T    |                              ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'xs' is never read
+T   --> main.nomi:98:41
+T    |
+T 98 | fn f(n: Int, p: PositiveInt, t: String, xs: List<Int>) -> Int
+T    |                                         ^^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: argument 1: expected Tag, got Even and EvenPositive and Twin
+T    --> main.nomi:104:9
+T     |
+T 104 |     tag(n)
+T     |         ^
+T
+C TestNarrowing_ArmsAndChainsProveWhatNestedIfsDo@d476febc
+A check main.nomi
+E 1
+N 0
+H 1b5da633dac673c99b3390a57b5bfbc1dddfd05488f035d29b67890d3558a139
+S -- main.nomi 1331 --
+S subtype SmallEvenPositive EvenPositive
+S     when small?
+S end
+S
+S subtype LowerSome NonEmptyString
+S     when lower?
+S end
+S
+S subtype Near Int
+S     when near?
+S end
+S
+S fn small?(n: Int) -> Bool
+S     n < 100
+S end
+S
+S fn near?(n: Int) -> Bool
+S     n < 1000
+S end
+S
+S fn even?(n: Int) -> Bool
+S     Int.remainder(n, 2) == 0
+S end
+S
+S fn even_too?(n: Int) -> Bool
+S     even?(n)
+S end
+S
+S fn lower?(s: String) -> Bool
+S     String.lowercase(s) == s
+S end
+S
+S fn short?<T>(xs: List<T>) -> Bool
+S     List.length(xs) < 3
+S end
+S
+S subtype Even Int
+S     when even?
+S end
+S
+S subtype Twin Int
+S     when even?
+S end
+S
+S subtype EvenPositive PositiveInt
+S     when even?
+S end
+S
+S subtype Written Int
+S     when fn n -> even?(n)
+S end
+S
+S subtype Lower String
+S     when lower?
+S end
+S
+S subtype Short<T> List<T>
+S     when short?
+S end
+S
+S type Tag String
+S     when lower?
+S end
+S
+S fn half(n: Even) -> Int
+S     n / 2
+S end
+S
+S fn twin(n: Twin) -> Int
+S     n
+S end
+S
+S fn both(n: Even and Twin) -> Int
+S     n
+S end
+S
+S fn even_positive(n: EvenPositive) -> Int
+S     n
+S end
+S
+S fn written(n: Written) -> Int
+S     n
+S end
+S
+S fn lower(s: Lower) -> Int
+S     String.length(s)
+S end
+S
+S fn short(xs: Short<Int>) -> Int
+S     List.length(xs)
+S end
+S
+S fn tag(t: Tag) -> Int
+S     _ = t
+S     1
+S end
+S
+S fn f(n: Int, p: PositiveInt, t: String, xs: List<Int>) -> Int
+S     case
+S         n <= 0        -> 0
+S         not even?(n)  -> 0
+S         not small?(n) -> 0
+S         _             -> tag(n)
+S     end
+S end
+S
+S
+T --- stderr ---
+T error: parameter 'p' is never read
+T   --> main.nomi:98:14
+T    |
+T 98 | fn f(n: Int, p: PositiveInt, t: String, xs: List<Int>) -> Int
+T    |              ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 't' is never read
+T   --> main.nomi:98:30
+T    |
+T 98 | fn f(n: Int, p: PositiveInt, t: String, xs: List<Int>) -> Int
+T    |                              ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'xs' is never read
+T   --> main.nomi:98:41
+T    |
+T 98 | fn f(n: Int, p: PositiveInt, t: String, xs: List<Int>) -> Int
+T    |                                         ^^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: argument 1: expected Tag, got Even and SmallEvenPositive and Twin
+T    --> main.nomi:103:30
+T     |
+T 103 |         _             -> tag(n)
+T     |                              ^
+T
+C TestNarrowing_ArmsAndChainsProveWhatNestedIfsDo@d7f2b468
+A check main.nomi
+E 1
+N 0
+H 5ccf414ce0f5529c9adb4870c39f2db679790f4cf43919b69945a6d5e85a3dca
+S -- main.nomi 1325 --
+S subtype SmallEvenPositive EvenPositive
+S     when small?
+S end
+S
+S subtype LowerSome NonEmptyString
+S     when lower?
+S end
+S
+S subtype Near Int
+S     when near?
+S end
+S
+S fn small?(n: Int) -> Bool
+S     n < 100
+S end
+S
+S fn near?(n: Int) -> Bool
+S     n < 1000
+S end
+S
+S fn even?(n: Int) -> Bool
+S     Int.remainder(n, 2) == 0
+S end
+S
+S fn even_too?(n: Int) -> Bool
+S     even?(n)
+S end
+S
+S fn lower?(s: String) -> Bool
+S     String.lowercase(s) == s
+S end
+S
+S fn short?<T>(xs: List<T>) -> Bool
+S     List.length(xs) < 3
+S end
+S
+S subtype Even Int
+S     when even?
+S end
+S
+S subtype Twin Int
+S     when even?
+S end
+S
+S subtype EvenPositive PositiveInt
+S     when even?
+S end
+S
+S subtype Written Int
+S     when fn n -> even?(n)
+S end
+S
+S subtype Lower String
+S     when lower?
+S end
+S
+S subtype Short<T> List<T>
+S     when short?
+S end
+S
+S type Tag String
+S     when lower?
+S end
+S
+S fn half(n: Even) -> Int
+S     n / 2
+S end
+S
+S fn twin(n: Twin) -> Int
+S     n
+S end
+S
+S fn both(n: Even and Twin) -> Int
+S     n
+S end
+S
+S fn even_positive(n: EvenPositive) -> Int
+S     n
+S end
+S
+S fn written(n: Written) -> Int
+S     n
+S end
+S
+S fn lower(s: Lower) -> Int
+S     String.length(s)
+S end
+S
+S fn short(xs: Short<Int>) -> Int
+S     List.length(xs)
+S end
+S
+S fn tag(t: Tag) -> Int
+S     _ = t
+S     1
+S end
+S
+S fn f(n: Int, p: PositiveInt, t: String, xs: List<Int>) -> Int
+S     case
+S         n <= 0 when xs == [] -> 0
+S         even?(n)             -> tag(n)
+S         _                    -> 0
+S     end
+S end
+S
+S
+T --- stderr ---
+T error: parameter 'p' is never read
+T   --> main.nomi:98:14
+T    |
+T 98 | fn f(n: Int, p: PositiveInt, t: String, xs: List<Int>) -> Int
+T    |              ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 't' is never read
+T   --> main.nomi:98:30
+T    |
+T 98 | fn f(n: Int, p: PositiveInt, t: String, xs: List<Int>) -> Int
+T    |                              ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: argument 1: expected Tag, got Even and Twin
+T    --> main.nomi:101:37
+T     |
+T 101 |         even?(n)             -> tag(n)
+T     |                                     ^
+T
+C TestNarrowing_ArmsAndChainsProveWhatNestedIfsDo@e37c54f8
+A check main.nomi
+E 1
+N 0
+H 0008a55c9afab1509e06c6bed642aa51937a2af91121e6e4ed77b390a687b12a
+S -- main.nomi 1351 --
+S subtype SmallEvenPositive EvenPositive
+S     when small?
+S end
+S
+S subtype LowerSome NonEmptyString
+S     when lower?
+S end
+S
+S subtype Near Int
+S     when near?
+S end
+S
+S fn small?(n: Int) -> Bool
+S     n < 100
+S end
+S
+S fn near?(n: Int) -> Bool
+S     n < 1000
+S end
+S
+S fn even?(n: Int) -> Bool
+S     Int.remainder(n, 2) == 0
+S end
+S
+S fn even_too?(n: Int) -> Bool
+S     even?(n)
+S end
+S
+S fn lower?(s: String) -> Bool
+S     String.lowercase(s) == s
+S end
+S
+S fn short?<T>(xs: List<T>) -> Bool
+S     List.length(xs) < 3
+S end
+S
+S subtype Even Int
+S     when even?
+S end
+S
+S subtype Twin Int
+S     when even?
+S end
+S
+S subtype EvenPositive PositiveInt
+S     when even?
+S end
+S
+S subtype Written Int
+S     when fn n -> even?(n)
+S end
+S
+S subtype Lower String
+S     when lower?
+S end
+S
+S subtype Short<T> List<T>
+S     when short?
+S end
+S
+S type Tag String
+S     when lower?
+S end
+S
+S fn half(n: Even) -> Int
+S     n / 2
+S end
+S
+S fn twin(n: Twin) -> Int
+S     n
+S end
+S
+S fn both(n: Even and Twin) -> Int
+S     n
+S end
+S
+S fn even_positive(n: EvenPositive) -> Int
+S     n
+S end
+S
+S fn written(n: Written) -> Int
+S     n
+S end
+S
+S fn lower(s: Lower) -> Int
+S     String.length(s)
+S end
+S
+S fn short(xs: Short<Int>) -> Int
+S     List.length(xs)
+S end
+S
+S fn tag(t: Tag) -> Int
+S     _ = t
+S     1
+S end
+S
+S fn f(n: Int, p: PositiveInt, t: String, xs: List<Int>) -> Int
+S     if n <= 0 then
+S         return 0
+S     else if not even?(n) then
+S         return 0
+S     else if not small?(n) then
+S         return 0
+S     end
+S     tag(n)
+S end
+S
+S
+T --- stderr ---
+T error: parameter 'p' is never read
+T   --> main.nomi:98:14
+T    |
+T 98 | fn f(n: Int, p: PositiveInt, t: String, xs: List<Int>) -> Int
+T    |              ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 't' is never read
+T   --> main.nomi:98:30
+T    |
+T 98 | fn f(n: Int, p: PositiveInt, t: String, xs: List<Int>) -> Int
+T    |                              ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'xs' is never read
+T   --> main.nomi:98:41
+T    |
+T 98 | fn f(n: Int, p: PositiveInt, t: String, xs: List<Int>) -> Int
+T    |                                         ^^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: argument 1: expected Tag, got Even and SmallEvenPositive and Twin
+T    --> main.nomi:106:9
+T     |
+T 106 |     tag(n)
+T     |         ^
+T
+C TestNarrowing_ArmsAndChainsProveWhatNestedIfsDo@ee14a9e6
+A check main.nomi
+E 1
+N 0
+H 3ff4efcbda858597020fc222ff4aa7039aeb1e693f8e9f7e17c9679072dc52e3
+S -- main.nomi 1262 --
+S subtype SmallEvenPositive EvenPositive
+S     when small?
+S end
+S
+S subtype LowerSome NonEmptyString
+S     when lower?
+S end
+S
+S subtype Near Int
+S     when near?
+S end
+S
+S fn small?(n: Int) -> Bool
+S     n < 100
+S end
+S
+S fn near?(n: Int) -> Bool
+S     n < 1000
+S end
+S
+S fn even?(n: Int) -> Bool
+S     Int.remainder(n, 2) == 0
+S end
+S
+S fn even_too?(n: Int) -> Bool
+S     even?(n)
+S end
+S
+S fn lower?(s: String) -> Bool
+S     String.lowercase(s) == s
+S end
+S
+S fn short?<T>(xs: List<T>) -> Bool
+S     List.length(xs) < 3
+S end
+S
+S subtype Even Int
+S     when even?
+S end
+S
+S subtype Twin Int
+S     when even?
+S end
+S
+S subtype EvenPositive PositiveInt
+S     when even?
+S end
+S
+S subtype Written Int
+S     when fn n -> even?(n)
+S end
+S
+S subtype Lower String
+S     when lower?
+S end
+S
+S subtype Short<T> List<T>
+S     when short?
+S end
+S
+S type Tag String
+S     when lower?
+S end
+S
+S fn half(n: Even) -> Int
+S     n / 2
+S end
+S
+S fn twin(n: Twin) -> Int
+S     n
+S end
+S
+S fn both(n: Even and Twin) -> Int
+S     n
+S end
+S
+S fn even_positive(n: EvenPositive) -> Int
+S     n
+S end
+S
+S fn written(n: Written) -> Int
+S     n
+S end
+S
+S fn lower(s: Lower) -> Int
+S     String.length(s)
+S end
+S
+S fn short(xs: Short<Int>) -> Int
+S     List.length(xs)
+S end
+S
+S fn tag(t: Tag) -> Int
+S     _ = t
+S     1
+S end
+S
+S fn f(n: Int, p: PositiveInt, t: String, xs: List<Int>) -> Int
+S     if n != 0 then if n is Even(_) then tag(n) else 0 else 0
+S end
+S
+S
+T --- stderr ---
+T error: parameter 'p' is never read
+T   --> main.nomi:98:14
+T    |
+T 98 | fn f(n: Int, p: PositiveInt, t: String, xs: List<Int>) -> Int
+T    |              ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 't' is never read
+T   --> main.nomi:98:30
+T    |
+T 98 | fn f(n: Int, p: PositiveInt, t: String, xs: List<Int>) -> Int
+T    |                              ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'xs' is never read
+T   --> main.nomi:98:41
+T    |
+T 98 | fn f(n: Int, p: PositiveInt, t: String, xs: List<Int>) -> Int
+T    |                                         ^^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: argument 1: expected Tag, got Even and NonZeroInt
+T   --> main.nomi:99:45
+T    |
+T 99 |     if n != 0 then if n is Even(_) then tag(n) else 0 else 0
+T    |                                             ^
+T

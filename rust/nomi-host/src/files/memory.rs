@@ -12,7 +12,7 @@
 //! A lock is on the bytes of a file and belongs to one handle, by the rules
 //! of the locks an operating system keeps for an open file.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::io::{Cursor, Read};
 use std::sync::{Mutex, MutexGuard};
 
@@ -138,6 +138,8 @@ struct State {
     now: i64,
     nodes: BTreeMap<String, Shares>,
     log: Vec<String>,
+    /// Each file whose contents were read, by the path its symlinks lead to.
+    read: BTreeSet<String>,
     /// The path of each handle that is open, by its number.
     open: BTreeMap<usize, String>,
     handles: usize,
@@ -307,6 +309,12 @@ impl Memory {
             _ => None,
         };
         state.nodes.iter().filter_map(file).collect()
+    }
+
+    /// Each file whose contents were read. What failed is not a read, and nor
+    /// is a look at what files there are or at what is said of one.
+    pub(crate) fn read(&self) -> Vec<String> {
+        self.state().read.iter().cloned().collect()
     }
 
     pub(crate) fn log(&self) -> Vec<String> {
@@ -600,6 +608,8 @@ impl Sink for Replacing {
 struct Random {
     /// The path it was opened by.
     name: String,
+    /// The path that its symlinks lead to.
+    at: String,
     node: Shares,
     handle: Handle,
 }
@@ -636,7 +646,8 @@ fn place(at: u64) -> usize {
 
 impl Opened for Random {
     fn read_at(&mut self, at: u64, max: usize) -> Did<Vec<u8>> {
-        let _state = self.handle.memory.state();
+        let mut state = self.handle.memory.state();
+        state.read.insert(self.at.clone());
         let mut node = locked(&self.node);
         let rest = node.data().get(place(at)..).unwrap_or_default();
         Ok(rest[..rest.len().min(max)].to_vec())
@@ -733,11 +744,13 @@ impl Backend for View {
 
     fn open(&self, path: &str) -> Did<Box<dyn Input>> {
         let (mut state, absolute) = self.begin("read", Act::Read, path)?;
-        let node = self.find(&state, "open", path, true)?;
+        let at = self.resolve(&state, "open", path, true)?;
+        let node = View::lookup(&state, path, &at)?;
         let mut node = locked(&node);
         if node.is_dir() {
             return Err(IoError::at(At::IsADirectory, path));
         }
+        state.read.insert(at);
         Ok(Box::new(Reading {
             data: Cursor::new(node.data().clone()),
             handle: self.handle(&mut state, absolute),
@@ -820,6 +833,7 @@ impl Backend for View {
         let handle = self.handle(&mut state, absolute);
         Ok(Box::new(Random {
             name: path.into(),
+            at,
             node,
             handle,
         }))

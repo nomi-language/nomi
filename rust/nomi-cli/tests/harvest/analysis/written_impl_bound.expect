@@ -1,0 +1,930 @@
+# Programs that tests of the Go compiler and engine ran, and what each prints.
+# rust/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 13
+declared-cases 0
+failing 0
+C TestWrittenImplBound_DemandsStopAtTheWrittenImpl@00a8a283
+A check main.nomi
+E 0
+N 0
+H a2f7a2ab923574dc380e896525a5539d6bc8dd896c3c70f7c3c18d5f6c70ad9f
+S -- main.nomi 891 --
+S interface Unit2
+S     fn symbol(unit: self) -> String
+S end
+S
+S struct Feet
+S     n: Int
+S end
+S
+S impl Unit2 for Feet
+S     fn symbol(_unit: Feet) -> String
+S         "ft"
+S     end
+S end
+S
+S struct Bare
+S     n: Int
+S end
+S
+S struct Measure<P>
+S     amount: Int
+S     unit: P
+S end
+S
+S impl Display for Measure<P> where P: Unit2
+S     fn to_string(m: Measure<P>) -> String
+S         "${m.amount} ${Unit2.symbol(m.unit)}"
+S     end
+S end
+S
+S impl Equatable for Measure<P> where P: Unit2
+S     fn equal?(a: Measure<P>, b: Measure<P>) -> Bool
+S         a.amount == b.amount
+S     end
+S end
+S
+S impl Comparable for Measure<P> where P: Unit2
+S     fn compare(a: Measure<P>, b: Measure<P>) -> Ordering
+S         Comparable.compare(a.amount, b.amount)
+S     end
+S end
+S
+S struct Box<T>
+S     value: T
+S end
+S
+S derive Display for Box<T>
+S
+S fn shown<T>(x: T) -> String where T: Display
+S     Display.to_string(x)
+S end
+S
+S fn main()
+S     _ = "${Measure{amount: 1, unit: Feet{n: 0}}}"
+S end
+S
+S
+T ok main.nomi
+T --- stderr ---
+T warning: `T` is used only as the type of `x`, under one bound: write `x: Display`
+T   --> main.nomi:48:10
+T    |
+T 48 | fn shown<T>(x: T) -> String where T: Display
+T    |          ^
+T    = help: a parameter of type Display takes a value of any implementor, as `T` does; keep `T` when the caller's type matters past the call
+T
+C TestWrittenImplBound_DemandsStopAtTheWrittenImpl@06652a00
+A check main.nomi
+E 1
+N 0
+H 69fe6abee5b0de2241ffe63c1f3718d56937442baa7b31cf73e1b296626a6add
+S -- main.nomi 925 --
+S interface Unit2
+S     fn symbol(unit: self) -> String
+S end
+S
+S struct Feet
+S     n: Int
+S end
+S
+S impl Unit2 for Feet
+S     fn symbol(_unit: Feet) -> String
+S         "ft"
+S     end
+S end
+S
+S struct Bare
+S     n: Int
+S end
+S
+S struct Measure<P>
+S     amount: Int
+S     unit: P
+S end
+S
+S impl Display for Measure<P> where P: Unit2
+S     fn to_string(m: Measure<P>) -> String
+S         "${m.amount} ${Unit2.symbol(m.unit)}"
+S     end
+S end
+S
+S impl Equatable for Measure<P> where P: Unit2
+S     fn equal?(a: Measure<P>, b: Measure<P>) -> Bool
+S         a.amount == b.amount
+S     end
+S end
+S
+S impl Comparable for Measure<P> where P: Unit2
+S     fn compare(a: Measure<P>, b: Measure<P>) -> Ordering
+S         Comparable.compare(a.amount, b.amount)
+S     end
+S end
+S
+S struct Box<T>
+S     value: T
+S end
+S
+S derive Display for Box<T>
+S
+S fn shown<T>(x: T) -> String where T: Display
+S     Display.to_string(x)
+S end
+S
+S fn main()
+S     _ = Measure{amount: 1, unit: Bare{n: 0}} < Measure{amount: 2, unit: Bare{n: 0}}
+S end
+S
+S
+T --- stderr ---
+T error: no impl of `Unit2` for `Bare` (required via ordering operator `<`)
+T   --> main.nomi:53:46
+T    |
+T 53 |     _ = Measure{amount: 1, unit: Bare{n: 0}} < Measure{amount: 2, unit: Bare{n: 0}}
+T    |                                              ^
+T    = help: `Measure<P>`'s `Comparable` impl requires `P: Unit2`
+T    = help: write an `impl Unit2 for Bare` block
+T
+C TestWrittenImplBound_DemandsStopAtTheWrittenImpl@0a9558a0
+A check main.nomi
+E 0
+N 0
+H a2f7a2ab923574dc380e896525a5539d6bc8dd896c3c70f7c3c18d5f6c70ad9f
+S -- main.nomi 917 --
+S interface Unit2
+S     fn symbol(unit: self) -> String
+S end
+S
+S struct Feet
+S     n: Int
+S end
+S
+S impl Unit2 for Feet
+S     fn symbol(_unit: Feet) -> String
+S         "ft"
+S     end
+S end
+S
+S struct Bare
+S     n: Int
+S end
+S
+S struct Measure<P>
+S     amount: Int
+S     unit: P
+S end
+S
+S impl Display for Measure<P> where P: Unit2
+S     fn to_string(m: Measure<P>) -> String
+S         "${m.amount} ${Unit2.symbol(m.unit)}"
+S     end
+S end
+S
+S impl Equatable for Measure<P> where P: Unit2
+S     fn equal?(a: Measure<P>, b: Measure<P>) -> Bool
+S         a.amount == b.amount
+S     end
+S end
+S
+S impl Comparable for Measure<P> where P: Unit2
+S     fn compare(a: Measure<P>, b: Measure<P>) -> Ordering
+S         Comparable.compare(a.amount, b.amount)
+S     end
+S end
+S
+S struct Box<T>
+S     value: T
+S end
+S
+S derive Display for Box<T>
+S
+S fn shown<T>(x: T) -> String where T: Display
+S     Display.to_string(x)
+S end
+S
+S fn main()
+S     _ = Display.to_string(Box{value: Measure{amount: 1, unit: Feet{n: 0}}})
+S end
+S
+S
+T ok main.nomi
+T --- stderr ---
+T warning: `T` is used only as the type of `x`, under one bound: write `x: Display`
+T   --> main.nomi:48:10
+T    |
+T 48 | fn shown<T>(x: T) -> String where T: Display
+T    |          ^
+T    = help: a parameter of type Display takes a value of any implementor, as `T` does; keep `T` when the caller's type matters past the call
+T
+C TestWrittenImplBound_DemandsStopAtTheWrittenImpl@186c3fb1
+A check main.nomi
+E 1
+N 0
+H 765303aaec23ac8efc39c8d730a1bad7beae2dcd5ae3417748af2aa0b04303ba
+S -- main.nomi 905 --
+S interface Unit2
+S     fn symbol(unit: self) -> String
+S end
+S
+S struct Feet
+S     n: Int
+S end
+S
+S impl Unit2 for Feet
+S     fn symbol(_unit: Feet) -> String
+S         "ft"
+S     end
+S end
+S
+S struct Bare
+S     n: Int
+S end
+S
+S struct Measure<P>
+S     amount: Int
+S     unit: P
+S end
+S
+S impl Display for Measure<P> where P: Unit2
+S     fn to_string(m: Measure<P>) -> String
+S         "${m.amount} ${Unit2.symbol(m.unit)}"
+S     end
+S end
+S
+S impl Equatable for Measure<P> where P: Unit2
+S     fn equal?(a: Measure<P>, b: Measure<P>) -> Bool
+S         a.amount == b.amount
+S     end
+S end
+S
+S impl Comparable for Measure<P> where P: Unit2
+S     fn compare(a: Measure<P>, b: Measure<P>) -> Ordering
+S         Comparable.compare(a.amount, b.amount)
+S     end
+S end
+S
+S struct Box<T>
+S     value: T
+S end
+S
+S derive Display for Box<T>
+S
+S fn shown<T>(x: T) -> String where T: Display
+S     Display.to_string(x)
+S end
+S
+S fn main()
+S     _ = Display.to_string(Measure{amount: 1, unit: Bare{n: 0}})
+S end
+S
+S
+T --- stderr ---
+T error: no impl of `Unit2` for `Bare` (required by the call `Display.to_string`)
+T   --> main.nomi:53:26
+T    |
+T 53 |     _ = Display.to_string(Measure{amount: 1, unit: Bare{n: 0}})
+T    |                          ^
+T    = help: `Measure<P>`'s `Display` impl requires `P: Unit2`
+T    = help: write an `impl Unit2 for Bare` block
+T
+C TestWrittenImplBound_DemandsStopAtTheWrittenImpl@1d0fe06d
+A check main.nomi
+E 0
+N 0
+H a2f7a2ab923574dc380e896525a5539d6bc8dd896c3c70f7c3c18d5f6c70ad9f
+S -- main.nomi 899 --
+S interface Unit2
+S     fn symbol(unit: self) -> String
+S end
+S
+S struct Feet
+S     n: Int
+S end
+S
+S impl Unit2 for Feet
+S     fn symbol(_unit: Feet) -> String
+S         "ft"
+S     end
+S end
+S
+S struct Bare
+S     n: Int
+S end
+S
+S struct Measure<P>
+S     amount: Int
+S     unit: P
+S end
+S
+S impl Display for Measure<P> where P: Unit2
+S     fn to_string(m: Measure<P>) -> String
+S         "${m.amount} ${Unit2.symbol(m.unit)}"
+S     end
+S end
+S
+S impl Equatable for Measure<P> where P: Unit2
+S     fn equal?(a: Measure<P>, b: Measure<P>) -> Bool
+S         a.amount == b.amount
+S     end
+S end
+S
+S impl Comparable for Measure<P> where P: Unit2
+S     fn compare(a: Measure<P>, b: Measure<P>) -> Ordering
+S         Comparable.compare(a.amount, b.amount)
+S     end
+S end
+S
+S struct Box<T>
+S     value: T
+S end
+S
+S derive Display for Box<T>
+S
+S fn shown<T>(x: T) -> String where T: Display
+S     Display.to_string(x)
+S end
+S
+S fn main()
+S     _ = Iter.sort([Measure{amount: 1, unit: Feet{n: 0}}])
+S end
+S
+S
+T ok main.nomi
+T --- stderr ---
+T warning: `T` is used only as the type of `x`, under one bound: write `x: Display`
+T   --> main.nomi:48:10
+T    |
+T 48 | fn shown<T>(x: T) -> String where T: Display
+T    |          ^
+T    = help: a parameter of type Display takes a value of any implementor, as `T` does; keep `T` when the caller's type matters past the call
+T
+C TestWrittenImplBound_DemandsStopAtTheWrittenImpl@493df2af
+A check main.nomi
+E 0
+N 0
+H a2f7a2ab923574dc380e896525a5539d6bc8dd896c3c70f7c3c18d5f6c70ad9f
+S -- main.nomi 925 --
+S interface Unit2
+S     fn symbol(unit: self) -> String
+S end
+S
+S struct Feet
+S     n: Int
+S end
+S
+S impl Unit2 for Feet
+S     fn symbol(_unit: Feet) -> String
+S         "ft"
+S     end
+S end
+S
+S struct Bare
+S     n: Int
+S end
+S
+S struct Measure<P>
+S     amount: Int
+S     unit: P
+S end
+S
+S impl Display for Measure<P> where P: Unit2
+S     fn to_string(m: Measure<P>) -> String
+S         "${m.amount} ${Unit2.symbol(m.unit)}"
+S     end
+S end
+S
+S impl Equatable for Measure<P> where P: Unit2
+S     fn equal?(a: Measure<P>, b: Measure<P>) -> Bool
+S         a.amount == b.amount
+S     end
+S end
+S
+S impl Comparable for Measure<P> where P: Unit2
+S     fn compare(a: Measure<P>, b: Measure<P>) -> Ordering
+S         Comparable.compare(a.amount, b.amount)
+S     end
+S end
+S
+S struct Box<T>
+S     value: T
+S end
+S
+S derive Display for Box<T>
+S
+S fn shown<T>(x: T) -> String where T: Display
+S     Display.to_string(x)
+S end
+S
+S fn main()
+S     _ = Measure{amount: 1, unit: Feet{n: 0}} < Measure{amount: 2, unit: Feet{n: 0}}
+S end
+S
+S
+T ok main.nomi
+T --- stderr ---
+T warning: `T` is used only as the type of `x`, under one bound: write `x: Display`
+T   --> main.nomi:48:10
+T    |
+T 48 | fn shown<T>(x: T) -> String where T: Display
+T    |          ^
+T    = help: a parameter of type Display takes a value of any implementor, as `T` does; keep `T` when the caller's type matters past the call
+T
+C TestWrittenImplBound_DemandsStopAtTheWrittenImpl@5c40d25a
+A check main.nomi
+E 0
+N 0
+H a2f7a2ab923574dc380e896525a5539d6bc8dd896c3c70f7c3c18d5f6c70ad9f
+S -- main.nomi 893 --
+S interface Unit2
+S     fn symbol(unit: self) -> String
+S end
+S
+S struct Feet
+S     n: Int
+S end
+S
+S impl Unit2 for Feet
+S     fn symbol(_unit: Feet) -> String
+S         "ft"
+S     end
+S end
+S
+S struct Bare
+S     n: Int
+S end
+S
+S struct Measure<P>
+S     amount: Int
+S     unit: P
+S end
+S
+S impl Display for Measure<P> where P: Unit2
+S     fn to_string(m: Measure<P>) -> String
+S         "${m.amount} ${Unit2.symbol(m.unit)}"
+S     end
+S end
+S
+S impl Equatable for Measure<P> where P: Unit2
+S     fn equal?(a: Measure<P>, b: Measure<P>) -> Bool
+S         a.amount == b.amount
+S     end
+S end
+S
+S impl Comparable for Measure<P> where P: Unit2
+S     fn compare(a: Measure<P>, b: Measure<P>) -> Ordering
+S         Comparable.compare(a.amount, b.amount)
+S     end
+S end
+S
+S struct Box<T>
+S     value: T
+S end
+S
+S derive Display for Box<T>
+S
+S fn shown<T>(x: T) -> String where T: Display
+S     Display.to_string(x)
+S end
+S
+S fn main()
+S     _ = "${[Measure{amount: 1, unit: Feet{n: 0}}]}"
+S end
+S
+S
+T ok main.nomi
+T --- stderr ---
+T warning: `T` is used only as the type of `x`, under one bound: write `x: Display`
+T   --> main.nomi:48:10
+T    |
+T 48 | fn shown<T>(x: T) -> String where T: Display
+T    |          ^
+T    = help: a parameter of type Display takes a value of any implementor, as `T` does; keep `T` when the caller's type matters past the call
+T
+C TestWrittenImplBound_DemandsStopAtTheWrittenImpl@7777883b
+A check main.nomi
+E 1
+N 0
+H c1127bbfd0e9400277c550b62a4525c69ce2dbfbc73940e1136eeb944238e7f5
+S -- main.nomi 891 --
+S interface Unit2
+S     fn symbol(unit: self) -> String
+S end
+S
+S struct Feet
+S     n: Int
+S end
+S
+S impl Unit2 for Feet
+S     fn symbol(_unit: Feet) -> String
+S         "ft"
+S     end
+S end
+S
+S struct Bare
+S     n: Int
+S end
+S
+S struct Measure<P>
+S     amount: Int
+S     unit: P
+S end
+S
+S impl Display for Measure<P> where P: Unit2
+S     fn to_string(m: Measure<P>) -> String
+S         "${m.amount} ${Unit2.symbol(m.unit)}"
+S     end
+S end
+S
+S impl Equatable for Measure<P> where P: Unit2
+S     fn equal?(a: Measure<P>, b: Measure<P>) -> Bool
+S         a.amount == b.amount
+S     end
+S end
+S
+S impl Comparable for Measure<P> where P: Unit2
+S     fn compare(a: Measure<P>, b: Measure<P>) -> Ordering
+S         Comparable.compare(a.amount, b.amount)
+S     end
+S end
+S
+S struct Box<T>
+S     value: T
+S end
+S
+S derive Display for Box<T>
+S
+S fn shown<T>(x: T) -> String where T: Display
+S     Display.to_string(x)
+S end
+S
+S fn main()
+S     _ = Display.to_string(Box{value: Feet{n: 0}})
+S end
+S
+S
+T --- stderr ---
+T error: no impl of `Display` for `Feet` (required by the call `Display.to_string`)
+T   --> main.nomi:53:26
+T    |
+T 53 |     _ = Display.to_string(Box{value: Feet{n: 0}})
+T    |                          ^
+T    = help: add `derive Display` to `Feet` or write an `impl Display for Feet` block
+T
+C TestWrittenImplBound_DemandsStopAtTheWrittenImpl@88797a97
+A check main.nomi
+E 0
+N 0
+H a2f7a2ab923574dc380e896525a5539d6bc8dd896c3c70f7c3c18d5f6c70ad9f
+S -- main.nomi 905 --
+S interface Unit2
+S     fn symbol(unit: self) -> String
+S end
+S
+S struct Feet
+S     n: Int
+S end
+S
+S impl Unit2 for Feet
+S     fn symbol(_unit: Feet) -> String
+S         "ft"
+S     end
+S end
+S
+S struct Bare
+S     n: Int
+S end
+S
+S struct Measure<P>
+S     amount: Int
+S     unit: P
+S end
+S
+S impl Display for Measure<P> where P: Unit2
+S     fn to_string(m: Measure<P>) -> String
+S         "${m.amount} ${Unit2.symbol(m.unit)}"
+S     end
+S end
+S
+S impl Equatable for Measure<P> where P: Unit2
+S     fn equal?(a: Measure<P>, b: Measure<P>) -> Bool
+S         a.amount == b.amount
+S     end
+S end
+S
+S impl Comparable for Measure<P> where P: Unit2
+S     fn compare(a: Measure<P>, b: Measure<P>) -> Ordering
+S         Comparable.compare(a.amount, b.amount)
+S     end
+S end
+S
+S struct Box<T>
+S     value: T
+S end
+S
+S derive Display for Box<T>
+S
+S fn shown<T>(x: T) -> String where T: Display
+S     Display.to_string(x)
+S end
+S
+S fn main()
+S     _ = Display.to_string(Measure{amount: 1, unit: Feet{n: 0}})
+S end
+S
+S
+T ok main.nomi
+T --- stderr ---
+T warning: `T` is used only as the type of `x`, under one bound: write `x: Display`
+T   --> main.nomi:48:10
+T    |
+T 48 | fn shown<T>(x: T) -> String where T: Display
+T    |          ^
+T    = help: a parameter of type Display takes a value of any implementor, as `T` does; keep `T` when the caller's type matters past the call
+T
+C TestWrittenImplBound_DemandsStopAtTheWrittenImpl@c4c5bc45
+A check main.nomi
+E 0
+N 0
+H a2f7a2ab923574dc380e896525a5539d6bc8dd896c3c70f7c3c18d5f6c70ad9f
+S -- main.nomi 911 --
+S interface Unit2
+S     fn symbol(unit: self) -> String
+S end
+S
+S struct Feet
+S     n: Int
+S end
+S
+S impl Unit2 for Feet
+S     fn symbol(_unit: Feet) -> String
+S         "ft"
+S     end
+S end
+S
+S struct Bare
+S     n: Int
+S end
+S
+S struct Measure<P>
+S     amount: Int
+S     unit: P
+S end
+S
+S impl Display for Measure<P> where P: Unit2
+S     fn to_string(m: Measure<P>) -> String
+S         "${m.amount} ${Unit2.symbol(m.unit)}"
+S     end
+S end
+S
+S impl Equatable for Measure<P> where P: Unit2
+S     fn equal?(a: Measure<P>, b: Measure<P>) -> Bool
+S         a.amount == b.amount
+S     end
+S end
+S
+S impl Comparable for Measure<P> where P: Unit2
+S     fn compare(a: Measure<P>, b: Measure<P>) -> Ordering
+S         Comparable.compare(a.amount, b.amount)
+S     end
+S end
+S
+S struct Box<T>
+S     value: T
+S end
+S
+S derive Display for Box<T>
+S
+S fn shown<T>(x: T) -> String where T: Display
+S     Display.to_string(x)
+S end
+S
+S fn main()
+S     _ = Display.to_string(Some(Measure{amount: 1, unit: Feet{n: 0}}))
+S end
+S
+S
+T ok main.nomi
+T --- stderr ---
+T warning: `T` is used only as the type of `x`, under one bound: write `x: Display`
+T   --> main.nomi:48:10
+T    |
+T 48 | fn shown<T>(x: T) -> String where T: Display
+T    |          ^
+T    = help: a parameter of type Display takes a value of any implementor, as `T` does; keep `T` when the caller's type matters past the call
+T
+C TestWrittenImplBound_DemandsStopAtTheWrittenImpl@c6268fa4
+A check main.nomi
+E 0
+N 0
+H a2f7a2ab923574dc380e896525a5539d6bc8dd896c3c70f7c3c18d5f6c70ad9f
+S -- main.nomi 893 --
+S interface Unit2
+S     fn symbol(unit: self) -> String
+S end
+S
+S struct Feet
+S     n: Int
+S end
+S
+S impl Unit2 for Feet
+S     fn symbol(_unit: Feet) -> String
+S         "ft"
+S     end
+S end
+S
+S struct Bare
+S     n: Int
+S end
+S
+S struct Measure<P>
+S     amount: Int
+S     unit: P
+S end
+S
+S impl Display for Measure<P> where P: Unit2
+S     fn to_string(m: Measure<P>) -> String
+S         "${m.amount} ${Unit2.symbol(m.unit)}"
+S     end
+S end
+S
+S impl Equatable for Measure<P> where P: Unit2
+S     fn equal?(a: Measure<P>, b: Measure<P>) -> Bool
+S         a.amount == b.amount
+S     end
+S end
+S
+S impl Comparable for Measure<P> where P: Unit2
+S     fn compare(a: Measure<P>, b: Measure<P>) -> Ordering
+S         Comparable.compare(a.amount, b.amount)
+S     end
+S end
+S
+S struct Box<T>
+S     value: T
+S end
+S
+S derive Display for Box<T>
+S
+S fn shown<T>(x: T) -> String where T: Display
+S     Display.to_string(x)
+S end
+S
+S fn main()
+S     _ = shown(Measure{amount: 1, unit: Feet{n: 0}})
+S end
+S
+S
+T ok main.nomi
+T --- stderr ---
+T warning: `T` is used only as the type of `x`, under one bound: write `x: Display`
+T   --> main.nomi:48:10
+T    |
+T 48 | fn shown<T>(x: T) -> String where T: Display
+T    |          ^
+T    = help: a parameter of type Display takes a value of any implementor, as `T` does; keep `T` when the caller's type matters past the call
+T
+C TestWrittenImplBound_DemandsStopAtTheWrittenImpl@f0d91590
+A check main.nomi
+E 0
+N 0
+H a2f7a2ab923574dc380e896525a5539d6bc8dd896c3c70f7c3c18d5f6c70ad9f
+S -- main.nomi 912 --
+S interface Unit2
+S     fn symbol(unit: self) -> String
+S end
+S
+S struct Feet
+S     n: Int
+S end
+S
+S impl Unit2 for Feet
+S     fn symbol(_unit: Feet) -> String
+S         "ft"
+S     end
+S end
+S
+S struct Bare
+S     n: Int
+S end
+S
+S struct Measure<P>
+S     amount: Int
+S     unit: P
+S end
+S
+S impl Display for Measure<P> where P: Unit2
+S     fn to_string(m: Measure<P>) -> String
+S         "${m.amount} ${Unit2.symbol(m.unit)}"
+S     end
+S end
+S
+S impl Equatable for Measure<P> where P: Unit2
+S     fn equal?(a: Measure<P>, b: Measure<P>) -> Bool
+S         a.amount == b.amount
+S     end
+S end
+S
+S impl Comparable for Measure<P> where P: Unit2
+S     fn compare(a: Measure<P>, b: Measure<P>) -> Ordering
+S         Comparable.compare(a.amount, b.amount)
+S     end
+S end
+S
+S struct Box<T>
+S     value: T
+S end
+S
+S derive Display for Box<T>
+S
+S fn shown<T>(x: T) -> String where T: Display
+S     Display.to_string(x)
+S end
+S
+S fn main()
+S     _ = Comparable.compare([Measure{amount: 1, unit: Feet{n: 0}}], [])
+S end
+S
+S
+T ok main.nomi
+T --- stderr ---
+T warning: `T` is used only as the type of `x`, under one bound: write `x: Display`
+T   --> main.nomi:48:10
+T    |
+T 48 | fn shown<T>(x: T) -> String where T: Display
+T    |          ^
+T    = help: a parameter of type Display takes a value of any implementor, as `T` does; keep `T` when the caller's type matters past the call
+T
+C TestWrittenImplBound_DemandsStopAtTheWrittenImpl@f9f6e49f
+A check main.nomi
+E 1
+N 0
+H 1a65ba365216651c29bfd029d614e13d330a5272278553592a1a6b7ab1535005
+S -- main.nomi 893 --
+S interface Unit2
+S     fn symbol(unit: self) -> String
+S end
+S
+S struct Feet
+S     n: Int
+S end
+S
+S impl Unit2 for Feet
+S     fn symbol(_unit: Feet) -> String
+S         "ft"
+S     end
+S end
+S
+S struct Bare
+S     n: Int
+S end
+S
+S struct Measure<P>
+S     amount: Int
+S     unit: P
+S end
+S
+S impl Display for Measure<P> where P: Unit2
+S     fn to_string(m: Measure<P>) -> String
+S         "${m.amount} ${Unit2.symbol(m.unit)}"
+S     end
+S end
+S
+S impl Equatable for Measure<P> where P: Unit2
+S     fn equal?(a: Measure<P>, b: Measure<P>) -> Bool
+S         a.amount == b.amount
+S     end
+S end
+S
+S impl Comparable for Measure<P> where P: Unit2
+S     fn compare(a: Measure<P>, b: Measure<P>) -> Ordering
+S         Comparable.compare(a.amount, b.amount)
+S     end
+S end
+S
+S struct Box<T>
+S     value: T
+S end
+S
+S derive Display for Box<T>
+S
+S fn shown<T>(x: T) -> String where T: Display
+S     Display.to_string(x)
+S end
+S
+S fn main()
+S     _ = "${[Measure{amount: 1, unit: Bare{n: 0}}]}"
+S end
+S
+S
+T --- stderr ---
+T error: no impl of `Unit2` for `Bare` (required to interpolate it)
+T   --> main.nomi:53:12
+T    |
+T 53 |     _ = "${[Measure{amount: 1, unit: Bare{n: 0}}]}"
+T    |            ^
+T    = help: `Measure<P>`'s `Display` impl requires `P: Unit2`
+T    = help: write an `impl Unit2 for Bare` block
+T

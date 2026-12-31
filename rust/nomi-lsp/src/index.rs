@@ -65,10 +65,11 @@ impl Index {
                     for file in &files {
                         self.file(file);
                     }
+                    // The checker stopping is the server stopping. It has them
+                    // before what waits for the read goes on.
+                    _ = checker.send(Task::Closed(files));
                     self.held().is_whole = true;
                     self.read.notify_all();
-                    // The checker stopping is the server stopping.
-                    _ = checker.send(Task::Closed(files));
                 }
                 Read::File(file) => self.file(&file),
             }

@@ -1,0 +1,760 @@
+# Programs that tests of the Go compiler and engine ran, and what each prints.
+# rust/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 10
+declared-cases 0
+failing 0
+C TestGenericAlias_Accepted@57f90825
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 899 --
+S fn email?(s: String) -> Bool
+S     String.contains?(s, "@")
+S end
+S
+S type Email String
+S     when email?
+S end
+S
+S type UserId PositiveInt end
+S
+S subtype Digit Int
+S     when fn n -> n >= 0 and n <= 9
+S end
+S
+S subtype Strict NonNegativeInt and NonZeroInt end
+S
+S type Plain Int end
+S
+S interface Priced
+S     fn price(p: self) -> Int
+S end
+S
+S interface Costed
+S     fn cost(p: self) -> Int
+S end
+S
+S struct Coffee
+S     beans: Int
+S end
+S
+S impl Priced for Coffee
+S     fn price(c: Coffee) -> Int
+S         c.beans * 3
+S     end
+S end
+S
+S impl Costed for Coffee
+S     fn cost(c: Coffee) -> Int
+S         c.beans
+S     end
+S end
+S
+S struct Circle
+S     r: Int
+S end
+S
+S typealias Pair<T> (T, T)
+S
+S typealias Sortable<T> List<T> where T: Comparable
+S
+S typealias Item Priced and Costed
+S
+S typealias Tagged<T> (T, Priced and Costed)
+S
+S typealias Both NonNegativeInt and NonZeroInt
+S
+S fn f(i: Item) -> Int
+S     Priced.price(i) - Costed.cost(i)
+S end
+S
+S fn g() -> Int
+S     f(Coffee{beans: 2})
+S end
+S
+S
+T ok main.nomi
+T
+C TestGenericAlias_Accepted@b26ddc8b
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 920 --
+S fn email?(s: String) -> Bool
+S     String.contains?(s, "@")
+S end
+S
+S type Email String
+S     when email?
+S end
+S
+S type UserId PositiveInt end
+S
+S subtype Digit Int
+S     when fn n -> n >= 0 and n <= 9
+S end
+S
+S subtype Strict NonNegativeInt and NonZeroInt end
+S
+S type Plain Int end
+S
+S interface Priced
+S     fn price(p: self) -> Int
+S end
+S
+S interface Costed
+S     fn cost(p: self) -> Int
+S end
+S
+S struct Coffee
+S     beans: Int
+S end
+S
+S impl Priced for Coffee
+S     fn price(c: Coffee) -> Int
+S         c.beans * 3
+S     end
+S end
+S
+S impl Costed for Coffee
+S     fn cost(c: Coffee) -> Int
+S         c.beans
+S     end
+S end
+S
+S struct Circle
+S     r: Int
+S end
+S
+S typealias Pair<T> (T, T)
+S
+S typealias Sortable<T> List<T> where T: Comparable
+S
+S typealias Item Priced and Costed
+S
+S typealias Tagged<T> (T, Priced and Costed)
+S
+S typealias Both NonNegativeInt and NonZeroInt
+S
+S fn f(t: Tagged<String>) -> Int
+S     (_, item) = t
+S     Priced.price(item)
+S end
+S
+S fn g() -> Int
+S     f(("a", Coffee{beans: 1}))
+S end
+S
+S
+T ok main.nomi
+T
+C TestGenericAlias_Accepted@cc82f82b
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 860 --
+S fn email?(s: String) -> Bool
+S     String.contains?(s, "@")
+S end
+S
+S type Email String
+S     when email?
+S end
+S
+S type UserId PositiveInt end
+S
+S subtype Digit Int
+S     when fn n -> n >= 0 and n <= 9
+S end
+S
+S subtype Strict NonNegativeInt and NonZeroInt end
+S
+S type Plain Int end
+S
+S interface Priced
+S     fn price(p: self) -> Int
+S end
+S
+S interface Costed
+S     fn cost(p: self) -> Int
+S end
+S
+S struct Coffee
+S     beans: Int
+S end
+S
+S impl Priced for Coffee
+S     fn price(c: Coffee) -> Int
+S         c.beans * 3
+S     end
+S end
+S
+S impl Costed for Coffee
+S     fn cost(c: Coffee) -> Int
+S         c.beans
+S     end
+S end
+S
+S struct Circle
+S     r: Int
+S end
+S
+S typealias Pair<T> (T, T)
+S
+S typealias Sortable<T> List<T> where T: Comparable
+S
+S typealias Item Priced and Costed
+S
+S typealias Tagged<T> (T, Priced and Costed)
+S
+S typealias Both NonNegativeInt and NonZeroInt
+S
+S fn f(n: Both) -> NonZeroInt
+S     n
+S end
+S
+S fn g() -> Int
+S     f(3)
+S end
+S
+S
+T ok main.nomi
+T
+C TestGenericAlias_Accepted@d87d093e
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 854 --
+S fn email?(s: String) -> Bool
+S     String.contains?(s, "@")
+S end
+S
+S type Email String
+S     when email?
+S end
+S
+S type UserId PositiveInt end
+S
+S subtype Digit Int
+S     when fn n -> n >= 0 and n <= 9
+S end
+S
+S subtype Strict NonNegativeInt and NonZeroInt end
+S
+S type Plain Int end
+S
+S interface Priced
+S     fn price(p: self) -> Int
+S end
+S
+S interface Costed
+S     fn cost(p: self) -> Int
+S end
+S
+S struct Coffee
+S     beans: Int
+S end
+S
+S impl Priced for Coffee
+S     fn price(c: Coffee) -> Int
+S         c.beans * 3
+S     end
+S end
+S
+S impl Costed for Coffee
+S     fn cost(c: Coffee) -> Int
+S         c.beans
+S     end
+S end
+S
+S struct Circle
+S     r: Int
+S end
+S
+S typealias Pair<T> (T, T)
+S
+S typealias Sortable<T> List<T> where T: Comparable
+S
+S typealias Item Priced and Costed
+S
+S typealias Tagged<T> (T, Priced and Costed)
+S
+S typealias Both NonNegativeInt and NonZeroInt
+S
+S fn f(xs: Sortable<Int>) -> Option<Int>
+S     Iter.min(xs)
+S end
+S
+S
+T ok main.nomi
+T
+C TestGenericAlias_Accepted@f8105c54
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 881 --
+S fn email?(s: String) -> Bool
+S     String.contains?(s, "@")
+S end
+S
+S type Email String
+S     when email?
+S end
+S
+S type UserId PositiveInt end
+S
+S subtype Digit Int
+S     when fn n -> n >= 0 and n <= 9
+S end
+S
+S subtype Strict NonNegativeInt and NonZeroInt end
+S
+S type Plain Int end
+S
+S interface Priced
+S     fn price(p: self) -> Int
+S end
+S
+S interface Costed
+S     fn cost(p: self) -> Int
+S end
+S
+S struct Coffee
+S     beans: Int
+S end
+S
+S impl Priced for Coffee
+S     fn price(c: Coffee) -> Int
+S         c.beans * 3
+S     end
+S end
+S
+S impl Costed for Coffee
+S     fn cost(c: Coffee) -> Int
+S         c.beans
+S     end
+S end
+S
+S struct Circle
+S     r: Int
+S end
+S
+S typealias Pair<T> (T, T)
+S
+S typealias Sortable<T> List<T> where T: Comparable
+S
+S typealias Item Priced and Costed
+S
+S typealias Tagged<T> (T, Priced and Costed)
+S
+S typealias Both NonNegativeInt and NonZeroInt
+S
+S fn f(p: Pair<Int>) -> (Int, Int)
+S     p
+S end
+S
+S fn g(p: (Int, Int)) -> Pair<Int>
+S     p
+S end
+S
+S
+T ok main.nomi
+T
+C TestGenericAlias_Rejected@0ed3e5ba
+A check main.nomi
+E 1
+N 0
+H 0685bce531212fbf674ca1d36ca25c80b23bbc09d55cfe5a7d5a2ad84d789bd6
+S -- main.nomi 823 --
+S fn email?(s: String) -> Bool
+S     String.contains?(s, "@")
+S end
+S
+S type Email String
+S     when email?
+S end
+S
+S type UserId PositiveInt end
+S
+S subtype Digit Int
+S     when fn n -> n >= 0 and n <= 9
+S end
+S
+S subtype Strict NonNegativeInt and NonZeroInt end
+S
+S type Plain Int end
+S
+S interface Priced
+S     fn price(p: self) -> Int
+S end
+S
+S interface Costed
+S     fn cost(p: self) -> Int
+S end
+S
+S struct Coffee
+S     beans: Int
+S end
+S
+S impl Priced for Coffee
+S     fn price(c: Coffee) -> Int
+S         c.beans * 3
+S     end
+S end
+S
+S impl Costed for Coffee
+S     fn cost(c: Coffee) -> Int
+S         c.beans
+S     end
+S end
+S
+S struct Circle
+S     r: Int
+S end
+S
+S typealias Pair<T> (T, T)
+S
+S typealias Sortable<T> List<T> where T: Comparable
+S
+S typealias Item Priced and Costed
+S
+S typealias Tagged<T> (T, Priced and Costed)
+S
+S typealias Both NonNegativeInt and NonZeroInt
+S
+S typealias Bad Int and String
+S
+S
+T --- stderr ---
+T error: `and` joins interfaces or subtypes, and Int is neither
+T   --> main.nomi:57:15
+T    |
+T 57 | typealias Bad Int and String
+T    |               ^^^
+T
+T error: `and` joins interfaces or subtypes, and String is neither
+T   --> main.nomi:57:23
+T    |
+T 57 | typealias Bad Int and String
+T    |                       ^^^^^^
+T
+C TestGenericAlias_Rejected@39a39eac
+A check main.nomi
+E 1
+N 0
+H d7aef44dd1ecd88797b329f1d98445f1d4026f63a913c04be34be3d299bc8eed
+S -- main.nomi 840 --
+S fn email?(s: String) -> Bool
+S     String.contains?(s, "@")
+S end
+S
+S type Email String
+S     when email?
+S end
+S
+S type UserId PositiveInt end
+S
+S subtype Digit Int
+S     when fn n -> n >= 0 and n <= 9
+S end
+S
+S subtype Strict NonNegativeInt and NonZeroInt end
+S
+S type Plain Int end
+S
+S interface Priced
+S     fn price(p: self) -> Int
+S end
+S
+S interface Costed
+S     fn cost(p: self) -> Int
+S end
+S
+S struct Coffee
+S     beans: Int
+S end
+S
+S impl Priced for Coffee
+S     fn price(c: Coffee) -> Int
+S         c.beans * 3
+S     end
+S end
+S
+S impl Costed for Coffee
+S     fn cost(c: Coffee) -> Int
+S         c.beans
+S     end
+S end
+S
+S struct Circle
+S     r: Int
+S end
+S
+S typealias Pair<T> (T, T)
+S
+S typealias Sortable<T> List<T> where T: Comparable
+S
+S typealias Item Priced and Costed
+S
+S typealias Tagged<T> (T, Priced and Costed)
+S
+S typealias Both NonNegativeInt and NonZeroInt
+S
+S fn f(p: Pair<Int>) -> (Int, String)
+S     p
+S end
+S
+S
+T --- stderr ---
+T error: return type mismatch: expected (Int, String), got (Int, Int)
+T   --> main.nomi:58:5
+T    |
+T 58 |     p
+T    |     ^
+T    = note: the return type is declared here: main.nomi:57:23
+T
+C TestGenericAlias_Rejected@baaa514a
+A check main.nomi
+E 1
+N 0
+H 8a4a2752340cfd3e6f12bce894f1d5843429a63d2121d59753f0579bb8bc101c
+S -- main.nomi 852 --
+S fn email?(s: String) -> Bool
+S     String.contains?(s, "@")
+S end
+S
+S type Email String
+S     when email?
+S end
+S
+S type UserId PositiveInt end
+S
+S subtype Digit Int
+S     when fn n -> n >= 0 and n <= 9
+S end
+S
+S subtype Strict NonNegativeInt and NonZeroInt end
+S
+S type Plain Int end
+S
+S interface Priced
+S     fn price(p: self) -> Int
+S end
+S
+S interface Costed
+S     fn cost(p: self) -> Int
+S end
+S
+S struct Coffee
+S     beans: Int
+S end
+S
+S impl Priced for Coffee
+S     fn price(c: Coffee) -> Int
+S         c.beans * 3
+S     end
+S end
+S
+S impl Costed for Coffee
+S     fn cost(c: Coffee) -> Int
+S         c.beans
+S     end
+S end
+S
+S struct Circle
+S     r: Int
+S end
+S
+S typealias Pair<T> (T, T)
+S
+S typealias Sortable<T> List<T> where T: Comparable
+S
+S typealias Item Priced and Costed
+S
+S typealias Tagged<T> (T, Priced and Costed)
+S
+S typealias Both NonNegativeInt and NonZeroInt
+S
+S fn f(xs: Sortable<Circle>) -> Int
+S     List.length(xs)
+S end
+S
+S
+T --- stderr ---
+T error: Circle does not implement Comparable (required by `where T: Comparable` on typealias Sortable)
+T   --> main.nomi:57:19
+T    |
+T 57 | fn f(xs: Sortable<Circle>) -> Int
+T    |                   ^^^^^^
+T    = help: add `derive Comparable` to `Circle` or write an `impl Comparable for Circle` block with `fn compare(a: Circle, b: Circle) -> Ordering`
+T
+C TestGenericAlias_Rejected@d34186cf
+A check main.nomi
+E 1
+N 0
+H 2c0e55eed5279aaccc4d18156654f09282565aabca5387f9b976f2caf150fc72
+S -- main.nomi 835 --
+S fn email?(s: String) -> Bool
+S     String.contains?(s, "@")
+S end
+S
+S type Email String
+S     when email?
+S end
+S
+S type UserId PositiveInt end
+S
+S subtype Digit Int
+S     when fn n -> n >= 0 and n <= 9
+S end
+S
+S subtype Strict NonNegativeInt and NonZeroInt end
+S
+S type Plain Int end
+S
+S interface Priced
+S     fn price(p: self) -> Int
+S end
+S
+S interface Costed
+S     fn cost(p: self) -> Int
+S end
+S
+S struct Coffee
+S     beans: Int
+S end
+S
+S impl Priced for Coffee
+S     fn price(c: Coffee) -> Int
+S         c.beans * 3
+S     end
+S end
+S
+S impl Costed for Coffee
+S     fn cost(c: Coffee) -> Int
+S         c.beans
+S     end
+S end
+S
+S struct Circle
+S     r: Int
+S end
+S
+S typealias Pair<T> (T, T)
+S
+S typealias Sortable<T> List<T> where T: Comparable
+S
+S typealias Item Priced and Costed
+S
+S typealias Tagged<T> (T, Priced and Costed)
+S
+S typealias Both NonNegativeInt and NonZeroInt
+S
+S fn f(x: Int and String) -> Int
+S     0
+S end
+S
+S
+T --- stderr ---
+T error: parameter 'x' is never read
+T   --> main.nomi:57:6
+T    |
+T 57 | fn f(x: Int and String) -> Int
+T    |      ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: `and` joins interfaces or subtypes, and Int is neither
+T   --> main.nomi:57:9
+T    |
+T 57 | fn f(x: Int and String) -> Int
+T    |         ^^^
+T
+C TestGenericAlias_Rejected@fe68f6aa
+A check main.nomi
+E 1
+N 0
+H 8310f595ae0deb524dd04a346d6b1449ae7fd59adaeed60562aae4da39a21f6c
+S -- main.nomi 825 --
+S fn email?(s: String) -> Bool
+S     String.contains?(s, "@")
+S end
+S
+S type Email String
+S     when email?
+S end
+S
+S type UserId PositiveInt end
+S
+S subtype Digit Int
+S     when fn n -> n >= 0 and n <= 9
+S end
+S
+S subtype Strict NonNegativeInt and NonZeroInt end
+S
+S type Plain Int end
+S
+S interface Priced
+S     fn price(p: self) -> Int
+S end
+S
+S interface Costed
+S     fn cost(p: self) -> Int
+S end
+S
+S struct Coffee
+S     beans: Int
+S end
+S
+S impl Priced for Coffee
+S     fn price(c: Coffee) -> Int
+S         c.beans * 3
+S     end
+S end
+S
+S impl Costed for Coffee
+S     fn cost(c: Coffee) -> Int
+S         c.beans
+S     end
+S end
+S
+S struct Circle
+S     r: Int
+S end
+S
+S typealias Pair<T> (T, T)
+S
+S typealias Sortable<T> List<T> where T: Comparable
+S
+S typealias Item Priced and Costed
+S
+S typealias Tagged<T> (T, Priced and Costed)
+S
+S typealias Both NonNegativeInt and NonZeroInt
+S
+S fn f(p: Pair) -> Int
+S     0
+S end
+S
+S
+T --- stderr ---
+T error: parameter 'p' is never read
+T   --> main.nomi:57:6
+T    |
+T 57 | fn f(p: Pair) -> Int
+T    |      ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: typealias Pair takes 1 type argument: write `Pair<T>`
+T   --> main.nomi:57:9
+T    |
+T 57 | fn f(p: Pair) -> Int
+T    |         ^^^^
+T

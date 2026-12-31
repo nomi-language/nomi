@@ -26,7 +26,7 @@ use nomi_syntax::ast::{Binary, NamedArg, Unary};
 use nomi_syntax::shape::{cast, Field, Shape, View};
 use nomi_syntax::token::Pos;
 
-// The targets of three crates share it, and no one uses all of it.
+// The targets of several crates share it, and no one uses all of it.
 #[allow(dead_code)]
 #[path = "../../nomi-syntax/tests/fuzz/mod.rs"]
 mod fuzz;
@@ -202,7 +202,7 @@ fn rule(dir: &Path, text: &[u8]) -> Held {
 
 #[test]
 fn the_saved_inputs_are_lowered() {
-    let tally = replay(TARGET, rule);
+    let tally = replay(TARGET, |dir, text: &Vec<u8>| rule(dir, text));
     assert!(tally.contains_key("lowered"), "no input is a program");
 }
 
@@ -213,5 +213,5 @@ fn new_inputs_are_lowered() {
         2 => ALL[(n as usize * 97) % ALL.len()].clone(),
         _ => mutated(n),
     };
-    generate(TARGET, made, rule);
+    generate(TARGET, made, |dir, text| rule(dir, text));
 }

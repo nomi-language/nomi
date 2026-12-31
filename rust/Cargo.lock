@@ -1451,6 +1451,7 @@ version = "0.0.0"
 dependencies = [
  "nomi-locale",
  "nomi-num",
+ "nomi-syntax",
  "nomi-text",
  "nomi-zones",
 ]

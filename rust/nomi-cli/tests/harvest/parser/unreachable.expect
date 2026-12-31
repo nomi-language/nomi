@@ -1,0 +1,88 @@
+# Programs that tests of the Go compiler and engine ran, and what each prints.
+# rust/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 5
+declared-cases 0
+failing 0
+C TestUnreachable_ReasonCannotInterpolateOrCarryATag@74ba5e4e
+A check main.nomi
+E 1
+N 0
+H 49f9ea1269e61987833d1f805f2e8011ba8430747769e4813a349a03cb275fd6
+S -- main.nomi 23 --
+S unreachable "step ${n}"
+S
+T --- stderr ---
+T error: an `unreachable` reason is a plain string literal: it cannot interpolate or carry a tag
+T  --> main.nomi:1:13
+T   |
+T 1 | unreachable "step ${n}"
+T   |             ^^^^^
+T
+C TestUnreachable_ReasonCannotInterpolateOrCarryATag@bfb6401f
+A check main.nomi
+E 1
+N 0
+H fac857f864cac0532d2f57a39556262b976ecbac4a14380d7b9bb46dab4a402d
+S -- main.nomi 25 --
+S unreachable Sql"select 1"
+S
+T --- stderr ---
+T error: an `unreachable` reason is a plain string literal: it cannot interpolate or carry a tag
+T  --> main.nomi:1:16
+T   |
+T 1 | unreachable Sql"select 1"
+T   |                ^^^^^^^^^^
+T
+C TestUnreachable_WithoutAReasonIsAnError@7da3451b
+A check main.nomi
+E 1
+N 0
+H 4e5cf62f739c41ef5069798c924c9be6eb7af7cd96a9e6e663c67d6545093757
+S -- main.nomi 19 --
+S unreachable
+S "next"
+S
+S
+T --- stderr ---
+T error: `unreachable` needs a reason
+T  --> main.nomi:1:1
+T   |
+T 1 | unreachable
+T   | ^^^^^^^^^^^
+T   = help: write the invariant it claims, as in `unreachable "every student is listed"`
+T
+C TestUnreachable_WithoutAReasonIsAnError@864e651d
+A check main.nomi
+E 1
+N 0
+H 4e5cf62f739c41ef5069798c924c9be6eb7af7cd96a9e6e663c67d6545093757
+S -- main.nomi 11 --
+S unreachable
+S
+T --- stderr ---
+T error: `unreachable` needs a reason
+T  --> main.nomi:1:1
+T   |
+T 1 | unreachable
+T   | ^^^^^^^^^^^
+T   = help: write the invariant it claims, as in `unreachable "every student is listed"`
+T
+C TestUnreachable_WithoutAReasonIsAnError@93dec990
+A check main.nomi
+E 1
+N 0
+H 0d2787841421fa9452b5d389c8534e5f2edc7a898b134985cbc7ef2de23003d9
+S -- main.nomi 13 --
+S unreachable 3
+S
+T --- stderr ---
+T error: `unreachable` needs a reason
+T  --> main.nomi:1:1
+T   |
+T 1 | unreachable 3
+T   | ^^^^^^^^^^^
+T   = help: write the invariant it claims, as in `unreachable "every student is listed"`
+T

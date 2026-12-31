@@ -1,0 +1,194 @@
+# Programs that tests of the Go compiler and engine ran, and what each prints.
+# rust/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 3
+declared-cases 0
+failing 0
+C TestInherentDefaultClash_ImplInAnotherFile@f64e648d
+A check main.nomi
+E 1
+N 0
+H c30e9665f538c7bc647caaaeb81b4677a2e6ff6cb7ff7628abf3cf845f6d492f
+S -- main.nomi 274 --
+S import shapes.Odd
+S
+S interface Ord2
+S     fn cmp(a: self, b: self) -> Int
+S
+S     open fn least(a: self, b: self) -> self
+S         if cmp(a, b) <= 0 then a else b
+S     end
+S end
+S
+S impl Ord2 for Odd
+S     fn cmp(a: Odd, b: Odd) -> Int
+S         a.n - b.n
+S     end
+S end
+S
+S fn main()
+S     Unit
+S end
+S
+S -- shapes.nomi 90 --
+S pub struct Odd
+S     n: Int
+S
+S     pub fn least(_a: Odd, b: Odd) -> Odd
+S         b
+S     end
+S end
+S
+S
+T --- stderr ---
+T error: `Odd.least` shadows the default `least` that `Ord2` gives `Odd`, and Nomi does not overload, so a call `Odd.least(...)` would name both; to override the default, write `fn least` in `impl Ord2 for Odd` instead
+T  --> shapes.nomi:4:12
+T   |
+T 4 |     pub fn least(_a: Odd, b: Odd) -> Odd
+T   |            ^^^^^
+T
+C TestInherentDefaultClash_OpenAndFinalDefaults@2dfdd423
+A check main.nomi
+E 1
+N 0
+H 8a60295e9c98b0ac44b6e9e06c1b0617ebf7a20ee62a43e598ac40d1a8ea4f84
+S -- main.nomi 511 --
+S interface Ord2
+S     fn cmp(a: self, b: self) -> Int
+S
+S     open fn least(a: self, b: self) -> self
+S         if cmp(a, b) <= 0 then a else b
+S     end
+S
+S     fn most(a: self, b: self) -> self
+S         if cmp(a, b) >= 0 then a else b
+S     end
+S end
+S
+S struct Odd
+S     n: Int
+S
+S     fn least(_a: Odd, b: Odd) -> Odd
+S         b
+S     end
+S
+S     fn most(a: Odd, _b: Odd) -> Odd
+S         a
+S     end
+S end
+S
+S impl Ord2 for Odd
+S     fn cmp(a: Odd, b: Odd) -> Int
+S         a.n - b.n
+S     end
+S end
+S
+S fn main()
+S     dbg Odd.least(Odd{n: 1}, Odd{n: 2})
+S end
+S
+S
+T --- stderr ---
+T error: `Odd.least` shadows the default `least` that `Ord2` gives `Odd`, and Nomi does not overload, so a call `Odd.least(...)` would name both; to override the default, write `fn least` in `impl Ord2 for Odd` instead
+T   --> main.nomi:16:8
+T    |
+T 16 |     fn least(_a: Odd, b: Odd) -> Odd
+T    |        ^^^^^
+T
+T error: `Odd.most` shadows the default `most` that `Ord2` gives `Odd`, and Nomi does not overload, so a call `Odd.most(...)` would name both; `Ord2`'s `most` is final and cannot be overridden, so give this function another name
+T   --> main.nomi:20:8
+T    |
+T 20 |     fn most(a: Odd, _b: Odd) -> Odd
+T    |        ^^^^
+T
+C TestInherentDefaultClash_OverridesAndOtherNamesAreNoClash@eb2b6bc9
+A check main.nomi
+E 1
+N 0
+H feefe5673648044b44dfe7a6a396ff0a0a0db5cacc1c2b19f128bc1e6eea9b8b
+S -- main.nomi 767 --
+S interface Ord2
+S     fn cmp(a: self, b: self) -> Int
+S
+S     open fn least(a: self, b: self) -> self
+S         if cmp(a, b) <= 0 then a else b
+S     end
+S
+S     fn most(a: self, b: self) -> self
+S         if cmp(a, b) >= 0 then a else b
+S     end
+S end
+S
+S struct Odd
+S     n: Int
+S
+S     pub fn lesser(a: Odd, _b: Odd) -> Odd
+S         a
+S     end
+S end
+S
+S struct Even
+S     n: Int
+S
+S     fn least(a: Even, _b: Even) -> Even
+S         a
+S     end
+S end
+S
+S impl Ord2 for Odd
+S     fn cmp(a: Odd, b: Odd) -> Int
+S         a.n - b.n
+S     end
+S
+S     fn least(_a: Odd, b: Odd) -> Odd
+S         b
+S     end
+S end
+S
+S fn main()
+S     assert Odd.least(Odd{n: 1}, Odd{n: 2}).n == 2
+S     assert Odd.most(Odd{n: 1}, Odd{n: 2}).n == 2
+S     assert Odd.lesser(Odd{n: 1}, Odd{n: 2}).n == 1
+S     assert Even.least(Even{n: 1}, Even{n: 2}).n == 1
+S end
+S
+S
+T --- stderr ---
+T error: `assert` can return AssertionFailure, but the enclosing function returns Unit
+T   --> main.nomi:40:5
+T    |
+T 40 |     assert Odd.least(Odd{n: 1}, Odd{n: 2}).n == 2
+T    |     ^^^^^^
+T
+T error: `assert` can return AssertionFailure, but the enclosing function returns Unit
+T   --> main.nomi:41:5
+T    |
+T 41 |     assert Odd.most(Odd{n: 1}, Odd{n: 2}).n == 2
+T    |     ^^^^^^
+T
+T error: `assert` can return AssertionFailure, but the enclosing function returns Unit
+T   --> main.nomi:42:5
+T    |
+T 42 |     assert Odd.lesser(Odd{n: 1}, Odd{n: 2}).n == 1
+T    |     ^^^^^^
+T
+T error: `assert` can return AssertionFailure, but the enclosing function returns Unit
+T   --> main.nomi:43:5
+T    |
+T 43 |     assert Even.least(Even{n: 1}, Even{n: 2}).n == 1
+T    |     ^^^^^^
+T
+T error: return type mismatch: expected Unit, got Bool
+T   --> main.nomi:43:5
+T    |
+T 43 |     assert Even.least(Even{n: 1}, Even{n: 2}).n == 1
+T    |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+T
+T error: `lesser` is `pub`, but its type `Odd` is internal: drop `pub`, or write `pub struct Odd`
+T   --> main.nomi:16:12
+T    |
+T 16 |     pub fn lesser(a: Odd, _b: Odd) -> Odd
+T    |            ^^^^^^
+T

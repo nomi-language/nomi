@@ -1,0 +1,282 @@
+# Programs that tests of the Go compiler and engine ran, and what each prints.
+# rust/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 9
+declared-cases 0
+failing 0
+C TestUnreachable_ALoopThatCanStopIsClean@5175ff66
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 96 --
+S fn f()
+S Iter.loop(fn ->
+S     Iter.each([1], fn x ->
+S         if x > 0 then break
+S     end)
+S end)
+S end
+S
+S
+T ok main.nomi
+T
+C TestUnreachable_ALoopThatCanStopIsClean@6ac3f274
+A check main.nomi
+E 1
+N 0
+H a4de906142621211af7ee3b3b7ab97567e06e84502421d0ddd664edcec0e8876
+S -- main.nomi 73 --
+S fn f()
+S Iter.loop(0, fn n ->
+S     (if n > 1 then break)
+S     n + 1
+S end)
+S end
+S
+S
+T --- stderr ---
+T error: return type mismatch: expected Unit, got Int
+T  --> main.nomi:1:4
+T   |
+T 1 | fn f()
+T   |    ^
+T
+C TestUnreachable_ALoopThatCanStopIsClean@7b62fa53
+A check main.nomi
+E 1
+N 0
+H 5eddc69bec743c66c3170f3e30c407a717bd470184f8ab984a4dc4a02862e68a
+S -- main.nomi 108 --
+S fn f()
+S Iter.loop(fn ->
+S     fn inner(x: Int) -> Int
+S         (if x > 0 then break)
+S         x
+S     end
+S end)
+S end
+S
+S
+T --- stderr ---
+T error: 'break' can only be used inside an iter-callback (e.g. a lambda passed to Iter.map/Iter.filter/Iter.loop/etc.)
+T  --> main.nomi:4:24
+T   |
+T 4 |         (if x > 0 then break)
+T   |                        ^^^^^
+T
+C TestUnreachable_ALoopThatCanStopIsClean@b0ceee0c
+A check main.nomi
+E 1
+N 0
+H 60073274854c72bcf57b012da551c753a8a7cc8867304c2a9bd14cc95fd5ae15
+S -- main.nomi 36 --
+S fn f()
+S Iter.map([1], fn x -> x)
+S end
+S
+S
+T --- stderr ---
+T error: return type mismatch: expected Unit, got Iter<Int>
+T  --> main.nomi:2:1
+T   |
+T 2 | Iter.map([1], fn x -> x)
+T   | ^^^^^^^^^^^^^^^^^^^^^^^^
+T
+C TestUnreachable_ALoopThatCanStopIsClean@b877108e
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 70 --
+S fn f()
+S Iter.loop(fn ->
+S  case 1
+S   1 -> break
+S   _ -> Unit
+S  end
+S end)
+S end
+S
+S
+T ok main.nomi
+T
+C TestUnreachable_ALoopThatCanStopIsClean@b895e05a
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 42 --
+S fn f()
+S Iter.loop(fn ->
+S     _ = 1
+S end)
+S end
+S
+S
+T ok main.nomi
+T
+C TestUnreachable_ALoopThatCanStopIsClean@bbd67255
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 75 --
+S fn f()
+S Iter.loop(fn ->
+S     Iter.loop(fn ->
+S         break
+S     end)
+S end)
+S end
+S
+S
+T ok main.nomi
+T
+C TestUnreachable_ALoopThatCanStopIsClean@d8be0141
+A check main.nomi
+E 1
+N 0
+H 6cb549b934c69e02fa896b383a6ae0a6a729ca0e0426954a1bffbd9a7cf9b3a0
+S -- main.nomi 357 --
+S
+S fn guarded()
+S   Iter.loop(0, fn n ->
+S     if n > 3 then break
+S     n + 1
+S   end)
+S   _ = 1
+S end
+S
+S fn in_an_arm() -> Int
+S   total = Iter.loop(0, fn n ->
+S     case n
+S       5 ->
+S         _ = n
+S         break n
+S       _ -> n + 1
+S     end
+S   end)
+S   total
+S end
+S
+S fn server()
+S   Iter.loop(fn ->
+S       _ = 1
+S   end)
+S end
+S
+S fn bound_last()
+S   _x = Iter.loop(fn ->
+S       _ = 1
+S   end)
+S end
+S
+S
+T --- stderr ---
+T error: non-final expression has type Int, but only Unit results can be ignored — write `_ = ...` if intentional, use `dbg ...` to inspect it, or move it to the end to return it
+T  --> main.nomi:3:3
+T   |
+T 3 |   Iter.loop(0, fn n ->
+T   |   ^^^^
+T
+C TestUnreachable_StatementAfterALoopThatNeverBreaks@33a643b6
+A check main.nomi
+E 1
+N 0
+H 0143378294249f14721b65ad01c8ab3cb4efc8bf18ee6f43c8aedba4fb35c8a8
+S -- main.nomi 546 --
+S
+S fn worker()
+S   Iter.loop(fn ->
+S     _ = 1
+S   end)
+S   _ = 2
+S end
+S
+S fn returns_next_state()
+S   Iter.loop(0, fn n ->
+S     if n > 3 then return 0
+S     if n == 2 then continue
+S     n + 1
+S   end)
+S   _ = 3
+S end
+S
+S fn either(flag: Bool)
+S   if flag then
+S     Iter.loop(fn ->
+S         _ = 1
+S     end)
+S   else
+S     Iter.loop(fn ->
+S         _ = 2
+S     end)
+S   end
+S   _ = 4
+S end
+S
+S fn mixed(flag: Bool)
+S   case flag
+S     True -> Iter.loop(fn ->
+S         _ = 1
+S     end)
+S     False -> return
+S   end
+S   _ = 5
+S end
+S
+S fn scoped()
+S   begin
+S     Iter.loop(fn ->
+S         _ = 1
+S     end)
+S   end
+S   _ = 6
+S end
+S
+S
+T --- stderr ---
+T error: non-final expression has type Int, but only Unit results can be ignored — write `_ = ...` if intentional, use `dbg ...` to inspect it, or move it to the end to return it
+T   --> main.nomi:10:3
+T    |
+T 10 |   Iter.loop(0, fn n ->
+T    |   ^^^^
+T
+T error: unreachable code after a loop that never breaks
+T  --> main.nomi:6:3
+T   |
+T 6 |   _ = 2
+T   |   ^
+T   = help: remove it, or give the loop a `break` that ends it
+T
+T error: unreachable code after a loop that never breaks
+T   --> main.nomi:15:3
+T    |
+T 15 |   _ = 3
+T    |   ^
+T    = help: remove it, or give the loop a `break` that ends it
+T
+T error: unreachable code: the `if` above loops forever in every branch
+T   --> main.nomi:28:3
+T    |
+T 28 |   _ = 4
+T    |   ^
+T    = help: remove it, or give the loop a `break` that ends it
+T
+T error: unreachable code: the `case` above exits in every arm
+T   --> main.nomi:38:3
+T    |
+T 38 |   _ = 5
+T    |   ^
+T    = help: remove it
+T
+T error: unreachable code: the block above always loops forever
+T   --> main.nomi:47:3
+T    |
+T 47 |   _ = 6
+T    |   ^
+T    = help: remove it, or give the loop a `break` that ends it
+T

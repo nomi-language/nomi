@@ -1,0 +1,3772 @@
+# Programs that tests of the Go compiler and engine ran, and what each prints.
+# rust/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 40
+declared-cases 0
+failing 0
+C TestVisibilityLevels_ConsistencyAtEachLevel@053d12ec
+A check app/main.nomi
+E 1
+N 0
+H 15da63ccb9b17d4a113035a2520ef1819911ccc8f40580df9f9ee3b60633467a
+S -- app/engine.nomi 371 --
+S pub fn engine_public() -> Int
+S     1
+S end
+S
+S fn engine_internal() -> Int
+S     2
+S end
+S
+S private fn engine_private() -> Int
+S     3
+S end
+S
+S pub struct EnginePublic
+S     n: Int
+S end
+S
+S struct EngineInternal
+S     n: Int
+S end
+S
+S private struct EnginePrivate
+S     n: Int
+S end
+S
+S pub fn engine_uses() -> Int
+S     engine_internal() + engine_private() + EnginePrivate{n: 1}.n + EngineInternal{n: 1}.n
+S end
+S
+S -- app/main.nomi 108 --
+S import engine.{EngineInternal}
+S
+S pub fn make() -> EngineInternal
+S     EngineInternal{n: 1}
+S end
+S
+S fn main()
+S end
+S
+S -- app/nomi.toml 88 --
+S [package]
+S name = "app"
+S entry_points = ["main"]
+S
+S [dependencies]
+S kit = { dir = "../kit" }
+S
+S -- kit/kit.nomi 338 --
+S pub fn kit_public() -> Int
+S     1
+S end
+S
+S fn kit_internal() -> Int
+S     2
+S end
+S
+S private fn kit_private() -> Int
+S     3
+S end
+S
+S pub struct KitPublic
+S     n: Int
+S end
+S
+S struct KitInternal
+S     n: Int
+S end
+S
+S private struct KitPrivate
+S     n: Int
+S end
+S
+S pub fn kit_uses() -> Int
+S     kit_internal() + kit_private() + KitPrivate{n: 1}.n + KitInternal{n: 1}.n
+S end
+S
+S -- kit/nomi.toml 23 --
+S [package]
+S name = "kit"
+S
+S
+T --- stderr ---
+T error: function return exposes internal type EngineInternal
+T  --> app/main.nomi:3:18
+T   |
+T 3 | pub fn make() -> EngineInternal
+T   |                  ^^^^^^^^^^^^^^
+T
+C TestVisibilityLevels_ConsistencyAtEachLevel@110e166d
+A check app/main.nomi
+E 1
+N 0
+H baa8a1c781f4d32e8b69661a9eb8bfa81133faf0301c16ca83b32d28ec786175
+S -- app/engine.nomi 371 --
+S pub fn engine_public() -> Int
+S     1
+S end
+S
+S fn engine_internal() -> Int
+S     2
+S end
+S
+S private fn engine_private() -> Int
+S     3
+S end
+S
+S pub struct EnginePublic
+S     n: Int
+S end
+S
+S struct EngineInternal
+S     n: Int
+S end
+S
+S private struct EnginePrivate
+S     n: Int
+S end
+S
+S pub fn engine_uses() -> Int
+S     engine_internal() + engine_private() + EnginePrivate{n: 1}.n + EngineInternal{n: 1}.n
+S end
+S
+S -- app/main.nomi 153 --
+S private struct Hidden
+S     n: Int
+S end
+S
+S struct Inner
+S     n: Int
+S end
+S
+S pub struct Open
+S     n: Int
+S
+S     pub once zero: Inner = Inner{n: 0}
+S end
+S
+S fn main()
+S end
+S
+S -- app/nomi.toml 88 --
+S [package]
+S name = "app"
+S entry_points = ["main"]
+S
+S [dependencies]
+S kit = { dir = "../kit" }
+S
+S -- kit/kit.nomi 338 --
+S pub fn kit_public() -> Int
+S     1
+S end
+S
+S fn kit_internal() -> Int
+S     2
+S end
+S
+S private fn kit_private() -> Int
+S     3
+S end
+S
+S pub struct KitPublic
+S     n: Int
+S end
+S
+S struct KitInternal
+S     n: Int
+S end
+S
+S private struct KitPrivate
+S     n: Int
+S end
+S
+S pub fn kit_uses() -> Int
+S     kit_internal() + kit_private() + KitPrivate{n: 1}.n + KitInternal{n: 1}.n
+S end
+S
+S -- kit/nomi.toml 23 --
+S [package]
+S name = "kit"
+S
+S
+T --- stderr ---
+T error: public once binding exposes internal type Inner
+T   --> app/main.nomi:12:20
+T    |
+T 12 |     pub once zero: Inner = Inner{n: 0}
+T    |                    ^^^^^
+T
+C TestVisibilityLevels_ConsistencyAtEachLevel@20c95639
+A check app/main.nomi
+E 1
+N 0
+H a536687516281eca9567384a49982591f426c0e3a729d42432d8b719a3d21731
+S -- app/engine.nomi 371 --
+S pub fn engine_public() -> Int
+S     1
+S end
+S
+S fn engine_internal() -> Int
+S     2
+S end
+S
+S private fn engine_private() -> Int
+S     3
+S end
+S
+S pub struct EnginePublic
+S     n: Int
+S end
+S
+S struct EngineInternal
+S     n: Int
+S end
+S
+S private struct EnginePrivate
+S     n: Int
+S end
+S
+S pub fn engine_uses() -> Int
+S     engine_internal() + engine_private() + EnginePrivate{n: 1}.n + EngineInternal{n: 1}.n
+S end
+S
+S -- app/main.nomi 107 --
+S private struct Hidden
+S     n: Int
+S end
+S
+S struct Inner
+S     n: Int
+S end
+S
+S once kept = Hidden{n: 1}
+S
+S fn main()
+S end
+S
+S -- app/nomi.toml 88 --
+S [package]
+S name = "app"
+S entry_points = ["main"]
+S
+S [dependencies]
+S kit = { dir = "../kit" }
+S
+S -- kit/kit.nomi 338 --
+S pub fn kit_public() -> Int
+S     1
+S end
+S
+S fn kit_internal() -> Int
+S     2
+S end
+S
+S private fn kit_private() -> Int
+S     3
+S end
+S
+S pub struct KitPublic
+S     n: Int
+S end
+S
+S struct KitInternal
+S     n: Int
+S end
+S
+S private struct KitPrivate
+S     n: Int
+S end
+S
+S pub fn kit_uses() -> Int
+S     kit_internal() + kit_private() + KitPrivate{n: 1}.n + KitInternal{n: 1}.n
+S end
+S
+S -- kit/nomi.toml 23 --
+S [package]
+S name = "kit"
+S
+S
+T --- stderr ---
+T error: internal once binding exposes private type Hidden
+T  --> app/main.nomi:9:6
+T   |
+T 9 | once kept = Hidden{n: 1}
+T   |      ^^^^
+T
+C TestVisibilityLevels_ConsistencyAtEachLevel@2f3b3f8e
+A check app/main.nomi
+E 1
+N 0
+H 85b1fbd1c05f56ff13d3cf9fe7ed1801dcef019a7fd5fbf71040568021639661
+S -- app/engine.nomi 371 --
+S pub fn engine_public() -> Int
+S     1
+S end
+S
+S fn engine_internal() -> Int
+S     2
+S end
+S
+S private fn engine_private() -> Int
+S     3
+S end
+S
+S pub struct EnginePublic
+S     n: Int
+S end
+S
+S struct EngineInternal
+S     n: Int
+S end
+S
+S private struct EnginePrivate
+S     n: Int
+S end
+S
+S pub fn engine_uses() -> Int
+S     engine_internal() + engine_private() + EnginePrivate{n: 1}.n + EngineInternal{n: 1}.n
+S end
+S
+S -- app/main.nomi 179 --
+S private struct Hidden
+S     n: Int
+S end
+S
+S struct Inner
+S     n: Int
+S end
+S
+S pub struct Open
+S     n: Int
+S
+S     pub fn inner(o: Open) -> Inner
+S         Inner{n: o.n}
+S     end
+S end
+S
+S fn main()
+S end
+S
+S -- app/nomi.toml 88 --
+S [package]
+S name = "app"
+S entry_points = ["main"]
+S
+S [dependencies]
+S kit = { dir = "../kit" }
+S
+S -- kit/kit.nomi 338 --
+S pub fn kit_public() -> Int
+S     1
+S end
+S
+S fn kit_internal() -> Int
+S     2
+S end
+S
+S private fn kit_private() -> Int
+S     3
+S end
+S
+S pub struct KitPublic
+S     n: Int
+S end
+S
+S struct KitInternal
+S     n: Int
+S end
+S
+S private struct KitPrivate
+S     n: Int
+S end
+S
+S pub fn kit_uses() -> Int
+S     kit_internal() + kit_private() + KitPrivate{n: 1}.n + KitInternal{n: 1}.n
+S end
+S
+S -- kit/nomi.toml 23 --
+S [package]
+S name = "kit"
+S
+S
+T --- stderr ---
+T error: function return exposes internal type Inner
+T   --> app/main.nomi:12:30
+T    |
+T 12 |     pub fn inner(o: Open) -> Inner
+T    |                              ^^^^^
+T
+C TestVisibilityLevels_ConsistencyAtEachLevel@6b394252
+A check app/main.nomi
+E 1
+N 0
+H 734ecf8a03776dcf336154d718f461d961bc67301cd4c06c8dd340107cb65386
+S -- app/engine.nomi 371 --
+S pub fn engine_public() -> Int
+S     1
+S end
+S
+S fn engine_internal() -> Int
+S     2
+S end
+S
+S private fn engine_private() -> Int
+S     3
+S end
+S
+S pub struct EnginePublic
+S     n: Int
+S end
+S
+S struct EngineInternal
+S     n: Int
+S end
+S
+S private struct EnginePrivate
+S     n: Int
+S end
+S
+S pub fn engine_uses() -> Int
+S     engine_internal() + engine_private() + EnginePrivate{n: 1}.n + EngineInternal{n: 1}.n
+S end
+S
+S -- app/main.nomi 142 --
+S private struct Hidden
+S     n: Int
+S end
+S
+S struct Inner
+S     n: Int
+S
+S     fn of(h: Hidden) -> Inner
+S         Inner{n: h.n}
+S     end
+S end
+S
+S fn main()
+S end
+S
+S -- app/nomi.toml 88 --
+S [package]
+S name = "app"
+S entry_points = ["main"]
+S
+S [dependencies]
+S kit = { dir = "../kit" }
+S
+S -- kit/kit.nomi 338 --
+S pub fn kit_public() -> Int
+S     1
+S end
+S
+S fn kit_internal() -> Int
+S     2
+S end
+S
+S private fn kit_private() -> Int
+S     3
+S end
+S
+S pub struct KitPublic
+S     n: Int
+S end
+S
+S struct KitInternal
+S     n: Int
+S end
+S
+S private struct KitPrivate
+S     n: Int
+S end
+S
+S pub fn kit_uses() -> Int
+S     kit_internal() + kit_private() + KitPrivate{n: 1}.n + KitInternal{n: 1}.n
+S end
+S
+S -- kit/nomi.toml 23 --
+S [package]
+S name = "kit"
+S
+S
+T --- stderr ---
+T error: function parameter exposes private type Hidden
+T  --> app/main.nomi:8:14
+T   |
+T 8 |     fn of(h: Hidden) -> Inner
+T   |              ^^^^^^
+T
+C TestVisibilityLevels_ConsistencyAtEachLevel@9d260ec8
+A check app/main.nomi
+E 1
+N 0
+H 37c65511350645b6b25c6853693646d2e716121fccd6c1826251e8cd5d94d6b5
+S -- app/engine.nomi 371 --
+S pub fn engine_public() -> Int
+S     1
+S end
+S
+S fn engine_internal() -> Int
+S     2
+S end
+S
+S private fn engine_private() -> Int
+S     3
+S end
+S
+S pub struct EnginePublic
+S     n: Int
+S end
+S
+S struct EngineInternal
+S     n: Int
+S end
+S
+S private struct EnginePrivate
+S     n: Int
+S end
+S
+S pub fn engine_uses() -> Int
+S     engine_internal() + engine_private() + EnginePrivate{n: 1}.n + EngineInternal{n: 1}.n
+S end
+S
+S -- app/main.nomi 111 --
+S private struct Hidden
+S     n: Int
+S end
+S
+S struct Inner
+S     n: Int
+S end
+S
+S struct Box
+S     h: Hidden
+S end
+S
+S fn main()
+S end
+S
+S -- app/nomi.toml 88 --
+S [package]
+S name = "app"
+S entry_points = ["main"]
+S
+S [dependencies]
+S kit = { dir = "../kit" }
+S
+S -- kit/kit.nomi 338 --
+S pub fn kit_public() -> Int
+S     1
+S end
+S
+S fn kit_internal() -> Int
+S     2
+S end
+S
+S private fn kit_private() -> Int
+S     3
+S end
+S
+S pub struct KitPublic
+S     n: Int
+S end
+S
+S struct KitInternal
+S     n: Int
+S end
+S
+S private struct KitPrivate
+S     n: Int
+S end
+S
+S pub fn kit_uses() -> Int
+S     kit_internal() + kit_private() + KitPrivate{n: 1}.n + KitInternal{n: 1}.n
+S end
+S
+S -- kit/nomi.toml 23 --
+S [package]
+S name = "kit"
+S
+S
+T --- stderr ---
+T error: internal struct field exposes private type Hidden
+T   --> app/main.nomi:10:8
+T    |
+T 10 |     h: Hidden
+T    |        ^^^^^^
+T
+C TestVisibilityLevels_ConsistencyAtEachLevel@abe93aa5
+A check app/main.nomi
+E 1
+N 0
+H da7f75a02602f6dd61bf63eedf27b47961790b29347a4a8535306401013d62fc
+S -- app/engine.nomi 371 --
+S pub fn engine_public() -> Int
+S     1
+S end
+S
+S fn engine_internal() -> Int
+S     2
+S end
+S
+S private fn engine_private() -> Int
+S     3
+S end
+S
+S pub struct EnginePublic
+S     n: Int
+S end
+S
+S struct EngineInternal
+S     n: Int
+S end
+S
+S private struct EnginePrivate
+S     n: Int
+S end
+S
+S pub fn engine_uses() -> Int
+S     engine_internal() + engine_private() + EnginePrivate{n: 1}.n + EngineInternal{n: 1}.n
+S end
+S
+S -- app/main.nomi 74 --
+S import engine
+S
+S pub once made = engine.EngineInternal{n: 1}
+S
+S fn main()
+S end
+S
+S -- app/nomi.toml 88 --
+S [package]
+S name = "app"
+S entry_points = ["main"]
+S
+S [dependencies]
+S kit = { dir = "../kit" }
+S
+S -- kit/kit.nomi 338 --
+S pub fn kit_public() -> Int
+S     1
+S end
+S
+S fn kit_internal() -> Int
+S     2
+S end
+S
+S private fn kit_private() -> Int
+S     3
+S end
+S
+S pub struct KitPublic
+S     n: Int
+S end
+S
+S struct KitInternal
+S     n: Int
+S end
+S
+S private struct KitPrivate
+S     n: Int
+S end
+S
+S pub fn kit_uses() -> Int
+S     kit_internal() + kit_private() + KitPrivate{n: 1}.n + KitInternal{n: 1}.n
+S end
+S
+S -- kit/nomi.toml 23 --
+S [package]
+S name = "kit"
+S
+S
+T --- stderr ---
+T error: public once binding exposes internal type EngineInternal
+T  --> app/main.nomi:3:10
+T   |
+T 3 | pub once made = engine.EngineInternal{n: 1}
+T   |          ^^^^
+T
+C TestVisibilityLevels_ConsistencyAtEachLevel@cd9eb302
+A check app/main.nomi
+E 1
+N 0
+H 8b4ff1d83dbc7150eb77d938514a1911c1a251e7a27317d610d59795dad5278e
+S -- app/engine.nomi 371 --
+S pub fn engine_public() -> Int
+S     1
+S end
+S
+S fn engine_internal() -> Int
+S     2
+S end
+S
+S private fn engine_private() -> Int
+S     3
+S end
+S
+S pub struct EnginePublic
+S     n: Int
+S end
+S
+S struct EngineInternal
+S     n: Int
+S end
+S
+S private struct EnginePrivate
+S     n: Int
+S end
+S
+S pub fn engine_uses() -> Int
+S     engine_internal() + engine_private() + EnginePrivate{n: 1}.n + EngineInternal{n: 1}.n
+S end
+S
+S -- app/main.nomi 105 --
+S import engine
+S
+S pub fn make() -> engine.EngineInternal
+S     engine.EngineInternal{n: 1}
+S end
+S
+S fn main()
+S end
+S
+S -- app/nomi.toml 88 --
+S [package]
+S name = "app"
+S entry_points = ["main"]
+S
+S [dependencies]
+S kit = { dir = "../kit" }
+S
+S -- kit/kit.nomi 338 --
+S pub fn kit_public() -> Int
+S     1
+S end
+S
+S fn kit_internal() -> Int
+S     2
+S end
+S
+S private fn kit_private() -> Int
+S     3
+S end
+S
+S pub struct KitPublic
+S     n: Int
+S end
+S
+S struct KitInternal
+S     n: Int
+S end
+S
+S private struct KitPrivate
+S     n: Int
+S end
+S
+S pub fn kit_uses() -> Int
+S     kit_internal() + kit_private() + KitPrivate{n: 1}.n + KitInternal{n: 1}.n
+S end
+S
+S -- kit/nomi.toml 23 --
+S [package]
+S name = "kit"
+S
+S
+T --- stderr ---
+T error: function return exposes internal type EngineInternal
+T  --> app/main.nomi:3:25
+T   |
+T 3 | pub fn make() -> engine.EngineInternal
+T   |                         ^^^^^^^^^^^^^^
+T
+C TestVisibilityLevels_ConsistencyAtEachLevel@d0ee6d5e
+A check app/main.nomi
+E 1
+N 0
+H c481a516015a197efc67d6ef567e71d06d6e4256825d29fd48263a2060f412e8
+S -- app/engine.nomi 371 --
+S pub fn engine_public() -> Int
+S     1
+S end
+S
+S fn engine_internal() -> Int
+S     2
+S end
+S
+S private fn engine_private() -> Int
+S     3
+S end
+S
+S pub struct EnginePublic
+S     n: Int
+S end
+S
+S struct EngineInternal
+S     n: Int
+S end
+S
+S private struct EnginePrivate
+S     n: Int
+S end
+S
+S pub fn engine_uses() -> Int
+S     engine_internal() + engine_private() + EnginePrivate{n: 1}.n + EngineInternal{n: 1}.n
+S end
+S
+S -- app/main.nomi 123 --
+S private struct Hidden
+S     n: Int
+S end
+S
+S struct Inner
+S     n: Int
+S end
+S
+S pub fn take(i: Inner) -> Int
+S     i.n
+S end
+S
+S fn main()
+S end
+S
+S -- app/nomi.toml 88 --
+S [package]
+S name = "app"
+S entry_points = ["main"]
+S
+S [dependencies]
+S kit = { dir = "../kit" }
+S
+S -- kit/kit.nomi 338 --
+S pub fn kit_public() -> Int
+S     1
+S end
+S
+S fn kit_internal() -> Int
+S     2
+S end
+S
+S private fn kit_private() -> Int
+S     3
+S end
+S
+S pub struct KitPublic
+S     n: Int
+S end
+S
+S struct KitInternal
+S     n: Int
+S end
+S
+S private struct KitPrivate
+S     n: Int
+S end
+S
+S pub fn kit_uses() -> Int
+S     kit_internal() + kit_private() + KitPrivate{n: 1}.n + KitInternal{n: 1}.n
+S end
+S
+S -- kit/nomi.toml 23 --
+S [package]
+S name = "kit"
+S
+S
+T --- stderr ---
+T error: function parameter exposes internal type Inner
+T  --> app/main.nomi:9:16
+T   |
+T 9 | pub fn take(i: Inner) -> Int
+T   |                ^^^^^
+T
+C TestVisibilityLevels_ConsistencyAtEachLevel@d6d3ebe8
+A check app/main.nomi
+E 1
+N 0
+H ade6639367e4fe4e5338133e56d819dc1d1cc80009f687cc78a1d51290007f65
+S -- app/engine.nomi 371 --
+S pub fn engine_public() -> Int
+S     1
+S end
+S
+S fn engine_internal() -> Int
+S     2
+S end
+S
+S private fn engine_private() -> Int
+S     3
+S end
+S
+S pub struct EnginePublic
+S     n: Int
+S end
+S
+S struct EngineInternal
+S     n: Int
+S end
+S
+S private struct EnginePrivate
+S     n: Int
+S end
+S
+S pub fn engine_uses() -> Int
+S     engine_internal() + engine_private() + EnginePrivate{n: 1}.n + EngineInternal{n: 1}.n
+S end
+S
+S -- app/main.nomi 123 --
+S private struct Hidden
+S     n: Int
+S end
+S
+S struct Inner
+S     n: Int
+S end
+S
+S fn leak() -> Hidden
+S     Hidden{n: 1}
+S end
+S
+S fn main()
+S end
+S
+S -- app/nomi.toml 88 --
+S [package]
+S name = "app"
+S entry_points = ["main"]
+S
+S [dependencies]
+S kit = { dir = "../kit" }
+S
+S -- kit/kit.nomi 338 --
+S pub fn kit_public() -> Int
+S     1
+S end
+S
+S fn kit_internal() -> Int
+S     2
+S end
+S
+S private fn kit_private() -> Int
+S     3
+S end
+S
+S pub struct KitPublic
+S     n: Int
+S end
+S
+S struct KitInternal
+S     n: Int
+S end
+S
+S private struct KitPrivate
+S     n: Int
+S end
+S
+S pub fn kit_uses() -> Int
+S     kit_internal() + kit_private() + KitPrivate{n: 1}.n + KitInternal{n: 1}.n
+S end
+S
+S -- kit/nomi.toml 23 --
+S [package]
+S name = "kit"
+S
+S
+T --- stderr ---
+T error: function return exposes private type Hidden
+T  --> app/main.nomi:9:14
+T   |
+T 9 | fn leak() -> Hidden
+T   |              ^^^^^^
+T
+C TestVisibilityLevels_ConsistentSignaturesCompile@04d0b894
+A check app/main.nomi
+E 0
+N 0
+H 5a8915a43e961e92d2515fc3a29802641519cedeb527a06ac596498ab9098582
+S -- app/engine.nomi 371 --
+S pub fn engine_public() -> Int
+S     1
+S end
+S
+S fn engine_internal() -> Int
+S     2
+S end
+S
+S private fn engine_private() -> Int
+S     3
+S end
+S
+S pub struct EnginePublic
+S     n: Int
+S end
+S
+S struct EngineInternal
+S     n: Int
+S end
+S
+S private struct EnginePrivate
+S     n: Int
+S end
+S
+S pub fn engine_uses() -> Int
+S     engine_internal() + engine_private() + EnginePrivate{n: 1}.n + EngineInternal{n: 1}.n
+S end
+S
+S -- app/main.nomi 442 --
+S import engine
+S import engine.{EngineInternal, EnginePublic}
+S
+S private struct Hidden
+S     n: Int
+S end
+S
+S struct Inner
+S     n: Int
+S end
+S
+S private fn hidden(h: Hidden) -> Hidden
+S     h
+S end
+S
+S fn inner(i: Inner, e: EngineInternal) -> engine.EngineInternal
+S     _ = i
+S     e
+S end
+S
+S pub fn open(p: EnginePublic) -> EnginePublic
+S     p
+S end
+S
+S fn main()
+S     _ = hidden(Hidden{n: 1})
+S     _ = inner(Inner{n: 1}, EngineInternal{n: 1})
+S     _ = open(EnginePublic{n: 1})
+S end
+S
+S -- app/nomi.toml 88 --
+S [package]
+S name = "app"
+S entry_points = ["main"]
+S
+S [dependencies]
+S kit = { dir = "../kit" }
+S
+S -- kit/kit.nomi 338 --
+S pub fn kit_public() -> Int
+S     1
+S end
+S
+S fn kit_internal() -> Int
+S     2
+S end
+S
+S private fn kit_private() -> Int
+S     3
+S end
+S
+S pub struct KitPublic
+S     n: Int
+S end
+S
+S struct KitInternal
+S     n: Int
+S end
+S
+S private struct KitPrivate
+S     n: Int
+S end
+S
+S pub fn kit_uses() -> Int
+S     kit_internal() + kit_private() + KitPrivate{n: 1}.n + KitInternal{n: 1}.n
+S end
+S
+S -- kit/nomi.toml 23 --
+S [package]
+S name = "kit"
+S
+S
+T ok app/main.nomi
+T
+C TestVisibilityLevels_EveryLevelFromEveryPlace@019fc370
+A check app/main.nomi
+E 0
+N 0
+H 5a8915a43e961e92d2515fc3a29802641519cedeb527a06ac596498ab9098582
+S -- app/engine.nomi 371 --
+S pub fn engine_public() -> Int
+S     1
+S end
+S
+S fn engine_internal() -> Int
+S     2
+S end
+S
+S private fn engine_private() -> Int
+S     3
+S end
+S
+S pub struct EnginePublic
+S     n: Int
+S end
+S
+S struct EngineInternal
+S     n: Int
+S end
+S
+S private struct EnginePrivate
+S     n: Int
+S end
+S
+S pub fn engine_uses() -> Int
+S     engine_internal() + engine_private() + EnginePrivate{n: 1}.n + EngineInternal{n: 1}.n
+S end
+S
+S -- app/main.nomi 62 --
+S import engine
+S
+S fn main()
+S     _ = engine.engine_internal()
+S end
+S
+S -- app/nomi.toml 88 --
+S [package]
+S name = "app"
+S entry_points = ["main"]
+S
+S [dependencies]
+S kit = { dir = "../kit" }
+S
+S -- kit/kit.nomi 338 --
+S pub fn kit_public() -> Int
+S     1
+S end
+S
+S fn kit_internal() -> Int
+S     2
+S end
+S
+S private fn kit_private() -> Int
+S     3
+S end
+S
+S pub struct KitPublic
+S     n: Int
+S end
+S
+S struct KitInternal
+S     n: Int
+S end
+S
+S private struct KitPrivate
+S     n: Int
+S end
+S
+S pub fn kit_uses() -> Int
+S     kit_internal() + kit_private() + KitPrivate{n: 1}.n + KitInternal{n: 1}.n
+S end
+S
+S -- kit/nomi.toml 23 --
+S [package]
+S name = "kit"
+S
+S
+T ok app/main.nomi
+T
+C TestVisibilityLevels_EveryLevelFromEveryPlace@0783cd95
+A check app/main.nomi
+E 1
+N 0
+H 7f5421da940bb98b6b057f75cfc2445b36394740003844cfbc5c557beec824aa
+S -- app/engine.nomi 371 --
+S pub fn engine_public() -> Int
+S     1
+S end
+S
+S fn engine_internal() -> Int
+S     2
+S end
+S
+S private fn engine_private() -> Int
+S     3
+S end
+S
+S pub struct EnginePublic
+S     n: Int
+S end
+S
+S struct EngineInternal
+S     n: Int
+S end
+S
+S private struct EnginePrivate
+S     n: Int
+S end
+S
+S pub fn engine_uses() -> Int
+S     engine_internal() + engine_private() + EnginePrivate{n: 1}.n + EngineInternal{n: 1}.n
+S end
+S
+S -- app/main.nomi 64 --
+S import kit.{kit_internal}
+S
+S fn main()
+S     _ = kit_internal()
+S end
+S
+S -- app/nomi.toml 88 --
+S [package]
+S name = "app"
+S entry_points = ["main"]
+S
+S [dependencies]
+S kit = { dir = "../kit" }
+S
+S -- kit/kit.nomi 338 --
+S pub fn kit_public() -> Int
+S     1
+S end
+S
+S fn kit_internal() -> Int
+S     2
+S end
+S
+S private fn kit_private() -> Int
+S     3
+S end
+S
+S pub struct KitPublic
+S     n: Int
+S end
+S
+S struct KitInternal
+S     n: Int
+S end
+S
+S private struct KitPrivate
+S     n: Int
+S end
+S
+S pub fn kit_uses() -> Int
+S     kit_internal() + kit_private() + KitPrivate{n: 1}.n + KitInternal{n: 1}.n
+S end
+S
+S -- kit/nomi.toml 23 --
+S [package]
+S name = "kit"
+S
+S
+T --- stderr ---
+T error: `kit_internal` is internal to package `kit`
+T  --> app/main.nomi:1:13
+T   |
+T 1 | import kit.{kit_internal}
+T   |             ^^^^^^^^^^^^
+T   = help: write `pub` on its declaration to name it from another package
+T
+C TestVisibilityLevels_EveryLevelFromEveryPlace@28fe11d0
+A check app/main.nomi
+E 0
+N 0
+H 5a8915a43e961e92d2515fc3a29802641519cedeb527a06ac596498ab9098582
+S -- app/engine.nomi 371 --
+S pub fn engine_public() -> Int
+S     1
+S end
+S
+S fn engine_internal() -> Int
+S     2
+S end
+S
+S private fn engine_private() -> Int
+S     3
+S end
+S
+S pub struct EnginePublic
+S     n: Int
+S end
+S
+S struct EngineInternal
+S     n: Int
+S end
+S
+S private struct EnginePrivate
+S     n: Int
+S end
+S
+S pub fn engine_uses() -> Int
+S     engine_internal() + engine_private() + EnginePrivate{n: 1}.n + EngineInternal{n: 1}.n
+S end
+S
+S -- app/main.nomi 85 --
+S import kit
+S
+S fn size(x: kit.KitPublic) -> Int
+S     x.n
+S end
+S
+S fn main()
+S     _ = size
+S end
+S
+S -- app/nomi.toml 88 --
+S [package]
+S name = "app"
+S entry_points = ["main"]
+S
+S [dependencies]
+S kit = { dir = "../kit" }
+S
+S -- kit/kit.nomi 338 --
+S pub fn kit_public() -> Int
+S     1
+S end
+S
+S fn kit_internal() -> Int
+S     2
+S end
+S
+S private fn kit_private() -> Int
+S     3
+S end
+S
+S pub struct KitPublic
+S     n: Int
+S end
+S
+S struct KitInternal
+S     n: Int
+S end
+S
+S private struct KitPrivate
+S     n: Int
+S end
+S
+S pub fn kit_uses() -> Int
+S     kit_internal() + kit_private() + KitPrivate{n: 1}.n + KitInternal{n: 1}.n
+S end
+S
+S -- kit/nomi.toml 23 --
+S [package]
+S name = "kit"
+S
+S
+T ok app/main.nomi
+T
+C TestVisibilityLevels_EveryLevelFromEveryPlace@527e9d77
+A check app/main.nomi
+E 0
+N 0
+H 5a8915a43e961e92d2515fc3a29802641519cedeb527a06ac596498ab9098582
+S -- app/engine.nomi 371 --
+S pub fn engine_public() -> Int
+S     1
+S end
+S
+S fn engine_internal() -> Int
+S     2
+S end
+S
+S private fn engine_private() -> Int
+S     3
+S end
+S
+S pub struct EnginePublic
+S     n: Int
+S end
+S
+S struct EngineInternal
+S     n: Int
+S end
+S
+S private struct EnginePrivate
+S     n: Int
+S end
+S
+S pub fn engine_uses() -> Int
+S     engine_internal() + engine_private() + EnginePrivate{n: 1}.n + EngineInternal{n: 1}.n
+S end
+S
+S -- app/main.nomi 93 --
+S import kit.{KitPublic}
+S
+S fn size(x: KitPublic) -> Int
+S     x.n
+S end
+S
+S fn main()
+S     _ = size
+S end
+S
+S -- app/nomi.toml 88 --
+S [package]
+S name = "app"
+S entry_points = ["main"]
+S
+S [dependencies]
+S kit = { dir = "../kit" }
+S
+S -- kit/kit.nomi 338 --
+S pub fn kit_public() -> Int
+S     1
+S end
+S
+S fn kit_internal() -> Int
+S     2
+S end
+S
+S private fn kit_private() -> Int
+S     3
+S end
+S
+S pub struct KitPublic
+S     n: Int
+S end
+S
+S struct KitInternal
+S     n: Int
+S end
+S
+S private struct KitPrivate
+S     n: Int
+S end
+S
+S pub fn kit_uses() -> Int
+S     kit_internal() + kit_private() + KitPrivate{n: 1}.n + KitInternal{n: 1}.n
+S end
+S
+S -- kit/nomi.toml 23 --
+S [package]
+S name = "kit"
+S
+S
+T ok app/main.nomi
+T
+C TestVisibilityLevels_EveryLevelFromEveryPlace@70eda7e7
+A check app/main.nomi
+E 0
+N 0
+H 5a8915a43e961e92d2515fc3a29802641519cedeb527a06ac596498ab9098582
+S -- app/engine.nomi 371 --
+S pub fn engine_public() -> Int
+S     1
+S end
+S
+S fn engine_internal() -> Int
+S     2
+S end
+S
+S private fn engine_private() -> Int
+S     3
+S end
+S
+S pub struct EnginePublic
+S     n: Int
+S end
+S
+S struct EngineInternal
+S     n: Int
+S end
+S
+S private struct EnginePrivate
+S     n: Int
+S end
+S
+S pub fn engine_uses() -> Int
+S     engine_internal() + engine_private() + EnginePrivate{n: 1}.n + EngineInternal{n: 1}.n
+S end
+S
+S -- app/main.nomi 106 --
+S import engine.{EngineInternal}
+S
+S fn size(x: EngineInternal) -> Int
+S     x.n
+S end
+S
+S fn main()
+S     _ = size
+S end
+S
+S -- app/nomi.toml 88 --
+S [package]
+S name = "app"
+S entry_points = ["main"]
+S
+S [dependencies]
+S kit = { dir = "../kit" }
+S
+S -- kit/kit.nomi 338 --
+S pub fn kit_public() -> Int
+S     1
+S end
+S
+S fn kit_internal() -> Int
+S     2
+S end
+S
+S private fn kit_private() -> Int
+S     3
+S end
+S
+S pub struct KitPublic
+S     n: Int
+S end
+S
+S struct KitInternal
+S     n: Int
+S end
+S
+S private struct KitPrivate
+S     n: Int
+S end
+S
+S pub fn kit_uses() -> Int
+S     kit_internal() + kit_private() + KitPrivate{n: 1}.n + KitInternal{n: 1}.n
+S end
+S
+S -- kit/nomi.toml 23 --
+S [package]
+S name = "kit"
+S
+S
+T ok app/main.nomi
+T
+C TestVisibilityLevels_EveryLevelFromEveryPlace@71f7f65f
+A check app/main.nomi
+E 0
+N 0
+H 5a8915a43e961e92d2515fc3a29802641519cedeb527a06ac596498ab9098582
+S -- app/engine.nomi 371 --
+S pub fn engine_public() -> Int
+S     1
+S end
+S
+S fn engine_internal() -> Int
+S     2
+S end
+S
+S private fn engine_private() -> Int
+S     3
+S end
+S
+S pub struct EnginePublic
+S     n: Int
+S end
+S
+S struct EngineInternal
+S     n: Int
+S end
+S
+S private struct EnginePrivate
+S     n: Int
+S end
+S
+S pub fn engine_uses() -> Int
+S     engine_internal() + engine_private() + EnginePrivate{n: 1}.n + EngineInternal{n: 1}.n
+S end
+S
+S -- app/main.nomi 51 --
+S import kit
+S
+S fn main()
+S     _ = kit.kit_public()
+S end
+S
+S -- app/nomi.toml 88 --
+S [package]
+S name = "app"
+S entry_points = ["main"]
+S
+S [dependencies]
+S kit = { dir = "../kit" }
+S
+S -- kit/kit.nomi 338 --
+S pub fn kit_public() -> Int
+S     1
+S end
+S
+S fn kit_internal() -> Int
+S     2
+S end
+S
+S private fn kit_private() -> Int
+S     3
+S end
+S
+S pub struct KitPublic
+S     n: Int
+S end
+S
+S struct KitInternal
+S     n: Int
+S end
+S
+S private struct KitPrivate
+S     n: Int
+S end
+S
+S pub fn kit_uses() -> Int
+S     kit_internal() + kit_private() + KitPrivate{n: 1}.n + KitInternal{n: 1}.n
+S end
+S
+S -- kit/nomi.toml 23 --
+S [package]
+S name = "kit"
+S
+S
+T ok app/main.nomi
+T
+C TestVisibilityLevels_EveryLevelFromEveryPlace@7e34c6cc
+A check app/main.nomi
+E 1
+N 0
+H 2ea1fab18c57a859df30a10edd1728b72a99c3041816a1dca8d477ca451fa65b
+S -- app/engine.nomi 371 --
+S pub fn engine_public() -> Int
+S     1
+S end
+S
+S fn engine_internal() -> Int
+S     2
+S end
+S
+S private fn engine_private() -> Int
+S     3
+S end
+S
+S pub struct EnginePublic
+S     n: Int
+S end
+S
+S struct EngineInternal
+S     n: Int
+S end
+S
+S private struct EnginePrivate
+S     n: Int
+S end
+S
+S pub fn engine_uses() -> Int
+S     engine_internal() + engine_private() + EnginePrivate{n: 1}.n + EngineInternal{n: 1}.n
+S end
+S
+S -- app/main.nomi 104 --
+S import engine.{EnginePrivate}
+S
+S fn size(x: EnginePrivate) -> Int
+S     x.n
+S end
+S
+S fn main()
+S     _ = size
+S end
+S
+S -- app/nomi.toml 88 --
+S [package]
+S name = "app"
+S entry_points = ["main"]
+S
+S [dependencies]
+S kit = { dir = "../kit" }
+S
+S -- kit/kit.nomi 338 --
+S pub fn kit_public() -> Int
+S     1
+S end
+S
+S fn kit_internal() -> Int
+S     2
+S end
+S
+S private fn kit_private() -> Int
+S     3
+S end
+S
+S pub struct KitPublic
+S     n: Int
+S end
+S
+S struct KitInternal
+S     n: Int
+S end
+S
+S private struct KitPrivate
+S     n: Int
+S end
+S
+S pub fn kit_uses() -> Int
+S     kit_internal() + kit_private() + KitPrivate{n: 1}.n + KitInternal{n: 1}.n
+S end
+S
+S -- kit/nomi.toml 23 --
+S [package]
+S name = "kit"
+S
+S
+T --- stderr ---
+T error: `EnginePrivate` is private to `engine.nomi`
+T  --> app/main.nomi:1:16
+T   |
+T 1 | import engine.{EnginePrivate}
+T   |                ^^^^^^^^^^^^^
+T   = help: drop `private` to name it from the other files of its package, or write `pub` to name it from any package
+T
+T error: function parameter exposes private type EnginePrivate
+T  --> app/main.nomi:3:12
+T   |
+T 3 | fn size(x: EnginePrivate) -> Int
+T   |            ^^^^^^^^^^^^^
+T
+C TestVisibilityLevels_EveryLevelFromEveryPlace@818c16ed
+A check app/main.nomi
+E 1
+N 0
+H b2d90ef50b543b4d59e43293fab741e8a102177d3349ffa2d84f70569770d288
+S -- app/engine.nomi 371 --
+S pub fn engine_public() -> Int
+S     1
+S end
+S
+S fn engine_internal() -> Int
+S     2
+S end
+S
+S private fn engine_private() -> Int
+S     3
+S end
+S
+S pub struct EnginePublic
+S     n: Int
+S end
+S
+S struct EngineInternal
+S     n: Int
+S end
+S
+S private struct EnginePrivate
+S     n: Int
+S end
+S
+S pub fn engine_uses() -> Int
+S     engine_internal() + engine_private() + EnginePrivate{n: 1}.n + EngineInternal{n: 1}.n
+S end
+S
+S -- app/main.nomi 62 --
+S import kit.{kit_private}
+S
+S fn main()
+S     _ = kit_private()
+S end
+S
+S -- app/nomi.toml 88 --
+S [package]
+S name = "app"
+S entry_points = ["main"]
+S
+S [dependencies]
+S kit = { dir = "../kit" }
+S
+S -- kit/kit.nomi 338 --
+S pub fn kit_public() -> Int
+S     1
+S end
+S
+S fn kit_internal() -> Int
+S     2
+S end
+S
+S private fn kit_private() -> Int
+S     3
+S end
+S
+S pub struct KitPublic
+S     n: Int
+S end
+S
+S struct KitInternal
+S     n: Int
+S end
+S
+S private struct KitPrivate
+S     n: Int
+S end
+S
+S pub fn kit_uses() -> Int
+S     kit_internal() + kit_private() + KitPrivate{n: 1}.n + KitInternal{n: 1}.n
+S end
+S
+S -- kit/nomi.toml 23 --
+S [package]
+S name = "kit"
+S
+S
+T --- stderr ---
+T error: `kit_private` is private to `kit.nomi`
+T  --> app/main.nomi:1:13
+T   |
+T 1 | import kit.{kit_private}
+T   |             ^^^^^^^^^^^
+T   = help: drop `private` to name it from the other files of its package, or write `pub` to name it from any package
+T
+C TestVisibilityLevels_EveryLevelFromEveryPlace@82a8abb0
+A check app/main.nomi
+E 1
+N 0
+H 43518721f0d2d974101bb5c09dcf2ccd86d5191bb12ae1ead110e3a0e930d6ed
+S -- app/engine.nomi 371 --
+S pub fn engine_public() -> Int
+S     1
+S end
+S
+S fn engine_internal() -> Int
+S     2
+S end
+S
+S private fn engine_private() -> Int
+S     3
+S end
+S
+S pub struct EnginePublic
+S     n: Int
+S end
+S
+S struct EngineInternal
+S     n: Int
+S end
+S
+S private struct EnginePrivate
+S     n: Int
+S end
+S
+S pub fn engine_uses() -> Int
+S     engine_internal() + engine_private() + EnginePrivate{n: 1}.n + EngineInternal{n: 1}.n
+S end
+S
+S -- app/main.nomi 86 --
+S import kit
+S
+S fn size(x: kit.KitPrivate) -> Int
+S     x.n
+S end
+S
+S fn main()
+S     _ = size
+S end
+S
+S -- app/nomi.toml 88 --
+S [package]
+S name = "app"
+S entry_points = ["main"]
+S
+S [dependencies]
+S kit = { dir = "../kit" }
+S
+S -- kit/kit.nomi 338 --
+S pub fn kit_public() -> Int
+S     1
+S end
+S
+S fn kit_internal() -> Int
+S     2
+S end
+S
+S private fn kit_private() -> Int
+S     3
+S end
+S
+S pub struct KitPublic
+S     n: Int
+S end
+S
+S struct KitInternal
+S     n: Int
+S end
+S
+S private struct KitPrivate
+S     n: Int
+S end
+S
+S pub fn kit_uses() -> Int
+S     kit_internal() + kit_private() + KitPrivate{n: 1}.n + KitInternal{n: 1}.n
+S end
+S
+S -- kit/nomi.toml 23 --
+S [package]
+S name = "kit"
+S
+S
+T --- stderr ---
+T error: function parameter exposes private type KitPrivate
+T  --> app/main.nomi:3:16
+T   |
+T 3 | fn size(x: kit.KitPrivate) -> Int
+T   |                ^^^^^^^^^^
+T
+T error: `KitPrivate` is private to `kit.nomi`
+T  --> app/main.nomi:3:16
+T   |
+T 3 | fn size(x: kit.KitPrivate) -> Int
+T   |                ^^^^^^^^^^
+T   = help: drop `private` to name it from the other files of its package, or write `pub` to name it from any package
+T
+C TestVisibilityLevels_EveryLevelFromEveryPlace@9ad606e1
+A check app/main.nomi
+E 1
+N 0
+H 64aa47aee2edb0828916a33e17750b97ad7c28740f24414df16c44c6430dd3d2
+S -- app/engine.nomi 371 --
+S pub fn engine_public() -> Int
+S     1
+S end
+S
+S fn engine_internal() -> Int
+S     2
+S end
+S
+S private fn engine_private() -> Int
+S     3
+S end
+S
+S pub struct EnginePublic
+S     n: Int
+S end
+S
+S struct EngineInternal
+S     n: Int
+S end
+S
+S private struct EnginePrivate
+S     n: Int
+S end
+S
+S pub fn engine_uses() -> Int
+S     engine_internal() + engine_private() + EnginePrivate{n: 1}.n + EngineInternal{n: 1}.n
+S end
+S
+S -- app/main.nomi 97 --
+S import kit.{KitInternal}
+S
+S fn size(x: KitInternal) -> Int
+S     x.n
+S end
+S
+S fn main()
+S     _ = size
+S end
+S
+S -- app/nomi.toml 88 --
+S [package]
+S name = "app"
+S entry_points = ["main"]
+S
+S [dependencies]
+S kit = { dir = "../kit" }
+S
+S -- kit/kit.nomi 338 --
+S pub fn kit_public() -> Int
+S     1
+S end
+S
+S fn kit_internal() -> Int
+S     2
+S end
+S
+S private fn kit_private() -> Int
+S     3
+S end
+S
+S pub struct KitPublic
+S     n: Int
+S end
+S
+S struct KitInternal
+S     n: Int
+S end
+S
+S private struct KitPrivate
+S     n: Int
+S end
+S
+S pub fn kit_uses() -> Int
+S     kit_internal() + kit_private() + KitPrivate{n: 1}.n + KitInternal{n: 1}.n
+S end
+S
+S -- kit/nomi.toml 23 --
+S [package]
+S name = "kit"
+S
+S
+T --- stderr ---
+T error: `KitInternal` is internal to package `kit`
+T  --> app/main.nomi:1:13
+T   |
+T 1 | import kit.{KitInternal}
+T   |             ^^^^^^^^^^^
+T   = help: write `pub` on its declaration to name it from another package
+T
+C TestVisibilityLevels_EveryLevelFromEveryPlace@a5bfd6e7
+A check app/main.nomi
+E 1
+N 0
+H 088a9260b7aba0ed02bf322fa49d8cdf4b549a9311ecaac39d3baf2491446f75
+S -- app/engine.nomi 371 --
+S pub fn engine_public() -> Int
+S     1
+S end
+S
+S fn engine_internal() -> Int
+S     2
+S end
+S
+S private fn engine_private() -> Int
+S     3
+S end
+S
+S pub struct EnginePublic
+S     n: Int
+S end
+S
+S struct EngineInternal
+S     n: Int
+S end
+S
+S private struct EnginePrivate
+S     n: Int
+S end
+S
+S pub fn engine_uses() -> Int
+S     engine_internal() + engine_private() + EnginePrivate{n: 1}.n + EngineInternal{n: 1}.n
+S end
+S
+S -- app/main.nomi 95 --
+S import kit.{KitPrivate}
+S
+S fn size(x: KitPrivate) -> Int
+S     x.n
+S end
+S
+S fn main()
+S     _ = size
+S end
+S
+S -- app/nomi.toml 88 --
+S [package]
+S name = "app"
+S entry_points = ["main"]
+S
+S [dependencies]
+S kit = { dir = "../kit" }
+S
+S -- kit/kit.nomi 338 --
+S pub fn kit_public() -> Int
+S     1
+S end
+S
+S fn kit_internal() -> Int
+S     2
+S end
+S
+S private fn kit_private() -> Int
+S     3
+S end
+S
+S pub struct KitPublic
+S     n: Int
+S end
+S
+S struct KitInternal
+S     n: Int
+S end
+S
+S private struct KitPrivate
+S     n: Int
+S end
+S
+S pub fn kit_uses() -> Int
+S     kit_internal() + kit_private() + KitPrivate{n: 1}.n + KitInternal{n: 1}.n
+S end
+S
+S -- kit/nomi.toml 23 --
+S [package]
+S name = "kit"
+S
+S
+T --- stderr ---
+T error: `KitPrivate` is private to `kit.nomi`
+T  --> app/main.nomi:1:13
+T   |
+T 1 | import kit.{KitPrivate}
+T   |             ^^^^^^^^^^
+T   = help: drop `private` to name it from the other files of its package, or write `pub` to name it from any package
+T
+T error: function parameter exposes private type KitPrivate
+T  --> app/main.nomi:3:12
+T   |
+T 3 | fn size(x: KitPrivate) -> Int
+T   |            ^^^^^^^^^^
+T
+C TestVisibilityLevels_EveryLevelFromEveryPlace@a7140659
+A check app/main.nomi
+E 1
+N 0
+H 21178bf1810fc83b502960518ae811823c0c89f031d9cf009caf3bdb8144383f
+S -- app/engine.nomi 371 --
+S pub fn engine_public() -> Int
+S     1
+S end
+S
+S fn engine_internal() -> Int
+S     2
+S end
+S
+S private fn engine_private() -> Int
+S     3
+S end
+S
+S pub struct EnginePublic
+S     n: Int
+S end
+S
+S struct EngineInternal
+S     n: Int
+S end
+S
+S private struct EnginePrivate
+S     n: Int
+S end
+S
+S pub fn engine_uses() -> Int
+S     engine_internal() + engine_private() + EnginePrivate{n: 1}.n + EngineInternal{n: 1}.n
+S end
+S
+S -- app/main.nomi 71 --
+S import engine.{engine_private}
+S
+S fn main()
+S     _ = engine_private()
+S end
+S
+S -- app/nomi.toml 88 --
+S [package]
+S name = "app"
+S entry_points = ["main"]
+S
+S [dependencies]
+S kit = { dir = "../kit" }
+S
+S -- kit/kit.nomi 338 --
+S pub fn kit_public() -> Int
+S     1
+S end
+S
+S fn kit_internal() -> Int
+S     2
+S end
+S
+S private fn kit_private() -> Int
+S     3
+S end
+S
+S pub struct KitPublic
+S     n: Int
+S end
+S
+S struct KitInternal
+S     n: Int
+S end
+S
+S private struct KitPrivate
+S     n: Int
+S end
+S
+S pub fn kit_uses() -> Int
+S     kit_internal() + kit_private() + KitPrivate{n: 1}.n + KitInternal{n: 1}.n
+S end
+S
+S -- kit/nomi.toml 23 --
+S [package]
+S name = "kit"
+S
+S
+T --- stderr ---
+T error: `engine_private` is private to `engine.nomi`
+T  --> app/main.nomi:1:16
+T   |
+T 1 | import engine.{engine_private}
+T   |                ^^^^^^^^^^^^^^
+T   = help: drop `private` to name it from the other files of its package, or write `pub` to name it from any package
+T
+C TestVisibilityLevels_EveryLevelFromEveryPlace@b02bbe0c
+A check app/main.nomi
+E 1
+N 0
+H d1c3f9b9c1da3540f3be247e2785528724fa5073d232155bbcd38fd626c848cd
+S -- app/engine.nomi 371 --
+S pub fn engine_public() -> Int
+S     1
+S end
+S
+S fn engine_internal() -> Int
+S     2
+S end
+S
+S private fn engine_private() -> Int
+S     3
+S end
+S
+S pub struct EnginePublic
+S     n: Int
+S end
+S
+S struct EngineInternal
+S     n: Int
+S end
+S
+S private struct EnginePrivate
+S     n: Int
+S end
+S
+S pub fn engine_uses() -> Int
+S     engine_internal() + engine_private() + EnginePrivate{n: 1}.n + EngineInternal{n: 1}.n
+S end
+S
+S -- app/main.nomi 61 --
+S import engine
+S
+S fn main()
+S     _ = engine.engine_private()
+S end
+S
+S -- app/nomi.toml 88 --
+S [package]
+S name = "app"
+S entry_points = ["main"]
+S
+S [dependencies]
+S kit = { dir = "../kit" }
+S
+S -- kit/kit.nomi 338 --
+S pub fn kit_public() -> Int
+S     1
+S end
+S
+S fn kit_internal() -> Int
+S     2
+S end
+S
+S private fn kit_private() -> Int
+S     3
+S end
+S
+S pub struct KitPublic
+S     n: Int
+S end
+S
+S struct KitInternal
+S     n: Int
+S end
+S
+S private struct KitPrivate
+S     n: Int
+S end
+S
+S pub fn kit_uses() -> Int
+S     kit_internal() + kit_private() + KitPrivate{n: 1}.n + KitInternal{n: 1}.n
+S end
+S
+S -- kit/nomi.toml 23 --
+S [package]
+S name = "kit"
+S
+S
+T --- stderr ---
+T error: `engine_private` is private to `engine.nomi`
+T  --> app/main.nomi:4:16
+T   |
+T 4 |     _ = engine.engine_private()
+T   |                ^^^^^^^^^^^^^^
+T   = help: drop `private` to name it from the other files of its package, or write `pub` to name it from any package
+T
+C TestVisibilityLevels_EveryLevelFromEveryPlace@c1d0ba8f
+A check app/main.nomi
+E 1
+N 0
+H 4c7572d8b3bb6215b7d296d9c5eda7d8c80bd8296852d7e07ab7a8cfc1c1eb7b
+S -- app/engine.nomi 371 --
+S pub fn engine_public() -> Int
+S     1
+S end
+S
+S fn engine_internal() -> Int
+S     2
+S end
+S
+S private fn engine_private() -> Int
+S     3
+S end
+S
+S pub struct EnginePublic
+S     n: Int
+S end
+S
+S struct EngineInternal
+S     n: Int
+S end
+S
+S private struct EnginePrivate
+S     n: Int
+S end
+S
+S pub fn engine_uses() -> Int
+S     engine_internal() + engine_private() + EnginePrivate{n: 1}.n + EngineInternal{n: 1}.n
+S end
+S
+S -- app/main.nomi 95 --
+S import engine
+S
+S fn size(x: engine.EnginePrivate) -> Int
+S     x.n
+S end
+S
+S fn main()
+S     _ = size
+S end
+S
+S -- app/nomi.toml 88 --
+S [package]
+S name = "app"
+S entry_points = ["main"]
+S
+S [dependencies]
+S kit = { dir = "../kit" }
+S
+S -- kit/kit.nomi 338 --
+S pub fn kit_public() -> Int
+S     1
+S end
+S
+S fn kit_internal() -> Int
+S     2
+S end
+S
+S private fn kit_private() -> Int
+S     3
+S end
+S
+S pub struct KitPublic
+S     n: Int
+S end
+S
+S struct KitInternal
+S     n: Int
+S end
+S
+S private struct KitPrivate
+S     n: Int
+S end
+S
+S pub fn kit_uses() -> Int
+S     kit_internal() + kit_private() + KitPrivate{n: 1}.n + KitInternal{n: 1}.n
+S end
+S
+S -- kit/nomi.toml 23 --
+S [package]
+S name = "kit"
+S
+S
+T --- stderr ---
+T error: function parameter exposes private type EnginePrivate
+T  --> app/main.nomi:3:19
+T   |
+T 3 | fn size(x: engine.EnginePrivate) -> Int
+T   |                   ^^^^^^^^^^^^^
+T
+T error: `EnginePrivate` is private to `engine.nomi`
+T  --> app/main.nomi:3:19
+T   |
+T 3 | fn size(x: engine.EnginePrivate) -> Int
+T   |                   ^^^^^^^^^^^^^
+T   = help: drop `private` to name it from the other files of its package, or write `pub` to name it from any package
+T
+C TestVisibilityLevels_EveryLevelFromEveryPlace@c6b9cbe5
+A check app/main.nomi
+E 1
+N 0
+H ba0f95fd2b1b5eb61eff40cf389e99d664719fe8223f7e6b468f2288db77fc12
+S -- app/engine.nomi 371 --
+S pub fn engine_public() -> Int
+S     1
+S end
+S
+S fn engine_internal() -> Int
+S     2
+S end
+S
+S private fn engine_private() -> Int
+S     3
+S end
+S
+S pub struct EnginePublic
+S     n: Int
+S end
+S
+S struct EngineInternal
+S     n: Int
+S end
+S
+S private struct EnginePrivate
+S     n: Int
+S end
+S
+S pub fn engine_uses() -> Int
+S     engine_internal() + engine_private() + EnginePrivate{n: 1}.n + EngineInternal{n: 1}.n
+S end
+S
+S -- app/main.nomi 87 --
+S import kit
+S
+S fn size(x: kit.KitInternal) -> Int
+S     x.n
+S end
+S
+S fn main()
+S     _ = size
+S end
+S
+S -- app/nomi.toml 88 --
+S [package]
+S name = "app"
+S entry_points = ["main"]
+S
+S [dependencies]
+S kit = { dir = "../kit" }
+S
+S -- kit/kit.nomi 338 --
+S pub fn kit_public() -> Int
+S     1
+S end
+S
+S fn kit_internal() -> Int
+S     2
+S end
+S
+S private fn kit_private() -> Int
+S     3
+S end
+S
+S pub struct KitPublic
+S     n: Int
+S end
+S
+S struct KitInternal
+S     n: Int
+S end
+S
+S private struct KitPrivate
+S     n: Int
+S end
+S
+S pub fn kit_uses() -> Int
+S     kit_internal() + kit_private() + KitPrivate{n: 1}.n + KitInternal{n: 1}.n
+S end
+S
+S -- kit/nomi.toml 23 --
+S [package]
+S name = "kit"
+S
+S
+T --- stderr ---
+T error: `KitInternal` is internal to package `kit`
+T  --> app/main.nomi:3:16
+T   |
+T 3 | fn size(x: kit.KitInternal) -> Int
+T   |                ^^^^^^^^^^^
+T   = help: write `pub` on its declaration to name it from another package
+T
+C TestVisibilityLevels_EveryLevelFromEveryPlace@c75c3822
+A check app/main.nomi
+E 0
+N 0
+H 5a8915a43e961e92d2515fc3a29802641519cedeb527a06ac596498ab9098582
+S -- app/engine.nomi 371 --
+S pub fn engine_public() -> Int
+S     1
+S end
+S
+S fn engine_internal() -> Int
+S     2
+S end
+S
+S private fn engine_private() -> Int
+S     3
+S end
+S
+S pub struct EnginePublic
+S     n: Int
+S end
+S
+S struct EngineInternal
+S     n: Int
+S end
+S
+S private struct EnginePrivate
+S     n: Int
+S end
+S
+S pub fn engine_uses() -> Int
+S     engine_internal() + engine_private() + EnginePrivate{n: 1}.n + EngineInternal{n: 1}.n
+S end
+S
+S -- app/main.nomi 60 --
+S import kit.{kit_public}
+S
+S fn main()
+S     _ = kit_public()
+S end
+S
+S -- app/nomi.toml 88 --
+S [package]
+S name = "app"
+S entry_points = ["main"]
+S
+S [dependencies]
+S kit = { dir = "../kit" }
+S
+S -- kit/kit.nomi 338 --
+S pub fn kit_public() -> Int
+S     1
+S end
+S
+S fn kit_internal() -> Int
+S     2
+S end
+S
+S private fn kit_private() -> Int
+S     3
+S end
+S
+S pub struct KitPublic
+S     n: Int
+S end
+S
+S struct KitInternal
+S     n: Int
+S end
+S
+S private struct KitPrivate
+S     n: Int
+S end
+S
+S pub fn kit_uses() -> Int
+S     kit_internal() + kit_private() + KitPrivate{n: 1}.n + KitInternal{n: 1}.n
+S end
+S
+S -- kit/nomi.toml 23 --
+S [package]
+S name = "kit"
+S
+S
+T ok app/main.nomi
+T
+C TestVisibilityLevels_EveryLevelFromEveryPlace@e01f6690
+A check app/main.nomi
+E 0
+N 0
+H 5a8915a43e961e92d2515fc3a29802641519cedeb527a06ac596498ab9098582
+S -- app/engine.nomi 371 --
+S pub fn engine_public() -> Int
+S     1
+S end
+S
+S fn engine_internal() -> Int
+S     2
+S end
+S
+S private fn engine_private() -> Int
+S     3
+S end
+S
+S pub struct EnginePublic
+S     n: Int
+S end
+S
+S struct EngineInternal
+S     n: Int
+S end
+S
+S private struct EnginePrivate
+S     n: Int
+S end
+S
+S pub fn engine_uses() -> Int
+S     engine_internal() + engine_private() + EnginePrivate{n: 1}.n + EngineInternal{n: 1}.n
+S end
+S
+S -- app/main.nomi 60 --
+S import engine
+S
+S fn main()
+S     _ = engine.engine_public()
+S end
+S
+S -- app/nomi.toml 88 --
+S [package]
+S name = "app"
+S entry_points = ["main"]
+S
+S [dependencies]
+S kit = { dir = "../kit" }
+S
+S -- kit/kit.nomi 338 --
+S pub fn kit_public() -> Int
+S     1
+S end
+S
+S fn kit_internal() -> Int
+S     2
+S end
+S
+S private fn kit_private() -> Int
+S     3
+S end
+S
+S pub struct KitPublic
+S     n: Int
+S end
+S
+S struct KitInternal
+S     n: Int
+S end
+S
+S private struct KitPrivate
+S     n: Int
+S end
+S
+S pub fn kit_uses() -> Int
+S     kit_internal() + kit_private() + KitPrivate{n: 1}.n + KitInternal{n: 1}.n
+S end
+S
+S -- kit/nomi.toml 23 --
+S [package]
+S name = "kit"
+S
+S
+T ok app/main.nomi
+T
+C TestVisibilityLevels_EveryLevelFromEveryPlace@e215f7f7
+A check app/main.nomi
+E 0
+N 0
+H 5a8915a43e961e92d2515fc3a29802641519cedeb527a06ac596498ab9098582
+S -- app/engine.nomi 371 --
+S pub fn engine_public() -> Int
+S     1
+S end
+S
+S fn engine_internal() -> Int
+S     2
+S end
+S
+S private fn engine_private() -> Int
+S     3
+S end
+S
+S pub struct EnginePublic
+S     n: Int
+S end
+S
+S struct EngineInternal
+S     n: Int
+S end
+S
+S private struct EnginePrivate
+S     n: Int
+S end
+S
+S pub fn engine_uses() -> Int
+S     engine_internal() + engine_private() + EnginePrivate{n: 1}.n + EngineInternal{n: 1}.n
+S end
+S
+S -- app/main.nomi 102 --
+S import engine.{EnginePublic}
+S
+S fn size(x: EnginePublic) -> Int
+S     x.n
+S end
+S
+S fn main()
+S     _ = size
+S end
+S
+S -- app/nomi.toml 88 --
+S [package]
+S name = "app"
+S entry_points = ["main"]
+S
+S [dependencies]
+S kit = { dir = "../kit" }
+S
+S -- kit/kit.nomi 338 --
+S pub fn kit_public() -> Int
+S     1
+S end
+S
+S fn kit_internal() -> Int
+S     2
+S end
+S
+S private fn kit_private() -> Int
+S     3
+S end
+S
+S pub struct KitPublic
+S     n: Int
+S end
+S
+S struct KitInternal
+S     n: Int
+S end
+S
+S private struct KitPrivate
+S     n: Int
+S end
+S
+S pub fn kit_uses() -> Int
+S     kit_internal() + kit_private() + KitPrivate{n: 1}.n + KitInternal{n: 1}.n
+S end
+S
+S -- kit/nomi.toml 23 --
+S [package]
+S name = "kit"
+S
+S
+T ok app/main.nomi
+T
+C TestVisibilityLevels_EveryLevelFromEveryPlace@e3b320c4
+A check app/main.nomi
+E 1
+N 0
+H bb4b72595f6dd63cb8f7a6b6c5861e1e9f7b0b77bbd0a363746cd5a410b327dc
+S -- app/engine.nomi 371 --
+S pub fn engine_public() -> Int
+S     1
+S end
+S
+S fn engine_internal() -> Int
+S     2
+S end
+S
+S private fn engine_private() -> Int
+S     3
+S end
+S
+S pub struct EnginePublic
+S     n: Int
+S end
+S
+S struct EngineInternal
+S     n: Int
+S end
+S
+S private struct EnginePrivate
+S     n: Int
+S end
+S
+S pub fn engine_uses() -> Int
+S     engine_internal() + engine_private() + EnginePrivate{n: 1}.n + EngineInternal{n: 1}.n
+S end
+S
+S -- app/main.nomi 53 --
+S import kit
+S
+S fn main()
+S     _ = kit.kit_internal()
+S end
+S
+S -- app/nomi.toml 88 --
+S [package]
+S name = "app"
+S entry_points = ["main"]
+S
+S [dependencies]
+S kit = { dir = "../kit" }
+S
+S -- kit/kit.nomi 338 --
+S pub fn kit_public() -> Int
+S     1
+S end
+S
+S fn kit_internal() -> Int
+S     2
+S end
+S
+S private fn kit_private() -> Int
+S     3
+S end
+S
+S pub struct KitPublic
+S     n: Int
+S end
+S
+S struct KitInternal
+S     n: Int
+S end
+S
+S private struct KitPrivate
+S     n: Int
+S end
+S
+S pub fn kit_uses() -> Int
+S     kit_internal() + kit_private() + KitPrivate{n: 1}.n + KitInternal{n: 1}.n
+S end
+S
+S -- kit/nomi.toml 23 --
+S [package]
+S name = "kit"
+S
+S
+T --- stderr ---
+T error: `kit_internal` is internal to package `kit`
+T  --> app/main.nomi:4:13
+T   |
+T 4 |     _ = kit.kit_internal()
+T   |             ^^^^^^^^^^^^
+T   = help: write `pub` on its declaration to name it from another package
+T
+C TestVisibilityLevels_EveryLevelFromEveryPlace@e73bcd88
+A check app/main.nomi
+E 0
+N 0
+H 5a8915a43e961e92d2515fc3a29802641519cedeb527a06ac596498ab9098582
+S -- app/engine.nomi 371 --
+S pub fn engine_public() -> Int
+S     1
+S end
+S
+S fn engine_internal() -> Int
+S     2
+S end
+S
+S private fn engine_private() -> Int
+S     3
+S end
+S
+S pub struct EnginePublic
+S     n: Int
+S end
+S
+S struct EngineInternal
+S     n: Int
+S end
+S
+S private struct EnginePrivate
+S     n: Int
+S end
+S
+S pub fn engine_uses() -> Int
+S     engine_internal() + engine_private() + EnginePrivate{n: 1}.n + EngineInternal{n: 1}.n
+S end
+S
+S -- app/main.nomi 96 --
+S import engine
+S
+S fn size(x: engine.EngineInternal) -> Int
+S     x.n
+S end
+S
+S fn main()
+S     _ = size
+S end
+S
+S -- app/nomi.toml 88 --
+S [package]
+S name = "app"
+S entry_points = ["main"]
+S
+S [dependencies]
+S kit = { dir = "../kit" }
+S
+S -- kit/kit.nomi 338 --
+S pub fn kit_public() -> Int
+S     1
+S end
+S
+S fn kit_internal() -> Int
+S     2
+S end
+S
+S private fn kit_private() -> Int
+S     3
+S end
+S
+S pub struct KitPublic
+S     n: Int
+S end
+S
+S struct KitInternal
+S     n: Int
+S end
+S
+S private struct KitPrivate
+S     n: Int
+S end
+S
+S pub fn kit_uses() -> Int
+S     kit_internal() + kit_private() + KitPrivate{n: 1}.n + KitInternal{n: 1}.n
+S end
+S
+S -- kit/nomi.toml 23 --
+S [package]
+S name = "kit"
+S
+S
+T ok app/main.nomi
+T
+C TestVisibilityLevels_EveryLevelFromEveryPlace@e932101a
+A check app/main.nomi
+E 0
+N 0
+H 5a8915a43e961e92d2515fc3a29802641519cedeb527a06ac596498ab9098582
+S -- app/engine.nomi 371 --
+S pub fn engine_public() -> Int
+S     1
+S end
+S
+S fn engine_internal() -> Int
+S     2
+S end
+S
+S private fn engine_private() -> Int
+S     3
+S end
+S
+S pub struct EnginePublic
+S     n: Int
+S end
+S
+S struct EngineInternal
+S     n: Int
+S end
+S
+S private struct EnginePrivate
+S     n: Int
+S end
+S
+S pub fn engine_uses() -> Int
+S     engine_internal() + engine_private() + EnginePrivate{n: 1}.n + EngineInternal{n: 1}.n
+S end
+S
+S -- app/main.nomi 69 --
+S import engine.{engine_public}
+S
+S fn main()
+S     _ = engine_public()
+S end
+S
+S -- app/nomi.toml 88 --
+S [package]
+S name = "app"
+S entry_points = ["main"]
+S
+S [dependencies]
+S kit = { dir = "../kit" }
+S
+S -- kit/kit.nomi 338 --
+S pub fn kit_public() -> Int
+S     1
+S end
+S
+S fn kit_internal() -> Int
+S     2
+S end
+S
+S private fn kit_private() -> Int
+S     3
+S end
+S
+S pub struct KitPublic
+S     n: Int
+S end
+S
+S struct KitInternal
+S     n: Int
+S end
+S
+S private struct KitPrivate
+S     n: Int
+S end
+S
+S pub fn kit_uses() -> Int
+S     kit_internal() + kit_private() + KitPrivate{n: 1}.n + KitInternal{n: 1}.n
+S end
+S
+S -- kit/nomi.toml 23 --
+S [package]
+S name = "kit"
+S
+S
+T ok app/main.nomi
+T
+C TestVisibilityLevels_EveryLevelFromEveryPlace@ea4ef039
+A check app/main.nomi
+E 0
+N 0
+H 5a8915a43e961e92d2515fc3a29802641519cedeb527a06ac596498ab9098582
+S -- app/engine.nomi 371 --
+S pub fn engine_public() -> Int
+S     1
+S end
+S
+S fn engine_internal() -> Int
+S     2
+S end
+S
+S private fn engine_private() -> Int
+S     3
+S end
+S
+S pub struct EnginePublic
+S     n: Int
+S end
+S
+S struct EngineInternal
+S     n: Int
+S end
+S
+S private struct EnginePrivate
+S     n: Int
+S end
+S
+S pub fn engine_uses() -> Int
+S     engine_internal() + engine_private() + EnginePrivate{n: 1}.n + EngineInternal{n: 1}.n
+S end
+S
+S -- app/main.nomi 73 --
+S import engine.{engine_internal}
+S
+S fn main()
+S     _ = engine_internal()
+S end
+S
+S -- app/nomi.toml 88 --
+S [package]
+S name = "app"
+S entry_points = ["main"]
+S
+S [dependencies]
+S kit = { dir = "../kit" }
+S
+S -- kit/kit.nomi 338 --
+S pub fn kit_public() -> Int
+S     1
+S end
+S
+S fn kit_internal() -> Int
+S     2
+S end
+S
+S private fn kit_private() -> Int
+S     3
+S end
+S
+S pub struct KitPublic
+S     n: Int
+S end
+S
+S struct KitInternal
+S     n: Int
+S end
+S
+S private struct KitPrivate
+S     n: Int
+S end
+S
+S pub fn kit_uses() -> Int
+S     kit_internal() + kit_private() + KitPrivate{n: 1}.n + KitInternal{n: 1}.n
+S end
+S
+S -- kit/nomi.toml 23 --
+S [package]
+S name = "kit"
+S
+S
+T ok app/main.nomi
+T
+C TestVisibilityLevels_EveryLevelFromEveryPlace@f51accd9
+A check app/main.nomi
+E 0
+N 0
+H 5a8915a43e961e92d2515fc3a29802641519cedeb527a06ac596498ab9098582
+S -- app/engine.nomi 371 --
+S pub fn engine_public() -> Int
+S     1
+S end
+S
+S fn engine_internal() -> Int
+S     2
+S end
+S
+S private fn engine_private() -> Int
+S     3
+S end
+S
+S pub struct EnginePublic
+S     n: Int
+S end
+S
+S struct EngineInternal
+S     n: Int
+S end
+S
+S private struct EnginePrivate
+S     n: Int
+S end
+S
+S pub fn engine_uses() -> Int
+S     engine_internal() + engine_private() + EnginePrivate{n: 1}.n + EngineInternal{n: 1}.n
+S end
+S
+S -- app/main.nomi 94 --
+S import engine
+S
+S fn size(x: engine.EnginePublic) -> Int
+S     x.n
+S end
+S
+S fn main()
+S     _ = size
+S end
+S
+S -- app/nomi.toml 88 --
+S [package]
+S name = "app"
+S entry_points = ["main"]
+S
+S [dependencies]
+S kit = { dir = "../kit" }
+S
+S -- kit/kit.nomi 338 --
+S pub fn kit_public() -> Int
+S     1
+S end
+S
+S fn kit_internal() -> Int
+S     2
+S end
+S
+S private fn kit_private() -> Int
+S     3
+S end
+S
+S pub struct KitPublic
+S     n: Int
+S end
+S
+S struct KitInternal
+S     n: Int
+S end
+S
+S private struct KitPrivate
+S     n: Int
+S end
+S
+S pub fn kit_uses() -> Int
+S     kit_internal() + kit_private() + KitPrivate{n: 1}.n + KitInternal{n: 1}.n
+S end
+S
+S -- kit/nomi.toml 23 --
+S [package]
+S name = "kit"
+S
+S
+T ok app/main.nomi
+T
+C TestVisibilityLevels_EveryLevelFromEveryPlace@fac571be
+A check app/main.nomi
+E 1
+N 0
+H f6f3a92efe07d82820ae3437a198ce4632f1813b7cbcf2691334d54ab5fb52f9
+S -- app/engine.nomi 371 --
+S pub fn engine_public() -> Int
+S     1
+S end
+S
+S fn engine_internal() -> Int
+S     2
+S end
+S
+S private fn engine_private() -> Int
+S     3
+S end
+S
+S pub struct EnginePublic
+S     n: Int
+S end
+S
+S struct EngineInternal
+S     n: Int
+S end
+S
+S private struct EnginePrivate
+S     n: Int
+S end
+S
+S pub fn engine_uses() -> Int
+S     engine_internal() + engine_private() + EnginePrivate{n: 1}.n + EngineInternal{n: 1}.n
+S end
+S
+S -- app/main.nomi 52 --
+S import kit
+S
+S fn main()
+S     _ = kit.kit_private()
+S end
+S
+S -- app/nomi.toml 88 --
+S [package]
+S name = "app"
+S entry_points = ["main"]
+S
+S [dependencies]
+S kit = { dir = "../kit" }
+S
+S -- kit/kit.nomi 338 --
+S pub fn kit_public() -> Int
+S     1
+S end
+S
+S fn kit_internal() -> Int
+S     2
+S end
+S
+S private fn kit_private() -> Int
+S     3
+S end
+S
+S pub struct KitPublic
+S     n: Int
+S end
+S
+S struct KitInternal
+S     n: Int
+S end
+S
+S private struct KitPrivate
+S     n: Int
+S end
+S
+S pub fn kit_uses() -> Int
+S     kit_internal() + kit_private() + KitPrivate{n: 1}.n + KitInternal{n: 1}.n
+S end
+S
+S -- kit/nomi.toml 23 --
+S [package]
+S name = "kit"
+S
+S
+T --- stderr ---
+T error: `kit_private` is private to `kit.nomi`
+T  --> app/main.nomi:4:13
+T   |
+T 4 |     _ = kit.kit_private()
+T   |             ^^^^^^^^^^^
+T   = help: drop `private` to name it from the other files of its package, or write `pub` to name it from any package
+T
+C TestVisibilityLevels_InherentFunctions@878e2731
+A check app/main.nomi
+E 1
+N 0
+H 9cbdc0f3703856ac4cbfbf77d37a5bc09a13caca5fc10c7eac7c4d6096d83170
+S -- app/engine.nomi 371 --
+S pub fn engine_public() -> Int
+S     1
+S end
+S
+S fn engine_internal() -> Int
+S     2
+S end
+S
+S private fn engine_private() -> Int
+S     3
+S end
+S
+S pub struct EnginePublic
+S     n: Int
+S end
+S
+S struct EngineInternal
+S     n: Int
+S end
+S
+S private struct EnginePrivate
+S     n: Int
+S end
+S
+S pub fn engine_uses() -> Int
+S     engine_internal() + engine_private() + EnginePrivate{n: 1}.n + EngineInternal{n: 1}.n
+S end
+S
+S -- app/gear.nomi 209 --
+S pub struct Gear
+S     teeth: Int
+S
+S     fn spin(g: Gear) -> Int
+S         g.teeth
+S     end
+S
+S     private fn hidden(g: Gear) -> Int
+S         g.teeth
+S     end
+S end
+S
+S pub fn made() -> Int
+S     Gear.hidden(Gear{teeth: 1})
+S end
+S
+S -- app/main.nomi 70 --
+S import gear.{Gear}
+S
+S fn main()
+S     _ = Gear.hidden(Gear{teeth: 2})
+S end
+S
+S -- app/nomi.toml 88 --
+S [package]
+S name = "app"
+S entry_points = ["main"]
+S
+S [dependencies]
+S kit = { dir = "../kit" }
+S
+S -- kit/kit.nomi 338 --
+S pub fn kit_public() -> Int
+S     1
+S end
+S
+S fn kit_internal() -> Int
+S     2
+S end
+S
+S private fn kit_private() -> Int
+S     3
+S end
+S
+S pub struct KitPublic
+S     n: Int
+S end
+S
+S struct KitInternal
+S     n: Int
+S end
+S
+S private struct KitPrivate
+S     n: Int
+S end
+S
+S pub fn kit_uses() -> Int
+S     kit_internal() + kit_private() + KitPrivate{n: 1}.n + KitInternal{n: 1}.n
+S end
+S
+S -- kit/nomi.toml 23 --
+S [package]
+S name = "kit"
+S
+S
+T --- stderr ---
+T error: `Gear.hidden` is private to `gear.nomi`
+T  --> app/main.nomi:4:14
+T   |
+T 4 |     _ = Gear.hidden(Gear{teeth: 2})
+T   |              ^^^^^^
+T   = help: drop `private` to name it from the other files of its package, or write `pub` to name it from any package
+T
+C TestVisibilityLevels_InherentFunctions@c93ad8d3
+A check app/main.nomi
+E 0
+N 0
+H 5a8915a43e961e92d2515fc3a29802641519cedeb527a06ac596498ab9098582
+S -- app/engine.nomi 371 --
+S pub fn engine_public() -> Int
+S     1
+S end
+S
+S fn engine_internal() -> Int
+S     2
+S end
+S
+S private fn engine_private() -> Int
+S     3
+S end
+S
+S pub struct EnginePublic
+S     n: Int
+S end
+S
+S struct EngineInternal
+S     n: Int
+S end
+S
+S private struct EnginePrivate
+S     n: Int
+S end
+S
+S pub fn engine_uses() -> Int
+S     engine_internal() + engine_private() + EnginePrivate{n: 1}.n + EngineInternal{n: 1}.n
+S end
+S
+S -- app/gear.nomi 209 --
+S pub struct Gear
+S     teeth: Int
+S
+S     fn spin(g: Gear) -> Int
+S         g.teeth
+S     end
+S
+S     private fn hidden(g: Gear) -> Int
+S         g.teeth
+S     end
+S end
+S
+S pub fn made() -> Int
+S     Gear.hidden(Gear{teeth: 1})
+S end
+S
+S -- app/main.nomi 68 --
+S import gear.{Gear}
+S
+S fn main()
+S     _ = Gear.spin(Gear{teeth: 2})
+S end
+S
+S -- app/nomi.toml 88 --
+S [package]
+S name = "app"
+S entry_points = ["main"]
+S
+S [dependencies]
+S kit = { dir = "../kit" }
+S
+S -- kit/kit.nomi 338 --
+S pub fn kit_public() -> Int
+S     1
+S end
+S
+S fn kit_internal() -> Int
+S     2
+S end
+S
+S private fn kit_private() -> Int
+S     3
+S end
+S
+S pub struct KitPublic
+S     n: Int
+S end
+S
+S struct KitInternal
+S     n: Int
+S end
+S
+S private struct KitPrivate
+S     n: Int
+S end
+S
+S pub fn kit_uses() -> Int
+S     kit_internal() + kit_private() + KitPrivate{n: 1}.n + KitInternal{n: 1}.n
+S end
+S
+S -- kit/nomi.toml 23 --
+S [package]
+S name = "kit"
+S
+S
+T ok app/main.nomi
+T
+C TestVisibilityLevels_PlainImportAndPublicReexportCompile@d728b2d4
+A check app/main.nomi
+E 0
+N 0
+H 5a8915a43e961e92d2515fc3a29802641519cedeb527a06ac596498ab9098582
+S -- app/engine.nomi 371 --
+S pub fn engine_public() -> Int
+S     1
+S end
+S
+S fn engine_internal() -> Int
+S     2
+S end
+S
+S private fn engine_private() -> Int
+S     3
+S end
+S
+S pub struct EnginePublic
+S     n: Int
+S end
+S
+S struct EngineInternal
+S     n: Int
+S end
+S
+S private struct EnginePrivate
+S     n: Int
+S end
+S
+S pub fn engine_uses() -> Int
+S     engine_internal() + engine_private() + EnginePrivate{n: 1}.n + EngineInternal{n: 1}.n
+S end
+S
+S -- app/main.nomi 73 --
+S pub import engine.{engine_public}
+S
+S fn main()
+S     _ = engine_public()
+S end
+S
+S -- app/nomi.toml 88 --
+S [package]
+S name = "app"
+S entry_points = ["main"]
+S
+S [dependencies]
+S kit = { dir = "../kit" }
+S
+S -- kit/kit.nomi 338 --
+S pub fn kit_public() -> Int
+S     1
+S end
+S
+S fn kit_internal() -> Int
+S     2
+S end
+S
+S private fn kit_private() -> Int
+S     3
+S end
+S
+S pub struct KitPublic
+S     n: Int
+S end
+S
+S struct KitInternal
+S     n: Int
+S end
+S
+S private struct KitPrivate
+S     n: Int
+S end
+S
+S pub fn kit_uses() -> Int
+S     kit_internal() + kit_private() + KitPrivate{n: 1}.n + KitInternal{n: 1}.n
+S end
+S
+S -- kit/nomi.toml 23 --
+S [package]
+S name = "kit"
+S
+S
+T ok app/main.nomi
+T
+C TestVisibilityLevels_ReexportOfAnInternalItemIsRefused@d55cc67a
+A check app/main.nomi
+E 1
+N 0
+H 9350a77224473784429f7258eaeb63d2cfa866cf0e3fd9273bbb9f71dee4a34c
+S -- app/engine.nomi 371 --
+S pub fn engine_public() -> Int
+S     1
+S end
+S
+S fn engine_internal() -> Int
+S     2
+S end
+S
+S private fn engine_private() -> Int
+S     3
+S end
+S
+S pub struct EnginePublic
+S     n: Int
+S end
+S
+S struct EngineInternal
+S     n: Int
+S end
+S
+S private struct EnginePrivate
+S     n: Int
+S end
+S
+S pub fn engine_uses() -> Int
+S     engine_internal() + engine_private() + EnginePrivate{n: 1}.n + EngineInternal{n: 1}.n
+S end
+S
+S -- app/main.nomi 77 --
+S pub import engine.{engine_internal}
+S
+S fn main()
+S     _ = engine_internal()
+S end
+S
+S -- app/nomi.toml 88 --
+S [package]
+S name = "app"
+S entry_points = ["main"]
+S
+S [dependencies]
+S kit = { dir = "../kit" }
+S
+S -- kit/kit.nomi 338 --
+S pub fn kit_public() -> Int
+S     1
+S end
+S
+S fn kit_internal() -> Int
+S     2
+S end
+S
+S private fn kit_private() -> Int
+S     3
+S end
+S
+S pub struct KitPublic
+S     n: Int
+S end
+S
+S struct KitInternal
+S     n: Int
+S end
+S
+S private struct KitPrivate
+S     n: Int
+S end
+S
+S pub fn kit_uses() -> Int
+S     kit_internal() + kit_private() + KitPrivate{n: 1}.n + KitInternal{n: 1}.n
+S end
+S
+S -- kit/nomi.toml 23 --
+S [package]
+S name = "kit"
+S
+S
+T --- stderr ---
+T error: `engine_internal` is internal, and `pub import` re-exports public items only
+T  --> app/main.nomi:1:20
+T   |
+T 1 | pub import engine.{engine_internal}
+T   |                    ^^^^^^^^^^^^^^^
+T   = help: write `pub` on its declaration, or import it without `pub`
+T
+C TestVisibilityLevels_SameFileSeesEveryLevel@545772eb
+A check app/main.nomi
+E 0
+N 0
+H 5a8915a43e961e92d2515fc3a29802641519cedeb527a06ac596498ab9098582
+S -- app/engine.nomi 371 --
+S pub fn engine_public() -> Int
+S     1
+S end
+S
+S fn engine_internal() -> Int
+S     2
+S end
+S
+S private fn engine_private() -> Int
+S     3
+S end
+S
+S pub struct EnginePublic
+S     n: Int
+S end
+S
+S struct EngineInternal
+S     n: Int
+S end
+S
+S private struct EnginePrivate
+S     n: Int
+S end
+S
+S pub fn engine_uses() -> Int
+S     engine_internal() + engine_private() + EnginePrivate{n: 1}.n + EngineInternal{n: 1}.n
+S end
+S
+S -- app/main.nomi 420 --
+S pub fn own_public() -> Int
+S     1
+S end
+S
+S fn own_internal() -> Int
+S     2
+S end
+S
+S private fn own_private() -> Int
+S     3
+S end
+S
+S pub struct OwnPublic
+S     n: Int
+S end
+S
+S struct OwnInternal
+S     n: Int
+S end
+S
+S private struct OwnPrivate
+S     n: Int
+S end
+S
+S pub fn own_uses() -> Int
+S     own_internal() + own_private() + OwnPrivate{n: 1}.n + OwnInternal{n: 1}.n
+S end
+S
+S fn main()
+S     _ = own_public() + own_internal() + own_private() + own_uses()
+S end
+S
+S -- app/nomi.toml 88 --
+S [package]
+S name = "app"
+S entry_points = ["main"]
+S
+S [dependencies]
+S kit = { dir = "../kit" }
+S
+S -- kit/kit.nomi 338 --
+S pub fn kit_public() -> Int
+S     1
+S end
+S
+S fn kit_internal() -> Int
+S     2
+S end
+S
+S private fn kit_private() -> Int
+S     3
+S end
+S
+S pub struct KitPublic
+S     n: Int
+S end
+S
+S struct KitInternal
+S     n: Int
+S end
+S
+S private struct KitPrivate
+S     n: Int
+S end
+S
+S pub fn kit_uses() -> Int
+S     kit_internal() + kit_private() + KitPrivate{n: 1}.n + KitInternal{n: 1}.n
+S end
+S
+S -- kit/nomi.toml 23 --
+S [package]
+S name = "kit"
+S
+S
+T ok app/main.nomi
+T

@@ -1,0 +1,193 @@
+# Programs that tests of the Go compiler and engine ran, and what each prints.
+# rust/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 6
+declared-cases 0
+failing 0
+C TestCheck_CallThroughTypeAliasIsAnError@ae90fb37
+A check main.nomi
+E 1
+N 0
+H d23c6996d4f301a8c5739c1456a5db9bf8085e3e0c0eb1c97eb47c870ecc8e78
+S -- main.nomi 176 --
+S
+S import shapes
+S struct Pt
+S     x: Int
+S
+S     fn get(p: Pt) -> Int
+S         p.x
+S     end
+S end
+S typealias P Pt
+S fn use_all() -> Int
+S     P.get(P{x: 1}) + shapes.Q.y_of(shapes.Q{y: 2})
+S end
+S
+S -- shapes.nomi 99 --
+S pub struct Qt
+S     y: Int
+S
+S     pub fn y_of(q: Qt) -> Int
+S         q.y
+S     end
+S end
+S pub typealias Q Qt
+S
+S
+T --- stderr ---
+T error: `P` is a typealias for `Pt`; call `Pt.get`
+T   --> main.nomi:12:7
+T    |
+T 12 |     P.get(P{x: 1}) + shapes.Q.y_of(shapes.Q{y: 2})
+T    |       ^^^
+T
+T error: `shapes.Q` is a typealias for `Qt`; call `shapes.Qt.y_of`
+T   --> main.nomi:12:31
+T    |
+T 12 |     P.get(P{x: 1}) + shapes.Q.y_of(shapes.Q{y: 2})
+T    |                               ^^^^
+T
+C TestCheck_ImplThroughAnImportedTypeAliasIsAnError@f4b5119c
+A check main.nomi
+E 1
+N 0
+H a33659d380c51d2ca0e4bd398375bdb93b7a3d957ffc547f08be24af45cd607e
+S -- main.nomi 104 --
+S
+S import shapes.{P, Pt}
+S impl Display for P
+S     fn to_string(p: P) -> String
+S         "${p.x}"
+S     end
+S end
+S
+S -- shapes.nomi 48 --
+S pub struct Pt
+S     x: Int
+S end
+S pub typealias P Pt
+S
+S
+T --- stderr ---
+T error: `P` is a typealias for `Pt`; write `impl Display for Pt`
+T  --> main.nomi:3:18
+T   |
+T 3 | impl Display for P
+T   |                  ^
+T
+T error: imported name 'Pt' is unused — remove it from the import
+T  --> main.nomi:2:19
+T   |
+T 2 | import shapes.{P, Pt}
+T   |                   ^^
+T
+C TestCheck_ImplThroughTypeAliasIsAnError@31403973
+A check main.nomi
+E 1
+N 0
+H c17ddb40460a8d69a61d9521b805dc89a6c2d425a10dc1165b8edb9bc76b1f1f
+S -- main.nomi 177 --
+S
+S struct Pt
+S     x: Int
+S end
+S typealias P Pt
+S impl P
+S     fn get(p: P) -> Int
+S         p.x
+S     end
+S end
+S impl Display for P
+S     fn to_string(p: P) -> String
+S         "${p.x}"
+S     end
+S end
+S
+S
+T --- stderr ---
+T error: `P` is a typealias for `Pt`; write these functions in the body of `Pt`'s declaration
+T  --> main.nomi:6:6
+T   |
+T 6 | impl P
+T   |      ^
+T
+T error: `P` is a typealias for `Pt`; write `impl Display for Pt`
+T   --> main.nomi:11:18
+T    |
+T 11 | impl Display for P
+T    |                  ^
+T
+T error: `P` is a type, and `impl P` takes an interface: write these functions in the body of `P`'s declaration, before its `end`
+T  --> main.nomi:6:1
+T   |
+T 6 | impl P
+T   | ^^^^
+T
+C TestCheck_TypeAlias@9f38f1f1
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 128 --
+S
+S typealias Mapper (Int) -> Int
+S fn apply(f: Mapper, x: Int) -> Int
+S     f(x)
+S end
+S fn demo() -> Int
+S     apply(fn n -> n + 1, 5)
+S end
+S
+S
+T ok main.nomi
+T
+C TestCheck_VariantAndLiteralThroughTypeAlias@28a43161
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 171 --
+S
+S enum Color
+S     Red
+S     Green
+S end
+S struct Pt
+S     x: Int
+S end
+S typealias L Color
+S typealias P Pt
+S fn red?() -> Bool
+S     L.Red == Color.Red
+S end
+S fn origin() -> Pt
+S     P{x: 0}
+S end
+S
+S
+T ok main.nomi
+T
+C TestLowerDerives_DeriveThroughTypeAliasIsAnError@82bf484f
+A check main.nomi
+E 1
+N 0
+H 60a3913856af703c2c97fc0efe415ed7eceab3c8c40824182eec56b5fec302ff
+S -- main.nomi 60 --
+S
+S struct Pt
+S     x: Int
+S end
+S typealias P Pt
+S derive Debug for P
+S
+S
+T --- stderr ---
+T error: `P` is a typealias for `Pt`; write `derive Debug for Pt`
+T  --> main.nomi:6:1
+T   |
+T 6 | derive Debug for P
+T   | ^^^^^^
+T

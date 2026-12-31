@@ -1,0 +1,3322 @@
+# Programs that tests of the Go compiler and engine ran, and what each prints.
+# rust/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 48
+declared-cases 0
+failing 0
+C TestTypeAliasFromAnotherFile_EveryPosition@00ca6073
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- a.nomi 137 --
+S import schema
+S
+S pub typealias Kind schema.Reaction
+S
+S pub typealias Showing schema.Shows and Display
+S
+S pub fn heart() -> Kind
+S     .Heart
+S end
+S
+S -- main.nomi 136 --
+S import
+S     std::io
+S     uses.{Book, Shelf}
+S end
+S
+S fn main()
+S     shelf = Shelf{item: Book{title: "Emma"}}
+S     io.print("${shelf.item}")
+S end
+S
+S -- schema.nomi 332 --
+S pub enum Reaction
+S     Heart
+S     Pray
+S end
+S
+S impl Display for Reaction
+S     fn to_string(value: Reaction) -> String
+S         case value
+S             .Heart -> "heart"
+S             .Pray -> "pray"
+S         end
+S     end
+S end
+S
+S pub interface Shows
+S     fn shown(value: self) -> String
+S end
+S
+S pub interface Holds<T>
+S     fn held(value: self) -> T
+S end
+S
+S -- uses.nomi 319 --
+S import
+S     a.Showing
+S     schema.Shows
+S end
+S
+S pub struct Shelf<T> where T: Showing
+S     item: T
+S end
+S
+S pub struct Book
+S     title: String
+S end
+S
+S impl Shows for Book
+S     fn shown(value: Book) -> String
+S         value.title
+S     end
+S end
+S
+S impl Display for Book
+S     fn to_string(value: Book) -> String
+S         value.title
+S     end
+S end
+S
+S
+T ok main.nomi
+T
+C TestTypeAliasFromAnotherFile_EveryPosition@07f60dea
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- a.nomi 136 --
+S import schema
+S
+S pub typealias Kind schema.Reaction
+S
+S pub typealias Showing schema.Shows and Display
+S
+S pub fn heart() -> Kind
+S     .Pray
+S end
+S
+S -- main.nomi 159 --
+S import
+S     std::io
+S     uses.Form
+S end
+S
+S fn main()
+S     form = Form{kind: Some(.Heart), all: [.Pray]}
+S     io.print("${form.kind == Some(.Heart)} ${form.all}")
+S end
+S
+S -- schema.nomi 332 --
+S pub enum Reaction
+S     Heart
+S     Pray
+S end
+S
+S impl Display for Reaction
+S     fn to_string(value: Reaction) -> String
+S         case value
+S             .Heart -> "heart"
+S             .Pray -> "pray"
+S         end
+S     end
+S end
+S
+S pub interface Shows
+S     fn shown(value: self) -> String
+S end
+S
+S pub interface Holds<T>
+S     fn held(value: self) -> T
+S end
+S
+S -- uses.nomi 111 --
+S import a.Kind
+S
+S pub struct Form
+S     kind: Option<Kind>
+S     all: List<Kind>
+S end
+S
+S pub fn extra() -> Int
+S     1
+S end
+S
+S
+T ok main.nomi
+T
+C TestTypeAliasFromAnotherFile_EveryPosition@0a5ead70
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 119 --
+S import
+S     std::io
+S     uses.default_box
+S     schema.Holds
+S end
+S
+S fn main()
+S     io.print("${Holds.held(default_box)}")
+S end
+S
+S -- schema.nomi 332 --
+S pub enum Reaction
+S     Heart
+S     Pray
+S end
+S
+S impl Display for Reaction
+S     fn to_string(value: Reaction) -> String
+S         case value
+S             .Heart -> "heart"
+S             .Pray -> "pray"
+S         end
+S     end
+S end
+S
+S pub interface Shows
+S     fn shown(value: self) -> String
+S end
+S
+S pub interface Holds<T>
+S     fn held(value: self) -> T
+S end
+S
+S -- uses.nomi 243 --
+S import
+S     z.Kind
+S     schema.Holds
+S end
+S
+S pub struct Box
+S     kind: Kind
+S end
+S
+S impl Holds<Kind> for Box
+S     fn held(value: Box) -> Kind
+S         value.kind
+S     end
+S end
+S
+S pub once default_box: Box = Box{kind: .Heart}
+S
+S pub fn extra() -> Int
+S     1
+S end
+S
+S -- z.nomi 136 --
+S import schema
+S
+S pub typealias Kind schema.Reaction
+S
+S pub typealias Showing schema.Shows and Display
+S
+S pub fn heart() -> Kind
+S     .Pray
+S end
+S
+S
+T ok main.nomi
+T
+C TestTypeAliasFromAnotherFile_EveryPosition@11df1a98
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 119 --
+S import
+S     std::io
+S     uses.default_box
+S     schema.Holds
+S end
+S
+S fn main()
+S     io.print("${Holds.held(default_box)}")
+S end
+S
+S -- schema.nomi 332 --
+S pub enum Reaction
+S     Heart
+S     Pray
+S end
+S
+S impl Display for Reaction
+S     fn to_string(value: Reaction) -> String
+S         case value
+S             .Heart -> "heart"
+S             .Pray -> "pray"
+S         end
+S     end
+S end
+S
+S pub interface Shows
+S     fn shown(value: self) -> String
+S end
+S
+S pub interface Holds<T>
+S     fn held(value: self) -> T
+S end
+S
+S -- uses.nomi 243 --
+S import
+S     z.Kind
+S     schema.Holds
+S end
+S
+S pub struct Box
+S     kind: Kind
+S end
+S
+S impl Holds<Kind> for Box
+S     fn held(value: Box) -> Kind
+S         value.kind
+S     end
+S end
+S
+S pub once default_box: Box = Box{kind: .Heart}
+S
+S pub fn extra() -> Int
+S     1
+S end
+S
+S -- z.nomi 137 --
+S import schema
+S
+S pub typealias Kind schema.Reaction
+S
+S pub typealias Showing schema.Shows and Display
+S
+S pub fn heart() -> Kind
+S     .Heart
+S end
+S
+S
+T ok main.nomi
+T
+C TestTypeAliasFromAnotherFile_EveryPosition@140320ac
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 116 --
+S import
+S     std::io
+S     uses.{Judge, Judge1}
+S end
+S
+S fn main()
+S     io.print("${Judge.judge(Judge1{n: 1}, .Heart)}")
+S end
+S
+S -- schema.nomi 332 --
+S pub enum Reaction
+S     Heart
+S     Pray
+S end
+S
+S impl Display for Reaction
+S     fn to_string(value: Reaction) -> String
+S         case value
+S             .Heart -> "heart"
+S             .Pray -> "pray"
+S         end
+S     end
+S end
+S
+S pub interface Shows
+S     fn shown(value: self) -> String
+S end
+S
+S pub interface Holds<T>
+S     fn held(value: self) -> T
+S end
+S
+S -- uses.nomi 279 --
+S import z.Kind
+S
+S pub interface Judge
+S     fn judge(value: self, kind: Kind) -> Kind
+S end
+S
+S pub struct Judge1
+S     n: Int
+S end
+S
+S impl Judge for Judge1
+S     fn judge(value: Judge1, kind: Kind) -> Kind
+S         if value.n > 0 then kind else .Pray
+S     end
+S end
+S
+S pub fn extra() -> Int
+S     1
+S end
+S
+S -- z.nomi 137 --
+S import schema
+S
+S pub typealias Kind schema.Reaction
+S
+S pub typealias Showing schema.Shows and Display
+S
+S pub fn heart() -> Kind
+S     .Heart
+S end
+S
+S
+T ok main.nomi
+T
+C TestTypeAliasFromAnotherFile_EveryPosition@16d4b848
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- a.nomi 137 --
+S import schema
+S
+S pub typealias Kind schema.Reaction
+S
+S pub typealias Showing schema.Shows and Display
+S
+S pub fn heart() -> Kind
+S     .Heart
+S end
+S
+S -- main.nomi 116 --
+S import
+S     std::io
+S     uses.{Judge, Judge1}
+S end
+S
+S fn main()
+S     io.print("${Judge.judge(Judge1{n: 1}, .Heart)}")
+S end
+S
+S -- schema.nomi 332 --
+S pub enum Reaction
+S     Heart
+S     Pray
+S end
+S
+S impl Display for Reaction
+S     fn to_string(value: Reaction) -> String
+S         case value
+S             .Heart -> "heart"
+S             .Pray -> "pray"
+S         end
+S     end
+S end
+S
+S pub interface Shows
+S     fn shown(value: self) -> String
+S end
+S
+S pub interface Holds<T>
+S     fn held(value: self) -> T
+S end
+S
+S -- uses.nomi 279 --
+S import a.Kind
+S
+S pub interface Judge
+S     fn judge(value: self, kind: Kind) -> Kind
+S end
+S
+S pub struct Judge1
+S     n: Int
+S end
+S
+S impl Judge for Judge1
+S     fn judge(value: Judge1, kind: Kind) -> Kind
+S         if value.n > 0 then kind else .Pray
+S     end
+S end
+S
+S pub fn extra() -> Int
+S     1
+S end
+S
+S
+T ok main.nomi
+T
+C TestTypeAliasFromAnotherFile_EveryPosition@22873e35
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- a.nomi 136 --
+S import schema
+S
+S pub typealias Kind schema.Reaction
+S
+S pub typealias Showing schema.Shows and Display
+S
+S pub fn heart() -> Kind
+S     .Pray
+S end
+S
+S -- main.nomi 149 --
+S import
+S     std::io
+S     uses.{Choice, Pick}
+S end
+S
+S fn main()
+S     choice = Choice{pick: .Heart}
+S     pick: Pick = choice.pick
+S     io.print("${pick}")
+S end
+S
+S -- schema.nomi 332 --
+S pub enum Reaction
+S     Heart
+S     Pray
+S end
+S
+S impl Display for Reaction
+S     fn to_string(value: Reaction) -> String
+S         case value
+S             .Heart -> "heart"
+S             .Pray -> "pray"
+S         end
+S     end
+S end
+S
+S pub interface Shows
+S     fn shown(value: self) -> String
+S end
+S
+S pub interface Holds<T>
+S     fn held(value: self) -> T
+S end
+S
+S -- uses.nomi 110 --
+S import a.Kind
+S
+S pub typealias Pick Kind
+S
+S pub struct Choice
+S     pick: Pick
+S end
+S
+S pub fn extra() -> Int
+S     1
+S end
+S
+S
+T ok main.nomi
+T
+C TestTypeAliasFromAnotherFile_EveryPosition@23a61799
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 159 --
+S import
+S     std::io
+S     uses.Form
+S end
+S
+S fn main()
+S     form = Form{kind: Some(.Heart), all: [.Pray]}
+S     io.print("${form.kind == Some(.Heart)} ${form.all}")
+S end
+S
+S -- schema.nomi 332 --
+S pub enum Reaction
+S     Heart
+S     Pray
+S end
+S
+S impl Display for Reaction
+S     fn to_string(value: Reaction) -> String
+S         case value
+S             .Heart -> "heart"
+S             .Pray -> "pray"
+S         end
+S     end
+S end
+S
+S pub interface Shows
+S     fn shown(value: self) -> String
+S end
+S
+S pub interface Holds<T>
+S     fn held(value: self) -> T
+S end
+S
+S -- uses.nomi 111 --
+S import z.Kind
+S
+S pub struct Form
+S     kind: Option<Kind>
+S     all: List<Kind>
+S end
+S
+S pub fn extra() -> Int
+S     1
+S end
+S
+S -- z.nomi 137 --
+S import schema
+S
+S pub typealias Kind schema.Reaction
+S
+S pub typealias Showing schema.Shows and Display
+S
+S pub fn heart() -> Kind
+S     .Heart
+S end
+S
+S
+T ok main.nomi
+T
+C TestTypeAliasFromAnotherFile_EveryPosition@248cddc4
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 149 --
+S import
+S     std::io
+S     uses.{Choice, Pick}
+S end
+S
+S fn main()
+S     choice = Choice{pick: .Heart}
+S     pick: Pick = choice.pick
+S     io.print("${pick}")
+S end
+S
+S -- schema.nomi 332 --
+S pub enum Reaction
+S     Heart
+S     Pray
+S end
+S
+S impl Display for Reaction
+S     fn to_string(value: Reaction) -> String
+S         case value
+S             .Heart -> "heart"
+S             .Pray -> "pray"
+S         end
+S     end
+S end
+S
+S pub interface Shows
+S     fn shown(value: self) -> String
+S end
+S
+S pub interface Holds<T>
+S     fn held(value: self) -> T
+S end
+S
+S -- uses.nomi 110 --
+S import z.Kind
+S
+S pub typealias Pick Kind
+S
+S pub struct Choice
+S     pick: Pick
+S end
+S
+S pub fn extra() -> Int
+S     1
+S end
+S
+S -- z.nomi 137 --
+S import schema
+S
+S pub typealias Kind schema.Reaction
+S
+S pub typealias Showing schema.Shows and Display
+S
+S pub fn heart() -> Kind
+S     .Heart
+S end
+S
+S
+T ok main.nomi
+T
+C TestTypeAliasFromAnotherFile_EveryPosition@2692a8c6
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 159 --
+S import
+S     std::io
+S     uses.Form
+S end
+S
+S fn main()
+S     form = Form{kind: Some(.Heart), all: [.Pray]}
+S     io.print("${form.kind == Some(.Heart)} ${form.all}")
+S end
+S
+S -- schema.nomi 332 --
+S pub enum Reaction
+S     Heart
+S     Pray
+S end
+S
+S impl Display for Reaction
+S     fn to_string(value: Reaction) -> String
+S         case value
+S             .Heart -> "heart"
+S             .Pray -> "pray"
+S         end
+S     end
+S end
+S
+S pub interface Shows
+S     fn shown(value: self) -> String
+S end
+S
+S pub interface Holds<T>
+S     fn held(value: self) -> T
+S end
+S
+S -- uses.nomi 111 --
+S import z.Kind
+S
+S pub struct Form
+S     kind: Option<Kind>
+S     all: List<Kind>
+S end
+S
+S pub fn extra() -> Int
+S     1
+S end
+S
+S -- z.nomi 136 --
+S import schema
+S
+S pub typealias Kind schema.Reaction
+S
+S pub typealias Showing schema.Shows and Display
+S
+S pub fn heart() -> Kind
+S     .Pray
+S end
+S
+S
+T ok main.nomi
+T
+C TestTypeAliasFromAnotherFile_EveryPosition@27c4bba4
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- a.nomi 136 --
+S import schema
+S
+S pub typealias Kind schema.Reaction
+S
+S pub typealias Showing schema.Shows and Display
+S
+S pub fn heart() -> Kind
+S     .Pray
+S end
+S
+S -- main.nomi 111 --
+S import
+S     std::io
+S     uses.Tagged
+S end
+S
+S fn main()
+S     Tagged(kind) = Tagged(.Pray)
+S     io.print("${kind}")
+S end
+S
+S -- schema.nomi 332 --
+S pub enum Reaction
+S     Heart
+S     Pray
+S end
+S
+S impl Display for Reaction
+S     fn to_string(value: Reaction) -> String
+S         case value
+S             .Heart -> "heart"
+S             .Pray -> "pray"
+S         end
+S     end
+S end
+S
+S pub interface Shows
+S     fn shown(value: self) -> String
+S end
+S
+S pub interface Holds<T>
+S     fn held(value: self) -> T
+S end
+S
+S -- uses.nomi 73 --
+S import a.Kind
+S
+S pub type Tagged Kind end
+S
+S pub fn extra() -> Int
+S     1
+S end
+S
+S
+T ok main.nomi
+T
+C TestTypeAliasFromAnotherFile_EveryPosition@27ec5ea3
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- a.nomi 136 --
+S import schema
+S
+S pub typealias Kind schema.Reaction
+S
+S pub typealias Showing schema.Shows and Display
+S
+S pub fn heart() -> Kind
+S     .Pray
+S end
+S
+S -- main.nomi 306 --
+S import
+S     std::io
+S     uses.Event
+S end
+S
+S fn main()
+S     event = Event.Reacted(.Heart)
+S     named = Event.Named{kind: .Pray}
+S     io.print(case event
+S         .Reacted(.Heart) -> "heart"
+S         _ -> "other"
+S     end)
+S     io.print(case named
+S         .Named{kind: .Pray} -> "pray"
+S         _ -> "other"
+S     end)
+S end
+S
+S -- schema.nomi 332 --
+S pub enum Reaction
+S     Heart
+S     Pray
+S end
+S
+S impl Display for Reaction
+S     fn to_string(value: Reaction) -> String
+S         case value
+S             .Heart -> "heart"
+S             .Pray -> "pray"
+S         end
+S     end
+S end
+S
+S pub interface Shows
+S     fn shown(value: self) -> String
+S end
+S
+S pub interface Holds<T>
+S     fn held(value: self) -> T
+S end
+S
+S -- uses.nomi 120 --
+S import a.Kind
+S
+S pub enum Event
+S     Reacted(Kind)
+S     Named {kind: Kind}
+S     Nothing
+S end
+S
+S pub fn extra() -> Int
+S     1
+S end
+S
+S
+T ok main.nomi
+T
+C TestTypeAliasFromAnotherFile_EveryPosition@30c33817
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- a.nomi 137 --
+S import schema
+S
+S pub typealias Kind schema.Reaction
+S
+S pub typealias Showing schema.Shows and Display
+S
+S pub fn heart() -> Kind
+S     .Heart
+S end
+S
+S -- main.nomi 111 --
+S import
+S     std::io
+S     uses.Tagged
+S end
+S
+S fn main()
+S     Tagged(kind) = Tagged(.Pray)
+S     io.print("${kind}")
+S end
+S
+S -- schema.nomi 332 --
+S pub enum Reaction
+S     Heart
+S     Pray
+S end
+S
+S impl Display for Reaction
+S     fn to_string(value: Reaction) -> String
+S         case value
+S             .Heart -> "heart"
+S             .Pray -> "pray"
+S         end
+S     end
+S end
+S
+S pub interface Shows
+S     fn shown(value: self) -> String
+S end
+S
+S pub interface Holds<T>
+S     fn held(value: self) -> T
+S end
+S
+S -- uses.nomi 40 --
+S import a.Kind
+S
+S pub type Tagged Kind end
+S
+S
+T ok main.nomi
+T
+C TestTypeAliasFromAnotherFile_EveryPosition@36fe8fd5
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 111 --
+S import
+S     std::io
+S     uses.Tagged
+S end
+S
+S fn main()
+S     Tagged(kind) = Tagged(.Pray)
+S     io.print("${kind}")
+S end
+S
+S -- schema.nomi 332 --
+S pub enum Reaction
+S     Heart
+S     Pray
+S end
+S
+S impl Display for Reaction
+S     fn to_string(value: Reaction) -> String
+S         case value
+S             .Heart -> "heart"
+S             .Pray -> "pray"
+S         end
+S     end
+S end
+S
+S pub interface Shows
+S     fn shown(value: self) -> String
+S end
+S
+S pub interface Holds<T>
+S     fn held(value: self) -> T
+S end
+S
+S -- uses.nomi 73 --
+S import z.Kind
+S
+S pub type Tagged Kind end
+S
+S pub fn extra() -> Int
+S     1
+S end
+S
+S -- z.nomi 136 --
+S import schema
+S
+S pub typealias Kind schema.Reaction
+S
+S pub typealias Showing schema.Shows and Display
+S
+S pub fn heart() -> Kind
+S     .Pray
+S end
+S
+S
+T ok main.nomi
+T
+C TestTypeAliasFromAnotherFile_EveryPosition@37fc2d99
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 136 --
+S import
+S     std::io
+S     uses.{Book, Shelf}
+S end
+S
+S fn main()
+S     shelf = Shelf{item: Book{title: "Emma"}}
+S     io.print("${shelf.item}")
+S end
+S
+S -- schema.nomi 332 --
+S pub enum Reaction
+S     Heart
+S     Pray
+S end
+S
+S impl Display for Reaction
+S     fn to_string(value: Reaction) -> String
+S         case value
+S             .Heart -> "heart"
+S             .Pray -> "pray"
+S         end
+S     end
+S end
+S
+S pub interface Shows
+S     fn shown(value: self) -> String
+S end
+S
+S pub interface Holds<T>
+S     fn held(value: self) -> T
+S end
+S
+S -- uses.nomi 352 --
+S import
+S     z.Showing
+S     schema.Shows
+S end
+S
+S pub struct Shelf<T> where T: Showing
+S     item: T
+S end
+S
+S pub struct Book
+S     title: String
+S end
+S
+S impl Shows for Book
+S     fn shown(value: Book) -> String
+S         value.title
+S     end
+S end
+S
+S impl Display for Book
+S     fn to_string(value: Book) -> String
+S         value.title
+S     end
+S end
+S
+S pub fn extra() -> Int
+S     1
+S end
+S
+S -- z.nomi 137 --
+S import schema
+S
+S pub typealias Kind schema.Reaction
+S
+S pub typealias Showing schema.Shows and Display
+S
+S pub fn heart() -> Kind
+S     .Heart
+S end
+S
+S
+T ok main.nomi
+T
+C TestTypeAliasFromAnotherFile_EveryPosition@3f992396
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- a.nomi 136 --
+S import schema
+S
+S pub typealias Kind schema.Reaction
+S
+S pub typealias Showing schema.Shows and Display
+S
+S pub fn heart() -> Kind
+S     .Pray
+S end
+S
+S -- main.nomi 119 --
+S import
+S     std::io
+S     uses.default_box
+S     schema.Holds
+S end
+S
+S fn main()
+S     io.print("${Holds.held(default_box)}")
+S end
+S
+S -- schema.nomi 332 --
+S pub enum Reaction
+S     Heart
+S     Pray
+S end
+S
+S impl Display for Reaction
+S     fn to_string(value: Reaction) -> String
+S         case value
+S             .Heart -> "heart"
+S             .Pray -> "pray"
+S         end
+S     end
+S end
+S
+S pub interface Shows
+S     fn shown(value: self) -> String
+S end
+S
+S pub interface Holds<T>
+S     fn held(value: self) -> T
+S end
+S
+S -- uses.nomi 243 --
+S import
+S     a.Kind
+S     schema.Holds
+S end
+S
+S pub struct Box
+S     kind: Kind
+S end
+S
+S impl Holds<Kind> for Box
+S     fn held(value: Box) -> Kind
+S         value.kind
+S     end
+S end
+S
+S pub once default_box: Box = Box{kind: .Heart}
+S
+S pub fn extra() -> Int
+S     1
+S end
+S
+S
+T ok main.nomi
+T
+C TestTypeAliasFromAnotherFile_EveryPosition@3fe7b936
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 149 --
+S import
+S     std::io
+S     uses.{Choice, Pick}
+S end
+S
+S fn main()
+S     choice = Choice{pick: .Heart}
+S     pick: Pick = choice.pick
+S     io.print("${pick}")
+S end
+S
+S -- schema.nomi 332 --
+S pub enum Reaction
+S     Heart
+S     Pray
+S end
+S
+S impl Display for Reaction
+S     fn to_string(value: Reaction) -> String
+S         case value
+S             .Heart -> "heart"
+S             .Pray -> "pray"
+S         end
+S     end
+S end
+S
+S pub interface Shows
+S     fn shown(value: self) -> String
+S end
+S
+S pub interface Holds<T>
+S     fn held(value: self) -> T
+S end
+S
+S -- uses.nomi 77 --
+S import z.Kind
+S
+S pub typealias Pick Kind
+S
+S pub struct Choice
+S     pick: Pick
+S end
+S
+S -- z.nomi 137 --
+S import schema
+S
+S pub typealias Kind schema.Reaction
+S
+S pub typealias Showing schema.Shows and Display
+S
+S pub fn heart() -> Kind
+S     .Heart
+S end
+S
+S
+T ok main.nomi
+T
+C TestTypeAliasFromAnotherFile_EveryPosition@40b27dd0
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- a.nomi 136 --
+S import schema
+S
+S pub typealias Kind schema.Reaction
+S
+S pub typealias Showing schema.Shows and Display
+S
+S pub fn heart() -> Kind
+S     .Pray
+S end
+S
+S -- main.nomi 136 --
+S import
+S     std::io
+S     uses.{Book, Shelf}
+S end
+S
+S fn main()
+S     shelf = Shelf{item: Book{title: "Emma"}}
+S     io.print("${shelf.item}")
+S end
+S
+S -- schema.nomi 332 --
+S pub enum Reaction
+S     Heart
+S     Pray
+S end
+S
+S impl Display for Reaction
+S     fn to_string(value: Reaction) -> String
+S         case value
+S             .Heart -> "heart"
+S             .Pray -> "pray"
+S         end
+S     end
+S end
+S
+S pub interface Shows
+S     fn shown(value: self) -> String
+S end
+S
+S pub interface Holds<T>
+S     fn held(value: self) -> T
+S end
+S
+S -- uses.nomi 352 --
+S import
+S     a.Showing
+S     schema.Shows
+S end
+S
+S pub struct Shelf<T> where T: Showing
+S     item: T
+S end
+S
+S pub struct Book
+S     title: String
+S end
+S
+S impl Shows for Book
+S     fn shown(value: Book) -> String
+S         value.title
+S     end
+S end
+S
+S impl Display for Book
+S     fn to_string(value: Book) -> String
+S         value.title
+S     end
+S end
+S
+S pub fn extra() -> Int
+S     1
+S end
+S
+S
+T ok main.nomi
+T
+C TestTypeAliasFromAnotherFile_EveryPosition@49e5ef34
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- a.nomi 137 --
+S import schema
+S
+S pub typealias Kind schema.Reaction
+S
+S pub typealias Showing schema.Shows and Display
+S
+S pub fn heart() -> Kind
+S     .Heart
+S end
+S
+S -- main.nomi 119 --
+S import
+S     std::io
+S     uses.default_box
+S     schema.Holds
+S end
+S
+S fn main()
+S     io.print("${Holds.held(default_box)}")
+S end
+S
+S -- schema.nomi 332 --
+S pub enum Reaction
+S     Heart
+S     Pray
+S end
+S
+S impl Display for Reaction
+S     fn to_string(value: Reaction) -> String
+S         case value
+S             .Heart -> "heart"
+S             .Pray -> "pray"
+S         end
+S     end
+S end
+S
+S pub interface Shows
+S     fn shown(value: self) -> String
+S end
+S
+S pub interface Holds<T>
+S     fn held(value: self) -> T
+S end
+S
+S -- uses.nomi 243 --
+S import
+S     a.Kind
+S     schema.Holds
+S end
+S
+S pub struct Box
+S     kind: Kind
+S end
+S
+S impl Holds<Kind> for Box
+S     fn held(value: Box) -> Kind
+S         value.kind
+S     end
+S end
+S
+S pub once default_box: Box = Box{kind: .Heart}
+S
+S pub fn extra() -> Int
+S     1
+S end
+S
+S
+T ok main.nomi
+T
+C TestTypeAliasFromAnotherFile_EveryPosition@4f50a7fa
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 159 --
+S import
+S     std::io
+S     uses.Form
+S end
+S
+S fn main()
+S     form = Form{kind: Some(.Heart), all: [.Pray]}
+S     io.print("${form.kind == Some(.Heart)} ${form.all}")
+S end
+S
+S -- schema.nomi 332 --
+S pub enum Reaction
+S     Heart
+S     Pray
+S end
+S
+S impl Display for Reaction
+S     fn to_string(value: Reaction) -> String
+S         case value
+S             .Heart -> "heart"
+S             .Pray -> "pray"
+S         end
+S     end
+S end
+S
+S pub interface Shows
+S     fn shown(value: self) -> String
+S end
+S
+S pub interface Holds<T>
+S     fn held(value: self) -> T
+S end
+S
+S -- uses.nomi 78 --
+S import z.Kind
+S
+S pub struct Form
+S     kind: Option<Kind>
+S     all: List<Kind>
+S end
+S
+S -- z.nomi 137 --
+S import schema
+S
+S pub typealias Kind schema.Reaction
+S
+S pub typealias Showing schema.Shows and Display
+S
+S pub fn heart() -> Kind
+S     .Heart
+S end
+S
+S
+T ok main.nomi
+T
+C TestTypeAliasFromAnotherFile_EveryPosition@5cabfa5c
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 111 --
+S import
+S     std::io
+S     uses.Tagged
+S end
+S
+S fn main()
+S     Tagged(kind) = Tagged(.Pray)
+S     io.print("${kind}")
+S end
+S
+S -- schema.nomi 332 --
+S pub enum Reaction
+S     Heart
+S     Pray
+S end
+S
+S impl Display for Reaction
+S     fn to_string(value: Reaction) -> String
+S         case value
+S             .Heart -> "heart"
+S             .Pray -> "pray"
+S         end
+S     end
+S end
+S
+S pub interface Shows
+S     fn shown(value: self) -> String
+S end
+S
+S pub interface Holds<T>
+S     fn held(value: self) -> T
+S end
+S
+S -- uses.nomi 73 --
+S import z.Kind
+S
+S pub type Tagged Kind end
+S
+S pub fn extra() -> Int
+S     1
+S end
+S
+S -- z.nomi 137 --
+S import schema
+S
+S pub typealias Kind schema.Reaction
+S
+S pub typealias Showing schema.Shows and Display
+S
+S pub fn heart() -> Kind
+S     .Heart
+S end
+S
+S
+T ok main.nomi
+T
+C TestTypeAliasFromAnotherFile_EveryPosition@6972516a
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- a.nomi 137 --
+S import schema
+S
+S pub typealias Kind schema.Reaction
+S
+S pub typealias Showing schema.Shows and Display
+S
+S pub fn heart() -> Kind
+S     .Heart
+S end
+S
+S -- main.nomi 159 --
+S import
+S     std::io
+S     uses.Form
+S end
+S
+S fn main()
+S     form = Form{kind: Some(.Heart), all: [.Pray]}
+S     io.print("${form.kind == Some(.Heart)} ${form.all}")
+S end
+S
+S -- schema.nomi 332 --
+S pub enum Reaction
+S     Heart
+S     Pray
+S end
+S
+S impl Display for Reaction
+S     fn to_string(value: Reaction) -> String
+S         case value
+S             .Heart -> "heart"
+S             .Pray -> "pray"
+S         end
+S     end
+S end
+S
+S pub interface Shows
+S     fn shown(value: self) -> String
+S end
+S
+S pub interface Holds<T>
+S     fn held(value: self) -> T
+S end
+S
+S -- uses.nomi 78 --
+S import a.Kind
+S
+S pub struct Form
+S     kind: Option<Kind>
+S     all: List<Kind>
+S end
+S
+S
+T ok main.nomi
+T
+C TestTypeAliasFromAnotherFile_EveryPosition@6f3ffe2f
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- a.nomi 137 --
+S import schema
+S
+S pub typealias Kind schema.Reaction
+S
+S pub typealias Showing schema.Shows and Display
+S
+S pub fn heart() -> Kind
+S     .Heart
+S end
+S
+S -- main.nomi 110 --
+S import
+S     std::io
+S     uses.Form
+S end
+S
+S fn main()
+S     form = Form{kind: .Pray}
+S     io.print("${form.kind}")
+S end
+S
+S -- schema.nomi 332 --
+S pub enum Reaction
+S     Heart
+S     Pray
+S end
+S
+S impl Display for Reaction
+S     fn to_string(value: Reaction) -> String
+S         case value
+S             .Heart -> "heart"
+S             .Pray -> "pray"
+S         end
+S     end
+S end
+S
+S pub interface Shows
+S     fn shown(value: self) -> String
+S end
+S
+S pub interface Holds<T>
+S     fn held(value: self) -> T
+S end
+S
+S -- uses.nomi 80 --
+S import a
+S
+S pub struct Form
+S     kind: a.Kind
+S end
+S
+S pub fn extra() -> Int
+S     1
+S end
+S
+S
+T ok main.nomi
+T
+C TestTypeAliasFromAnotherFile_EveryPosition@73efd69f
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 116 --
+S import
+S     std::io
+S     uses.{Judge, Judge1}
+S end
+S
+S fn main()
+S     io.print("${Judge.judge(Judge1{n: 1}, .Heart)}")
+S end
+S
+S -- schema.nomi 332 --
+S pub enum Reaction
+S     Heart
+S     Pray
+S end
+S
+S impl Display for Reaction
+S     fn to_string(value: Reaction) -> String
+S         case value
+S             .Heart -> "heart"
+S             .Pray -> "pray"
+S         end
+S     end
+S end
+S
+S pub interface Shows
+S     fn shown(value: self) -> String
+S end
+S
+S pub interface Holds<T>
+S     fn held(value: self) -> T
+S end
+S
+S -- uses.nomi 246 --
+S import z.Kind
+S
+S pub interface Judge
+S     fn judge(value: self, kind: Kind) -> Kind
+S end
+S
+S pub struct Judge1
+S     n: Int
+S end
+S
+S impl Judge for Judge1
+S     fn judge(value: Judge1, kind: Kind) -> Kind
+S         if value.n > 0 then kind else .Pray
+S     end
+S end
+S
+S -- z.nomi 137 --
+S import schema
+S
+S pub typealias Kind schema.Reaction
+S
+S pub typealias Showing schema.Shows and Display
+S
+S pub fn heart() -> Kind
+S     .Heart
+S end
+S
+S
+T ok main.nomi
+T
+C TestTypeAliasFromAnotherFile_EveryPosition@755bc0f1
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 306 --
+S import
+S     std::io
+S     uses.Event
+S end
+S
+S fn main()
+S     event = Event.Reacted(.Heart)
+S     named = Event.Named{kind: .Pray}
+S     io.print(case event
+S         .Reacted(.Heart) -> "heart"
+S         _ -> "other"
+S     end)
+S     io.print(case named
+S         .Named{kind: .Pray} -> "pray"
+S         _ -> "other"
+S     end)
+S end
+S
+S -- schema.nomi 332 --
+S pub enum Reaction
+S     Heart
+S     Pray
+S end
+S
+S impl Display for Reaction
+S     fn to_string(value: Reaction) -> String
+S         case value
+S             .Heart -> "heart"
+S             .Pray -> "pray"
+S         end
+S     end
+S end
+S
+S pub interface Shows
+S     fn shown(value: self) -> String
+S end
+S
+S pub interface Holds<T>
+S     fn held(value: self) -> T
+S end
+S
+S -- uses.nomi 120 --
+S import z.Kind
+S
+S pub enum Event
+S     Reacted(Kind)
+S     Named {kind: Kind}
+S     Nothing
+S end
+S
+S pub fn extra() -> Int
+S     1
+S end
+S
+S -- z.nomi 137 --
+S import schema
+S
+S pub typealias Kind schema.Reaction
+S
+S pub typealias Showing schema.Shows and Display
+S
+S pub fn heart() -> Kind
+S     .Heart
+S end
+S
+S
+T ok main.nomi
+T
+C TestTypeAliasFromAnotherFile_EveryPosition@787d31a6
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 110 --
+S import
+S     std::io
+S     uses.Form
+S end
+S
+S fn main()
+S     form = Form{kind: .Pray}
+S     io.print("${form.kind}")
+S end
+S
+S -- schema.nomi 332 --
+S pub enum Reaction
+S     Heart
+S     Pray
+S end
+S
+S impl Display for Reaction
+S     fn to_string(value: Reaction) -> String
+S         case value
+S             .Heart -> "heart"
+S             .Pray -> "pray"
+S         end
+S     end
+S end
+S
+S pub interface Shows
+S     fn shown(value: self) -> String
+S end
+S
+S pub interface Holds<T>
+S     fn held(value: self) -> T
+S end
+S
+S -- uses.nomi 80 --
+S import z
+S
+S pub struct Form
+S     kind: z.Kind
+S end
+S
+S pub fn extra() -> Int
+S     1
+S end
+S
+S -- z.nomi 137 --
+S import schema
+S
+S pub typealias Kind schema.Reaction
+S
+S pub typealias Showing schema.Shows and Display
+S
+S pub fn heart() -> Kind
+S     .Heart
+S end
+S
+S
+T ok main.nomi
+T
+C TestTypeAliasFromAnotherFile_EveryPosition@78adb333
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- a.nomi 137 --
+S import schema
+S
+S pub typealias Kind schema.Reaction
+S
+S pub typealias Showing schema.Shows and Display
+S
+S pub fn heart() -> Kind
+S     .Heart
+S end
+S
+S -- main.nomi 306 --
+S import
+S     std::io
+S     uses.Event
+S end
+S
+S fn main()
+S     event = Event.Reacted(.Heart)
+S     named = Event.Named{kind: .Pray}
+S     io.print(case event
+S         .Reacted(.Heart) -> "heart"
+S         _ -> "other"
+S     end)
+S     io.print(case named
+S         .Named{kind: .Pray} -> "pray"
+S         _ -> "other"
+S     end)
+S end
+S
+S -- schema.nomi 332 --
+S pub enum Reaction
+S     Heart
+S     Pray
+S end
+S
+S impl Display for Reaction
+S     fn to_string(value: Reaction) -> String
+S         case value
+S             .Heart -> "heart"
+S             .Pray -> "pray"
+S         end
+S     end
+S end
+S
+S pub interface Shows
+S     fn shown(value: self) -> String
+S end
+S
+S pub interface Holds<T>
+S     fn held(value: self) -> T
+S end
+S
+S -- uses.nomi 120 --
+S import a.Kind
+S
+S pub enum Event
+S     Reacted(Kind)
+S     Named {kind: Kind}
+S     Nothing
+S end
+S
+S pub fn extra() -> Int
+S     1
+S end
+S
+S
+T ok main.nomi
+T
+C TestTypeAliasFromAnotherFile_EveryPosition@7cb52f3a
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- a.nomi 137 --
+S import schema
+S
+S pub typealias Kind schema.Reaction
+S
+S pub typealias Showing schema.Shows and Display
+S
+S pub fn heart() -> Kind
+S     .Heart
+S end
+S
+S -- main.nomi 149 --
+S import
+S     std::io
+S     uses.{Choice, Pick}
+S end
+S
+S fn main()
+S     choice = Choice{pick: .Heart}
+S     pick: Pick = choice.pick
+S     io.print("${pick}")
+S end
+S
+S -- schema.nomi 332 --
+S pub enum Reaction
+S     Heart
+S     Pray
+S end
+S
+S impl Display for Reaction
+S     fn to_string(value: Reaction) -> String
+S         case value
+S             .Heart -> "heart"
+S             .Pray -> "pray"
+S         end
+S     end
+S end
+S
+S pub interface Shows
+S     fn shown(value: self) -> String
+S end
+S
+S pub interface Holds<T>
+S     fn held(value: self) -> T
+S end
+S
+S -- uses.nomi 77 --
+S import a.Kind
+S
+S pub typealias Pick Kind
+S
+S pub struct Choice
+S     pick: Pick
+S end
+S
+S
+T ok main.nomi
+T
+C TestTypeAliasFromAnotherFile_EveryPosition@808fafcd
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- a.nomi 136 --
+S import schema
+S
+S pub typealias Kind schema.Reaction
+S
+S pub typealias Showing schema.Shows and Display
+S
+S pub fn heart() -> Kind
+S     .Pray
+S end
+S
+S -- main.nomi 116 --
+S import
+S     std::io
+S     uses.{Judge, Judge1}
+S end
+S
+S fn main()
+S     io.print("${Judge.judge(Judge1{n: 1}, .Heart)}")
+S end
+S
+S -- schema.nomi 332 --
+S pub enum Reaction
+S     Heart
+S     Pray
+S end
+S
+S impl Display for Reaction
+S     fn to_string(value: Reaction) -> String
+S         case value
+S             .Heart -> "heart"
+S             .Pray -> "pray"
+S         end
+S     end
+S end
+S
+S pub interface Shows
+S     fn shown(value: self) -> String
+S end
+S
+S pub interface Holds<T>
+S     fn held(value: self) -> T
+S end
+S
+S -- uses.nomi 279 --
+S import a.Kind
+S
+S pub interface Judge
+S     fn judge(value: self, kind: Kind) -> Kind
+S end
+S
+S pub struct Judge1
+S     n: Int
+S end
+S
+S impl Judge for Judge1
+S     fn judge(value: Judge1, kind: Kind) -> Kind
+S         if value.n > 0 then kind else .Pray
+S     end
+S end
+S
+S pub fn extra() -> Int
+S     1
+S end
+S
+S
+T ok main.nomi
+T
+C TestTypeAliasFromAnotherFile_EveryPosition@876727ec
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- a.nomi 137 --
+S import schema
+S
+S pub typealias Kind schema.Reaction
+S
+S pub typealias Showing schema.Shows and Display
+S
+S pub fn heart() -> Kind
+S     .Heart
+S end
+S
+S -- main.nomi 116 --
+S import
+S     std::io
+S     uses.{Judge, Judge1}
+S end
+S
+S fn main()
+S     io.print("${Judge.judge(Judge1{n: 1}, .Heart)}")
+S end
+S
+S -- schema.nomi 332 --
+S pub enum Reaction
+S     Heart
+S     Pray
+S end
+S
+S impl Display for Reaction
+S     fn to_string(value: Reaction) -> String
+S         case value
+S             .Heart -> "heart"
+S             .Pray -> "pray"
+S         end
+S     end
+S end
+S
+S pub interface Shows
+S     fn shown(value: self) -> String
+S end
+S
+S pub interface Holds<T>
+S     fn held(value: self) -> T
+S end
+S
+S -- uses.nomi 246 --
+S import a.Kind
+S
+S pub interface Judge
+S     fn judge(value: self, kind: Kind) -> Kind
+S end
+S
+S pub struct Judge1
+S     n: Int
+S end
+S
+S impl Judge for Judge1
+S     fn judge(value: Judge1, kind: Kind) -> Kind
+S         if value.n > 0 then kind else .Pray
+S     end
+S end
+S
+S
+T ok main.nomi
+T
+C TestTypeAliasFromAnotherFile_EveryPosition@8851f714
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- a.nomi 137 --
+S import schema
+S
+S pub typealias Kind schema.Reaction
+S
+S pub typealias Showing schema.Shows and Display
+S
+S pub fn heart() -> Kind
+S     .Heart
+S end
+S
+S -- main.nomi 111 --
+S import
+S     std::io
+S     uses.Tagged
+S end
+S
+S fn main()
+S     Tagged(kind) = Tagged(.Pray)
+S     io.print("${kind}")
+S end
+S
+S -- schema.nomi 332 --
+S pub enum Reaction
+S     Heart
+S     Pray
+S end
+S
+S impl Display for Reaction
+S     fn to_string(value: Reaction) -> String
+S         case value
+S             .Heart -> "heart"
+S             .Pray -> "pray"
+S         end
+S     end
+S end
+S
+S pub interface Shows
+S     fn shown(value: self) -> String
+S end
+S
+S pub interface Holds<T>
+S     fn held(value: self) -> T
+S end
+S
+S -- uses.nomi 73 --
+S import a.Kind
+S
+S pub type Tagged Kind end
+S
+S pub fn extra() -> Int
+S     1
+S end
+S
+S
+T ok main.nomi
+T
+C TestTypeAliasFromAnotherFile_EveryPosition@895812ff
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- a.nomi 137 --
+S import schema
+S
+S pub typealias Kind schema.Reaction
+S
+S pub typealias Showing schema.Shows and Display
+S
+S pub fn heart() -> Kind
+S     .Heart
+S end
+S
+S -- main.nomi 110 --
+S import
+S     std::io
+S     uses.Form
+S end
+S
+S fn main()
+S     form = Form{kind: .Pray}
+S     io.print("${form.kind}")
+S end
+S
+S -- schema.nomi 332 --
+S pub enum Reaction
+S     Heart
+S     Pray
+S end
+S
+S impl Display for Reaction
+S     fn to_string(value: Reaction) -> String
+S         case value
+S             .Heart -> "heart"
+S             .Pray -> "pray"
+S         end
+S     end
+S end
+S
+S pub interface Shows
+S     fn shown(value: self) -> String
+S end
+S
+S pub interface Holds<T>
+S     fn held(value: self) -> T
+S end
+S
+S -- uses.nomi 47 --
+S import a
+S
+S pub struct Form
+S     kind: a.Kind
+S end
+S
+S
+T ok main.nomi
+T
+C TestTypeAliasFromAnotherFile_EveryPosition@9689c2f8
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 116 --
+S import
+S     std::io
+S     uses.{Judge, Judge1}
+S end
+S
+S fn main()
+S     io.print("${Judge.judge(Judge1{n: 1}, .Heart)}")
+S end
+S
+S -- schema.nomi 332 --
+S pub enum Reaction
+S     Heart
+S     Pray
+S end
+S
+S impl Display for Reaction
+S     fn to_string(value: Reaction) -> String
+S         case value
+S             .Heart -> "heart"
+S             .Pray -> "pray"
+S         end
+S     end
+S end
+S
+S pub interface Shows
+S     fn shown(value: self) -> String
+S end
+S
+S pub interface Holds<T>
+S     fn held(value: self) -> T
+S end
+S
+S -- uses.nomi 279 --
+S import z.Kind
+S
+S pub interface Judge
+S     fn judge(value: self, kind: Kind) -> Kind
+S end
+S
+S pub struct Judge1
+S     n: Int
+S end
+S
+S impl Judge for Judge1
+S     fn judge(value: Judge1, kind: Kind) -> Kind
+S         if value.n > 0 then kind else .Pray
+S     end
+S end
+S
+S pub fn extra() -> Int
+S     1
+S end
+S
+S -- z.nomi 136 --
+S import schema
+S
+S pub typealias Kind schema.Reaction
+S
+S pub typealias Showing schema.Shows and Display
+S
+S pub fn heart() -> Kind
+S     .Pray
+S end
+S
+S
+T ok main.nomi
+T
+C TestTypeAliasFromAnotherFile_EveryPosition@98fabcf7
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 119 --
+S import
+S     std::io
+S     uses.default_box
+S     schema.Holds
+S end
+S
+S fn main()
+S     io.print("${Holds.held(default_box)}")
+S end
+S
+S -- schema.nomi 332 --
+S pub enum Reaction
+S     Heart
+S     Pray
+S end
+S
+S impl Display for Reaction
+S     fn to_string(value: Reaction) -> String
+S         case value
+S             .Heart -> "heart"
+S             .Pray -> "pray"
+S         end
+S     end
+S end
+S
+S pub interface Shows
+S     fn shown(value: self) -> String
+S end
+S
+S pub interface Holds<T>
+S     fn held(value: self) -> T
+S end
+S
+S -- uses.nomi 210 --
+S import
+S     z.Kind
+S     schema.Holds
+S end
+S
+S pub struct Box
+S     kind: Kind
+S end
+S
+S impl Holds<Kind> for Box
+S     fn held(value: Box) -> Kind
+S         value.kind
+S     end
+S end
+S
+S pub once default_box: Box = Box{kind: .Heart}
+S
+S -- z.nomi 137 --
+S import schema
+S
+S pub typealias Kind schema.Reaction
+S
+S pub typealias Showing schema.Shows and Display
+S
+S pub fn heart() -> Kind
+S     .Heart
+S end
+S
+S
+T ok main.nomi
+T
+C TestTypeAliasFromAnotherFile_EveryPosition@9b2100fb
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 136 --
+S import
+S     std::io
+S     uses.{Book, Shelf}
+S end
+S
+S fn main()
+S     shelf = Shelf{item: Book{title: "Emma"}}
+S     io.print("${shelf.item}")
+S end
+S
+S -- schema.nomi 332 --
+S pub enum Reaction
+S     Heart
+S     Pray
+S end
+S
+S impl Display for Reaction
+S     fn to_string(value: Reaction) -> String
+S         case value
+S             .Heart -> "heart"
+S             .Pray -> "pray"
+S         end
+S     end
+S end
+S
+S pub interface Shows
+S     fn shown(value: self) -> String
+S end
+S
+S pub interface Holds<T>
+S     fn held(value: self) -> T
+S end
+S
+S -- uses.nomi 352 --
+S import
+S     z.Showing
+S     schema.Shows
+S end
+S
+S pub struct Shelf<T> where T: Showing
+S     item: T
+S end
+S
+S pub struct Book
+S     title: String
+S end
+S
+S impl Shows for Book
+S     fn shown(value: Book) -> String
+S         value.title
+S     end
+S end
+S
+S impl Display for Book
+S     fn to_string(value: Book) -> String
+S         value.title
+S     end
+S end
+S
+S pub fn extra() -> Int
+S     1
+S end
+S
+S -- z.nomi 136 --
+S import schema
+S
+S pub typealias Kind schema.Reaction
+S
+S pub typealias Showing schema.Shows and Display
+S
+S pub fn heart() -> Kind
+S     .Pray
+S end
+S
+S
+T ok main.nomi
+T
+C TestTypeAliasFromAnotherFile_EveryPosition@a3310bef
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 111 --
+S import
+S     std::io
+S     uses.Tagged
+S end
+S
+S fn main()
+S     Tagged(kind) = Tagged(.Pray)
+S     io.print("${kind}")
+S end
+S
+S -- schema.nomi 332 --
+S pub enum Reaction
+S     Heart
+S     Pray
+S end
+S
+S impl Display for Reaction
+S     fn to_string(value: Reaction) -> String
+S         case value
+S             .Heart -> "heart"
+S             .Pray -> "pray"
+S         end
+S     end
+S end
+S
+S pub interface Shows
+S     fn shown(value: self) -> String
+S end
+S
+S pub interface Holds<T>
+S     fn held(value: self) -> T
+S end
+S
+S -- uses.nomi 40 --
+S import z.Kind
+S
+S pub type Tagged Kind end
+S
+S -- z.nomi 137 --
+S import schema
+S
+S pub typealias Kind schema.Reaction
+S
+S pub typealias Showing schema.Shows and Display
+S
+S pub fn heart() -> Kind
+S     .Heart
+S end
+S
+S
+T ok main.nomi
+T
+C TestTypeAliasFromAnotherFile_EveryPosition@a4576306
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 110 --
+S import
+S     std::io
+S     uses.Form
+S end
+S
+S fn main()
+S     form = Form{kind: .Pray}
+S     io.print("${form.kind}")
+S end
+S
+S -- schema.nomi 332 --
+S pub enum Reaction
+S     Heart
+S     Pray
+S end
+S
+S impl Display for Reaction
+S     fn to_string(value: Reaction) -> String
+S         case value
+S             .Heart -> "heart"
+S             .Pray -> "pray"
+S         end
+S     end
+S end
+S
+S pub interface Shows
+S     fn shown(value: self) -> String
+S end
+S
+S pub interface Holds<T>
+S     fn held(value: self) -> T
+S end
+S
+S -- uses.nomi 80 --
+S import z
+S
+S pub struct Form
+S     kind: z.Kind
+S end
+S
+S pub fn extra() -> Int
+S     1
+S end
+S
+S -- z.nomi 136 --
+S import schema
+S
+S pub typealias Kind schema.Reaction
+S
+S pub typealias Showing schema.Shows and Display
+S
+S pub fn heart() -> Kind
+S     .Pray
+S end
+S
+S
+T ok main.nomi
+T
+C TestTypeAliasFromAnotherFile_EveryPosition@a541bfed
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- a.nomi 137 --
+S import schema
+S
+S pub typealias Kind schema.Reaction
+S
+S pub typealias Showing schema.Shows and Display
+S
+S pub fn heart() -> Kind
+S     .Heart
+S end
+S
+S -- main.nomi 306 --
+S import
+S     std::io
+S     uses.Event
+S end
+S
+S fn main()
+S     event = Event.Reacted(.Heart)
+S     named = Event.Named{kind: .Pray}
+S     io.print(case event
+S         .Reacted(.Heart) -> "heart"
+S         _ -> "other"
+S     end)
+S     io.print(case named
+S         .Named{kind: .Pray} -> "pray"
+S         _ -> "other"
+S     end)
+S end
+S
+S -- schema.nomi 332 --
+S pub enum Reaction
+S     Heart
+S     Pray
+S end
+S
+S impl Display for Reaction
+S     fn to_string(value: Reaction) -> String
+S         case value
+S             .Heart -> "heart"
+S             .Pray -> "pray"
+S         end
+S     end
+S end
+S
+S pub interface Shows
+S     fn shown(value: self) -> String
+S end
+S
+S pub interface Holds<T>
+S     fn held(value: self) -> T
+S end
+S
+S -- uses.nomi 87 --
+S import a.Kind
+S
+S pub enum Event
+S     Reacted(Kind)
+S     Named {kind: Kind}
+S     Nothing
+S end
+S
+S
+T ok main.nomi
+T
+C TestTypeAliasFromAnotherFile_EveryPosition@a8cc4851
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- a.nomi 137 --
+S import schema
+S
+S pub typealias Kind schema.Reaction
+S
+S pub typealias Showing schema.Shows and Display
+S
+S pub fn heart() -> Kind
+S     .Heart
+S end
+S
+S -- main.nomi 119 --
+S import
+S     std::io
+S     uses.default_box
+S     schema.Holds
+S end
+S
+S fn main()
+S     io.print("${Holds.held(default_box)}")
+S end
+S
+S -- schema.nomi 332 --
+S pub enum Reaction
+S     Heart
+S     Pray
+S end
+S
+S impl Display for Reaction
+S     fn to_string(value: Reaction) -> String
+S         case value
+S             .Heart -> "heart"
+S             .Pray -> "pray"
+S         end
+S     end
+S end
+S
+S pub interface Shows
+S     fn shown(value: self) -> String
+S end
+S
+S pub interface Holds<T>
+S     fn held(value: self) -> T
+S end
+S
+S -- uses.nomi 210 --
+S import
+S     a.Kind
+S     schema.Holds
+S end
+S
+S pub struct Box
+S     kind: Kind
+S end
+S
+S impl Holds<Kind> for Box
+S     fn held(value: Box) -> Kind
+S         value.kind
+S     end
+S end
+S
+S pub once default_box: Box = Box{kind: .Heart}
+S
+S
+T ok main.nomi
+T
+C TestTypeAliasFromAnotherFile_EveryPosition@b14ccf02
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 306 --
+S import
+S     std::io
+S     uses.Event
+S end
+S
+S fn main()
+S     event = Event.Reacted(.Heart)
+S     named = Event.Named{kind: .Pray}
+S     io.print(case event
+S         .Reacted(.Heart) -> "heart"
+S         _ -> "other"
+S     end)
+S     io.print(case named
+S         .Named{kind: .Pray} -> "pray"
+S         _ -> "other"
+S     end)
+S end
+S
+S -- schema.nomi 332 --
+S pub enum Reaction
+S     Heart
+S     Pray
+S end
+S
+S impl Display for Reaction
+S     fn to_string(value: Reaction) -> String
+S         case value
+S             .Heart -> "heart"
+S             .Pray -> "pray"
+S         end
+S     end
+S end
+S
+S pub interface Shows
+S     fn shown(value: self) -> String
+S end
+S
+S pub interface Holds<T>
+S     fn held(value: self) -> T
+S end
+S
+S -- uses.nomi 120 --
+S import z.Kind
+S
+S pub enum Event
+S     Reacted(Kind)
+S     Named {kind: Kind}
+S     Nothing
+S end
+S
+S pub fn extra() -> Int
+S     1
+S end
+S
+S -- z.nomi 136 --
+S import schema
+S
+S pub typealias Kind schema.Reaction
+S
+S pub typealias Showing schema.Shows and Display
+S
+S pub fn heart() -> Kind
+S     .Pray
+S end
+S
+S
+T ok main.nomi
+T
+C TestTypeAliasFromAnotherFile_EveryPosition@b5f4bf15
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- a.nomi 136 --
+S import schema
+S
+S pub typealias Kind schema.Reaction
+S
+S pub typealias Showing schema.Shows and Display
+S
+S pub fn heart() -> Kind
+S     .Pray
+S end
+S
+S -- main.nomi 110 --
+S import
+S     std::io
+S     uses.Form
+S end
+S
+S fn main()
+S     form = Form{kind: .Pray}
+S     io.print("${form.kind}")
+S end
+S
+S -- schema.nomi 332 --
+S pub enum Reaction
+S     Heart
+S     Pray
+S end
+S
+S impl Display for Reaction
+S     fn to_string(value: Reaction) -> String
+S         case value
+S             .Heart -> "heart"
+S             .Pray -> "pray"
+S         end
+S     end
+S end
+S
+S pub interface Shows
+S     fn shown(value: self) -> String
+S end
+S
+S pub interface Holds<T>
+S     fn held(value: self) -> T
+S end
+S
+S -- uses.nomi 80 --
+S import a
+S
+S pub struct Form
+S     kind: a.Kind
+S end
+S
+S pub fn extra() -> Int
+S     1
+S end
+S
+S
+T ok main.nomi
+T
+C TestTypeAliasFromAnotherFile_EveryPosition@b86ec38c
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 136 --
+S import
+S     std::io
+S     uses.{Book, Shelf}
+S end
+S
+S fn main()
+S     shelf = Shelf{item: Book{title: "Emma"}}
+S     io.print("${shelf.item}")
+S end
+S
+S -- schema.nomi 332 --
+S pub enum Reaction
+S     Heart
+S     Pray
+S end
+S
+S impl Display for Reaction
+S     fn to_string(value: Reaction) -> String
+S         case value
+S             .Heart -> "heart"
+S             .Pray -> "pray"
+S         end
+S     end
+S end
+S
+S pub interface Shows
+S     fn shown(value: self) -> String
+S end
+S
+S pub interface Holds<T>
+S     fn held(value: self) -> T
+S end
+S
+S -- uses.nomi 319 --
+S import
+S     z.Showing
+S     schema.Shows
+S end
+S
+S pub struct Shelf<T> where T: Showing
+S     item: T
+S end
+S
+S pub struct Book
+S     title: String
+S end
+S
+S impl Shows for Book
+S     fn shown(value: Book) -> String
+S         value.title
+S     end
+S end
+S
+S impl Display for Book
+S     fn to_string(value: Book) -> String
+S         value.title
+S     end
+S end
+S
+S -- z.nomi 137 --
+S import schema
+S
+S pub typealias Kind schema.Reaction
+S
+S pub typealias Showing schema.Shows and Display
+S
+S pub fn heart() -> Kind
+S     .Heart
+S end
+S
+S
+T ok main.nomi
+T
+C TestTypeAliasFromAnotherFile_EveryPosition@ba1c5b49
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 306 --
+S import
+S     std::io
+S     uses.Event
+S end
+S
+S fn main()
+S     event = Event.Reacted(.Heart)
+S     named = Event.Named{kind: .Pray}
+S     io.print(case event
+S         .Reacted(.Heart) -> "heart"
+S         _ -> "other"
+S     end)
+S     io.print(case named
+S         .Named{kind: .Pray} -> "pray"
+S         _ -> "other"
+S     end)
+S end
+S
+S -- schema.nomi 332 --
+S pub enum Reaction
+S     Heart
+S     Pray
+S end
+S
+S impl Display for Reaction
+S     fn to_string(value: Reaction) -> String
+S         case value
+S             .Heart -> "heart"
+S             .Pray -> "pray"
+S         end
+S     end
+S end
+S
+S pub interface Shows
+S     fn shown(value: self) -> String
+S end
+S
+S pub interface Holds<T>
+S     fn held(value: self) -> T
+S end
+S
+S -- uses.nomi 87 --
+S import z.Kind
+S
+S pub enum Event
+S     Reacted(Kind)
+S     Named {kind: Kind}
+S     Nothing
+S end
+S
+S -- z.nomi 137 --
+S import schema
+S
+S pub typealias Kind schema.Reaction
+S
+S pub typealias Showing schema.Shows and Display
+S
+S pub fn heart() -> Kind
+S     .Heart
+S end
+S
+S
+T ok main.nomi
+T
+C TestTypeAliasFromAnotherFile_EveryPosition@c3b7109e
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 149 --
+S import
+S     std::io
+S     uses.{Choice, Pick}
+S end
+S
+S fn main()
+S     choice = Choice{pick: .Heart}
+S     pick: Pick = choice.pick
+S     io.print("${pick}")
+S end
+S
+S -- schema.nomi 332 --
+S pub enum Reaction
+S     Heart
+S     Pray
+S end
+S
+S impl Display for Reaction
+S     fn to_string(value: Reaction) -> String
+S         case value
+S             .Heart -> "heart"
+S             .Pray -> "pray"
+S         end
+S     end
+S end
+S
+S pub interface Shows
+S     fn shown(value: self) -> String
+S end
+S
+S pub interface Holds<T>
+S     fn held(value: self) -> T
+S end
+S
+S -- uses.nomi 110 --
+S import z.Kind
+S
+S pub typealias Pick Kind
+S
+S pub struct Choice
+S     pick: Pick
+S end
+S
+S pub fn extra() -> Int
+S     1
+S end
+S
+S -- z.nomi 136 --
+S import schema
+S
+S pub typealias Kind schema.Reaction
+S
+S pub typealias Showing schema.Shows and Display
+S
+S pub fn heart() -> Kind
+S     .Pray
+S end
+S
+S
+T ok main.nomi
+T
+C TestTypeAliasFromAnotherFile_EveryPosition@ca9bdbbd
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- a.nomi 137 --
+S import schema
+S
+S pub typealias Kind schema.Reaction
+S
+S pub typealias Showing schema.Shows and Display
+S
+S pub fn heart() -> Kind
+S     .Heart
+S end
+S
+S -- main.nomi 149 --
+S import
+S     std::io
+S     uses.{Choice, Pick}
+S end
+S
+S fn main()
+S     choice = Choice{pick: .Heart}
+S     pick: Pick = choice.pick
+S     io.print("${pick}")
+S end
+S
+S -- schema.nomi 332 --
+S pub enum Reaction
+S     Heart
+S     Pray
+S end
+S
+S impl Display for Reaction
+S     fn to_string(value: Reaction) -> String
+S         case value
+S             .Heart -> "heart"
+S             .Pray -> "pray"
+S         end
+S     end
+S end
+S
+S pub interface Shows
+S     fn shown(value: self) -> String
+S end
+S
+S pub interface Holds<T>
+S     fn held(value: self) -> T
+S end
+S
+S -- uses.nomi 110 --
+S import a.Kind
+S
+S pub typealias Pick Kind
+S
+S pub struct Choice
+S     pick: Pick
+S end
+S
+S pub fn extra() -> Int
+S     1
+S end
+S
+S
+T ok main.nomi
+T
+C TestTypeAliasFromAnotherFile_EveryPosition@ce498aeb
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 110 --
+S import
+S     std::io
+S     uses.Form
+S end
+S
+S fn main()
+S     form = Form{kind: .Pray}
+S     io.print("${form.kind}")
+S end
+S
+S -- schema.nomi 332 --
+S pub enum Reaction
+S     Heart
+S     Pray
+S end
+S
+S impl Display for Reaction
+S     fn to_string(value: Reaction) -> String
+S         case value
+S             .Heart -> "heart"
+S             .Pray -> "pray"
+S         end
+S     end
+S end
+S
+S pub interface Shows
+S     fn shown(value: self) -> String
+S end
+S
+S pub interface Holds<T>
+S     fn held(value: self) -> T
+S end
+S
+S -- uses.nomi 47 --
+S import z
+S
+S pub struct Form
+S     kind: z.Kind
+S end
+S
+S -- z.nomi 137 --
+S import schema
+S
+S pub typealias Kind schema.Reaction
+S
+S pub typealias Showing schema.Shows and Display
+S
+S pub fn heart() -> Kind
+S     .Heart
+S end
+S
+S
+T ok main.nomi
+T
+C TestTypeAliasFromAnotherFile_EveryPosition@dfc148e2
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- a.nomi 137 --
+S import schema
+S
+S pub typealias Kind schema.Reaction
+S
+S pub typealias Showing schema.Shows and Display
+S
+S pub fn heart() -> Kind
+S     .Heart
+S end
+S
+S -- main.nomi 159 --
+S import
+S     std::io
+S     uses.Form
+S end
+S
+S fn main()
+S     form = Form{kind: Some(.Heart), all: [.Pray]}
+S     io.print("${form.kind == Some(.Heart)} ${form.all}")
+S end
+S
+S -- schema.nomi 332 --
+S pub enum Reaction
+S     Heart
+S     Pray
+S end
+S
+S impl Display for Reaction
+S     fn to_string(value: Reaction) -> String
+S         case value
+S             .Heart -> "heart"
+S             .Pray -> "pray"
+S         end
+S     end
+S end
+S
+S pub interface Shows
+S     fn shown(value: self) -> String
+S end
+S
+S pub interface Holds<T>
+S     fn held(value: self) -> T
+S end
+S
+S -- uses.nomi 111 --
+S import a.Kind
+S
+S pub struct Form
+S     kind: Option<Kind>
+S     all: List<Kind>
+S end
+S
+S pub fn extra() -> Int
+S     1
+S end
+S
+S
+T ok main.nomi
+T
+C TestTypeAliasFromAnotherFile_EveryPosition@ff87fb2f
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- a.nomi 137 --
+S import schema
+S
+S pub typealias Kind schema.Reaction
+S
+S pub typealias Showing schema.Shows and Display
+S
+S pub fn heart() -> Kind
+S     .Heart
+S end
+S
+S -- main.nomi 136 --
+S import
+S     std::io
+S     uses.{Book, Shelf}
+S end
+S
+S fn main()
+S     shelf = Shelf{item: Book{title: "Emma"}}
+S     io.print("${shelf.item}")
+S end
+S
+S -- schema.nomi 332 --
+S pub enum Reaction
+S     Heart
+S     Pray
+S end
+S
+S impl Display for Reaction
+S     fn to_string(value: Reaction) -> String
+S         case value
+S             .Heart -> "heart"
+S             .Pray -> "pray"
+S         end
+S     end
+S end
+S
+S pub interface Shows
+S     fn shown(value: self) -> String
+S end
+S
+S pub interface Holds<T>
+S     fn held(value: self) -> T
+S end
+S
+S -- uses.nomi 352 --
+S import
+S     a.Showing
+S     schema.Shows
+S end
+S
+S pub struct Shelf<T> where T: Showing
+S     item: T
+S end
+S
+S pub struct Book
+S     title: String
+S end
+S
+S impl Shows for Book
+S     fn shown(value: Book) -> String
+S         value.title
+S     end
+S end
+S
+S impl Display for Book
+S     fn to_string(value: Book) -> String
+S         value.title
+S     end
+S end
+S
+S pub fn extra() -> Int
+S     1
+S end
+S
+S
+T ok main.nomi
+T

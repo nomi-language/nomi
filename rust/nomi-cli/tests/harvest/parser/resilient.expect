@@ -1,0 +1,171 @@
+# Programs that tests of the Go compiler and engine ran, and what each prints.
+# rust/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 8
+declared-cases 0
+failing 0
+C TestParseResilient_ClosesUnclosedBodyAndKeepsFollowingDecl@148791b7
+A check main.nomi
+E 1
+N 0
+H 4e451bcb2f17967a8288ede614edd5d77431998da8b97f55d33ca0b8cb985869
+S -- main.nomi 69 --
+S fn compute(n: Int) -> Int
+S   total = n * 2
+S
+S fn other() -> Int
+S   1
+S end
+S
+S
+T --- stderr ---
+T error: expected `end` to close a function's body
+T  --> main.nomi:1:1
+T   |
+T 1 | fn compute(n: Int) -> Int
+T   | ^^
+T
+C TestParseResilient_KeepsAttachedTestWithHalfTypedLine@033ed306
+A check main.nomi
+E 1
+N 0
+H d555e91b5f12a6c60efd20f0d51b2a50f43f5987b4cdb1466eb6d14f81120278
+S -- main.nomi 67 --
+S //! u = 1
+S //! assert u.
+S pub fn double(n: Int) -> Int
+S     n * 2
+S end
+S
+S
+T --- stderr ---
+T error: expected field name after '.'
+T  --> main.nomi:2:13
+T   |
+T 2 | //! assert u.
+T   |             ^
+T
+C TestParseResilient_KeepsFunctionWithHalfTypedBody@67d05225
+A check main.nomi
+E 1
+N 0
+H 35fa3f23ca617eecf8dddda5c3b072b22d0f5dec7fa0b30d0a40fe7f8012eb20
+S -- main.nomi 65 --
+S fn compute(n: Int) -> Int
+S   total = n * 2
+S   f = fn x -> n + 
+S end
+S
+S
+T --- stderr ---
+T error: unexpected `end`
+T  --> main.nomi:4:1
+T   |
+T 4 | end
+T   | ^^^
+T
+C TestParseWithRecovery_ProducesNoErrorNodes@10dcbc3a
+A check main.nomi
+E 1
+N 0
+H 2e4e462511603bed53aff73f3a48276754f3c0f3c257418af0246f33484bb82d
+S -- main.nomi 27 --
+S test "t"
+S   assert 1 ==
+S end
+S
+S
+T --- stderr ---
+T error: unexpected `end`
+T  --> main.nomi:3:1
+T   |
+T 3 | end
+T   | ^^^
+T
+C TestParseWithRecovery_ProducesNoErrorNodes@55ba6370
+A check main.nomi
+E 1
+N 0
+H 51e68bdede08c77a4d2e4db116ce0dd1114a838bb2afb0b0114de4469dab16dd
+S -- main.nomi 45 --
+S fn f() -> Int
+S   a = 1
+S
+S fn g() -> Int
+S   1
+S end
+S
+S
+T --- stderr ---
+T error: expected `end` to close a function's body
+T  --> main.nomi:1:1
+T   |
+T 1 | fn f() -> Int
+T   | ^^
+T
+C TestParseWithRecovery_ProducesNoErrorNodes@6f671ebd
+A check main.nomi
+E 1
+N 0
+H b2143f0171b11a8f5925d47a51c3a82147cf81a82827e807ff80ba7923758f75
+S -- main.nomi 39 --
+S fn f() -> Int
+S   a = 1
+S   ] junk
+S   a
+S end
+S
+S
+T --- stderr ---
+T error: unexpected `]`
+T  --> main.nomi:3:3
+T   |
+T 3 |   ] junk
+T   |   ^
+T
+C TestParseWithRecovery_ProducesNoErrorNodes@89c69560
+A check main.nomi
+E 1
+N 0
+H bbc0f10603994e9b9b09b29249760c5e009d2c4bd38eaf953b45b9a94e2166cd
+S -- main.nomi 79 --
+S fn f() -> Int
+S   if True then
+S     b = 1
+S     ] junk
+S     b
+S   else
+S     0
+S   end
+S end
+S
+S
+T --- stderr ---
+T error: unexpected `]`
+T  --> main.nomi:4:5
+T   |
+T 4 |     ] junk
+T   |     ^
+T
+C TestParseWithRecovery_ProducesNoErrorNodes@f903231d
+A check main.nomi
+E 1
+N 0
+H 8a9907469240eef365198a0ab7e9716b67a5970ceac5cf4ebc3b158ec16faff4
+S -- main.nomi 36 --
+S fn f() -> Int
+S   a = 1
+S   g(a
+S   a
+S end
+S
+S
+T --- stderr ---
+T error: expected ',' or ')' in argument list
+T  --> main.nomi:3:6
+T   |
+T 3 |   g(a
+T   |      ^
+T
