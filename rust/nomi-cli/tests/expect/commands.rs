@@ -21,6 +21,9 @@ const LIMIT: Duration = Duration::from_secs(300);
 /// one that is not done by then never is.
 const SHORT: Duration = Duration::from_secs(60);
 
+/// How many [`Commands`] this process has made.
+static MADE: AtomicUsize = AtomicUsize::new(0);
+
 /// How often a file that runs is looked at.
 const LOOK: Duration = Duration::from_millis(5);
 
@@ -109,8 +112,8 @@ impl Commands {
         for (name, value) in SET {
             std::env::set_var(name, value);
         }
-        let own = nomi.file_name().unwrap_or_default().to_string_lossy();
-        let name = format!("nomi-expect-{}-{own}", std::process::id());
+        let i = MADE.fetch_add(1, Ordering::Relaxed);
+        let name = format!("nomi-expect-{}-{i}", std::process::id());
         let dir = std::env::temp_dir().join(name);
         let made = fs::create_dir_all(dir.join("home")).and_then(|()| dir.canonicalize());
         let dir = made.map_err(|why| format!("{}: {why}", dir.display()))?;

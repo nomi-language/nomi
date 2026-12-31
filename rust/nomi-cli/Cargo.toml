@@ -26,6 +26,7 @@ nomi-vm = { path = "../nomi-vm" }
 
 [dev-dependencies]
 nomi-crypto = { path = "../nomi-crypto" }
+nomi-docgen = { path = "../nomi-docgen" }
 nomi-report = { path = "../nomi-report" }
 nomi-web = { path = "../nomi-web" }
 serde_json = "1"
