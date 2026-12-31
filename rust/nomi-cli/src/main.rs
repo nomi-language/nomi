@@ -270,6 +270,7 @@ fn main() -> ExitCode {
     let args = std::env::args_os().skip(1);
     let args: Vec<String> = args.map(|x| x.to_string_lossy().into_owned()).collect();
     nomi_compile::compiler::register();
+    nomi_cache::artifacts::built_from(version::name());
     let ended = match on_its_own_stack(|| command(&args)) {
         Ok(ended) => ended,
         Err(Broken::Panic) => return 2.into(), // it has said why
@@ -346,7 +347,7 @@ fn mcp(args: &[String]) -> Ended {
         // The tools run `nomi check` and `nomi test` with this command.
         nomi: std::env::current_exe().map_err(|x| x.to_string())?,
         root: std::env::current_dir().map_err(|x| x.to_string())?,
-        version: version::NAME.to_string(),
+        version: version::name(),
     };
     let (from, to) = (std::io::stdin().lock(), std::io::stdout());
     let served = nomi_mcp::serve(options, from, to);
