@@ -1,0 +1,7 @@
+import std::io
+
+fn main()
+    ages = {"ann" => 30, "bob" => 25}
+    total = ages |> Map.values() |> Iter.sum()
+    io.print("total ${total}")
+end

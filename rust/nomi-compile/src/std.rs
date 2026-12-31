@@ -80,6 +80,9 @@ fn static_locale_data() -> &'static Arc<Data> {
 
 #[cfg(test)]
 mod tests {
+    use nomi_host::HostFn;
+    use nomi_locale::Parts;
+
     use super::*;
 
     #[test]
@@ -88,6 +91,21 @@ mod tests {
         assert_eq!(std.ids().count(), MODULES.len());
         // One that does not has the test panic, and names itself.
         assert!(std.ids().all(|x| !std[x].tree.is_empty()));
+    }
+
+    #[test]
+    fn what_reads_locale_data_says_which() {
+        let std = include_str!("../../nomi-effects/src/crossings.txt").lines();
+        let names = std.filter_map(|x| x.split('\t').next());
+        let mut count = 0;
+        for name in names {
+            // The one that acts on a run, too, is not `Localized`.
+            let reads = matches!(nomi_host::find(name), Some(HostFn::Localized(_)));
+            let reads = reads || name == "phrase/format.load_raw";
+            assert_eq!(!Parts::read_by(name).is_empty(), reads, "{name}");
+            count += usize::from(reads);
+        }
+        assert!(count > 30, "{count} functions read locale data");
     }
 
     #[test]

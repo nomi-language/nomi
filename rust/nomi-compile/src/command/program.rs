@@ -13,6 +13,7 @@ use nomi_check::source::Sources;
 use nomi_effects::{host_roots, main_roots, Cases, Edge, Reach, Roots, Walk};
 use nomi_host::is_colored;
 use nomi_image::{FuncId, Image, StrId, SymbolId};
+use nomi_locale::Parts;
 use nomi_syntax::ast::{FuncDef, NodeKind};
 use nomi_syntax::token::Pos;
 
@@ -228,20 +229,24 @@ impl Checked {
         if matches!(needs, Needs::Main | Needs::Calls) && !missing.is_empty() {
             return Err(unlowered(missing));
         }
-        if is_built {
-            cut(&mut made, is_called)?;
+        let read = match is_built {
+            true => cut(&mut made, is_called)?,
+            false => Parts::ALL,
+        };
+        if !read.is_empty() {
+            made.carry(crate::std::locales_of(manifest));
         }
-        made.carry(crate::std::locales_of(manifest));
         Ok((made, missing))
     }
 }
 
 /// Leaves in `made` only what a run of its `main` reaches and, when a host is to
-/// call the program, what the exports do.
+/// call the program, what the exports do. Answers what of the locale data that
+/// reads.
 ///
 /// Whatever is not left is not reached: a program that the walk is wrong of is
 /// not built.
-fn cut(made: &mut Compiled, is_called: bool) -> Result<(), Unmade> {
+fn cut(made: &mut Compiled, is_called: bool) -> Result<Parts, Unmade> {
     if !is_called {
         made.image.exports.clear();
         made.image.host_fns.clear();
@@ -257,6 +262,10 @@ fn cut(made: &mut Compiled, is_called: bool) -> Result<(), Unmade> {
         return Err(without(&format!("`{name}`")));
     }
     let called = walk.host_functions();
+    let mut read = Parts::default();
+    for name in &called {
+        read |= Parts::read_by(name);
+    }
     let compiles = called.iter().any(|x| x.starts_with("compiler."));
     let image = made.image.pruned(&|x| walk.reached(x));
     let mut image = image.map_err(|name| without(&name))?;
@@ -267,7 +276,7 @@ fn cut(made: &mut Compiled, is_called: bool) -> Result<(), Unmade> {
     let sums: BTreeSet<&[u8]> = image.files.iter().map(|x| &image[x.sum]).collect();
     made.files.retain(|x| sums.contains(x.sum.as_bytes()));
     made.image = image;
-    Ok(())
+    Ok(read)
 }
 
 /// The parts of a program that are to have all they reach.

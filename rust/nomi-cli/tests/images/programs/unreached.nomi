@@ -1,0 +1,16 @@
+import
+    std::io
+    std::json.Json
+end
+
+fn main()
+    io.print("Hello, world!")
+end
+
+fn unused(n: Int) -> String
+    "${Int.format(n, Locale"de")} ${Json.encode_as([n])}"
+end
+
+test "nothing else reaches it"
+    assert unused(5) == "5 [5]"
+end

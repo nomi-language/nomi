@@ -52,6 +52,7 @@ mod locale;
 mod matcher;
 mod money;
 mod number;
+mod parts;
 mod pattern;
 mod plural;
 mod read;
@@ -80,6 +81,7 @@ pub use number::{
     decimal_format, decimal_format_percent, float_format, float_format_percent, int_format,
     number_format, Grouping, NumberStyle,
 };
+pub use parts::Parts;
 pub use pattern::check_number_pattern;
 pub use plural::{
     plural_cardinal_tag, plural_cardinal_tags, plural_ordinal_tag, plural_ordinal_tags, PluralRules,
