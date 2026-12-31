@@ -14,6 +14,7 @@ use crate::names::Name;
 use crate::program::Shape;
 use crate::refusal::{Over, Refusal};
 use crate::types::TypeKind;
+use crate::unproven::Unproven;
 
 use super::call::{Arg, Callee};
 use super::pattern::FieldType;
@@ -29,7 +30,8 @@ pub(super) enum Building {
     Can,
     /// It is an error, which has been reported.
     Refused,
-    /// What it would hold was refused, so nothing can be said of the call.
+    /// The value may not be built here, or what it would hold was refused, so
+    /// nothing more can be said of the call.
     Unknown,
 }
 
@@ -76,13 +78,9 @@ impl<'a> Checker<'_, 'a> {
         let over = matches!(shape, Some(Shape::Distinct { .. } | Shape::Subtype { .. }));
         let named = args.iter().any(|x| x.name().is_some());
         if let (None, Some(whole)) = (&variant, of) {
-            let at = match (&shape, &func.kind) {
-                (Some(Shape::Struct { .. }), NodeKind::FieldAccess(_)) => starts_at(func),
-                _ => site,
-            };
-            if self.refuse_opaque(at, whole) {
+            if self.refuse_opaque(site, whole) {
                 self.arguments(args);
-                return Building::Refused;
+                return Building::Unknown;
             }
         }
         if callee.ty.params.is_empty() {
@@ -134,6 +132,10 @@ impl<'a> Checker<'_, 'a> {
         let over = self.over(of);
         if let TypeKind::Tuple(items) = self.kind(held).clone() {
             if items.len() >= 2 && args.len() != 1 {
+                if self.refuse_opaque_base(func.head.pos, of) {
+                    self.arguments(args);
+                    return Building::Unknown;
+                }
                 if args.len() == items.len() {
                     callee.names = vec![None; items.len()];
                     callee.ty.params = items;
@@ -152,6 +154,10 @@ impl<'a> Checker<'_, 'a> {
         if args.len() != 1 {
             let whole = variant.map(|_| self.name_of(of));
             let got = args.len();
+            let site = match whole {
+                Some(_) => site,
+                None => func.head.pos,
+            };
             let refusal = Refusal::TakesOne {
                 label,
                 whole,
@@ -217,10 +223,60 @@ impl<'a> Checker<'_, 'a> {
         }
     }
 
+    /// Reports `by` named as a function at `at`, where that builds a `whole`
+    /// with a rule: a call of it takes only a literal.
+    pub(super) fn ruled_function(&mut self, at: Pos, by: DeclId, whole: DeclId) {
+        let Some(ty) = self.declared_as(whole) else {
+            return;
+        };
+        let written = self.program().type_decl(whole).map(|x| &x.shape);
+        let is_struct = matches!(written, Some(Shape::Struct { .. }));
+        if is_struct || !self.program().takes_literals(ty) {
+            return;
+        }
+        let mut label = self.text(self.name_of(by)).to_string();
+        if let Some(owner) = self.program().decls[by].parent.filter(|_| by != whole) {
+            label = format!("{}.{label}", self.text(self.name_of(owner)));
+        }
+        let base = self.program().made_of(ty).unwrap_or(ty);
+        let base = self.base(base);
+        let (label, whole) = (label.into(), ty);
+        self.problem(
+            at,
+            Problem::Unproven(Unproven::Function { label, whole, base }),
+        );
+    }
+
     /// Reports a value of `whole` built where its declaration does not let
     /// one be.
     pub(super) fn refuse_opaque(&mut self, at: Pos, whole: DeclId) -> bool {
         self.refuse_opaque_by(at, whole, None)
+    }
+
+    /// Reports a literal of the subtype `whole` that builds a value of an
+    /// opaque type of another file, which it is a subtype of.
+    pub(super) fn refuse_opaque_base(&mut self, at: Pos, whole: DeclId) -> bool {
+        let base = self.declared_as(whole).map(|x| self.base(x));
+        let Some((base, _)) = base.and_then(|x| self.named(x)) else {
+            return false;
+        };
+        let shape = self.program().type_decl(base).map(|x| &x.shape);
+        let written = matches!(shape, Some(Shape::Struct { .. } | Shape::Distinct { .. }));
+        // A collection of the standard library is no more than its literal.
+        let std = self.program().known.item(base).is_some();
+        written && !std && base != whole && self.refuse_opaque(at, base)
+    }
+
+    /// The type that `decl` declares, at its own parameters.
+    fn declared_as(&mut self, decl: DeclId) -> Ty {
+        let params = self.program().type_decl(decl)?.params.clone();
+        let args = self.program().types.params_of(&params);
+        Some(self.program().types.named(decl, &args))
+    }
+
+    /// What a value of the type `decl` is written as.
+    pub(super) fn written_as(&mut self, decl: DeclId) -> Ty {
+        self.declared_as(decl).map(|x| self.under_type(x))
     }
 
     pub(super) fn refuse_opaque_by(&mut self, at: Pos, whole: DeclId, by: Option<Name>) -> bool {
@@ -292,13 +348,13 @@ impl<'a> Checker<'_, 'a> {
         let mut shown: Box<str> = constructor.into();
         let whole = self.base(param);
         if let Some((decl, _)) = self.named(whole) {
-            let whole = self.name_of(decl);
             let rule = self.program().type_decl(decl).and_then(|x| x.shape.rule());
             if rule.is_some() {
                 let label = shown;
-                self.problem(at, Problem::Refused(Refusal::RuledRecord { label, whole }));
+                self.problem(at, Problem::Unproven(Unproven::Record { label, whole }));
                 return true;
             }
+            let whole = self.name_of(decl);
             shown = self.text(whole).into();
         } else if let Some(variant) = callee.decl.and_then(|x| self.variant(x)) {
             for field in &mut fields {

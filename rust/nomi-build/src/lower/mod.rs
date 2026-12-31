@@ -184,6 +184,9 @@ pub struct Builder<'c> {
     /// stands for one of a type parameter, and a call that no value chooses
     /// the function of is one of whatever implements it ([`call::By::Bound`]).
     pub(crate) open: bool,
+    /// What the effect walk starts at: a function that no call instantiates,
+    /// which goes by its receiver as declared.
+    pub(crate) walked: std::collections::HashSet<Item>,
     /// What the function being built stands for.
     args: Vec<(Str, Ty)>,
     body: Option<Rc<Body>>,
@@ -227,6 +230,7 @@ impl<'c> Builder<'c> {
             asker: "".into(),
             testing: false,
             open: false,
+            walked: Default::default(),
             args: Vec::new(),
             body: None,
             refused: None,

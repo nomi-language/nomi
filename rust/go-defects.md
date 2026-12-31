@@ -804,6 +804,22 @@ No crate has a place for the rest yet:
   each call of a function that is not known. (`nomi-check` says it under every
   name.)
 
+- **The note of an iterator that never ends points at the start of the pipe.**
+  With `_ = Range.from(1) |> Range.step_by(2) |> Iter.to_list()` it says
+  "`Range.step_by` never ends" and has the place of `Range.from`. It should have
+  the place of the function that it names. (`nomi-check` has that.)
+- **A refused call form in a `dbg` statement is said at column 1.** `dbg
+  lib.Span({low: 3, high: 1})`, of an opaque type with a rule, has the place of
+  the statement, where any other form of it has that of `Span`. (`nomi-check`
+  has that of `Span`.)
+- **An error has a note that points at itself.** `"${Box{value: Feet{n: 0}}}"`,
+  where `Feet` lacks `Display`, is "required to interpolate it" and then "also
+  required here to interpolate it", both at the one place. The note says
+  nothing. (`nomi-check` leaves it out.)
+- **A bad literal in a generic function is said after those of the functions
+  below it.** Errors of one file should be in the order of its text.
+  (`nomi-compile` has them so.)
+
 ## Tasks (`nomi-vm`)
 
 - **A deadlock's report names the wrong wait.** The first report ends the

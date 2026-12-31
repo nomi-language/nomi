@@ -527,6 +527,20 @@ impl<'a> Checker<'_, 'a> {
         true
     }
 
+    /// The type of another file that `variant` embeds, where it is opaque.
+    fn opaque_embedded(&mut self, variant: DeclId) -> Option<DeclId> {
+        let embedded = self.variant(variant)?.embedded?;
+        let decl = self.named(embedded)?.0;
+        self.opaque_outside(decl).map(|_| decl)
+    }
+
+    /// Reports a pattern that takes apart what `variant` embeds, where that is
+    /// an opaque type of another file.
+    fn refuse_taking_embedded(&mut self, pos: Pos, variant: DeclId) -> bool {
+        let of = self.opaque_embedded(variant);
+        of.is_some_and(|x| self.refuse_taking(pos, x))
+    }
+
     /// Reports a head that names another type than `dt`, a value's own.
     fn names_other(&mut self, pos: Pos, head: &'a TypeExpr, dt: DeclId, ty: TypeId) -> bool {
         let named = match &head.kind {
@@ -787,11 +801,11 @@ impl<'a> Checker<'_, 'a> {
         );
         let binds = !x.binding.is_empty() && *x.binding != *"_";
         let takes = !discards && (x.payload.is_some() || binds);
-        let embedded = of.embedded.and_then(|x| self.named(x)).map(|x| x.0);
-        if let Some(decl) = embedded.filter(|_| takes) {
-            if self.refuse_taking(pos, decl) {
-                return;
-            }
+        // An embedded struct's payload is the struct, which its own pattern
+        // guards.
+        let wraps = of.embedded.and_then(|x| self.inner_of(x)).is_some();
+        if takes && wraps && self.refuse_taking_embedded(pos, variant) {
+            return;
         }
         self.bare_variant(&x.variant, variant);
         let name = self.name_of(variant);
@@ -884,6 +898,9 @@ impl<'a> Checker<'_, 'a> {
         let under = match (variant, self.inner_of(whole)) {
             (Some(variant), _) => {
                 self.bare_variant(head, variant);
+                if self.refuse_taking_embedded(node.head.pos, variant) {
+                    return None;
+                }
                 self.payload_of(variant, whole)
             }
             (None, Some(inner)) => {
@@ -1146,11 +1163,13 @@ impl<'a> Checker<'_, 'a> {
                     return None;
                 };
                 let of = self.variant(variant)?;
-                let embedded = of.embedded.and_then(|x| self.named(x)).map(|x| x.0);
-                if let Some(embedded) = embedded.filter(|_| !x.fields.is_empty()) {
-                    if self.refuse_taking(pos, embedded) {
-                        return None;
-                    }
+                let shut = self.opaque_embedded(variant).is_some();
+                if shut && x.fields.is_empty() {
+                    // It tests the variant alone.
+                    return None;
+                }
+                if self.refuse_taking_embedded(pos, variant) {
+                    return None;
                 }
                 self.bare_variant(head, variant);
                 let shown = self.name_of(variant);

@@ -89,7 +89,9 @@ impl Builder<'_> {
             Item::Function(of) => {
                 let decl = self.tables.func(of.func);
                 let n = names::names(self.tables, &decl, &of.args, of.via);
-                (n.name, n.link, n.imp)
+                let declared = self.walked.contains(item);
+                let declared = declared.then(|| names::declared(self.tables, &decl));
+                (declared.flatten().unwrap_or(n.name), n.link, n.imp)
             }
             Item::Default(of, slot) => {
                 let decl = self.tables.func(of.func);
@@ -353,9 +355,9 @@ impl Builder<'_> {
             self.answer_for(&asked, ty, interface);
         }
         // The machine shows a value by itself, but for one held by the name
-        // of its type.
+        // of its type and one that std has an impl for.
         if &*self.tables.decl(id).module == "std/display"
-            && matches!(self.boxed(ty, interface), Ok(Some(_)))
+            && (matches!(self.boxed(ty, interface), Ok(Some(_))) || self.std_shows(ty))
         {
             let mut of = vec![("self".into(), ty)];
             of.extend(self.tables.args_of(id, &args));
@@ -364,6 +366,15 @@ impl Builder<'_> {
                 self.held_function_of(Instance { func, args, via }, ty, interface);
             }
         }
+    }
+
+    /// Whether `Display` of a `ty` is a function that std writes.
+    fn std_shows(&self, ty: Ty) -> bool {
+        let shown = self.checker.shown("Display", &[], "to_string", ty);
+        shown.ok().flatten().is_some_and(|of| {
+            let func = self.tables.func(of.func);
+            !func.pos.made && self.std_file(func.file)
+        })
     }
 
     /// The symbol of the function a row has for a type held as an
@@ -710,7 +721,13 @@ impl Builder<'_> {
                 let Some(ty) = ty else {
                     return gap("a default of no parameter");
                 };
-                decl.params.truncate(*slot);
+                let chooses = self.chosen_after(of.func, *slot)?;
+                let given = |at: &usize| at < slot || Some(*at) == chooses;
+                let mut at = 0..decl.params.len();
+                decl.params.retain(|_| at.next().is_some_and(|x| given(&x)));
+                let mut body = (*body).clone();
+                let mut at = 0..body.params.len();
+                body.params.retain(|_| at.next().is_some_and(|x| given(&x)));
                 self.answer(&decl, &body, ty)?
             }
             Item::FieldDefault(id, args, variant, field) => {
@@ -1106,10 +1123,18 @@ impl Builder<'_> {
             let Some(&ty) = types.get(slot) else {
                 return gap("a default of no parameter");
             };
-            let v = match inline(self, *from) {
+            // The function that a type parameter's type has may give a default
+            // of its own.
+            let own = self.tables.func(target.func);
+            let own = own.params.get(slot).is_some_and(|p| p.default);
+            let from = match by.is_none() && own {
+                true => target.func,
+                false => *from,
+            };
+            let v = match inline(self, from) {
                 true => {
-                    let args = self.args_for(*from, target);
-                    self.value_of(&Code::Default(*from, slot), &args, vals, ty)?
+                    let args = self.args_for(from, target);
+                    self.value_of(&Code::Default(from, slot), &args, &vals[..slot], ty)?
                 }
                 false => {
                     let out = match by {
@@ -1123,13 +1148,33 @@ impl Builder<'_> {
                             Out::direct(sym, false)
                         }
                     };
-                    let before = vals[..slot].iter().flatten().map(|v| v.t).collect();
-                    self.emit_call(at, out, before, ty)
+                    let after = self.chosen_after(target.func, slot)?;
+                    let after = after.and_then(|at| vals.get(at).copied());
+                    let before = vals[..slot].iter().copied();
+                    let given = before.chain(after).flatten().map(|v| v.t).collect();
+                    self.emit_call(at, out, given, ty)
                 }
             };
             vals[slot] = Some(v);
         }
         Ok(())
+    }
+
+    /// The parameter whose value chooses the impl of the interface's function
+    /// that `func` is or answers, where it is after the parameter `slot`. The
+    /// function of that one's default takes it last, unread: a call of it is
+    /// dispatched as one of `func` is.
+    pub(super) fn chosen_after(&self, func: FnId, slot: usize) -> Result<Option<usize>> {
+        let decl = self.tables.func(func);
+        let method = match decl.home {
+            Home::Interface(_) => Some(func),
+            Home::Impl(id) => self.checker.implements(id, &decl.name)?,
+            _ => None,
+        };
+        let of_self = |ty| matches!(&*self.tables.kind(ty), Type::Param(name) if &**name == "self");
+        let method = method.map(|x| self.tables.func(x));
+        let at = method.and_then(|x| x.params.iter().position(|p| of_self(p.ty)));
+        Ok(at.filter(|&at| at > slot))
     }
 
     /// The default of a field a literal leaves out.

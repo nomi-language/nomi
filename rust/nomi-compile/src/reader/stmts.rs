@@ -16,10 +16,11 @@ impl<'a> Reader<'_, 'a> {
         let written = block.end.is_known();
         for (i, node) in block.stmts.iter().enumerate() {
             if self.testing && matches!(node.kind, NodeKind::Binding(_)) {
-                self.asserted.clear();
+                let mut names = Vec::new();
                 for next in &block.stmts[i + 1..] {
-                    asserted_in(next, &mut self.asserted);
+                    asserted_in(next, &|x| self.is_check(x), &mut names);
                 }
+                self.asserted = names;
             }
             let mut stmt = self.stmt(node)?;
             stmt.mark = stmt.mark.filter(|_| written);
@@ -312,19 +313,17 @@ impl<'a> Reader<'_, 'a> {
     }
 }
 
-/// Adds the names that the assertions in `node` are about.
-fn asserted_in<'a>(node: &'a Node, out: &mut Vec<&'a str>) {
-    walk(node.view(), &mut |_, shape| {
+/// Adds the names that the assertions in `node` are about, of which a call
+/// that `is_check` is one.
+fn asserted_in<'a>(node: &'a Node, is_check: &dyn Fn(NodeId) -> bool, out: &mut Vec<&'a str>) {
+    walk(node.view(), &mut |head, shape| {
         let about = if let Some(x) = cast::<ast::Assertion>(shape) {
             x.expr.as_deref()
         } else if let Some(x) = cast::<ast::PatternDestructure>(shape) {
             Some(&*x.value)
         } else if let Some(x) = cast::<ast::Call>(shape) {
-            let check = match &x.func.kind {
-                NodeKind::FieldAccess(x) => &*x.field.kind.name == "check",
-                _ => false,
-            };
-            x.args.first().filter(|_| check)
+            let checks = head.is_some_and(|x| is_check(x.id));
+            x.args.first().filter(|_| checks)
         } else {
             None
         };

@@ -645,6 +645,7 @@ fn describe_package(
     }
     let of = Package {
         name: manifest.map_or("", |x| &x.name).into(),
+        root: root.to_string_lossy().into(),
         locales,
         files: Some(Arc::new(Disk::new(root.clone(), basis))),
         fetched: matches!(of.origin, Origin::Fetched(_)),
@@ -696,9 +697,9 @@ fn locales(manifest: &Manifest) -> Locales {
 
 /// Says that the program's own package, which has no manifest, is in `root`.
 pub(crate) fn describe_own(sources: &mut Sources, root: PathBuf) {
-    let files: Option<Arc<dyn Folder>> = Some(Arc::new(Disk::new(root, &Arc::default())));
     let of = Package {
-        files,
+        root: root.to_string_lossy().into(),
+        files: Some(Arc::new(Disk::new(root, &Arc::default()))),
         ..Package::default()
     };
     sources.describe("", of);

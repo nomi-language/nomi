@@ -955,7 +955,7 @@ impl Records<'_, '_> {
         });
         self.table(out, "TupleItems", file, &of.items, |x| Some(x.to_string()));
         self.table(out, "SubtypeLiterals", file, &of.ruled, |x| {
-            let steps: Vec<String> = x.of.iter().map(|&x| self.ty(x)).collect();
+            let steps: Vec<String> = x.of.iter().map(|x| self.ty(x.ty)).collect();
             Some(format!("{} by {}", self.ty(x.ty), steps.join(", ")))
         });
         self.table(out, "ImplFuncTypeParams", file, &of.implements, |x| {

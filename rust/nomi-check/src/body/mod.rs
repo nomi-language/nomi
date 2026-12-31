@@ -67,7 +67,7 @@ use crate::arena::{DeclId, FileId, LocalId, ParamId, ScopeId, TypeId};
 use crate::declare::annotation::Env;
 use crate::declare::Declaring;
 use crate::diagnostic::{Diagnostic, Problem, Undecided};
-use crate::elaborate::{Ruled, Step, StepKind, Types, Within};
+use crate::elaborate::{Rule, Ruled, Step, StepKind, Types, Within};
 use crate::exit::{BadExit, Closed};
 use crate::infer::{Infer, Mismatch, Mode, Snapshot};
 use crate::known::Item;
@@ -82,6 +82,7 @@ use crate::types::TypeKind;
 
 use self::answers::{Answers, Mark};
 use self::aside::{Patch, ReadPath};
+use self::syntax::is_literal;
 
 /// The type of an expression, or none after an error.
 type Ty = Option<TypeId>;
@@ -757,21 +758,33 @@ impl<'a> Checker<'_, 'a> {
 
     fn record(&mut self, node: &'a Node, ty: Ty) {
         self.found(node.head.id, ty);
-        let inside = matches!(node.kind, NodeKind::GroupedExpr(_) | NodeKind::ExprStmt(_));
+        let inside = match &node.kind {
+            // `(-3)` is the literal of a subtype that `-3` in it is not.
+            NodeKind::GroupedExpr(x) => !is_literal(node) || self.type_at(&x.expr) == ty,
+            NodeKind::ExprStmt(_) => true,
+            _ => false,
+        };
         let ty = ty.filter(|_| !inside);
         if let Some(ty) = ty {
             self.keys_built(node, ty);
+        }
+        // `Held.Span{low: 2, high: 1}` is a literal of the Span in it.
+        let ty = ty.map(|x| self.ruled_payload(node, x).unwrap_or(x));
+        if let Some(ty) = ty {
             self.hold_to_rule(node, ty);
         }
         if let Some(ty) = ty.filter(|_| self.is_constant(node)) {
             let of = match node.kind {
                 NodeKind::CodepointLit(_) => {
                     let own = self.std(Item::Codepoint, &[]);
-                    own.map_or(Vec::new(), |x| self.program().rules_of(x))
+                    let rules = own.map(|x| (x, self.program().rules_of(x)));
+                    let (by, rules) = rules.unwrap_or((ty, Vec::new()));
+                    rules.into_iter().map(|ty| Rule { ty, by }).collect()
                 }
                 _ => Vec::new(),
             };
-            self.note(node.head.id, Step::Ruled(Ruled { ty, of }));
+            let named = None;
+            self.note(node.head.id, Step::Ruled(Ruled { ty, named, of }));
             if matches!(node.kind, NodeKind::StructLit(_)) && self.program().is_subtype(ty) {
                 let built = self.base(ty);
                 self.note(node.head.id, Step::Target(built));
