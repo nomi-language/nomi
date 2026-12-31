@@ -48,7 +48,8 @@ const BESIDE: &str = "engines";
 /// The target of every module, as Go names it.
 pub(super) const WASM: &str = "wasip1/wasm";
 
-/// The systems that a release has an engine for.
+/// The systems that a build writes an executable for. A release has an engine
+/// for each but `windows/amd64`.
 pub(super) const SYSTEMS: [&str; 5] = [
     "darwin/arm64",
     "darwin/amd64",

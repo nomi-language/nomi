@@ -505,15 +505,17 @@ them.
 ## CI and Windows
 
 CI (`.github/workflows/test.yml`) runs on a push to `main` and on a pull request.
-The `rust` job runs on Linux and on Windows, there with `core.autocrlf` off: it
-builds every crate, then runs `nomi test std`, `nomi test tests` and the steps
-`format`, `lib`, `rust` and `repo` of `scripts/check-full.sh`. The `tour` job
-builds the site's module on Linux and runs what `make test-tour` runs, and
-`vscode` runs the tests of the VS Code extension. The tests of the grammar, the
-VS Code smoke test and the build of a whole release are not in it.
+Every job runs on Linux. The `rust` job builds every crate, then runs `nomi test
+std`, `nomi test tests` and the steps `format`, `lib`, `rust` and `repo` of
+`scripts/check-full.sh`. The `tour` job builds the site's module and runs what
+`make test-tour` runs, and `vscode` runs the tests of the VS Code extension. The
+tests of the grammar, the VS Code smoke test and the build of a whole release are
+not in it.
 
-A test that cannot hold on Windows is left out there with `cfg(unix)`. A file URI
-goes through `nomi-lsp`'s `uri` module, never `"file://" + path`.
+No job runs on Windows, where `nomi` does not compile yet
+([feature status](../feature-status.md#platforms)). A test that cannot hold there
+is left out with `cfg(unix)`. A file URI goes through `nomi-lsp`'s `uri` module,
+never `"file://" + path`.
 
 A test binary that hangs is stopped by `scripts/check-full.sh` after
 `TEST_TIMEOUT`, on a system with Perl, and by the job's limit in CI.
@@ -550,4 +552,5 @@ scripts/release.sh v0.0.0-dryrun
 cargo test --manifest-path rust/Cargo.toml -p nomi-repo --test release
 ```
 
-No test runs `scripts/install.ps1`.
+No test runs `scripts/install.ps1`, which says that no Windows build is published
+and stops.

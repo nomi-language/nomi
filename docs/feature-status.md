@@ -212,7 +212,7 @@ Not yet implemented:
 - Every build carries the files the program's `embed` declarations name, in its image.
 - `--no-vm` writes a `.nomic` compiled program. `nomi build-vm` (`--compiler`, `--reactor`) writes a runner for `.nomic` files.
 - A file starting with `#!` runs as a script, with or without the `.nomi` extension.
-- Releases ship archives for five platforms, archives of the engines alone for each and for `wasip1/wasm`, and a checksum manifest ([install.md](install.md)).
+- Releases ship archives for four platforms (macOS and Linux, each on arm64 and amd64), archives of the engines alone for each and for `wasip1/wasm`, and a checksum manifest ([install.md](install.md)).
 - `nomi upgrade` replaces `nomi` and the engines beside it.
   - [ ] It does not replace the running program on Windows.
 
@@ -228,7 +228,7 @@ Not yet implemented:
 ## Platforms
 
 - [x] macOS and Linux: built, tested in CI on Linux (`.github/workflows/test.yml`) and day to day on macOS.
-- [ ] Windows (amd64): `scripts/release.sh` builds a windows/amd64 archive on a Windows runner, and the `windows-latest` job of `.github/workflows/test.yml` runs the tests there on each push to `main` and each pull request. Outside CI, nothing has run on Windows. What is missing:
+- [ ] Windows (amd64): no release has a build for it, and no CI job runs there. `nomi build --target windows/amd64` needs an engine that you built. What is missing:
   - `nomi` itself does not build there: `rust/nomi-cli/src/editor/helix.rs` and `rust/nomi-dap/src/terminal.rs` use parts of Rust's standard library that only Unix has.
   - The engine has no std::fs on the disk, starts no program, reads no key at a time from a console and does not know its size, and answers no `system.user`, `system.hostname` or `system.memory`. A program that reaches one stops as not supported yet.
   - `std::net` looks up a host's addresses and a service's port there, and no other DNS record.
