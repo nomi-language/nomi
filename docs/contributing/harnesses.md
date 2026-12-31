@@ -1616,6 +1616,26 @@ NOMI_REQUIRE_TOUR_WASM=1 cargo test --release --manifest-path rust/Cargo.toml -p
 
 The `TestTourWasm...` tests (`vmhost`) do the same from Go.
 
+### Programs in a browser
+
+The crate `nomi-page` is the engine alone as a WebAssembly module, which runs
+one image. `nomi-rs build --web` adds the program to it
+(`rust/nomi-compile/src/command/web.rs`). It shares the engine's host and its
+screen with the site's bundle, and the scripts of `tour/src/lib/engine` load
+both. Build it with:
+
+```sh
+cargo build --release --manifest-path rust/Cargo.toml --target wasm32-wasip1 -p nomi-page
+```
+
+`rust/nomi-cli/tests/web` builds folders and reads them, runs their programs
+under Node with the harness of the Go command's folders
+(`cmd/nomi/testdata/web/harness.mjs`), and asks `nomi-rs run --web` for its
+pages. It builds the module unless `NOMI_ENGINE_WEB` names one. Without the
+target `wasm32-wasip1` its tests check nothing and say so, and without Node the
+one that needs it does. No browser is opened, and nothing tests a picture on a
+real canvas.
+
 ### The packages below `lib`
 
 `rust/nomi-cli/tests/lib_packages.rs` runs `nomi-rs test` on each package below

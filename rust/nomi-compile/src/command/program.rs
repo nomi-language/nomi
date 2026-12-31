@@ -12,6 +12,7 @@ use nomi_check::render::Report;
 use nomi_check::source::Sources;
 use nomi_effects::{main_roots, Cases, Edge, Reach, Roots, Walk};
 use nomi_image::{FuncId, Image, SymbolId};
+use nomi_syntax::ast::{FuncDef, NodeKind};
 use nomi_syntax::token::Pos;
 
 use super::files::shown;
@@ -365,27 +366,33 @@ pub(crate) fn missing(
 }
 
 impl Loaded {
+    /// Whether the program's own file has a function that `is` says.
+    fn declares(&self, is: impl Fn(&FuncDef) -> bool) -> bool {
+        let tree = self.sources.entry.map(|x| self.sources[x].tree.iter());
+        let mut nodes = tree.into_iter().flatten();
+        nodes.any(|x| matches!(&x.kind, NodeKind::FuncDef(x) if is(x)))
+    }
+
+    /// Whether the program has functions for a host to call and no `fn main`.
+    pub fn is_exports_alone(&self) -> bool {
+        self.declares(|x| x.export) && !self.declares(|x| &*x.name == "main")
+    }
+
     /// The error of a program with no `fn main`, of which there is none to
     /// `verb`.
     pub fn require_main(&self, verb: &str) -> Result<(), String> {
-        use nomi_syntax::ast::NodeKind;
         let Some(entry) = self.sources.entry else {
             return Ok(());
         };
-        let tree = &self.sources[entry].tree;
-        let has = |is: &dyn Fn(&nomi_syntax::ast::FuncDef) -> bool| {
-            tree.iter()
-                .any(|x| matches!(&x.kind, NodeKind::FuncDef(x) if is(x)))
-        };
-        if has(&|x| &*x.name == "main") {
+        if self.declares(|x| &*x.name == "main") {
             return Ok(());
         }
         let path = self.paths.get(&entry).map(|x| shown(x)).unwrap_or_default();
         let mut why = format!("{path} declares no `fn main`, so there is no program to {verb}");
-        if has(&|x| x.export) {
+        if self.declares(|x| x.export) {
             why += EXPORTS;
         }
-        if crate::cases::declares(tree) {
+        if crate::cases::declares(&self.sources[entry].tree) {
             why += &format!("; to run its tests, use `nomi test {path}`");
         }
         Err(why)

@@ -1875,6 +1875,23 @@ page loads `nomi.js` and calls `run` itself, or holds an element with
 page's terminal. To show a program that draws, the page passes a
 `<canvas>` as `run`'s `canvas` option, or puts one inside that element.
 
+**The Rust `nomi`.** The `nomi` built from `rust/` runs a program on the
+Rust engine in the browser too, and writes a folder that differs in these
+ways:
+
+- `app.wasm` holds that engine, 2.3 MB with brotli for a hello world.
+- `engine/` holds the scripts that `nomi.js` runs the program with. Serve
+  them beside it.
+- `app.wasm` carries every locale the program lists, so there is no
+  `locales/` folder, and `run`'s `locales` option does nothing.
+- `load` rejects, and `nomi.d.ts` declares `run` and `mount` alone. A
+  program with exported functions and no `fn main` is refused, and so is one
+  that uses `std::compiler`.
+
+It takes the engine from `nomi-engine-web.wasm`, beside `nomi` or on `PATH`,
+or from the file that `NOMI_ENGINE_WEB` names. `make build-cli` installs it
+when Rust has the target `wasm32-wasip1`.
+
 #### Running it from a page
 
 A page runs the program with `run`:
@@ -2252,6 +2269,7 @@ behave.
 | `NOMI_RUNNER_CACHE_MAX_ENTRIES` | How many runner directories that cache keeps, 256 unless set; zero or less keeps every one. |
 | `NOMI_STD_CACHE_ROOT` | The directory, in place of `~/.cache/nomi`, under whose `std` the language server writes the standard library's source. |
 | `NOMI_BROWSER` | The command `nomi run --web --open` opens the page with, given its URL, in place of the system's; `none` opens nothing. |
+| `NOMI_ENGINE_WEB` | For the Rust `nomi`, the engine's WebAssembly module that `--web` writes a program into ([A program in the browser](#a-program-in-the-browser)). |
 | `NOMI_GO` | For a `nomi` built from source, the `go` command or Go root to build `nomi-vm` with ([Installing Nomi](install.md)). |
 | `NOMI_COMPILER_SOURCE` | For a `nomi` built from source, a checkout of the compiler to build `nomi-vm` from ([Installing Nomi](install.md)). |
 
