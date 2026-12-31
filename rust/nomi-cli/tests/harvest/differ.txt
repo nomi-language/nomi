@@ -122,7 +122,7 @@ analysis/func_type_assign/TestFuncTypeAssign_UnsoundIsRejected@bd1e6577 :: the h
 analysis/func_type_assign/TestFuncTypeAssign_UnsoundIsRejected@cd60f81d :: the help is another, or none
 analysis/func_type_assign/TestFuncTypeAssign_UnsoundIsRejected@f4f21001 :: the help is another, or none
 analysis/type_name_value/TestTypeName_AsATestBodysLastStatementIsRejected@cf3635c6 :: Go is wrong: the help says that List, Vector and Map are opaque and built by functions of a file
-analysis/type_name_value/TestTypeName_AsAValueIsRejected@5673e51f :: the help is another, or none
+analysis/type_name_value/TestTypeName_AsAValueIsRejected@5673e51f :: Go is wrong: the help says that List, Vector and Map are opaque and built by functions of a file
 analysis/type_name_value/TestTypeName_AsAValueIsRejected@c6e21a7e :: Go is wrong: the help says that List, Vector and Map are opaque and built by functions of a file
 analysis/type_name_value/TestTypeName_AsAValueIsRejected@cc3427bc :: Go is wrong: the help says that List, Vector and Map are opaque and built by functions of a file
 analysis/attached_generic_variant/TestAttachedGenericVariant_Rejections@8238afa0 :: the error has other words
@@ -131,12 +131,12 @@ analysis/occurs_typevar/TestTypeVarIsNotBoundToATypeContainingIt@ad51c2aa :: the
 analysis/subtype_base_forms/TestSubtypeBase_ANamedStructPatternIsTheSubtypesPattern@b1377d47 :: the error has other words
 analysis/variant_construction/TestVariantCtor_RejectedFormsNameTheWorkingOnes@93503e11 :: the error has other words
 analysis/interface_demand_identity/TestMissingImpl_ACallFindsOnlyItsInterfacesImpl@456e5a02 :: Go is wrong: the help writes `Show and Show` for two interfaces of one name
-analysis/annotation_help/TestAnnotationHelp_NoneWithoutOneCommonType@a63ba710 :: has a help that Go leaves out
-analysis/checker_stdlib/TestCheckerRejectsOwnerCollectionConversions@ab17e1db :: has a help that Go leaves out
-analysis/resources_identity/TestResourceIdentity_AProgramErrVariantIsNoFailure@0ebcbc26 :: an error at a line has a column too
-analysis/shape_patterns/TestSetPatternsCheck@1bd57235 :: an error at a line has a column too
-analysis/task_lifetime/TestTaskLifetime_BindingReferencedInNestedConcurrent_OK@cc3b049d :: an error at a line has a column too
-analysis/task_lifetime_positions/TestTaskLifetime_AwaitIsFoundInEveryPosition@2ed08c21 :: an error at a line has a column too
+analysis/annotation_help/TestAnnotationHelp_NoneWithoutOneCommonType@a63ba710 :: Go is wrong: the branches of an `if` do not join as the function type that is written
+analysis/checker_stdlib/TestCheckerRejectsOwnerCollectionConversions@ab17e1db :: Go is wrong: a vector is not told that a function is one of `Iter`
+analysis/resources_identity/TestResourceIdentity_AProgramErrVariantIsNoFailure@0ebcbc26 :: Go is wrong: an error has a line and no column
+analysis/shape_patterns/TestSetPatternsCheck@1bd57235 :: Go is wrong: an error has a line and no column
+analysis/task_lifetime/TestTaskLifetime_BindingReferencedInNestedConcurrent_OK@cc3b049d :: Go is wrong: an error has a line and no column
+analysis/task_lifetime_positions/TestTaskLifetime_AwaitIsFoundInEveryPosition@2ed08c21 :: Go is wrong: an error has a line and no column
 analysis/impl_conformance/TestImplHeader_UnknownInterfaceTypeArgument@ab5f9fe5 :: a binding over an impl whose head is refused is said to have no type of its own
 analysis/checker_stdlib/TestCheckerBreakAtTopLevel@a91f46f0 :: Go is wrong: a `break` outside a loop, last in its function, is an internal compiler error
 analysis/checker_stdlib/TestCheckerBreakAtTopLevel@f4738a94 :: Go is wrong: a `break` outside a loop, last in its function, is an internal compiler error

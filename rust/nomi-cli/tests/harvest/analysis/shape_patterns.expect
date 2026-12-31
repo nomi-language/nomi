@@ -121,7 +121,7 @@ C TestSetPatternsCheck@1bd57235
 A check main.nomi
 E 1
 N 0
-H 93ef3bfb415b8634ed27921ef47afd4e7f86d76679a425681abe2e2c787fbc8a
+H 120358aef0b5f59b6ab6d77adaee17312f8d9c5a3d101a8298884c345c978c84
 S -- main.nomi 165 --
 S type Path Vector<Int> end
 S
@@ -143,10 +143,10 @@ T   |               ^
 T   = help: prefix it with '_' if the value is intentionally ignored
 T
 T error: an element of a set pattern is a constant the set contains, not a place to bind: write a number, string or codepoint
-T  --> main.nomi:6
+T  --> main.nomi:6:10
 T   |
 T 6 |         [Some(r), ..] -> 1
-T   | ^
+T   |          ^^^^^^^
 T
 C TestSetPatternsCheck@2a6e719b
 A check main.nomi

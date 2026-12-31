@@ -303,7 +303,7 @@ C TestTypeName_AsAValueIsRejected@5673e51f
 A check main.nomi
 E 1
 N 0
-H 08bd4d6f7ff7c2d56d04968fd9de66b012c5d09becdadb27bc761ffdf4b6f187
+H 670890252be248e770e167e52427c3dd75e8a22f32024676bed9ba4b82284b51
 S -- main.nomi 197 --
 S struct Point
 S   x: Int
@@ -336,7 +336,6 @@ T   --> main.nomi:21:7
 T    |
 T 21 |   x = Map
 T    |       ^^^
-T    = help: Map is opaque outside its file: build one with a function that file exports
 T
 C TestTypeName_AsAValueIsRejected@7a561630
 A check main.nomi

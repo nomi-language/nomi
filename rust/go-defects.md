@@ -746,6 +746,17 @@ No crate has a place for the rest yet:
   one with the name of another of the prelude's types, such as `List`, is
   reported as an orphan, since the orphan rule looks a host type up by its
   name. Nothing should be said. (`nomi-check` copies it.)
+- **An error of a `concurrent` block, of a variant's pattern in a set pattern
+  and of a reader left open by a `return` has a line and no column,** so its
+  mark is at the start of the line. The block is one whose value is not used,
+  and the `return` one of a variant called `Err` of the program's own enum. Each
+  has a place. (`nomi-check` marks it.)
+- **`h: Handler = if c then page else note` is refused** where `Handler` is
+  `(Int) -> Reply` and the two functions give a `Page` and a `Note`, which
+  implement `Reply`. The branches join as the type that is written, since each
+  converts to it. So Go's error for `h = if c then page else note` has no help
+  either, though the annotation is what it needs. (`nomi-check` takes the first
+  and has the help.)
 - **`Struct.update(5, 5)` is reported at column 1** of its line. It should be
   reported at the argument. (`nomi-check` copies it.)
 - **An unknown type in a file, `config.Config`, is underlined at `config`
@@ -864,6 +875,10 @@ No crate has a place for the rest yet:
   outside its file: build one with a function that file exports`, where a
   program writes `[1, 2]`. `Vector` and `Map` have the same. (`nomi-check`
   gives no help there.)
+- **`Vector.map(v, f)` is not told that `map` is an `Iter` function.** `List.map`
+  and `Set.map` are, and `Vector.map` has `did you mean 'max'?`, since the help
+  asks for a type that is a list or a set. (`nomi-check` says it of a vector
+  too.)
 - **A hole for a type parameter lists every name as one that fits.** The help
   of `Some(_)` says that the hole stands for a value of type `T` and that `add`,
   a function, and `A`, a variant of another enum, are in scope with that type.
