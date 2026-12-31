@@ -113,7 +113,8 @@ impl<'a> Declaring<'a> {
         }
     }
 
-    /// Reports each `type` over itself. As in Go, the one that closes a cycle
+    /// Reports each `type` over itself, of `types` as they are built: a file's
+    /// after those of the files it imports. The one that closes a cycle
     /// has the error, and is then over nothing.
     pub(super) fn break_cycles(&mut self, types: &[DeclId]) {
         for (at, &decl) in types.iter().enumerate() {

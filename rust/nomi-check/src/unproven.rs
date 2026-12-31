@@ -4,6 +4,7 @@
 
 use crate::arena::TypeId;
 use crate::misfit::{article, with_article};
+use crate::names::Name;
 use crate::program::{Program, Shape};
 
 /// `whole` is the type with the rule, or over one that has a rule.
@@ -25,6 +26,14 @@ pub enum Unproven {
         call: &'static str,
         value: Box<str>,
         have: TypeId,
+    },
+    /// A value of the type that the variant `label` of `owner` embeds, where
+    /// one is built: of `inner`, or of a struct's fields.
+    Built {
+        label: Box<str>,
+        owner: Name,
+        have: TypeId,
+        inner: Option<TypeId>,
     },
     /// A literal of another type than `need`, the one the call form takes.
     LiteralOf {
@@ -52,6 +61,16 @@ pub enum Unproven {
     Omits { whole: TypeId, field: Box<str> },
     /// An update of such a struct.
     Updates { whole: TypeId },
+    /// A record that the program computes, in the call form `label` of such a
+    /// struct.
+    Record { label: Box<str>, whole: TypeId },
+    /// The call form of a type with a rule as a function, `label` as the
+    /// program names it. The type is made of a `base`.
+    Function {
+        label: Box<str>,
+        whole: TypeId,
+        base: TypeId,
+    },
     /// A literal of a type that says a type parameter.
     Open { whole: TypeId, param: TypeId },
 }
@@ -146,7 +165,8 @@ impl Unproven {
             } => {
                 let whole = ruled(whole);
                 let (name, rule) = (&whole.name, whole.rule());
-                let have = have.map_or("a value".to_string(), |x| with_article(&shown(&x)));
+                let have = have.map(|x| shown(&x));
+                let have = have.map_or("a value".into(), |x| format!("{} {x}", article(&x)));
                 if whole.is_subtype() {
                     return format!(
                         "{label}{call} takes a literal: {name} is a subtype, and {have} computed \
@@ -176,6 +196,23 @@ impl Unproven {
             } => {
                 let have = with_article(&shown(have));
                 format!("{label}{call} is not needed: `{value}` is already {have}")
+            }
+            Unproven::Built {
+                label,
+                owner,
+                have,
+                inner,
+            } => {
+                let forms = match inner {
+                    Some(inner) => format!("{label}(<{}>)", shown(inner)),
+                    None => format!("{label}{{...}} or {label}({{...}})"),
+                };
+                let (one, owner) = (with_article(&shown(have)), program.text(*owner));
+                format!(
+                    "{label} constructs {one} with {forms}; this argument is already {one} — use \
+                     it where {} is expected and it widens",
+                    with_article(owner)
+                )
             }
             Unproven::LiteralOf {
                 label,
@@ -223,6 +260,27 @@ impl Unproven {
                     whole.rule().unwrap_or_default()
                 )
             }
+            Unproven::Record { label, whole } => format!(
+                "{label}(...) takes a literal: {} is a validated struct, and a record computed \
+                 when the program runs may not satisfy its rule",
+                ruled(whole).name
+            ),
+            Unproven::Function { label, whole, .. } => {
+                let whole = ruled(whole);
+                let name = &whole.name;
+                let kind = match whole.is_subtype() {
+                    true => "a subtype",
+                    false => "a validated type",
+                };
+                let subject = match **label == **name {
+                    true => format!("`{name}` is {kind} and"),
+                    false => format!("`{label}` builds {} {name}, {kind}, and", article(name)),
+                };
+                format!(
+                    "{subject} has no constructor function: its call form `{label}(...)` takes \
+                     only a literal"
+                )
+            }
             Unproven::Open { whole, param } => format!(
                 "this {} literal cannot be checked when the program is compiled: `{}` is a type \
                  parameter, which stands for another type at each use, and a rule is checked at \
@@ -235,6 +293,7 @@ impl Unproven {
 
     pub(crate) fn hints(&self, program: &Program) -> Vec<String> {
         let ruled = |ty: &TypeId| Ruled::new(program, *ty);
+        let shown = |ty: &TypeId| program.display(*ty);
         match self {
             Unproven::Computed { whole, value, .. } => {
                 let whole = ruled(whole);
@@ -290,6 +349,22 @@ impl Unproven {
             Unproven::Field { whole, .. }
             | Unproven::Omits { whole, .. }
             | Unproven::Updates { whole } => vec![ruled(whole).build_struct()],
+            Unproven::Function { whole, base, .. } => {
+                let name = &ruled(whole).name;
+                vec![format!(
+                    "to check values when the program runs, pass `{name}.option_from`, a `({}) -> \
+                     Option<{name}>`",
+                    shown(base)
+                )]
+            }
+            Unproven::Record { whole, .. } => {
+                let whole = ruled(whole);
+                vec![format!(
+                    "check the record with `{}.option_from(...)`, which is `Some` {}",
+                    whole.name,
+                    whole.some_when()
+                )]
+            }
             Unproven::Open { whole, .. } => {
                 let whole = ruled(whole);
                 vec![format!(
@@ -299,7 +374,7 @@ impl Unproven {
                     whole.shown()
                 )]
             }
-            Unproven::LiteralOf { .. } => Vec::new(),
+            Unproven::LiteralOf { .. } | Unproven::Built { .. } => Vec::new(),
         }
     }
 }

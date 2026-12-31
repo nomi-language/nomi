@@ -507,8 +507,7 @@ impl<'a> Checker<'_, 'a> {
                 widened = true;
             } else {
                 let node = value_of(&branch.kind.body);
-                let at = (node.head.pos, node);
-                self.mismatch("case branch type mismatch", at, have, next);
+                self.mismatch("case branch type mismatch", node, have, next);
             }
         }
         if let (true, Some(joined)) = (widened, result) {

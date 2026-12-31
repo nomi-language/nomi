@@ -7,7 +7,7 @@
 use nomi_syntax::ast::NodeId;
 
 use crate::arena::{ImplId, ParamId, TypeId};
-use crate::elaborate::{self, Display, Fill, Form, HtmlSlot, Reach, Step, Through};
+use crate::elaborate::{self, Display, Fill, Form, HtmlSlot, Reach, Rule, Step, Through};
 use crate::known::Item;
 use crate::program::Meaning;
 use crate::types::TypeKind;
@@ -50,8 +50,14 @@ impl Checker<'_, '_> {
             }
             Step::Ruled(x) => {
                 let kept = std::mem::take(&mut x.of);
-                x.of = self.program().rules_of(x.ty);
-                x.of.retain(|x| !kept.contains(x));
+                let own = self.program().rules_of(x.ty);
+                let own = own.into_iter().map(|rule| Rule { ty: rule, by: x.ty });
+                let named = x.named.map_or(Vec::new(), |by| {
+                    let rules = self.program().rules_of(by);
+                    rules.into_iter().map(|ty| Rule { ty, by }).collect()
+                });
+                x.of = Rule::beside(named, own.collect());
+                x.of.retain(|x| kept.iter().all(|y| y.ty != x.ty));
                 return !x.of.is_empty();
             }
             Step::Tagged(x) => {

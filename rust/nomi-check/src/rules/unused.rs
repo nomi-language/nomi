@@ -456,7 +456,12 @@ impl<'a> Rules<'_, 'a> {
                 _ => (item.unused)(name, item.written.clone()),
             };
             let used = match target {
-                Target::Module(home) if &*self.declared.sources[home].package != "std" => {
+                // A whole file is imported for its impls too, and one beside
+                // names of it is not.
+                Target::Module(home)
+                    if &*self.declared.sources[home].package != "std"
+                        && !matches!(unused, Unused::Parent(_)) =>
+                {
                     self.uses_impls_of(home, known.reads)
                 }
                 Target::Decl(decl) if self.names_rule(decl) => {

@@ -335,7 +335,9 @@ impl<'a> Checker<'_, 'a> {
         if self.takes_number(node, want) {
             return self.number_as(node, want);
         }
-        match &node.kind {
+        let is_form = self.program().is_subtype(want) && self.is_form_of(node, want);
+        let before = self.program().diagnostics.len();
+        let ty = match &node.kind {
             NodeKind::DotVariant(x) => self.dot_variant(node.head.pos, &x.name),
             NodeKind::Ident(x) if *x.name == *"_" => self.hole_in(node, Some(want)),
             NodeKind::Ident(_) | NodeKind::TypeIdent(_) | NodeKind::FieldAccess(_) => {
@@ -371,7 +373,31 @@ impl<'a> Checker<'_, 'a> {
             NodeKind::StructLit(x) => self.struct_lit(node, x, Some(want)),
             NodeKind::TaggedString(x) => self.tagged(node, x, Some(want)),
             _ => self.expr_kind(node),
+        };
+        // A form that is refused says nothing more of its value.
+        match is_form && self.program().diagnostics.len() > before {
+            true => Some(want),
+            false => ty,
         }
+    }
+
+    /// Whether `node` builds a value of the type that `want`, a subtype, is
+    /// one of: by the type's call form, or a variant's.
+    fn is_form_of(&mut self, node: &'a Node, want: TypeId) -> bool {
+        let call = match &node.kind {
+            NodeKind::Binary(x) if *x.op.0 == *"|>" => &x.right.kind,
+            kind => kind,
+        };
+        let NodeKind::Call(x) = call else {
+            return false;
+        };
+        let base = self.base(want);
+        let of = self.named(base).map(|x| x.0);
+        let built = self.built_by(&x.func).map(|(variant, decl)| match variant {
+            true => self.program().decls[decl].parent,
+            false => Some(decl),
+        });
+        of.is_some() && built == Some(of)
     }
 
     // Literals of a subtype.

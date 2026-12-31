@@ -3,6 +3,7 @@
 use super::unfit::Place;
 use nomi_syntax::ast::TypeKind as Written;
 use nomi_syntax::ast::{Node, NodeKind, StructFieldVal, StructLit, TypeExpr, VariantKind};
+use nomi_syntax::token::Pos;
 
 use crate::arena::{DeclId, TypeId};
 use crate::diagnostic::{Diagnostic, Edit, Fix, Problem};
@@ -35,6 +36,15 @@ enum LiteralOwner {
     Type(Name),
     /// A variant, after its enum.
     Variant(Name, Name),
+}
+
+/// Where the name in front of the struct literal `node` is, without what
+/// qualifies it.
+fn head_at(node: &Node, x: &StructLit) -> Pos {
+    match x.type_name.as_deref().map(|x| &x.kind) {
+        Some(Written::QualifiedType(x)) => x.member.head.pos,
+        _ => node.head.pos,
+    }
 }
 
 impl<'a> Checker<'_, 'a> {
@@ -105,7 +115,15 @@ impl<'a> Checker<'_, 'a> {
             }
             return None;
         };
-        if self.refuse_opaque(node.head.pos, decl) {
+        // Braces say what a type of another form is made with, and build
+        // nothing of it.
+        let under = self.written_as(decl);
+        let of_fields = under.is_some_and(|x| self.fields_of(x).is_some());
+        let of_map = empty && under.is_some_and(|x| self.is(Some(x), Item::Map));
+        let refused = (of_fields || of_map)
+            && (self.refuse_opaque(head_at(node, x), decl)
+                || self.refuse_opaque_base(node.head.pos, decl));
+        if refused {
             self.values_of(&x.fields);
             return None;
         }
@@ -157,7 +175,10 @@ impl<'a> Checker<'_, 'a> {
         let Some(fields) = self.open_fields(decl) else {
             self.values_of(&x.fields);
             let (ty, base) = (self.resolved(whole), self.resolved(base));
-            self.problem(node.head.pos, Problem::NotAStruct { ty, base });
+            let help = self.opaque_help(ty);
+            let opaque = help.is_some();
+            let what = Problem::NotAStruct { ty, base, opaque };
+            self.problem_helped(node.head.pos, what, help, None);
             return Some(whole);
         };
         let params = self.program().type_decl(decl).map(|x| x.params.clone());
@@ -320,17 +341,17 @@ impl<'a> Checker<'_, 'a> {
             self.labeled(written, FieldType { ty, ..field });
         }
         let given = self.written_fields(x);
-        let at = match x.type_name.as_deref().map(|x| &x.kind) {
-            Some(Written::QualifiedType(x)) => x.member.head.pos,
-            _ => node.head.pos,
-        };
-        self.missing_fields((at, node), fields, &given, &shown);
+        self.missing_fields((head_at(node, x), node), fields, &given, &shown);
     }
 
     /// `Shape.Circle{…}`
     fn variant_lit(&mut self, node: &'a Node, x: &'a StructLit, variant: DeclId, want: Ty) -> Ty {
         let head = x.type_name.as_deref()?;
         let owner = self.program().decls[variant].parent?;
+        if self.refuse_opaque_variant(head_at(node, x), variant) {
+            self.values_of(&x.fields);
+            return None;
+        }
         let of = self.variant(variant)?;
         let params = self.program().type_decl(owner)?.params.clone();
         let args = self.program().types.params_of(&params);
@@ -395,6 +416,10 @@ impl<'a> Checker<'_, 'a> {
             }
             if let Some((decl, _)) = self.named(base) {
                 if let Some(Shape::Struct { .. }) = self.shape_of(base) {
+                    if self.refuse_opaque(node.head.pos, decl) {
+                        self.values_of(&x.fields);
+                        return None;
+                    }
                     let whole = self.fresh(decl, Some(base))?;
                     let ty = self.whole_lit(node, x, whole, Some(want))?;
                     let built = self.base(ty);

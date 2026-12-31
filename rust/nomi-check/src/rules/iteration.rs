@@ -6,8 +6,8 @@
 //! holds one may only be passed as one.
 
 use nomi_syntax::ast::{
-    Break, Continue, FieldAccess, FuncDef, ImportBlock, ImportStmt, Lambda, NodeKind, TestDecl,
-    Visibility,
+    Break, Continue, FieldAccess, FuncDef, Head, ImportBlock, ImportStmt, Lambda, NodeKind,
+    TestDecl, Visibility,
 };
 use nomi_syntax::shape::{cast, walk, Field};
 use nomi_syntax::token::Pos;
@@ -17,6 +17,7 @@ use crate::body::syntax::starts_at;
 use crate::diagnostic::{Diagnostic, Problem};
 use crate::known::Item;
 use crate::print::spelled;
+use crate::source::Extent;
 
 use super::{bare, passed, At, Rules, Site};
 
@@ -260,7 +261,7 @@ impl Misplaced {
 struct Uses {
     /// The functions with a `break` or a `continue` that are used.
     used: Vec<DeclId>,
-    found: Vec<(Pos, Misplaced)>,
+    found: Vec<(Extent, Misplaced)>,
 }
 
 impl<'a> Rules<'_, 'a> {
@@ -285,7 +286,7 @@ impl<'a> Rules<'_, 'a> {
                 x.visibility == Visibility::Private && decl.is_some_and(|x| !used.contains(x))
             };
             if let Some(pos) = Signals::of_function(x).first().filter(|_| run || unused()) {
-                found.push((pos, Misplaced::Uncaught(x.name.clone())));
+                found.push((pos.into(), Misplaced::Uncaught(x.name.clone())));
             }
         }
         for node in self.tree() {
@@ -340,7 +341,8 @@ impl<'a> Rules<'_, 'a> {
         let state = state.and_then(|_| self.argument(site, 0));
         if let (Some(NodeKind::Lambda(x)), Some(state)) = (callback.map(|x| &x.kind), state) {
             if x.params.is_empty() {
-                out.found.push((starts_at(state), Misplaced::StateOfNone));
+                out.found
+                    .push((starts_at(state).into(), Misplaced::StateOfNone));
             }
         }
         let func = At::node(&site.call.func);
@@ -366,7 +368,8 @@ impl<'a> Rules<'_, 'a> {
                     }
                     _ => None,
                 };
-                out.found.extend(skips.map(|x| (x, Misplaced::Iterate)));
+                out.found
+                    .extend(skips.map(|x| (x.into(), Misplaced::Iterate)));
             }
             match named {
                 Some((decl, _)) => out.used.push(decl),
@@ -393,12 +396,16 @@ impl<'a> Rules<'_, 'a> {
             example,
             within: within.is_some(),
         };
-        out.found.extend(at.head.map(|x| (x.pos, what)));
+        let whole = |x: &Head| Extent {
+            start: x.span.start,
+            end: x.span.end,
+        };
+        out.found.extend(at.head.map(|x| (whole(x), what)));
     }
 
     /// Finds each `break` and `continue` that no iteration catches. One in a
     /// function of the file is what `uses` is about.
-    fn strays(&self, at: At<'a>, caught: bool, out: &mut Vec<(Pos, Misplaced)>) {
+    fn strays(&self, at: At<'a>, caught: bool, out: &mut Vec<(Extent, Misplaced)>) {
         if let Some(x) = at.cast::<FuncDef>() {
             return self.strays_of(x, false, out);
         }
@@ -407,7 +414,7 @@ impl<'a> Rules<'_, 'a> {
             None => at.cast::<Continue>().map(|_| "continue"),
         };
         if let (Some(keyword), Some(head), false) = (keyword, at.head, caught) {
-            out.push((head.pos, Misplaced::Stray(keyword)));
+            out.push((head.pos.into(), Misplaced::Stray(keyword)));
         }
         let Some(site) = Site::of(at) else {
             let caught = caught && at.cast::<Lambda>().is_none() && at.cast::<TestDecl>().is_none();
@@ -426,7 +433,7 @@ impl<'a> Rules<'_, 'a> {
         }
     }
 
-    fn strays_of(&self, x: &'a FuncDef, of_file: bool, out: &mut Vec<(Pos, Misplaced)>) {
+    fn strays_of(&self, x: &'a FuncDef, of_file: bool, out: &mut Vec<(Extent, Misplaced)>) {
         for default in x.params.iter().filter_map(|x| x.default.as_deref()) {
             self.strays(At::node(default), false, out);
         }

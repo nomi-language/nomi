@@ -360,7 +360,7 @@ impl<'a> Checker<'_, 'a> {
 
     /// How a value of `have` becomes a `want`, a subtype or a `type` that is
     /// built through a check.
-    fn unlike_rule(&mut self, want: TypeId, have: TypeId) -> Option<String> {
+    pub(super) fn unlike_rule(&mut self, want: TypeId, have: TypeId) -> Option<String> {
         if self.open(have) {
             return None;
         }

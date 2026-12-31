@@ -49,7 +49,13 @@ pub(crate) fn run(sources: &Sources, program: Program) -> Declaring<'_> {
     for &decl in &types {
         stage.demand(decl);
     }
-    stage.break_cycles(&types);
+    let mut built = types.clone();
+    let order = dependencies_first(sources);
+    built.sort_by_cached_key(|&x| {
+        let file = stage.program.decls[x].file;
+        order.iter().position(|&y| y == file)
+    });
+    stage.break_cycles(&built);
     for &decl in &types {
         stage.type_body(decl);
     }

@@ -249,7 +249,8 @@ impl<'a> Checker<'_, 'a> {
             return None;
         };
         self.pattern_head(head, None);
-        if self.refuse_opaque(node.head.pos, decl) {
+        let pos = node.head.pos;
+        if self.refuse_opaque(pos, decl) || self.refuse_opaque_base(pos, decl) {
             return None;
         }
         let whole = self.fresh(decl, want)?;
@@ -1052,7 +1053,7 @@ impl<'a> Checker<'_, 'a> {
             _ => statics(parts),
         };
         let ty = self.fresh(decl, None)?;
-        Some(self.checked_literal(&text, ty, Some(want)))
+        Some(self.checked_literal(node, &text, ty, Some(want)))
     }
 
     /// The impl by which a string written where a `ty` is asked for is
@@ -1173,12 +1174,15 @@ impl<'a> Checker<'_, 'a> {
                 continue;
             };
             let of = self.named(whole).map_or(tag, |x| x.0);
+            if !checked && self.second_handler(at, tag, of, interface) {
+                return None;
+            }
             let mut ty = (*result)?;
             let error = self.args_of(ty, Item::Result).map(|x| x[1]);
             let error = error.filter(|_| fixed);
             self.note_tagged(node, &x.parts, (item, of), (by, *slot), error);
             if checked {
-                return Some(self.checked_literal(&statics(&x.parts), ty, want));
+                return Some(self.checked_literal(node, &statics(&x.parts), ty, want));
             }
             if let Some(typed) = self.regex_literal(x, ty) {
                 ty = typed;
@@ -1197,8 +1201,36 @@ impl<'a> Checker<'_, 'a> {
         None
     }
 
+    /// Reports a literal of the type `of`, whose tag is `tag`, when the type
+    /// has a `from_fragments` beside that of its impl of `interface`: its own,
+    /// or the first by the name of the interface.
+    fn second_handler(&mut self, at: Pos, tag: DeclId, of: DeclId, interface: DeclId) -> bool {
+        let handler = self.intern("from_fragments");
+        let provided = self.kept.provided.get(&(of, handler));
+        let provided = provided.map_or(&[][..], Vec::as_slice);
+        let program = &self.declared.program;
+        let named = |x: DeclId| program.decls[x].name;
+        let rivals = provided.iter().filter(|x| x.interface != Some(interface));
+        let written = rivals.filter_map(|x| Some((x.interface.map(named), x.item?)));
+        let first = written.min_by_key(|x| x.0.map(|x| program.text(x)));
+        let Some((interface, item)) = first else {
+            return false;
+        };
+        let line = program.decls[item].pos.line;
+        let name = named(tag);
+        self.problem(
+            at,
+            Problem::TwoLiteralHandlers {
+                name,
+                interface,
+                line,
+            },
+        );
+        true
+    }
+
     /// The arguments of a checked literal's type that its place says.
-    fn checked_literal(&mut self, text: &str, ty: TypeId, want: Ty) -> TypeId {
+    fn checked_literal(&mut self, node: &Node, text: &str, ty: TypeId, want: Ty) -> TypeId {
         let Some((decl, args)) = self.named(ty) else {
             return ty;
         };
@@ -1213,6 +1245,22 @@ impl<'a> Checker<'_, 'a> {
         if self.known(Item::Route) == Some(decl) && self.open(args[0]) {
             let params = self.route_params(text);
             self.unify(Mode::Same, args[0], params);
+        }
+        if self.known(Item::Route) == Some(decl) {
+            let params = self.resolved(args[0]);
+            let unread = match self.kind(params).clone() {
+                TypeKind::Record(fields) if !self.open(params) && !self.has_params(params) => {
+                    self.unread_field(&fields)
+                }
+                _ => None,
+            };
+            if let Some(unread) = unread {
+                let at = match &node.kind {
+                    NodeKind::TaggedString(x) => tag_at(node, x),
+                    _ => node.head.pos,
+                };
+                self.problem(at, Problem::RouteParams(unread.into()));
+            }
         }
         self.resolved(ty)
     }

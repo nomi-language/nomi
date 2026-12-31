@@ -16,6 +16,7 @@ pub enum Asks {
     /// What a type parameter is bounded by.
     Bound,
     Interpolation,
+    Dbg,
     /// `<`, and what it does, or the operator's function as it is called.
     Operator {
         verb: &'static str,
@@ -107,6 +108,14 @@ pub enum Lack {
     /// A call of `function`, one of `interface` that takes no `self`, which
     /// does not say whose it is.
     Unnamed { interface: DeclId, function: Name },
+    /// A call of `function`, one of the impl of `interface` for the generic
+    /// `owner`, which does not say what `owner` is of.
+    UnnamedInstance {
+        owner: DeclId,
+        interface: DeclId,
+        function: Name,
+        takes: bool,
+    },
     /// A function that needs the type an interface's value holds.
     Unknowable(Box<Unknowable>),
     /// Two values that `op` cannot compare, as `part` has no equality.
@@ -152,6 +161,7 @@ impl Asks {
             Asks::Call(by) => format!("by the call `{by}`"),
             Asks::Bound => "by a `where` bound".to_string(),
             Asks::Interpolation => "to interpolate it".to_string(),
+            Asks::Dbg => "via call site".to_string(),
             Asks::Operator { verb, op } => format!("via {verb} operator `{op}`"),
             Asks::Argument { param, by } => format!("by parameter `{param}` of `{by}`"),
             Asks::Membership => "via membership test `in`".to_string(),
@@ -211,6 +221,23 @@ impl Lack {
                     "call it on the implementing type (`Type.{function}(...)`), or on a type \
                      parameter bounded by {interface} (`T.{function}(...)` with `where T: \
                      {interface}`)"
+                )]
+            }
+            Lack::UnnamedInstance {
+                owner,
+                interface,
+                function,
+                takes,
+            } => {
+                let count = program.type_decl(*owner).map_or(0, |x| x.params.len());
+                vec![format!(
+                    "call it through the interface with the instance as its type argument: \
+                     `{}.{}<{}<{}>>{}`, with the type for each `_`",
+                    program.text(program.decls[*interface].name),
+                    program.text(*function),
+                    program.text(program.decls[*owner].name),
+                    vec!["_"; count].join(", "),
+                    if *takes { "(...)" } else { "()" },
                 )]
             }
             Lack::Unguaranteed(x) => vec![x.help.to_string()],
@@ -343,6 +370,21 @@ impl Lack {
                 name(interface),
                 program.text(*function)
             ),
+            Lack::UnnamedInstance {
+                owner, function, ..
+            } => {
+                let params = program.type_decl(*owner).map(|x| &x.params[..]);
+                let params = params.unwrap_or_default().iter();
+                let params = params.map(|x| program.text(program.types.params[*x].name));
+                let params: Vec<&str> = params.collect();
+                format!(
+                    "`{0}.{1}` names no instance of `{0}`, and its impl is for every `{0}<{2}>`, \
+                     so this call does not say which one it runs for",
+                    name(owner),
+                    program.text(*function),
+                    params.join(", ")
+                )
+            }
             Lack::Unknowable(x) => x.message(program),
             Lack::Compared { op, ty, part } => {
                 let (what, is_iter) = program.unequal(*part);
