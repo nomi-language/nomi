@@ -7,10 +7,10 @@
 //! - by `nomi run`;
 //! - under a debugger that has no breakpoint, whose code is linked with a step
 //!   before each statement and each name in a cell of its own;
-//! - from the image that `nomi build` attaches to an executable, which has only
-//!   what `main` reaches. The image is run here and not by the engine's binary,
-//!   which a test of this package does not build. A program with a `todo` or a
-//!   `dbg` is one that `nomi build` refuses.
+//! - from the image that `nomi build` attaches to an executable, read back from
+//!   its bytes. It is run here and not by the engine's binary, which a test of
+//!   this package does not build. A program with a `todo` or a `dbg` is one that
+//!   `nomi build` refuses.
 //!
 //! The other blocks are parts of programs, and are held to parse
 //! (`rust/nomi-repo`).
