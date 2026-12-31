@@ -91,8 +91,8 @@ const TYPES: [(&str, &str); 65] = [
     (".zip", "application/zip"),
 ];
 
-/// What a file with this name and these octets is.
-fn content_type(name: &str, data: &[u8]) -> &'static str {
+/// What a file with this name and these octets is, as a header says it.
+pub fn content_type(name: &str, data: &[u8]) -> &'static str {
     let file = name.rsplit('/').next().unwrap_or_default();
     let extension = file.rfind('.').map_or("", |at| &file[at..]).to_lowercase();
     match TYPES.binary_search_by(|(of, _)| (*of).cmp(&extension)) {

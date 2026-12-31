@@ -26,7 +26,7 @@
 //!   request that runs the program waits.
 //! - `display.mjs` steps the pictures of a block: their input, their ticks and
 //!   what they draw. `pads.mjs` reads the controllers.
-//! - `frame.mjs` reads the text of a frame ([`nomi_web::text`]) and compares two.
+//! - `frame.mjs` reads the text of a frame ([`nomi_page::text`]) and compares two.
 //!
 //! # A block
 //!
@@ -40,13 +40,18 @@
 //! an `Err`. There are no threads: a wait of the program's holds up the worker
 //! that the module is in, but for a picture's, which the page's script steps
 //! ([`picture`]).
+//!
+//! # The engine alone
+//!
+//! What `nomi build --web` writes runs on `nomi-engine-web`, which the same
+//! script loads. What the two share is [`nomi_page`].
 mod editor;
 mod picture;
 
 use std::io::{Read, Write};
 use std::path::Path;
 
-use nomi_web::{block, format, packages, run, screen};
+use nomi_web::{block, format, packages, run};
 use serde_json::{json, Value};
 
 /// The answer to a request, which has the name of what it asks as `op`.

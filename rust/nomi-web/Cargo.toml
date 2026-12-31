@@ -15,7 +15,7 @@ nomi-format = { path = "../nomi-format" }
 nomi-host = { path = "../nomi-host" }
 nomi-hover = { path = "../nomi-hover" }
 nomi-lsp = { path = "../nomi-lsp" }
-nomi-num = { path = "../nomi-num" }
+nomi-page = { path = "../nomi-page" }
 nomi-project = { path = "../nomi-project" }
 nomi-query = { path = "../nomi-query" }
 nomi-report = { path = "../nomi-report" }

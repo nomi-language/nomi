@@ -1433,6 +1433,18 @@ dependencies = [
 ]
 
 [[package]]
+name = "nomi-page"
+version = "0.0.0"
+dependencies = [
+ "nomi-host",
+ "nomi-num",
+ "nomi-rt",
+ "nomi-text",
+ "nomi-vm",
+ "serde_json",
+]
+
+[[package]]
 name = "nomi-phrase"
 version = "0.0.0"
 dependencies = [
@@ -1548,7 +1560,7 @@ dependencies = [
  "nomi-host",
  "nomi-hover",
  "nomi-lsp",
- "nomi-num",
+ "nomi-page",
  "nomi-project",
  "nomi-query",
  "nomi-report",

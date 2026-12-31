@@ -175,7 +175,12 @@ class Clock {
 
 const NOTHING = { open: true, keys: [], keysPressed: [], x: 0, y: 0, down: false, pressed: false, controllers: [] };
 
-/** A picture's program and its display. */
+/** A picture's program and its display. Its `page` is told what it shows and
+ * that it is over (`done`). A page that has them is told three things more:
+ * `wrote`, each text as it is written, with 1 for the standard output and 2
+ * for the standard error, which is not in `done` then; `staged`, the size of
+ * each new stage; and `reads`, that the program waits for standard input, with
+ * what goes on with it. */
 class Picture {
   held = new Set();
   struck = new Set();
@@ -404,9 +409,10 @@ class Picture {
     const ran = this.nomi.ask({ op: "picture-pump", key: this.image.key, input });
     for (const [kind, text] of ran.shown ?? []) this[kind](text);
     if (ran.over) {
-      this.ended(ran.error);
+      this.ended(ran);
       return null;
     }
+    if (ran.reads) this.page.reads(() => this.step(null));
     if (ran.waits && !this.isAsking) {
       this.isAsking = true;
       if (++this.asked === TICKS + 1) this.later = this.shown;
@@ -415,10 +421,10 @@ class Picture {
     return this.isAsking ? this.nextInput() : null;
   }
 
-  ended(error) {
+  ended({ error, status }) {
     const isAgain = this.isAgain && !this.isStopped;
     this.isAgain = false;
-    if (!isAgain) return this.over(error);
+    if (!isAgain) return this.over(error, status);
     // Its main runs again from its start, for a seek back.
     Object.assign(this, { undrawn: null, tick: 0, output: "", asked: 0, first: null, shown: null, later: null });
     this.isAsking = false;
@@ -427,7 +433,7 @@ class Picture {
     this.start();
   }
 
-  over(error) {
+  over(error, status) {
     this.isAsking = false;
     this.leave();
     this.showUndrawn();
@@ -437,14 +443,23 @@ class Picture {
     this.judge?.beside.end();
     // The page ends a picture that has tests, with what they say.
     if (!this.image.tests && !this.isGone) this.nomi.ask({ op: "picture-end", key: this.image.key });
-    this.page.done({ output: this.output, error });
+    this.page.done({ output: this.output, error, status });
     this.done();
   }
 
   // What it shows, each by the name the module gives it.
 
   written(text) {
-    this.output += text;
+    this.wrote(1, text);
+  }
+
+  warned(text) {
+    this.wrote(2, text);
+  }
+
+  wrote(to, text) {
+    if (this.page.wrote) this.page.wrote(to, text);
+    else this.output += text;
   }
 
   frame(text) {
@@ -471,6 +486,8 @@ class Picture {
     const frame = this.undrawn;
     if (!frame) return;
     this.undrawn = null;
+    const { width, height } = frame.stage;
+    if (width !== this.stage.width || height !== this.stage.height) this.page.staged?.(width, height);
     this.stage = frame.stage;
     this.last = frame;
     draw(this.ctx, frame);
