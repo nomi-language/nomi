@@ -9,9 +9,12 @@ import (
 )
 
 // The test modules are assembled here by hand, from the text in
-// testdata/<name>.wat beside each, so the tests need no WebAssembly
-// toolchain. TestFixturesAreTheirAssembly holds testdata/<name>.wasm to
+// <name>.wat of fixtureDir, so the tests need no WebAssembly
+// toolchain. TestFixturesAreTheirAssembly holds <name>.wasm there to
 // what this file assembles; NOMI_REGENERATE_EXPECTATIONS=1 writes them.
+
+// fixtureDir holds the modules, which the Rust engine's tests read too.
+var fixtureDir = filepath.Join("..", "..", "rust", "nomi-wasm", "testdata")
 
 func sleb(n int64) []byte {
 	var out []byte
@@ -277,7 +280,7 @@ var fixtures = map[string]mod{
 // fixture is the committed module name.
 func fixture(t testing.TB, name string) []byte {
 	t.Helper()
-	data, err := os.ReadFile(filepath.Join("testdata", name+".wasm"))
+	data, err := os.ReadFile(filepath.Join(fixtureDir, name+".wasm"))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -287,7 +290,7 @@ func fixture(t testing.TB, name string) []byte {
 func TestFixturesAreTheirAssembly(t *testing.T) {
 	for n, m := range fixtures {
 		want := m.assemble()
-		path := filepath.Join("testdata", n+".wasm")
+		path := filepath.Join(fixtureDir, n+".wasm")
 		if os.Getenv("NOMI_REGENERATE_EXPECTATIONS") == "1" {
 			if err := os.WriteFile(path, want, 0o644); err != nil {
 				t.Fatal(err)
@@ -301,7 +304,7 @@ func TestFixturesAreTheirAssembly(t *testing.T) {
 		if !bytes.Equal(got, want) {
 			t.Errorf("%s is not what fixtures_test.go assembles; rerun with NOMI_REGENERATE_EXPECTATIONS=1", path)
 		}
-		if _, err := os.Stat(filepath.Join("testdata", n+".wat")); err != nil {
+		if _, err := os.Stat(filepath.Join(fixtureDir, n+".wat")); err != nil {
 			t.Errorf("%s has no .wat source beside it: %v", path, err)
 		}
 	}

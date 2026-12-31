@@ -116,7 +116,7 @@ func syntaxInputs(t *testing.T) []syntaxInput {
 			}
 		}
 	}
-	for _, rel := range tracked("*/testdata/fuzz/*") {
+	for _, rel := range tracked("rust/nomi-syntax/tests/fuzz/saved/*") {
 		lines := bufio.NewScanner(strings.NewReader(read(rel)))
 		lines.Buffer(nil, 1<<24)
 		for n := 1; lines.Scan(); n++ {

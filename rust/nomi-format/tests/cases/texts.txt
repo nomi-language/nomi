@@ -35508,7 +35508,7 @@ out
 |    |> Iter.each(io.print)
 |end
 |
-== spaced cmd/nomi/testdata/types/shop/api/orders.nomi
+== spaced rust/nomi-cli/tests/types/shop/api/orders.nomi
 source
 |import
 |
@@ -35673,7 +35673,7 @@ out
 |derive FromJson for User
 |
 |
-== spaced cmd/nomi/testdata/types/shop/models.nomi
+== spaced rust/nomi-cli/tests/types/shop/models.nomi
 source
 |import
 |
@@ -35965,7 +35965,7 @@ out
 |end
 |
 |
-== spaced cmd/nomi/testdata/types/shop/views/hidden.nomi
+== spaced rust/nomi-cli/tests/types/shop/views/hidden.nomi
 source
 |import std::json.ToJson
 |
@@ -36016,7 +36016,7 @@ out
 |end
 |
 |
-== commented cmd/nomi/testdata/types/shop/views/plain.nomi
+== commented rust/nomi-cli/tests/types/shop/views/plain.nomi
 source
 |pub struct Banner
 |    text: String
@@ -36042,7 +36042,7 @@ out
 |    // c13
 |end
 |
-== split cmd/nomi/testdata/types/shop/views/plain.nomi
+== split rust/nomi-cli/tests/types/shop/views/plain.nomi
 source
 |
 |pub struct Banner
@@ -61020,7 +61020,7 @@ out
 |    label
 |end
 |
-== split internal/lsp/testdata/import_actions.nomi
+== split rust/nomi-lsp/tests/programs/import_actions.nomi
 source
 |
 |// Import code-actions fixture. Demonstrates the LSP's import management:
@@ -61117,7 +61117,7 @@ out
 |    |> io.inspect()
 |end
 |
-== joined internal/lsp/testdata/selective_inspect.nomi
+== joined rust/nomi-lsp/tests/programs/selective_inspect.nomi
 source
 |import std::io.inspect
 |
@@ -61131,7 +61131,7 @@ out
 |    inspect(42)
 |end
 |
-== spaced internal/lsp/testdata/selective_inspect.nomi
+== spaced rust/nomi-lsp/tests/programs/selective_inspect.nomi
 source
 |import std::io.inspect
 |
@@ -61157,7 +61157,7 @@ out
 |end
 |
 |
-== split internal/lsp/testdata/selective_inspect.nomi
+== split rust/nomi-lsp/tests/programs/selective_inspect.nomi
 source
 |
 |import std::io.inspect
@@ -61176,7 +61176,7 @@ out
 |    inspect(42)
 |end
 |
-== spaced internal/lsp/testdata/signatures_core.nomi
+== spaced rust/nomi-lsp/tests/programs/signatures_core.nomi
 source
 |interface Named
 |

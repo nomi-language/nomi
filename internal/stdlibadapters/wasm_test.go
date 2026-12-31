@@ -48,7 +48,7 @@ func TestRtFuncs_WasmModules(t *testing.T) {
 		}
 	}
 	fixture := func(name string) rt.Bytes {
-		data, err := os.ReadFile(filepath.Join("..", "stdwasm", "testdata", name+".wasm"))
+		data, err := os.ReadFile(filepath.Join("..", "..", "rust", "nomi-wasm", "testdata", name+".wasm"))
 		if err != nil {
 			t.Fatal(err)
 		}

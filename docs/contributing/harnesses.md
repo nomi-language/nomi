@@ -542,8 +542,9 @@ fails on an operation it does not know.
 ### Fuzz targets
 
 A fuzz target is a rule and the inputs that it holds the rule to. It has the
-name of the Go one whose saved inputs it reads, from `testdata/fuzz/<Target>/`
-in the Go one's package. In each, a panic breaks the rule too.
+name of the Go one, and both read the saved inputs of
+`rust/nomi-syntax/tests/fuzz/saved/<Target>/`, to which the package of a Go
+target has a link. In each, a panic breaks the rule too.
 
 Three take a program:
 

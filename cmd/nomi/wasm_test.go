@@ -7,7 +7,7 @@ import (
 	"testing"
 )
 
-// wasmProject is testdata/wasm with internal/stdwasm's committed modules
+// wasmProject is testdata/wasm with rust/nomi-wasm's committed modules
 // under wasm/, which its files embed, copied into a directory of the test's.
 func wasmProject(t *testing.T) string {
 	t.Helper()
@@ -20,7 +20,7 @@ func wasmProject(t *testing.T) string {
 		mustWrite(t, filepath.Join(dir, src), string(data))
 	}
 	for _, name := range []string{"values", "imports", "upper", "state", "initialize"} {
-		data, err := os.ReadFile(filepath.Join(repoRoot(t), "internal", "stdwasm", "testdata", name+".wasm"))
+		data, err := os.ReadFile(filepath.Join(repoRoot(t), "rust", "nomi-wasm", "testdata", name+".wasm"))
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -57,7 +57,7 @@ func TestWasm_ATrapInAnImportIsTheCallsTrap(t *testing.T) {
 	}
 }
 
-// wasmUpper is internal/stdwasm's testdata/upper.wasm as hex, which a
+// wasmUpper is rust/nomi-wasm's testdata/upper.wasm as hex, which a
 // program decodes without reading a file.
 const wasmUpper = "0061736d01000000010c0260017f017f60027f7f017e030302000105030100010607017f014180080b071a0305616c6c6f6300000575707065720001066d656d6f727902000a59021101017f23002101230020006a240020010b4502017f017f02400340200220014f0d01200020026a200020026a2d00002203200341e1006b411a4941206c6b3a0000200241016a21020c000b0b2000ad4220862001ad840b"
 

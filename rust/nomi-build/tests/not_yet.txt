@@ -1,6 +1,5 @@
 cmd/nomi/build_embed_test.go:13 3/6
 cmd/nomi/main_test.go:1017 2/4
-cmd/nomi/testdata/types/shop/api/orders.nomi 47/51
 cmd/nomi/testdata/wasm/modules_test.nomi 184/185
 cmd/nomi/testdata/wasm/trap.nomi 13/15
 internal/analysis/branch_join_test.go:105 6/7
@@ -254,6 +253,7 @@ lib/sql/sqlkit/sqltext.nomi 107/110
 lib/sql/sqlkit/tools/generate.nomi 2166/2175
 lib/sql/sqlkit/tools/generate.nomi rows 16/19
 lib/storage/s3/s3_test.nomi 306/311
+rust/nomi-cli/tests/types/shop/api/orders.nomi 47/51
 spec:L1595 0/1
 spec:L4097 0/2
 spec:L5528 2/4
