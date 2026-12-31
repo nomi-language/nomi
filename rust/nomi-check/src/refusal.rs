@@ -30,6 +30,8 @@ pub enum Refusal {
         want: usize,
         got: usize,
     },
+    /// A variant shaped like a struct, named where it is not built.
+    NotAFunction { label: Box<str> },
     /// Arguments beside the value a pipe passes.
     Piped { label: Box<str>, more: usize },
     /// A struct that is not given one record.
@@ -99,6 +101,10 @@ impl Refusal {
             Refusal::NoPositionalForm { label } => format!(
                 "{label} is a struct-shaped variant and has no positional form; construct it with \
                  {label}{{...}} or {label}({{...}})"
+            ),
+            Refusal::NotAFunction { label } => format!(
+                "{label} is a struct-shaped variant and is not a function value; build it with \
+                 {label}{{...}} or {label}({{...}}), inside a lambda where a function is needed"
             ),
             Refusal::TakesOne {
                 label,

@@ -647,6 +647,7 @@ impl<'a> Checker<'_, 'a> {
             Meaning::Function(x) => Some(x.ty),
             Meaning::Once(_) => self.once_type(decl),
             Meaning::Variant(_) if self.refuse_opaque_variant(pos, decl) => None,
+            Meaning::Variant(_) if !callee && self.refuse_variant_value(pos, decl) => None,
             Meaning::Variant(x) => {
                 let embedded = x.embedded.and_then(|x| self.named(x));
                 if let Some((embedded, _)) = embedded.filter(|_| !callee) {
@@ -970,6 +971,9 @@ impl<'a> Checker<'_, 'a> {
         let Found::Decl(decl) = found else {
             return None;
         };
+        if !self.program().apps.contains(&decl) {
+            return None;
+        }
         let whole = self.program().types.named(decl, &[]);
         let fields = self.fields_of(whole).unwrap_or_default();
         let field = fields.iter().find(|x| *self.text(x.name) == *text);
@@ -1454,7 +1458,7 @@ impl<'a> Checker<'_, 'a> {
     }
 
     /// `.Name`, whose enum is what its place asks for.
-    pub(super) fn dot_variant(&mut self, pos: Pos, text: &str) -> Ty {
+    pub(super) fn dot_variant(&mut self, pos: Pos, text: &str, callee: bool) -> Ty {
         let name = self.intern(text);
         let whole = self.body.expected.map(|x| self.base(x));
         let whole = whole.filter(|&x| matches!(self.shape_of(x), Some(Shape::Enum { .. })));
@@ -1470,7 +1474,9 @@ impl<'a> Checker<'_, 'a> {
             return None;
         };
         self.used(pos.right(1), Means::Decl(variant), None);
-        if self.refuse_opaque_variant(pos, variant) {
+        if self.refuse_opaque_variant(pos, variant)
+            || !callee && self.refuse_variant_value(pos, variant)
+        {
             return None;
         }
         match self.payload_of(variant, whole) {

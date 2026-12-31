@@ -61,6 +61,17 @@ pub enum Mispattern {
         named: Box<str>,
         ty: TypeId,
     },
+    /// `Mood.Blue`, for a value of another enum. `of` is what `Mood` is.
+    QualifiedByOther {
+        written: Box<str>,
+        of: Box<str>,
+        whole: Name,
+    },
+    /// `Of.Blue`, where `Of` is `what` and no type.
+    QualifiedByNoType {
+        qualifier: Box<str>,
+        what: Box<str>,
+    },
     NamesOtherStruct {
         named: Box<str>,
         ty: TypeId,
@@ -74,9 +85,11 @@ pub enum Mispattern {
         owner: Box<str>,
     },
     /// Fields it leaves out without a `..`.
+    /// `bare` is whether it is a variant's with no field named.
     LeavesOut {
         head: Box<str>,
         fields: Vec<Name>,
+        bare: bool,
     },
     /// A type taken apart where its declaration does not let it be.
     Opaque {
@@ -166,6 +179,16 @@ impl Mispattern {
                     with_article(&shown(ty))
                 )
             }
+            Mispattern::QualifiedByOther { written, of, whole } => {
+                let whole = text(whole);
+                format!(
+                    "pattern `{written}` is qualified by {of}, but the value matched is {} {whole}",
+                    article(whole)
+                )
+            }
+            Mispattern::QualifiedByNoType { qualifier, what } => {
+                format!("`{qualifier}` is {what}, not a type")
+            }
             Mispattern::NamesOtherStruct { named, ty } => {
                 format!(
                     "struct pattern names {named}, but the value is a {}",
@@ -179,7 +202,7 @@ impl Mispattern {
             Mispattern::NoField { name, owner } => {
                 format!("field {} not found in type {owner}", text(name))
             }
-            Mispattern::LeavesOut { head, fields } => {
+            Mispattern::LeavesOut { head, fields, .. } => {
                 let s = if fields.len() > 1 { "s" } else { "" };
                 let quoted = fields.iter().map(|x| format!("'{}'", text(x)));
                 let quoted: Vec<String> = quoted.take(MOST_NAMED).collect();

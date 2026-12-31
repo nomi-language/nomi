@@ -1063,6 +1063,7 @@ fn first_of(node: &Node) -> &Node {
         NodeKind::Is(x) => first_of(&x.value),
         NodeKind::Ascription(x) => first_of(&x.value),
         NodeKind::FieldAccess(x) => first_of(&x.object),
+        NodeKind::RangeLit(x) => x.start.as_deref().map_or(node, first_of),
         _ => node,
     }
 }

@@ -136,7 +136,7 @@ C TestMissingImpls_ABlockLocalTypeHasNoStdTypesImpl@09e5a76f
 A check main.nomi
 E 1
 N 0
-H 7fabfac0dd7e305aaebe363cbe93721f0c58f20039b785ffcce459f6736e5f00
+H a07a087dec4bb8221c52cf96fe89843c70cc3f87d9976abd1b94f30881c3faa9
 S -- main.nomi 121 --
 S fn main()
 S     type DateTime Int end
@@ -148,11 +148,11 @@ S end
 S
 S
 T --- stderr ---
-T error: no impl of `Comparable` for `main.DateTime` (required by a `where` bound)
-T  --> main.nomi:6:18
+T error: main.DateTime does not implement Comparable (required by `where T: Comparable`)
+T  --> main.nomi:6:9
 T   |
 T 6 |     _ = Iter.sort([a, b])
-T   |                  ^
+T   |         ^^^^
 T   = help: `main.DateTime` is declared inside a body, where it can have no impl or derive; declare it at module level to give it an impl of `Comparable`
 T
 C TestMissingImpls_ABlockLocalTypeHasNoStdTypesImpl@0a42c326
@@ -211,7 +211,7 @@ C TestMissingImpls_ABlockLocalTypeHasNoStdTypesImpl@0c6f6b0e
 A check main.nomi
 E 1
 N 0
-H 96cf6dd13392f37d625245a76a6f901c0647fbe3cc67d5cc089c4f86edafadab
+H ee856cc0553f624d86900ba002bdddb9fc495106c2f41e4e7dd44139ecbb89cc
 S -- main.nomi 139 --
 S fn main()
 S     enum Duration
@@ -226,11 +226,11 @@ S end
 S
 S
 T --- stderr ---
-T error: no impl of `Comparable` for `main.Duration` (required by a `where` bound)
-T  --> main.nomi:9:18
+T error: main.Duration does not implement Comparable (required by `where T: Comparable`)
+T  --> main.nomi:9:9
 T   |
 T 9 |     _ = Iter.sort([a, b])
-T   |                  ^
+T   |         ^^^^
 T   = help: `main.Duration` is declared inside a body, where it can have no impl or derive; declare it at module level to give it an impl of `Comparable`
 T
 C TestMissingImpls_ABlockLocalTypeHasNoStdTypesImpl@0c96e8f9
@@ -1082,7 +1082,7 @@ C TestMissingImpls_ABlockLocalTypeHasNoStdTypesImpl@2eb49e00
 A check main.nomi
 E 1
 N 0
-H b1520cffbba1ed8c7c2937966c61d0eacf295d7ad6a0f4902e6c5c2d6ef69a62
+H 72c9d8dee5163338893bcf3c7f1c6def6e09f259e498f2ef5345a6ac26379c26
 S -- main.nomi 138 --
 S fn main()
 S     enum DateTime
@@ -1097,11 +1097,11 @@ S end
 S
 S
 T --- stderr ---
-T error: no impl of `Comparable` for `main.DateTime` (required by a `where` bound)
-T  --> main.nomi:9:17
+T error: main.DateTime does not implement Comparable (required by `where T: Comparable`)
+T  --> main.nomi:9:9
 T   |
 T 9 |     _ = Iter.max([a, b])
-T   |                 ^
+T   |         ^^^^
 T   = help: `main.DateTime` is declared inside a body, where it can have no impl or derive; declare it at module level to give it an impl of `Comparable`
 T
 C TestMissingImpls_ABlockLocalTypeHasNoStdTypesImpl@2f49efa6
@@ -1185,7 +1185,7 @@ C TestMissingImpls_ABlockLocalTypeHasNoStdTypesImpl@30658d2f
 A check main.nomi
 E 1
 N 0
-H d9de4cb14e2dade93cbb735b3abc4b5f49fcdb596812f140b4c3064e4c435064
+H bc200289e8516b5809400d78489dabfe39685ea9d09161217298ed3bddd904da
 S -- main.nomi 138 --
 S fn main()
 S     enum Duration
@@ -1200,11 +1200,11 @@ S end
 S
 S
 T --- stderr ---
-T error: no impl of `Comparable` for `main.Duration` (required by a `where` bound)
-T  --> main.nomi:9:17
+T error: main.Duration does not implement Comparable (required by `where T: Comparable`)
+T  --> main.nomi:9:9
 T   |
 T 9 |     _ = Iter.max([a, b])
-T   |                 ^
+T   |         ^^^^
 T   = help: `main.Duration` is declared inside a body, where it can have no impl or derive; declare it at module level to give it an impl of `Comparable`
 T
 C TestMissingImpls_ABlockLocalTypeHasNoStdTypesImpl@30b97847
@@ -1413,7 +1413,7 @@ C TestMissingImpls_ABlockLocalTypeHasNoStdTypesImpl@3c7f580f
 A check main.nomi
 E 1
 N 0
-H ff33507265c2201342235216e33580d2b713ed7fdabc912e72be78e3dcfc51a4
+H 65b14a5c7f5310691ed93c6564b051f7593b4c6bf6c696303b9d9c525f4050e3
 S -- main.nomi 120 --
 S fn main()
 S     type DateTime Int end
@@ -1425,11 +1425,11 @@ S end
 S
 S
 T --- stderr ---
-T error: no impl of `Comparable` for `main.DateTime` (required by a `where` bound)
-T  --> main.nomi:6:17
+T error: main.DateTime does not implement Comparable (required by `where T: Comparable`)
+T  --> main.nomi:6:9
 T   |
 T 6 |     _ = Iter.max([a, b])
-T   |                 ^
+T   |         ^^^^
 T   = help: `main.DateTime` is declared inside a body, where it can have no impl or derive; declare it at module level to give it an impl of `Comparable`
 T
 C TestMissingImpls_ABlockLocalTypeHasNoStdTypesImpl@3cccf7da
@@ -2014,7 +2014,7 @@ C TestMissingImpls_ABlockLocalTypeHasNoStdTypesImpl@5a076d04
 A check main.nomi
 E 1
 N 0
-H 71219c85e55395d2eb25c18c396b61f75ce1387e7dd5da73264b5d71a8d97416
+H 619c8ceb5364f2c93d9f0bb2a773c6047a6f589b707a8b6e107bf194d88f62f3
 S -- main.nomi 144 --
 S fn main()
 S     struct DateTime
@@ -2028,18 +2028,18 @@ S end
 S
 S
 T --- stderr ---
-T error: no impl of `Comparable` for `main.DateTime` (required by a `where` bound)
-T  --> main.nomi:8:18
+T error: main.DateTime does not implement Comparable (required by `where T: Comparable`)
+T  --> main.nomi:8:9
 T   |
 T 8 |     _ = Iter.sort([a, b])
-T   |                  ^
+T   |         ^^^^
 T   = help: `main.DateTime` is declared inside a body, where it can have no impl or derive; declare it at module level to give it an impl of `Comparable`
 T
 C TestMissingImpls_ABlockLocalTypeHasNoStdTypesImpl@5a422ded
 A check main.nomi
 E 1
 N 0
-H fe84b33a28165f694240e667c3925a3c38f099804b2a641f85ac63de19f6bf49
+H 396c288dfe926f63a23c6dd2afe4a49305316e4a77f3512a9f65d6424d5497eb
 S -- main.nomi 144 --
 S fn main()
 S     struct Duration
@@ -2053,11 +2053,11 @@ S end
 S
 S
 T --- stderr ---
-T error: no impl of `Comparable` for `main.Duration` (required by a `where` bound)
-T  --> main.nomi:8:18
+T error: main.Duration does not implement Comparable (required by `where T: Comparable`)
+T  --> main.nomi:8:9
 T   |
 T 8 |     _ = Iter.sort([a, b])
-T   |                  ^
+T   |         ^^^^
 T   = help: `main.Duration` is declared inside a body, where it can have no impl or derive; declare it at module level to give it an impl of `Comparable`
 T
 C TestMissingImpls_ABlockLocalTypeHasNoStdTypesImpl@5a522b6b
@@ -2087,7 +2087,7 @@ C TestMissingImpls_ABlockLocalTypeHasNoStdTypesImpl@5b2faf20
 A check main.nomi
 E 1
 N 0
-H 15f07454856262a74736a2d1e12cfe09429869e65bd59b8c109846a628b599a5
+H 195bd27e9782704a785abc0510a4e158846e7a9eb9a9ca318bf42359b278a060
 S -- main.nomi 120 --
 S fn main()
 S     type Duration Int end
@@ -2099,11 +2099,11 @@ S end
 S
 S
 T --- stderr ---
-T error: no impl of `Comparable` for `main.Duration` (required by a `where` bound)
-T  --> main.nomi:6:17
+T error: main.Duration does not implement Comparable (required by `where T: Comparable`)
+T  --> main.nomi:6:9
 T   |
 T 6 |     _ = Iter.max([a, b])
-T   |                 ^
+T   |         ^^^^
 T   = help: `main.Duration` is declared inside a body, where it can have no impl or derive; declare it at module level to give it an impl of `Comparable`
 T
 C TestMissingImpls_ABlockLocalTypeHasNoStdTypesImpl@5b929668
@@ -2865,7 +2865,7 @@ C TestMissingImpls_ABlockLocalTypeHasNoStdTypesImpl@838f9c30
 A check main.nomi
 E 1
 N 0
-H d748fefd3b11655d3298a6860f32e2e81385bcca1bf604975def6dccea6d3a2a
+H 160ab1a68b799d4e91e7394cc498a2ae83e9bc310f02b19fd70d7571d443eafd
 S -- main.nomi 132 --
 S fn main()
 S     struct Date
@@ -2879,11 +2879,11 @@ S end
 S
 S
 T --- stderr ---
-T error: no impl of `Comparable` for `main.Date` (required by a `where` bound)
-T  --> main.nomi:8:18
+T error: main.Date does not implement Comparable (required by `where T: Comparable`)
+T  --> main.nomi:8:9
 T   |
 T 8 |     _ = Iter.sort([a, b])
-T   |                  ^
+T   |         ^^^^
 T   = help: `main.Date` is declared inside a body, where it can have no impl or derive; declare it at module level to give it an impl of `Comparable`
 T
 C TestMissingImpls_ABlockLocalTypeHasNoStdTypesImpl@862a71b8
@@ -3186,7 +3186,7 @@ C TestMissingImpls_ABlockLocalTypeHasNoStdTypesImpl@93149ed0
 A check main.nomi
 E 1
 N 0
-H ba80eed0ebd160e09fdeec69a25bd641c9b8d4bc574c488c783c1fcd4853389d
+H c5aa9ca7a45e4e30e835d66b5d73f9ff15f6b1d0f02407f8e4c942a5202c136d
 S -- main.nomi 121 --
 S fn main()
 S     type Duration Int end
@@ -3198,11 +3198,11 @@ S end
 S
 S
 T --- stderr ---
-T error: no impl of `Comparable` for `main.Duration` (required by a `where` bound)
-T  --> main.nomi:6:18
+T error: main.Duration does not implement Comparable (required by `where T: Comparable`)
+T  --> main.nomi:6:9
 T   |
 T 6 |     _ = Iter.sort([a, b])
-T   |                  ^
+T   |         ^^^^
 T   = help: `main.Duration` is declared inside a body, where it can have no impl or derive; declare it at module level to give it an impl of `Comparable`
 T
 C TestMissingImpls_ABlockLocalTypeHasNoStdTypesImpl@94942c9e
@@ -3337,7 +3337,7 @@ C TestMissingImpls_ABlockLocalTypeHasNoStdTypesImpl@996fe0dc
 A check main.nomi
 E 1
 N 0
-H c36b1a79beb6d5a024f018ce1ccbd61460782e73a179d1745a826221cfd1d9f7
+H 511b166743d4e6d3ec5d1a2f16743ed42165b44568eb6f4f41592a26a15650c1
 S -- main.nomi 127 --
 S fn main()
 S     enum Date
@@ -3352,11 +3352,11 @@ S end
 S
 S
 T --- stderr ---
-T error: no impl of `Comparable` for `main.Date` (required by a `where` bound)
-T  --> main.nomi:9:18
+T error: main.Date does not implement Comparable (required by `where T: Comparable`)
+T  --> main.nomi:9:9
 T   |
 T 9 |     _ = Iter.sort([a, b])
-T   |                  ^
+T   |         ^^^^
 T   = help: `main.Date` is declared inside a body, where it can have no impl or derive; declare it at module level to give it an impl of `Comparable`
 T
 C TestMissingImpls_ABlockLocalTypeHasNoStdTypesImpl@9a7f8ca0
@@ -3536,7 +3536,7 @@ C TestMissingImpls_ABlockLocalTypeHasNoStdTypesImpl@a0fe6030
 A check main.nomi
 E 1
 N 0
-H 3e08c9cce120b9d9bb20e7799774a025374c7fe1f22110734c3cb17f1e64b1a2
+H f55fa05f72109193c6ff76e91d0e555e22245542b29ee9ffead18fbcaa9aaed1
 S -- main.nomi 139 --
 S fn main()
 S     enum DateTime
@@ -3551,11 +3551,11 @@ S end
 S
 S
 T --- stderr ---
-T error: no impl of `Comparable` for `main.DateTime` (required by a `where` bound)
-T  --> main.nomi:9:18
+T error: main.DateTime does not implement Comparable (required by `where T: Comparable`)
+T  --> main.nomi:9:9
 T   |
 T 9 |     _ = Iter.sort([a, b])
-T   |                  ^
+T   |         ^^^^
 T   = help: `main.DateTime` is declared inside a body, where it can have no impl or derive; declare it at module level to give it an impl of `Comparable`
 T
 C TestMissingImpls_ABlockLocalTypeHasNoStdTypesImpl@a157aac7
@@ -3777,7 +3777,7 @@ C TestMissingImpls_ABlockLocalTypeHasNoStdTypesImpl@a831f843
 A check main.nomi
 E 1
 N 0
-H 11556d8133895b0414b0a984bbf0e5a30777ccb55c290366ec2e58dfb186afb2
+H 0cb539dd59e39669959fcc381fdfcf7e8c3e65a5a2cc823eee3a990e4466b17c
 S -- main.nomi 126 --
 S fn main()
 S     enum Date
@@ -3792,11 +3792,11 @@ S end
 S
 S
 T --- stderr ---
-T error: no impl of `Comparable` for `main.Date` (required by a `where` bound)
-T  --> main.nomi:9:17
+T error: main.Date does not implement Comparable (required by `where T: Comparable`)
+T  --> main.nomi:9:9
 T   |
 T 9 |     _ = Iter.max([a, b])
-T   |                 ^
+T   |         ^^^^
 T   = help: `main.Date` is declared inside a body, where it can have no impl or derive; declare it at module level to give it an impl of `Comparable`
 T
 C TestMissingImpls_ABlockLocalTypeHasNoStdTypesImpl@a8ddd355
@@ -3976,7 +3976,7 @@ C TestMissingImpls_ABlockLocalTypeHasNoStdTypesImpl@b7bad2f1
 A check main.nomi
 E 1
 N 0
-H 918c36862fe06d037175b22d43c237aebf0896932244886c9c389f460bda4e37
+H 7dbc38c823a2d33ae7e0d8cee9c81844fd8bff0e594baf73767be98043b16d12
 S -- main.nomi 108 --
 S fn main()
 S     type Date Int end
@@ -3988,11 +3988,11 @@ S end
 S
 S
 T --- stderr ---
-T error: no impl of `Comparable` for `main.Date` (required by a `where` bound)
-T  --> main.nomi:6:17
+T error: main.Date does not implement Comparable (required by `where T: Comparable`)
+T  --> main.nomi:6:9
 T   |
 T 6 |     _ = Iter.max([a, b])
-T   |                 ^
+T   |         ^^^^
 T   = help: `main.Date` is declared inside a body, where it can have no impl or derive; declare it at module level to give it an impl of `Comparable`
 T
 C TestMissingImpls_ABlockLocalTypeHasNoStdTypesImpl@ba8f0128
@@ -4563,7 +4563,7 @@ C TestMissingImpls_ABlockLocalTypeHasNoStdTypesImpl@daec7f7c
 A check main.nomi
 E 1
 N 0
-H b4293c735d20c63b1ab8a891698809035dbb9bf427dceb6c26b795b473906a50
+H 4c102de261fb8e8a22d24c63279a3116e4c092c9035e889005a31d3f7f970126
 S -- main.nomi 143 --
 S fn main()
 S     struct Duration
@@ -4577,11 +4577,11 @@ S end
 S
 S
 T --- stderr ---
-T error: no impl of `Comparable` for `main.Duration` (required by a `where` bound)
-T  --> main.nomi:8:17
+T error: main.Duration does not implement Comparable (required by `where T: Comparable`)
+T  --> main.nomi:8:9
 T   |
 T 8 |     _ = Iter.max([a, b])
-T   |                 ^
+T   |         ^^^^
 T   = help: `main.Duration` is declared inside a body, where it can have no impl or derive; declare it at module level to give it an impl of `Comparable`
 T
 C TestMissingImpls_ABlockLocalTypeHasNoStdTypesImpl@db5677c2
@@ -4835,7 +4835,7 @@ C TestMissingImpls_ABlockLocalTypeHasNoStdTypesImpl@e365db0b
 A check main.nomi
 E 1
 N 0
-H 6b112c10091db3b042d6df312bddb52b746ad97cdb38805a026fd15b6462d9ed
+H 3d0ef3eba67860a1103b7f01be9d5e3d87f819bc542b927ae395aaf49f479e2c
 S -- main.nomi 143 --
 S fn main()
 S     struct DateTime
@@ -4849,18 +4849,18 @@ S end
 S
 S
 T --- stderr ---
-T error: no impl of `Comparable` for `main.DateTime` (required by a `where` bound)
-T  --> main.nomi:8:17
+T error: main.DateTime does not implement Comparable (required by `where T: Comparable`)
+T  --> main.nomi:8:9
 T   |
 T 8 |     _ = Iter.max([a, b])
-T   |                 ^
+T   |         ^^^^
 T   = help: `main.DateTime` is declared inside a body, where it can have no impl or derive; declare it at module level to give it an impl of `Comparable`
 T
 C TestMissingImpls_ABlockLocalTypeHasNoStdTypesImpl@e406cff3
 A check main.nomi
 E 1
 N 0
-H ae7cb2f4887178faa70ef5076662e72721d926abfc8f401134790456fcd208e7
+H 9bbedbeb9072c99bf7913e690019e373034bed41b71e02018aae09d74a7967c8
 S -- main.nomi 109 --
 S fn main()
 S     type Date Int end
@@ -4872,11 +4872,11 @@ S end
 S
 S
 T --- stderr ---
-T error: no impl of `Comparable` for `main.Date` (required by a `where` bound)
-T  --> main.nomi:6:18
+T error: main.Date does not implement Comparable (required by `where T: Comparable`)
+T  --> main.nomi:6:9
 T   |
 T 6 |     _ = Iter.sort([a, b])
-T   |                  ^
+T   |         ^^^^
 T   = help: `main.Date` is declared inside a body, where it can have no impl or derive; declare it at module level to give it an impl of `Comparable`
 T
 C TestMissingImpls_ABlockLocalTypeHasNoStdTypesImpl@e5880d27
@@ -5009,7 +5009,7 @@ C TestMissingImpls_ABlockLocalTypeHasNoStdTypesImpl@ebf80e17
 A check main.nomi
 E 1
 N 0
-H 7667f22fa7e0c69af74eb69abf9fee6a726274adf3e720a7a3ad174dbe59c7f7
+H 354cbee5e5fe38b7e3762cc10a1171e0eb0a3ba9dce544c4a3a6aa427c61eb86
 S -- main.nomi 131 --
 S fn main()
 S     struct Date
@@ -5023,11 +5023,11 @@ S end
 S
 S
 T --- stderr ---
-T error: no impl of `Comparable` for `main.Date` (required by a `where` bound)
-T  --> main.nomi:8:17
+T error: main.Date does not implement Comparable (required by `where T: Comparable`)
+T  --> main.nomi:8:9
 T   |
 T 8 |     _ = Iter.max([a, b])
-T   |                 ^
+T   |         ^^^^
 T   = help: `main.Date` is declared inside a body, where it can have no impl or derive; declare it at module level to give it an impl of `Comparable`
 T
 C TestMissingImpls_ABlockLocalTypeHasNoStdTypesImpl@eeccf972

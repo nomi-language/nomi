@@ -24,6 +24,8 @@ pub enum Asks {
     },
     /// `in`
     Membership,
+    /// A slot of a literal of the tag.
+    Slot(Box<str>),
     /// The parameter `param` of what `by` calls.
     Argument {
         param: Box<str>,
@@ -165,6 +167,7 @@ impl Asks {
             Asks::Operator { verb, op } => format!("via {verb} operator `{op}`"),
             Asks::Argument { param, by } => format!("by parameter `{param}` of `{by}`"),
             Asks::Membership => "via membership test `in`".to_string(),
+            Asks::Slot(tag) => format!("by this `{tag}` slot"),
             Asks::Derive {
                 interface,
                 ty,

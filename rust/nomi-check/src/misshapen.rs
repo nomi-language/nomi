@@ -100,6 +100,19 @@ pub enum Misshapen {
     AssertsNothing {
         keyword: &'static str,
     },
+    /// An assertion that is an operand of `op`.
+    AssertionOperand {
+        keyword: &'static str,
+        op: &'static str,
+    },
+    /// An assertion whose value something else takes: the assertion that
+    /// begins with `within`, where it is the subject of one.
+    AssertionValue {
+        keyword: &'static str,
+        within: Option<&'static str>,
+    },
+    /// `continue 1`
+    ContinueValue,
     /// `x |> assert`
     AssertionStage {
         keyword: &'static str,
@@ -361,6 +374,19 @@ impl Misshapen {
             Misshapen::AssertsNothing { keyword } => {
                 format!("`{keyword}` requires an expression")
             }
+            Misshapen::AssertionOperand { keyword, op } => {
+                format!("`{keyword}` cannot be an operand of `{op}`")
+            }
+            Misshapen::AssertionValue { keyword, .. } => format!(
+                "`{keyword}` cannot be used as a value here: an assertion stands as its own \
+                 statement or as a binding's value"
+            ),
+            Misshapen::ContinueValue => "continue takes no value; it goes to the next iteration \
+                                         with the loop state or accumulator unchanged. To carry a \
+                                         new value forward, make it the callback's result: write \
+                                         it as the last expression, without continue (in \
+                                         Iter.loop that result is the next state)"
+                .into(),
             Misshapen::AssertionStage { keyword } => {
                 format!("`{keyword}` must be placed at the head of the pipeline")
             }
@@ -475,6 +501,25 @@ impl Misshapen {
             Misshapen::SelfNeedsBound { function } => format!(
                 "with T the type every implementor wraps: `fn {function}(...) where self: \
                  Distinct<T>`"
+            ),
+            Misshapen::AssertionOperand { op: "not", .. } => "to check that a condition is false, \
+                                                              write `refute condition` or \
+                                                              `assert not condition`"
+                .to_string(),
+            Misshapen::AssertionOperand { keyword, .. } => format!(
+                "write the assertion as its own statement, or bind its value first: `ok = \
+                 {keyword} condition`"
+            ),
+            Misshapen::AssertionValue {
+                keyword,
+                within: Some(outer),
+            } => format!(
+                "remove the outer `{outer}`: it would check the value this `{keyword}` passes on, \
+                 not a condition"
+            ),
+            Misshapen::AssertionValue { keyword, .. } => format!(
+                "write the assertion on its own line, or bind its value first: `ok = {keyword} \
+                 condition`"
             ),
             Misshapen::LambdaStage { .. } => "`then` applies a lambda to the piped value; a \
                                               named function, called as `|> f()`, is the other \

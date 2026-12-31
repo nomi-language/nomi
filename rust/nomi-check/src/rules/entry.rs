@@ -4,7 +4,7 @@
 //! which makes the program's app from a `Startup`. A program is given its
 //! `Startup`, so only tests make one, and only they call a `boot`.
 
-use nomi_syntax::ast::{AttachedTest, FuncDef, Node, NodeId, NodeKind, TestDecl};
+use nomi_syntax::ast::{AttachedTest, FuncDef, Node, NodeId, NodeKind, Param, TestDecl};
 use nomi_syntax::shape::{walk, Field};
 use nomi_syntax::token::Pos;
 
@@ -25,6 +25,7 @@ pub enum Misstart {
     /// One that does not take a `Startup`.
     BootTakes,
     BootReturns,
+    MainTakes,
     MainReturns,
     /// `Startup.new` outside a test.
     StartupMade,
@@ -55,6 +56,7 @@ impl Misstart {
                 "boot must return `Result<App, E>`: the application struct, or the error that \
                  stops the program"
             }
+            Misstart::MainTakes => "`main` takes no parameters",
             Misstart::MainReturns => "`main` must return `Unit` or `Result<Unit, E>`",
             Misstart::StartupMade => {
                 "`Startup.new` builds a test's startup; a program receives its `Startup` in \
@@ -67,6 +69,15 @@ impl Misstart {
             }
         }
     }
+}
+
+/// Where the last thing written of `param` ends.
+fn param_end(param: &Param) -> Pos {
+    let default = param.default.as_deref().map(|x| x.head.span.end);
+    let annotation = param.type_annotation.as_deref().map(|x| x.head.span.end);
+    let pattern = param.destructure.as_deref().map(|x| x.head.span.end);
+    let written = default.or(annotation).or(pattern);
+    written.unwrap_or(param.pos.right(param.name.len()))
 }
 
 /// The function `name` among a file's declarations.
@@ -112,6 +123,14 @@ impl<'a> Rules<'_, 'a> {
             }
         }
         if let Some((node, main)) = main {
+            if let Some((first, last)) = main.params.first().zip(main.params.last()) {
+                let start = first.pos;
+                let end = param_end(last);
+                self.report(
+                    Extent { start, end },
+                    Problem::Misstart(Misstart::MainTakes),
+                );
+            }
             let program = self.program();
             let unit = |ty: TypeId| match program.types.kind(ty) {
                 TypeKind::Named(decl, _) => program.known.is(*decl, Item::Unit),

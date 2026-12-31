@@ -18,6 +18,7 @@
 //! Nothing more is reported about it.
 
 mod absent;
+mod annotate;
 mod answers;
 mod aside;
 mod block;
@@ -30,11 +31,12 @@ mod decl;
 mod declared;
 mod demand;
 mod elements;
+pub(crate) mod embedded;
 mod expr;
 mod flow;
 mod guarantee;
 mod hole;
-mod html;
+pub(crate) mod html;
 mod instead;
 mod lambda;
 pub(crate) mod literal;
@@ -62,6 +64,8 @@ mod unwrap;
 
 use nomi_syntax::ast::{Head, Node, NodeId, NodeKind, Span};
 use nomi_syntax::token::Pos;
+
+pub(crate) use block::{asserting, ungrouped};
 
 use crate::arena::{DeclId, FileId, LocalId, ParamId, ScopeId, TypeId};
 use crate::declare::annotation::Env;
@@ -98,8 +102,9 @@ pub(crate) fn run(declared: &mut Declaring<'_>, files: &[FileId]) -> Ran {
     checker.untyped();
     let valued = checker.program().diagnostics.split_off(from);
     checker.closings();
+    let mut parts = embeds(checker.declared, files);
     let ends = checker.files(files);
-    let parts = checker.derived_parts(files);
+    parts.extend(checker.derived_parts(files));
     checker.tried_rules(files);
     checker.missing();
     checker.leave();
@@ -110,6 +115,21 @@ pub(crate) fn run(declared: &mut Declaring<'_>, files: &[FileId]) -> Ran {
     }
 }
 
+/// Finds the files of every `embed` in `files`, which a body anywhere may read
+/// a path of. Gives what is wrong with one, by where it is.
+fn embeds(declared: &mut Declaring<'_>, files: &[FileId]) -> Vec<(Pos, Diagnostic)> {
+    let before = declared.program.diagnostics.len();
+    for &file in files {
+        for node in declared.sources[file].tree.iter() {
+            if let NodeKind::EmbedDecl(x) = &node.kind {
+                crate::rules::embeds::embeds(declared, file, node, x);
+            }
+        }
+    }
+    let found = declared.program.diagnostics.drain(before..);
+    found.map(|x| (x.pos, x)).collect()
+}
+
 /// What [`run`] finds beside the problems it reports.
 #[derive(Default)]
 pub(crate) struct Ran {
@@ -118,7 +138,8 @@ pub(crate) struct Ran {
     /// What is wrong with the value of each `once` whose value says its
     /// type.
     pub(crate) valued: Vec<Diagnostic>,
-    /// What the parts of a type keep a `derive` from, with where it is.
+    /// What the parts of a type keep a `derive` from, with where it is, and
+    /// what is wrong with an `embed`.
     pub(crate) parts: Vec<(Pos, Diagnostic)>,
 }
 
@@ -399,6 +420,8 @@ struct Body<'a> {
     no_state: bool,
     /// The callback of an `Iter.loop` without a state.
     stateless: Option<NodeId>,
+    /// Whether an annotation that no one wrote is being tried.
+    is_trial: bool,
 }
 
 impl Body<'_> {
@@ -445,6 +468,7 @@ impl Body<'_> {
             statement_if: None,
             no_state: false,
             stateless: None,
+            is_trial: false,
         }
     }
 }

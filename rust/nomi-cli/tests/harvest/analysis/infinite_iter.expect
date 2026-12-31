@@ -779,7 +779,7 @@ C TestInfiniteIter_Rejected@13277809
 A check main.nomi
 E 1
 N 0
-H 7f767224ff41bf7eee9529c885f1c02c7fc2ff4dadac948bd0236ae08dacdc1c
+H 1e98044c67759d931589560adacc4990bd4c316766a379c3e9d692fae77d6534
 S -- main.nomi 100 --
 S fn main()
 S     _ = Range.from(-9_223_372_036_854_775_000) |> Range.step_by(-1) |> Iter.to_list()
@@ -792,7 +792,7 @@ T  --> main.nomi:2:72
 T   |
 T 2 |     _ = Range.from(-9_223_372_036_854_775_000) |> Range.step_by(-1) |> Iter.to_list()
 T   |                                                                        ^^^^^^^^^^^^
-T   = note: `Range.step_by` never ends: main.nomi:2:9
+T   = note: `Range.step_by` never ends: main.nomi:2:51
 T
 C TestInfiniteIter_Rejected@1b42863a
 A check main.nomi
@@ -855,7 +855,7 @@ C TestInfiniteIter_Rejected@276fb7bd
 A check main.nomi
 E 1
 N 0
-H e3b63f6ed6ed39d47107480959f9ebb0ec6d577186a47c0ba99b17f53912572f
+H de4f05e6ddfdbf4399e476f41073cec651609eb352136b639ed424d1e81fe4d3
 S -- main.nomi 76 --
 S fn main()
 S     _ = Range.from(-5) |> Range.step_by(-2) |> Iter.to_list()
@@ -868,7 +868,7 @@ T  --> main.nomi:2:48
 T   |
 T 2 |     _ = Range.from(-5) |> Range.step_by(-2) |> Iter.to_list()
 T   |                                                ^^^^^^^^^^^^
-T   = note: `Range.step_by` never ends: main.nomi:2:9
+T   = note: `Range.step_by` never ends: main.nomi:2:27
 T
 C TestInfiniteIter_Rejected@2dce8206
 A check main.nomi
@@ -912,7 +912,7 @@ C TestInfiniteIter_Rejected@362e366d
 A check main.nomi
 E 1
 N 0
-H eeb60f227288a0c2562b0fe5b42912d36f657f989148509b1c50faf61c8c8323
+H 2c89aa493fd1f796315ac27ff87627a81b5341ca38651f1e4b8ab9d1a557d0de
 S -- main.nomi 78 --
 S fn main()
 S     _ = Range.naturals() |> Range.step_by(-3) |> Iter.to_list()
@@ -925,7 +925,7 @@ T  --> main.nomi:2:50
 T   |
 T 2 |     _ = Range.naturals() |> Range.step_by(-3) |> Iter.to_list()
 T   |                                                  ^^^^^^^^^^^^
-T   = note: `Range.step_by` never ends: main.nomi:2:9
+T   = note: `Range.step_by` never ends: main.nomi:2:29
 T
 C TestInfiniteIter_Rejected@3b438f7a
 A check main.nomi
@@ -950,7 +950,7 @@ C TestInfiniteIter_Rejected@3ba39444
 A check main.nomi
 E 1
 N 0
-H ff4439717a7c1888af829a605d3699e34ab2f3d7b9e28efe01127652baf08999
+H f3b96575b42df24cf190b313f927e27a6f37c951ba58a0833ef47b99ae98e70e
 S -- main.nomi 75 --
 S fn main()
 S     _ = Range.from(-5) |> Range.step_by(2) |> Iter.to_list()
@@ -963,7 +963,7 @@ T  --> main.nomi:2:47
 T   |
 T 2 |     _ = Range.from(-5) |> Range.step_by(2) |> Iter.to_list()
 T   |                                               ^^^^^^^^^^^^
-T   = note: `Range.step_by` never ends: main.nomi:2:9
+T   = note: `Range.step_by` never ends: main.nomi:2:27
 T
 C TestInfiniteIter_Rejected@3bc6f02d
 A check main.nomi
@@ -1791,7 +1791,7 @@ C TestInfiniteIter_Rejected@d73a39a0
 A check main.nomi
 E 1
 N 0
-H 1f62b8da9f3643bc4a1a48b506d733995302bcefa1b80b2bea58053d95917a46
+H d41dd822a17dec2aca1925274acd1099a3fd3cb8a292df6cd9753b2759a5d361
 S -- main.nomi 74 --
 S fn main()
 S     _ = Range.from(1) |> Range.step_by(2) |> Iter.to_list()
@@ -1804,7 +1804,7 @@ T  --> main.nomi:2:46
 T   |
 T 2 |     _ = Range.from(1) |> Range.step_by(2) |> Iter.to_list()
 T   |                                              ^^^^^^^^^^^^
-T   = note: `Range.step_by` never ends: main.nomi:2:9
+T   = note: `Range.step_by` never ends: main.nomi:2:26
 T
 C TestInfiniteIter_Rejected@d82818de
 A check main.nomi

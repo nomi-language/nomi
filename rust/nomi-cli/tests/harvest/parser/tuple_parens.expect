@@ -10,7 +10,7 @@ C TestParenOnTheNextLineIsNotACall@b9945eb5
 A check main.nomi
 E 1
 N 0
-H 772ba48075631d021be6a125d4ed472c93f9e0881c964e98af86f7c1442a28ce
+H a5659331ed04d5358a0bb53370583f0c52ea69744fb028c22b0dbf1ee23a6134
 S -- main.nomi 46 --
 S fn main()
 S     x = must f()
@@ -38,5 +38,4 @@ T  --> main.nomi:2:14
 T   |
 T 2 |     x = must f()
 T   |              ^
-T   = help: did you mean 'x'?
 T

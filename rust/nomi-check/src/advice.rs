@@ -163,6 +163,7 @@ impl Problem {
             Problem::Unworded(x) => return x.hints(),
             Problem::Unembedded(x) => return x.hints(),
             Problem::Astray(x) => return x.hints(),
+            Problem::Unshown(x) => return vec![x.hint().into()],
             Problem::Lack(x) => return x.hints(program),
             Problem::Uncallable(x) => return x.hints(program),
             Problem::Unused(x) => return of_unused(x),
@@ -273,6 +274,9 @@ impl Problem {
                  inside it",
                 text(name)
             ),
+            Problem::LostResult { fails: true, .. } => {
+                "handle the error in the function's body, or discard it there with `_ = ...`".into()
+            }
             Problem::LostResult { .. } => {
                 "end its body with `Unit`, or discard the value there with `_ = ...`".into()
             }
@@ -362,6 +366,11 @@ impl Problem {
                 "remove the `{what}`; keep what it tests only if evaluating that has an effect \
                  you need"
             ),
+            Problem::Misplaced(Misplaced::StateOfNone) => {
+                "remove the starting state, or give the callback a parameter for the state: \
+                 `Iter.loop(<start>, fn state -> ...)`"
+                    .into()
+            }
             Problem::Misplaced(Misplaced::Iterate) => {
                 "skip states after the step instead: `Iter.iterate(seed, step) |> \
                  Iter.filter(keep)`"
@@ -400,6 +409,11 @@ impl Problem {
                 )
             }
             Problem::BadExit(BadExit::From { what, place }) => of_exit(program, what, place),
+            Problem::Misstart(Misstart::MainTakes) => {
+                "a program reads its arguments in `fn boot(startup: Startup)` with \
+                 `Startup.args(startup)`, and keeps what `main` needs in the application struct"
+                    .into()
+            }
             Problem::Misstart(Misstart::MainReturns) => {
                 "to show a value, print it with `io.print` and return `Ok(Unit)`".into()
             }
@@ -469,13 +483,12 @@ fn of_unused(what: &Unused) -> Vec<String> {
 }
 
 fn of_pattern(program: &Program, what: &Mispattern) -> Vec<String> {
-    let Mispattern::LeavesOut { head, fields } = what else {
+    let Mispattern::LeavesOut { head, fields, bare } = what else {
         return Vec::new();
     };
     let first = fields.first().map_or("", |x| program.text(*x));
-    let whole = head.starts_with('.') || head.contains('.');
-    let whole = whole
-        .then(|| format!("write `{head}{{..}}` to match the variant whatever its fields hold"));
+    let whole =
+        bare.then(|| format!("write `{head}{{..}}` to match the variant whatever its fields hold"));
     let each = format!(
         "name each field it leaves out (`{first}: _` matches one without binding it), or end the \
          pattern with `..` to leave the rest unmatched"

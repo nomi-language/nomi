@@ -586,7 +586,7 @@ C TestConfusion_ParserNamesNomisSpelling@831ff7f1
 A check main.nomi
 E 1
 N 0
-H 6cc6373513cd22e2b3dfd9146ded38a69adf1ec75670115f515a37500e1f6fd0
+H 475ebb0b524bd0d26978b012b64a2e347e5ae993c45cd55103974a6c869d1ebe
 S -- main.nomi 58 --
 S fn main()
 S     xs = Iter.map(ps, fn x -> x.second * 2)
@@ -606,7 +606,6 @@ T  --> main.nomi:2:19
 T   |
 T 2 |     xs = Iter.map(ps, fn x -> x.second * 2)
 T   |                   ^^
-T   = help: did you mean 'xs'?
 T
 C TestConfusion_ParserNamesNomisSpelling@86062159
 A check main.nomi

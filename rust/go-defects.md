@@ -826,6 +826,29 @@ No crate has a place for the rest yet:
 - **A bad literal in a generic function is said after those of the functions
   below it.** Errors of one file should be in the order of its text.
   (`nomi-compile` has them so.)
+- **A type that nothing says is written in four ways.** The operand of `m is
+  Some(_) or None` is an `Option<?1>`, `fn x -> x` where a `Unit` is asked for
+  is a `(?) -> Unit`, a generic subtype is a `Held<T>` with the `T` of its
+  declaration, and other errors have `_`. It should be `_`, which is what a
+  program writes for one. (`nomi-check` has `_`.)
+- **A slot of a typed literal that is a call is said at its parenthesis.** In
+  `Sql"${Some(f)}"`, where the value does not implement `ToSql`, the place is
+  that of the `(`. It should be where the value starts, as it is for an
+  argument. (`nomi-check` copies it, in `slot_takes`.)
+- **A missing name is said to be near one that its own binding defines.** In
+  `x = f(1)`, where there is no `f`, the help is "did you mean 'x'?", but `x`
+  is not in scope on its own right side. (`nomi-check` leaves the binding's
+  names out.)
+- **A local type with the name of one of std's lacks an impl in other words.**
+  With a `Date` declared in a body, `Iter.max(...)` over it says "no impl of
+  `Comparable` for `main.Date` (required by a `where` bound)" at the `(`. For
+  any other type it says "does not implement Comparable (required by `where T:
+  Comparable`)" at the function's name. (`nomi-check` says the second for
+  each.)
+- **A lambda's parameter is not in scope in a positional literal.** `fn x ->
+  Student{x.first, x.second}` says that `x` is never read and that `x` is
+  undefined, beside the error of the literal. (`nomi-check` says only the
+  last.)
 
 ## Tasks (`nomi-vm`)
 
@@ -921,6 +944,9 @@ No crate has a place for the rest yet:
   `[effects.self]` holds no module to anything, both without an error. The Go
   TOML decoder answers no error for a map that is given another type. Each
   should be refused at its line, as `package = "x"` is. (`Walk::value`)
+- **A table's name that nothing closes is said at the line below it.** With
+  `[module` on the first line, `nomi.toml` is refused at line 2, where the `]`
+  is missing from line 1. (`nomi-project` says line 1.)
 - **`nomi fetch` does not see that a file in the package cache changed.** It
   holds the cache's list of a repository's sums to `nomi.lock`, and never the
   files to the list, so it succeeds with a source file edited, removed or added

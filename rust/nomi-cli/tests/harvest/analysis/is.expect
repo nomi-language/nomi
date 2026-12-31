@@ -193,7 +193,7 @@ C TestIs_Errors@47602a3a
 A check main.nomi
 E 1
 N 0
-H 886e237010fd5801204e2b23eb98d8b665bf0ea9b2fab73fc71349d2481abfb7
+H b002997b04bcbfbbb40b424d9434e5189e2876c7c97f91fa0f53c3dbc4abea8d
 S -- main.nomi 86 --
 S enum Kind
 S     A
@@ -206,7 +206,7 @@ S end
 S
 S
 T --- stderr ---
-T error: 'or' operands must be Bool, got Option<?1>
+T error: 'or' operands must be Bool, got Option<_>
 T  --> main.nomi:7:21
 T   |
 T 7 |     m is Some(_) or None
