@@ -12,13 +12,32 @@ use std::process::Stdio;
 mod support;
 use support::Dir;
 
-const PROGRAMS: [(&str, &str, usize); 6] = [
+const PROGRAMS: [(&str, &str, usize); 14] = [
     ("hello", "Hello, world!\n", 300),
     ("iter", "total 55\n", 1_400),
     ("json", "Ada is 36\n", 11_000),
-    ("route", "hello\n", 170_000),
-    ("interface", "it is EUR\n", 3_300_000),
+    ("route", "hello\n", 150_000),
+    ("interface", "it is EUR\n", 17_000),
     ("unreached", "Hello, world!\n", 300),
+    // One currency, or one set of fields, of every locale.
+    ("number", "1.234.567\n", 40_000),
+    ("sort", "Apfel, Äpfel, Öl, Zorn\n", 420_000),
+    ("amount", "1.299,50\u{a0}$\n", 90_000),
+    ("date", "5. Januar 2026\n", 620_000),
+    // Any currency, and any fields.
+    (
+        "amounts",
+        "2,50 złotego polskiego\nCHF\u{a0}3.00\n1 jen japoński\nCHF\u{a0}3.00\n",
+        1_900_000,
+    ),
+    ("fields", "lun. 5 janv. 2026\njanvier\n", 750_000),
+    (
+        "phrases",
+        "1 book, 5.00 euros, 5 Mon\n2 books, €5.00, January 5, 2026\n",
+        780_000,
+    ),
+    // The compiler has its own data, and the program has none.
+    ("compiles", "1\u{a0}234\u{a0}567\n", 1_000),
 ];
 
 /// What `nomi run` of `file` prints, which ends well.
@@ -56,5 +75,42 @@ fn a_built_program_holds_what_it_reaches() {
         assert!(size <= most, "{name} has {size} bytes, over {most}");
         assert_eq!(runs(&dir, &format!("{name}.nomi")), prints);
         assert_eq!(runs(&dir, &format!("{name}.nomic")), prints);
+    }
+}
+
+#[test]
+fn a_built_program_has_the_locales_that_its_package_lists() {
+    let dir = Dir::new("NOMI_ENGINE_BIN", "listed");
+    let manifest = "[package]\nname = \"listed\"\nentry_points = [\"main\"]\n\n[i18n]\nsource_locale = \"pl\"\nlocales = [\"pl\", \"de-CH\"]\n";
+    dir.write("nomi.toml", manifest);
+    // French is not listed, so it is written as the source is.
+    let text = "import std::io\n\nfn main()\n    Iter.each([\"de-CH\", \"pl\", \"fr\"], fn tag ->\n        io.print(Int.format(1234567, must Locale.parse(tag)))\n    end)\nend\n";
+    dir.write("main.nomi", text);
+    let size = built(&dir, "main");
+    assert!(size < 20_000, "{size} bytes");
+    let prints = "1'234'567\n1\u{a0}234\u{a0}567\n1\u{a0}234\u{a0}567\n";
+    assert_eq!(runs(&dir, "main.nomi"), prints);
+    assert_eq!(runs(&dir, "main.nomic"), prints);
+
+    let image = std::fs::read(dir.0.join("main.nomic")).unwrap();
+    let has = |x: &str| image.windows(x.len()).any(|at| at == x.as_bytes());
+    for record in [
+        "locale\tpl\n",
+        "locale\tde-CH\n",
+        "locale\tund\n",
+        "source\tpl\n",
+    ] {
+        assert!(has(record), "no {record:?}");
+    }
+    // Nor is there another locale's section, or a part that no number reads.
+    let others = [
+        "locale\tde\n",
+        "locale\tfr\n",
+        "list\t",
+        "cardinal\t",
+        "months\t",
+    ];
+    for record in others {
+        assert!(!has(record), "{record:?}");
     }
 }

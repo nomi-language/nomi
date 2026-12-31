@@ -76,8 +76,11 @@
 //! exports do when a host is to call them. `nomi-effects` says what that is
 //! ([`built`](nomi_effects::built)) and `nomi-image` makes an image of it
 //! ([`pruned`](nomi_image::Image::pruned)). A build fails when the code that is
-//! left names a function that is not. The image has locale data only when that
-//! code can call a host function that reads some. `nomi run` and `nomi test`
+//! left names a function that is not. Of the locale data the image has the
+//! parts that the host functions which that code can call read
+//! (`nomi_locale::Parts`), and none when none reads any. When every currency or
+//! every field of a date is a literal's, it has the records of those alone
+//! (`command/locales.rs`). `nomi run` and `nomi test`
 //! keep the whole image, which they write nowhere.
 
 pub mod cases;

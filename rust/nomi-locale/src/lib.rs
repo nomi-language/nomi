@@ -39,6 +39,14 @@
 //! A locale none of whose parents is among them is written as the program's own
 //! locale is, when the package lists that. Its records come before root's in
 //! that case alone (`Data::source_of`).
+//!
+//! # What a built program carries
+//!
+//! [`Parts::read_by`] says which parts of the data a host function reads, and
+//! [`Data::cut`] writes a bundle of the parts that a program reads. The tests
+//! run each function with its parts alone. A function that reads another record
+//! gets its part there, or a built program would write something else than
+//! `nomi run` does.
 
 mod calendar;
 pub mod collation;
@@ -90,4 +98,5 @@ pub use read::{
     decimal_parse_in, decimal_parse_percent_in, float_parse_in, float_parse_percent_in,
     int_parse_in, NumberParseError,
 };
+pub use select::Selection;
 pub use skeleton::{pieces, NoPattern, Part, Piece};

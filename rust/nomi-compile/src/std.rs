@@ -4,7 +4,7 @@
 use std::sync::{Arc, LazyLock};
 
 use nomi_check::source::Sources;
-use nomi_locale::Data;
+use nomi_locale::{Data, Selection};
 use nomi_project::Manifest;
 
 /// Each module of std, with its text.
@@ -48,6 +48,14 @@ const COLLATION: &[u8] = include_bytes!("../../nomi-locale/data/collation-cjk.cl
 /// The data that the image of a program with this manifest carries: what the
 /// locales that it lists reach, or every locale's when it lists none.
 pub fn locales_of(manifest: Option<&Manifest>) -> Vec<u8> {
+    match manifest.and_then(Manifest::carried_locales) {
+        Some(_) => locales_read(manifest, &Selection::WHOLE),
+        None => every_locale(),
+    }
+}
+
+/// The part of [`locales_of`] that a program reads which reads what `of` says.
+pub fn locales_read(manifest: Option<&Manifest>, of: &Selection) -> Vec<u8> {
     static ALL: LazyLock<Data> = LazyLock::new(|| {
         let mut data = Data::decode(&every_locale()).unwrap_or_default();
         // The bundle is this repository's own, as the others are.
@@ -56,8 +64,8 @@ pub fn locales_of(manifest: Option<&Manifest>) -> Vec<u8> {
     });
     let listed = manifest.and_then(|x| Some((x.carried_locales()?, &x.source_locale)));
     match listed {
-        Some((locales, source)) => ALL.select(&locales, source),
-        None => every_locale(),
+        Some((locales, source)) => ALL.cut(Some((&locales, source)), of),
+        None => locale_data().cut(None, of),
     }
 }
 

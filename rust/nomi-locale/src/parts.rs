@@ -37,6 +37,17 @@ impl Parts {
     /// How a locale orders text.
     pub const COLLATION: Parts = Parts(1 << 14);
     pub const ALL: Parts = Parts((1 << 15) - 1);
+    /// Those that a locale's section has records of.
+    pub(crate) const OF_A_LOCALE: Parts = Parts::NUMBERS
+        .and(Parts::LISTS)
+        .and(Parts::GRAMMAR)
+        .and(Parts::CURRENCIES)
+        .and(Parts::CURRENCY_NAMES)
+        .and(Parts::DATES)
+        .and(Parts::SKELETONS)
+        .and(Parts::RELATIVE)
+        .and(Parts::UNITS)
+        .and(Parts::COLLATION);
 
     /// What the host function `name` may read, which is nothing when it is
     /// given no locale data.

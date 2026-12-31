@@ -7,8 +7,8 @@
 
 use std::collections::BTreeMap;
 
-use nomi_locale::Data;
-use nomi_phrase::{format_raw, load_raw, noun_raw, Tables};
+use nomi_locale::{Data, Parts, Selection};
+use nomi_phrase::{format_raw, load_raw, noun_raw, reads, reads_of_a_catalog, Tables};
 
 // The reader's hexadecimal numbers are the text cases'.
 #[allow(dead_code)]
@@ -47,27 +47,7 @@ fn every_exported_case_agrees() {
         };
         let data = &programs[field("data").string()];
         let args = field("args").list();
-        let given = |i: usize| text(&args[i]);
-        let list = |i: usize| texts(&args[i]);
-        let got = match name {
-            "phrase/format.format_raw" => {
-                let kinds: Vec<i64> = args[3].list().iter().map(Json::int).collect();
-                let [catalogs, numbers, keys, shown] = [2, 4, 5, 6].map(list);
-                vec![format_raw(
-                    data,
-                    &given(0),
-                    &given(1),
-                    &catalogs,
-                    &kinds,
-                    &numbers,
-                    &keys,
-                    &shown,
-                )]
-            }
-            "phrase/format.load_raw" => load_raw(data, &declared[&given(0)], &given(1), &given(2)),
-            "phrase/format.noun_raw" => vec![noun_raw(data, &given(0), &given(1))],
-            _ => panic!("line {}: no check of {name}", n + 1),
-        };
+        let got = answer(name, data, &declared, args);
         let want = match field("want") {
             list @ Json::List(_) => texts(list),
             one => vec![text(one)],
@@ -108,6 +88,99 @@ fn every_exported_case_agrees() {
         failures.len(),
         failures[..failures.len().min(40)].join("\n")
     );
+}
+
+/// A built program carries what its phrases and nouns read, and they are written
+/// as they are with all of the data.
+#[test]
+fn a_phrase_is_written_from_the_parts_that_it_reads() {
+    let file = json::cases("NOMI_PHRASE_CASES", "phrases.txt");
+    let mut programs: BTreeMap<String, Json> = BTreeMap::new();
+    let mut declared: BTreeMap<String, Tables> = BTreeMap::new();
+    let mut held: BTreeMap<(String, String), Data> = BTreeMap::new();
+    let (mut count, mut failures) = (0, Vec::new());
+    for (n, line) in file.lines().enumerate() {
+        let line = json::parse(line);
+        let field = |name| line.get(name).unwrap_or_else(|| panic!("no {name}"));
+        if let Some(name) = line.get("tables") {
+            let read = Tables::read(&texts(field("phrases")), &texts(field("nouns")));
+            declared.insert(name.string().to_string(), read);
+            continue;
+        }
+        let program = field("data").string().to_string();
+        let Some(name) = line.get("name").map(Json::string) else {
+            programs.insert(program, line);
+            continue;
+        };
+        let args = field("args").list();
+        let mut of = Selection {
+            parts: Parts::read_by(name),
+            ..Selection::WHOLE
+        };
+        if name == "phrase/format.format_raw" {
+            let (parts, skeletons) = reads(&text(&args[0]));
+            of.parts |= parts;
+            match args[2].list().is_empty() {
+                true => of.skeletons = Some(skeletons),
+                false => of.parts |= reads_of_a_catalog(),
+            }
+        }
+        // A program that lists no locales has no list of them to say so with, as
+        // the file's has, so the answer is held to that of all of the data.
+        let [got, want] = [of, Selection::WHOLE].map(|of| {
+            let key = (program.clone(), format!("{of:?}"));
+            let data = held.entry(key).or_insert_with(|| {
+                let data = programs::built(&programs[&program], &of);
+                data.expect("the line has no data itself")
+            });
+            answer(name, data, &declared, args)
+        });
+        count += 1;
+        if got != want {
+            let args = args.iter().map(shown).collect::<Vec<_>>().join(", ");
+            failures.push(format!(
+                "line {}, {name}: {args}: {got:?}, not {want:?}",
+                n + 1
+            ));
+        }
+    }
+    println!("{count} cases, with {} selections of the data", held.len());
+    assert!(
+        failures.is_empty(),
+        "{} of {count} cases differ:\n{}",
+        failures.len(),
+        failures[..failures.len().min(40)].join("\n")
+    );
+}
+
+/// What the function `name` answers for a case's arguments.
+fn answer(
+    name: &str,
+    data: &Data,
+    declared: &BTreeMap<String, Tables>,
+    args: &[Json],
+) -> Vec<String> {
+    let given = |i: usize| text(&args[i]);
+    let list = |i: usize| texts(&args[i]);
+    match name {
+        "phrase/format.format_raw" => {
+            let kinds: Vec<i64> = args[3].list().iter().map(Json::int).collect();
+            let [catalogs, numbers, keys, shown] = [2, 4, 5, 6].map(list);
+            vec![format_raw(
+                data,
+                &given(0),
+                &given(1),
+                &catalogs,
+                &kinds,
+                &numbers,
+                &keys,
+                &shown,
+            )]
+        }
+        "phrase/format.load_raw" => load_raw(data, &declared[&given(0)], &given(1), &given(2)),
+        "phrase/format.noun_raw" => vec![noun_raw(data, &given(0), &given(1))],
+        _ => panic!("no check of {name}"),
+    }
 }
 
 fn shown(arg: &Json) -> String {

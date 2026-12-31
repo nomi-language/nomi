@@ -1,0 +1,15 @@
+import
+    std::currency.Currency
+    std::io
+    std::money.Money
+end
+
+// The codes are not of literals, so any currency may be written, by its name
+// too.
+fn main()
+    Iter.each(["2.50 PLN", "1 JPY"], fn text ->
+        price = must Money.parse(text)
+        io.print(Money.format(price, Locale"pl", display: .Name))
+        io.print(Money.format(Money{amount: 3d, currency: must Currency.parse("CHF")}, Locale"en"))
+    end)
+end

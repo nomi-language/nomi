@@ -13,7 +13,7 @@ use nomi_check::source::Sources;
 use nomi_effects::{host_roots, main_roots, Cases, Edge, Reach, Roots, Walk};
 use nomi_host::is_colored;
 use nomi_image::{FuncId, Image, StrId, SymbolId};
-use nomi_locale::Parts;
+use nomi_locale::Selection;
 use nomi_syntax::ast::{FuncDef, NodeKind};
 use nomi_syntax::token::Pos;
 
@@ -236,12 +236,12 @@ impl Checked {
         if matches!(needs, Needs::Main | Needs::Calls) && !missing.is_empty() {
             return Err(unlowered(missing));
         }
-        let read = match is_built {
-            true => cut(&mut made, is_called)?,
-            false => Parts::ALL,
+        let locales = match is_built {
+            true => crate::std::locales_read(manifest, &cut(&mut made, is_called)?),
+            false => crate::std::locales_of(manifest),
         };
-        if !read.is_empty() {
-            made.carry(crate::std::locales_of(manifest));
+        if !locales.is_empty() {
+            made.carry(locales);
         }
         Ok((made, missing))
     }
@@ -253,7 +253,7 @@ impl Checked {
 ///
 /// Whatever is not left is not reached: a program that the walk is wrong of is
 /// not built.
-fn cut(made: &mut Compiled, is_called: bool) -> Result<Parts, Unmade> {
+fn cut(made: &mut Compiled, is_called: bool) -> Result<Selection, Unmade> {
     if !is_called {
         made.image.exports.clear();
         made.image.host_fns.clear();
@@ -269,13 +269,10 @@ fn cut(made: &mut Compiled, is_called: bool) -> Result<Parts, Unmade> {
         return Err(without(&format!("`{name}`")));
     }
     let called = walk.host_functions();
-    let mut read = Parts::default();
-    for name in &called {
-        read |= Parts::read_by(name);
-    }
     let compiles = called.iter().any(|x| x.starts_with("compiler."));
     let image = made.image.pruned(&|x| walk.reached(x));
     let mut image = image.map_err(|name| without(&name))?;
+    let read = super::locales::read_by(&image, &called);
     if !compiles {
         // Only std::compiler reads files from it.
         image.root = StrId(0);

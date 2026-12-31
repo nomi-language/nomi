@@ -4,7 +4,7 @@
 use std::path::Path;
 use std::sync::LazyLock;
 
-use nomi_locale::{locale_available, Data};
+use nomi_locale::{locale_available, Data, Selection};
 
 use crate::json::Json;
 
@@ -27,19 +27,40 @@ fn every(files: &[Vec<u8>]) -> Data {
     data
 }
 
+static LISTED: LazyLock<Data> = LazyLock::new(|| every(&*CLDR));
+
+fn text(x: &Json) -> String {
+    String::from_utf8(x.bytes()).expect("UTF-8")
+}
+
+/// The locales that the program of a line lists, and its source.
+fn lists(line: &Json) -> Option<(Vec<String>, String)> {
+    let locales = line.get("locales")?.list().iter().map(text).collect();
+    Some((locales, line.get("source").map(text).unwrap_or_default()))
+}
+
+/// The data that a build of the program of a line carries, which reads what
+/// `of` says. There is none for a line that has the data itself.
+pub fn built(line: &Json, of: &Selection) -> Option<Data> {
+    static UNLISTED: LazyLock<Data> = LazyLock::new(|| every(&CLDR[..2]));
+    if line.get("bundle").is_some() {
+        return None;
+    }
+    let bundle = match lists(line) {
+        Some((locales, source)) => LISTED.cut(Some((&locales, &source)), of),
+        None => UNLISTED.cut(None, of),
+    };
+    Some(Data::decode(&bundle).expect("a bundle"))
+}
+
 /// The data of the program that a line describes: the `bundle` of its image,
 /// or the `locales` it lists and its `source` locale, or neither for a program
 /// that lists none. The image that Go writes of one that lists none says that
 /// it lists every locale CLDR has, and so this data does.
 pub fn program(line: &Json) -> Data {
-    static LISTED: LazyLock<Data> = LazyLock::new(|| every(&*CLDR));
-    let text = |x: &Json| String::from_utf8(x.bytes()).expect("UTF-8");
-    let bundle = match (line.get("bundle"), line.get("locales")) {
+    let bundle = match (line.get("bundle"), lists(line)) {
         (Some(bundle), _) => bundle.bytes(),
-        (_, Some(locales)) => {
-            let locales: Vec<String> = locales.list().iter().map(text).collect();
-            LISTED.select(&locales, &line.get("source").map(text).unwrap_or_default())
-        }
+        (_, Some((locales, source))) => LISTED.select(&locales, &source),
         _ => {
             let mut data = every(&CLDR[..2]);
             // What the format is, and which release of CLDR the data is of.

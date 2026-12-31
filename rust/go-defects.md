@@ -193,6 +193,13 @@ Add an entry whenever a port copies behavior that looks like a defect.
   ends the process with a Go panic, and a smaller one takes that much memory:
   the digits are padded to the bound before they are cut. The Rust crate pads
   nothing it cuts and answers `1.5`. A huge lower bound is a fault there.
+- **A built program that parses its date fields in a lambda writes the wrong
+  pattern.** A build leaves out the formats of a locale when every skeleton is a
+  literal's. `SkeletonLiterals` (`internal/vm`) looks for a call of
+  `DateFields.parse` in the functions with a name alone, so with the call in a
+  lambda the image has no formats, and `yMMMEd` in French is
+  `2026 janv. 5 lun.`. `nomi run` writes `lun. 5 janv. 2026`, and so does a
+  program that the Rust command builds.
 
 ## Phrases (`nomi-phrase`)
 

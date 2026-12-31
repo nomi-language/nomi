@@ -61,6 +61,7 @@ mod extend;
 mod image;
 mod model;
 mod prune;
+mod search;
 mod wire;
 
 pub use code::code_of;
