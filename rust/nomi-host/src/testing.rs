@@ -1,5 +1,10 @@
 //! A program for the unit tests to call host functions from.
 
+use std::sync::Arc;
+use std::task::{Wake, Waker};
+use std::thread::Thread;
+use std::time::{Duration, Instant};
+
 use nomi_rt::{Halt, Handle, Shared, Value};
 
 use crate::io_error::answered;
@@ -16,6 +21,15 @@ pub(crate) struct Caller {
     /// How many calls were stopped.
     pub(crate) stopped: usize,
     pub(crate) canceled: bool,
+}
+
+/// Lets a thread go on that [`Caller::finish`] stands in.
+struct Unparks(Thread);
+
+impl Wake for Unparks {
+    fn wake(self: Arc<Self>) {
+        self.0.unpark();
+    }
 }
 
 impl Context for Caller {
@@ -59,6 +73,10 @@ impl Context for Caller {
         self.canceled
     }
 
+    fn waker(&self) -> Waker {
+        Waker::from(Arc::new(Unparks(std::thread::current())))
+    }
+
     fn away(&mut self, work: &mut dyn FnMut()) {
         work()
     }
@@ -95,7 +113,7 @@ impl Caller {
             .unwrap_or_else(|halt| panic!("{name}: {halt:?}"))
     }
 
-    /// Goes on with a call that waits for time alone.
+    /// Goes on with a call that waits for no function of the program.
     pub(crate) fn finish(&mut self, mut reply: Reply) -> Value {
         // A test that never ends is one that fails.
         for _ in 0..100_000 {
@@ -103,7 +121,19 @@ impl Caller {
                 Reply::Value(value) => return value,
                 Reply::Ask(ask) => ask,
             };
-            assert!(matches!(ask.wants(), Wants::Time(_)), "it waits for time");
+            match ask.wants() {
+                Wants::Time(_) => {}
+                Wants::Outside(wait) => {
+                    let most = Duration::from_secs(20);
+                    let left = wait
+                        .until
+                        .map(|at| at.saturating_duration_since(Instant::now()));
+                    let began = Instant::now();
+                    std::thread::park_timeout(left.unwrap_or(most).min(most));
+                    assert!(began.elapsed() < most, "nothing woke it");
+                }
+                _ => panic!("it waits for the program"),
+            }
             let next = ask.answer(self, &Value::Unit);
             reply = next.unwrap_or_else(|halt| panic!("{halt:?}"));
         }

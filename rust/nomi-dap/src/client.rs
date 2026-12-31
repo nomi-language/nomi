@@ -3,8 +3,8 @@
 
 use std::collections::VecDeque;
 use std::io::{BufReader, Read, Write};
-use std::sync::mpsc::{channel, Receiver, RecvTimeoutError, TryRecvError};
-use std::sync::{Mutex, PoisonError};
+use std::sync::mpsc::{channel, Receiver, RecvTimeoutError, Sender, TryRecvError};
+use std::sync::{Arc, Mutex, PoisonError, Weak};
 use std::time::Duration;
 
 use nomi_lsp::rpc;
@@ -164,12 +164,15 @@ pub fn text<'a>(of: &'a Value, name: &str) -> &'a str {
 /// What the client sends, which another thread reads.
 pub struct Requests {
     came: Receiver<Came>,
+    wakes: Weak<Sender<Came>>,
     /// Those that came before the answer that was waited for.
     held: VecDeque<Came>,
 }
 
 enum Came {
     Message(Value),
+    /// A task of the program can go on again.
+    Wake,
     /// The client's end closed, or broke.
     End(Result<(), String>),
 }
@@ -185,6 +188,10 @@ pub enum Next {
 impl Requests {
     pub fn new(from: impl Read + Send + 'static) -> std::io::Result<Requests> {
         let (sends, came) = channel();
+        // The thread that reads alone keeps the channel, which ends with the
+        // client.
+        let sends = Arc::new(sends);
+        let wakes = Arc::downgrade(&sends);
         let mut from = BufReader::new(from);
         std::thread::Builder::new().spawn(move || loop {
             let next = match rpc::read(&mut from) {
@@ -200,8 +207,20 @@ impl Requests {
         })?;
         Ok(Requests {
             came,
+            wakes,
             held: VecDeque::new(),
         })
+    }
+
+    /// What has [`Requests::next`] answer at once that nothing came.
+    pub fn waker(&self) -> impl Fn() + Send + Sync + 'static {
+        let wakes = self.wakes.clone();
+        // A server that is gone has nothing to wake.
+        move || {
+            if let Some(wakes) = wakes.upgrade() {
+                _ = wakes.send(Came::Wake);
+            }
+        }
     }
 
     /// The next request, once there is one or `wait` has passed. Without a
@@ -225,7 +244,7 @@ impl Requests {
             Came::End(end) => Next::End(end),
             Came::Message(x) if x["type"] == "request" => Next::Request(Request::of(&x)),
             // Nothing waits for this answer any more.
-            Came::Message(_) => Next::None,
+            Came::Message(_) | Came::Wake => Next::None,
         }
     }
 

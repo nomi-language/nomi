@@ -1,6 +1,6 @@
 //! Host functions that wait: a read or a write of a stream whose bytes the
-//! program makes or takes, one of an Iter of chunks, and a wait for some time
-//! (rt/pullreader.go, rt/pushwriter.go).
+//! program makes or takes, one of an Iter of chunks, a wait for some time and
+//! one for a socket (rt/pullreader.go, rt/pushwriter.go).
 //!
 //! The operation is `nomi-host`'s. It stops and says what it waits for, and
 //! this is what waits for that.
@@ -17,6 +17,7 @@ use crate::function::ask;
 use crate::native::{Cx, Native, Next};
 use crate::pipeline::{Out, Pipeline};
 use crate::scope::Within;
+use crate::task::{Wait, What};
 use crate::world::locked;
 
 /// The sequence behind `Reader.from_chunks`, as far as the reads of the
@@ -74,7 +75,7 @@ impl Asking {
                 };
                 Some(chunks.ok_or_else(|| Halt::malformed("a reader of no sequence"))?)
             }
-            Wants::Call(..) | Wants::Time(_) | Wants::Whole(_) => None,
+            Wants::Call(..) | Wants::Time(_) | Wants::Outside(_) | Wants::Whole(_) => None,
         })
     }
 
@@ -93,6 +94,14 @@ impl Asking {
                 return Ok(Came::Later(next));
             }
             (Wants::Time(time), _) => return Ok(Came::Later(rest(cx, self.at, *time, whole))),
+            (Wants::Outside(outside), _) => {
+                let mut wait = Wait::of(cx.own.signal(cx.world), What::Outside, self.at);
+                wait.by = outside.until;
+                return Ok(Came::Later(match whole {
+                    true => wait.ask(),
+                    false => wait.ask_with_task(),
+                }));
+            }
             (Wants::Chunk(_), Some(chunks)) => locked(&chunks.0).ask(cx)?,
             (Wants::End(_), Some(chunks)) => locked(&chunks.0).stop(cx)?,
             (Wants::Whole(_), _) | (_, None) => {

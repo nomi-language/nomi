@@ -59,7 +59,7 @@ enum Rest {
     /// It is stopped, not started or over.
     Stands,
     Runs,
-    /// It has more to do when this has passed, or never.
+    /// It has more to do when this has passed, or when it is woken.
     Waits(Option<Duration>),
 }
 
@@ -70,8 +70,10 @@ impl Session {
         config: Config,
         launched: Launched,
         streams: Streams,
+        wakes: impl Fn() + Send + Sync + 'static,
     ) -> std::io::Result<Session> {
         let debugger = Debugger::new(launched.program);
+        debugger.on_wake(wakes);
         debugger.skip_library(config.just_my_code);
         debugger.set_exceptions(match config.no_debug {
             true => stopping_at(&[]),

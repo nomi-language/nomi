@@ -28,7 +28,7 @@
 use std::collections::{BTreeMap, HashMap, HashSet};
 use std::fmt;
 use std::sync::atomic::{AtomicBool, Ordering};
-use std::sync::{Mutex, MutexGuard};
+use std::sync::{Mutex, MutexGuard, OnceLock};
 
 use nomi_image::{BlockId, Func, FuncId, Instr, StmtKind, Temp};
 use nomi_report::{format_assertion_failure, AssertionFailure};
@@ -238,6 +238,8 @@ pub(crate) struct Debug {
     defined: Mutex<HashMap<FuncId, Shared<Defined>>>,
     taps: Mutex<Taps>,
     travel: Travel,
+    /// What tells the one who pumps that a task can go on again.
+    wakes: OnceLock<Box<dyn Fn() + Send + Sync>>,
 }
 
 #[derive(Default)]
@@ -501,7 +503,15 @@ impl Debugger {
             defined: Mutex::default(),
             taps: Mutex::default(),
             travel: Travel::default(),
+            wakes: OnceLock::new(),
         }))
+    }
+
+    /// Calls this whenever something outside the program, such as a socket, has
+    /// ended a wait of one of its tasks: after [`Pumped::Idle`](crate::Pumped),
+    /// another pump then has something to do. Only the first is kept.
+    pub fn on_wake(&self, tell: impl Fn() + Send + Sync + 'static) {
+        let _ = self.0.wakes.set(Box::new(tell));
     }
 
     /// Puts these in the place of the breakpoints of a file. Answers for each
@@ -601,6 +611,13 @@ impl Debugger {
 impl Debug {
     fn state(&self) -> MutexGuard<'_, State> {
         locked(&self.state)
+    }
+
+    /// Something outside the program ended a wait.
+    pub(crate) fn woken(&self) {
+        if let Some(tell) = self.wakes.get() {
+            tell();
+        }
     }
 
     /// Changes what stops the program, and then what is watched.

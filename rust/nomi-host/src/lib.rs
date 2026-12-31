@@ -144,6 +144,8 @@ mod mime;
 mod multipart;
 mod path;
 mod pattern;
+#[cfg_attr(target_family = "wasm", path = "poller/none.rs")]
+mod poller;
 mod pool;
 mod processes;
 mod proxy;
@@ -178,6 +180,7 @@ mod wire;
 mod writers;
 mod xml;
 
+use std::task::Waker;
 use std::time::Duration;
 
 use nomi_num::{float, math, trig, Decimal, Fault, Int};
@@ -187,7 +190,7 @@ use nomi_text::{codepoint, literal, normalize};
 use nomi_zones::civil::{Date, Naive, Offset, Time};
 use nomi_zones::DateTime;
 
-pub use ask::{Ask, Wants};
+pub use ask::{Ask, Outside, Wants};
 pub use asked::Asked;
 pub use canvas::Display;
 pub use compiler::{compile_with, Compiler, Diagnostic, Hover, Project, Runs, Texts};
@@ -274,6 +277,10 @@ pub trait Context {
 
     /// Whether the task that runs was canceled.
     fn is_canceled(&self) -> bool;
+
+    /// What ends a wait of the running task for something outside the program
+    /// ([`Wants::Outside`]). A wake that comes before the wait ends that too.
+    fn waker(&self) -> Waker;
 
     /// Does this once. It may take without end, so the program's other tasks go
     /// on, and the program's end does not wait for it.

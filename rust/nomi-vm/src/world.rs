@@ -377,6 +377,14 @@ impl World {
         self.schedule(|scheduler| self.call(scheduler));
     }
 
+    /// The same, when what drives a debugged program may have to be told.
+    pub(crate) fn call_from_outside(&self) {
+        self.call_for_help();
+        if let Some(debug) = &self.debug {
+            debug.woken();
+        }
+    }
+
     /// Lets the other tasks go on while this one may take long.
     #[inline]
     pub(crate) fn may_block(&self) {

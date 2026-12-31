@@ -2,7 +2,7 @@
 //! it before it makes one, so nothing else here is ever reached.
 
 use std::io::{Error, ErrorKind};
-use std::net::{IpAddr, SocketAddr, TcpListener, TcpStream, UdpSocket};
+use std::net::{IpAddr, Shutdown, SocketAddr, TcpListener, TcpStream, UdpSocket};
 use std::time::Duration;
 
 use nomi_rt::Halt;
@@ -38,6 +38,10 @@ pub(super) fn listen(_: SocketAddr, _: Before) -> Called<TcpListener> {
 
 pub(super) fn datagrams(_: SocketAddr, _: Before) -> Called<UdpSocket> {
     socket()
+}
+
+pub(super) fn shut(_: &Wire, _: Shutdown) -> std::io::Result<()> {
+    none()
 }
 
 pub(super) fn option(_: &Wire, _: &str, _: bool, _: Option<i32>) -> std::io::Result<Option<u32>> {

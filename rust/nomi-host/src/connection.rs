@@ -3,30 +3,35 @@
 //! over another connection (`tls`).
 //!
 //! No read or write of a [`Line`] waits. One that cannot go on fails with
-//! `WouldBlock`, and the operation that made it looks again later. A closed
+//! `WouldBlock`, and the operation that made it is woken when it can
+//! ([`Line::wait`]). A read or a write that TLS is over looks again later. A closed
 //! line fails with `NotConnected`, which no operating system's error is
 //! without a number.
 
-use std::io::{Error, ErrorKind, Read, Write};
-use std::net::{Shutdown, SocketAddr, TcpStream, UdpSocket};
-#[cfg(unix)]
-use std::os::unix::net::{UnixDatagram, UnixStream};
+use std::io::{Error, ErrorKind, Read};
+use std::net::{Shutdown, SocketAddr};
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicI64, Ordering};
 use std::sync::{Mutex, OnceLock};
-use std::time::{SystemTime, UNIX_EPOCH};
+use std::task::{self, Waker};
+use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
 use nomi_num::Int;
 use nomi_rt::{Halt, Opaque, Shared};
 
+use crate::ask::{later, Waiting, Wants};
 use crate::io_error::{Did, IoError};
+use crate::poller::{TcpStream, UdpSocket};
+#[cfg(unix)]
+use crate::poller::{UnixDatagram, UnixStream};
 use crate::pool::Seat;
+use crate::sockets;
 use crate::streams::{locked, Input, Reader};
 use crate::system::words;
 use crate::tls::{Facts, Secure};
 use crate::value::Answer;
 use crate::writers::{Sink, Writer};
-use crate::{argument, Acting, Reply};
+use crate::{argument, Acting, Context, Reply};
 
 /// How a stream over a connection names itself in its errors.
 const CONNECTION: &str = "<connection>";
@@ -54,8 +59,7 @@ impl Address {
     }
 
     #[cfg(unix)]
-    pub(crate) fn unix(at: std::io::Result<std::os::unix::net::SocketAddr>) -> Address {
-        let path = at.ok().and_then(|at| at.as_pathname().map(PathBuf::from));
+    pub(crate) fn unix(path: Option<&std::path::Path>) -> Address {
         let path = path.map(|path| path.to_string_lossy().into_owned());
         Address::Unix(path.unwrap_or_default())
     }
@@ -86,6 +90,16 @@ struct Lane {
     closed: bool,
     /// Whether a write that waits for its reader has it.
     taken: bool,
+    /// Whom a change of it wakes: the end that reads and the one that writes.
+    wakers: [Option<Waker>; 2],
+}
+
+impl Lane {
+    fn changed(&mut self) {
+        for waker in self.wakers.iter_mut().filter_map(Option::take) {
+            waker.wake();
+        }
+    }
 }
 
 /// An end of a pipe in memory.
@@ -128,6 +142,7 @@ impl End {
             if lane.at == lane.octets.len() {
                 lane.octets.clear();
                 lane.at = 0;
+                lane.changed();
             }
             return Ok(count);
         }
@@ -155,14 +170,35 @@ impl End {
         }
         if self.buffered {
             lane.octets.extend_from_slice(octets);
+            lane.changed();
             return Ok(octets.len());
         }
         if !lane.taken {
             lane.octets.extend_from_slice(octets);
             lane.taken = true;
             *waits = true;
+            lane.changed();
         }
         blocked()
+    }
+
+    /// Whether a read or a write can go on. When it cannot, the waker of `cx`
+    /// is woken once it may.
+    fn poll(&self, way: Way, cx: &task::Context<'_>) -> bool {
+        let lane = match way {
+            Way::Read => &self.from,
+            Way::Write => &self.to,
+        };
+        let mut lane = locked(lane);
+        let can = lane.closed
+            || match way {
+                Way::Read => !lane.octets.is_empty(),
+                Way::Write => lane.octets.is_empty(),
+            };
+        if !can {
+            lane.wakers[way as usize] = Some(cx.waker().clone());
+        }
+        can
     }
 
     /// Takes back what nobody has read.
@@ -171,6 +207,7 @@ impl End {
         lane.octets.clear();
         lane.at = 0;
         lane.taken = false;
+        lane.changed();
     }
 }
 
@@ -178,7 +215,9 @@ impl End {
 impl Drop for End {
     fn drop(&mut self) {
         for lane in [&self.from, &self.to] {
-            locked(lane).closed = true;
+            let mut lane = locked(lane);
+            lane.closed = true;
+            lane.changed();
         }
     }
 }
@@ -206,12 +245,12 @@ impl Wire {
             Wire::Pipe(end) => end.read(into, is_late),
             Wire::Tls(secure) => secure.read(into, is_late),
             _ if is_late => late(),
-            Wire::Tcp(socket) => (&*socket).read(into),
-            Wire::Udp(socket) => socket.recv(into).and_then(whole),
+            Wire::Tcp(socket) => socket.try_read(into),
+            Wire::Udp(socket) => socket.try_recv(into).and_then(whole),
             #[cfg(unix)]
-            Wire::Unix(socket) => (&*socket).read(into),
+            Wire::Unix(socket) => socket.try_read(into),
             #[cfg(unix)]
-            Wire::Datagrams(socket) => socket.recv(into).and_then(whole),
+            Wire::Datagrams(socket) => socket.try_recv(into).and_then(whole),
         }
     }
 
@@ -220,21 +259,41 @@ impl Wire {
             Wire::Pipe(end) => end.write(octets, waits, is_late),
             Wire::Tls(secure) => secure.write(octets, waits, is_late),
             _ if is_late => late(),
-            Wire::Tcp(socket) => (&*socket).write(octets),
-            Wire::Udp(socket) => socket.send(octets),
+            Wire::Tcp(socket) => socket.try_write(octets),
+            Wire::Udp(socket) => socket.try_send(octets),
             #[cfg(unix)]
-            Wire::Unix(socket) => (&*socket).write(octets),
+            Wire::Unix(socket) => socket.try_write(octets),
             #[cfg(unix)]
-            Wire::Datagrams(socket) => socket.send(octets),
+            Wire::Datagrams(socket) => socket.try_send(octets),
         }
+    }
+
+    /// Whether a read or a write is to be tried. When it is not, the waker of
+    /// `cx` is woken once it is. `None` is TLS, which nothing wakes.
+    fn poll(&self, way: Way, cx: &mut task::Context<'_>) -> Option<bool> {
+        let polled = match (self, way) {
+            (Wire::Tls(_), _) => return None,
+            (Wire::Pipe(end), _) => return Some(end.poll(way, cx)),
+            (Wire::Tcp(socket), Way::Read) => socket.poll_read_ready(cx),
+            (Wire::Tcp(socket), Way::Write) => socket.poll_write_ready(cx),
+            (Wire::Udp(socket), Way::Read) => socket.poll_recv_ready(cx),
+            (Wire::Udp(socket), Way::Write) => socket.poll_send_ready(cx),
+            #[cfg(unix)]
+            (Wire::Unix(socket), Way::Read) => socket.poll_read_ready(cx),
+            #[cfg(unix)]
+            (Wire::Unix(socket), Way::Write) => socket.poll_write_ready(cx),
+            #[cfg(unix)]
+            (Wire::Datagrams(socket), Way::Read) => socket.poll_recv_ready(cx),
+            #[cfg(unix)]
+            (Wire::Datagrams(socket), Way::Write) => socket.poll_send_ready(cx),
+        };
+        // The try says what is wrong.
+        Some(polled.is_ready())
     }
 
     pub(crate) fn shut(&self, how: Shutdown) {
         // There is nobody to tell.
         let _ = match self {
-            Wire::Tcp(socket) => socket.shutdown(how),
-            #[cfg(unix)]
-            Wire::Unix(socket) => socket.shutdown(how),
             // The end of what TLS sends is its own to say, and it has none
             // for what it reads.
             Wire::Tls(secure) if how == Shutdown::Write => {
@@ -245,7 +304,7 @@ impl Wire {
                 wire.shut(how);
                 Ok(())
             }),
-            _ => Ok(()),
+            wire => sockets::shut(wire, how),
         };
     }
 
@@ -275,15 +334,33 @@ impl Wire {
             ),
             #[cfg(unix)]
             Wire::Unix(socket) => (
-                Address::unix(socket.local_addr()),
-                Address::unix(socket.peer_addr()),
+                Address::unix(
+                    socket
+                        .local_addr()
+                        .ok()
+                        .as_ref()
+                        .and_then(|at| at.as_pathname()),
+                ),
+                Address::unix(
+                    socket
+                        .peer_addr()
+                        .ok()
+                        .as_ref()
+                        .and_then(|at| at.as_pathname()),
+                ),
             ),
             #[cfg(unix)]
             Wire::Datagrams(socket) => (
-                Address::unix(socket.local_addr()),
+                Address::unix(
+                    socket
+                        .local_addr()
+                        .ok()
+                        .as_ref()
+                        .and_then(|at| at.as_pathname()),
+                ),
                 match socket.peer_addr() {
                     Err(_) => Address::None,
-                    peer => Address::unix(peer),
+                    Ok(peer) => Address::unix(peer.as_pathname()),
                 },
             ),
             Wire::Tls(secure) => {
@@ -303,6 +380,15 @@ pub(crate) fn wall_clock() -> i64 {
     })
 }
 
+/// When a deadline of [`wall_clock`]'s is, or `None` for 0.
+pub(crate) fn deadline(at: i64) -> Option<Instant> {
+    let left = u64::try_from(at.saturating_sub(wall_clock())).unwrap_or(0);
+    let left = Duration::from_nanos(left);
+    (at != 0)
+        .then(|| Instant::now().checked_add(left))
+        .flatten()
+}
+
 /// A connection as everything that reads or writes it shares it.
 pub(crate) struct Line {
     /// `None` once it is closed.
@@ -311,6 +397,8 @@ pub(crate) struct Line {
     ahead: Mutex<Vec<u8>>,
     /// The times that a read and a write fail after, or 0.
     until: [AtomicI64; 2],
+    /// Who waits for a read and for a write.
+    waiting: [Shared<Waiting>; 2],
     pub(crate) local: Address,
     pub(crate) remote: Address,
     /// The Unix socket's file that goes with it.
@@ -343,6 +431,7 @@ impl Line {
             wire: Mutex::new(Some(wire)),
             ahead: Mutex::default(),
             until: Default::default(),
+            waiting: Default::default(),
             local,
             remote,
             file,
@@ -380,7 +469,7 @@ impl Line {
 
     /// When a read or a write fails, or 0.
     pub(crate) fn until_of(&self, way: Way) -> i64 {
-        self.until[way as usize].load(Ordering::Relaxed)
+        self.until[way as usize].load(Ordering::Acquire)
     }
 
     pub(crate) fn is_late(&self, way: Way) -> bool {
@@ -390,7 +479,32 @@ impl Line {
 
     /// Sets when a read or a write fails, or takes that away with 0.
     pub(crate) fn until(&self, way: Way, at: i64) {
-        self.until[way as usize].store(at, Ordering::Relaxed);
+        self.until[way as usize].store(at, Ordering::Release);
+        self.waiting[way as usize].wake_all();
+    }
+
+    /// What a read or a write that failed with `WouldBlock` waits for: that it
+    /// is worth another try, that its time is over, or that the line is closed.
+    pub(crate) fn wait(&self, way: Way, cx: &dyn Context) -> Wants {
+        let waiting = &self.waiting[way as usize];
+        let mut wait = waiting.list(cx, None);
+        wait.until = deadline(self.until_of(way));
+        let waker = Waker::from(waiting.clone());
+        let can = match &*locked(&self.wire) {
+            Some(wire) => wire.poll(way, &mut task::Context::from_waker(&waker)),
+            None => Some(true),
+        };
+        match can {
+            None => return later(),
+            Some(true) => waker.wake(),
+            Some(false) => {}
+        }
+        Wants::Outside(wait)
+    }
+
+    #[cfg(test)]
+    pub(crate) fn waiting(&self, way: Way) -> usize {
+        self.waiting[way as usize].count()
     }
 
     pub(crate) fn read(&self, into: &mut [u8]) -> std::io::Result<usize> {
@@ -438,6 +552,9 @@ impl Line {
 
     pub(crate) fn close(&self) {
         let wire = locked(&self.wire).take();
+        for waiting in &self.waiting {
+            waiting.wake_all();
+        }
         if let (Some(_), Some(file)) = (wire, &self.file) {
             // It may be gone.
             let _ = std::fs::remove_file(file);
@@ -511,7 +628,11 @@ impl Read for Incoming {
     }
 }
 
-impl Input for Incoming {}
+impl Input for Incoming {
+    fn wait(&self, cx: &mut dyn Context) -> Wants {
+        self.0.wait(Way::Read, cx)
+    }
+}
 
 /// The writing side of a line, for a [`Writer`].
 struct Outgoing {
@@ -532,6 +653,10 @@ impl Sink for Outgoing {
         };
         self.put = None;
         Some(written.map_err(|error| IoError::of("write", CONNECTION, &error)))
+    }
+
+    fn wait(&self, cx: &mut dyn Context) -> Wants {
+        self.line.wait(Way::Write, cx)
     }
 
     /// The end of a writer is not the end of the connection.

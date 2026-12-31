@@ -3,8 +3,8 @@
 //! (internal/stdhttp/netconn.go, datagram.go and sockopt.go).
 //!
 //! What waits for the operating system waits on a thread of its own: finding
-//! a name's addresses and connecting. An accept, a receive and a send look
-//! again until they are done. `tls` does the handshake of a connection that
+//! a name's addresses and connecting. An accept, a receive and a send wait for
+//! the `poller`. `tls` does the handshake of a connection that
 //! is dialed or accepted with a configuration, before the program has it.
 //!
 //! `system` makes them and has their options. A module in WebAssembly has no
@@ -22,21 +22,24 @@ mod system;
 
 use std::io::{Error, ErrorKind};
 use std::net::SocketAddrV6;
-use std::net::{IpAddr, Ipv4Addr, Ipv6Addr, SocketAddr, TcpListener, TcpStream, ToSocketAddrs};
-#[cfg(unix)]
-use std::os::unix::net::{UnixDatagram, UnixListener, UnixStream};
+use std::net::{IpAddr, Ipv4Addr, Ipv6Addr, Shutdown, SocketAddr, ToSocketAddrs};
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicI64, Ordering};
 use std::sync::Mutex;
+use std::task::{self, Poll, Waker};
 use std::time::{Duration, Instant};
 
 use nomi_num::Int;
 use nomi_rt::{Bytes, Halt, Opaque, Shared, Value};
 
-use crate::ask::{begin, later, watch, Away, Operation, Turn};
+use crate::ask::{begin, repeat, Away, Operation, Outside, Turn, Waiting, Wants};
 use crate::asked::Asked;
-use crate::connection::{answer, conn, parts, wall_clock, Address, Conn, Line, Way, Wire};
+use crate::connection::{answer, conn, deadline, parts, wall_clock};
+use crate::connection::{Address, Conn, Line, Way, Wire};
 use crate::http::split_address;
+use crate::poller::{enter, watched, TcpListener, TcpStream, UdpSocket};
+#[cfg(unix)]
+use crate::poller::{UnixDatagram, UnixListener, UnixStream};
 use crate::streams::locked;
 use crate::system::words;
 use crate::tls::{Shaking, TlsConfig};
@@ -345,13 +348,11 @@ fn resolve_traced(
 type Opened = (Wire, Option<PathBuf>);
 
 #[cfg(unix)]
-fn stream(socket: UnixStream) -> std::io::Result<Wire> {
-    socket.set_nonblocking(true)?;
-    Ok(Wire::Unix(socket))
+fn stream(socket: std::os::unix::net::UnixStream) -> std::io::Result<Wire> {
+    watched(socket, UnixStream::from_std).map(Wire::Unix)
 }
 
 fn tcp(socket: TcpStream, probes: Probes) -> std::io::Result<Wire> {
-    socket.set_nonblocking(true)?;
     // Go sends what is written at once.
     socket.set_nodelay(true)?;
     let wire = Wire::Tcp(socket);
@@ -425,8 +426,11 @@ pub(crate) fn dial(network: &str, address: &str, how: &Dialing) -> Result<Wire, 
             _ if left.is_zero() => Err(("connect", ErrorKind::TimedOut.into())),
             _ => system::reach(at, from, how.before, Some(left)),
         };
-        let connected = connected
-            .and_then(|socket| tcp(socket, how.probes).map_err(|error| ("connect", error)));
+        let connected = connected.and_then(|socket| {
+            let socket = watched(socket, TcpStream::from_std);
+            let wire = socket.and_then(|socket| tcp(socket, how.probes));
+            wire.map_err(|error| ("connect", error))
+        });
         let connected = connected.map_err(|(call, error)| {
             let at = match from {
                 Some(from) => format!("{from}->{there}"),
@@ -455,9 +459,9 @@ fn dial_datagrams(network: &str, address: &str) -> Result<Opened, Parts> {
     };
     #[cfg(unix)]
     if network == "unixgram" {
-        let connected = UnixDatagram::unbound().and_then(|socket| {
+        let connected = std::os::unix::net::UnixDatagram::unbound().and_then(|socket| {
             socket.connect(address)?;
-            socket.set_nonblocking(true)?;
+            let socket = watched(socket, UnixDatagram::from_std)?;
             Ok((Wire::Datagrams(socket), None))
         });
         return connected.map_err(|error| doing.failed(address, "connect", &error).parts);
@@ -472,9 +476,8 @@ fn dial_datagrams(network: &str, address: &str) -> Result<Opened, Parts> {
         let connected = connected.and_then(|socket| {
             let done = socket
                 .connect(at)
-                .and_then(|()| socket.set_nonblocking(true));
-            done.map_err(|error| ("connect", error))?;
-            Ok((Wire::Udp(socket), None))
+                .and_then(|()| watched(socket, UdpSocket::from_std));
+            Ok((Wire::Udp(done.map_err(|error| ("connect", error))?), None))
         });
         match connected {
             Ok(opened) => return Ok(opened),
@@ -494,8 +497,8 @@ fn bind_datagrams(network: &str, address: &str, before: Before) -> Result<Opened
     #[cfg(unix)]
     if network == "unixgram" {
         let bound = system::datagrams_unix(address, before).and_then(|socket| {
-            let done = socket.set_nonblocking(true);
-            done.map_err(|error| ("bind", error))?;
+            let done = watched(socket, UnixDatagram::from_std);
+            let socket = done.map_err(|error| ("bind", error))?;
             Ok((Wire::Datagrams(socket), Some(PathBuf::from(address))))
         });
         return bound.map_err(|(call, error)| doing.failed(address, call, &error).parts);
@@ -508,9 +511,8 @@ fn bind_datagrams(network: &str, address: &str, before: Before) -> Result<Opened
         ..before
     };
     let bound = system::datagrams(at, before).and_then(|socket| {
-        let done = socket.set_nonblocking(true);
-        done.map_err(|error| ("bind", error))?;
-        Ok((Wire::Udp(socket), None))
+        let done = watched(socket, UdpSocket::from_std);
+        Ok((Wire::Udp(done.map_err(|error| ("bind", error))?), None))
     });
     bound.map_err(|(call, error)| doing.failed(&at.to_string(), call, &error).parts)
 }
@@ -535,6 +537,8 @@ pub(crate) struct Door {
     pub(crate) address: Address,
     /// When an accept fails, or 0.
     until: AtomicI64,
+    /// Who waits for a connection.
+    waiting: Shared<Waiting>,
     file: Option<PathBuf>,
     /// Those of the connections it accepts.
     probes: Probes,
@@ -556,6 +560,7 @@ impl Door {
             socket: Mutex::new(Some(socket)),
             address,
             until: AtomicI64::new(0),
+            waiting: Shared::default(),
             file,
             probes,
         }
@@ -572,8 +577,8 @@ impl Door {
         #[cfg(unix)]
         if network == "unix" {
             let opened = system::listen_unix(address, before).and_then(|socket| {
-                let done = socket.set_nonblocking(true);
-                done.map_err(|error| ("bind", error))?;
+                let done = watched(socket, UnixListener::from_std);
+                let socket = done.map_err(|error| ("bind", error))?;
                 let file = Some(PathBuf::from(address));
                 Ok(over(
                     Socket::Unix(socket),
@@ -595,10 +600,11 @@ impl Door {
             at.set_ip(Ipv6Addr::UNSPECIFIED.into());
         }
         let opened = system::listen(at, before).and_then(|socket| {
-            let done = socket.set_nonblocking(true);
-            let at = done.and_then(|()| socket.local_addr());
-            let address = Address::Inet(at.map_err(|error| ("bind", error))?);
-            Ok(over(Socket::Tcp(socket), address, None))
+            let done = socket.local_addr().and_then(|at| {
+                let socket = watched(socket, TcpListener::from_std)?;
+                Ok(over(Socket::Tcp(socket), Address::Inet(at), None))
+            });
+            done.map_err(|error| ("bind", error))
         });
         opened.map_err(|(call, error)| doing.failed(&shown, call, &error))
     }
@@ -606,16 +612,43 @@ impl Door {
     /// The next connection. It fails with `WouldBlock` when none has come,
     /// and with `NotConnected` once this is closed.
     pub(crate) fn accept(&self) -> std::io::Result<Wire> {
-        match &*locked(&self.socket) {
-            None => Err(ErrorKind::NotConnected.into()),
-            Some(Socket::Tcp(socket)) => tcp(socket.accept()?.0, self.probes),
+        let waker = Waker::from(self.waiting.clone());
+        let mut cx = task::Context::from_waker(&waker);
+        let _poller = enter()?;
+        let accepted = match &*locked(&self.socket) {
+            None => return Err(ErrorKind::NotConnected.into()),
+            Some(Socket::Tcp(socket)) => socket
+                .poll_accept(&mut cx)
+                .map_ok(|(socket, _)| tcp(socket, self.probes)),
             #[cfg(unix)]
-            Some(Socket::Unix(socket)) => stream(socket.accept()?.0),
+            Some(Socket::Unix(socket)) => socket
+                .poll_accept(&mut cx)
+                .map_ok(|(socket, _)| Ok(Wire::Unix(socket))),
+        };
+        match accepted {
+            Poll::Ready(accepted) => accepted?,
+            Poll::Pending => Err(ErrorKind::WouldBlock.into()),
         }
+    }
+
+    /// Lists a task that is to accept after this, and waits when nothing has
+    /// come then: for a connection, for the time an accept fails at, or for
+    /// the end of this.
+    fn wait(&self, cx: &dyn Context) -> Outside {
+        let mut wait = self.waiting.list(cx, None);
+        wait.until = deadline(self.until.load(Ordering::Acquire));
+        wait
+    }
+
+    /// Sets when an accept fails, or takes that away with 0.
+    fn until(&self, at: i64) {
+        self.until.store(at, Ordering::Release);
+        self.waiting.wake_all();
     }
 
     pub(crate) fn close(&self) {
         let socket = locked(&self.socket).take();
+        self.waiting.wake_all();
         if let (Some(_), Some(file)) = (socket, &self.file) {
             // It may be gone.
             let _ = std::fs::remove_file(file);
@@ -636,9 +669,11 @@ fn open<T: Send + 'static, A: Answer>(
     then: impl Fn(T) -> A + Send + 'static,
 ) -> Result<Reply, Halt> {
     let away = Away::start(work)?;
-    watch(cx, move |_| {
-        let opened = away.came()?;
-        Ok(opened.map(|opened| Tried(opened.map(&then)).answer()))
+    repeat(cx, move |cx| {
+        Ok(match away.turn(cx)? {
+            Turn::Done(opened) => Turn::Done(Tried(opened.map(&then)).answer()),
+            Turn::Wait(wants) => Turn::Wait(wants),
+        })
     })
 }
 
@@ -671,7 +706,8 @@ impl Operation for Accepts {
                 self.shaking = None;
                 continue;
             }
-            let until = door.until.load(Ordering::Relaxed);
+            let wait = door.wait(cx);
+            let until = door.until.load(Ordering::Acquire);
             match (door.accept(), &self.listener.tls) {
                 (Ok(wire), None) => return done(Ok(Conn::of(wire))),
                 (Ok(wire), Some(config)) => {
@@ -681,7 +717,7 @@ impl Operation for Accepts {
                 }
                 (Err(error), _) => match error.kind() {
                     ErrorKind::WouldBlock if until == 0 || wall_clock() < until => {
-                        return Ok(Turn::Wait(later()));
+                        return Ok(Turn::Wait(Wants::Outside(wait)));
                     }
                     ErrorKind::WouldBlock => {
                         return done(Err(vec!["Timeout".to_owned(), door.address.text()]));
@@ -714,10 +750,10 @@ impl Operation for Dials {
         let done = |dialed: Result<Shared<Conn>, Parts>| Ok(Turn::Done(Tried(dialed).answer()));
         let shaking = match &mut self.shaking {
             Some(shaking) => shaking,
-            None => match self.away.came()? {
-                None => return Ok(Turn::Wait(later())),
-                Some(Err(refusal)) => return done(Err(refusal.parts)),
-                Some(Ok(wire)) => {
+            None => match self.away.turn(cx)? {
+                Turn::Wait(wants) => return Ok(Turn::Wait(wants)),
+                Turn::Done(Err(refusal)) => return done(Err(refusal.parts)),
+                Turn::Done(Ok(wire)) => {
                     let line = Line::new(wire, None);
                     line.until(Way::Read, self.until);
                     line.until(Way::Write, self.until);
@@ -752,13 +788,13 @@ const LONGEST: usize = 1 << 20;
 fn receive_from(wire: &Wire, into: &mut [u8]) -> std::io::Result<(usize, Address)> {
     match wire {
         Wire::Udp(socket) => {
-            let (count, from) = socket.recv_from(into)?;
+            let (count, from) = socket.try_recv_from(into)?;
             Ok((count, Address::Inet(from)))
         }
         #[cfg(unix)]
         Wire::Datagrams(socket) => {
-            let (count, from) = socket.recv_from(into)?;
-            Ok((count, Address::unix(Ok(from))))
+            let (count, from) = socket.try_recv_from(into)?;
+            Ok((count, Address::unix(from.as_pathname())))
         }
         _ => Err(ErrorKind::Unsupported.into()),
     }
@@ -802,12 +838,12 @@ fn receive(cx: &mut dyn Context, line: Shared<Line>, max: i64) -> Result<Reply, 
     let max = usize::try_from(max.max(0)).unwrap_or(LONGEST).min(LONGEST);
     // One more octet says that it is longer.
     let mut octets = vec![0; max + 1];
-    watch(cx, move |_| {
+    repeat(cx, move |cx| {
         let local = line.local.text();
         if line.is_late(Way::Read) {
-            return Ok(Some(failed(vec!["Timeout".into(), local])));
+            return Ok(Turn::Done(failed(vec!["Timeout".into(), local])));
         }
-        Ok(Some(
+        Ok(Turn::Done(
             match line.on(|wire| receive_from(wire, &mut octets)) {
                 Ok((count, from)) if count > max => {
                     failed(vec!["Truncated".into(), from.text(), max.to_string()])
@@ -817,7 +853,9 @@ fn receive(cx: &mut dyn Context, line: Shared<Line>, max: i64) -> Result<Reply, 
                     (data, true, address_parts(&from)).answer()
                 }
                 Err(error) => match error.kind() {
-                    ErrorKind::WouldBlock | ErrorKind::Interrupted => return Ok(None),
+                    ErrorKind::WouldBlock | ErrorKind::Interrupted => {
+                        return Ok(Turn::Wait(line.wait(Way::Read, cx)))
+                    }
                     _ => failed(parts("receive", &local, &error, || {
                         line.says("read", &error)
                     })),
@@ -838,7 +876,7 @@ enum To {
 
 fn send_to(wire: &Wire, octets: &[u8], to: &To) -> std::io::Result<()> {
     let sent = match (wire, to) {
-        (Wire::Udp(socket), To::Peer) => socket.send(octets),
+        (Wire::Udp(socket), To::Peer) => socket.try_send(octets),
         (Wire::Udp(socket), To::Inet(at)) => {
             let at = match (socket.local_addr()?, at) {
                 (SocketAddr::V6(_), SocketAddr::V4(at)) => {
@@ -846,12 +884,12 @@ fn send_to(wire: &Wire, octets: &[u8], to: &To) -> std::io::Result<()> {
                 }
                 _ => *at,
             };
-            socket.send_to(octets, at)
+            socket.try_send_to(octets, at)
         }
         #[cfg(unix)]
-        (Wire::Datagrams(socket), To::Peer) => socket.send(octets),
+        (Wire::Datagrams(socket), To::Peer) => socket.try_send(octets),
         #[cfg(unix)]
-        (Wire::Datagrams(socket), To::Unix(path)) => socket.send_to(octets, path),
+        (Wire::Datagrams(socket), To::Unix(path)) => socket.try_send_to(octets, path),
         _ => return Err(ErrorKind::Unsupported.into()),
     };
     sent.map(drop)
@@ -899,14 +937,16 @@ fn send(
             fits.copied().map(To::Inet).ok_or_else(wrong)
         }
     })?;
-    watch(cx, move |_| {
-        if to.is_none() {
-            to = away.came()?;
-        }
+    repeat(cx, move |cx| {
         let to = match &to {
-            None => return Ok(None),
-            Some(Ok(to)) => to,
-            Some(Err(parts)) => return Ok(Some(Tried::<(), _>(Err(parts.clone())).answer())),
+            Some(to) => to,
+            None => match away.turn(cx)? {
+                Turn::Wait(wants) => return Ok(Turn::Wait(wants)),
+                Turn::Done(Ok(found)) => &*to.insert(found),
+                Turn::Done(Err(parts)) => {
+                    return Ok(Turn::Done(Tried::<(), _>(Err(parts)).answer()))
+                }
+            },
         };
         let sent = match line.is_late(Way::Write) {
             true => Err(ErrorKind::TimedOut.into()),
@@ -915,12 +955,19 @@ fn send(
         let sent = match sent {
             Ok(()) => Ok(()),
             Err(error) => match error.kind() {
-                ErrorKind::WouldBlock | ErrorKind::Interrupted => return Ok(None),
+                ErrorKind::WouldBlock | ErrorKind::Interrupted => {
+                    return Ok(Turn::Wait(line.wait(Way::Write, cx)))
+                }
                 _ => Err(parts("send", &shown, &error, || line.says("write", &error))),
             },
         };
-        Ok(Some(Tried(sent).answer()))
+        Ok(Turn::Done(Tried(sent).answer()))
     })
+}
+
+/// Ends one half of a stream's socket.
+pub(crate) fn shut(wire: &Wire, how: Shutdown) -> std::io::Result<()> {
+    system::shut(wire, how)
 }
 
 fn is_v6(line: &Line) -> bool {
@@ -1185,8 +1232,7 @@ pub(crate) fn acting(name: &str) -> Option<Acting> {
         },
         "http/host.net_listener_deadline" => |_, a| {
             let listener: Shared<Listener> = argument(a, 0)?;
-            let until = &listener.door.until;
-            until.store(number(a, 1)?, Ordering::Relaxed);
+            listener.door.until(number(a, 1)?);
             answer(())
         },
         "http/host.net_accept" => |cx, a| {
@@ -1281,22 +1327,102 @@ mod tests {
         numbers.map(Answer::answer)
     }
 
-    #[test]
-    fn a_stream_over_tcp_carries_both_ways() {
-        let mut cx = Caller::default();
+    fn listens(cx: &mut Caller) -> Value {
         let [zero, ..] = numbers([0]);
         let (on, off) = (true.answer(), false.answer());
         let mut args = vec!["tcp".answer(), "127.0.0.1:0".answer(), on.clone()];
-        args.extend([zero.clone(), zero.clone(), zero.clone()]);
-        args.extend([off.clone(), on.clone(), off.clone()]);
-        let listener = cx.must("http/host.net_listen_with", &args);
-        let one = std::slice::from_ref(&listener);
-        let address = cx.call("http/host.net_listener_address", one);
+        args.extend([zero.clone(), zero.clone(), zero]);
+        args.extend([off.clone(), on, off]);
+        cx.must("http/host.net_listen_with", &args)
+    }
+
+    fn dials(cx: &mut Caller, address: &Value) -> Value {
+        let [zero, ..] = numbers([0]);
+        let (on, off) = (true.answer(), false.answer());
         let mut args = vec!["tcp".answer(), address.clone(), zero.clone()];
         args.extend(["".answer(), zero.clone(), on]);
         args.extend([zero.clone(), zero.clone(), zero]);
         args.extend([off.clone(), off.clone(), off]);
-        let there = cx.must("http/host.dial_with", &args);
+        cx.must("http/host.dial_with", &args)
+    }
+
+    /// Starts an operation that waits, so that `count` says 1. The first event
+    /// of a new socket may wake one for nothing, and then it starts again.
+    fn waits(cx: &mut Caller, key: &str, args: &[Value], count: impl Fn() -> usize) -> Reply {
+        for _ in 0..100 {
+            let reply = cx.begin(key, args);
+            assert!(matches!(&reply, Reply::Ask(ask) if matches!(ask.wants(), Wants::Outside(_))));
+            if count() == 1 {
+                return reply;
+            }
+        }
+        panic!("{key} is woken again and again");
+    }
+
+    /// Whoever waits for a socket is listed there until the wait is given up,
+    /// as a canceled task's is, and what comes after it is there for the next.
+    #[test]
+    fn a_wait_that_is_given_up_leaves_the_socket() {
+        let mut cx = Caller::default();
+        let listener = listens(&mut cx);
+        let one = std::slice::from_ref(&listener);
+        let door = argument::<Shared<Listener>>(one, 0).unwrap().door.clone();
+        let accepts = waits(&mut cx, "http/host.net_accept", one, || {
+            door.waiting.count()
+        });
+        drop(accepts);
+        assert_eq!(door.waiting.count(), 0);
+
+        let address = cx.call("http/host.net_listener_address", one);
+        let there = dials(&mut cx, &address);
+        let here = [cx.must("http/host.net_accept", one)];
+        assert_eq!(door.waiting.count(), 0);
+        let line = conn(&here).unwrap().line.clone();
+        let reader = [cx.call("http/host.conn_reader", &here)];
+        let reads = waits(&mut cx, "io.Reader.read_line", &reader, || {
+            line.waiting(Way::Read)
+        });
+        drop(reads);
+        assert_eq!(line.waiting(Way::Read), 0);
+
+        let writer = cx.call("http/host.conn_writer", &[there]);
+        cx.must("io.Writer.write_text", &[writer, "hi\n".answer()]);
+        let got = cx.must("io.Reader.read_line", &reader);
+        assert_eq!(shown(&got), shown(&Some("hi").answer()));
+        assert_eq!(line.waiting(Way::Read), 0);
+    }
+
+    /// Nothing comes in either of these, so only the close and the deadline can
+    /// end the wait (`Caller::finish` fails when nothing does).
+    #[test]
+    fn a_wait_ends_with_its_socket_and_at_its_deadline() {
+        let mut cx = Caller::default();
+        let listener = listens(&mut cx);
+        let one = std::slice::from_ref(&listener);
+        let address = cx.call("http/host.net_listener_address", one);
+        let there = dials(&mut cx, &address);
+        let reader = [cx.call("http/host.conn_reader", std::slice::from_ref(&there))];
+        let reads = cx.begin("io.Reader.read_line", &reader);
+        let soon = wall_clock() + 50_000_000;
+        let deadline = [there.clone(), 0_i64.answer(), soon.answer()];
+        cx.call("http/host.conn_deadline", &deadline);
+        let late = shown(&cx.finish(reads));
+        assert!(late.contains("TimedOut"), "{late}");
+
+        cx.must("http/host.net_accept", one);
+        let accepts = cx.begin("http/host.net_accept", one);
+        cx.call("http/host.net_listener_close", one);
+        let closed = shown(&cx.finish(accepts));
+        assert!(closed.contains("Closed"), "{closed}");
+    }
+
+    #[test]
+    fn a_stream_over_tcp_carries_both_ways() {
+        let mut cx = Caller::default();
+        let listener = listens(&mut cx);
+        let one = std::slice::from_ref(&listener);
+        let address = cx.call("http/host.net_listener_address", one);
+        let there = dials(&mut cx, &address);
         let here = cx.must("http/host.net_accept", one);
         for (from, to) in [(&there, &here), (&here, &there)] {
             let writer = cx.call("http/host.conn_writer", std::slice::from_ref(from));
@@ -1347,8 +1473,8 @@ mod tests {
         let args = ["udp".answer(), "127.0.0.1:0".answer()];
         let args = [&args[..], &[false.answer(), false.answer()]].concat();
         let datagrams = cx.must("http/host.udp_bind", &args);
-        let (stream, _other) = UnixStream::pair().unwrap();
-        let stream = held((Wire::Unix(stream), None));
+        let (one, _other) = std::os::unix::net::UnixStream::pair().unwrap();
+        let stream = held((stream(one).unwrap(), None));
         for socket in [datagrams, stream.answer()] {
             for name in ["read_buffer", "write_buffer"] {
                 let at = [socket.clone(), name.answer()];

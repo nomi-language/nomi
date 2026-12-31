@@ -50,7 +50,8 @@ struct Wire {
 }
 
 struct Requests {
-    came: Receiver<Line>,
+    /// `None` says that a task of the program can go on again.
+    came: Receiver<Option<Line>>,
     /// Those that came while a breakpoint was to be decided, and wait for the
     /// pump to end.
     held: VecDeque<Line>,
@@ -76,12 +77,15 @@ enum Next {
 /// start. `host` has the ends of the program's own input and output.
 pub fn debug_over(program: Program, mut host: Host, wires: Wires) -> Result<Outcome, String> {
     let (sends, came) = channel();
+    // The thread that reads alone keeps the channel, which ends with the driver.
+    let sends = Shared::new(sends);
+    let wakes = Shared::downgrade(&sends);
     let requests = BufReader::new(wires.requests);
     on_a_thread(move || {
         for line in requests.lines() {
             let line = line.map_err(|e| e.to_string());
             if sends
-                .send(line.and_then(|line| Json::parse(&line)))
+                .send(Some(line.and_then(|line| Json::parse(&line))))
                 .is_err()
             {
                 return;
@@ -95,8 +99,14 @@ pub fn debug_over(program: Program, mut host: Host, wires: Wires) -> Result<Outc
     });
     host.input = Box::new(Input::new(host.input, wire.clone())?);
     host.output = host.output.map(|sink| announced(sink, wire.clone()));
+    let debugger = Debugger::new(program);
+    debugger.on_wake(move || {
+        if let Some(wakes) = wakes.upgrade() {
+            let _ = wakes.send(None);
+        }
+    });
     let mut driven = Driven {
-        debugger: Debugger::new(program),
+        debugger,
         host: Some(host),
         session: None,
         shown: Handed::default(),
@@ -203,15 +213,15 @@ impl Wire {
         let line = match (from.held.pop_front(), rest) {
             (Some(line), _) => line,
             (None, Rest::Runs) => match from.came.try_recv() {
-                Ok(line) => line,
-                Err(TryRecvError::Empty) => return Next::None,
+                Ok(Some(line)) => line,
+                Ok(None) | Err(TryRecvError::Empty) => return Next::None,
                 Err(TryRecvError::Disconnected) => return Next::Over(Outcome::Exited(1)),
             },
             (None, Rest::Waits(time)) => {
                 let time = time.unwrap_or(Duration::MAX);
                 match from.came.recv_timeout(time) {
-                    Ok(line) => line,
-                    Err(RecvTimeoutError::Timeout) => return Next::None,
+                    Ok(Some(line)) => line,
+                    Ok(None) | Err(RecvTimeoutError::Timeout) => return Next::None,
                     Err(RecvTimeoutError::Disconnected) => return Next::Over(Outcome::Exited(1)),
                 }
             }
@@ -239,6 +249,10 @@ impl Wire {
         );
         let mut from = locked(&self.from);
         while let Ok(line) = from.came.recv() {
+            // The program is pumped when this is over.
+            let Some(line) = line else {
+                continue;
+            };
             let request = match &line {
                 Ok(request) => request,
                 Err(_) => {
@@ -373,6 +387,11 @@ impl Driven {
             let Some(session) = &mut self.session else {
                 continue;
             };
+            if session.stopped().is_some() {
+                // A task was woken, and has its turn when the program goes on.
+                rest = HALTED;
+                continue;
+            }
             rest = match session.pump(STEPS) {
                 Debugged::Stopped(stop) => {
                     self.wire.event("stopped", stopped(&stop));

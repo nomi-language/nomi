@@ -19,6 +19,7 @@
 use std::collections::BTreeMap;
 use std::fs::File;
 use std::io::{BufRead, BufReader};
+use std::task::Waker;
 
 use nomi_host::{
     find, Context, Display, Embedded, FakeProcesses, FileSystem, Got, Locales, PhraseTables, Reply,
@@ -168,10 +169,13 @@ fn every_script_of_file_operations_agrees() {
         total += 1;
         let mut reply = host.call(&mut program, &args);
         while let Ok(Reply::Ask(ask)) = reply {
-            let Wants::Time(nanos) = ask.wants() else {
-                panic!("line {}: it waits for a program", number + 1);
+            let nanos = match ask.wants() {
+                Wants::Time(nanos) => *nanos,
+                // It looks again.
+                Wants::Outside(_) => 100_000,
+                _ => panic!("line {}: it waits for a program", number + 1),
             };
-            std::thread::sleep(std::time::Duration::from_nanos(*nanos));
+            std::thread::sleep(std::time::Duration::from_nanos(nanos));
             reply = ask.answer(&mut program, &Value::Unit);
         }
         let got = match reply {
@@ -343,6 +347,10 @@ impl Context for Program {
 
     fn is_canceled(&self) -> bool {
         false
+    }
+
+    fn waker(&self) -> Waker {
+        Waker::noop().clone()
     }
 
     fn away(&mut self, work: &mut dyn FnMut()) {

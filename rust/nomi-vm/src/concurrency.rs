@@ -74,6 +74,7 @@ pub(crate) fn rest(cx: &Cx<'_>, at: Pos, time: u64, whole: bool) -> Next {
     let wait = Wait {
         on: None,
         until: Some(cx.world.now().saturating_add(time)),
+        by: None,
         stop: None,
         what: What::Time,
         at,
@@ -151,6 +152,7 @@ impl Native for Waiting {
         let wait = Wait {
             on: self.event.clone().map(|event| event as Shared<dyn Source>),
             until: self.until,
+            by: None,
             stop: None,
             what: self.what,
             at: self.at,

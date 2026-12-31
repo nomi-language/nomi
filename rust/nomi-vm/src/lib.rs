@@ -362,6 +362,7 @@ mod manifest;
 mod native;
 mod once;
 mod output;
+mod outside;
 mod parts;
 mod phrases;
 mod pipeline;

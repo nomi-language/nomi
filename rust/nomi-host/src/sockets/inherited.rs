@@ -14,8 +14,9 @@ use std::sync::OnceLock;
 use listenfd::ListenFd;
 use nomi_rt::Shared;
 
-use super::{listener, Address, Conn, Door, Listener, Probes, Socket};
+use super::{listener, watched, Address, Conn, Door, Listener, Probes, Socket};
 use crate::connection::Wire;
+use crate::poller::{TcpListener, UdpSocket, UnixDatagram, UnixListener};
 use crate::system::process_id;
 
 /// Those of one call of `http/host`, in the order they were passed.
@@ -87,23 +88,22 @@ fn taken(from: &mut ListenFd, at: usize) -> Option<Taken> {
         Some(Taken::Listener(listener(door, None)))
     };
     if let Ok(Some(socket)) = from.take_tcp_listener(at) {
-        return door(socket.set_nonblocking(true).and_then(|()| {
-            let address = Address::Inet(socket.local_addr()?);
-            Ok((Socket::Tcp(socket), address))
+        return door(socket.local_addr().and_then(|at| {
+            let socket = Socket::Tcp(watched(socket, TcpListener::from_std)?);
+            Ok((socket, Address::Inet(at)))
         }));
     }
     if let Ok(Some(socket)) = from.take_unix_listener(at) {
-        return door(socket.set_nonblocking(true).map(|()| {
-            let address = Address::unix(socket.local_addr());
-            (Socket::Unix(socket), address)
+        return door(socket.local_addr().and_then(|at| {
+            let socket = Socket::Unix(watched(socket, UnixListener::from_std)?);
+            Ok((socket, Address::unix(at.as_pathname())))
         }));
     }
     let wire = match from.take_udp_socket(at) {
-        Ok(Some(socket)) => socket.set_nonblocking(true).map(|()| Wire::Udp(socket)),
+        Ok(Some(socket)) => watched(socket, UdpSocket::from_std).map(Wire::Udp),
         _ => {
             let socket = from.take_unix_datagram(at).ok()??;
-            let set = socket.set_nonblocking(true);
-            set.map(|()| Wire::Datagrams(socket))
+            watched(socket, UnixDatagram::from_std).map(Wire::Datagrams)
         }
     };
     Some(Taken::Datagrams(Conn::of(wire.ok()?)))
