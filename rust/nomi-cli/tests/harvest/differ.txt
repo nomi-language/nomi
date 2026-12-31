@@ -143,20 +143,6 @@ analysis/subtype_impls/TestSubtypeImpls_AnInterfaceThatMakesAValueIsNotInherited
 analysis/validated_over_validated/TestValidatedOverValidated_OtherValuesAreRefused@e058738d :: the error has other words
 analysis/variant_construction/TestVariantCtor_RejectedFormsNameTheWorkingOnes@93503e11 :: the error has other words
 analysis/interface_demand_identity/TestMissingImpl_ACallFindsOnlyItsInterfacesImpl@456e5a02 :: Go is wrong: the help writes `Show and Show` for two interfaces of one name
-analysis/dot_variant_earlier_element/TestDotVariant_AnUnresolvedFirstRowOfASubtestsTableIsReportedOnce@e2f7f20a :: a file called `.nomi` is not one that the command checks
-analysis/reserved_name_synth/TestReservedName_OneErrorWordedForTheDeclaration@1675a2a4 :: a file called `.nomi` is not one that the command checks
-analysis/reserved_name_synth/TestReservedName_OneErrorWordedForTheDeclaration@1c609138 :: a file called `.nomi` is not one that the command checks
-analysis/reserved_name_synth/TestReservedName_OneErrorWordedForTheDeclaration@2548f476 :: a file called `.nomi` is not one that the command checks
-analysis/reserved_name_synth/TestReservedName_OneErrorWordedForTheDeclaration@2d0e74b4 :: a file called `.nomi` is not one that the command checks
-analysis/reserved_name_synth/TestReservedName_OneErrorWordedForTheDeclaration@3885dd0f :: a file called `.nomi` is not one that the command checks
-analysis/reserved_name_synth/TestReservedName_OneErrorWordedForTheDeclaration@6e2590c8 :: a file called `.nomi` is not one that the command checks
-analysis/reserved_name_synth/TestReservedName_OneErrorWordedForTheDeclaration@9c15a4f6 :: a file called `.nomi` is not one that the command checks
-analysis/reserved_name_synth/TestReservedName_OneErrorWordedForTheDeclaration@ac0a6cbb :: a file called `.nomi` is not one that the command checks
-analysis/reserved_name_synth/TestReservedName_OneErrorWordedForTheDeclaration@af2d43d6 :: a file called `.nomi` is not one that the command checks
-analysis/reserved_name_synth/TestReservedName_OneErrorWordedForTheDeclaration@dcfe8923 :: a file called `.nomi` is not one that the command checks
-analysis/std_base/TestStdBase_ABuildOverTheBaseMatchesOneThatFoldsEveryFile@a6277149 :: a file called `.nomi` is not one that the command checks
-analysis/std_base/TestStdBase_AProgramDeclaringAPrimitiveUnderAStdlibNameFoldsEveryFile@4075d509 :: a file called `.nomi` is not one that the command checks
-analysis/std_base/TestStdBase_AProgramDeclaringAPrimitiveUnderAStdlibNameFoldsEveryFile@cf448816 :: a file called `.nomi` is not one that the command checks
 analysis/annotation_help/TestAnnotationHelp_NoneWithoutOneCommonType@a63ba710 :: has a help that Go leaves out
 analysis/checker_stdlib/TestCheckerRejectsOwnerCollectionConversions@ab17e1db :: has a help that Go leaves out
 analysis/embed_downcast/TestEmbedDowncast_EveryPositionRefusesTheEnum@87d5eea0 :: has a help that Go leaves out

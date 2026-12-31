@@ -115,11 +115,13 @@ pub fn program(cmd: &str, usage: &str, path: &str) -> Result<PathBuf, String> {
 /// Whether the first word of a command line is a program to run: a name that
 /// ends in `.nomi`, whether or not there is such a file, or a script.
 pub fn is_program(word: &str) -> bool {
-    word.ends_with(".nomi") || files::is_script(Path::new(word))
+    is_nomi(Path::new(word))
 }
 
+/// Whether `path` is the name of a Nomi file, which `.nomi` alone is too, or
+/// a script.
 fn is_nomi(path: &Path) -> bool {
-    path.extension().is_some_and(|x| x == "nomi") || files::is_script(path)
+    path.as_os_str().as_encoded_bytes().ends_with(b".nomi") || files::is_script(path)
 }
 
 fn no_nomi(path: &str) -> String {
