@@ -153,8 +153,8 @@ analysis/document_project/TestDocumentManager_AManifestInErrorIsOneError@8e2a1db
 analysis/document_project/TestDocumentManager_AManifestInErrorIsOneError@d001f499 :: the manifest's reader says a bad table in other words
 analysis/piped_call_form/TestPipedCallForm_AValidatedStructRefusesPipedWhatItsPrefixCallRefuses@2234141c :: a field of a piped record is said of the struct, at another place
 analysis/piped_call_form/TestPipedCallForm_AValidatedStructRefusesPipedWhatItsPrefixCallRefuses@3b54ec9d :: a field of a piped record is said of the struct, at another place
-parser/parser/TestInterfaceMethodWhereClause@7c43934e :: a parameter list whose function has an error is marked in its body and not at its name
-parser/parser/TestInterfaceMethodWhereClauseMultiple@54a854da :: a parameter list whose function has an error is marked in its body and not at its name
+parser/parser/TestInterfaceMethodWhereClause@7c43934e :: Go is wrong: the value of a default is refused at the name of its function
+parser/parser/TestInterfaceMethodWhereClauseMultiple@54a854da :: Go is wrong: the value of a default is refused at the name of its function
 analysis/pattern_qualifier/TestPatternQualifier_ImportedNamesThatAreNotTypesAreRejected@2f36257b :: Go is wrong: an unused imported variant is not said where another of its enum has the short form
 analysis/pattern_qualifier/TestPatternQualifier_ImportedNamesThatAreNotTypesAreRejected@ca6e63a9 :: Go is wrong: an unused imported variant is not said where another of its enum has the short form
 analysis/self_recursion_cost/TestSelfRecursion_VisitsEachNodeOnce@c7f5f5ce :: code this deep is refused before its recursion is looked at
