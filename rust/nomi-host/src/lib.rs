@@ -71,7 +71,8 @@
 //! documentation lists where it differs from Go's.
 //!
 //! What is refused or missing: the records of DNS on Windows, a socket that a
-//! service manager opened there, and Multipath TCP.
+//! service manager opened there, the memory of a process there, and Multipath
+//! TCP.
 //!
 //! # The compiler
 //!
@@ -98,7 +99,7 @@
 //! Hashes are keyed by [`nomi_rt::hash_key`], the one key of the process, so
 //! `String.hash` answers what a Map hashes that String to.
 
-// `files/ofd.rs` alone allows it.
+// `files/ofd.rs` and `system/task.rs` alone allow it.
 #![deny(unsafe_code)]
 
 mod ask;
