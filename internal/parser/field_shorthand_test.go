@@ -4,7 +4,6 @@ import (
 	"testing"
 
 	"github.com/nomi-language/nomi/internal/ast"
-	"github.com/nomi-language/nomi/internal/lexer"
 )
 
 // A dot and a lower-case name where an expression starts is an error with
@@ -22,7 +21,7 @@ func TestFieldShorthand_IsAnErrorWithItsCode(t *testing.T) {
 	}
 	for _, tc := range cases {
 		t.Run(tc.src, func(t *testing.T) {
-			_, errs := ParseAll(lexer.Lex(tc.src))
+			_, errs := ParseAll(lex(tc.src))
 			if len(errs) == 0 {
 				t.Fatalf("Parse(%q): the parser accepts it", tc.src)
 			}
@@ -57,7 +56,7 @@ func TestFieldShorthand_VariantStillParses(t *testing.T) {
 		t.Fatalf("argument's callee = %#v, want the variant `.Circle`", inner.Func)
 	}
 	src := "fn area(s: Shape) -> Float\n    case s\n        .Circle(r) -> r\n        .Square{side:} -> side\n    end\nend\n"
-	if _, errs := ParseAll(lexer.Lex(src)); len(errs) != 0 {
+	if _, errs := ParseAll(lex(src)); len(errs) != 0 {
 		t.Fatalf("variant patterns: %v", errs)
 	}
 }
@@ -73,7 +72,7 @@ func TestFieldShorthand_RecoveryReportsLaterErrors(t *testing.T) {
 		"fn ages(users: List<User>) -> List<Int>\n" +
 		"    Iter.map(users, .age) |> Iter.to_list()\n" +
 		"end\n"
-	_, errs := ParseAll(lexer.Lex(src))
+	_, errs := ParseAll(lex(src))
 	want := []struct {
 		line, col int
 		code      string

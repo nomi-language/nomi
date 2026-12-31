@@ -5,7 +5,6 @@ import (
 	"testing"
 
 	"github.com/nomi-language/nomi/internal/ast"
-	"github.com/nomi-language/nomi/internal/lexer"
 )
 
 // `go` is no keyword in an import path: a file `go.nomi` is a module like any
@@ -21,12 +20,12 @@ func TestImportOfModuleNamedGo(t *testing.T) {
 		{"import go.{hi, Lo}\n", "import\n  go.{hi, Lo}\nend\n"},
 		{"import a::go\n", "import\n  a::go\nend\n"},
 	} {
-		flat, err := Parse(lexer.Lex(tc.flat))
+		flat, err := Parse(lex(tc.flat))
 		if err != nil {
 			t.Errorf("Parse(%q): %v", tc.flat, err)
 			continue
 		}
-		block, err := Parse(lexer.Lex(tc.block))
+		block, err := Parse(lex(tc.block))
 		if err != nil {
 			t.Errorf("Parse(%q): %v", tc.block, err)
 			continue

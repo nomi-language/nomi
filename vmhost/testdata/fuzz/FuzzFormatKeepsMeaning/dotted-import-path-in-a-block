@@ -1,2 +1,2 @@
 go test fuzz v1
-string("{{import std.a000000.A0000000000000000000000}}")
+string("fn A()\nbegin\nimport std::a000000.A0000000000000000000000\nend end")

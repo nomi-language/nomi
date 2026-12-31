@@ -26,7 +26,7 @@ func checkUniversalDebugProject(t *testing.T, src string) []analysis.TypeError {
 	if err := os.WriteFile(filepath.Join(tmp, "main.nomi"), []byte(src), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	tokens := lexer.Lex(src)
+	tokens := lex(src)
 	entryNodes, _ := parser.ParseWithRecovery(tokens)
 	lib := loadStd()
 	loader := func(projectRoot string, modulePath []string) ([]ast.Node, error) {

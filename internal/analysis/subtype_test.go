@@ -5,7 +5,6 @@ import (
 	"testing"
 
 	"github.com/nomi-language/nomi/internal/analysis"
-	"github.com/nomi-language/nomi/internal/lexer"
 	"github.com/nomi-language/nomi/internal/parser"
 )
 
@@ -36,7 +35,7 @@ type Plain Int end
 func checkSubtypeDecls(t *testing.T, body string) []analysis.TypeError {
 	t.Helper()
 	src := withStdlibTestImports(subtypeDeclSource + body)
-	nodes, _ := parser.ParseWithRecovery(lexer.Lex(src))
+	nodes, _ := parser.ParseWithRecovery(lex(src))
 	nodes, _ = analysis.LowerDerives(nodes)
 	nodes = analysis.SynthesizeUniversalDebug(nodes)
 	lib := loadStd()

@@ -4,7 +4,6 @@ import (
 	"testing"
 
 	"github.com/nomi-language/nomi/internal/ast"
-	"github.com/nomi-language/nomi/internal/lexer"
 	"github.com/nomi-language/nomi/internal/parser"
 )
 
@@ -12,7 +11,7 @@ import (
 // parse or lowering error.
 func lowerSource(t *testing.T, src string) []ast.Node {
 	t.Helper()
-	nodes, err := parser.Parse(lexer.Lex(src))
+	nodes, err := parser.Parse(lex(src))
 	if err != nil {
 		t.Fatalf("Parse(%q): %v", src, err)
 	}
@@ -154,7 +153,7 @@ end
 }
 
 func TestLowerDerives_TypeBodyImplIsParseError(t *testing.T) {
-	_, err := parser.Parse(lexer.Lex(`struct Box<T>
+	_, err := parser.Parse(lex(`struct Box<T>
   impl Iter for Box<T> where T: Display
 end
 `))
@@ -252,7 +251,7 @@ end
 }
 
 func TestLowerDerives_ExternTypeBodyIsParseError(t *testing.T) {
-	_, err := parser.Parse(lexer.Lex(`pub host type List<T> {
+	_, err := parser.Parse(lex(`pub host type List<T> {
   pub fn first(xs: List<T>) -> T
     panic("x")
   end
@@ -399,7 +398,7 @@ pub host type Handle end
 fn main()
     1
 end`
-	nodes, err := parser.Parse(lexer.Lex(src))
+	nodes, err := parser.Parse(lex(src))
 	if err != nil {
 		t.Fatalf("Parse: %v", err)
 	}

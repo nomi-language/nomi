@@ -35,7 +35,7 @@ func opaqueProject(t *testing.T, files map[string]string) (*analysis.FileAnalysi
 	if err != nil {
 		t.Fatal(err)
 	}
-	tokens := lexer.Lex(string(mainData))
+	tokens := lexAt(filepath.Join(tmp, "main.nomi"), string(mainData))
 	entryNodes, _ := parser.ParseWithRecovery(tokens)
 
 	loader := func(projectRoot string, modulePath []string) ([]ast.Node, error) {

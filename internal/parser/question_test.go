@@ -6,7 +6,6 @@ import (
 	"testing"
 
 	"github.com/nomi-language/nomi/internal/ast"
-	"github.com/nomi-language/nomi/internal/lexer"
 	"github.com/nomi-language/nomi/internal/token"
 )
 
@@ -39,7 +38,7 @@ func TestMark_AfterAnExpressionIsAnErrorWithAFix(t *testing.T) {
 		{"x = case s\n        _ -> parse(s)\n    end?", tryMsg, "x = try case s\n        _ -> parse(s)\n    end"},
 	} {
 		src := "fn f() -> Option<Int>\n    " + c.src + "\nend\n"
-		_, err := Parse(lexer.Lex(src))
+		_, err := Parse(lex(src))
 		if err == nil {
 			t.Errorf("%s parsed", c.src)
 			continue
@@ -66,7 +65,7 @@ func TestMark_AfterAnExpressionIsAnErrorWithAFix(t *testing.T) {
 		if want := "fn f() -> Option<Int>\n    " + c.fixed + "\nend\n"; fixed != want {
 			t.Errorf("%s: the fix writes %q, want %q", c.src, fixed, want)
 		}
-		if _, err := Parse(lexer.Lex(fixed)); err != nil {
+		if _, err := Parse(lex(fixed)); err != nil {
 			t.Errorf("%s: the fixed source does not parse: %v", c.src, err)
 		}
 	}
@@ -82,7 +81,7 @@ func TestMark_ElsewhereIsAnError(t *testing.T) {
 		{"x = !!ready", "Nomi spells logical not `not`: write `not x`, not `!x`"},
 		{"x = f(!)", "Nomi spells logical not `not`: write `not x`, not `!x`"},
 	} {
-		_, err := Parse(lexer.Lex("fn f() -> Option<Int>\n    " + c.src + "\nend\n"))
+		_, err := Parse(lex("fn f() -> Option<Int>\n    " + c.src + "\nend\n"))
 		if err == nil {
 			t.Errorf("%q parsed", c.src)
 			continue

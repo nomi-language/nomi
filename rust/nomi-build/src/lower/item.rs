@@ -985,10 +985,14 @@ impl Builder<'_> {
                     .insert(param.local, Place::Temp(v.t, v.ty));
             }
         }
-        let made = match exits::split(&body.block).1 {
+        // The default reads what an earlier parameter is taken apart into.
+        let apart = body.params.iter().zip(given);
+        let mut apart = apart.filter_map(|(param, v)| param.pattern.as_ref().zip(*v));
+        let bound = apart.try_for_each(|(pattern, v)| self.pattern(pattern, v, None));
+        let made = bound.and_then(|()| match exits::split(&body.block).1 {
             Node::Expr(e) => self.want(e, ty),
             _ => gap("a default that is no value"),
-        };
+        });
         std::mem::swap(&mut self.frame().places, &mut places);
         (self.args, self.file, self.body) = outer;
         self.last = last;

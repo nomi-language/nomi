@@ -4,7 +4,6 @@ import (
 	"testing"
 
 	"github.com/nomi-language/nomi/internal/ast"
-	"github.com/nomi-language/nomi/internal/lexer"
 	"github.com/nomi-language/nomi/internal/parser"
 )
 
@@ -78,7 +77,7 @@ derive Display for Tok`
 func TestDeriveDebugOnExternSuppressesUniversalDebug(t *testing.T) {
 	src := `pub host type Tok end
 derive Debug for Tok`
-	nodes, err := parser.Parse(lexer.Lex(src))
+	nodes, err := parser.Parse(lex(src))
 	if err != nil {
 		t.Fatalf("parse: %v", err)
 	}
@@ -95,7 +94,7 @@ derive Debug for Tok`
 func TestDeriveExternTypeUnknownProtocolStillErrors(t *testing.T) {
 	src := `pub host type Tok end
 derive Widget for Tok`
-	nodes, err := parser.Parse(lexer.Lex(src))
+	nodes, err := parser.Parse(lex(src))
 	if err != nil {
 		t.Fatalf("parse: %v", err)
 	}

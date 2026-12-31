@@ -5,7 +5,6 @@ import (
 	"testing"
 
 	"github.com/nomi-language/nomi/internal/ast"
-	"github.com/nomi-language/nomi/internal/lexer"
 )
 
 func TestParseDeferOnError(t *testing.T) {
@@ -32,7 +31,7 @@ func TestParseDeferOnError(t *testing.T) {
 }
 
 func TestParseDeferOnErrorNeedsACall(t *testing.T) {
-	_, err := Parse(lexer.Lex("fn main()\n  defer on error\nend\n"))
+	_, err := Parse(lex("fn main()\n  defer on error\nend\n"))
 	if err == nil || !strings.Contains(err.Error(), "expected call after `defer on error`") {
 		t.Fatalf("got %v, want the missing call reported", err)
 	}

@@ -15,7 +15,7 @@ import (
 // prelude as the parent scope — and returns the structured query results.
 func findRedundantWithStdlib(t *testing.T, src string) ([]analysis.UnusedImport, *analysis.FileAnalysis, []ast.Node) {
 	t.Helper()
-	nodes, _ := parser.ParseWithRecovery(lexer.Lex(src))
+	nodes, _ := parser.ParseWithRecovery(lex(src))
 	nodes = ast.LowerTypeBodies(nodes)
 	lib := loadStd()
 	fa := analysis.BuildFileWithStdlib(nodes, lib.Primitives, lib.Modules, "", nil)
@@ -177,7 +177,7 @@ func TestRedundantPreludeImport_SameNameDifferentModuleExempt(t *testing.T) {
 // genuinely need.
 func TestRedundantPreludeImport_StdlibExempt(t *testing.T) {
 	src := "import std::iter.Iter\n\nfn f(xs: List<Int>) -> Int\n  Iter.count(xs)\nend\n"
-	nodes, _ := parser.ParseWithRecovery(lexer.Lex(src))
+	nodes, _ := parser.ParseWithRecovery(lex(src))
 	nodes = ast.LowerTypeBodies(nodes)
 	lib := loadStd()
 	fa := analysis.BuildFileWithStdlib(nodes, nil, lib.Modules, "", nil)
@@ -190,7 +190,7 @@ func TestRedundantPreludeImport_StdlibExempt(t *testing.T) {
 // ordinary builder pipeline rather than needing a separate call.
 func TestRedundantPreludeImport_DiagnosticCarriesCode(t *testing.T) {
 	src := "import std::strings.String\n\nfn f(s: String) -> Int\n  String.length(s)\nend\n"
-	nodes, _ := parser.ParseWithRecovery(lexer.Lex(src))
+	nodes, _ := parser.ParseWithRecovery(lex(src))
 	nodes = ast.LowerTypeBodies(nodes)
 	lib := loadStd()
 	fa := analysis.BuildFileWithStdlib(nodes, lib.Primitives, lib.Modules, "", nil)

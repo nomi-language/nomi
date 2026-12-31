@@ -6,7 +6,6 @@ import (
 	"testing"
 
 	"github.com/nomi-language/nomi/internal/ast"
-	"github.com/nomi-language/nomi/internal/lexer"
 )
 
 // notShape renders n with every operation parenthesized, so a test reads
@@ -105,7 +104,7 @@ func TestNot_Errors(t *testing.T) {
 		{"x = -not b\n", "`not` binds looser than comparisons and arithmetic"},
 		{"x = y |> not try f()\n", "a `not` stage cannot hold `try`"},
 	} {
-		_, err := Parse(lexer.Lex(tc.src))
+		_, err := Parse(lex(tc.src))
 		if err == nil {
 			t.Errorf("%q parses; want the error %q", tc.src, tc.want)
 			continue
@@ -118,7 +117,7 @@ func TestNot_Errors(t *testing.T) {
 
 // `not` is a keyword, so it names nothing.
 func TestNot_IsAKeyword(t *testing.T) {
-	if _, err := Parse(lexer.Lex("not = 1\n")); err == nil {
+	if _, err := Parse(lex("not = 1\n")); err == nil {
 		t.Errorf("`not = 1` parses")
 	}
 }

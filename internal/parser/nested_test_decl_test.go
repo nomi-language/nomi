@@ -5,7 +5,6 @@ import (
 	"testing"
 
 	"github.com/nomi-language/nomi/internal/ast"
-	"github.com/nomi-language/nomi/internal/lexer"
 )
 
 // A `test` or `group` is a declaration of the file (a `test` also of a
@@ -32,7 +31,7 @@ func TestParseTopLevelOnlyDeclarationsInABody(t *testing.T) {
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
-			_, err := Parse(lexer.Lex(c.src))
+			_, err := Parse(lex(c.src))
 			if err == nil {
 				t.Fatalf("Parse admits %q", c.src)
 			}
@@ -41,7 +40,7 @@ func TestParseTopLevelOnlyDeclarationsInABody(t *testing.T) {
 				t.Fatalf("Parse error %v, want %q at %d:%d", err, c.want, c.line, c.col)
 			}
 
-			_, errs, _ := ParseResilient(lexer.Lex(c.src))
+			_, errs, _ := ParseResilient(lex(c.src))
 			if len(errs) != 1 || errs[0].Message != c.want || errs[0].Line != c.line || errs[0].Col != c.col {
 				t.Fatalf("ParseResilient errors %v, want only %q at %d:%d", errs, c.want, c.line, c.col)
 			}
@@ -57,7 +56,7 @@ func TestParseGroupIsANameInABody(t *testing.T) {
 		"fn main()\n    x = group(1)\nend\n",
 		"fn f(group: Int) -> Int\n    group\nend\n",
 	} {
-		if _, err := Parse(lexer.Lex(src)); err != nil {
+		if _, err := Parse(lex(src)); err != nil {
 			t.Errorf("Parse(%q): %v", src, err)
 		}
 	}
@@ -67,7 +66,7 @@ func TestParseGroupIsANameInABody(t *testing.T) {
 // statement it is in a `test` block.
 func TestParseSubtestsInAnAttachedPrompt(t *testing.T) {
 	src := "//! subtests [1, 2], n\n//!     assert n > 0\n//! end\n//\nfn answer() -> Int\n    42\nend\n"
-	nodes, err := Parse(lexer.Lex(src))
+	nodes, err := Parse(lex(src))
 	if err != nil {
 		t.Fatalf("Parse: %v", err)
 	}

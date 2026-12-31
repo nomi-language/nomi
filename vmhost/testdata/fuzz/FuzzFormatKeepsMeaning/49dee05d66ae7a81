@@ -1,2 +1,2 @@
 go test fuzz v1
-string("//!0()assert \n///\nfn A(){}")
+string("//!0()assert \n///\nfn A() end")

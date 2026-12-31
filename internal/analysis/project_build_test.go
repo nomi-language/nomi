@@ -38,7 +38,7 @@ end
 
 	// Parse the entry file
 	data, _ := os.ReadFile(mainPath)
-	tokens := lexer.Lex(string(data))
+	tokens := lexAt(mainPath, string(data))
 	entryNodes, _ := parser.ParseWithRecovery(tokens)
 
 	// Build a loader matching what DocumentManager.makeLoader does
@@ -135,7 +135,7 @@ end
 `)
 
 	data, _ := os.ReadFile(mainPath)
-	tokens := lexer.Lex(string(data))
+	tokens := lexAt(mainPath, string(data))
 	entryNodes, _ := parser.ParseWithRecovery(tokens)
 
 	loader := func(projectRoot string, modulePath []string) ([]ast.Node, error) {
@@ -206,7 +206,7 @@ func buildProjectExpectingErrors(t *testing.T, entry string, siblings map[string
 	}
 
 	data, _ := os.ReadFile(mainPath)
-	entryNodes, _ := parser.ParseWithRecovery(lexer.Lex(string(data)))
+	entryNodes, _ := parser.ParseWithRecovery(lexAt(mainPath, string(data)))
 
 	loader := func(projectRoot string, modulePath []string) ([]ast.Node, error) {
 		filePath := filepath.Join(projectRoot, filepath.Join(modulePath...)) + ".nomi"
@@ -337,7 +337,7 @@ func TestBuildProject_MalformedManifestSurfacesAsTypeError(t *testing.T) {
 	mustWrite("main.nomi", "fn main()\n    Unit\nend\n")
 
 	data, _ := os.ReadFile(filepath.Join(tmp, "main.nomi"))
-	entryNodes, _ := parser.ParseWithRecovery(lexer.Lex(string(data)))
+	entryNodes, _ := parser.ParseWithRecovery(lexAt(filepath.Join(tmp, "main.nomi"), string(data)))
 
 	loader := func(projectRoot string, modulePath []string) ([]ast.Node, error) {
 		filePath := filepath.Join(projectRoot, filepath.Join(modulePath...)) + ".nomi"
@@ -436,7 +436,7 @@ end
 	todoRoot, _, entryPath := writeTwoPackageExample(t, todoMain, stringkitPad, nil)
 
 	data, _ := os.ReadFile(entryPath)
-	entryNodes, _ := parser.ParseWithRecovery(lexer.Lex(string(data)))
+	entryNodes, _ := parser.ParseWithRecovery(lexAt(entryPath, string(data)))
 
 	loader := func(projectRoot string, modulePath []string) ([]ast.Node, error) {
 		filePath := filepath.Join(projectRoot, filepath.Join(modulePath...)) + ".nomi"
@@ -509,7 +509,7 @@ end
 	todoRoot, _, entryPath := writeTwoPackageExample(t, todoMain, stringkitPad, extra)
 
 	data, _ := os.ReadFile(entryPath)
-	entryNodes, _ := parser.ParseWithRecovery(lexer.Lex(string(data)))
+	entryNodes, _ := parser.ParseWithRecovery(lexAt(entryPath, string(data)))
 
 	loader := func(projectRoot string, modulePath []string) ([]ast.Node, error) {
 		filePath := filepath.Join(projectRoot, filepath.Join(modulePath...)) + ".nomi"
@@ -584,7 +584,7 @@ end
 	todoRoot, _, entryPath := writeTwoPackageExample(t, todoMain, stringkitPad, nil)
 
 	data, _ := os.ReadFile(entryPath)
-	entryNodes, _ := parser.ParseWithRecovery(lexer.Lex(string(data)))
+	entryNodes, _ := parser.ParseWithRecovery(lexAt(entryPath, string(data)))
 
 	// Production-style loader: serves stdlib from the embedded FS first,
 	// disk under projectRoot for everything else. Post-stdlib-as-package,
@@ -647,7 +647,7 @@ end
 	todoRoot, _, entryPath := writeTwoPackageExample(t, todoMain, stringkitPad, nil)
 
 	data, _ := os.ReadFile(entryPath)
-	entryNodes, _ := parser.ParseWithRecovery(lexer.Lex(string(data)))
+	entryNodes, _ := parser.ParseWithRecovery(lexAt(entryPath, string(data)))
 
 	lib := loadStd()
 	fa, _, _ := analysis.BuildProjectWithCache(
@@ -688,7 +688,7 @@ end
 	todoRoot, _, entryPath := writeTwoPackageExample(t, todoMain, stringkitPad, nil)
 
 	data, _ := os.ReadFile(entryPath)
-	entryNodes, _ := parser.ParseWithRecovery(lexer.Lex(string(data)))
+	entryNodes, _ := parser.ParseWithRecovery(lexAt(entryPath, string(data)))
 
 	lib := loadStd()
 	fa, _, _ := analysis.BuildProjectWithCache(
@@ -724,7 +724,7 @@ end
 	todoRoot, _, entryPath := writeTwoPackageExample(t, todoMain, "", nil)
 
 	data, _ := os.ReadFile(entryPath)
-	entryNodes, _ := parser.ParseWithRecovery(lexer.Lex(string(data)))
+	entryNodes, _ := parser.ParseWithRecovery(lexAt(entryPath, string(data)))
 
 	lib := loadStd()
 	fa, _, _ := analysis.BuildProjectWithCache(
@@ -762,7 +762,7 @@ end
 	todoRoot, _, entryPath := writeTwoPackageExample(t, todoMain, stringkitPad, nil)
 
 	data, _ := os.ReadFile(entryPath)
-	entryNodes, _ := parser.ParseWithRecovery(lexer.Lex(string(data)))
+	entryNodes, _ := parser.ParseWithRecovery(lexAt(entryPath, string(data)))
 
 	lib := loadStd()
 	fa, _, _ := analysis.BuildProjectWithCache(
@@ -800,7 +800,7 @@ func TestBuildProject_UnknownCrossModuleErrorsCleanly(t *testing.T) {
 	// than panic on module-index lookup.
 	mainPath := mustWrite("main.nomi", "import\n    ghost::widget\nend\n\nfn main() end\n")
 	data, _ := os.ReadFile(mainPath)
-	entryNodes, _ := parser.ParseWithRecovery(lexer.Lex(string(data)))
+	entryNodes, _ := parser.ParseWithRecovery(lexAt(mainPath, string(data)))
 
 	loader := func(projectRoot string, modulePath []string) ([]ast.Node, error) {
 		filePath := filepath.Join(projectRoot, filepath.Join(modulePath...)) + ".nomi"
@@ -845,7 +845,7 @@ func TestDiscovery_WalksStdlibAfterCutover(t *testing.T) {
 	}
 
 	data, _ := os.ReadFile(mainPath)
-	entryNodes, _ := parser.ParseWithRecovery(lexer.Lex(string(data)))
+	entryNodes, _ := parser.ParseWithRecovery(lexAt(mainPath, string(data)))
 	loader := func(projectRoot string, modulePath []string) ([]ast.Node, error) {
 		filePath := filepath.Join(projectRoot, filepath.Join(modulePath...)) + ".nomi"
 		fileData, err := os.ReadFile(filePath)
@@ -900,7 +900,7 @@ end
 `)
 
 	data, _ := os.ReadFile(filepath.Join(tmp, "main.nomi"))
-	entryNodes, _ := parser.ParseWithRecovery(lexer.Lex(string(data)))
+	entryNodes, _ := parser.ParseWithRecovery(lexAt(filepath.Join(tmp, "main.nomi"), string(data)))
 	loader := func(projectRoot string, modulePath []string) ([]ast.Node, error) {
 		filePath := filepath.Join(projectRoot, filepath.Join(modulePath...)) + ".nomi"
 		fileData, err := os.ReadFile(filePath)
@@ -993,7 +993,7 @@ end
 	todoRoot, _, entryPath := writeTwoPackageExample(t, todoMain, stringkitPad, nil)
 
 	data, _ := os.ReadFile(entryPath)
-	entryNodes, _ := parser.ParseWithRecovery(lexer.Lex(string(data)))
+	entryNodes, _ := parser.ParseWithRecovery(lexAt(entryPath, string(data)))
 
 	loader := func(projectRoot string, modulePath []string) ([]ast.Node, error) {
 		filePath := filepath.Join(projectRoot, filepath.Join(modulePath...)) + ".nomi"

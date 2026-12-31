@@ -3,7 +3,6 @@ package analysis_test
 import (
 	"github.com/nomi-language/nomi/internal/analysis"
 	"github.com/nomi-language/nomi/internal/ast"
-	"github.com/nomi-language/nomi/internal/lexer"
 	"github.com/nomi-language/nomi/internal/parser"
 	"testing"
 )
@@ -20,7 +19,7 @@ fn demo() -> Int
     err.status
 end
 `
-	tokens := lexer.Lex(src)
+	tokens := lex(src)
 	nodes, _ := parser.ParseWithRecovery(tokens)
 	nodes = ast.LowerTypeBodies(nodes)
 	fa := analysis.BuildFile(nodes)
@@ -57,7 +56,7 @@ fn demo() -> Float
     c.radius
 end
 `
-	tokens := lexer.Lex(src)
+	tokens := lex(src)
 	nodes, _ := parser.ParseWithRecovery(tokens)
 	nodes = ast.LowerTypeBodies(nodes)
 	fa := analysis.BuildFile(nodes)

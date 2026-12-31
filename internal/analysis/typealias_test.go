@@ -3,7 +3,6 @@ package analysis
 import (
 	"testing"
 
-	"github.com/nomi-language/nomi/internal/lexer"
 	"github.com/nomi-language/nomi/internal/parser"
 )
 
@@ -45,7 +44,7 @@ end
 }
 
 func TestLowerDerives_DeriveThroughTypeAliasIsAnError(t *testing.T) {
-	nodes, _ := parser.ParseWithRecovery(lexer.Lex(`
+	nodes, _ := parser.ParseWithRecovery(lex(`
 struct Pt
     x: Int
 end

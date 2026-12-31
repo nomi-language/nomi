@@ -4,7 +4,6 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/nomi-language/nomi/internal/lexer"
 	"github.com/nomi-language/nomi/internal/parser"
 )
 
@@ -114,7 +113,7 @@ func TestDeriveArgScope_EnumBodySupportNamesCompilerKnown(t *testing.T) {
   Blue
 end
 derive ` + c.iface + " for Color\n"
-		nodes, _ := parser.ParseWithRecovery(lexer.Lex(src))
+		nodes, _ := parser.ParseWithRecovery(lex(src))
 		nodes, _ = LowerDerives(nodes)
 		nodes = SynthesizeUniversalDebug(nodes)
 		fa := BuildFile(nodes)

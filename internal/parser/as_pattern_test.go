@@ -5,7 +5,6 @@ import (
 	"testing"
 
 	"github.com/nomi-language/nomi/internal/ast"
-	"github.com/nomi-language/nomi/internal/lexer"
 )
 
 // caseArmPattern parses `case v { <arm> -> 0 }` and returns the arm's pattern.
@@ -122,7 +121,7 @@ func TestAsPattern_NameMustBeABindingName(t *testing.T) {
 		"case v\n    Ok(x) as -> 0\nend",
 		"case v\n    Ok(x) as (r) -> 0\nend",
 	} {
-		_, err := Parse(lexer.Lex(src))
+		_, err := Parse(lex(src))
 		if err == nil {
 			t.Errorf("%q: want a parse error", src)
 			continue

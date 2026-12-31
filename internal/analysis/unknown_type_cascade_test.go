@@ -6,7 +6,6 @@ import (
 	"testing"
 
 	"github.com/nomi-language/nomi/internal/analysis"
-	"github.com/nomi-language/nomi/internal/lexer"
 	"github.com/nomi-language/nomi/internal/parser"
 )
 
@@ -322,7 +321,7 @@ end
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
-			if _, perrs := parser.ParseWithRecovery(lexer.Lex(tc.src)); len(perrs) > 0 {
+			if _, perrs := parser.ParseWithRecovery(lex(tc.src)); len(perrs) > 0 {
 				t.Fatalf("the row does not parse: %v", perrs)
 			}
 			fa, errs := buildAndCheckProject(t, tc.src)

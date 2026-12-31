@@ -2,7 +2,6 @@ package analysis
 
 import (
 	"github.com/nomi-language/nomi/internal/ast"
-	"github.com/nomi-language/nomi/internal/lexer"
 	"github.com/nomi-language/nomi/internal/parser"
 	"strings"
 	"testing"
@@ -19,7 +18,7 @@ import (
 func TestImports_TopOfFile_RejectsImportAfterDecl(t *testing.T) {
 	src := `fn main() end
 import std::lists: List`
-	tokens := lexer.Lex(src)
+	tokens := lex(src)
 	nodes, _ := parser.ParseWithRecovery(tokens)
 	nodes = ast.LowerTypeBodies(nodes)
 	file := BuildFile(nodes)
@@ -48,7 +47,7 @@ func TestImports_FunctionBody_RejectsImportAfterStatement(t *testing.T) {
   import std::lists: List
   io.inspect(x)
 end`
-	tokens := lexer.Lex(src)
+	tokens := lex(src)
 	nodes, _ := parser.ParseWithRecovery(tokens)
 	nodes = ast.LowerTypeBodies(nodes)
 	file := BuildFile(nodes)
@@ -98,7 +97,7 @@ func TestImports_NestedFunctionBody_RejectsImportAfterStatement(t *testing.T) {
   end
   io.inspect(helper())
 end`
-	tokens := lexer.Lex(src)
+	tokens := lex(src)
 	nodes, _ := parser.ParseWithRecovery(tokens)
 	nodes = ast.LowerTypeBodies(nodes)
 	file := BuildFile(nodes)

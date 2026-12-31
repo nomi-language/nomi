@@ -10,3 +10,7 @@ nomi-host = { path = "../nomi-host" }
 nomi-rt = { path = "../nomi-rt" }
 nomi-syntax = { path = "../nomi-syntax" }
 nomi-text = { path = "../nomi-text" }
+
+# A program that is formatted is to have an error exactly when it had one.
+[dev-dependencies]
+nomi-compile = { path = "../nomi-compile" }

@@ -322,7 +322,8 @@ impl Code {
             debug::keep(program, func, &mut code, seen);
             return Ok(code);
         }
-        if func.blocks.iter().all(|block| block.fault.is_none()) {
+        let faults = func.blocks.iter().any(|block| block.fault.is_some());
+        if !faults && !program.copies {
             let needed = live::mark(program, &mut code.blocks, code.cells, false);
             code.reads_unwritten = needed.into_iter().any(|cell| cell > code.params);
             code.blocks.iter_mut().for_each(Steps::ask_at_the_end);

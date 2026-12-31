@@ -391,7 +391,7 @@ fn main() end
 				t.Fatal(err)
 			}
 		}
-		entry, _ := parser.ParseWithRecovery(lexer.Lex(files["main.nomi"]))
+		entry, _ := parser.ParseWithRecovery(lexAt(filepath.Join(root, "main.nomi"), files["main.nomi"]))
 		loader := func(projectRoot string, modulePath []string) ([]ast.Node, error) {
 			data, err := os.ReadFile(filepath.Join(projectRoot, filepath.Join(modulePath...)) + ".nomi")
 			if err != nil {

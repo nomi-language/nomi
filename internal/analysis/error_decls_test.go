@@ -4,7 +4,6 @@ import (
 	"testing"
 
 	"github.com/nomi-language/nomi/internal/ast"
-	"github.com/nomi-language/nomi/internal/lexer"
 	"github.com/nomi-language/nomi/internal/parser"
 )
 
@@ -28,7 +27,7 @@ test "t"
     assert 1 == 1
 end
 `
-	parsed, err := parser.Parse(lexer.Lex(src))
+	parsed, err := parser.Parse(lex(src))
 	if err != nil {
 		t.Fatal(err)
 	}

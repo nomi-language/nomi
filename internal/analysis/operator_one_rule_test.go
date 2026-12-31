@@ -8,7 +8,6 @@ import (
 
 	"github.com/nomi-language/nomi/internal/analysis"
 	"github.com/nomi-language/nomi/internal/ast"
-	"github.com/nomi-language/nomi/internal/lexer"
 	"github.com/nomi-language/nomi/internal/parser"
 )
 
@@ -217,7 +216,7 @@ func TestOperatorForm_OneRuleWhereverAsked(t *testing.T) {
 			row := name + " on " + s.name
 			f := oneRuleFamilies[name]
 			src := oneRuleSource(f, s)
-			nodes, _ := parser.ParseWithRecovery(lexer.Lex(src))
+			nodes, _ := parser.ParseWithRecovery(lex(src))
 			nodes = ast.LowerTypeBodies(nodes)
 			fa, _, _ := analysis.BuildProjectWithCache(nodes, lib.Primitives, lib.Modules, lib.Files, t.TempDir(), nil)
 			if errs := withoutUnreadParams(append(fa.TypeErrors, analysis.CheckTypes(fa, nodes)...)); len(errs) > 0 {
@@ -383,7 +382,7 @@ func oneRuleMethod(fa *analysis.FileAnalysis, m ast.ImplMethodDecl) string {
 // `impl Add<Weeks, Day>`, not its `impl Add<Days, Day>`.
 func TestOperatorUseAt_NarrowsByTheInterfacesArguments(t *testing.T) {
 	src := oneRuleSource(oneRuleFamilies["+"], oneRuleShape{t: "Day", r: "Weeks", o: "Day"})
-	nodes, _ := parser.ParseWithRecovery(lexer.Lex(src))
+	nodes, _ := parser.ParseWithRecovery(lex(src))
 	nodes = ast.LowerTypeBodies(nodes)
 	lib := loadStd()
 	fa, _, _ := analysis.BuildProjectWithCache(nodes, lib.Primitives, lib.Modules, lib.Files, t.TempDir(), nil)
@@ -430,7 +429,7 @@ func TestOperatorForm_InterfaceValueAndConcreteValueDispatch(t *testing.T) {
 			}
 		}
 	}
-	nodes, _ := parser.ParseWithRecovery(lexer.Lex(src.String()))
+	nodes, _ := parser.ParseWithRecovery(lex(src.String()))
 	nodes = ast.LowerTypeBodies(nodes)
 	lib := loadStd()
 	fa, _, _ := analysis.BuildProjectWithCache(nodes, lib.Primitives, lib.Modules, lib.Files, t.TempDir(), nil)
@@ -452,7 +451,7 @@ func TestOperatorForm_InterfaceValueAndConcreteValueDispatch(t *testing.T) {
 	t.Logf("%d rows dispatched", len(rows))
 
 	ordering := oneRuleDecls + "\nfn f?(a: Equatable, b: Int) -> Bool\n    b < a\nend\n"
-	nodes, _ = parser.ParseWithRecovery(lexer.Lex(ordering))
+	nodes, _ = parser.ParseWithRecovery(lex(ordering))
 	fa, _, _ = analysis.BuildProjectWithCache(nodes, lib.Primitives, lib.Modules, lib.Files, t.TempDir(), nil)
 	errs := withoutUnreadParams(append(fa.TypeErrors, analysis.CheckTypes(fa, nodes)...))
 	if len(errs) == 0 {

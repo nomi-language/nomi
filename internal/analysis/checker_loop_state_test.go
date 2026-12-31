@@ -3,7 +3,6 @@ package analysis_test
 import (
 	"github.com/nomi-language/nomi/internal/analysis"
 	"github.com/nomi-language/nomi/internal/ast"
-	"github.com/nomi-language/nomi/internal/lexer"
 	"github.com/nomi-language/nomi/internal/parser"
 	"strings"
 	"testing"
@@ -13,7 +12,7 @@ import (
 // any explicitly-used stdlib file API objects in scope.
 func checkWithStdlib(src string) []analysis.TypeError {
 	src = withStdlibTestImports(src)
-	tokens := lexer.Lex(src)
+	tokens := lex(src)
 	nodes, _ := parser.ParseWithRecovery(tokens)
 	nodes = ast.LowerTypeBodies(nodes)
 	lib := loadStd()
@@ -45,7 +44,7 @@ func expectErrorContaining(t *testing.T, errs []analysis.TypeError, substr strin
 // test: the checker would see only what the parser recovered.
 func checkLoopSource(t *testing.T, src string) []analysis.TypeError {
 	t.Helper()
-	nodes, perrs := parser.ParseWithRecovery(lexer.Lex(src))
+	nodes, perrs := parser.ParseWithRecovery(lex(src))
 	nodes = ast.LowerTypeBodies(nodes)
 	if len(perrs) > 0 {
 		t.Fatalf("the source does not parse: %v", perrs)
@@ -214,7 +213,7 @@ func TestLoop_SelectiveImportBareSpellingWithBreak(t *testing.T) {
 fn main() -> Unit
   n = loop(0, fn n -> if n > 2 then break n else n + 1)
 end`
-	tokens := lexer.Lex(src)
+	tokens := lex(src)
 	nodes, _ := parser.ParseWithRecovery(tokens)
 	nodes = ast.LowerTypeBodies(nodes)
 	lib := loadStd()
@@ -236,7 +235,7 @@ fn main() -> Unit
   xs = [1, 2, 3]
   ys = It.map(xs, fn x -> if x == 2 then break else x)
 end`
-	tokens := lexer.Lex(src)
+	tokens := lex(src)
 	nodes, _ := parser.ParseWithRecovery(tokens)
 	nodes = ast.LowerTypeBodies(nodes)
 	lib := loadStd()
@@ -266,7 +265,7 @@ end`
 // function that takes no iter callback is not.
 func TestIterCallback_MapOwnerCallback(t *testing.T) {
 	check := func(src string) []analysis.TypeError {
-		nodes, _ := parser.ParseWithRecovery(lexer.Lex(src))
+		nodes, _ := parser.ParseWithRecovery(lex(src))
 		nodes = ast.LowerTypeBodies(nodes)
 		lib := loadStd()
 		fa := analysis.BuildFileWithStdlib(nodes, lib.Primitives, lib.Modules, "", nil)

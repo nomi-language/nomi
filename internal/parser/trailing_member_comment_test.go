@@ -4,7 +4,6 @@ import (
 	"testing"
 
 	"github.com/nomi-language/nomi/internal/ast"
-	"github.com/nomi-language/nomi/internal/lexer"
 )
 
 // A `// comment` after a type-body member ends the member as a newline
@@ -13,7 +12,7 @@ import (
 
 func parseOne(t *testing.T, src string) ast.Node {
 	t.Helper()
-	nodes, err := Parse(lexer.Lex(src))
+	nodes, err := Parse(lex(src))
 	if err != nil {
 		t.Fatalf("parse failed: %v\n%s", err, src)
 	}
@@ -160,7 +159,7 @@ func TestParse_TrailingComment_OtherItemPositions(t *testing.T) {
 		"case arm":     "fn f(x: Int) -> Int\n    case x\n        1 -> 2 // one\n        _ -> 3 // other\n    end\nend\n",
 		"group":        "group \"g\"\n    clock Clock.Virtual // c\n    boot server.boot() // b\n    setup {name: \"x\"} // s\n\n    test \"a\", {name:}\n        assert name == \"x\" // a\n    end // end\nend\n",
 	} {
-		if _, err := Parse(lexer.Lex(src)); err != nil {
+		if _, err := Parse(lex(src)); err != nil {
 			t.Errorf("%s: parse failed: %v", name, err)
 		}
 	}

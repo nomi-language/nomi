@@ -4,7 +4,6 @@ import (
 	"testing"
 
 	"github.com/nomi-language/nomi/internal/ast"
-	"github.com/nomi-language/nomi/internal/lexer"
 )
 
 // Nomi has no decorators. A `@name` line is a parse error naming it, wherever
@@ -35,7 +34,7 @@ func TestParseDecoratorIsRejectedEverywhere(t *testing.T) {
 			"line 1, col 1: unexpected '@': Nomi has no decorators"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			_, err := Parse(lexer.Lex(tc.src))
+			_, err := Parse(lex(tc.src))
 			if err == nil {
 				t.Fatalf("the parser accepts %q", tc.src)
 			}
@@ -48,7 +47,7 @@ func TestParseDecoratorIsRejectedEverywhere(t *testing.T) {
 
 // `uses` is an ordinary identifier.
 func TestParseUsesIsAnIdentifier(t *testing.T) {
-	nodes, err := Parse(lexer.Lex("fn uses(uses: Int) -> Int\n  uses\nend\n"))
+	nodes, err := Parse(lex("fn uses(uses: Int) -> Int\n  uses\nend\n"))
 	if err != nil {
 		t.Fatalf("the parser rejects `uses` as a name: %v", err)
 	}

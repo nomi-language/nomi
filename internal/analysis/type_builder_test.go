@@ -1,14 +1,13 @@
 package analysis
 
 import (
-	"github.com/nomi-language/nomi/internal/lexer"
 	"github.com/nomi-language/nomi/internal/parser"
 	"testing"
 )
 
 // Parse source, build analysis, then build types.
 func buildTypesFromSource(src string) (*FileAnalysis, []TypeError) {
-	tokens := lexer.Lex(src)
+	tokens := lex(src)
 	nodes, _ := parser.ParseWithRecovery(tokens)
 	// Lower type-body items (fn/impl items, interface inherent ops) into
 	// top-level impl blocks so the BuildTypes pass sees them. BuildFile

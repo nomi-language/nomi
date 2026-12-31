@@ -5,7 +5,7 @@ use nomi_syntax::token::Pos;
 
 use crate::arena::{DeclId, FileId, LocalId, TypeId};
 use crate::names::{is_discard, Name};
-use crate::program::{self, FrameStart, Local, LocalKind, Target};
+use crate::program::{self, Binding, DeclKind, FrameStart, Local, LocalKind, Target};
 
 use super::{Checker, Frame, Ty};
 
@@ -33,19 +33,25 @@ impl Checker<'_, '_> {
             Target::Directory(spelled) => Some(Found::Directory(spelled)),
             Target::Unresolved => Some(Found::Unresolved),
         };
+        let is_seen = |x: &Binding| {
+            let decl = x.target.decl();
+            !decl.is_some_and(|x| self.later.contains(&x))
+        };
         for frame in self.body.frames.iter().rev() {
             match *frame {
                 Frame::Local(local, id) if local == name => return Some(Found::Local(id)),
                 Frame::Block(scope) => {
                     let found = program.scopes[scope].names.get(&name);
-                    if let Some(x) = found.filter(|x| x.target != Target::Unresolved) {
+                    let found = found.filter(|x| x.target != Target::Unresolved);
+                    if let Some(x) = found.filter(|x| is_seen(x)) {
                         return target(x.target);
                     }
                 }
                 Frame::Local(..) => {}
             }
         }
-        target(program.lookup_value(self.body.env.scope, name)?.target)
+        let scope = self.body.env.scope;
+        target(program.lookup_value(scope, name, is_seen)?.target)
     }
 
     /// Runs `check` in a scope of its own, inside `block`'s when it is one
@@ -68,6 +74,13 @@ impl Checker<'_, '_> {
         if let Some(scope) = scope {
             self.body.frames.push(Frame::Block(scope));
             self.body.env.scope = scope;
+            let program = &self.declared.program;
+            let names = program.scopes[scope].names.values();
+            let own = names.filter_map(|x| x.target.decl());
+            // What the block imports is of another scope.
+            let own = own.filter(|&x| program.decls[x].scope == scope);
+            let functions = own.filter(|&x| program.decls[x].kind == DeclKind::Function);
+            self.later.extend(functions);
         }
         self.body.depth += 1;
         let result = check(self);

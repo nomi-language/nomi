@@ -5,7 +5,6 @@ import (
 	"testing"
 
 	"github.com/nomi-language/nomi/internal/analysis"
-	"github.com/nomi-language/nomi/internal/lexer"
 	"github.com/nomi-language/nomi/internal/parser"
 )
 
@@ -18,7 +17,7 @@ import (
 // built and checked.
 func checkDerives(t *testing.T, src string) []analysis.TypeError {
 	t.Helper()
-	nodes, _ := parser.ParseWithRecovery(lexer.Lex(src))
+	nodes, _ := parser.ParseWithRecovery(lex(src))
 	nodes, lowerErrs := analysis.LowerDerives(nodes)
 	if len(lowerErrs) > 0 {
 		return lowerErrs

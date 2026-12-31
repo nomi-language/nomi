@@ -1,0 +1,37 @@
+# Programs that tests of the Go compiler and engine ran, and what each prints.
+# rust/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 1
+declared-cases 0
+failing 0
+C TestConcurrentScope_AnotherFilesFunctionSpawnsOnThePassedScope@03e4561a
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- helper.nomi 109 --
+S import std::tasks.Task
+S
+S pub fn start(scope: ConcurrentScope) -> Task<Int>
+S     Task.spawn(scope, fn -> 1)
+S end
+S
+S -- main.nomi 164 --
+S import
+S     helper
+S     std::tasks.Task
+S end
+S
+S fn main()
+S     _ =
+S         concurrent scope
+S             t = helper.start(scope)
+S             Task.await(t)
+S         end
+S end
+S
+S
+T ok main.nomi
+T

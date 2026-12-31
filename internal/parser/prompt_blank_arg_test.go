@@ -4,7 +4,6 @@ import (
 	"testing"
 
 	"github.com/nomi-language/nomi/internal/ast"
-	"github.com/nomi-language/nomi/internal/lexer"
 )
 
 // A bare `//!` line between two arguments of a call in an attached test is
@@ -25,7 +24,7 @@ func TestParse_PromptBlankLineBetweenArguments(t *testing.T) {
 		"pub fn f(a: Int, b: Int, c: Int) -> Int\n" +
 		"    a\n" +
 		"end\n"
-	nodes, _, err := ParseFile(lexer.Lex(src))
+	nodes, _, err := ParseFile(lex(src))
 	if err != nil {
 		t.Fatalf("ParseFile: %v", err)
 	}

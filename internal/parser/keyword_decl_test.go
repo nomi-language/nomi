@@ -4,7 +4,6 @@ import (
 	"testing"
 
 	"github.com/nomi-language/nomi/internal/ast"
-	"github.com/nomi-language/nomi/internal/lexer"
 )
 
 // A keyword declaration is read by the general rule
@@ -28,7 +27,7 @@ func TestParseKeywordDeclarations(t *testing.T) {
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
-			nodes, err := Parse(lexer.Lex(c.src))
+			nodes, err := Parse(lex(c.src))
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -57,7 +56,7 @@ func TestParseKeywordDeclarations(t *testing.T) {
 // multi-line body is in the source.
 func TestParseKeywordDeclPositions(t *testing.T) {
 	src := "/// The status.\npub phrase status(state: Status) `\n    .input {$state :string}\n    * {{x}}\n    `\n"
-	nodes, err := Parse(lexer.Lex(src))
+	nodes, err := Parse(lex(src))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -71,7 +70,7 @@ func TestParseKeywordDeclPositions(t *testing.T) {
 			t.Errorf("offset %d at %d:%d, want %d:%d", c.offset, l, col, c.line, c.col)
 		}
 	}
-	one, err := Parse(lexer.Lex("phrase hi `Hi {$name}`\n"))
+	one, err := Parse(lex("phrase hi `Hi {$name}`\n"))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -96,7 +95,7 @@ func TestParseKeywordDeclRefusals(t *testing.T) {
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
-			nodes, errs := ParseWithRecovery(lexer.Lex(c.src))
+			nodes, errs := ParseWithRecovery(lex(c.src))
 			if c.want == "" {
 				// In a body two names in a row are no declaration.
 				if len(errs) == 0 {
@@ -122,7 +121,7 @@ func TestParseKeywordDeclRefusals(t *testing.T) {
 // meaning (`derive Debug for Point`), except after `phrase` and `noun`,
 // whose names are never type names: that is their error.
 func TestParseKeywordDeclNamesNoType(t *testing.T) {
-	nodes, err := Parse(lexer.Lex("derive Debug for Point\n"))
+	nodes, err := Parse(lex("derive Debug for Point\n"))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -130,7 +129,7 @@ func TestParseKeywordDeclNamesNoType(t *testing.T) {
 		t.Fatalf("`derive Debug for Point` was read as a keyword declaration")
 	}
 	for _, kw := range []string{"phrase", "noun"} {
-		_, errs := ParseWithRecovery(lexer.Lex(kw + " Hi `Hi`\n"))
+		_, errs := ParseWithRecovery(lex(kw + " Hi `Hi`\n"))
 		if len(errs) == 0 {
 			t.Fatalf("the parser accepts a `%s` named by a type name", kw)
 		}
@@ -144,7 +143,7 @@ func TestParseKeywordDeclNamesNoType(t *testing.T) {
 // has no tag.
 func TestParseMultiLineKeywordDeclBody(t *testing.T) {
 	multi := "phrase orders `\n    SELECT 1\n    FROM t\n    `\n"
-	nodes, err := Parse(lexer.Lex(multi))
+	nodes, err := Parse(lex(multi))
 	if err != nil {
 		t.Fatal(err)
 	}

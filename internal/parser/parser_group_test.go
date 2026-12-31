@@ -5,7 +5,6 @@ import (
 	"testing"
 
 	"github.com/nomi-language/nomi/internal/ast"
-	"github.com/nomi-language/nomi/internal/lexer"
 )
 
 // `group` alone on its line at the top level is a group with its name
@@ -16,7 +15,7 @@ func TestParseGroupWithoutAName(t *testing.T) {
 	src := "group\n  test \"a\"\n    assert 1 == 1\n  end\nend\n"
 	const want = "a `group` needs a name; name the group for what its tests share, such as `group \"dates\"`"
 
-	_, err := Parse(lexer.Lex(src))
+	_, err := Parse(lex(src))
 	if err == nil {
 		t.Fatal("Parse admits a group without a name")
 	}
@@ -25,7 +24,7 @@ func TestParseGroupWithoutAName(t *testing.T) {
 		t.Fatalf("Parse error %v, want %q at 1:1", err, want)
 	}
 
-	nodes, errs, _ := ParseResilient(lexer.Lex(src))
+	nodes, errs, _ := ParseResilient(lex(src))
 	if len(errs) != 1 || errs[0].Message != want {
 		t.Fatalf("ParseResilient errors %v, want only %q", errs, want)
 	}

@@ -2,8 +2,6 @@ package parser
 
 import (
 	"testing"
-
-	"github.com/nomi-language/nomi/internal/lexer"
 )
 
 // A named struct is built and matched by its name, with no `#`, and every
@@ -33,7 +31,7 @@ func TestNamedLiterals_ParseWithoutTheSymbol(t *testing.T) {
 		"if variant value":  "fn main()\n    if Bool.True = flag then\n        dbg 1\n    end\nend\n",
 	} {
 		t.Run(name, func(t *testing.T) {
-			if _, err := Parse(lexer.Lex(src)); err != nil {
+			if _, err := Parse(lex(src)); err != nil {
 				t.Fatalf("Parse(%q): %v", src, err)
 			}
 		})

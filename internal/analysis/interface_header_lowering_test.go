@@ -6,7 +6,6 @@ import (
 
 	"github.com/nomi-language/nomi/internal/analysis"
 	"github.com/nomi-language/nomi/internal/ast"
-	"github.com/nomi-language/nomi/internal/lexer"
 	"github.com/nomi-language/nomi/internal/parser"
 )
 
@@ -15,7 +14,7 @@ import (
 // header consistency + derive checks). Parse errors fail the test.
 func lowerNewform(t *testing.T, src string) ([]ast.Node, []analysis.TypeError) {
 	t.Helper()
-	nodes, perr := parser.Parse(lexer.Lex(src))
+	nodes, perr := parser.Parse(lex(src))
 	if perr != nil {
 		t.Fatalf("Parse(%q): %v", src, perr)
 	}
@@ -270,7 +269,7 @@ func TestHeaderLower_TypeBodyImplIsParseError(t *testing.T) {
   impl Equatable
 end
 derive Equatable for Point`
-	_, perr := parser.Parse(lexer.Lex(src))
+	_, perr := parser.Parse(lex(src))
 	if perr == nil {
 		t.Fatal("expected parse error")
 	}

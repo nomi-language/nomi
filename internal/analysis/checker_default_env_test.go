@@ -3,7 +3,6 @@ package analysis_test
 import (
 	"github.com/nomi-language/nomi/internal/analysis"
 	"github.com/nomi-language/nomi/internal/ast"
-	"github.com/nomi-language/nomi/internal/lexer"
 	"github.com/nomi-language/nomi/internal/parser"
 	"strings"
 	"testing"
@@ -13,7 +12,7 @@ import (
 // way the runtime does. Used by the tests below to exercise the
 // project-build path the runtime drives.
 func buildProjectForDefaultConfig(src string) []analysis.TypeError {
-	tokens := lexer.Lex(src)
+	tokens := lex(src)
 	nodes, parseErrors := parser.ParseWithRecovery(tokens)
 	nodes = ast.LowerTypeBodies(nodes)
 	if len(parseErrors) > 0 {

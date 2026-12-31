@@ -6,7 +6,6 @@ import (
 	"testing"
 
 	"github.com/nomi-language/nomi/internal/ast"
-	"github.com/nomi-language/nomi/internal/lexer"
 )
 
 // A `dbg` whose operand holds a pipe outside any parentheses is an error at
@@ -39,7 +38,7 @@ func TestDbg_OverAPipeIsAnError(t *testing.T) {
 			"fn main()\n    n = if c then 1 else (x |> f() |> dbg)\nend\n"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			_, err := Parse(lexer.Lex(tc.src))
+			_, err := Parse(lex(tc.src))
 			var pe ParseError
 			if err == nil || !errors.As(err, &pe) {
 				t.Fatalf("Parse: %v, want a ParseError", err)
@@ -57,7 +56,7 @@ func TestDbg_OverAPipeIsAnError(t *testing.T) {
 			if got != tc.fixed {
 				t.Fatalf("fixed source:\n%s\nwant:\n%s", got, tc.fixed)
 			}
-			if _, err := Parse(lexer.Lex(got)); err != nil {
+			if _, err := Parse(lex(got)); err != nil {
 				t.Fatalf("the fixed source does not parse: %v", err)
 			}
 		})
@@ -69,7 +68,7 @@ func TestDbg_OverAPipeIsAnError(t *testing.T) {
 // stage, the node whose text a `dbg` stage prints.
 func TestDbg_TheFixKeepsWhatItShows(t *testing.T) {
 	src := "fn main()\n    dbg xs |> f() |> g()\nend\n"
-	_, err := Parse(lexer.Lex(src))
+	_, err := Parse(lex(src))
 	var pe ParseError
 	if !errors.As(err, &pe) || pe.Fix == nil {
 		t.Fatalf("Parse: %v, want a ParseError with a fix", err)
@@ -98,7 +97,7 @@ func TestDbg_InFrontOfAStageIsAnError(t *testing.T) {
 		"x |> dbg tap fn v -> v",
 		"x |> assert dbg f()",
 	} {
-		_, err := Parse(lexer.Lex(src))
+		_, err := Parse(lex(src))
 		var pe ParseError
 		if err == nil || !errors.As(err, &pe) {
 			t.Errorf("%s: Parse: %v, want a ParseError", src, err)

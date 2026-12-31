@@ -4,7 +4,6 @@ import (
 	"testing"
 
 	"github.com/nomi-language/nomi/internal/ast"
-	"github.com/nomi-language/nomi/internal/lexer"
 	"github.com/nomi-language/nomi/internal/parser"
 )
 
@@ -66,7 +65,7 @@ fn measure(shape: Shape) -> Float
     0.0
 end
 `
-	if _, err := parser.Parse(lexer.Lex(src)); err != nil {
+	if _, err := parser.Parse(lex(src)); err != nil {
 		t.Fatalf("the source does not parse: %v", err)
 	}
 	fa, errs := checkSourceWithStdlib(src)

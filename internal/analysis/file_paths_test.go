@@ -8,7 +8,6 @@ import (
 
 	"github.com/nomi-language/nomi/internal/analysis"
 	"github.com/nomi-language/nomi/internal/ast"
-	"github.com/nomi-language/nomi/internal/lexer"
 	"github.com/nomi-language/nomi/internal/parser"
 	"github.com/nomi-language/nomi/std"
 )
@@ -58,7 +57,7 @@ func directoryImportErrors(t *testing.T, main string) []string {
 	}
 	entry := filepath.Join(root, "main.nomi")
 	writeTestFile(t, entry, main)
-	nodes, _ := parser.ParseWithRecovery(lexer.Lex(main))
+	nodes, _ := parser.ParseWithRecovery(lexAt(entry, main))
 	nodes = ast.LowerTypeBodies(nodes)
 	lib := std.Load()
 	fa, _, _ := analysis.BuildProjectFromEntry(entry, nodes, lib.Primitives, lib.Modules, lib.Files, root, std.MakeLoader())
@@ -205,7 +204,7 @@ end
 	writeTestFile(t, filepath.Join(root, "nomi.toml"), directoryImportFiles["nomi.toml"])
 	entry := filepath.Join(root, "main.nomi")
 	writeTestFile(t, entry, main)
-	nodes, _ := parser.ParseWithRecovery(lexer.Lex(main))
+	nodes, _ := parser.ParseWithRecovery(lexAt(filepath.Join(root, "main.nomi"), main))
 	nodes = ast.LowerTypeBodies(nodes)
 	lib := std.Load()
 	fa, _, _ := analysis.BuildProjectFromEntry(entry, nodes, lib.Primitives, lib.Modules, lib.Files, root, std.MakeLoader())

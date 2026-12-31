@@ -3,8 +3,6 @@ package parser
 import (
 	"strings"
 	"testing"
-
-	"github.com/nomi-language/nomi/internal/lexer"
 )
 
 // A `[` written against the end of an operand is a subscript, which Nomi
@@ -26,7 +24,7 @@ func TestParser_SubscriptIsRefusedWithItsSpelling(t *testing.T) {
 		{"a string index is shown as i", `dbg m["k"]`, 8, "`m[i]`: read an element with `List.get(m, i)`"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			_, err := Parse(lexer.Lex("fn main()\n  " + tc.line + "\nend\n"))
+			_, err := Parse(lex("fn main()\n  " + tc.line + "\nend\n"))
 			if err == nil {
 				t.Fatalf("Parse accepts %q; want the subscript refused", tc.line)
 			}
@@ -64,7 +62,7 @@ func TestParser_SubscriptCheckLeavesBracketFormsAlone(t *testing.T) {
 		"dbg List.empty<Int>()",
 	} {
 		t.Run(body, func(t *testing.T) {
-			if _, err := Parse(lexer.Lex("fn main()\n  " + body + "\nend\n")); err != nil {
+			if _, err := Parse(lex("fn main()\n  " + body + "\nend\n")); err != nil {
 				t.Fatalf("Parse refuses %q: %v", body, err)
 			}
 		})

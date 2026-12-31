@@ -1,5 +1,5 @@
-//! The programs that the tests of the Go compiler and engine ran, which this
-//! repository holds with what each one prints: `tests/harvest/<package>/<Go
+//! The programs that the tests of the Go compiler and engine ran or checked, which
+//! this repository holds with what each one prints: `tests/harvest/<package>/<Go
 //! test file>.expect`, and `differ.txt` beside them.
 //!
 //! A record is one of any golden file ([`records`](crate::records)) with two
@@ -172,6 +172,11 @@ fn reaches_out(files: &str) -> bool {
         || nets.iter().any(|x| imports(x)) && hosts.any(is_far)
 }
 
+/// What the name of the file that is written last of a program ends with: its
+/// tests run the program, or only check it (`internal/harvest`).
+const RUN: &str = "run";
+const CHECK: &str = "check";
+
 /// A program that was written out, by the name of its record.
 fn harvested(raw: &Path, run: &Path) -> Result<(String, Program), String> {
     let failed = |why: std::io::Error| format!("{}: {why}", run.display());
@@ -192,13 +197,17 @@ fn harvested(raw: &Path, run: &Path) -> Result<(String, Program), String> {
         .get(&entry)
         .ok_or_else(|| format!("{name}: no entry"))?;
     let all: String = files.values().map(String::as_str).collect();
-    let words = words(&entry, text, &all);
+    let words = match run.extension() {
+        Some(x) if x == CHECK => format!("{CHECK} {entry}"),
+        _ => words(&entry, text, &all),
+    };
     Ok((name, Program::new(words, &files)))
 }
 
 /// Adds to `all` each program below `raw` that it does not hold, with what
 /// `go` answers. One that `all` holds keeps its name and its answer, and a new
-/// one of two tests has the first name of the two.
+/// one of two tests has the first name of the two. One that is only checked is
+/// held by a record that runs it too.
 pub fn import(
     raw: &Path,
     go: &Commands,
@@ -208,15 +217,17 @@ pub fn import(
     let held: HashSet<Program> = { all.records.values() }
         .filter_map(|x| x.program.clone())
         .collect();
+    let texts: HashSet<(&str, &str)> = held.iter().map(Program::text).collect();
     let mut new = BTreeMap::<Program, String>::new();
     let mut count = 0;
     for path in below(raw)? {
-        if path.extension().is_none_or(|x| x != "run") {
+        if path.extension().is_none_or(|x| x != RUN && x != CHECK) {
             continue;
         }
         count += 1;
         let (name, program) = harvested(raw, &path)?;
-        if held.contains(&program) {
+        let is_checked = program.is_only_checked() && texts.contains(&program.text());
+        if held.contains(&program) || is_checked {
             continue;
         }
         let first = new.entry(program).or_insert_with(|| name.clone());
