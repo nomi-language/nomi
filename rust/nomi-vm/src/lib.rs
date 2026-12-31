@@ -1,5 +1,4 @@
-//! The interpreter: runs the functions of an IR image over nomi-rt values
-//! (`internal/vm` in the Go tree).
+//! The interpreter: runs the functions of an IR image over nomi-rt values.
 //!
 //! [`Program::load`] decodes an image and builds the tables a run reads: type
 //! descriptors, the function each symbol names, the impls by type. [`run()`]
@@ -46,12 +45,41 @@
 //! fields of the struct the program's boot answered. A call has its caller's,
 //! or the ones the function value it calls kept.
 //!
+//! # Which impl answers for a value
+//!
+//! A call dispatched on a value finds its function by the type that the value
+//! names for itself (`dispatch` rows of the image, `program.rs`). A record's
+//! descriptor has two names: the declared type's, and the instance's,
+//! `main.Box<Int>`, for a type with parameters. The impl of the instance comes
+//! before the one of the type.
+//!
+//! Some values name no type that has the impl: a List, or a value that an
+//! `embeds` variant is. The compiler boxes one where it becomes an interface
+//! value ([`nomi_rt::RecordKind::Boxed`]). The box has the name of the static
+//! type. A dispatch reads the name and gives the function what is inside.
+//! Equality, hashes and renderings look through a box too, once its name has
+//! said which impl to use.
+//!
+//! A rendering follows the static type down through the parts of a value
+//! (`render.rs`). A part whose position has a declared type is shown by that
+//! type's impl, and only one whose position says nothing is shown by the type
+//! it has as the program runs.
+//!
+//! `==` on two interface values, a Set's element and a Map's key go by that
+//! type too: values of two types are not equal, and two of one type are
+//! compared by its own `Equatable` and `Hashable` when it has them.
+//!
 //! # Deferred calls
 //!
 //! A `defer` adds a call to the frame's own list. A call that returns, fails
 //! or is replaced by another stays on the stack until what it deferred has
 //! run, each as a frame above it. What a boot deferred runs when the program
 //! is over (`run.rs`).
+//!
+//! A deferred call that fails does not keep the others from running. Its fault
+//! is added to how the call around it ends, but for a cancel, which stays a
+//! cancel. A boot that answers leaves its deferred calls to the end of the
+//! program. One that faults runs them at once.
 //!
 //! # Native operations
 //!
@@ -145,6 +173,30 @@
 //! Each has a lock of its own, and whoever holds one may take the
 //! scheduler's, never the other way around. A step holds no lock when it
 //! ends, so a run that waits keeps nobody from anything.
+//!
+//! # Calls to an actor
+//!
+//! A caller and an actor share a slot. It is waiting, then answered or
+//! withdrawn, and each move is made under its lock, so an answer and a caller
+//! that leaves come one after the other. An answer to a slot that its caller
+//! left is refused, and a caller that leaves an answered slot is told that it
+//! does. Either way std's `actors` can give the answer back to the actor.
+//!
+//! The function that the actor runs for a call has a token of its own under the
+//! actor's. A caller that leaves cancels that token alone: the function stops
+//! and runs what it deferred, and the actor goes on with the state it had. A
+//! cancel of the actor itself is no answer to the call, and leaves through it.
+//!
+//! # Deadlock
+//!
+//! A program in which no task can run again is told so, with what each task
+//! waits for and where. The report may miss a deadlock and never names one that
+//! is none, since it ends the program. The scheduler makes it only when nothing
+//! is queued, no worker holds a run, no timer is set and no run waits for
+//! something outside the program. A worker counts as busy while it wakes a run,
+//! so a wake in progress is never taken for none. A wait for a flush, for a
+//! queue that a signal feeds, or for one that the end of the program closes
+//! keeps the report away as well, except in a test.
 //!
 //! # Driving a program
 //!

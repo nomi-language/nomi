@@ -1,5 +1,5 @@
 //! Run-time values: what a Nomi value is, with the one definition each of
-//! equality, ordering and rendering (`rt` in the Go tree).
+//! equality, ordering and rendering.
 //!
 //! A [`Value`] is immutable. What it shares sits behind [`Shared`], the one
 //! place that says how. A struct, anonymous record, tuple, enum variant,
@@ -48,6 +48,25 @@
 //! deep as memory allows and a run may stop between any two steps. Two values
 //! with no parts need no walk: [`equal_scalars`] answers for them, in an
 //! [`Equality`] and outside one.
+//!
+//! # Names a value has
+//!
+//! A record's [`TypeDesc`] has the name of its declared type, qualified by the
+//! module, and the short one that prints. Equality tells types apart by the
+//! first and never by where a descriptor is in memory. For an instance of a
+//! generic type it has a third, which only the choice of an impl reads
+//! (nomi-vm crate doc, "Which impl answers for a value").
+//!
+//! A box, [`RecordKind::Boxed`], is a value held as an interface that does not
+//! itself say whose impls it has. Its name is the type it was held at. Every
+//! walk here looks through one.
+//!
+//! # Hashes
+//!
+//! A structural hash is keyed by [`hash_key`], which each process picks at
+//! random as it starts, so nobody outside can choose keys that collide.
+//! `NOMI_HASH_SEED` fixes it. So a hash is not the same in two runs, and what a
+//! compiler works out ahead of a run may read none.
 //!
 //! # How a run ends early
 //!

@@ -9,6 +9,43 @@
 //! module of std that the code outside std called. [`Program::walk`] does both
 //! and says which package each call is charged to.
 //!
+//! # What an effect is
+//!
+//! A function has effects when it can reach a call to the host that is not pure.
+//! `crossings.txt` has a line for each function that the host answers for std,
+//! which says what it is:
+//!
+//! - Pure. It reads and changes nothing outside its arguments.
+//! - An effect. A list names it by the module of std that the program called.
+//! - Held. It acts through a value that it is given, such as a reader or a
+//!   task. A list names the effect where that value is made.
+//! - `dbg`, which no list names.
+//!
+//! A `host fn` of the program's own is an effect.
+//!
+//! Reading an app field is none, since the field is an input. [`Evaluation`]
+//! says which fields a function reads, for a caller that has no application to
+//! give it.
+//!
+//! What a compiler runs ahead of the program has to end, and has to answer as
+//! every run would. So [`Evaluation`] sets two kinds of pure call apart: one
+//! whose cost grows with the value it is given, which a limit on steps does not
+//! stop, and one that answers a hash, which has another key in another run.
+//!
+//! # What the walk reaches
+//!
+//! [`Walk`] must miss nothing that a run can do, so it takes more than a run
+//! does. A call through an interface reaches every impl. A function made into a
+//! value is reached. What the machine calls by itself is reached too: showing,
+//! comparing or hashing a value runs the program's own impls for the types
+//! that the value's type is or holds (`held.rs`), and for every type where it
+//! does not say what it holds. A failed assertion shows its operands, so it
+//! reaches their `Debug`.
+//!
+//! What starts a walk is `main` and the boot, the tests with their boots, or
+//! the functions that a host calls. A function that nothing reaches is not in a
+//! list.
+//!
 //! # What the callers ask
 //!
 //! - [`refused`] holds a program to its lists, before it is run, tested,
