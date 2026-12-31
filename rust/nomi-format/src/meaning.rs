@@ -144,7 +144,8 @@ fn of_shape(shape: &dyn Shape) -> Shown {
         || cast::<StructFieldVal>(shape).is_some();
     let mut fields = Vec::new();
     shape.fields(&mut |name, view| {
-        if !NO_MEANING.contains(&name) && !(has_source && name == "source") {
+        let is_source = has_source && name == "source";
+        if !is_source && !NO_MEANING.contains(&name) {
             fields.push((name, of_field(shape, name, view)));
         }
     });
