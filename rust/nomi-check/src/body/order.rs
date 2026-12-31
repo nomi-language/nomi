@@ -345,8 +345,9 @@ impl<'a> Checker<'_, 'a> {
     }
 
     /// Whether `node` is the name of a function, or of a local that holds
-    /// one.
+    /// one, in parentheses or not.
     pub(super) fn names_function(&mut self, node: &Node) -> bool {
+        let node = ungrouped(node);
         match self.named_value(node) {
             Some(Found::Local(id)) => {
                 let ty = self.local_type(id);

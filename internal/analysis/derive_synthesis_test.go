@@ -5,7 +5,6 @@ import (
 	"testing"
 
 	"github.com/nomi-language/nomi/internal/ast"
-	"github.com/nomi-language/nomi/internal/lexer"
 	"github.com/nomi-language/nomi/internal/parser"
 )
 
@@ -23,7 +22,7 @@ func TestDeriveUnsupportedInterfaceErrors(t *testing.T) {
 end
 derive Widget for Foo`
 
-	tokens := lexer.Lex(src)
+	tokens := lex(src)
 	nodes, err := parser.Parse(tokens)
 	if err != nil {
 		t.Fatalf("parse: %v", err)
@@ -62,7 +61,7 @@ end
 derive Equatable for Foo
 derive Equatable for Foo`
 
-	tokens := lexer.Lex(src)
+	tokens := lex(src)
 	nodes, err := parser.Parse(tokens)
 	if err != nil {
 		t.Fatalf("parse: %v", err)
@@ -100,7 +99,7 @@ derive Hashable for Foo
 derive Comparable for Foo
 derive Debug for Foo`
 
-	tokens := lexer.Lex(src)
+	tokens := lex(src)
 	nodes, err := parser.Parse(tokens)
 	if err != nil {
 		t.Fatalf("parse: %v", err)
@@ -147,7 +146,7 @@ func synthMethodFromNode(n ast.Node, method, iface, typeName string) *ast.FuncDe
 // the block or decorator shape (see synthMethodFromNode).
 func synthMethodForSource(t *testing.T, src, method, iface, typeName string) *ast.FuncDef {
 	t.Helper()
-	tokens := lexer.Lex(src)
+	tokens := lex(src)
 	nodes, err := parser.Parse(tokens)
 	if err != nil {
 		t.Fatalf("parse: %v", err)
@@ -544,7 +543,7 @@ func TestDeriveByShapeWritesABlockWithNoFunction(t *testing.T) {
 			{"Box", "struct Box<T>\n    value: T\nend\n", "Box<T>"},
 			{"Tok", "pub host type Tok end\n", "Tok"},
 		} {
-			nodes, err := parser.Parse(lexer.Lex(c.src + "derive " + iface + " for " + c.name))
+			nodes, err := parser.Parse(lex(c.src + "derive " + iface + " for " + c.name))
 			if err != nil {
 				t.Fatalf("%s %s: parse: %v", iface, c.name, err)
 			}

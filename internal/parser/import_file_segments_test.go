@@ -4,7 +4,6 @@ import (
 	"testing"
 
 	"github.com/nomi-language/nomi/internal/ast"
-	"github.com/nomi-language/nomi/internal/lexer"
 )
 
 // An import's file path is its `/`-joined segments and every lowercase
@@ -32,7 +31,7 @@ func TestImportFileSegments(t *testing.T) {
 		{"fn main()\n    begin\n        import std.a.B\n    end\nend", 2, 2},
 	}
 	for _, tc := range cases {
-		nodes, err := Parse(lexer.Lex(tc.src))
+		nodes, err := Parse(lex(tc.src))
 		if err != nil {
 			t.Errorf("%q: %v", tc.src, err)
 			continue

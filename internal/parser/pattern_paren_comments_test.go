@@ -7,7 +7,6 @@ import (
 	"testing"
 
 	"github.com/nomi-language/nomi/internal/ast"
-	"github.com/nomi-language/nomi/internal/lexer"
 )
 
 // parenRecords lists every record of comments written inside parentheses
@@ -71,7 +70,7 @@ func parenRecords(nodes []ast.Node) []string {
 // held by the tree exactly once.
 func parsePatternSource(t *testing.T, src string) []ast.Node {
 	t.Helper()
-	tokens := lexer.Lex(src)
+	tokens := lex(src)
 	nodes, end, err := ParseFile(tokens)
 	if err != nil {
 		t.Fatalf("parse: %v\n%s", err, src)

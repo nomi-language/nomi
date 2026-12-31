@@ -5,7 +5,6 @@ import (
 	"testing"
 
 	"github.com/nomi-language/nomi/internal/ast"
-	"github.com/nomi-language/nomi/internal/lexer"
 )
 
 // An Int is exact at any size, so an integer literal of any length is an
@@ -31,7 +30,7 @@ func TestIntLiteralOfAnySize(t *testing.T) {
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
-			file, err := Parse(lexer.Lex(tc.src))
+			file, err := Parse(lex(tc.src))
 			if err != nil {
 				t.Fatalf("the literal is rejected: %v", err)
 			}
@@ -73,7 +72,7 @@ func TestIntLiteralMalformed(t *testing.T) {
 // leads no other digit changes nothing.
 func TestIntLiteralBases(t *testing.T) {
 	for src, want := range map[string]int64{"0": 0, "0x1F": 31, "0b101": 5, "0o77": 63, "0O17": 15, "0o077": 63, "1_000": 1000} {
-		file, err := Parse(lexer.Lex(src))
+		file, err := Parse(lex(src))
 		if err != nil {
 			t.Errorf("Parse(%q) rejects the literal: %v", src, err)
 			continue
@@ -107,7 +106,7 @@ func TestLeadingZeroIsOneErrorAtTheNumber(t *testing.T) {
 		{"fn f(n: Int) -> Bool\n    n is 077\nend", octal, 2, 10},
 	}
 	for _, c := range cases {
-		_, errs := ParseAll(lexer.Lex(c.src))
+		_, errs := ParseAll(lex(c.src))
 		if len(errs) != 1 {
 			t.Errorf("ParseAll(%q): %d errors, want 1: %v", c.src, len(errs), errs)
 			continue

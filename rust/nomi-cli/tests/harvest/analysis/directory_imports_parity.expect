@@ -1,0 +1,537 @@
+# Programs that tests of the Go compiler and engine ran, and what each prints.
+# rust/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 13
+declared-cases 0
+failing 0
+C TestDirectoryImportsIncrementalAndFromInterfaces@27ceb9d8
+A check main.nomi
+E 1
+N 0
+H c74f6966391d9ee6d276aab3ad70c0380e7be66a65b059e15428954eca8ead96
+S -- main.nomi 199 --
+S import
+S     std::io
+S     views::admin
+S end
+S
+S fn show(detail: admin::users.UserDetail) -> String
+S     admin::user.render(detail)
+S end
+S
+S fn main()
+S     io.print(show(admin::users.UserDetail{name: "ada"}))
+S end
+S
+S -- views/admin/reports/daily.nomi 32 --
+S pub fn total() -> Int
+S     3
+S end
+S
+S -- views/admin/users.nomi 115 --
+S pub struct UserDetail
+S     name: String
+S end
+S
+S pub fn render(detail: UserDetail) -> String
+S     "<${detail.name}>"
+S end
+S
+S
+T --- stderr ---
+T error: `admin::user` names no file: views::admin has no user.nomi
+T  --> main.nomi:7:5
+T   |
+T 7 |     admin::user.render(detail)
+T   |     ^^^^^^^^^^^
+T   = help: did you mean `admin::users`?
+T
+C TestDirectoryImportsIncrementalAndFromInterfaces@2c98360e
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 202 --
+S import
+S     std::io
+S     views::admin
+S end
+S
+S fn show(detail: admin::users.UserDetail) -> String
+S     admin::users.render(detail)
+S end
+S
+S fn main()
+S     io.print(show(admin::users.UserDetail{name: "grace"}))
+S end
+S
+S -- views/admin/reports/daily.nomi 32 --
+S pub fn total() -> Int
+S     3
+S end
+S
+S -- views/admin/users.nomi 115 --
+S pub struct UserDetail
+S     name: String
+S end
+S
+S pub fn render(detail: UserDetail) -> String
+S     "<${detail.name}>"
+S end
+S
+S
+T ok main.nomi
+T
+C TestDirectoryImportsIncrementalAndFromInterfaces@750a883f
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 200 --
+S import
+S     std::io
+S     views::admin
+S end
+S
+S fn show(detail: admin::users.UserDetail) -> String
+S     admin::users.render(detail)
+S end
+S
+S fn main()
+S     io.print(show(admin::users.UserDetail{name: "ada"}))
+S end
+S
+S -- views/admin/reports/daily.nomi 32 --
+S pub fn total() -> Int
+S     3
+S end
+S
+S -- views/admin/users.nomi 108 --
+S pub struct UserDetail
+S     name: String
+S end
+S
+S pub fn render(detail: UserDetail) -> String
+S     detail.name
+S end
+S
+S
+T ok main.nomi
+T
+C TestDirectoryImportsIncrementalAndFromInterfaces@7aa9f7cc
+A check main.nomi
+E 1
+N 0
+H 10ceb13c9719bdebae9f813f138736abeb8c4246b74b895fab186ed0f618dab8
+S -- main.nomi 200 --
+S import
+S     std::io
+S     views::admin
+S end
+S
+S fn show(detail: admin::users.UserDetail) -> String
+S     admin::users.render(detail)
+S end
+S
+S fn main()
+S     io.print(show(admin::users.UserDetail{name: "ada"}))
+S end
+S
+S -- views/admin/reports/daily.nomi 32 --
+S pub fn total() -> Int
+S     3
+S end
+S
+S -- views/admin/users.nomi 127 --
+S pub struct UserDetail
+S     name: String
+S end
+S
+S pub fn render(detail: UserDetail, width: Int) -> String
+S     "<${detail.name}>"
+S end
+S
+S
+T --- stderr ---
+T error: expected 2 arguments, got 1: missing 'width'
+T  --> main.nomi:7:5
+T   |
+T 7 |     admin::users.render(detail)
+T   |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+T
+T error: parameter 'width' is never read
+T  --> views/admin/users.nomi:5:35
+T   |
+T 5 | pub fn render(detail: UserDetail, width: Int) -> String
+T   |                                   ^^^^^
+T   = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+C TestDirectoryImportsIncrementalAndFromInterfaces@b6ada4bc
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 200 --
+S import
+S     std::io
+S     views::admin
+S end
+S
+S fn show(detail: admin::users.UserDetail) -> String
+S     admin::users.render(detail)
+S end
+S
+S fn main()
+S     io.print(show(admin::users.UserDetail{name: "ada"}))
+S end
+S
+S -- views/admin/reports/daily.nomi 32 --
+S pub fn total() -> Int
+S     3
+S end
+S
+S -- views/admin/users.nomi 115 --
+S pub struct UserDetail
+S     name: String
+S end
+S
+S pub fn render(detail: UserDetail) -> String
+S     "<${detail.name}>"
+S end
+S
+S
+T ok main.nomi
+T
+C TestDirectoryImportsIncrementalAndFromInterfaces@daa0b83f
+A check main.nomi
+E 1
+N 0
+H 85e5bb6b3ae1f1f0c0fceb25c8539587e689c4c855cee834d1baa26d29383265
+S -- main.nomi 162 --
+S import
+S     std::io
+S     views::admin
+S end
+S
+S fn show(detail: String) -> String
+S     detail
+S end
+S
+S fn main()
+S     io.print(show(admin::users.UserDetail{name: "ada"}))
+S end
+S
+S -- views/admin/reports/daily.nomi 32 --
+S pub fn total() -> Int
+S     3
+S end
+S
+S -- views/admin/users.nomi 108 --
+S pub struct UserDetail
+S     name: String
+S end
+S
+S pub fn render(detail: UserDetail) -> String
+S     detail.name
+S end
+S
+S
+T --- stderr ---
+T error: argument 1: expected String, got UserDetail
+T   --> main.nomi:11:19
+T    |
+T 11 |     io.print(show(admin::users.UserDetail{name: "ada"}))
+T    |                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+T
+C TestDirectoryImportsIncrementalAndFromInterfaces@f05ca231
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 244 --
+S import
+S     std::io
+S     views::admin
+S end
+S
+S fn show(detail: admin::users.UserDetail) -> String
+S     admin::users.render(detail)
+S end
+S
+S fn main()
+S     io.print(admin::reports::daily.total())
+S     io.print(show(admin::users.UserDetail{name: "ada"}))
+S end
+S
+S -- views/admin/reports/daily.nomi 32 --
+S pub fn total() -> Int
+S     3
+S end
+S
+S -- views/admin/users.nomi 115 --
+S pub struct UserDetail
+S     name: String
+S end
+S
+S pub fn render(detail: UserDetail) -> String
+S     "<${detail.name}>"
+S end
+S
+S
+T ok main.nomi
+T
+C TestFileImportPathsIncrementalAndFromInterfaces@0b7a0bec
+A check main.nomi
+E 1
+N 0
+H c275580d132523c8a5a769052a8be11abf736a4605304a9a643087be96ed81af
+S -- main.nomi 251 --
+S import
+S     std::io
+S     std::jobs
+S     views::admin
+S end
+S
+S fn show(detail: admin::users.UserDetail) -> String
+S     admin::user.render(detail)
+S end
+S
+S fn main()
+S     _ = jobs::testing.rules()
+S     io.print(show(admin::users.UserDetail{name: admin.title()}))
+S end
+S
+S -- views/admin.nomi 39 --
+S pub fn title() -> String
+S     "ada"
+S end
+S
+S -- views/admin/users.nomi 115 --
+S pub struct UserDetail
+S     name: String
+S end
+S
+S pub fn render(detail: UserDetail) -> String
+S     "<${detail.name}>"
+S end
+S
+S
+T --- stderr ---
+T error: `admin::user` names no file: views::admin has no user.nomi below it
+T  --> main.nomi:8:5
+T   |
+T 8 |     admin::user.render(detail)
+T   |     ^^^^^^^^^^^
+T   = help: did you mean `admin::users`?
+T
+C TestFileImportPathsIncrementalAndFromInterfaces@45ad9bdc
+A check main.nomi
+E 1
+N 0
+H 633e9a100abc4fd6735f4f65525f5fd5458c8e9dc6df3d3ae798168d91e3c9f6
+S -- main.nomi 246 --
+S import
+S     std::io
+S     std::jobs
+S     views::admin
+S end
+S
+S fn show(detail: admin::users.UserDetail) -> String
+S     admin::users.render(detail)
+S end
+S
+S fn main()
+S     _ = jobs::testing.rules()
+S     io.print(show(admin::users.UserDetail{name: "grace"}))
+S end
+S
+S -- views/admin.nomi 39 --
+S pub fn title() -> String
+S     "ada"
+S end
+S
+S -- views/admin/users.nomi 127 --
+S pub struct UserDetail
+S     name: String
+S end
+S
+S pub fn render(detail: UserDetail, width: Int) -> String
+S     "<${detail.name}>"
+S end
+S
+S
+T --- stderr ---
+T error: expected 2 arguments, got 1: missing 'width'
+T  --> main.nomi:8:5
+T   |
+T 8 |     admin::users.render(detail)
+T   |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+T
+T error: parameter 'width' is never read
+T  --> views/admin/users.nomi:5:35
+T   |
+T 5 | pub fn render(detail: UserDetail, width: Int) -> String
+T   |                                   ^^^^^
+T   = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+C TestFileImportPathsIncrementalAndFromInterfaces@504e2a78
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 304 --
+S import
+S     std::io
+S     std::jobs
+S     views::admin
+S end
+S
+S fn show(detail: admin::users.UserDetail) -> String
+S     admin::users.render(detail)
+S end
+S
+S fn main()
+S     import std::http
+S
+S     _ = http::testing.request
+S     _ = jobs::testing.rules()
+S     io.print(show(admin::users.UserDetail{name: admin.title()}))
+S end
+S
+S -- views/admin.nomi 39 --
+S pub fn title() -> String
+S     "ada"
+S end
+S
+S -- views/admin/users.nomi 115 --
+S pub struct UserDetail
+S     name: String
+S end
+S
+S pub fn render(detail: UserDetail) -> String
+S     "<${detail.name}>"
+S end
+S
+S
+T ok main.nomi
+T
+C TestFileImportPathsIncrementalAndFromInterfaces@b021b1ed
+A check main.nomi
+E 1
+N 0
+H b6eb988194873ddb6402b7df3e5cce1d4dd7ab3b4c98b842872321674be43cb5
+S -- main.nomi 222 --
+S import
+S     std::io
+S     std::jobs
+S     views::admin
+S end
+S
+S fn show(detail: admin::users.UserDetail) -> String
+S     admin::users.render(detail)
+S end
+S
+S fn main()
+S     io.print(show(admin::users.UserDetail{name: admin.title()}))
+S end
+S
+S -- views/admin.nomi 39 --
+S pub fn title() -> String
+S     "ada"
+S end
+S
+S -- views/admin/users.nomi 115 --
+S pub struct UserDetail
+S     name: String
+S end
+S
+S pub fn render(detail: UserDetail) -> String
+S     "<${detail.name}>"
+S end
+S
+S
+T --- stderr ---
+T error: imported module 'jobs' is unused — remove the import
+T  --> main.nomi:3:10
+T   |
+T 3 |     std::jobs
+T   |          ^^^^
+T
+C TestFileImportPathsIncrementalAndFromInterfaces@c42656ce
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 246 --
+S import
+S     std::io
+S     std::jobs
+S     views::admin
+S end
+S
+S fn show(detail: admin::users.UserDetail) -> String
+S     admin::users.render(detail)
+S end
+S
+S fn main()
+S     _ = jobs::testing.rules()
+S     io.print(show(admin::users.UserDetail{name: "grace"}))
+S end
+S
+S -- views/admin.nomi 39 --
+S pub fn title() -> String
+S     "ada"
+S end
+S
+S -- views/admin/users.nomi 115 --
+S pub struct UserDetail
+S     name: String
+S end
+S
+S pub fn render(detail: UserDetail) -> String
+S     "<${detail.name}>"
+S end
+S
+S
+T ok main.nomi
+T
+C TestFileImportPathsIncrementalAndFromInterfaces@e2379cb8
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 252 --
+S import
+S     std::io
+S     std::jobs
+S     views::admin
+S end
+S
+S fn show(detail: admin::users.UserDetail) -> String
+S     admin::users.render(detail)
+S end
+S
+S fn main()
+S     _ = jobs::testing.rules()
+S     io.print(show(admin::users.UserDetail{name: admin.title()}))
+S end
+S
+S -- views/admin.nomi 39 --
+S pub fn title() -> String
+S     "ada"
+S end
+S
+S -- views/admin/users.nomi 115 --
+S pub struct UserDetail
+S     name: String
+S end
+S
+S pub fn render(detail: UserDetail) -> String
+S     "<${detail.name}>"
+S end
+S
+S
+T ok main.nomi
+T

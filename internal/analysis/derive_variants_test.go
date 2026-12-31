@@ -5,7 +5,6 @@ import (
 	"testing"
 
 	"github.com/nomi-language/nomi/internal/analysis"
-	"github.com/nomi-language/nomi/internal/lexer"
 	"github.com/nomi-language/nomi/internal/parser"
 )
 
@@ -14,7 +13,7 @@ import (
 // and the checker's.
 func variantsDeriveErrors(t *testing.T, src string) []string {
 	t.Helper()
-	nodes, err := parser.Parse(lexer.Lex(src))
+	nodes, err := parser.Parse(lex(src))
 	if err != nil {
 		t.Fatalf("parse: %v", err)
 	}

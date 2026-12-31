@@ -5,13 +5,12 @@ import (
 	"testing"
 
 	"github.com/nomi-language/nomi/internal/ast"
-	"github.com/nomi-language/nomi/internal/lexer"
 )
 
 // A `#!` first line is not part of the program: the file parses as if the
 // line were blank, and declarations after it keep their source lines.
 func TestParse_ShebangFirstLineIsIgnored(t *testing.T) {
-	nodes, err := Parse(lexer.Lex("#!/usr/bin/env nomi\nimport std::io\n\nfn main()\n    io.print(1)\nend\n"))
+	nodes, err := Parse(lex("#!/usr/bin/env nomi\nimport std::io\n\nfn main()\n    io.print(1)\nend\n"))
 	if err != nil {
 		t.Fatalf("Parse rejected a file with a shebang: %v", err)
 	}
@@ -34,7 +33,7 @@ func TestParse_ShebangAfterFirstByteIsRejected(t *testing.T) {
 	}
 	for name, tc := range cases {
 		t.Run(name, func(t *testing.T) {
-			_, err := Parse(lexer.Lex(tc.src))
+			_, err := Parse(lex(tc.src))
 			if err == nil {
 				t.Fatalf("Parse accepted a misplaced #! line:\n%s", tc.src)
 			}

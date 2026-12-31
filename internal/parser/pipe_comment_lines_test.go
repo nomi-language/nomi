@@ -5,7 +5,6 @@ import (
 	"testing"
 
 	"github.com/nomi-language/nomi/internal/ast"
-	"github.com/nomi-language/nomi/internal/lexer"
 )
 
 // Comment lines between an expression and the `|>` stage that continues it
@@ -33,7 +32,7 @@ func TestParse_CommentLinesBeforeAPipeStage(t *testing.T) {
 // A piped `subtests` stage reads its comment lines the same way.
 func TestParse_CommentLinesBeforeASubtestsStage(t *testing.T) {
 	src := "test \"t\"\n    rows // a\n    // b\n    // c\n    |> subtests n\n        assert n > 0\n    end\nend\n"
-	nodes, err := Parse(lexer.Lex(src))
+	nodes, err := Parse(lex(src))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -53,7 +52,7 @@ func TestParse_CommentLinesBeforeASubtestsStage(t *testing.T) {
 // with no blank line above them: anything else on the next line of code is
 // a statement of its own.
 func TestParse_CommentLinesContinueOnlyIntoAStage(t *testing.T) {
-	nodes, err := Parse(lexer.Lex("x // a\n// b\n(y)\n"))
+	nodes, err := Parse(lex("x // a\n// b\n(y)\n"))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -64,7 +63,7 @@ func TestParse_CommentLinesContinueOnlyIntoAStage(t *testing.T) {
 		"x // a\n\n// b\n|> f()\n",
 		"x\n\n// a\n// b\n|> f()\n",
 	} {
-		_, err := Parse(lexer.Lex(src))
+		_, err := Parse(lex(src))
 		if err == nil {
 			t.Errorf("a blank line above the comment lines parses, and must end the expression:\n%s", src)
 			continue

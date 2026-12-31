@@ -2,8 +2,6 @@ package parser
 
 import (
 	"testing"
-
-	"github.com/nomi-language/nomi/internal/lexer"
 )
 
 // A top-level statement refused at a declaration keyword it never consumed
@@ -20,10 +18,10 @@ func TestRecoveryStepsOverAKeywordRefusedAsABindingName(t *testing.T) {
 		"pub = 1",
 		"fn=main() {\n  zerd   /.00d\n  _ = 1o / zero\n}",
 	} {
-		if _, errs := ParseAll(lexer.Lex(src)); len(errs) == 0 {
+		if _, errs := ParseAll(lex(src)); len(errs) == 0 {
 			t.Errorf("ParseAll(%q) reported no error", src)
 		}
-		if _, errs, _ := ParseResilient(lexer.Lex(src)); len(errs) == 0 {
+		if _, errs, _ := ParseResilient(lex(src)); len(errs) == 0 {
 			t.Errorf("ParseResilient(%q) reported no error", src)
 		}
 	}
@@ -64,7 +62,7 @@ func TestTodoIsANameWhereANameStands(t *testing.T) {
 		"fn main()\n    f = fn todo: Int -> todo + 1\n    _ = x.todo\nend",
 		"import std::list.{todo}",
 	} {
-		if _, err := Parse(lexer.Lex(src)); err != nil {
+		if _, err := Parse(lex(src)); err != nil {
 			t.Errorf("%q: the parser rejects this: %v", src, err)
 		}
 	}
@@ -77,7 +75,7 @@ func TestKeywordAsNameAcceptsNamesThatAreNotKeywords(t *testing.T) {
 		"fn apply(item: Int, todos: Int) -> Int\n    todos\nend",
 		"struct S\n    kind: Int\n    tests: Int\nend",
 	} {
-		if _, err := Parse(lexer.Lex(src)); err != nil {
+		if _, err := Parse(lex(src)); err != nil {
 			t.Errorf("%q: the parser rejects this: %v", src, err)
 		}
 	}

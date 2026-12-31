@@ -5,7 +5,6 @@ import (
 	"testing"
 
 	"github.com/nomi-language/nomi/internal/ast"
-	"github.com/nomi-language/nomi/internal/lexer"
 )
 
 // A pipeline that ends an inline `if` with no parentheses is an error at
@@ -49,10 +48,10 @@ func TestInlineIfPipe_IsAnError(t *testing.T) {
 			"write `(if ... else ...) |> f()` to pipe the `if`, or `else (... |> f())` to pipe the branch"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			if _, err := Parse(lexer.Lex(tc.src)); err == nil {
+			if _, err := Parse(lex(tc.src)); err == nil {
 				t.Fatalf("Parse admits %q", tc.src)
 			}
-			nodes, errs, _ := ParseResilient(lexer.Lex(tc.src))
+			nodes, errs, _ := ParseResilient(lex(tc.src))
 			if len(errs) != 1 {
 				t.Fatalf("errors %v, want one", errs)
 			}
@@ -101,7 +100,7 @@ func TestInlineIfPipe_WhatParses(t *testing.T) {
 		"fn g()\n    if c then return a |> f()\n    b\nend",
 		"fn g()\n    if c then\n        a |> f()\n    end\nend",
 	} {
-		if _, err := Parse(lexer.Lex(src)); err != nil {
+		if _, err := Parse(lex(src)); err != nil {
 			t.Errorf("Parse(%q): %v", src, err)
 		}
 	}

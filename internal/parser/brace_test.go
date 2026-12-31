@@ -4,7 +4,6 @@ import (
 	"testing"
 
 	"github.com/nomi-language/nomi/internal/ast"
-	"github.com/nomi-language/nomi/internal/lexer"
 )
 
 // A `{` where an expression starts always opens data: an anonymous struct
@@ -62,7 +61,7 @@ func TestBrace_Puns(t *testing.T) {
 		"q = case p\n    P{x:, y: 0} -> x\n    {x:} -> x\nend",
 		"{x:, y: b} = p",
 	} {
-		if _, err := Parse(lexer.Lex(src)); err != nil {
+		if _, err := Parse(lex(src)); err != nil {
 			t.Errorf("Parse(%q): %v", src, err)
 		}
 	}
@@ -86,7 +85,7 @@ func TestBrace_OldFormsAreErrors(t *testing.T) {
 	} {
 		wantParseError(t, tc.src, tc.want)
 	}
-	_, err := Parse(lexer.Lex("q = P{a}"))
+	_, err := Parse(lex("q = P{a}"))
 	pe, ok := err.(ParseError)
 	if !ok || len(pe.Hints) != 1 || pe.Hints[0] != "write `P{a:}`" || pe.Fix == nil {
 		t.Fatalf("P{a}: %#v, want the help `write P{a:}` and a fix", err)
@@ -118,7 +117,7 @@ fn three(x: Int) -> Int
     x
 end
 `
-	_, errs := ParseAll(lexer.Lex(src))
+	_, errs := ParseAll(lex(src))
 	type at struct {
 		line, col int
 		name      string
@@ -135,7 +134,7 @@ end
 		}
 	}
 	// A strict parse stops at the first.
-	_, err := Parse(lexer.Lex(src))
+	_, err := Parse(lex(src))
 	if pe, ok := err.(ParseError); !ok || pe.Line != 2 || pe.Col != 7 {
 		t.Fatalf("Parse: %v, want the error at 2:7", err)
 	}
@@ -153,7 +152,7 @@ func TestBrace_NameAloneIsABarePun(t *testing.T) {
 		"y = case n\n    _ -> {article}\nend",
 		"g = fn -> {article}",
 	} {
-		_, err := Parse(lexer.Lex(src))
+		_, err := Parse(lex(src))
 		pe, ok := err.(ParseError)
 		if !ok || pe.Message != want {
 			t.Errorf("%q: %v, want %q", src, err, want)
@@ -170,7 +169,7 @@ func TestBrace_NameAloneIsABarePun(t *testing.T) {
 		"x = begin\n    article\nend",
 		"g = fn a, // c\n    b ->\n    a\nend",
 	} {
-		if _, err := Parse(lexer.Lex(src)); err != nil {
+		if _, err := Parse(lex(src)); err != nil {
 			t.Errorf("%q: %v, want it to parse", src, err)
 		}
 	}

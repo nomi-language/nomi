@@ -2,7 +2,6 @@ package parser
 
 import (
 	"github.com/nomi-language/nomi/internal/ast"
-	"github.com/nomi-language/nomi/internal/lexer"
 	"reflect"
 	"strings"
 	"testing"
@@ -18,7 +17,7 @@ func importNodeNames(nodes []ast.Node) []string {
 
 func parse(t *testing.T, source string) []ast.Node {
 	t.Helper()
-	tokens := lexer.Lex(source)
+	tokens := lex(source)
 	nodes, err := Parse(tokens)
 	if err != nil {
 		t.Fatalf("Parse(%q) error: %v", source, err)
@@ -528,7 +527,7 @@ func TestUnaryNotPrecedence(t *testing.T) {
 }
 
 func TestParseError(t *testing.T) {
-	tokens := lexer.Lex("+ 1")
+	tokens := lex("+ 1")
 	_, err := Parse(tokens)
 	if err == nil {
 		t.Fatal("expected parse error for '+ 1'")
@@ -536,7 +535,7 @@ func TestParseError(t *testing.T) {
 }
 
 func TestUnmatchedParen(t *testing.T) {
-	tokens := lexer.Lex("(1 + 2")
+	tokens := lex("(1 + 2")
 	_, err := Parse(tokens)
 	if err == nil {
 		t.Fatal("expected parse error for '(1 + 2'")
@@ -548,7 +547,7 @@ func TestUnmatchedParen(t *testing.T) {
 // constructing a 1-tuple value at runtime even though the type form
 // `(T,)` doesn't parse — value-side acceptance was a bug.
 func TestParseRejectsSingleElementTuple(t *testing.T) {
-	tokens := lexer.Lex("(42,)")
+	tokens := lex("(42,)")
 	_, err := Parse(tokens)
 	if err == nil {
 		t.Fatal("expected parse error for single-element tuple '(42,)'")
@@ -610,7 +609,7 @@ func TestDiscardBinding(t *testing.T) {
 
 func TestBinding_WithTypeAnnotation(t *testing.T) {
 	src := `x: Int = 5`
-	tokens := lexer.Lex(src)
+	tokens := lex(src)
 	nodes, errs := ParseWithRecovery(tokens)
 	if len(errs) != 0 {
 		t.Fatalf("parse: %v", errs)
@@ -639,7 +638,7 @@ func TestBinding_WithTypeAnnotation(t *testing.T) {
 
 func TestBinding_WithGenericTypeAnnotation(t *testing.T) {
 	src := `m: Map<String, Int> = {}`
-	tokens := lexer.Lex(src)
+	tokens := lex(src)
 	nodes, errs := ParseWithRecovery(tokens)
 	if len(errs) != 0 {
 		t.Fatalf("parse: %v", errs)
@@ -1149,7 +1148,7 @@ func TestParsePubBeforeUnsupportedTokenErrors(t *testing.T) {
 	// The inline-pub dispatcher must still reject leading-pub on
 	// non-declaration tokens — pick an integer literal as a representative
 	// case that is never going to follow `pub`.
-	tokens := lexer.Lex("pub 42")
+	tokens := lex("pub 42")
 	_, err := Parse(tokens)
 	if err == nil {
 		t.Fatal("expected error for 'pub 42' (not a declaration)")
@@ -2282,7 +2281,7 @@ func TestCaseBoolMatch(t *testing.T) {
 }
 
 func TestParseTupleFieldAccess(t *testing.T) {
-	tokens := lexer.Lex("pair.first")
+	tokens := lex("pair.first")
 	nodes, err := Parse(tokens)
 	if err != nil {
 		t.Fatalf("parse error: %v", err)
@@ -2298,7 +2297,7 @@ func TestParseTupleFieldAccess(t *testing.T) {
 }
 
 func TestParseTupleLiteral(t *testing.T) {
-	tokens := lexer.Lex(`(1, "hello")`)
+	tokens := lex(`(1, "hello")`)
 	nodes, err := Parse(tokens)
 	if err != nil {
 		t.Fatalf("parse error: %v", err)
@@ -2320,7 +2319,7 @@ func TestParseTupleLiteral(t *testing.T) {
 }
 
 func TestParseGroupingNotTuple(t *testing.T) {
-	tokens := lexer.Lex("(1 + 2)")
+	tokens := lex("(1 + 2)")
 	nodes, err := Parse(tokens)
 	if err != nil {
 		t.Fatalf("parse error: %v", err)
@@ -2332,7 +2331,7 @@ func TestParseGroupingNotTuple(t *testing.T) {
 }
 
 func TestParseTupleThreeElements(t *testing.T) {
-	tokens := lexer.Lex(`(1, 2, 3)`)
+	tokens := lex(`(1, 2, 3)`)
 	nodes, err := Parse(tokens)
 	if err != nil {
 		t.Fatalf("parse error: %v", err)
@@ -2360,7 +2359,7 @@ func TestParseZeroArgLambda(t *testing.T) {
 }
 
 func TestParseTypeDef(t *testing.T) {
-	tokens := lexer.Lex("type Id Int end")
+	tokens := lex("type Id Int end")
 	nodes, err := Parse(tokens)
 	if err != nil {
 		t.Fatalf("parse error: %v", err)
@@ -2378,7 +2377,7 @@ func TestParseTypeDef(t *testing.T) {
 }
 
 func TestParseTypeDefZeroSized(t *testing.T) {
-	tokens := lexer.Lex("type Expired end")
+	tokens := lex("type Expired end")
 	nodes, err := Parse(tokens)
 	if err != nil {
 		t.Fatalf("parse error: %v", err)
@@ -2398,7 +2397,7 @@ func TestParseTypeDefZeroSized(t *testing.T) {
 // --- Type Alias ---
 
 func TestParseTypeAlias(t *testing.T) {
-	tokens := lexer.Lex("pub typealias Name String")
+	tokens := lex("pub typealias Name String")
 	nodes, err := Parse(tokens)
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
@@ -2425,7 +2424,7 @@ func TestParseTypeAlias(t *testing.T) {
 }
 
 func TestParseTypeAliasPrivate(t *testing.T) {
-	tokens := lexer.Lex("typealias name String")
+	tokens := lex("typealias name String")
 	nodes, err := Parse(tokens)
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
@@ -2442,7 +2441,7 @@ func TestParseTypeAliasPrivate(t *testing.T) {
 // `TargetTypeExpr` shape; multi-bound aliases populate `Bounds` with
 // every bound listed after the alias name.
 func TestParseTypeAlias_MultiBound(t *testing.T) {
-	tokens := lexer.Lex("typealias Foo A and B")
+	tokens := lex("typealias Foo A and B")
 	nodes, err := Parse(tokens)
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
@@ -2469,7 +2468,7 @@ func TestParseTypeAlias_MultiBound(t *testing.T) {
 }
 
 func TestParseTypeAlias_MultiBound_ThreeWay(t *testing.T) {
-	tokens := lexer.Lex("typealias Foo A and B and C")
+	tokens := lex("typealias Foo A and B and C")
 	nodes, err := Parse(tokens)
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
@@ -2483,7 +2482,7 @@ func TestParseTypeAlias_MultiBound_ThreeWay(t *testing.T) {
 // Single-type alias still works after the multi-bound extension.
 // `TargetTypeExpr` is set; `Bounds` is empty.
 func TestParseTypeAlias_SingleType_StillWorks(t *testing.T) {
-	tokens := lexer.Lex("typealias Name String")
+	tokens := lex("typealias Name String")
 	nodes, err := Parse(tokens)
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
@@ -2498,7 +2497,7 @@ func TestParseTypeAlias_SingleType_StillWorks(t *testing.T) {
 }
 
 func TestParseTypeAlias_TakesTypeParametersAndABound(t *testing.T) {
-	nodes, err := Parse(lexer.Lex("typealias Sortable<T> List<T> where T: Comparable\n\ntypealias Tagged<T> (T, Priced and Costed)\n"))
+	nodes, err := Parse(lex("typealias Sortable<T> List<T> where T: Comparable\n\ntypealias Tagged<T> (T, Priced and Costed)\n"))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -2512,7 +2511,7 @@ func TestParseTypeAlias_TakesTypeParametersAndABound(t *testing.T) {
 }
 
 func TestParseTypeAlias_HasNoRule(t *testing.T) {
-	_, err := Parse(lexer.Lex("typealias Small Int when fn n -> n < 10\n"))
+	_, err := Parse(lex("typealias Small Int when fn n -> n < 10\n"))
 	if err == nil {
 		t.Fatal("parsed a typealias with a `when` rule, want an error")
 	}
@@ -2532,7 +2531,7 @@ func TestParseTypeAlias_EqualsSignIsReportedAtIt(t *testing.T) {
 		{"type X = Int", "line 1, col 8: a type has no `=`: write `type X T end`"},
 		{"type Tagged<T> = (String, T) end", "line 1, col 16: a type has no `=`: write `type X T end`"},
 	} {
-		_, err := Parse(lexer.Lex(c.src))
+		_, err := Parse(lex(c.src))
 		if err == nil {
 			t.Errorf("%s: parsed, want an error", c.src)
 			continue
@@ -2545,7 +2544,7 @@ func TestParseTypeAlias_EqualsSignIsReportedAtIt(t *testing.T) {
 
 // New form (no `=`) — explicit coverage for the hard cut.
 func TestParser_TypeAlias_NoEqualsSign(t *testing.T) {
-	tokens := lexer.Lex("pub typealias Handler (String, String) -> Result<String, String>")
+	tokens := lex("pub typealias Handler (String, String) -> Result<String, String>")
 	nodes, err := Parse(tokens)
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
@@ -2575,7 +2574,7 @@ func TestParser_TypeAlias_NoEqualsSign(t *testing.T) {
 }
 
 func TestParser_TypeAlias_BoundAlias_NoEqualsSign(t *testing.T) {
-	tokens := lexer.Lex("typealias ShowAndTag Showable and Tagged")
+	tokens := lex("typealias ShowAndTag Showable and Tagged")
 	nodes, err := Parse(tokens)
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
@@ -2596,7 +2595,7 @@ func TestParser_TypeAlias_BoundAlias_NoEqualsSign(t *testing.T) {
 }
 
 func TestParser_TypeAlias_OldFormRejected(t *testing.T) {
-	tokens := lexer.Lex("typealias Handler = (String, String) -> Result<String, String>")
+	tokens := lex("typealias Handler = (String, String) -> Result<String, String>")
 	_, err := Parse(tokens)
 	if err == nil {
 		t.Fatalf("expected parse error for old `typealias X = T` form, got none")
@@ -2606,7 +2605,7 @@ func TestParser_TypeAlias_OldFormRejected(t *testing.T) {
 // --- Try Operator ---
 
 func TestParseTryOperator(t *testing.T) {
-	tokens := lexer.Lex("try x")
+	tokens := lex("try x")
 	nodes, err := Parse(tokens)
 	if err != nil {
 		t.Fatalf("parse error: %v", err)
@@ -2626,7 +2625,7 @@ func TestParseTryOperator(t *testing.T) {
 }
 
 func TestParseTryAfterCall(t *testing.T) {
-	tokens := lexer.Lex("try foo(42)")
+	tokens := lex("try foo(42)")
 	nodes, err := Parse(tokens)
 	if err != nil {
 		t.Fatalf("parse error: %v", err)
@@ -2643,7 +2642,7 @@ func TestParseTryAfterCall(t *testing.T) {
 
 func TestParseTryInPipe(t *testing.T) {
 	// `x |> try foo()` is the stage `x |> foo()` and then a `try` stage.
-	tokens := lexer.Lex("x |> try foo()")
+	tokens := lex("x |> try foo()")
 	nodes, err := Parse(tokens)
 	if err != nil {
 		t.Fatalf("parse error: %v", err)
@@ -3253,7 +3252,7 @@ func TestParser_LiteralAttach_ModuleQualifiedHeadLeavesMemberAccessAlone(t *test
 	// UPPERCASE segments. `a.b.Outer` stays member access and `{v: 1}` after
 	// it opens a block, a second statement on the line, which is an error.
 	t.Run("a.b.Outer {v: 1} is two statements on one line", func(t *testing.T) {
-		_, err := Parse(lexer.Lex("fn main()\n  a.b.Outer{v: 1}\nend\n"))
+		_, err := Parse(lex("fn main()\n  a.b.Outer{v: 1}\nend\n"))
 		if err == nil || !strings.Contains(err.Error(), "right after the end of a statement") {
 			t.Fatalf("Parse = %v, want the second statement refused", err)
 		}
@@ -3434,7 +3433,7 @@ end`)
 	} else if _, isSelf := call.Func.(*ast.SelfExpr); !isSelf {
 		t.Fatalf("arm body callee: got %T", call.Func)
 	}
-	if _, err := Parse(lexer.Lex("fn f(x: Int) -> Int\n  case x\n    self -> 1\n  end\nend\n")); err == nil ||
+	if _, err := Parse(lex("fn f(x: Int) -> Int\n  case x\n    self -> 1\n  end\nend\n")); err == nil ||
 		!strings.Contains(err.Error(), "`self` in a pattern takes the wrapped value apart: write `self(x)`") {
 		t.Fatalf("bare self pattern: got %v", err)
 	}
@@ -3683,7 +3682,7 @@ func TestParser_EnumDef_Generic(t *testing.T) {
 // TestParser_EnumDef_EmptyBodyRejected verifies that an empty enum body
 // (`enum Foo {}`) is rejected — every enum must have at least one variant.
 func TestParser_EnumDef_EmptyBodyRejected(t *testing.T) {
-	tokens := lexer.Lex(`enum Foo {}`)
+	tokens := lex(`enum Foo {}`)
 	if _, err := Parse(tokens); err == nil {
 		t.Fatal("expected parse error for empty enum body, got none")
 	}
@@ -3931,7 +3930,7 @@ func TestImportBlock_NewlineSeparated(t *testing.T) {
 // A comma between block entries is rejected with a helpful message — commas
 // belong to the per-import selective list, not the import block.
 func TestImportBlock_CommaRejected(t *testing.T) {
-	_, err := Parse(lexer.Lex("import { std::lists: List, std::maps: Map }"))
+	_, err := Parse(lex("import { std::lists: List, std::maps: Map }"))
 	if err == nil {
 		t.Fatal("expected comma-separated import block to be rejected")
 	}
@@ -3968,7 +3967,7 @@ func TestImportSelfMarker_DrillThrough(t *testing.T) {
 }
 
 func TestImportSelfMarker_RejectsAlias(t *testing.T) {
-	tokens := lexer.Lex(`import std::foo.{self as bar}`)
+	tokens := lex(`import std::foo.{self as bar}`)
 	_, errs := ParseWithRecovery(tokens)
 	if len(errs) == 0 {
 		t.Fatal("expected parse error for `self as bar` — self is a marker, not a renamable name")
@@ -4116,7 +4115,7 @@ func TestParseImportTreatsDotAsSelector(t *testing.T) {
 // TestParseImportAllowsDottedDrillThrough confirms `.` is still valid as
 // the boundary between the resolved module and a drill-through type.
 func TestParseImportAllowsDottedDrillThrough(t *testing.T) {
-	if _, err := Parse(lexer.Lex("import std::option.Option.{Some, None}\n")); err != nil {
+	if _, err := Parse(lex("import std::option.Option.{Some, None}\n")); err != nil {
 		t.Fatalf("drill-through must still parse: %v", err)
 	}
 }
@@ -4164,13 +4163,13 @@ func TestParseImportAllowsDottedSelectorInsideOwnerBrace(t *testing.T) {
 // TestParseImportAllowsDottedSingleSelective confirms `.User` shorthand for
 // `{User}` after a slash-separated path still parses.
 func TestParseImportAllowsDottedSingleSelective(t *testing.T) {
-	if _, err := Parse(lexer.Lex("import models.User\n")); err != nil {
+	if _, err := Parse(lex("import models.User\n")); err != nil {
 		t.Fatalf("single-selective `.User` must still parse: %v", err)
 	}
 }
 
 func TestParseImportAllowsKeywordPathSegment(t *testing.T) {
-	nodes, err := Parse(lexer.Lex("import std::defer: Defer\n"))
+	nodes, err := Parse(lex("import std::defer: Defer\n"))
 	if err != nil {
 		t.Fatalf("keyword path segment must parse after slash: %v", err)
 	}
@@ -4181,7 +4180,7 @@ func TestParseImportAllowsKeywordPathSegment(t *testing.T) {
 }
 
 func TestParseImportRejectsDottedKeywordPathSegment(t *testing.T) {
-	_, err := Parse(lexer.Lex("import std.defer: Defer\n"))
+	_, err := Parse(lex("import std.defer: Defer\n"))
 	if err == nil {
 		t.Fatal("expected error rejecting keyword as dotted import selector")
 	}
@@ -4263,7 +4262,7 @@ func TestTrailingPositionalAfterNamed(t *testing.T) {
 		`each_with([1, 2], max: 8, double)`,
 	}
 	for _, src := range ok {
-		if _, err := Parse(lexer.Lex(src)); err != nil {
+		if _, err := Parse(lex(src)); err != nil {
 			t.Errorf("%s: unexpected error: %v", src, err)
 		}
 	}
@@ -4275,7 +4274,7 @@ func TestTrailingPositionalAfterNamed(t *testing.T) {
 		`each_with(max: 8, [1, 2], double)`,
 	}
 	for _, src := range bad {
-		if _, err := Parse(lexer.Lex(src)); err == nil {
+		if _, err := Parse(lex(src)); err == nil {
 			t.Errorf("%s: expected error for a non-trailing positional after named", src)
 		}
 	}
@@ -4325,7 +4324,7 @@ end`)
 }
 
 func TestInlineGenericBoundsRejected(t *testing.T) {
-	tokens := lexer.Lex(`fn first<T: Display>(value: T) -> T { value }`)
+	tokens := lex(`fn first<T: Display>(value: T) -> T { value }`)
 	_, err := Parse(tokens)
 	if err == nil {
 		t.Fatal("expected inline generic bound to be rejected")
@@ -4367,7 +4366,7 @@ func TestParseEnumStructVariant(t *testing.T) {
     Rectangle{width: Float, height: Float}
     Point
 end`
-	tokens := lexer.Lex(src)
+	tokens := lex(src)
 	nodes, err := Parse(tokens)
 	if err != nil {
 		t.Fatalf("parse error: %v", err)
@@ -4393,7 +4392,7 @@ func TestParseEnumStructVariantWithDefaults(t *testing.T) {
     HttpError{status: Int, message: String, retryable: Bool = false}
     Timeout
 end`
-	tokens := lexer.Lex(src)
+	tokens := lex(src)
 	nodes, err := Parse(tokens)
 	if err != nil {
 		t.Fatalf("parse error: %v", err)
@@ -4415,7 +4414,7 @@ end`
 // variants is rejected — enum variants are newline-separated.
 func TestParser_Enum_CommaRejected(t *testing.T) {
 	src := "enum Shape { Circle, Square }"
-	tokens := lexer.Lex(src)
+	tokens := lex(src)
 	if _, err := Parse(tokens); err == nil {
 		t.Fatal("expected parse error for comma-separated enum variants, got none")
 	}
@@ -4427,7 +4426,7 @@ func TestParser_Enum_CommaRejected(t *testing.T) {
 // the parser rejects it because struct fields require lowercase names.
 func TestParser_Struct_TypeIdentFieldRejected(t *testing.T) {
 	src := `struct Shape { Circle | Square }`
-	tokens := lexer.Lex(src)
+	tokens := lex(src)
 	if _, err := Parse(tokens); err == nil {
 		t.Fatal("expected parse error for struct field with TYPE_IDENT name, got none")
 	}
@@ -4437,7 +4436,7 @@ func TestParser_Struct_TypeIdentFieldRejected(t *testing.T) {
 // alternation form is a parse error.
 func TestParser_Enum_PipeAlternationRejected(t *testing.T) {
 	src := "enum Shape { Circle | Square }"
-	tokens := lexer.Lex(src)
+	tokens := lex(src)
 	if _, err := Parse(tokens); err == nil {
 		t.Fatal("expected parse error for `|` enum alternation, got none")
 	}
@@ -4452,7 +4451,7 @@ func TestParser_Enum_AllVariantKinds(t *testing.T) {
   Point
   embeds Polygon
 end`
-	tokens := lexer.Lex(src)
+	tokens := lex(src)
 	nodes, err := Parse(tokens)
 	if err != nil {
 		t.Fatalf("parse error: %v", err)
@@ -4643,14 +4642,14 @@ func TestParser_Variant_OldMultiArgParens_NowParses(t *testing.T) {
 // (the second `Int` is junk where `|` or `}` was expected).
 func TestParser_Variant_NoMultiPositionalViaSpace(t *testing.T) {
 	src := "enum Token { Foo Int Int }"
-	tokens := lexer.Lex(src)
+	tokens := lex(src)
 	if _, err := Parse(tokens); err == nil {
 		t.Fatal("expected parse error for `| Foo Int Int`, got none")
 	}
 }
 
 func TestIdentColumnTracking(t *testing.T) {
-	tokens := lexer.Lex("x = 42")
+	tokens := lex("x = 42")
 	nodes, err := Parse(tokens)
 	if err != nil {
 		t.Fatal(err)
@@ -4662,7 +4661,7 @@ func TestIdentColumnTracking(t *testing.T) {
 }
 
 func TestTypeIdentColumnTracking(t *testing.T) {
-	tokens := lexer.Lex("struct User\n    name: String\nend")
+	tokens := lex("struct User\n    name: String\nend")
 	nodes, err := Parse(tokens)
 	if err != nil {
 		t.Fatal(err)
@@ -4674,7 +4673,7 @@ func TestTypeIdentColumnTracking(t *testing.T) {
 }
 
 func TestFuncDefColumnTracking(t *testing.T) {
-	tokens := lexer.Lex("fn Add(x: Int) -> Int\n    x\nend")
+	tokens := lex("fn Add(x: Int) -> Int\n    x\nend")
 	nodes, err := Parse(tokens)
 	if err != nil {
 		t.Fatal(err)
@@ -4693,7 +4692,7 @@ end
 fn Sub(x: Int, y: Int) -> Int
     x - y
 end`
-	tokens := lexer.Lex(input)
+	tokens := lex(input)
 	nodes, errs := ParseWithRecovery(tokens)
 
 	if len(errs) == 0 {
@@ -4714,7 +4713,7 @@ func TestParseWithRecovery_NoErrors(t *testing.T) {
 	input := `fn Add(x: Int, y: Int) -> Int
     x + y
 end`
-	tokens := lexer.Lex(input)
+	tokens := lex(input)
 	nodes, errs := ParseWithRecovery(tokens)
 	if len(errs) != 0 {
 		t.Errorf("expected no errors, got %d", len(errs))
@@ -4732,7 +4731,7 @@ enum Color
     Green
     Blue
 end`
-	tokens := lexer.Lex(input)
+	tokens := lex(input)
 	nodes, errs := ParseWithRecovery(tokens)
 
 	if len(errs) == 0 {
@@ -4902,7 +4901,7 @@ end
 }
 
 func TestParseTypeExpr_Simple(t *testing.T) {
-	tokens := lexer.Lex("fn foo(x: Int) -> Int\n    x\nend")
+	tokens := lex("fn foo(x: Int) -> Int\n    x\nend")
 	nodes, err := Parse(tokens)
 	if err != nil {
 		t.Fatal(err)
@@ -4928,7 +4927,7 @@ func TestParseTypeExpr_Simple(t *testing.T) {
 }
 
 func TestParseTypeExpr_Generic(t *testing.T) {
-	tokens := lexer.Lex("fn foo(x: List<Int>) -> String\n    x\nend")
+	tokens := lex("fn foo(x: List<Int>) -> String\n    x\nend")
 	nodes, err := Parse(tokens)
 	if err != nil {
 		t.Fatal(err)
@@ -4951,7 +4950,7 @@ func TestParseTypeExpr_Generic(t *testing.T) {
 }
 
 func TestParseTypeExpr_FuncType(t *testing.T) {
-	tokens := lexer.Lex("fn apply(f: (Int) -> String) -> String\n    f(1)\nend")
+	tokens := lex("fn apply(f: (Int) -> String) -> String\n    f(1)\nend")
 	nodes, err := Parse(tokens)
 	if err != nil {
 		t.Fatal(err)
@@ -4976,7 +4975,7 @@ func TestParseTypeExpr_FuncType(t *testing.T) {
 
 func TestParseOnce_NoAnnotation(t *testing.T) {
 	src := "once max_retries = 3"
-	tokens := lexer.Lex(src)
+	tokens := lex(src)
 	nodes, err := Parse(tokens)
 	if err != nil {
 		t.Fatalf("parse error: %v", err)
@@ -4999,7 +4998,7 @@ func TestParseOnce_NoAnnotation(t *testing.T) {
 
 func TestParseOnce_WithAnnotation(t *testing.T) {
 	src := "once default_port: Int = 8080"
-	tokens := lexer.Lex(src)
+	tokens := lex(src)
 	nodes, err := Parse(tokens)
 	if err != nil {
 		t.Fatalf("parse error: %v", err)
@@ -5061,7 +5060,7 @@ end`)
 }
 
 func TestDistinctDestructure(t *testing.T) {
-	tokens := lexer.Lex(`Id(x) = expr`)
+	tokens := lex(`Id(x) = expr`)
 	nodes, errs := ParseWithRecovery(tokens)
 	if len(errs) > 0 {
 		t.Fatalf("unexpected parse errors: %v", errs)
@@ -5079,7 +5078,7 @@ func TestDistinctDestructure(t *testing.T) {
 }
 
 func TestDistinctDestructureWildcard(t *testing.T) {
-	tokens := lexer.Lex(`Id(_) = expr`)
+	tokens := lex(`Id(_) = expr`)
 	nodes, errs := ParseWithRecovery(tokens)
 	if len(errs) > 0 {
 		t.Fatalf("unexpected parse errors: %v", errs)
@@ -5092,7 +5091,7 @@ func TestDistinctDestructureWildcard(t *testing.T) {
 
 func TestDistinctDestructureNotBinding(t *testing.T) {
 	// Id(42) should NOT parse as a destructure — it's a call expression
-	tokens := lexer.Lex(`Id(42)`)
+	tokens := lex(`Id(42)`)
 	nodes, errs := ParseWithRecovery(tokens)
 	if len(errs) > 0 {
 		t.Fatalf("unexpected parse errors: %v", errs)
@@ -5111,7 +5110,7 @@ interface Speaker
     speak(value: self): String
 end
 `
-	tokens := lexer.Lex(src)
+	tokens := lex(src)
 	_, err := Parse(tokens)
 	if err == nil {
 		t.Fatal("expected parse error for bare method name in interface, got nil")
@@ -5148,7 +5147,7 @@ end
 
 func TestParse_IgnoresInlineComment(t *testing.T) {
 	src := "x = 1 // ignored\n"
-	toks := lexer.Lex(src)
+	toks := lex(src)
 	nodes, err := Parse(toks)
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
@@ -5162,7 +5161,7 @@ func TestParse_IgnoresInlineComment(t *testing.T) {
 
 func parseExprOnly(t *testing.T, src string) ast.Node {
 	t.Helper()
-	tokens := lexer.Lex(src)
+	tokens := lex(src)
 	nodes, err := Parse(tokens)
 	if err != nil {
 		t.Fatalf("parse error for %q: %v", src, err)
@@ -5202,7 +5201,7 @@ func TestParseRange_ClosedBounded(t *testing.T) {
 func TestParseRange_NoStartRejected(t *testing.T) {
 	// `..5` — open-ended ranges have been removed. Expect a clear migration
 	// error pointing at the `Range.from` / `Range.naturals` replacements.
-	tokens := lexer.Lex("..5")
+	tokens := lex("..5")
 	_, err := Parse(tokens)
 	if err == nil {
 		t.Fatalf("expected parse error for `..5`, got nil")
@@ -5213,7 +5212,7 @@ func TestParseRange_NoStartRejected(t *testing.T) {
 }
 
 func TestParseRange_NoStartInclusiveRejected(t *testing.T) {
-	tokens := lexer.Lex("..=5")
+	tokens := lex("..=5")
 	_, err := Parse(tokens)
 	if err == nil {
 		t.Fatalf("expected parse error for `..=5`, got nil")
@@ -5221,7 +5220,7 @@ func TestParseRange_NoStartInclusiveRejected(t *testing.T) {
 }
 
 func TestParseRange_NoEndRejected(t *testing.T) {
-	tokens := lexer.Lex("(1..)")
+	tokens := lex("(1..)")
 	_, err := Parse(tokens)
 	if err == nil {
 		t.Fatalf("expected parse error for `(1..)`, got nil")
@@ -5542,7 +5541,7 @@ func TestParser_AnonStructTypeInGenericArg(t *testing.T) {
 // anon struct as the *bare RHS* of a top-level `type` decl is rejected
 // (the `struct` keyword is the only way to declare a top-level record).
 func TestParser_AnonStructType_RejectedAtTopLevelType(t *testing.T) {
-	tokens := lexer.Lex("type MyStruct {x: Int}\n")
+	tokens := lex("type MyStruct {x: Int}\n")
 	_, err := Parse(tokens)
 	if err == nil {
 		t.Fatal("expected parse error, got nil")
@@ -5558,7 +5557,7 @@ func TestParser_AnonStructType_RejectedAtTopLevelType(t *testing.T) {
 // from a field type that happens to start with another identifier, and
 // reading them is unpleasant.
 func TestParser_AnonStructType_RequiresSeparatorBetweenFields(t *testing.T) {
-	tokens := lexer.Lex("fn f(p: {a: Int b: Int}) -> Int { p.a }\n")
+	tokens := lex("fn f(p: {a: Int b: Int}) -> Int { p.a }\n")
 	_, err := Parse(tokens)
 	if err == nil {
 		t.Fatal("expected parse error, got nil")
@@ -5794,7 +5793,7 @@ end
 }
 
 func TestParseRejectsTestWithoutAssertion(t *testing.T) {
-	_, err := Parse(lexer.Lex(`test "only setup"
+	_, err := Parse(lex(`test "only setup"
   value = 42
 end
 `))
@@ -5807,7 +5806,7 @@ end
 }
 
 func TestParseRejectsGroupWithoutAssertion(t *testing.T) {
-	_, err := Parse(lexer.Lex(`group "group"
+	_, err := Parse(lex(`group "group"
   test "only setup"
     value = 42
   end
@@ -5823,7 +5822,7 @@ end
 
 // A group's `boot` line holds the call to an entry's boot, as written.
 func TestParseTestsBootExpression(t *testing.T) {
-	nodes, err := Parse(lexer.Lex(`group "env"
+	nodes, err := Parse(lex(`group "env"
   clock Clock.Virtual
   boot server.boot(startup())
   setup Config{name: "Ada"}
@@ -5890,7 +5889,7 @@ func TestParseGroupRejects(t *testing.T) {
 		},
 	} {
 		t.Run(name, func(t *testing.T) {
-			_, err := Parse(lexer.Lex(tc.src))
+			_, err := Parse(lex(tc.src))
 			if err == nil {
 				t.Fatalf("parsed; want an error containing %q", tc.want)
 			}
@@ -5911,7 +5910,7 @@ func TestParseGroupLinesInAnyOrder(t *testing.T) {
 		"after tests":        "group \"g\"\n  test \"a\"\n      assert true\n  end\n  clock Clock.Virtual\n  setup 1\n  boot server.boot(s)\nend\n",
 	} {
 		t.Run(name, func(t *testing.T) {
-			nodes, err := Parse(lexer.Lex(src))
+			nodes, err := Parse(lex(src))
 			if err != nil {
 				t.Fatalf("Parse error: %v", err)
 			}
@@ -5935,7 +5934,7 @@ func TestParseGroupLinesInAnyOrder(t *testing.T) {
 // group's own, and the block's header is the group's Subtests.
 func TestParseGroupSubtestsBlock(t *testing.T) {
 	src := "group \"g\"\n  subtests [(\"a\", 1)], (s, n), s\n    boot server.boot(st(n))\n    setup n\n    test \"t\"\n        assert s != \"\"\n    end\n    test \"u\"\n        assert n > 0\n    end\n  end\nend\n"
-	nodes, err := Parse(lexer.Lex(src))
+	nodes, err := Parse(lex(src))
 	if err != nil {
 		t.Fatalf("Parse error: %v", err)
 	}
@@ -5974,7 +5973,7 @@ func TestGroupRowLabels(t *testing.T) {
 		{`subtests [(1, "one"), (2, "two")], (n, word), word`, "one|two"},
 	} {
 		src := "group \"g\"\n  " + c.header + "\n    test \"t\"\n      assert True\n    end\n  end\nend\n"
-		nodes, err := Parse(lexer.Lex(src))
+		nodes, err := Parse(lex(src))
 		if err != nil {
 			t.Fatalf("%s: %v", c.header, err)
 		}
@@ -5998,7 +5997,7 @@ func TestParseGroupSubtestsRefusals(t *testing.T) {
 			"expected a comma and a pattern after the rows in `subtests`, such as `subtests [\"memory\", \"sqlite\"], store`"},
 	} {
 		t.Run(c.name, func(t *testing.T) {
-			_, err := Parse(lexer.Lex("group \"g\"\n  " + c.body + "\nend\n"))
+			_, err := Parse(lex("group \"g\"\n  " + c.body + "\nend\n"))
 			if err == nil {
 				t.Fatal("the parser accepts it")
 			}
@@ -6010,7 +6009,7 @@ func TestParseGroupSubtestsRefusals(t *testing.T) {
 }
 
 func TestParseTestsSetupExpression(t *testing.T) {
-	nodes, err := Parse(lexer.Lex(`group "fixture"
+	nodes, err := Parse(lex(`group "fixture"
   setup Config{name: "Ada"}
 
   test "reads setup", {name:}
@@ -6045,7 +6044,7 @@ end
 }
 
 func TestParseRejectsAttachedTestWithoutAssertion(t *testing.T) {
-	_, err := Parse(lexer.Lex(`//! value = answer()
+	_, err := Parse(lex(`//! value = answer()
 fn answer() -> Int { 42 }
 `))
 	if err == nil {
@@ -6173,7 +6172,7 @@ func TestParseSourceDeriveRejectedOnTypeDecls(t *testing.T) {
 		"@derive Debug\nenum Color { Red; Green; Blue }",
 		"@derive Hashable\ntype Id Int end",
 	} {
-		_, err := Parse(lexer.Lex(src))
+		_, err := Parse(lex(src))
 		if err == nil {
 			t.Fatalf("Parse(%q): expected `@derive` rejection, got none", src)
 		}
@@ -6448,7 +6447,7 @@ end`
 // derived conformance uses a `derive Iface` line, not a decorator.
 func TestParseDeriveOnExternTypeRejected(t *testing.T) {
 	src := "@derive Equatable, Hashable\npub host type Tok end\n"
-	_, err := Parse(lexer.Lex(src))
+	_, err := Parse(lex(src))
 	if err == nil {
 		t.Fatal("expected parse error for @derive on host type, got nil")
 	}
@@ -6785,7 +6784,7 @@ end`,
 end`,
 	}
 	for _, src := range cases {
-		tokens := lexer.Lex(src)
+		tokens := lex(src)
 		_, err := Parse(tokens)
 		if err == nil {
 			t.Fatalf("expected parse error for pub method in impl block, got nil")
@@ -6802,7 +6801,7 @@ func TestParseImplBlock_InterfaceTypeArgsAccepted(t *testing.T) {
       None
   end
 end`
-	nodes, err := Parse(lexer.Lex(src))
+	nodes, err := Parse(lex(src))
 	if err != nil {
 		t.Fatalf("unexpected parse error for `impl iter<T> for ...`: %v", err)
 	}
@@ -6821,7 +6820,7 @@ func TestParseImplBlock_AtImplRejected(t *testing.T) {
   @impl Display
   fn to_string(m: self) -> String { "$" }
 end`
-	_, err := Parse(lexer.Lex(src))
+	_, err := Parse(lex(src))
 	if err == nil {
 		t.Fatal("expected parse error for `@impl` inside an impl block, got nil")
 	}
@@ -6836,7 +6835,7 @@ func TestParseImplBlock_NestedConformanceRejected(t *testing.T) {
 	src := `impl Display for Money
   impl Comparable
 end`
-	_, err := Parse(lexer.Lex(src))
+	_, err := Parse(lex(src))
 	if err == nil {
 		t.Fatal("expected parse error for a nested conformance line, got nil")
 	}
@@ -6850,7 +6849,7 @@ func TestParseImplBlock_InvalidHeaderRejected(t *testing.T) {
 	src := `impl Display Money
   fn to_string(m: self) -> String { "$" }
 end`
-	_, err := Parse(lexer.Lex(src))
+	_, err := Parse(lex(src))
 	if err == nil {
 		t.Fatal("expected parse error for a missing `for`, got nil")
 	}
@@ -6870,7 +6869,7 @@ func TestParseImplHeader_InlineImplementsBodyRejected(t *testing.T) {
     fn to_string(p: self) -> String { "pt" }
   end
 end`
-	_, err := Parse(lexer.Lex(src))
+	_, err := Parse(lex(src))
 	if err == nil {
 		t.Fatal("expected parse error for an `implements Display` entry, got nil")
 	}
@@ -6885,7 +6884,7 @@ func TestParseImplHeader_TopLevelImplementsForRejected(t *testing.T) {
 	src := `implements Display for Money
   fn to_string(m: self) -> String { "$" }
 end`
-	_, err := Parse(lexer.Lex(src))
+	_, err := Parse(lex(src))
 	if err == nil {
 		t.Fatal("expected parse error for a top-level `implements ... for ...` block, got nil")
 	}
@@ -6898,7 +6897,7 @@ end`
 // time, pointing at the `derive Iface` line instead.
 func TestParseImplHeader_DeriveDecoratorRejected(t *testing.T) {
 	src := "@derive Equatable, Hashable\npub struct Point\n  x: Int\nend"
-	_, err := Parse(lexer.Lex(src))
+	_, err := Parse(lex(src))
 	if err == nil {
 		t.Fatal("expected parse error for an `@derive` decorator, got nil")
 	}
@@ -6913,7 +6912,7 @@ func TestParseImplHeader_ConformanceTypeArgsRejected(t *testing.T) {
 	src := `pub struct Foo
   impl iter<T>
 end`
-	_, err := Parse(lexer.Lex(src))
+	_, err := Parse(lex(src))
 	if err == nil {
 		t.Fatal("expected parse error for `impl iter<T>` conformance line, got nil")
 	}
@@ -6927,7 +6926,7 @@ func TestParseImplHeader_AtImplRejected(t *testing.T) {
   @impl
   fn to_string(f: self) -> String { "x" }
 end`
-	_, err := Parse(lexer.Lex(src))
+	_, err := Parse(lex(src))
 	if err == nil {
 		t.Fatal("expected parse error for removed `@impl` syntax, got nil")
 	}
@@ -6940,7 +6939,7 @@ func TestParseImplBlock_FieldItemRejected(t *testing.T) {
 	src := `impl Display for Money
   field cents: Int
 end`
-	_, err := Parse(lexer.Lex(src))
+	_, err := Parse(lex(src))
 	if err == nil {
 		t.Fatal("expected parse error for `field` item inside an impl block, got nil")
 	}
@@ -7007,7 +7006,7 @@ func TestParseImplHeader_QualifiedPlainFunctionRejected(t *testing.T) {
     "pt"
   end
 end`
-	_, err := Parse(lexer.Lex(src))
+	_, err := Parse(lex(src))
 	if err == nil {
 		t.Fatal("expected parse error for qualified plain fn, got nil")
 	}
@@ -7022,7 +7021,7 @@ func TestParseImplHeader_TagBeforeStructFieldRejected(t *testing.T) {
   @impl Display
   x: Int
 end`
-	_, err := Parse(lexer.Lex(src))
+	_, err := Parse(lex(src))
 	if err == nil {
 		t.Fatal("expected parse error for `@impl` before a struct field, got nil")
 	}
@@ -7037,7 +7036,7 @@ func TestParseImplHeader_TagBeforeEnumVariantRejected(t *testing.T) {
   @impl Display
   Red
 end`
-	_, err := Parse(lexer.Lex(src))
+	_, err := Parse(lex(src))
 	if err == nil {
 		t.Fatal("expected parse error for `@impl` before an enum variant, got nil")
 	}
@@ -7054,7 +7053,7 @@ func TestParseImplHeader_TagBeforeConformanceRejected(t *testing.T) {
   @impl Display
   impl Comparable
 end`
-	_, err := Parse(lexer.Lex(src))
+	_, err := Parse(lex(src))
 	if err == nil {
 		t.Fatal("expected parse error for `@impl` before a conformance line, got nil")
 	}
@@ -7071,7 +7070,7 @@ func TestParseImplHeader_DeriveConformanceBodyRejected(t *testing.T) {
     fn equals?(a: Foo, b: Foo) -> Bool { True }
   end
 end`
-	_, err := Parse(lexer.Lex(src))
+	_, err := Parse(lex(src))
 	if err == nil {
 		t.Fatal("expected parse error for `derive Foo { ... }` with a body, got nil")
 	}
@@ -7088,7 +7087,7 @@ func TestParseImplHeader_TypeBodyImplRejected(t *testing.T) {
     fn to_string(f: Bar) -> String { "x" }
   end
 end`
-	_, err := Parse(lexer.Lex(src))
+	_, err := Parse(lex(src))
 	if err == nil {
 		t.Fatal("expected parse error for an impl block inside a type body, got nil")
 	}
@@ -7100,12 +7099,12 @@ end`
 // `impl Display for Money end` is an empty interface impl, for a marker or
 // default-only interface. Without the `end` the impl is not closed.
 func TestParseImplBlock_EmptyInterfaceImplAccepted(t *testing.T) {
-	if _, err := Parse(lexer.Lex(`impl Display for Money`)); err == nil ||
+	if _, err := Parse(lex(`impl Display for Money`)); err == nil ||
 		!strings.Contains(err.Error(), "expected `end` to close the `impl Iface for Type` block") {
 		t.Fatalf("an impl with no `end`: %v, want the missing `end`", err)
 	}
 	src := `impl Display for Money end`
-	nodes, err := Parse(lexer.Lex(src))
+	nodes, err := Parse(lex(src))
 	if err != nil {
 		t.Fatalf("unexpected parse error for an empty impl: %v", err)
 	}
@@ -7123,7 +7122,7 @@ func TestParseImplBlock_EmptyInterfaceImplAccepted(t *testing.T) {
 
 func TestParseImplBlock_EmptyInterfaceImplWhereAccepted(t *testing.T) {
 	src := `impl Marker for Box<T> where T: Hashable end`
-	nodes, err := Parse(lexer.Lex(src))
+	nodes, err := Parse(lex(src))
 	if err != nil {
 		t.Fatalf("unexpected parse error for bodyless impl with where: %v", err)
 	}
@@ -7145,7 +7144,7 @@ func TestParseImplBlock_EmptyInterfaceImplWhereAccepted(t *testing.T) {
 // An interface's own impl closes with `end` as any body does.
 func TestParseImplBlock_UnclosedInherentImplRejected(t *testing.T) {
 	src := `impl Money`
-	_, err := Parse(lexer.Lex(src))
+	_, err := Parse(lex(src))
 	if err == nil {
 		t.Fatal("expected parse error for an unclosed inherent impl, got nil")
 	}

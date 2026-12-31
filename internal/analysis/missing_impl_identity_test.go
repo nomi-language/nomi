@@ -38,7 +38,7 @@ func implIdentityFA(t *testing.T, src string) (*analysis.FileAnalysis, []ast.Nod
 	if err := os.WriteFile(filepath.Join(tmp, "main.nomi"), []byte(src), 0644); err != nil {
 		t.Fatalf("write main.nomi: %v", err)
 	}
-	entryNodes, _ := parser.ParseWithRecovery(lexer.Lex(src))
+	entryNodes, _ := parser.ParseWithRecovery(lex(src))
 	loader := func(root string, mod []string) ([]ast.Node, error) {
 		data, err := os.ReadFile(filepath.Join(root, filepath.Join(mod...)) + ".nomi")
 		if err != nil {
@@ -548,7 +548,7 @@ func implIdentityProject(t *testing.T, src string, files map[string]string) (*an
 	if err := os.WriteFile(filepath.Join(tmp, "main.nomi"), []byte(src), 0644); err != nil {
 		t.Fatalf("write main.nomi: %v", err)
 	}
-	entryNodes, _ := parser.ParseWithRecovery(lexer.Lex(src))
+	entryNodes, _ := parser.ParseWithRecovery(lexAt(filepath.Join(tmp, "main.nomi"), src))
 	loader := func(root string, mod []string) ([]ast.Node, error) {
 		data, err := os.ReadFile(filepath.Join(root, filepath.Join(mod...)) + ".nomi")
 		if err != nil {

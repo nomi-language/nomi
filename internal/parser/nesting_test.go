@@ -62,11 +62,11 @@ func TestNesting_PastTheLimitIsAnError(t *testing.T) {
 	for _, form := range nestedForms {
 		t.Run(form.name, func(t *testing.T) {
 			src := form.src(MaxNesting + 50)
-			_, errs := ParseWithRecovery(lexer.Lex(src))
+			_, errs := ParseWithRecovery(lex(src))
 			if !hasError(errs, want) {
 				t.Errorf("strict parse: no %q among %v", want, errs)
 			}
-			_, errs, _ = ParseResilient(lexer.Lex(src))
+			_, errs, _ = ParseResilient(lex(src))
 			if !hasError(errs, want) {
 				t.Errorf("resilient parse: no %q among %v", want, errs)
 			}
@@ -74,7 +74,7 @@ func TestNesting_PastTheLimitIsAnError(t *testing.T) {
 			// and past the limit each of them descended to the limit
 			// again: nested map keys took four million expression parses.
 			for _, resilient := range []bool{false, true} {
-				p := &Parser{tokens: lexer.Lex(src), resilient: resilient}
+				p := &Parser{tokens: lex(src), resilient: resilient}
 				p.parseWithRecovery()
 				if p.exprParses > 10*MaxNesting {
 					t.Errorf("resilient=%v: %d expression parses", resilient, p.exprParses)

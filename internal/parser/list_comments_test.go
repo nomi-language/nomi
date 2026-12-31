@@ -4,7 +4,6 @@ import (
 	"testing"
 
 	"github.com/nomi-language/nomi/internal/ast"
-	"github.com/nomi-language/nomi/internal/lexer"
 )
 
 // A comment in an argument list is the ItemComments of the argument it
@@ -13,7 +12,7 @@ import (
 // and one on its own line after the last argument below that argument.
 func TestParse_CommentsInAnArgumentListBelongToTheirArguments(t *testing.T) {
 	src := "x = add( // open\n    // first\n    1,\n    2, // second\n    // last\n)\n"
-	nodes, err := Parse(lexer.Lex(src))
+	nodes, err := Parse(lex(src))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -60,7 +59,7 @@ func TestParse_AcceptsACommentInEveryList(t *testing.T) {
 		"x = f<Int, // c\n    Int>(1)\n",
 		"(a, // c\n    b) = pair\n",
 	} {
-		if _, err := Parse(lexer.Lex(src)); err != nil {
+		if _, err := Parse(lex(src)); err != nil {
 			t.Errorf("Parse(%q): %v", src, err)
 		}
 	}

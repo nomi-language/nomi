@@ -6,7 +6,6 @@ import (
 
 	"github.com/nomi-language/nomi/internal/analysis"
 	"github.com/nomi-language/nomi/internal/ast"
-	"github.com/nomi-language/nomi/internal/lexer"
 	"github.com/nomi-language/nomi/internal/parser"
 )
 
@@ -92,7 +91,7 @@ func TestFindUnusedImports_SelfMarker(t *testing.T) {
 // parent scope, mirroring how the LSP analyzes a lone document.
 func buildErrsWithStdlib(t *testing.T, src string) []analysis.TypeError {
 	t.Helper()
-	tokens := lexer.Lex(src)
+	tokens := lex(src)
 	nodes, _ := parser.ParseWithRecovery(tokens)
 	nodes = ast.LowerTypeBodies(nodes)
 	lib := loadStd()
@@ -105,7 +104,7 @@ func buildErrsWithStdlib(t *testing.T, src string) []analysis.TypeError {
 // assert on item kind / name / index, not just the rendered diagnostic.
 func findUnusedWithStdlib(t *testing.T, src string) ([]analysis.UnusedImport, []ast.Node, *analysis.FileAnalysis) {
 	t.Helper()
-	tokens := lexer.Lex(src)
+	tokens := lex(src)
 	nodes, _ := parser.ParseWithRecovery(tokens)
 	nodes = ast.LowerTypeBodies(nodes)
 	lib := loadStd()

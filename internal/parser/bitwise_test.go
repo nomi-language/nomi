@@ -6,7 +6,6 @@ import (
 	"testing"
 
 	"github.com/nomi-language/nomi/internal/ast"
-	"github.com/nomi-language/nomi/internal/lexer"
 )
 
 // grouping renders an expression with every operator's operands in
@@ -89,7 +88,7 @@ func TestNestedTypeArgumentsCloseWithAdjacentAngles(t *testing.T) {
 		"end",
 		"",
 	}, "\n")
-	if _, err := Parse(lexer.Lex(src)); err != nil {
+	if _, err := Parse(lex(src)); err != nil {
 		t.Fatalf("nested type arguments do not parse: %v", err)
 	}
 }

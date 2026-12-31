@@ -79,7 +79,7 @@ func TestExprSpans_CoverTheExpression(t *testing.T) {
   end
 end
 `
-	nodes, err := Parse(lexer.Lex(src))
+	nodes, err := Parse(lex(src))
 	if err != nil {
 		t.Fatal(err)
 	}

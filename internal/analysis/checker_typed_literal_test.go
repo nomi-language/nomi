@@ -22,7 +22,7 @@ import (
 // that need a local tag handler use checkTypedLiteralProject (full
 // BuildProjectWithCache) instead.
 func checkTypedLiteralSource(src string) []analysis.TypeError {
-	tokens := lexer.Lex(src)
+	tokens := lex(src)
 	nodes, _ := parser.ParseWithRecovery(tokens)
 	nodes = ast.LowerTypeBodies(nodes)
 	lib := loadStd()
@@ -61,7 +61,7 @@ func checkTypedLiteralProject(t *testing.T, entrySrc string, siblings map[string
 		nodes = ast.LowerTypeBodies(nodes)
 		return nodes, nil
 	}
-	tokens := lexer.Lex(entrySrc)
+	tokens := lexWith(entrySrc, siblings)
 	entryNodes, _ := parser.ParseWithRecovery(tokens)
 	entryFA, cache, _ := analysis.BuildProjectWithCache(
 		entryNodes, lib.Primitives, lib.Modules, lib.Files, "/project", loader,

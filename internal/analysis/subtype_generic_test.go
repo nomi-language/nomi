@@ -6,7 +6,6 @@ import (
 
 	"github.com/nomi-language/nomi/internal/analysis"
 	"github.com/nomi-language/nomi/internal/ast"
-	"github.com/nomi-language/nomi/internal/lexer"
 	"github.com/nomi-language/nomi/internal/parser"
 )
 
@@ -196,7 +195,7 @@ fn main()
 end
 `
 	src := withStdlibTestImports(decls)
-	nodes, _ := parser.ParseWithRecovery(lexer.Lex(src))
+	nodes, _ := parser.ParseWithRecovery(lex(src))
 	nodes = ast.LowerTypeBodies(nodes)
 	nodes = analysis.SynthesizeUniversalDebug(nodes)
 	lib := loadStd()

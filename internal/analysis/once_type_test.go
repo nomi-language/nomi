@@ -35,7 +35,7 @@ func checkOnceProject(t *testing.T, files map[string]string, order []string) map
 			t.Fatal(err)
 		}
 	}
-	entryNodes, _ := parser.ParseWithRecovery(lexer.Lex(files["main.nomi"]))
+	entryNodes, _ := parser.ParseWithRecovery(lexAt(filepath.Join(tmp, "main.nomi"), files["main.nomi"]))
 	loader := func(projectRoot string, modulePath []string) ([]ast.Node, error) {
 		data, err := os.ReadFile(filepath.Join(projectRoot, filepath.Join(modulePath...)) + ".nomi")
 		if err != nil {

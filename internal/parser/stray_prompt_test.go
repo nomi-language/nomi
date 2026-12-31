@@ -3,8 +3,6 @@ package parser
 import (
 	"strings"
 	"testing"
-
-	"github.com/nomi-language/nomi/internal/lexer"
 )
 
 const strayPromptMessage = "a `//!` attached test must start its own line"
@@ -29,7 +27,7 @@ func TestStrayPrompt_AfterCodeIsAnError(t *testing.T) {
 	}
 	for name, c := range cases {
 		t.Run(name, func(t *testing.T) {
-			_, err := Parse(lexer.Lex(c.src))
+			_, err := Parse(lex(c.src))
 			if err == nil {
 				t.Fatalf("Parse accepted a `//!` after code:\n%s", c.src)
 			}
@@ -37,7 +35,7 @@ func TestStrayPrompt_AfterCodeIsAnError(t *testing.T) {
 			if !ok || !strings.Contains(pe.Message, strayPromptMessage) || pe.Line != c.line || pe.Col != c.col {
 				t.Fatalf("Parse error = %#v, want %q at %d:%d", err, strayPromptMessage, c.line, c.col)
 			}
-			_, _, err = ParseFile(lexer.Lex(c.src))
+			_, _, err = ParseFile(lex(c.src))
 			if err == nil || !strings.Contains(err.Error(), strayPromptMessage) {
 				t.Fatalf("ParseFile error = %v, want %q", err, strayPromptMessage)
 			}
@@ -47,7 +45,7 @@ func TestStrayPrompt_AfterCodeIsAnError(t *testing.T) {
 
 // The resilient parse the LSP uses reports it and keeps the declaration.
 func TestStrayPrompt_ResilientParseReportsIt(t *testing.T) {
-	nodes, errs, _ := ParseResilient(lexer.Lex("fn f() -> Int\n  1 //! note\nend\n"))
+	nodes, errs, _ := ParseResilient(lex("fn f() -> Int\n  1 //! note\nend\n"))
 	if len(errs) != 1 || !strings.Contains(errs[0].Message, strayPromptMessage) {
 		t.Fatalf("ParseResilient errors = %v, want one stray-prompt error", errs)
 	}
@@ -66,7 +64,7 @@ func TestStrayPrompt_PromptsAndOtherCommentsStillParse(t *testing.T) {
 		"fn f() -> Int\n  1 // see //! note\nend\n",
 		"fn f() -> Int\n  1 //# note\nend\n",
 	} {
-		if _, err := Parse(lexer.Lex(src)); err != nil {
+		if _, err := Parse(lex(src)); err != nil {
 			t.Errorf("Parse rejected:\n%s\nerror: %v", src, err)
 		}
 	}

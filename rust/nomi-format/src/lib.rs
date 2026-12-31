@@ -32,6 +32,7 @@ mod expr;
 mod import;
 mod layout;
 mod list;
+mod meaning;
 mod pattern;
 mod pipe;
 mod rewrite;
@@ -39,6 +40,7 @@ mod string;
 mod tree;
 mod types;
 
+pub use meaning::same_meaning;
 use nomi_syntax::ast::{AttachedTest, ImportStmt, Node, NodeKind};
 use nomi_syntax::diagnostic::Failure;
 use nomi_syntax::lexer::{lex, shebang};

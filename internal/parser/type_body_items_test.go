@@ -4,7 +4,6 @@ import (
 	"testing"
 
 	"github.com/nomi-language/nomi/internal/ast"
-	"github.com/nomi-language/nomi/internal/lexer"
 )
 
 // A struct's body holds its fields, its `when` rule, then its own items:
@@ -103,7 +102,7 @@ func TestParseTypeBody_ItemsComeLast(t *testing.T) {
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
-			_, errs := ParseWithRecovery(lexer.Lex(c.src))
+			_, errs := ParseWithRecovery(lex(c.src))
 			if len(errs) == 0 {
 				t.Fatalf("the parser accepts %q", c.src)
 			}

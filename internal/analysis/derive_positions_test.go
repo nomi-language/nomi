@@ -5,7 +5,6 @@ import (
 
 	"github.com/nomi-language/nomi/internal/analysis"
 	"github.com/nomi-language/nomi/internal/ast"
-	"github.com/nomi-language/nomi/internal/lexer"
 	"github.com/nomi-language/nomi/internal/parser"
 )
 
@@ -26,7 +25,7 @@ func TestUniversalDebug_FunctionTypedPositionalPayloadChecks(t *testing.T) {
 // Equatable or Hashable writes no function) binds each payload at a
 // position of its own.
 func TestDerivedBody_PayloadBindingHasItsOwnPosition(t *testing.T) {
-	nodes, err := parser.Parse(lexer.Lex("enum Handler\n  Num Int\n  Other\nend\n\nderive ToJson for Handler\n"))
+	nodes, err := parser.Parse(lex("enum Handler\n  Num Int\n  Other\nend\n\nderive ToJson for Handler\n"))
 	if err != nil {
 		t.Fatal(err)
 	}

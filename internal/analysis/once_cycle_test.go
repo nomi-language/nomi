@@ -10,6 +10,7 @@ import (
 
 	"github.com/nomi-language/nomi/internal/analysis"
 	"github.com/nomi-language/nomi/internal/fileuri"
+	"github.com/nomi-language/nomi/internal/harvest"
 )
 
 // The once-cycle check (analysis.CheckOnceCycles): a `once` whose
@@ -27,6 +28,7 @@ func onceCycleErrors(t *testing.T, files map[string]string) map[string][]string 
 			t.Fatal(err)
 		}
 	}
+	harvest.File(filepath.Join(dir, "main.nomi"), files["main.nomi"])
 	dm := newManager()
 	names := make([]string, 0, len(files))
 	for name := range files {

@@ -2,7 +2,6 @@ package parser
 
 import (
 	"github.com/nomi-language/nomi/internal/ast"
-	"github.com/nomi-language/nomi/internal/lexer"
 	"strings"
 	"testing"
 )
@@ -43,7 +42,7 @@ func parseSingleEnumDef(t *testing.T, src string) *ast.EnumDef {
 
 func parseError(t *testing.T, src string) error {
 	t.Helper()
-	tokens := lexer.Lex(src)
+	tokens := lex(src)
 	_, err := Parse(tokens)
 	if err == nil {
 		t.Fatalf("Parse(%q): expected parse error, got nil", src)

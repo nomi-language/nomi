@@ -7,7 +7,6 @@ import (
 	"testing"
 
 	"github.com/nomi-language/nomi/internal/analysis"
-	"github.com/nomi-language/nomi/internal/lexer"
 	"github.com/nomi-language/nomi/internal/parser"
 	"github.com/nomi-language/nomi/std"
 )
@@ -136,7 +135,7 @@ func TestMissingImport_CrossPackage(t *testing.T) {
 	todoMain := "import stringkit::pda.pad_left\n\nfn main()\n  _ = pad_left(\"hi\")\nend\n"
 	todoRoot, _, entryPath := writeTwoPackageExample(t, todoMain, "pub fn pad_left(s: String) -> String\n  s\nend\n", nil)
 	data, _ := os.ReadFile(entryPath)
-	entryNodes, _ := parser.ParseWithRecovery(lexer.Lex(string(data)))
+	entryNodes, _ := parser.ParseWithRecovery(lexAt(entryPath, string(data)))
 	lib := loadStd()
 	fa := analysis.BuildProject(entryNodes, lib.Primitives, lib.Modules, lib.Files, todoRoot, std.MakeLoader())
 	want := "1:8-22: no module `stringkit::pda`: package `stringkit` has no file pda.nomi; did you mean 'stringkit::pad'?"
@@ -270,7 +269,7 @@ func TestMissingImport_CrossPackageRootIsNotAFile(t *testing.T) {
 	todoMain := "import stringkit.pad\n\nfn main()\n  _ = pad.pad_left(\"hi\")\nend\n"
 	todoRoot, _, entryPath := writeTwoPackageExample(t, todoMain, "pub fn pad_left(s: String) -> String\n  s\nend\n", nil)
 	data, _ := os.ReadFile(entryPath)
-	entryNodes, _ := parser.ParseWithRecovery(lexer.Lex(string(data)))
+	entryNodes, _ := parser.ParseWithRecovery(lexAt(entryPath, string(data)))
 	lib := loadStd()
 	fa := analysis.BuildProject(entryNodes, lib.Primitives, lib.Modules, lib.Files, todoRoot, std.MakeLoader())
 	want := "1:8-17: `stringkit` is a package, not a file; an import names a file in it; did you mean `import stringkit::pad`?"

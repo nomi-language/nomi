@@ -995,33 +995,26 @@ impl Builder<'_> {
         // What it declares is its own body's.
         let generics = std::mem::take(&mut self.generics);
         let instancing = std::mem::take(&mut self.instancing);
-        let made = self
-            .take_given(&body, given)
-            .and_then(|_| match exits::split(&body.block).1 {
-                Node::Expr(e) => self.want(e, ty),
-                _ => gap("a default that is no value"),
-            });
+        for (param, v) in body.params.iter().zip(given) {
+            if let Some(v) = v {
+                self.frame()
+                    .places
+                    .insert(param.local, Place::Temp(v.t, v.ty));
+            }
+        }
+        // The default reads what an earlier parameter is taken apart into.
+        let apart = body.params.iter().zip(given);
+        let mut apart = apart.filter_map(|(param, v)| param.pattern.as_ref().zip(*v));
+        let bound = apart.try_for_each(|(pattern, v)| self.pattern(pattern, v, None));
+        let made = bound.and_then(|()| match exits::split(&body.block).1 {
+            Node::Expr(e) => self.want(e, ty),
+            _ => gap("a default that is no value"),
+        });
         std::mem::swap(&mut self.frame().places, &mut places);
         (self.args, self.file, self.body) = outer;
         self.last = last;
         (self.generics, self.instancing) = (generics, instancing);
         made
-    }
-
-    /// Binds the names of the parameters of `body` that are `given` a value,
-    /// those that a pattern takes out of one among them.
-    fn take_given(&mut self, body: &body::Body, given: &[Option<Val>]) -> Result<()> {
-        for (param, v) in body.params.iter().zip(given) {
-            let Some(v) = *v else {
-                continue;
-            };
-            let place = Place::Temp(v.t, v.ty);
-            self.frame().places.insert(param.local, place);
-            if let Some(pattern) = &param.pattern {
-                self.pattern(pattern, v, None)?;
-            }
-        }
-        Ok(())
     }
 
     /// What the parameters of `from` stand for, which `target` is or which

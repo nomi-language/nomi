@@ -6,7 +6,6 @@ import (
 	"testing"
 
 	"github.com/nomi-language/nomi/internal/ast"
-	"github.com/nomi-language/nomi/internal/lexer"
 	"github.com/nomi-language/nomi/internal/parser"
 )
 
@@ -59,7 +58,7 @@ func patternKey(nodeType string, line int) string {
 // with the analysis.
 func checkPatternSource(t *testing.T, src string, modules map[string]string) (*FileAnalysis, []ast.Node) {
 	t.Helper()
-	nodes, _ := parser.ParseWithRecovery(lexer.Lex(src))
+	nodes, _ := parser.ParseWithRecovery(lexWith(src, modules))
 	nodes, _ = LowerDerives(nodes)
 	fa := BuildFileWithStdlib(nodes, nil, nil, "/project", reExportLoader(t, modules))
 	errs := append(append([]TypeError{}, fa.TypeErrors...), BuildTypes(fa, nodes)...)

@@ -192,6 +192,9 @@ struct Checker<'c, 'a> {
     functions: HashMap<LocalId, call::Written<'a>>,
     /// Whether a literal is being checked to see what it is by itself.
     probing: bool,
+    /// The functions that a block around what is checked declares further
+    /// down, which nothing above them sees.
+    later: HashSet<DeclId>,
     /// How many expressions are being checked, each a part of the one before
     /// it or of a `once` that one reads.
     depth: u32,
@@ -488,6 +491,7 @@ impl<'c, 'a> Checker<'c, 'a> {
             working: Vec::new(),
             functions: HashMap::default(),
             probing: false,
+            later: HashSet::default(),
             depth: 0,
             late: Vec::new(),
             loose: Vec::new(),

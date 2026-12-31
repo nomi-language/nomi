@@ -2,7 +2,6 @@ package analysis_test
 
 import (
 	"github.com/nomi-language/nomi/internal/analysis"
-	"github.com/nomi-language/nomi/internal/lexer"
 	"github.com/nomi-language/nomi/internal/parser"
 	"testing"
 )
@@ -88,7 +87,7 @@ end`)
 
 func unusedParameterErrors(t *testing.T, source string) []analysis.TypeError {
 	t.Helper()
-	if _, err := parser.Parse(lexer.Lex(source)); err != nil {
+	if _, err := parser.Parse(lex(source)); err != nil {
 		t.Fatal(err)
 	}
 	return buildErrsWithStdlib(t, source)

@@ -67,7 +67,7 @@ end
 // its interface-value hints.
 func checkHints(t *testing.T, src string) ([]analysis.TypeError, []analysis.TypeError) {
 	t.Helper()
-	nodes, perrs := parser.ParseWithRecovery(lexer.Lex(src))
+	nodes, perrs := parser.ParseWithRecovery(lex(src))
 	nodes = ast.LowerTypeBodies(nodes)
 	if len(perrs) > 0 {
 		t.Fatalf("parse errors: %v", perrs)

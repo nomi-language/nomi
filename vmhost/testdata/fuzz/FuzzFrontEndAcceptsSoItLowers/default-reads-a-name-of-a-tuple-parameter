@@ -1,0 +1,2 @@
+go test fuzz v1
+string("import std::io\n\nfn swap<A, B>((a, b): (A, B), keep: Bool = False, fallback: A = a) -> (B, A)\n    if keep then (b, fallback) else (b, a)\nend\n\nfn main()\n    io.inspect(swap((1, 2)))\n    io.inspect(swap((\"x\", 1), keep: True))\nend\n")

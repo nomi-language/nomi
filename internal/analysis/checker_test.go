@@ -5,8 +5,8 @@ import (
 	"fmt"
 
 	"github.com/nomi-language/nomi/internal/ast"
-	"github.com/nomi-language/nomi/internal/lexer"
 	"github.com/nomi-language/nomi/internal/parser"
+	"github.com/nomi-language/nomi/internal/token"
 	"slices"
 	"strings"
 	"testing"
@@ -54,7 +54,12 @@ func checkSource(src string) (*FileAnalysis, []TypeError) {
 // checks a tree the parser only recovered from broken syntax. It is
 // exported for the external test package's helpers.
 func ParseTestSource(src string) ([]ast.Node, error) {
-	nodes, errs := parser.ParseWithRecovery(lexer.Lex(src))
+	return parseTestTokens(src, lex(src))
+}
+
+// parseTestTokens is ParseTestSource of a text whose tokens the caller has.
+func parseTestTokens(src string, tokens []token.Token) ([]ast.Node, error) {
+	nodes, errs := parser.ParseWithRecovery(tokens)
 	if len(errs) == 0 {
 		return nodes, nil
 	}
@@ -76,7 +81,7 @@ func ParseTestSource(src string) ([]ast.Node, error) {
 
 func checkSourceWithModules(t *testing.T, src string, modules map[string]string) (*FileAnalysis, []TypeError) {
 	t.Helper()
-	nodes, err := ParseTestSource(src)
+	nodes, err := parseTestTokens(src, lexWith(src, modules))
 	if err != nil {
 		t.Fatalf("%v", err)
 	}
@@ -3989,7 +3994,7 @@ func TestInterfaceBound_ParseSyntax(t *testing.T) {
 	src := interfaceBoundSetup + `fn identity<T>(x: T) -> T where T: Showable
     x
 end`
-	tokens := lexer.Lex(src)
+	tokens := lex(src)
 	_, err := parser.Parse(tokens)
 	if err != nil {
 		t.Fatalf("expected `where T: Showable` to parse, got: %v", err)
@@ -4047,7 +4052,7 @@ func TestInterfaceBound_MultiBound_ParseSyntax(t *testing.T) {
 	src := interfaceBoundSetup + `fn identity<T>(x: T) -> T where T: Showable and Tagged
     x
 end`
-	tokens := lexer.Lex(src)
+	tokens := lex(src)
 	_, err := parser.Parse(tokens)
 	if err != nil {
 		t.Fatalf("expected `where T: Showable and Tagged` to parse, got: %v", err)
@@ -4759,7 +4764,7 @@ func TestMultiPositionalVariant_DeclarationParsesAsTuple(t *testing.T) {
     Rect(Float, Float)
     Empty
 end`
-	tokens := lexer.Lex(src)
+	tokens := lex(src)
 	nodes, parseErrs := parser.ParseWithRecovery(tokens)
 	nodes = ast.LowerTypeBodies(nodes)
 	if len(parseErrs) > 0 {
@@ -4788,7 +4793,7 @@ end
 fn make() -> Shape
     Shape.Rect(3.0, 5.0)
 end`
-	tokens := lexer.Lex(src)
+	tokens := lex(src)
 	nodes, _ := parser.ParseWithRecovery(tokens)
 	nodes = ast.LowerTypeBodies(nodes)
 	fa := BuildFile(nodes)
@@ -4817,7 +4822,7 @@ fn area(s: Shape) -> Float
     Shape.Empty -> 0.0
   end
 end`
-	tokens := lexer.Lex(src)
+	tokens := lex(src)
 	nodes, parseErrs := parser.ParseWithRecovery(tokens)
 	nodes = ast.LowerTypeBodies(nodes)
 	fa := BuildFile(nodes)

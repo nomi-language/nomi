@@ -2,7 +2,6 @@ package analysis
 
 import (
 	"github.com/nomi-language/nomi/internal/ast"
-	"github.com/nomi-language/nomi/internal/lexer"
 	"github.com/nomi-language/nomi/internal/parser"
 	"strings"
 	"testing"
@@ -33,7 +32,7 @@ impl Seq for counter
 end
 
 `
-	tokens := lexer.Lex(src)
+	tokens := lex(src)
 	nodes, _ := parser.ParseWithRecovery(tokens)
 	nodes, _ = LowerDerives(nodes)
 	fa := BuildFile(nodes)
@@ -56,7 +55,7 @@ func TestInterfaceDefaultExplicitTypeParam_SigResolves(t *testing.T) {
     f(Box.get(b))
   end
 end`
-	tokens := lexer.Lex(src)
+	tokens := lex(src)
 	nodes, _ := parser.ParseWithRecovery(tokens)
 	nodes, _ = LowerDerives(nodes)
 	fa := BuildFile(nodes)
@@ -113,7 +112,7 @@ impl Greeting for Guest
   end
 end
 `
-	tokens := lexer.Lex(src)
+	tokens := lex(src)
 	nodes, _ := parser.ParseWithRecovery(tokens)
 	nodes, _ = LowerDerives(nodes)
 	fa := BuildFile(nodes)
@@ -310,7 +309,7 @@ pub fn echo<T>(b: Box<T>) -> Box<T>
   copy: Box<T> = Box{item: b.item}
   copy
 end`
-	tokens := lexer.Lex(src)
+	tokens := lex(src)
 	nodes, _ := parser.ParseWithRecovery(tokens)
 	nodes, _ = LowerDerives(nodes)
 	fa := BuildFile(nodes)
@@ -349,7 +348,7 @@ end
 fn twice(b: Box) -> Int
   get(b) + get(b)
 end`
-	tokens := lexer.Lex(src)
+	tokens := lex(src)
 	nodes, _ := parser.ParseWithRecovery(tokens)
 	nodes, _ = LowerDerives(nodes)
 	fa := BuildFile(nodes)
@@ -373,7 +372,7 @@ end
 fn twice(b: Box) -> Int
   self.get(b)
 end`
-	tokens := lexer.Lex(src)
+	tokens := lex(src)
 	nodes, _ := parser.ParseWithRecovery(tokens)
 	nodes, _ = LowerDerives(nodes)
 	fa := BuildFile(nodes)
@@ -414,7 +413,7 @@ impl B for Item
   end
 end
 `
-	tokens := lexer.Lex(src)
+	tokens := lex(src)
 	nodes, _ := parser.ParseWithRecovery(tokens)
 	nodes, _ = LowerDerives(nodes)
 	fa := BuildFile(nodes)
@@ -437,7 +436,7 @@ func TestImplBlock_SelfAsNestedBodyTypeRejected(t *testing.T) {
     b
   end
 end`
-	tokens := lexer.Lex(src)
+	tokens := lex(src)
 	nodes, _ := parser.ParseWithRecovery(tokens)
 	nodes, _ = LowerDerives(nodes)
 	fa := BuildFile(nodes)
@@ -459,7 +458,7 @@ fn make() -> Int
   p: self = Point{x: 1}
   p.x
 end`
-	tokens := lexer.Lex(src)
+	tokens := lex(src)
 	nodes, _ := parser.ParseWithRecovery(tokens)
 	nodes, _ = LowerDerives(nodes)
 	fa := BuildFile(nodes)
@@ -483,7 +482,7 @@ func TestImplBlock_SelfAsType_InterfaceDefaultBodyRejected(t *testing.T) {
         Sized.size(w) * 2
     end
 end`
-	tokens := lexer.Lex(src)
+	tokens := lex(src)
 	nodes, _ := parser.ParseWithRecovery(tokens)
 	nodes, _ = LowerDerives(nodes)
 	fa := BuildFile(nodes)
@@ -683,7 +682,7 @@ end`,
 fn make() -> Point
     geo.origin()
 end`
-	nodes, _ := parser.ParseWithRecovery(lexer.Lex(src))
+	nodes, _ := parser.ParseWithRecovery(lex(src))
 	nodes = ast.LowerTypeBodies(nodes)
 	fa := BuildFileWithStdlib(nodes, nil, nil, "/project", loader)
 	errs := BuildTypes(fa, nodes)
@@ -711,7 +710,7 @@ end`,
 fn bad() -> Int
     geo.origin()
 end`
-	nodes, _ := parser.ParseWithRecovery(lexer.Lex(src))
+	nodes, _ := parser.ParseWithRecovery(lex(src))
 	nodes = ast.LowerTypeBodies(nodes)
 	fa := BuildFileWithStdlib(nodes, nil, nil, "/project", loader)
 	errs := BuildTypes(fa, nodes)
@@ -1004,7 +1003,7 @@ end
 // (which buildTypesFromSource stops short of), returning the FA and the union
 // of build-time + check-time errors.
 func buildAndCheckFromSource(src string) (*FileAnalysis, []TypeError) {
-	tokens := lexer.Lex(src)
+	tokens := lex(src)
 	nodes, _ := parser.ParseWithRecovery(tokens)
 	// Lower derive declarations into top-level *ast.ImplBlock nodes before
 	// BuildTypes/CheckTypes, so the per-block field-conformance checker

@@ -5,7 +5,6 @@ import (
 	"testing"
 
 	"github.com/nomi-language/nomi/internal/ast"
-	"github.com/nomi-language/nomi/internal/lexer"
 )
 
 func TestCodepointLiteralExpression(t *testing.T) {
@@ -93,7 +92,7 @@ func TestCodepointLiteralErrorsReportTheLexerDiagnosis(t *testing.T) {
 		{"case c\n    Some('é') -> 1\n    _ -> 2\nend", 2, 10, `codepoint literal 'é' is U+00E9, not ASCII: a codepoint literal is ASCII only (U+0000–U+007F); write "é" as a string, or use Int.to_codepoint for another scalar value`},
 	}
 	for _, c := range cases {
-		_, err := Parse(lexer.Lex(c.src))
+		_, err := Parse(lex(c.src))
 		if err == nil {
 			t.Errorf("Parse(%q): no error, want %q", c.src, c.msg)
 			continue

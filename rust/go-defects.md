@@ -297,6 +297,10 @@ Add an entry whenever a port copies behavior that looks like a defect.
 - **Imports in the body of a type's or an `impl`'s function** are not gathered
   into a block or sorted, and neither are those under a `once`. Those in a
   top-level function are.
+- **A comment that ends an arm's `begin` block moves to the next arm.** The
+  format drops the `begin` and the `end`, which leaves the comment above the
+  next arm, and the next format puts it at that arm's indentation. The block
+  should stay when a comment ends it.
 - **A second format changes some texts again.** An arm or an argument whose
   value the author broke over lines counts as one on several lines, even when it
   is then written on one. So a `case` gets each arm's value below its pattern,

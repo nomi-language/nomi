@@ -248,7 +248,7 @@ fn emit_decorated<'a>(stage: &'a Node, keyword: &'a Node, more: bool) -> Option<
 
 /// Whether the text of `n` ends in a lambda's body on its line, which takes
 /// in what follows.
-fn ends_in_lambda(n: &Node) -> bool {
+pub(crate) fn ends_in_lambda(n: &Node) -> bool {
     let operand = match &n.kind {
         NodeKind::Lambda(_) => return true,
         NodeKind::Unary(v) => Some(&v.right),

@@ -1,0 +1,2288 @@
+# Programs that tests of the Go compiler and engine ran, and what each prints.
+# rust/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 20
+declared-cases 0
+failing 0
+C TestPhrases_ACompleteProjectChecks@ea7cbba6
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- cart.nomi 374 --
+S pub enum Status
+S     Pending
+S     Shipped
+S end
+S
+S pub phrase cart_items(count: Int) `
+S     .input {$count :integer}
+S     .match $count
+S     one {{{$count} item in your cart}}
+S     * {{{$count} items in your cart}}
+S     `
+S
+S pub phrase order_status(status: Status) `
+S     .input {$status :string}
+S     .match $status
+S     Pending {{Waiting}}
+S     Shipped {{Shipped}}
+S     * {{Shipped}}
+S     `
+S
+S -- locales/pl/cart.toml 525 --
+S [cart_items]
+S source = '''.input {$count :integer}
+S .match $count
+S one {{{$count} item in your cart}}
+S * {{{$count} items in your cart}}'''
+S text = '''.input {$count :integer}
+S .match $count
+S one {{{$count} produkt}}
+S few {{{$count} produkty}}
+S many {{{$count} produktów}}
+S * {{{$count} produktu}}'''
+S
+S [order_status]
+S source = '''.input {$status :string}
+S .match $status
+S Pending {{Waiting}}
+S Shipped {{Shipped}}
+S * {{Shipped}}'''
+S text = '''.input {$status :string}
+S .match $status
+S Pending {{Czeka}}
+S Shipped {{Wysłane}}
+S * {{Wysłane}}'''
+S
+S
+S -- locales/pt/cart.toml 488 --
+S [cart_items]
+S source = '''.input {$count :integer}
+S .match $count
+S one {{{$count} item in your cart}}
+S * {{{$count} items in your cart}}'''
+S text = '''.input {$count :integer}
+S .match $count
+S one {{{$count} item}}
+S many {{{$count} itens}}
+S * {{{$count} itens}}'''
+S
+S [order_status]
+S source = '''.input {$status :string}
+S .match $status
+S Pending {{Waiting}}
+S Shipped {{Shipped}}
+S * {{Shipped}}'''
+S text = '''.input {$status :string}
+S .match $status
+S Pending {{Aguarda}}
+S Shipped {{Enviado}}
+S * {{Enviado}}'''
+S
+S
+S -- main.nomi 187 --
+S import
+S     std::io
+S     cart
+S end
+S
+S fn main()
+S     io.print(Phrase.format(cart.cart_items(3), Locale"pl"))
+S     io.print(Phrase.format(cart.order_status(cart.Status.Pending), Locale"pl"))
+S end
+S
+S -- nomi.toml 140 --
+S [package]
+S name = "shop"
+S entry_points = ["main"]
+S
+S [i18n]
+S source_locale = "en"
+S locales = ["en", "pl", "pt", "pt-PT"]
+S partial_locales = ["de"]
+S
+S
+T ok main.nomi
+T
+C TestPhrases_ALocaleFallsBackToAListedAncestor@1d102260
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- cart.nomi 374 --
+S pub enum Status
+S     Pending
+S     Shipped
+S end
+S
+S pub phrase cart_items(count: Int) `
+S     .input {$count :integer}
+S     .match $count
+S     one {{{$count} item in your cart}}
+S     * {{{$count} items in your cart}}
+S     `
+S
+S pub phrase order_status(status: Status) `
+S     .input {$status :string}
+S     .match $status
+S     Pending {{Waiting}}
+S     Shipped {{Shipped}}
+S     * {{Shipped}}
+S     `
+S
+S -- locales/es/cart.toml 505 --
+S [cart_items]
+S source = '''.input {$count :integer}
+S .match $count
+S one {{{$count} item in your cart}}
+S * {{{$count} items in your cart}}'''
+S text = '''.input {$count :integer}
+S .match $count
+S one {{{$count} artículo}}
+S many {{{$count} artículos}}
+S * {{{$count} artículos}}'''
+S
+S [order_status]
+S source = '''.input {$status :string}
+S .match $status
+S Pending {{Waiting}}
+S Shipped {{Shipped}}
+S * {{Shipped}}'''
+S text = '''.input {$status :string}
+S .match $status
+S Pending {{Pendiente}}
+S Shipped {{Enviado}}
+S * {{Enviado}}'''
+S
+S
+S -- locales/pl/cart.toml 525 --
+S [cart_items]
+S source = '''.input {$count :integer}
+S .match $count
+S one {{{$count} item in your cart}}
+S * {{{$count} items in your cart}}'''
+S text = '''.input {$count :integer}
+S .match $count
+S one {{{$count} produkt}}
+S few {{{$count} produkty}}
+S many {{{$count} produktów}}
+S * {{{$count} produktu}}'''
+S
+S [order_status]
+S source = '''.input {$status :string}
+S .match $status
+S Pending {{Waiting}}
+S Shipped {{Shipped}}
+S * {{Shipped}}'''
+S text = '''.input {$status :string}
+S .match $status
+S Pending {{Czeka}}
+S Shipped {{Wysłane}}
+S * {{Wysłane}}'''
+S
+S
+S -- locales/pt/cart.toml 488 --
+S [cart_items]
+S source = '''.input {$count :integer}
+S .match $count
+S one {{{$count} item in your cart}}
+S * {{{$count} items in your cart}}'''
+S text = '''.input {$count :integer}
+S .match $count
+S one {{{$count} item}}
+S many {{{$count} itens}}
+S * {{{$count} itens}}'''
+S
+S [order_status]
+S source = '''.input {$status :string}
+S .match $status
+S Pending {{Waiting}}
+S Shipped {{Shipped}}
+S * {{Shipped}}'''
+S text = '''.input {$status :string}
+S .match $status
+S Pending {{Aguarda}}
+S Shipped {{Enviado}}
+S * {{Enviado}}'''
+S
+S
+S -- main.nomi 187 --
+S import
+S     std::io
+S     cart
+S end
+S
+S fn main()
+S     io.print(Phrase.format(cart.cart_items(3), Locale"pl"))
+S     io.print(Phrase.format(cart.order_status(cart.Status.Pending), Locale"pl"))
+S end
+S
+S -- nomi.toml 156 --
+S [package]
+S name = "shop"
+S entry_points = ["main"]
+S
+S [i18n]
+S source_locale = "en"
+S locales = ["en", "pl", "pt", "pt-PT", "es", "es-419"]
+S partial_locales = ["de"]
+S
+S
+T ok main.nomi
+T
+C TestPhrases_APartialLocaleMayLackOrBeStale@8e05efb0
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- cart.nomi 374 --
+S pub enum Status
+S     Pending
+S     Shipped
+S end
+S
+S pub phrase cart_items(count: Int) `
+S     .input {$count :integer}
+S     .match $count
+S     one {{{$count} item in your cart}}
+S     * {{{$count} items in your cart}}
+S     `
+S
+S pub phrase order_status(status: Status) `
+S     .input {$status :string}
+S     .match $status
+S     Pending {{Waiting}}
+S     Shipped {{Shipped}}
+S     * {{Shipped}}
+S     `
+S
+S -- locales/de/cart.toml 92 --
+S [cart_items]
+S source = '''{$count :integer} items'''
+S text = '''{$count :integer} Artikel'''
+S
+S
+S -- locales/pl/cart.toml 525 --
+S [cart_items]
+S source = '''.input {$count :integer}
+S .match $count
+S one {{{$count} item in your cart}}
+S * {{{$count} items in your cart}}'''
+S text = '''.input {$count :integer}
+S .match $count
+S one {{{$count} produkt}}
+S few {{{$count} produkty}}
+S many {{{$count} produktów}}
+S * {{{$count} produktu}}'''
+S
+S [order_status]
+S source = '''.input {$status :string}
+S .match $status
+S Pending {{Waiting}}
+S Shipped {{Shipped}}
+S * {{Shipped}}'''
+S text = '''.input {$status :string}
+S .match $status
+S Pending {{Czeka}}
+S Shipped {{Wysłane}}
+S * {{Wysłane}}'''
+S
+S
+S -- locales/pt/cart.toml 488 --
+S [cart_items]
+S source = '''.input {$count :integer}
+S .match $count
+S one {{{$count} item in your cart}}
+S * {{{$count} items in your cart}}'''
+S text = '''.input {$count :integer}
+S .match $count
+S one {{{$count} item}}
+S many {{{$count} itens}}
+S * {{{$count} itens}}'''
+S
+S [order_status]
+S source = '''.input {$status :string}
+S .match $status
+S Pending {{Waiting}}
+S Shipped {{Shipped}}
+S * {{Shipped}}'''
+S text = '''.input {$status :string}
+S .match $status
+S Pending {{Aguarda}}
+S Shipped {{Enviado}}
+S * {{Enviado}}'''
+S
+S
+S -- main.nomi 187 --
+S import
+S     std::io
+S     cart
+S end
+S
+S fn main()
+S     io.print(Phrase.format(cart.cart_items(3), Locale"pl"))
+S     io.print(Phrase.format(cart.order_status(cart.Status.Pending), Locale"pl"))
+S end
+S
+S -- nomi.toml 140 --
+S [package]
+S name = "shop"
+S entry_points = ["main"]
+S
+S [i18n]
+S source_locale = "en"
+S locales = ["en", "pl", "pt", "pt-PT"]
+S partial_locales = ["de"]
+S
+S
+T ok main.nomi
+T
+C TestPhrases_EachCheckRefuses@0f2abeee
+A check main.nomi
+E 1
+N 0
+H c6ed667181f35ab8ce1ca0a113a79a600036d5d99c1d597a3442025a7cbca79e
+S -- cart.nomi 375 --
+S pub enum Status
+S     Pending
+S     Shipped
+S end
+S
+S pub phrase cart_items(count: Int) `
+S     .input {$count :integer}
+S     .match $count
+S     one {{{$count} item in your cart}}
+S     * {{{$count} things in your cart}}
+S     `
+S
+S pub phrase order_status(status: Status) `
+S     .input {$status :string}
+S     .match $status
+S     Pending {{Waiting}}
+S     Shipped {{Shipped}}
+S     * {{Shipped}}
+S     `
+S
+S -- locales/pl/cart.toml 525 --
+S [cart_items]
+S source = '''.input {$count :integer}
+S .match $count
+S one {{{$count} item in your cart}}
+S * {{{$count} items in your cart}}'''
+S text = '''.input {$count :integer}
+S .match $count
+S one {{{$count} produkt}}
+S few {{{$count} produkty}}
+S many {{{$count} produktów}}
+S * {{{$count} produktu}}'''
+S
+S [order_status]
+S source = '''.input {$status :string}
+S .match $status
+S Pending {{Waiting}}
+S Shipped {{Shipped}}
+S * {{Shipped}}'''
+S text = '''.input {$status :string}
+S .match $status
+S Pending {{Czeka}}
+S Shipped {{Wysłane}}
+S * {{Wysłane}}'''
+S
+S
+S -- locales/pt/cart.toml 488 --
+S [cart_items]
+S source = '''.input {$count :integer}
+S .match $count
+S one {{{$count} item in your cart}}
+S * {{{$count} items in your cart}}'''
+S text = '''.input {$count :integer}
+S .match $count
+S one {{{$count} item}}
+S many {{{$count} itens}}
+S * {{{$count} itens}}'''
+S
+S [order_status]
+S source = '''.input {$status :string}
+S .match $status
+S Pending {{Waiting}}
+S Shipped {{Shipped}}
+S * {{Shipped}}'''
+S text = '''.input {$status :string}
+S .match $status
+S Pending {{Aguarda}}
+S Shipped {{Enviado}}
+S * {{Enviado}}'''
+S
+S
+S -- main.nomi 187 --
+S import
+S     std::io
+S     cart
+S end
+S
+S fn main()
+S     io.print(Phrase.format(cart.cart_items(3), Locale"pl"))
+S     io.print(Phrase.format(cart.order_status(cart.Status.Pending), Locale"pl"))
+S end
+S
+S -- nomi.toml 140 --
+S [package]
+S name = "shop"
+S entry_points = ["main"]
+S
+S [i18n]
+S source_locale = "en"
+S locales = ["en", "pl", "pt", "pt-PT"]
+S partial_locales = ["de"]
+S
+S
+T --- stderr ---
+T error: pl: `cart_items` was translated from an older English text
+T   was:
+T         .input {$count :integer}
+T         .match $count
+T         one {{{$count} item in your cart}}
+T         * {{{$count} items in your cart}}
+T   now:
+T         .input {$count :integer}
+T         .match $count
+T         one {{{$count} item in your cart}}
+T         * {{{$count} things in your cart}}
+T  --> locales/pl/cart.toml:2:1
+T   |
+T 2 | source = '''.input {$count :integer}
+T   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ (through line 5)
+T   = help: update the translation, then accept it with the quick fix or `nomi phrases accept pl cart_items`
+T
+T error: pt: `cart_items` was translated from an older English text
+T   was:
+T         .input {$count :integer}
+T         .match $count
+T         one {{{$count} item in your cart}}
+T         * {{{$count} items in your cart}}
+T   now:
+T         .input {$count :integer}
+T         .match $count
+T         one {{{$count} item in your cart}}
+T         * {{{$count} things in your cart}}
+T  --> locales/pt/cart.toml:2:1
+T   |
+T 2 | source = '''.input {$count :integer}
+T   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ (through line 5)
+T   = help: update the translation, then accept it with the quick fix or `nomi phrases accept pt cart_items`
+T
+T error: pt-PT: `cart_items` has no translation
+T  --> cart.nomi:6:12
+T   |
+T 6 | pub phrase cart_items(count: Int) `
+T   |            ^^^^^^^^^^
+T   = help: write locales/pt-PT/cart.toml, with a `[cart_items]` entry holding its `source` and `text`
+T   = help: or list pt-PT in `[i18n].partial_locales`, where a phrase may be left untranslated
+T
+C TestPhrases_EachCheckRefuses@1f95605c
+A check main.nomi
+E 1
+N 0
+H 99886095c796746b23d7e1f564ae08550a722cc24a1a2552b0f07b7438947e20
+S -- cart.nomi 374 --
+S pub enum Status
+S     Pending
+S     Shipped
+S end
+S
+S pub phrase cart_items(count: Int) `
+S     .input {$count :integer}
+S     .match $count
+S     one {{{$count} item in your cart}}
+S     * {{{$count} items in your cart}}
+S     `
+S
+S pub phrase order_status(status: Status) `
+S     .input {$status :string}
+S     .match $status
+S     Pending {{Waiting}}
+S     Shipped {{Shipped}}
+S     * {{Shipped}}
+S     `
+S
+S -- locales/pl/cart.toml 523 --
+S [cart_items]
+S source = '''.input {$count :integer}
+S .match $count
+S one {{{$count} item in your cart}}
+S * {{{$count} items in your cart}}'''
+S text = '''.input {$count :integer}
+S .match $count
+S one {{{$cnt} produkt}}
+S few {{{$count} produkty}}
+S many {{{$count} produktów}}
+S * {{{$count} produktu}}'''
+S
+S [order_status]
+S source = '''.input {$status :string}
+S .match $status
+S Pending {{Waiting}}
+S Shipped {{Shipped}}
+S * {{Shipped}}'''
+S text = '''.input {$status :string}
+S .match $status
+S Pending {{Czeka}}
+S Shipped {{Wysłane}}
+S * {{Wysłane}}'''
+S
+S
+S -- locales/pt/cart.toml 488 --
+S [cart_items]
+S source = '''.input {$count :integer}
+S .match $count
+S one {{{$count} item in your cart}}
+S * {{{$count} items in your cart}}'''
+S text = '''.input {$count :integer}
+S .match $count
+S one {{{$count} item}}
+S many {{{$count} itens}}
+S * {{{$count} itens}}'''
+S
+S [order_status]
+S source = '''.input {$status :string}
+S .match $status
+S Pending {{Waiting}}
+S Shipped {{Shipped}}
+S * {{Shipped}}'''
+S text = '''.input {$status :string}
+S .match $status
+S Pending {{Aguarda}}
+S Shipped {{Enviado}}
+S * {{Enviado}}'''
+S
+S
+S -- main.nomi 187 --
+S import
+S     std::io
+S     cart
+S end
+S
+S fn main()
+S     io.print(Phrase.format(cart.cart_items(3), Locale"pl"))
+S     io.print(Phrase.format(cart.order_status(cart.Status.Pending), Locale"pl"))
+S end
+S
+S -- nomi.toml 140 --
+S [package]
+S name = "shop"
+S entry_points = ["main"]
+S
+S [i18n]
+S source_locale = "en"
+S locales = ["en", "pl", "pt", "pt-PT"]
+S partial_locales = ["de"]
+S
+S
+T --- stderr ---
+T error: pl: `$cnt` is not a parameter of `cart_items`
+T  --> locales/pl/cart.toml:8:8
+T   |
+T 8 | one {{{$cnt} produkt}}
+T   |        ^^^^
+T   = help: `cart_items` takes `$count`
+T
+C TestPhrases_EachCheckRefuses@320db5b9
+A check main.nomi
+E 1
+N 0
+H 9207a4284a0c85146e0ce11afa62f5a424b160ff38dcbabdc065d6654067b869
+S -- cart.nomi 374 --
+S pub enum Status
+S     Pending
+S     Shipped
+S end
+S
+S pub phrase cart_items(count: Int) `
+S     .input {$count :integer}
+S     .match $count
+S     one {{{$count} item in your cart}}
+S     * {{{$count} items in your cart}}
+S     `
+S
+S pub phrase order_status(status: Status) `
+S     .input {$status :string}
+S     .match $status
+S     Pending {{Waiting}}
+S     Shipped {{Shipped}}
+S     * {{Shipped}}
+S     `
+S
+S -- locales/pl/cart.toml 566 --
+S [cart_items]
+S source = '''.input {$count :integer}
+S .match $count
+S one {{{$count} item in your cart}}
+S * {{{$count} items in your cart}}'''
+S text = '''.input {$count :integer}
+S .match $count
+S one {{{$count} produkt}}
+S few {{{$count} produkty}}
+S many {{{$count} produktów}}
+S * {{{$count} produktu}}'''
+S
+S [order_status]
+S source = '''.input {$status :string}
+S .match $status
+S Pending {{Waiting}}
+S Shipped {{Shipped}}
+S * {{Shipped}}'''
+S text = '''.input {$status :string}
+S .match $status
+S Pending {{Czeka}}
+S Shipped {{Wysłane}}
+S * {{Wysłane}}'''
+S
+S [ghost]
+S source = '''x'''
+S text = '''y'''
+S
+S
+S -- locales/pt/cart.toml 488 --
+S [cart_items]
+S source = '''.input {$count :integer}
+S .match $count
+S one {{{$count} item in your cart}}
+S * {{{$count} items in your cart}}'''
+S text = '''.input {$count :integer}
+S .match $count
+S one {{{$count} item}}
+S many {{{$count} itens}}
+S * {{{$count} itens}}'''
+S
+S [order_status]
+S source = '''.input {$status :string}
+S .match $status
+S Pending {{Waiting}}
+S Shipped {{Shipped}}
+S * {{Shipped}}'''
+S text = '''.input {$status :string}
+S .match $status
+S Pending {{Aguarda}}
+S Shipped {{Enviado}}
+S * {{Enviado}}'''
+S
+S
+S -- main.nomi 187 --
+S import
+S     std::io
+S     cart
+S end
+S
+S fn main()
+S     io.print(Phrase.format(cart.cart_items(3), Locale"pl"))
+S     io.print(Phrase.format(cart.order_status(cart.Status.Pending), Locale"pl"))
+S end
+S
+S -- nomi.toml 140 --
+S [package]
+S name = "shop"
+S entry_points = ["main"]
+S
+S [i18n]
+S source_locale = "en"
+S locales = ["en", "pl", "pt", "pt-PT"]
+S partial_locales = ["de"]
+S
+S
+T --- stderr ---
+T error: pl: `ghost` is not a phrase or noun of cart.nomi
+T   --> locales/pl/cart.toml:25:1
+T    |
+T 25 | [ghost]
+T    | ^^^^^^^
+T    = help: a catalog holds the translations of its Nomi file's `phrase` and `noun` declarations; remove the entry, or declare it
+T
+C TestPhrases_EachCheckRefuses@32378dd5
+A check main.nomi
+E 1
+N 0
+H e1ba8549190cf86b23f7425b0d6eb4fc0e92df607c8dacc38df94703d4bddf53
+S -- cart.nomi 375 --
+S pub enum Status
+S     Pending
+S     Shipped
+S end
+S
+S pub phrase cart_items(count: Int) `
+S     .input {$count :integer}
+S     .match $count
+S     one {{{$count} item in your cart}}
+S     * {{{$count} items in your cart}}
+S     `
+S
+S pub phrase order_status(status: Status) `
+S     .input {$status :integer}
+S     .match $status
+S     Pending {{Waiting}}
+S     Shipped {{Shipped}}
+S     * {{Shipped}}
+S     `
+S
+S -- locales/pl/cart.toml 525 --
+S [cart_items]
+S source = '''.input {$count :integer}
+S .match $count
+S one {{{$count} item in your cart}}
+S * {{{$count} items in your cart}}'''
+S text = '''.input {$count :integer}
+S .match $count
+S one {{{$count} produkt}}
+S few {{{$count} produkty}}
+S many {{{$count} produktów}}
+S * {{{$count} produktu}}'''
+S
+S [order_status]
+S source = '''.input {$status :string}
+S .match $status
+S Pending {{Waiting}}
+S Shipped {{Shipped}}
+S * {{Shipped}}'''
+S text = '''.input {$status :string}
+S .match $status
+S Pending {{Czeka}}
+S Shipped {{Wysłane}}
+S * {{Wysłane}}'''
+S
+S
+S -- locales/pt/cart.toml 488 --
+S [cart_items]
+S source = '''.input {$count :integer}
+S .match $count
+S one {{{$count} item in your cart}}
+S * {{{$count} items in your cart}}'''
+S text = '''.input {$count :integer}
+S .match $count
+S one {{{$count} item}}
+S many {{{$count} itens}}
+S * {{{$count} itens}}'''
+S
+S [order_status]
+S source = '''.input {$status :string}
+S .match $status
+S Pending {{Waiting}}
+S Shipped {{Shipped}}
+S * {{Shipped}}'''
+S text = '''.input {$status :string}
+S .match $status
+S Pending {{Aguarda}}
+S Shipped {{Enviado}}
+S * {{Enviado}}'''
+S
+S
+S -- main.nomi 187 --
+S import
+S     std::io
+S     cart
+S end
+S
+S fn main()
+S     io.print(Phrase.format(cart.cart_items(3), Locale"pl"))
+S     io.print(Phrase.format(cart.order_status(cart.Status.Pending), Locale"pl"))
+S end
+S
+S -- nomi.toml 140 --
+S [package]
+S name = "shop"
+S entry_points = ["main"]
+S
+S [i18n]
+S source_locale = "en"
+S locales = ["en", "pl", "pt", "pt-PT"]
+S partial_locales = ["de"]
+S
+S
+T --- stderr ---
+T error: en: `:integer` formats an `Int`, and `$status` is a `Status`
+T   --> cart.nomi:14:21
+T    |
+T 14 |     .input {$status :integer}
+T    |                     ^^^^^^^^
+T
+T error: en: `Pending` is not a plural category in English
+T   --> cart.nomi:16:5
+T    |
+T 16 |     Pending {{Waiting}}
+T    |     ^^^^^^^
+T    = help: English has `one` and `other`
+T
+T error: en: `Shipped` is not a plural category in English
+T   --> cart.nomi:17:5
+T    |
+T 17 |     Shipped {{Shipped}}
+T    |     ^^^^^^^
+T    = help: English has `one` and `other`
+T
+T error: en: `order_status` has no `one` arm; 1 selects `one` in English
+T   --> cart.nomi:15:12
+T    |
+T 15 |     .match $status
+T    |            ^^^^^^^
+T
+T error: pl: `order_status` was translated from an older English text
+T   was:
+T         .input {$status :string}
+T         .match $status
+T         Pending {{Waiting}}
+T         Shipped {{Shipped}}
+T         * {{Shipped}}
+T   now:
+T         .input {$status :integer}
+T         .match $status
+T         Pending {{Waiting}}
+T         Shipped {{Shipped}}
+T         * {{Shipped}}
+T   --> locales/pl/cart.toml:14:1
+T    |
+T 14 | source = '''.input {$status :string}
+T    | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ (through line 18)
+T    = help: update the translation, then accept it with the quick fix or `nomi phrases accept pl order_status`
+T
+T error: pt: `order_status` was translated from an older English text
+T   was:
+T         .input {$status :string}
+T         .match $status
+T         Pending {{Waiting}}
+T         Shipped {{Shipped}}
+T         * {{Shipped}}
+T   now:
+T         .input {$status :integer}
+T         .match $status
+T         Pending {{Waiting}}
+T         Shipped {{Shipped}}
+T         * {{Shipped}}
+T   --> locales/pt/cart.toml:13:1
+T    |
+T 13 | source = '''.input {$status :string}
+T    | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ (through line 17)
+T    = help: update the translation, then accept it with the quick fix or `nomi phrases accept pt order_status`
+T
+T error: pt-PT: `order_status` has no translation
+T   --> cart.nomi:13:12
+T    |
+T 13 | pub phrase order_status(status: Status) `
+T    |            ^^^^^^^^^^^^
+T    = help: write locales/pt-PT/cart.toml, with a `[order_status]` entry holding its `source` and `text`
+T    = help: or list pt-PT in `[i18n].partial_locales`, where a phrase may be left untranslated
+T
+C TestPhrases_EachCheckRefuses@3940a578
+A check main.nomi
+E 1
+N 0
+H 60472a045000a075d8acdb06f8a99b81aebab173134f0a0a381504be6b5f8ba5
+S -- cart.nomi 374 --
+S pub enum Status
+S     Pending
+S     Shipped
+S end
+S
+S pub phrase cart_items(count: Int) `
+S     .input {$count :integer}
+S     .match $count
+S     one {{{$count} item in your cart}}
+S     * {{{$count} items in your cart}}
+S     `
+S
+S pub phrase order_status(status: Status) `
+S     .input {$status :string}
+S     .match $status
+S     Pending {{Waiting}}
+S     Shipped {{Shipped}}
+S     * {{Shipped}}
+S     `
+S
+S -- locales/pl/cart.toml 402 --
+S [cart_items]
+S text = '''.input {$count :integer}
+S .match $count
+S one {{{$count} produkt}}
+S few {{{$count} produkty}}
+S many {{{$count} produktów}}
+S * {{{$count} produktu}}'''
+S
+S [order_status]
+S source = '''.input {$status :string}
+S .match $status
+S Pending {{Waiting}}
+S Shipped {{Shipped}}
+S * {{Shipped}}'''
+S text = '''.input {$status :string}
+S .match $status
+S Pending {{Czeka}}
+S Shipped {{Wysłane}}
+S * {{Wysłane}}'''
+S
+S
+S -- locales/pt/cart.toml 488 --
+S [cart_items]
+S source = '''.input {$count :integer}
+S .match $count
+S one {{{$count} item in your cart}}
+S * {{{$count} items in your cart}}'''
+S text = '''.input {$count :integer}
+S .match $count
+S one {{{$count} item}}
+S many {{{$count} itens}}
+S * {{{$count} itens}}'''
+S
+S [order_status]
+S source = '''.input {$status :string}
+S .match $status
+S Pending {{Waiting}}
+S Shipped {{Shipped}}
+S * {{Shipped}}'''
+S text = '''.input {$status :string}
+S .match $status
+S Pending {{Aguarda}}
+S Shipped {{Enviado}}
+S * {{Enviado}}'''
+S
+S
+S -- main.nomi 187 --
+S import
+S     std::io
+S     cart
+S end
+S
+S fn main()
+S     io.print(Phrase.format(cart.cart_items(3), Locale"pl"))
+S     io.print(Phrase.format(cart.order_status(cart.Status.Pending), Locale"pl"))
+S end
+S
+S -- nomi.toml 140 --
+S [package]
+S name = "shop"
+S entry_points = ["main"]
+S
+S [i18n]
+S source_locale = "en"
+S locales = ["en", "pl", "pt", "pt-PT"]
+S partial_locales = ["de"]
+S
+S
+T --- stderr ---
+T error: pl: `cart_items` does not record the English text it was translated from
+T  --> locales/pl/cart.toml:1:1
+T   |
+T 1 | [cart_items]
+T   | ^^^^^^^^^^^^
+T   = help: add `source = '''
+T           .input {$count :integer}
+T           .match $count
+T           one {{{$count} item in your cart}}
+T           * {{{$count} items in your cart}}'''`, the text the translation was made from
+T
+C TestPhrases_EachCheckRefuses@50f540d6
+A check main.nomi
+E 1
+N 0
+H 6ae996bc60d1db16b5ddac59613d18ec6c177d907f47ad9c921b1859bf338814
+S -- cart.nomi 374 --
+S pub enum Status
+S     Pending
+S     Shipped
+S end
+S
+S pub phrase cart_items(count: Int) `
+S     .input {$count :integer}
+S     .match $count
+S     one {{{$count} item in your cart}}
+S     * {{{$count} items in your cart}}
+S     `
+S
+S pub phrase order_status(status: Status) `
+S     .input {$status :string}
+S     .match $status
+S     Pending {{Waiting}}
+S     Shipped {{Shipped}}
+S     * {{Shipped}}
+S     `
+S
+S -- locales/pl/cart.toml 525 --
+S [cart_items]
+S source = '''.input {$count :integer}
+S .match $count
+S one {{{$count} item in your cart}}
+S * {{{$count} items in your cart}}'''
+S text = '''.input {$count :integer}
+S .match $count
+S one {{{$count} produkt}}
+S few {{{$count} produkty}}
+S many {{{$count} produktów}}
+S * {{{$count} produktu}}'''
+S
+S [order_status]
+S source = '''.input {$status :string}
+S .match $status
+S Pending {{Waiting}}
+S Shipped {{Shipped}}
+S * {{Shipped}}'''
+S text = '''.input {$status :string}
+S .match $status
+S Pending {{Czeka}}
+S Shipped {{Wysłane}}
+S * {{Wysłane}}'''
+S
+S
+S -- locales/pt/cart.toml 214 --
+S [order_status]
+S source = '''.input {$status :string}
+S .match $status
+S Pending {{Waiting}}
+S Shipped {{Shipped}}
+S * {{Shipped}}'''
+S text = '''.input {$status :string}
+S .match $status
+S Pending {{A}}
+S Shipped {{E}}
+S * {{E}}'''
+S
+S
+S -- main.nomi 187 --
+S import
+S     std::io
+S     cart
+S end
+S
+S fn main()
+S     io.print(Phrase.format(cart.cart_items(3), Locale"pl"))
+S     io.print(Phrase.format(cart.order_status(cart.Status.Pending), Locale"pl"))
+S end
+S
+S -- nomi.toml 140 --
+S [package]
+S name = "shop"
+S entry_points = ["main"]
+S
+S [i18n]
+S source_locale = "en"
+S locales = ["en", "pl", "pt", "pt-PT"]
+S partial_locales = ["de"]
+S
+S
+T --- stderr ---
+T error: pt: `cart_items` has no translation
+T  --> cart.nomi:6:12
+T   |
+T 6 | pub phrase cart_items(count: Int) `
+T   |            ^^^^^^^^^^
+T   = help: add `[cart_items]` with its `source` and `text` to locales/pt/cart.toml
+T   = help: or list pt in `[i18n].partial_locales`, where a phrase may be left untranslated
+T
+T error: pt-PT: `cart_items` has no translation
+T  --> cart.nomi:6:12
+T   |
+T 6 | pub phrase cart_items(count: Int) `
+T   |            ^^^^^^^^^^
+T   = help: write locales/pt-PT/cart.toml, with a `[cart_items]` entry holding its `source` and `text`
+T   = help: or list pt-PT in `[i18n].partial_locales`, where a phrase may be left untranslated
+T
+C TestPhrases_EachCheckRefuses@600a88cf
+A check main.nomi
+E 1
+N 0
+H 4ada7307004b57ed039310edeb2c960ad4c94f9a1d6c909aeeec8da6add65635
+S -- cart.nomi 374 --
+S pub enum Status
+S     Pending
+S     Shipped
+S end
+S
+S pub phrase cart_items(count: Int) `
+S     .input {$count :integer}
+S     .match $count
+S     one {{{$count} item in your cart}}
+S     * {{{$count} items in your cart}}
+S     `
+S
+S pub phrase order_status(status: Status) `
+S     .input {$status :string}
+S     .match $status
+S     Pending {{Waiting}}
+S     Shipped {{Shipped}}
+S     * {{Shipped}}
+S     `
+S
+S -- locales/pl/cart.toml 546 --
+S [cart_items]
+S source = '''.input {$count :integer}
+S .match $count
+S one {{{$count} item in your cart}}
+S * {{{$count} items in your cart}}'''
+S text = '''.input {$count :integer}
+S .match $count
+S one {{{$count} produkt}}
+S few {{{$count} produkty}}
+S many {{{$count} produktów}}
+S * {{{$count} produktu}}'''
+S
+S [order_status]
+S source = '''.input {$status :string}
+S .match $status
+S Pending {{Waiting}}
+S Shipped {{Shipped}}
+S * {{Shipped}}'''
+S text = '''.input {$status :string}
+S .match $status
+S Pending {{Czeka}}
+S Shipped {{Wysłane}}
+S * {{Wysłane}}'''
+S
+S [order_status.extra]
+S
+S -- locales/pt/cart.toml 488 --
+S [cart_items]
+S source = '''.input {$count :integer}
+S .match $count
+S one {{{$count} item in your cart}}
+S * {{{$count} items in your cart}}'''
+S text = '''.input {$count :integer}
+S .match $count
+S one {{{$count} item}}
+S many {{{$count} itens}}
+S * {{{$count} itens}}'''
+S
+S [order_status]
+S source = '''.input {$status :string}
+S .match $status
+S Pending {{Waiting}}
+S Shipped {{Shipped}}
+S * {{Shipped}}'''
+S text = '''.input {$status :string}
+S .match $status
+S Pending {{Aguarda}}
+S Shipped {{Enviado}}
+S * {{Enviado}}'''
+S
+S
+S -- main.nomi 187 --
+S import
+S     std::io
+S     cart
+S end
+S
+S fn main()
+S     io.print(Phrase.format(cart.cart_items(3), Locale"pl"))
+S     io.print(Phrase.format(cart.order_status(cart.Status.Pending), Locale"pl"))
+S end
+S
+S -- nomi.toml 140 --
+S [package]
+S name = "shop"
+S entry_points = ["main"]
+S
+S [i18n]
+S source_locale = "en"
+S locales = ["en", "pl", "pt", "pt-PT"]
+S partial_locales = ["de"]
+S
+S
+T --- stderr ---
+T error: pl: a catalog's tables are phrases: `[name]`, with no dotted name
+T   --> locales/pl/cart.toml:25:1
+T    |
+T 25 | [order_status.extra]
+T    | ^^^^^^^^^^^^^^^^^^^^
+T
+C TestPhrases_EachCheckRefuses@6ef08bd1
+A check main.nomi
+E 1
+N 0
+H 93ce2361da1333f6d5ebd6db7fda460f88f64c1b7ba63fb947edb4c0be19e51b
+S -- cart.nomi 388 --
+S pub enum Status
+S     Pending
+S     Shipped
+S end
+S
+S pub phrase cart_items(count: Int, name: String) `
+S     .input {$count :integer}
+S     .match $count
+S     one {{{$count} item in your cart}}
+S     * {{{$count} items in your cart}}
+S     `
+S
+S pub phrase order_status(status: Status) `
+S     .input {$status :string}
+S     .match $status
+S     Pending {{Waiting}}
+S     Shipped {{Shipped}}
+S     * {{Shipped}}
+S     `
+S
+S -- locales/pl/cart.toml 525 --
+S [cart_items]
+S source = '''.input {$count :integer}
+S .match $count
+S one {{{$count} item in your cart}}
+S * {{{$count} items in your cart}}'''
+S text = '''.input {$count :integer}
+S .match $count
+S one {{{$count} produkt}}
+S few {{{$count} produkty}}
+S many {{{$count} produktów}}
+S * {{{$count} produktu}}'''
+S
+S [order_status]
+S source = '''.input {$status :string}
+S .match $status
+S Pending {{Waiting}}
+S Shipped {{Shipped}}
+S * {{Shipped}}'''
+S text = '''.input {$status :string}
+S .match $status
+S Pending {{Czeka}}
+S Shipped {{Wysłane}}
+S * {{Wysłane}}'''
+S
+S
+S -- locales/pt/cart.toml 488 --
+S [cart_items]
+S source = '''.input {$count :integer}
+S .match $count
+S one {{{$count} item in your cart}}
+S * {{{$count} items in your cart}}'''
+S text = '''.input {$count :integer}
+S .match $count
+S one {{{$count} item}}
+S many {{{$count} itens}}
+S * {{{$count} itens}}'''
+S
+S [order_status]
+S source = '''.input {$status :string}
+S .match $status
+S Pending {{Waiting}}
+S Shipped {{Shipped}}
+S * {{Shipped}}'''
+S text = '''.input {$status :string}
+S .match $status
+S Pending {{Aguarda}}
+S Shipped {{Enviado}}
+S * {{Enviado}}'''
+S
+S
+S -- main.nomi 187 --
+S import
+S     std::io
+S     cart
+S end
+S
+S fn main()
+S     io.print(Phrase.format(cart.cart_items(3), Locale"pl"))
+S     io.print(Phrase.format(cart.order_status(cart.Status.Pending), Locale"pl"))
+S end
+S
+S -- nomi.toml 140 --
+S [package]
+S name = "shop"
+S entry_points = ["main"]
+S
+S [i18n]
+S source_locale = "en"
+S locales = ["en", "pl", "pt", "pt-PT"]
+S partial_locales = ["de"]
+S
+S
+T --- stderr ---
+T error: expected 2 arguments, got 1: missing 'name'
+T  --> main.nomi:7:28
+T   |
+T 7 |     io.print(Phrase.format(cart.cart_items(3), Locale"pl"))
+T   |                            ^^^^^^^^^^^^^^^^^^
+T
+T error: en: the source text of `cart_items` does not use `$name`
+T  --> cart.nomi:7:5
+T   |
+T 7 |     .input {$count :integer}
+T   |     ^^^^^^^^^^^^^^^^^^^^^^^^ (through line 10)
+T   = help: every parameter of a message appears in its source text, so a translator sees what it is for
+T
+C TestPhrases_EachCheckRefuses@91b6e001
+A check main.nomi
+E 1
+N 0
+H 4dc03a7bc738955bdc7e77c1f26bca6e2e852d92399e59f4f6164592b136e43e
+S -- cart.nomi 374 --
+S pub enum Status
+S     Pending
+S     Shipped
+S end
+S
+S pub phrase cart_items(count: Int) `
+S     .input {$count :integer}
+S     .match $count
+S     one {{{$count} item in your cart}}
+S     * {{{$count} items in your cart}}
+S     `
+S
+S pub phrase order_status(status: Status) `
+S     .input {$status :string}
+S     .match $status
+S     Pending {{Waiting}}
+S     Shipped {{Shipped}}
+S     * {{Shipped}}
+S     `
+S
+S -- locales/pl/cart.toml 504 --
+S [cart_items]
+S source = '''.input {$count :integer}
+S .match $count
+S one {{{$count} item in your cart}}
+S * {{{$count} items in your cart}}'''
+S text = '''.input {$count :integer}
+S .match $count
+S one {{{$count} produkt}}
+S few {{{$count} produkty}}
+S many {{{$count} produktów}}
+S * {{{$count} produktu}}'''
+S
+S [order_status]
+S source = '''.input {$status :string}
+S .match $status
+S Pending {{Waiting}}
+S Shipped {{Shipped}}
+S * {{Shipped}}'''
+S text = '''.input {$status :string}
+S .match $status
+S Pending {{Czeka}}
+S * {{Wysłane}}'''
+S
+S
+S -- locales/pt/cart.toml 488 --
+S [cart_items]
+S source = '''.input {$count :integer}
+S .match $count
+S one {{{$count} item in your cart}}
+S * {{{$count} items in your cart}}'''
+S text = '''.input {$count :integer}
+S .match $count
+S one {{{$count} item}}
+S many {{{$count} itens}}
+S * {{{$count} itens}}'''
+S
+S [order_status]
+S source = '''.input {$status :string}
+S .match $status
+S Pending {{Waiting}}
+S Shipped {{Shipped}}
+S * {{Shipped}}'''
+S text = '''.input {$status :string}
+S .match $status
+S Pending {{Aguarda}}
+S Shipped {{Enviado}}
+S * {{Enviado}}'''
+S
+S
+S -- main.nomi 187 --
+S import
+S     std::io
+S     cart
+S end
+S
+S fn main()
+S     io.print(Phrase.format(cart.cart_items(3), Locale"pl"))
+S     io.print(Phrase.format(cart.order_status(cart.Status.Pending), Locale"pl"))
+S end
+S
+S -- nomi.toml 140 --
+S [package]
+S name = "shop"
+S entry_points = ["main"]
+S
+S [i18n]
+S source_locale = "en"
+S locales = ["en", "pl", "pt", "pt-PT"]
+S partial_locales = ["de"]
+S
+S
+T --- stderr ---
+T error: pl: `order_status` has no `Shipped` arm; `.match $status` needs an arm for every variant of `Status`
+T   --> locales/pl/cart.toml:20:8
+T    |
+T 20 | .match $status
+T    |        ^^^^^^^
+T
+C TestPhrases_EachCheckRefuses@9e6b35af
+A check main.nomi
+E 1
+N 0
+H dcfa96e6b240efe1247545bbd0ee5e4f13e734033dd363b6fdffec61430ef04a
+S -- cart.nomi 374 --
+S pub enum Status
+S     Pending
+S     Shipped
+S end
+S
+S pub phrase cart_items(count: Int) `
+S     .input {$count :integer}
+S     .match $count
+S     one {{{$count} item in your cart}}
+S     * {{{$count} items in your cart}}
+S     `
+S
+S pub phrase order_status(status: Status) `
+S     .input {$status :string}
+S     .match $status
+S     Pending {{Waiting}}
+S     Shipped {{Shipped}}
+S     * {{Shipped}}
+S     `
+S
+S -- locales/pl/cart.toml 543 --
+S [cart_items]
+S source = '''.input {$count :integer}
+S .match $count
+S one {{{$count} item in your cart}}
+S * {{{$count} items in your cart}}'''
+S text = '''.input {$count :integer}
+S .match $count
+S one {{{$count} produkt}}
+S few {{{$count} produkty}}
+S many {{{$count} produktów}}
+S * {{{$count} produktu}}'''
+S
+S [order_status]
+S source = '''.input {$status :string}
+S .match $status
+S Pending {{Waiting}}
+S Shipped {{Shipped}}
+S * {{Shipped}}'''
+S text = '''.input {$status :string}
+S .match $status
+S Pending {{Czeka}}
+S Shipped {{Wysłane}}
+S Lost {{Zgubione}}
+S * {{Wysłane}}'''
+S
+S
+S -- locales/pt/cart.toml 488 --
+S [cart_items]
+S source = '''.input {$count :integer}
+S .match $count
+S one {{{$count} item in your cart}}
+S * {{{$count} items in your cart}}'''
+S text = '''.input {$count :integer}
+S .match $count
+S one {{{$count} item}}
+S many {{{$count} itens}}
+S * {{{$count} itens}}'''
+S
+S [order_status]
+S source = '''.input {$status :string}
+S .match $status
+S Pending {{Waiting}}
+S Shipped {{Shipped}}
+S * {{Shipped}}'''
+S text = '''.input {$status :string}
+S .match $status
+S Pending {{Aguarda}}
+S Shipped {{Enviado}}
+S * {{Enviado}}'''
+S
+S
+S -- main.nomi 187 --
+S import
+S     std::io
+S     cart
+S end
+S
+S fn main()
+S     io.print(Phrase.format(cart.cart_items(3), Locale"pl"))
+S     io.print(Phrase.format(cart.order_status(cart.Status.Pending), Locale"pl"))
+S end
+S
+S -- nomi.toml 140 --
+S [package]
+S name = "shop"
+S entry_points = ["main"]
+S
+S [i18n]
+S source_locale = "en"
+S locales = ["en", "pl", "pt", "pt-PT"]
+S partial_locales = ["de"]
+S
+S
+T --- stderr ---
+T error: pl: `Lost` is not a variant of `Status`
+T   --> locales/pl/cart.toml:23:1
+T    |
+T 23 | Lost {{Zgubione}}
+T    | ^^^^
+T    = help: `Status` has `Pending` and `Shipped`
+T
+C TestPhrases_EachCheckRefuses@a6b7a192
+A check main.nomi
+E 1
+N 0
+H 1d8abf1b6a143fa4ce20e8565f2fe483ccab14fda6ec4f175ca2dd50967a5a99
+S -- cart.nomi 374 --
+S pub enum Status
+S     Pending
+S     Shipped
+S end
+S
+S pub phrase cart_items(count: Int) `
+S     .input {$count :integer}
+S     .match $count
+S     one {{{$count} item in your cart}}
+S     * {{{$count} items in your cart}}
+S     `
+S
+S pub phrase order_status(status: Status) `
+S     .input {$status :string}
+S     .match $status
+S     Pending {{Waiting}}
+S     Shipped {{Shipped}}
+S     * {{Shipped}}
+S     `
+S
+S -- locales/pl/cart.toml 528 --
+S [cart_items]
+S source = '''.input {$count :integer}
+S .match $count
+S one {{{$count} item in your cart}}
+S * {{{$count} items in your cart}}'''
+S text = '''.input {$count :integer}
+S .match $count
+S one {{{$count :nomi:noun}}}
+S few {{{$count} produkty}}
+S many {{{$count} produktów}}
+S * {{{$count} produktu}}'''
+S
+S [order_status]
+S source = '''.input {$status :string}
+S .match $status
+S Pending {{Waiting}}
+S Shipped {{Shipped}}
+S * {{Shipped}}'''
+S text = '''.input {$status :string}
+S .match $status
+S Pending {{Czeka}}
+S Shipped {{Wysłane}}
+S * {{Wysłane}}'''
+S
+S
+S -- locales/pt/cart.toml 488 --
+S [cart_items]
+S source = '''.input {$count :integer}
+S .match $count
+S one {{{$count} item in your cart}}
+S * {{{$count} items in your cart}}'''
+S text = '''.input {$count :integer}
+S .match $count
+S one {{{$count} item}}
+S many {{{$count} itens}}
+S * {{{$count} itens}}'''
+S
+S [order_status]
+S source = '''.input {$status :string}
+S .match $status
+S Pending {{Waiting}}
+S Shipped {{Shipped}}
+S * {{Shipped}}'''
+S text = '''.input {$status :string}
+S .match $status
+S Pending {{Aguarda}}
+S Shipped {{Enviado}}
+S * {{Enviado}}'''
+S
+S
+S -- main.nomi 187 --
+S import
+S     std::io
+S     cart
+S end
+S
+S fn main()
+S     io.print(Phrase.format(cart.cart_items(3), Locale"pl"))
+S     io.print(Phrase.format(cart.order_status(cart.Status.Pending), Locale"pl"))
+S end
+S
+S -- nomi.toml 140 --
+S [package]
+S name = "shop"
+S entry_points = ["main"]
+S
+S [i18n]
+S source_locale = "en"
+S locales = ["en", "pl", "pt", "pt-PT"]
+S partial_locales = ["de"]
+S
+S
+T --- stderr ---
+T error: pl: `:nomi:noun` takes a `Noun`, and `$count` is an `Int`
+T  --> locales/pl/cart.toml:8:15
+T   |
+T 8 | one {{{$count :nomi:noun}}}
+T   |               ^^^^^^^^^^
+T   = help: a `Noun` is the value a `noun` declaration names, passed as a parameter typed `Noun`
+T
+C TestPhrases_EachCheckRefuses@b4b9fbe8
+A check main.nomi
+E 1
+N 0
+H ceed9cebe9caf56df13b0646519c3836b7645ae992b1fe17f7c7973470edc998
+S -- cart.nomi 374 --
+S pub enum Status
+S     Pending
+S     Shipped
+S end
+S
+S pub phrase cart_items(count: Int) `
+S     .input {$count :integer}
+S     .match $count
+S     one {{{$count} item in your cart}}
+S     * {{{$count} items in your cart}}
+S     `
+S
+S pub phrase order_status(status: Status) `
+S     .input {$status :string}
+S     .match $status
+S     Pending {{Waiting}}
+S     Shipped {{Shipped}}
+S     * {{Shipped}}
+S     `
+S
+S -- locales/pl/cart.toml 529 --
+S [cart_items]
+S source = '''.input {$count :integer}
+S .match $count
+S one {{{$count} item in your cart}}
+S * {{{$count} items in your cart}}'''
+S text = '''.input {$count :integer}
+S .match $count
+S one {{{$count} produkt}}
+S few {{{$count} produkty}}
+S many {{{$count} produktów}}
+S other {{{$count} produktu}}'''
+S
+S [order_status]
+S source = '''.input {$status :string}
+S .match $status
+S Pending {{Waiting}}
+S Shipped {{Shipped}}
+S * {{Shipped}}'''
+S text = '''.input {$status :string}
+S .match $status
+S Pending {{Czeka}}
+S Shipped {{Wysłane}}
+S * {{Wysłane}}'''
+S
+S
+S -- locales/pt/cart.toml 488 --
+S [cart_items]
+S source = '''.input {$count :integer}
+S .match $count
+S one {{{$count} item in your cart}}
+S * {{{$count} items in your cart}}'''
+S text = '''.input {$count :integer}
+S .match $count
+S one {{{$count} item}}
+S many {{{$count} itens}}
+S * {{{$count} itens}}'''
+S
+S [order_status]
+S source = '''.input {$status :string}
+S .match $status
+S Pending {{Waiting}}
+S Shipped {{Shipped}}
+S * {{Shipped}}'''
+S text = '''.input {$status :string}
+S .match $status
+S Pending {{Aguarda}}
+S Shipped {{Enviado}}
+S * {{Enviado}}'''
+S
+S
+S -- main.nomi 187 --
+S import
+S     std::io
+S     cart
+S end
+S
+S fn main()
+S     io.print(Phrase.format(cart.cart_items(3), Locale"pl"))
+S     io.print(Phrase.format(cart.order_status(cart.Status.Pending), Locale"pl"))
+S end
+S
+S -- nomi.toml 140 --
+S [package]
+S name = "shop"
+S entry_points = ["main"]
+S
+S [i18n]
+S source_locale = "en"
+S locales = ["en", "pl", "pt", "pt-PT"]
+S partial_locales = ["de"]
+S
+S
+T --- stderr ---
+T error: pl: `cart_items` has no variant whose keys are all `*`
+T  --> locales/pl/cart.toml:6:11
+T   |
+T 6 | text = '''.input {$count :integer}
+T   |           ^^^^^^^^^^^^^^^^^^^^^^^^ (through line 11)
+T   = help: MessageFormat 2 requires one, even where the other arms cover every value: add `* {{...}}`
+T
+C TestPhrases_EachCheckRefuses@d0efd05a
+A check main.nomi
+E 1
+N 0
+H fd895c555f36a93c1b662813ce3223d1bda15ab3fc5a4319dc84fe8362614d30
+S -- cart.nomi 374 --
+S pub enum Status
+S     Pending
+S     Shipped
+S end
+S
+S pub phrase cart_items(count: Int) `
+S     .input {$count :integer}
+S     .match $count
+S     one {{{$count} item in your cart}}
+S     * {{{$count} items in your cart}}
+S     `
+S
+S pub phrase order_status(status: Status) `
+S     .input {$status :string}
+S     .match $status
+S     Pending {{Waiting}}
+S     Shipped {{Shipped}}
+S     * {{Shipped}}
+S     `
+S
+S -- locales/pl/cart.toml 499 --
+S [cart_items]
+S source = '''.input {$count :integer}
+S .match $count
+S one {{{$count} item in your cart}}
+S * {{{$count} items in your cart}}'''
+S text = '''.input {$count :integer}
+S .match $count
+S one {{{$count} produkt}}
+S many {{{$count} produktów}}
+S * {{{$count} produktu}}'''
+S
+S [order_status]
+S source = '''.input {$status :string}
+S .match $status
+S Pending {{Waiting}}
+S Shipped {{Shipped}}
+S * {{Shipped}}'''
+S text = '''.input {$status :string}
+S .match $status
+S Pending {{Czeka}}
+S Shipped {{Wysłane}}
+S * {{Wysłane}}'''
+S
+S
+S -- locales/pt/cart.toml 488 --
+S [cart_items]
+S source = '''.input {$count :integer}
+S .match $count
+S one {{{$count} item in your cart}}
+S * {{{$count} items in your cart}}'''
+S text = '''.input {$count :integer}
+S .match $count
+S one {{{$count} item}}
+S many {{{$count} itens}}
+S * {{{$count} itens}}'''
+S
+S [order_status]
+S source = '''.input {$status :string}
+S .match $status
+S Pending {{Waiting}}
+S Shipped {{Shipped}}
+S * {{Shipped}}'''
+S text = '''.input {$status :string}
+S .match $status
+S Pending {{Aguarda}}
+S Shipped {{Enviado}}
+S * {{Enviado}}'''
+S
+S
+S -- main.nomi 187 --
+S import
+S     std::io
+S     cart
+S end
+S
+S fn main()
+S     io.print(Phrase.format(cart.cart_items(3), Locale"pl"))
+S     io.print(Phrase.format(cart.order_status(cart.Status.Pending), Locale"pl"))
+S end
+S
+S -- nomi.toml 140 --
+S [package]
+S name = "shop"
+S entry_points = ["main"]
+S
+S [i18n]
+S source_locale = "en"
+S locales = ["en", "pl", "pt", "pt-PT"]
+S partial_locales = ["de"]
+S
+S
+T --- stderr ---
+T error: pl: `cart_items` has no `few` arm; 2, 3 and 4 select `few` in Polish
+T  --> locales/pl/cart.toml:7:8
+T   |
+T 7 | .match $count
+T   |        ^^^^^^
+T
+C TestPhrases_EachCheckRefuses@e587143b
+A check main.nomi
+E 1
+N 0
+H 0ee87b65b4f9b9777a41425d0f90d0c42e1ffe141df3aa4308b55b321fe5c15e
+S -- cart.nomi 374 --
+S pub enum Status
+S     Pending
+S     Shipped
+S end
+S
+S pub phrase cart_items(count: Int) `
+S     .input {$count :integer}
+S     .match $count
+S     one {{{$count} item in your cart}}
+S     * {{{$count} items in your cart}}
+S     `
+S
+S pub phrase order_status(status: Status) `
+S     .input {$status :string}
+S     .match $status
+S     Pending {{Waiting}}
+S     Shipped {{Shipped}}
+S     * {{Shipped}}
+S     `
+S
+S -- locales/pl/cart.toml 525 --
+S [cart_items]
+S source = '''.input {$count :integer}
+S .match $count
+S one {{{$count} item in your cart}}
+S * {{{$count} items in your cart}}'''
+S text = '''.input {$count :integer}
+S .match $count
+S one {{{$count} produkt}}
+S few {{{$count} produkty}}
+S many {{{$count} produktów}}
+S * {{{$count} produktu}}'''
+S
+S [order_status]
+S source = '''.input {$status :string}
+S .match $status
+S Pending {{Waiting}}
+S Shipped {{Shipped}}
+S * {{Shipped}}'''
+S text = '''.input {$status :string}
+S .match $status
+S Pending {{Czeka}}
+S Shipped {{Wysłane}}
+S * {{Wysłane}}'''
+S
+S
+S -- locales/pl/gone.toml 37 --
+S [x]
+S source = '''x'''
+S text = '''x'''
+S
+S
+S -- locales/pt/cart.toml 488 --
+S [cart_items]
+S source = '''.input {$count :integer}
+S .match $count
+S one {{{$count} item in your cart}}
+S * {{{$count} items in your cart}}'''
+S text = '''.input {$count :integer}
+S .match $count
+S one {{{$count} item}}
+S many {{{$count} itens}}
+S * {{{$count} itens}}'''
+S
+S [order_status]
+S source = '''.input {$status :string}
+S .match $status
+S Pending {{Waiting}}
+S Shipped {{Shipped}}
+S * {{Shipped}}'''
+S text = '''.input {$status :string}
+S .match $status
+S Pending {{Aguarda}}
+S Shipped {{Enviado}}
+S * {{Enviado}}'''
+S
+S
+S -- main.nomi 187 --
+S import
+S     std::io
+S     cart
+S end
+S
+S fn main()
+S     io.print(Phrase.format(cart.cart_items(3), Locale"pl"))
+S     io.print(Phrase.format(cart.order_status(cart.Status.Pending), Locale"pl"))
+S end
+S
+S -- nomi.toml 140 --
+S [package]
+S name = "shop"
+S entry_points = ["main"]
+S
+S [i18n]
+S source_locale = "en"
+S locales = ["en", "pl", "pt", "pt-PT"]
+S partial_locales = ["de"]
+S
+S
+T --- stderr ---
+T error: pl: this catalog is for gone.nomi, which does not exist
+T  --> locales/pl/gone.toml:1:1
+T   |
+T 1 | [x]
+T   | ^
+T   = help: a catalog holds the translations of the Nomi file at its own path under the catalog directory
+T
+C TestPhrases_EachCheckRefuses@e9266bf5
+A check main.nomi
+E 1
+N 0
+H 1f971b697c1aa81f74cd18289325d24a098cdd00a5bbfc0a06e42f2babef5228
+S -- cart.nomi 374 --
+S pub enum Status
+S     Pending
+S     Shipped
+S end
+S
+S pub phrase cart_items(count: Int) `
+S     .input {$count :integer}
+S     .match $count
+S     one {{{$count} item in your cart}}
+S     * {{{$count} items in your cart}}
+S     `
+S
+S pub phrase order_status(status: Status) `
+S     .input {$status :string}
+S     .match $status
+S     Pending {{Waiting}}
+S     Shipped {{Shipped}}
+S     * {{Shipped}}
+S     `
+S
+S -- locales/pl/cart.toml 524 --
+S [cart_items]
+S source = '''.input {$count :integer}
+S .match $count
+S one {{{$count} item in your cart}}
+S * {{{$count} items in your cart}}'''
+S text = '''.input {$count :integer}
+S .match $count
+S one {{{$count produkt}}
+S few {{{$count} produkty}}
+S many {{{$count} produktów}}
+S * {{{$count} produktu}}'''
+S
+S [order_status]
+S source = '''.input {$status :string}
+S .match $status
+S Pending {{Waiting}}
+S Shipped {{Shipped}}
+S * {{Shipped}}'''
+S text = '''.input {$status :string}
+S .match $status
+S Pending {{Czeka}}
+S Shipped {{Wysłane}}
+S * {{Wysłane}}'''
+S
+S
+S -- locales/pt/cart.toml 488 --
+S [cart_items]
+S source = '''.input {$count :integer}
+S .match $count
+S one {{{$count} item in your cart}}
+S * {{{$count} items in your cart}}'''
+S text = '''.input {$count :integer}
+S .match $count
+S one {{{$count} item}}
+S many {{{$count} itens}}
+S * {{{$count} itens}}'''
+S
+S [order_status]
+S source = '''.input {$status :string}
+S .match $status
+S Pending {{Waiting}}
+S Shipped {{Shipped}}
+S * {{Shipped}}'''
+S text = '''.input {$status :string}
+S .match $status
+S Pending {{Aguarda}}
+S Shipped {{Enviado}}
+S * {{Enviado}}'''
+S
+S
+S -- main.nomi 187 --
+S import
+S     std::io
+S     cart
+S end
+S
+S fn main()
+S     io.print(Phrase.format(cart.cart_items(3), Locale"pl"))
+S     io.print(Phrase.format(cart.order_status(cart.Status.Pending), Locale"pl"))
+S end
+S
+S -- nomi.toml 140 --
+S [package]
+S name = "shop"
+S entry_points = ["main"]
+S
+S [i18n]
+S source_locale = "en"
+S locales = ["en", "pl", "pt", "pt-PT"]
+S partial_locales = ["de"]
+S
+S
+T --- stderr ---
+T error: pl: expected `}` to close the expression
+T  --> locales/pl/cart.toml:8:15
+T   |
+T 8 | one {{{$count produkt}}
+T   |               ^
+T
+C TestPhrases_EachCheckRefuses@fd05fde7
+A check main.nomi
+E 1
+N 0
+H ca0231bea2ac4e43ead0b5589d928a5336c82dfaf1e8212aea75807bc726be1d
+S -- cart.nomi 374 --
+S pub enum Status
+S     Pending
+S     Shipped
+S end
+S
+S pub phrase cart_items(count: Int) `
+S     .input {$count :integer}
+S     .match $count
+S     one {{{$count} item in your cart}}
+S     * {{{$count} items in your cart}}
+S     `
+S
+S pub phrase order_status(status: Status) `
+S     .input {$status :string}
+S     .match $status
+S     Pending {{Waiting}}
+S     Shipped {{Shipped}}
+S     * {{Shipped}}
+S     `
+S
+S -- locales/en/cart.toml 152 --
+S [cart_items]
+S source = '''.input {$count :integer}
+S .match $count
+S one {{{$count} item in your cart}}
+S * {{{$count} items in your cart}}'''
+S text = '''x'''
+S
+S
+S -- locales/pl/cart.toml 525 --
+S [cart_items]
+S source = '''.input {$count :integer}
+S .match $count
+S one {{{$count} item in your cart}}
+S * {{{$count} items in your cart}}'''
+S text = '''.input {$count :integer}
+S .match $count
+S one {{{$count} produkt}}
+S few {{{$count} produkty}}
+S many {{{$count} produktów}}
+S * {{{$count} produktu}}'''
+S
+S [order_status]
+S source = '''.input {$status :string}
+S .match $status
+S Pending {{Waiting}}
+S Shipped {{Shipped}}
+S * {{Shipped}}'''
+S text = '''.input {$status :string}
+S .match $status
+S Pending {{Czeka}}
+S Shipped {{Wysłane}}
+S * {{Wysłane}}'''
+S
+S
+S -- locales/pt/cart.toml 488 --
+S [cart_items]
+S source = '''.input {$count :integer}
+S .match $count
+S one {{{$count} item in your cart}}
+S * {{{$count} items in your cart}}'''
+S text = '''.input {$count :integer}
+S .match $count
+S one {{{$count} item}}
+S many {{{$count} itens}}
+S * {{{$count} itens}}'''
+S
+S [order_status]
+S source = '''.input {$status :string}
+S .match $status
+S Pending {{Waiting}}
+S Shipped {{Shipped}}
+S * {{Shipped}}'''
+S text = '''.input {$status :string}
+S .match $status
+S Pending {{Aguarda}}
+S Shipped {{Enviado}}
+S * {{Enviado}}'''
+S
+S
+S -- main.nomi 187 --
+S import
+S     std::io
+S     cart
+S end
+S
+S fn main()
+S     io.print(Phrase.format(cart.cart_items(3), Locale"pl"))
+S     io.print(Phrase.format(cart.order_status(cart.Status.Pending), Locale"pl"))
+S end
+S
+S -- nomi.toml 140 --
+S [package]
+S name = "shop"
+S entry_points = ["main"]
+S
+S [i18n]
+S source_locale = "en"
+S locales = ["en", "pl", "pt", "pt-PT"]
+S partial_locales = ["de"]
+S
+S
+T --- stderr ---
+T error: en is the source locale, whose text is in the `phrase` declarations: its catalog directory is read by nothing
+T  --> locales/en/cart.toml:1:1
+T   |
+T 1 | [cart_items]
+T   | ^
+T
+C TestPhrases_EachCheckRefuses@fd854b0a
+A check main.nomi
+E 1
+N 0
+H f88835813e519388323c609c57450896f0214f67a6dbca9b98655825baf70dd4
+S -- cart.nomi 374 --
+S pub enum Status
+S     Pending
+S     Shipped
+S end
+S
+S pub phrase cart_items(count: Int) `
+S     .input {$count :integer}
+S     .match $count
+S     one {{{$count} item in your cart}}
+S     * {{{$count} items in your cart}}
+S     `
+S
+S pub phrase order_status(status: Status) `
+S     .input {$status :string}
+S     .match $status
+S     Pending {{Waiting}}
+S     Shipped {{Shipped}}
+S     * {{Shipped}}
+S     `
+S
+S -- locales/fr/cart.toml 152 --
+S [cart_items]
+S source = '''.input {$count :integer}
+S .match $count
+S one {{{$count} item in your cart}}
+S * {{{$count} items in your cart}}'''
+S text = '''x'''
+S
+S
+S -- locales/pl/cart.toml 525 --
+S [cart_items]
+S source = '''.input {$count :integer}
+S .match $count
+S one {{{$count} item in your cart}}
+S * {{{$count} items in your cart}}'''
+S text = '''.input {$count :integer}
+S .match $count
+S one {{{$count} produkt}}
+S few {{{$count} produkty}}
+S many {{{$count} produktów}}
+S * {{{$count} produktu}}'''
+S
+S [order_status]
+S source = '''.input {$status :string}
+S .match $status
+S Pending {{Waiting}}
+S Shipped {{Shipped}}
+S * {{Shipped}}'''
+S text = '''.input {$status :string}
+S .match $status
+S Pending {{Czeka}}
+S Shipped {{Wysłane}}
+S * {{Wysłane}}'''
+S
+S
+S -- locales/pt/cart.toml 488 --
+S [cart_items]
+S source = '''.input {$count :integer}
+S .match $count
+S one {{{$count} item in your cart}}
+S * {{{$count} items in your cart}}'''
+S text = '''.input {$count :integer}
+S .match $count
+S one {{{$count} item}}
+S many {{{$count} itens}}
+S * {{{$count} itens}}'''
+S
+S [order_status]
+S source = '''.input {$status :string}
+S .match $status
+S Pending {{Waiting}}
+S Shipped {{Shipped}}
+S * {{Shipped}}'''
+S text = '''.input {$status :string}
+S .match $status
+S Pending {{Aguarda}}
+S Shipped {{Enviado}}
+S * {{Enviado}}'''
+S
+S
+S -- main.nomi 187 --
+S import
+S     std::io
+S     cart
+S end
+S
+S fn main()
+S     io.print(Phrase.format(cart.cart_items(3), Locale"pl"))
+S     io.print(Phrase.format(cart.order_status(cart.Status.Pending), Locale"pl"))
+S end
+S
+S -- nomi.toml 140 --
+S [package]
+S name = "shop"
+S entry_points = ["main"]
+S
+S [i18n]
+S source_locale = "en"
+S locales = ["en", "pl", "pt", "pt-PT"]
+S partial_locales = ["de"]
+S
+S
+T --- stderr ---
+T error: fr is not a locale `[i18n]` lists: its catalog directory is read by nothing
+T  --> locales/fr/cart.toml:1:1
+T   |
+T 1 | [cart_items]
+T   | ^
+T   = help: list fr in `locales` or `partial_locales`, or remove locales/fr
+T

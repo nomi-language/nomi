@@ -1,0 +1,1083 @@
+# Programs that tests of the Go compiler and engine ran, and what each prints.
+# rust/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 20
+declared-cases 0
+failing 0
+C TestCallForm_ASubtypeTakesAValueAlreadyOfIt@1855cc95
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 578 --
+S type Few List<Int>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S type Percent Int
+S     when fn n -> n <= 100
+S end
+S
+S type UserId PositiveInt end
+S
+S type Short<T> List<T>
+S     when fn xs -> List.length(xs) < 4
+S end
+S
+S subtype Port Int
+S     when fn port -> port >= 1 and port <= 65535
+S end
+S
+S subtype Pair List<Int>
+S     when fn xs -> List.length(xs) == 2
+S end
+S
+S struct Span
+S     low:  Int
+S     high: Int
+S     when fn span -> span.low <= span.high
+S end
+S
+S subtype Wide Span
+S     when fn s -> s.high - s.low > 3
+S end
+S
+S enum Amount
+S     embeds Percent
+S     embeds Span
+S end
+S
+S fn f(p: Port)
+S     _a = p |> Port()
+S end
+S
+S
+T ok main.nomi
+T
+C TestCallForm_ASubtypeTakesAValueAlreadyOfIt@1d929cb1
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 574 --
+S type Few List<Int>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S type Percent Int
+S     when fn n -> n <= 100
+S end
+S
+S type UserId PositiveInt end
+S
+S type Short<T> List<T>
+S     when fn xs -> List.length(xs) < 4
+S end
+S
+S subtype Port Int
+S     when fn port -> port >= 1 and port <= 65535
+S end
+S
+S subtype Pair List<Int>
+S     when fn xs -> List.length(xs) == 2
+S end
+S
+S struct Span
+S     low:  Int
+S     high: Int
+S     when fn span -> span.low <= span.high
+S end
+S
+S subtype Wide Span
+S     when fn s -> s.high - s.low > 3
+S end
+S
+S enum Amount
+S     embeds Percent
+S     embeds Span
+S end
+S
+S fn f(p: Pair)
+S     _a = Pair(p)
+S end
+S
+S
+T ok main.nomi
+T
+C TestCallForm_ASubtypeTakesAValueAlreadyOfIt@3898b3d2
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 574 --
+S type Few List<Int>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S type Percent Int
+S     when fn n -> n <= 100
+S end
+S
+S type UserId PositiveInt end
+S
+S type Short<T> List<T>
+S     when fn xs -> List.length(xs) < 4
+S end
+S
+S subtype Port Int
+S     when fn port -> port >= 1 and port <= 65535
+S end
+S
+S subtype Pair List<Int>
+S     when fn xs -> List.length(xs) == 2
+S end
+S
+S struct Span
+S     low:  Int
+S     high: Int
+S     when fn span -> span.low <= span.high
+S end
+S
+S subtype Wide Span
+S     when fn s -> s.high - s.low > 3
+S end
+S
+S enum Amount
+S     embeds Percent
+S     embeds Span
+S end
+S
+S fn f(w: Wide)
+S     _a = Wide(w)
+S end
+S
+S
+T ok main.nomi
+T
+C TestCallForm_ASubtypeTakesAValueAlreadyOfIt@83a05fe2
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 574 --
+S type Few List<Int>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S type Percent Int
+S     when fn n -> n <= 100
+S end
+S
+S type UserId PositiveInt end
+S
+S type Short<T> List<T>
+S     when fn xs -> List.length(xs) < 4
+S end
+S
+S subtype Port Int
+S     when fn port -> port >= 1 and port <= 65535
+S end
+S
+S subtype Pair List<Int>
+S     when fn xs -> List.length(xs) == 2
+S end
+S
+S struct Span
+S     low:  Int
+S     high: Int
+S     when fn span -> span.low <= span.high
+S end
+S
+S subtype Wide Span
+S     when fn s -> s.high - s.low > 3
+S end
+S
+S enum Amount
+S     embeds Percent
+S     embeds Span
+S end
+S
+S fn f(p: Port)
+S     _a = Port(p)
+S end
+S
+S
+T ok main.nomi
+T
+C TestCallForm_ASubtypeTakesAValueAlreadyOfIt@a8682296
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 587 --
+S type Few List<Int>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S type Percent Int
+S     when fn n -> n <= 100
+S end
+S
+S type UserId PositiveInt end
+S
+S type Short<T> List<T>
+S     when fn xs -> List.length(xs) < 4
+S end
+S
+S subtype Port Int
+S     when fn port -> port >= 1 and port <= 65535
+S end
+S
+S subtype Pair List<Int>
+S     when fn xs -> List.length(xs) == 2
+S end
+S
+S struct Span
+S     low:  Int
+S     high: Int
+S     when fn span -> span.low <= span.high
+S end
+S
+S subtype Wide Span
+S     when fn s -> s.high - s.low > 3
+S end
+S
+S enum Amount
+S     embeds Percent
+S     embeds Span
+S end
+S
+S fn f(p: PositiveInt)
+S     _a = NonZeroInt(p)
+S end
+S
+S
+T ok main.nomi
+T
+C TestCallForm_ASubtypeTakesAValueAlreadyOfIt@d8c6d26a
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 583 --
+S type Few List<Int>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S type Percent Int
+S     when fn n -> n <= 100
+S end
+S
+S type UserId PositiveInt end
+S
+S type Short<T> List<T>
+S     when fn xs -> List.length(xs) < 4
+S end
+S
+S subtype Port Int
+S     when fn port -> port >= 1 and port <= 65535
+S end
+S
+S subtype Pair List<Int>
+S     when fn xs -> List.length(xs) == 2
+S end
+S
+S struct Span
+S     low:  Int
+S     high: Int
+S     when fn span -> span.low <= span.high
+S end
+S
+S subtype Wide Span
+S     when fn s -> s.high - s.low > 3
+S end
+S
+S enum Amount
+S     embeds Percent
+S     embeds Span
+S end
+S
+S fn f(p: PositiveInt)
+S     _a = UserId(p)
+S end
+S
+S
+T ok main.nomi
+T
+C TestCallForm_ASubtypeTakesAValueAlreadyOfIt@df94f4b5
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 578 --
+S type Few List<Int>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S type Percent Int
+S     when fn n -> n <= 100
+S end
+S
+S type UserId PositiveInt end
+S
+S type Short<T> List<T>
+S     when fn xs -> List.length(xs) < 4
+S end
+S
+S subtype Port Int
+S     when fn port -> port >= 1 and port <= 65535
+S end
+S
+S subtype Pair List<Int>
+S     when fn xs -> List.length(xs) == 2
+S end
+S
+S struct Span
+S     low:  Int
+S     high: Int
+S     when fn span -> span.low <= span.high
+S end
+S
+S subtype Wide Span
+S     when fn s -> s.high - s.low > 3
+S end
+S
+S enum Amount
+S     embeds Percent
+S     embeds Span
+S end
+S
+S fn f(w: Wide)
+S     _a = w |> Wide()
+S end
+S
+S
+T ok main.nomi
+T
+C TestCallForm_AValueAlreadyOfTheTypeIsNotBuiltAgain@2f5d4be5
+A check main.nomi
+E 1
+N 0
+H 11fb2306931e97cdbd6a1103291c48fda51fbffb9b308b3e019fe247f85d5574
+S -- main.nomi 584 --
+S type Few List<Int>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S type Percent Int
+S     when fn n -> n <= 100
+S end
+S
+S type UserId PositiveInt end
+S
+S type Short<T> List<T>
+S     when fn xs -> List.length(xs) < 4
+S end
+S
+S subtype Port Int
+S     when fn port -> port >= 1 and port <= 65535
+S end
+S
+S subtype Pair List<Int>
+S     when fn xs -> List.length(xs) == 2
+S end
+S
+S struct Span
+S     low:  Int
+S     high: Int
+S     when fn span -> span.low <= span.high
+S end
+S
+S subtype Wide Span
+S     when fn s -> s.high - s.low > 3
+S end
+S
+S enum Amount
+S     embeds Percent
+S     embeds Span
+S end
+S
+S fn f(s: Short<String>)
+S     _a = Short(s)
+S end
+S
+S
+T --- stderr ---
+T error: Short(...) is not needed: `s` is already a Short<String>
+T   --> main.nomi:39:16
+T    |
+T 39 |     _a = Short(s)
+T    |                ^
+T    = help: remove `Short(...)` and use `s` as it is
+T
+C TestCallForm_AValueAlreadyOfTheTypeIsNotBuiltAgain@30b49b6f
+A check main.nomi
+E 1
+N 0
+H 99ef00a15fb2d8b17aed9b1c0af919f108f811eeb4a583510dd1ed0f7c4a31d5
+S -- main.nomi 574 --
+S type Few List<Int>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S type Percent Int
+S     when fn n -> n <= 100
+S end
+S
+S type UserId PositiveInt end
+S
+S type Short<T> List<T>
+S     when fn xs -> List.length(xs) < 4
+S end
+S
+S subtype Port Int
+S     when fn port -> port >= 1 and port <= 65535
+S end
+S
+S subtype Pair List<Int>
+S     when fn xs -> List.length(xs) == 2
+S end
+S
+S struct Span
+S     low:  Int
+S     high: Int
+S     when fn span -> span.low <= span.high
+S end
+S
+S subtype Wide Span
+S     when fn s -> s.high - s.low > 3
+S end
+S
+S enum Amount
+S     embeds Percent
+S     embeds Span
+S end
+S
+S fn f(s: Span)
+S     _a = Span(s)
+S end
+S
+S
+T --- stderr ---
+T error: Span(...) is not needed: `s` is already a Span
+T   --> main.nomi:39:15
+T    |
+T 39 |     _a = Span(s)
+T    |               ^
+T    = help: remove `Span(...)` and use `s` as it is
+T
+C TestCallForm_AValueAlreadyOfTheTypeIsNotBuiltAgain@5519d128
+A check main.nomi
+E 1
+N 0
+H d69733c0b9690d94945e45dc58018aee7a5bd7cf0a90df160a59abef4f724d1b
+S -- main.nomi 575 --
+S type Few List<Int>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S type Percent Int
+S     when fn n -> n <= 100
+S end
+S
+S type UserId PositiveInt end
+S
+S type Short<T> List<T>
+S     when fn xs -> List.length(xs) < 4
+S end
+S
+S subtype Port Int
+S     when fn port -> port >= 1 and port <= 65535
+S end
+S
+S subtype Pair List<Int>
+S     when fn xs -> List.length(xs) == 2
+S end
+S
+S struct Span
+S     low:  Int
+S     high: Int
+S     when fn span -> span.low <= span.high
+S end
+S
+S subtype Wide Span
+S     when fn s -> s.high - s.low > 3
+S end
+S
+S enum Amount
+S     embeds Percent
+S     embeds Span
+S end
+S
+S fn f()
+S     _a = Few[1] |> Few()
+S end
+S
+S
+T --- stderr ---
+T error: Few() is not needed: `Few[1]` is already a Few
+T   --> main.nomi:39:10
+T    |
+T 39 |     _a = Few[1] |> Few()
+T    |          ^^^^^^
+T    = help: remove `|> Few()` and use `Few[1]` as it is
+T
+C TestCallForm_AValueAlreadyOfTheTypeIsNotBuiltAgain@5e1286c0
+A check main.nomi
+E 1
+N 0
+H f0b6ff6332b93172e3b8a755f92c99abce865dc5efe23acee79a83fc14623696
+S -- main.nomi 587 --
+S type Few List<Int>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S type Percent Int
+S     when fn n -> n <= 100
+S end
+S
+S type UserId PositiveInt end
+S
+S type Short<T> List<T>
+S     when fn xs -> List.length(xs) < 4
+S end
+S
+S subtype Port Int
+S     when fn port -> port >= 1 and port <= 65535
+S end
+S
+S subtype Pair List<Int>
+S     when fn xs -> List.length(xs) == 2
+S end
+S
+S struct Span
+S     low:  Int
+S     high: Int
+S     when fn span -> span.low <= span.high
+S end
+S
+S subtype Wide Span
+S     when fn s -> s.high - s.low > 3
+S end
+S
+S enum Amount
+S     embeds Percent
+S     embeds Span
+S end
+S
+S fn f()
+S     _a = Span(Span{low: 1, high: 2})
+S end
+S
+S
+T --- stderr ---
+T error: Span(...) is not needed: `Span{low: 1, high: 2}` is already a Span
+T   --> main.nomi:39:15
+T    |
+T 39 |     _a = Span(Span{low: 1, high: 2})
+T    |               ^^^^^^^^^^^^^^^^^^^^^
+T    = help: remove `Span(...)` and use `Span{low: 1, high: 2}` as it is
+T
+C TestCallForm_AValueAlreadyOfTheTypeIsNotBuiltAgain@6d6af8f1
+A check main.nomi
+E 1
+N 0
+H 6ea579ace4ca830a811f375a2e73663cc59a12b54680ff4690e7bc827284bdd3
+S -- main.nomi 573 --
+S type Few List<Int>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S type Percent Int
+S     when fn n -> n <= 100
+S end
+S
+S type UserId PositiveInt end
+S
+S type Short<T> List<T>
+S     when fn xs -> List.length(xs) < 4
+S end
+S
+S subtype Port Int
+S     when fn port -> port >= 1 and port <= 65535
+S end
+S
+S subtype Pair List<Int>
+S     when fn xs -> List.length(xs) == 2
+S end
+S
+S struct Span
+S     low:  Int
+S     high: Int
+S     when fn span -> span.low <= span.high
+S end
+S
+S subtype Wide Span
+S     when fn s -> s.high - s.low > 3
+S end
+S
+S enum Amount
+S     embeds Percent
+S     embeds Span
+S end
+S
+S fn f()
+S     _a = Few(Few([1]))
+S end
+S
+S
+T --- stderr ---
+T error: Few(...) is not needed: `Few([1])` is already a Few
+T   --> main.nomi:39:14
+T    |
+T 39 |     _a = Few(Few([1]))
+T    |              ^^^^^^^^
+T    = help: remove `Few(...)` and use `Few([1])` as it is
+T
+C TestCallForm_AValueAlreadyOfTheTypeIsNotBuiltAgain@6fcecb4f
+A check main.nomi
+E 1
+N 0
+H 54e1557b73f17a54617309de4e1eac2c17f951cdb207dbfe250f520ceb559a6f
+S -- main.nomi 578 --
+S type Few List<Int>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S type Percent Int
+S     when fn n -> n <= 100
+S end
+S
+S type UserId PositiveInt end
+S
+S type Short<T> List<T>
+S     when fn xs -> List.length(xs) < 4
+S end
+S
+S subtype Port Int
+S     when fn port -> port >= 1 and port <= 65535
+S end
+S
+S subtype Pair List<Int>
+S     when fn xs -> List.length(xs) == 2
+S end
+S
+S struct Span
+S     low:  Int
+S     high: Int
+S     when fn span -> span.low <= span.high
+S end
+S
+S subtype Wide Span
+S     when fn s -> s.high - s.low > 3
+S end
+S
+S enum Amount
+S     embeds Percent
+S     embeds Span
+S end
+S
+S fn f(u: UserId)
+S     _a = UserId(u)
+S end
+S
+S
+T --- stderr ---
+T error: UserId(...) is not needed: `u` is already a UserId
+T   --> main.nomi:39:17
+T    |
+T 39 |     _a = UserId(u)
+T    |                 ^
+T    = help: remove `UserId(...)` and use `u` as it is
+T
+C TestCallForm_AValueAlreadyOfTheTypeIsNotBuiltAgain@909f5bc6
+A check main.nomi
+E 1
+N 0
+H a14de36cf0da8364df51defd3c1311aedfc5b7aa737736b2c12d6e83387aa8c3
+S -- main.nomi 571 --
+S type Few List<Int>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S type Percent Int
+S     when fn n -> n <= 100
+S end
+S
+S type UserId PositiveInt end
+S
+S type Short<T> List<T>
+S     when fn xs -> List.length(xs) < 4
+S end
+S
+S subtype Port Int
+S     when fn port -> port >= 1 and port <= 65535
+S end
+S
+S subtype Pair List<Int>
+S     when fn xs -> List.length(xs) == 2
+S end
+S
+S struct Span
+S     low:  Int
+S     high: Int
+S     when fn span -> span.low <= span.high
+S end
+S
+S subtype Wide Span
+S     when fn s -> s.high - s.low > 3
+S end
+S
+S enum Amount
+S     embeds Percent
+S     embeds Span
+S end
+S
+S fn f()
+S     _a = Few(Few[1])
+S end
+S
+S
+T --- stderr ---
+T error: Few(...) is not needed: `Few[1]` is already a Few
+T   --> main.nomi:39:14
+T    |
+T 39 |     _a = Few(Few[1])
+T    |              ^^^^^^
+T    = help: remove `Few(...)` and use `Few[1]` as it is
+T
+C TestCallForm_AValueAlreadyOfTheTypeIsNotBuiltAgain@cbf77a30
+A check main.nomi
+E 1
+N 0
+H e51080512cb82ceb20d096a87e0b4dd852ae975104d817363dbad212dec26301
+S -- main.nomi 582 --
+S type Few List<Int>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S type Percent Int
+S     when fn n -> n <= 100
+S end
+S
+S type UserId PositiveInt end
+S
+S type Short<T> List<T>
+S     when fn xs -> List.length(xs) < 4
+S end
+S
+S subtype Port Int
+S     when fn port -> port >= 1 and port <= 65535
+S end
+S
+S subtype Pair List<Int>
+S     when fn xs -> List.length(xs) == 2
+S end
+S
+S struct Span
+S     low:  Int
+S     high: Int
+S     when fn span -> span.low <= span.high
+S end
+S
+S subtype Wide Span
+S     when fn s -> s.high - s.low > 3
+S end
+S
+S enum Amount
+S     embeds Percent
+S     embeds Span
+S end
+S
+S fn f(u: UserId)
+S     _a = u |> UserId()
+S end
+S
+S
+T --- stderr ---
+T error: UserId() is not needed: `u` is already a UserId
+T   --> main.nomi:39:10
+T    |
+T 39 |     _a = u |> UserId()
+T    |          ^
+T    = help: remove `|> UserId()` and use `u` as it is
+T
+C TestCallForm_AValueAlreadyOfTheTypeIsNotBuiltAgain@cd683c70
+A check main.nomi
+E 1
+N 0
+H 14787831730532ef97dd678e815a17c3cb2ccb599b22732501bb7b20a556b819
+S -- main.nomi 587 --
+S type Few List<Int>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S type Percent Int
+S     when fn n -> n <= 100
+S end
+S
+S type UserId PositiveInt end
+S
+S type Short<T> List<T>
+S     when fn xs -> List.length(xs) < 4
+S end
+S
+S subtype Port Int
+S     when fn port -> port >= 1 and port <= 65535
+S end
+S
+S subtype Pair List<Int>
+S     when fn xs -> List.length(xs) == 2
+S end
+S
+S struct Span
+S     low:  Int
+S     high: Int
+S     when fn span -> span.low <= span.high
+S end
+S
+S subtype Wide Span
+S     when fn s -> s.high - s.low > 3
+S end
+S
+S enum Amount
+S     embeds Percent
+S     embeds Span
+S end
+S
+S fn f(p: Percent)
+S     _a = Amount.Percent(p)
+S end
+S
+S
+T --- stderr ---
+T error: Amount.Percent constructs a Percent with Amount.Percent(<Int>); this argument is already a Percent — use it where an Amount is expected and it widens
+T   --> main.nomi:39:25
+T    |
+T 39 |     _a = Amount.Percent(p)
+T    |                         ^
+T
+C TestCallForm_AValueAlreadyOfTheTypeIsNotBuiltAgain@cdd451da
+A check main.nomi
+E 1
+N 0
+H 2b8bd55805d706ef6bf99af057f146b6d0fd6f4a490cad0359fd9168add37679
+S -- main.nomi 572 --
+S type Few List<Int>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S type Percent Int
+S     when fn n -> n <= 100
+S end
+S
+S type UserId PositiveInt end
+S
+S type Short<T> List<T>
+S     when fn xs -> List.length(xs) < 4
+S end
+S
+S subtype Port Int
+S     when fn port -> port >= 1 and port <= 65535
+S end
+S
+S subtype Pair List<Int>
+S     when fn xs -> List.length(xs) == 2
+S end
+S
+S struct Span
+S     low:  Int
+S     high: Int
+S     when fn span -> span.low <= span.high
+S end
+S
+S subtype Wide Span
+S     when fn s -> s.high - s.low > 3
+S end
+S
+S enum Amount
+S     embeds Percent
+S     embeds Span
+S end
+S
+S fn f(f: Few)
+S     _a = Few(f)
+S end
+S
+S
+T --- stderr ---
+T error: Few(...) is not needed: `f` is already a Few
+T   --> main.nomi:39:14
+T    |
+T 39 |     _a = Few(f)
+T    |              ^
+T    = help: remove `Few(...)` and use `f` as it is
+T
+C TestCallForm_AValueAlreadyOfTheTypeIsNotBuiltAgain@dcea9d4b
+A check main.nomi
+E 1
+N 0
+H f08d42c891244628f9b79cdfffd661384538d987df1ed921f5bde4fbab359438
+S -- main.nomi 591 --
+S type Few List<Int>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S type Percent Int
+S     when fn n -> n <= 100
+S end
+S
+S type UserId PositiveInt end
+S
+S type Short<T> List<T>
+S     when fn xs -> List.length(xs) < 4
+S end
+S
+S subtype Port Int
+S     when fn port -> port >= 1 and port <= 65535
+S end
+S
+S subtype Pair List<Int>
+S     when fn xs -> List.length(xs) == 2
+S end
+S
+S struct Span
+S     low:  Int
+S     high: Int
+S     when fn span -> span.low <= span.high
+S end
+S
+S subtype Wide Span
+S     when fn s -> s.high - s.low > 3
+S end
+S
+S enum Amount
+S     embeds Percent
+S     embeds Span
+S end
+S
+S fn f(p: Percent)
+S     _a = p |> Amount.Percent()
+S end
+S
+S
+T --- stderr ---
+T error: Amount.Percent constructs a Percent with Amount.Percent(<Int>); this argument is already a Percent — use it where an Amount is expected and it widens
+T   --> main.nomi:39:10
+T    |
+T 39 |     _a = p |> Amount.Percent()
+T    |          ^
+T
+C TestCallForm_AValueAlreadyOfTheTypeIsNotBuiltAgain@dd4f3994
+A check main.nomi
+E 1
+N 0
+H 732e4845b9b556801c2c93cdd31f8ac6c0efc762f73f0fad246cdbc561f36281
+S -- main.nomi 581 --
+S type Few List<Int>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S type Percent Int
+S     when fn n -> n <= 100
+S end
+S
+S type UserId PositiveInt end
+S
+S type Short<T> List<T>
+S     when fn xs -> List.length(xs) < 4
+S end
+S
+S subtype Port Int
+S     when fn port -> port >= 1 and port <= 65535
+S end
+S
+S subtype Pair List<Int>
+S     when fn xs -> List.length(xs) == 2
+S end
+S
+S struct Span
+S     low:  Int
+S     high: Int
+S     when fn span -> span.low <= span.high
+S end
+S
+S subtype Wide Span
+S     when fn s -> s.high - s.low > 3
+S end
+S
+S enum Amount
+S     embeds Percent
+S     embeds Span
+S end
+S
+S fn f(s: Span)
+S     _a = Amount.Span(s)
+S end
+S
+S
+T --- stderr ---
+T error: Amount.Span constructs a Span with Amount.Span{...} or Amount.Span({...}); this argument is already a Span — use it where an Amount is expected and it widens
+T   --> main.nomi:39:22
+T    |
+T 39 |     _a = Amount.Span(s)
+T    |                      ^
+T
+C TestCallForm_AValueAlreadyOfTheTypeIsNotBuiltAgain@edfd44a1
+A check main.nomi
+E 1
+N 0
+H 2643436ac14a1247553e3b1d7001a01ea0ac614efce04bedae11526fa4dfc277
+S -- main.nomi 576 --
+S type Few List<Int>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S type Percent Int
+S     when fn n -> n <= 100
+S end
+S
+S type UserId PositiveInt end
+S
+S type Short<T> List<T>
+S     when fn xs -> List.length(xs) < 4
+S end
+S
+S subtype Port Int
+S     when fn port -> port >= 1 and port <= 65535
+S end
+S
+S subtype Pair List<Int>
+S     when fn xs -> List.length(xs) == 2
+S end
+S
+S struct Span
+S     low:  Int
+S     high: Int
+S     when fn span -> span.low <= span.high
+S end
+S
+S subtype Wide Span
+S     when fn s -> s.high - s.low > 3
+S end
+S
+S enum Amount
+S     embeds Percent
+S     embeds Span
+S end
+S
+S fn f(f: Few)
+S     _a = f |> Few()
+S end
+S
+S
+T --- stderr ---
+T error: Few() is not needed: `f` is already a Few
+T   --> main.nomi:39:10
+T    |
+T 39 |     _a = f |> Few()
+T    |          ^
+T    = help: remove `|> Few()` and use `f` as it is
+T

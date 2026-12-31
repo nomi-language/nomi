@@ -2,8 +2,6 @@ package parser
 
 import (
 	"testing"
-
-	"github.com/nomi-language/nomi/internal/lexer"
 )
 
 // An arm body below its `->` runs to the next arm or `end`; a one-line arm
@@ -60,7 +58,7 @@ end
 end
 `,
 	} {
-		if _, err := Parse(lexer.Lex(src)); err != nil {
+		if _, err := Parse(lex(src)); err != nil {
 			t.Errorf("Parse rejected\n%s: %v", src, err)
 		}
 	}
@@ -100,7 +98,7 @@ func TestStrayBodyMarker_IsAnError(t *testing.T) {
 		},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			_, err := Parse(lexer.Lex(tc.src))
+			_, err := Parse(lex(tc.src))
 			if err == nil {
 				t.Fatalf("Parse accepted\n%s", tc.src)
 			}
@@ -119,7 +117,7 @@ func TestStrayBodyMarker_IsAnError(t *testing.T) {
 					t.Errorf("marker %d at %v, want %v", i, pe.Fix.Markers[i], m)
 				}
 			}
-			if _, errs := ParseWithRecovery(lexer.Lex(tc.src)); len(errs) != 1 {
+			if _, errs := ParseWithRecovery(lex(tc.src)); len(errs) != 1 {
 				t.Errorf("ParseWithRecovery reported %d errors, want this one alone: %v", len(errs), errs)
 			}
 		})
@@ -133,7 +131,7 @@ func TestStrayBodyMarker_DeclarationsUnaffected(t *testing.T) {
 		"/// Doubles n.\n//! assert double(2) == 4\nfn double(n: Int) -> Int\n    n * 2\nend\n",
 		"fn f(x: Int) -> Int\n    //! assert g(1) == 2\n    fn g(y: Int) -> Int\n        y * 2\n    end\n    g(x)\nend\n",
 	} {
-		if _, err := Parse(lexer.Lex(src)); err != nil {
+		if _, err := Parse(lex(src)); err != nil {
 			t.Errorf("Parse rejected\n%s: %v", src, err)
 		}
 	}

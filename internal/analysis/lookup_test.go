@@ -2,7 +2,6 @@ package analysis
 
 import (
 	"github.com/nomi-language/nomi/internal/ast"
-	"github.com/nomi-language/nomi/internal/lexer"
 	"github.com/nomi-language/nomi/internal/parser"
 	"testing"
 )
@@ -11,7 +10,7 @@ func TestSymbolAt_Reference(t *testing.T) {
 	input := `fn double(x: Int) -> Int
     x + x
 end`
-	tokens := lexer.Lex(input)
+	tokens := lex(input)
 	nodes, _ := parser.ParseWithRecovery(tokens)
 	nodes = ast.LowerTypeBodies(nodes)
 	file := BuildFile(nodes)
@@ -36,7 +35,7 @@ func TestSymbolAt_Definition(t *testing.T) {
 	input := `fn add(x: Int, y: Int) -> Int
     x + y
 end`
-	tokens := lexer.Lex(input)
+	tokens := lex(input)
 	nodes, _ := parser.ParseWithRecovery(tokens)
 	nodes = ast.LowerTypeBodies(nodes)
 	file := BuildFile(nodes)
@@ -77,7 +76,7 @@ func TestScopeAt_InnermostScope(t *testing.T) {
 	input := `fn add(x: Int) -> Int
     x
 end`
-	tokens := lexer.Lex(input)
+	tokens := lex(input)
 	nodes, _ := parser.ParseWithRecovery(tokens)
 	nodes = ast.LowerTypeBodies(nodes)
 	file := BuildFile(nodes)
@@ -100,7 +99,7 @@ func TestScopeAt_LocalsVisibleInFunctionBody(t *testing.T) {
 	// body. Today ScopeAt returns the module scope, which structurally cannot
 	// reach locals (they live in a child scope).
 	input := "fn main()\n  a = 1\n  b = 2\n  c = 3\nend"
-	tokens := lexer.Lex(input)
+	tokens := lex(input)
 	nodes, _ := parser.ParseWithRecovery(tokens)
 	nodes = ast.LowerTypeBodies(nodes)
 	file := BuildFile(nodes)
@@ -118,7 +117,7 @@ func TestScopeAt_LambdaParamVisibleInBody(t *testing.T) {
 	// single-expression lambda body, the lambda's own param must be visible.
 	// `  f = fn x -> x + 1` — the body `x` is at col 15, inside the lambda span.
 	input := "fn main()\n  f = fn x -> x + 1\nend"
-	tokens := lexer.Lex(input)
+	tokens := lex(input)
 	nodes, _ := parser.ParseWithRecovery(tokens)
 	nodes = ast.LowerTypeBodies(nodes)
 	file := BuildFile(nodes)
@@ -136,7 +135,7 @@ func TestScopeAt_LambdaParamAtTrailingEdge(t *testing.T) {
 	// (inclusive); otherwise the lambda's param vanishes from completion at the
 	// one position where you're most likely to ask for it.
 	input := "fn make_adder(n: Int) -> (Int) -> Int\n  fn x -> n + x\nend"
-	tokens := lexer.Lex(input)
+	tokens := lex(input)
 	nodes, _ := parser.ParseWithRecovery(tokens)
 	nodes = ast.LowerTypeBodies(nodes)
 	file := BuildFile(nodes)
@@ -157,7 +156,7 @@ func TestScopeAt_GenericFunctionBody(t *testing.T) {
 	input := `fn id<T>(x: T) -> T
     x
 end`
-	tokens := lexer.Lex(input)
+	tokens := lex(input)
 	nodes, _ := parser.ParseWithRecovery(tokens)
 	nodes = ast.LowerTypeBodies(nodes)
 	file := BuildFile(nodes)
@@ -177,7 +176,7 @@ func TestScopeAt_TypeBodyFunctionBody(t *testing.T) {
 	// so the parameter `g` is visible in the function body. The body `g.v` sits
 	// at col 5 on line 5.
 	input := "struct P\n  v: Int\n\n  fn get(g: P) -> Int\n    g.v\n  end\nend"
-	tokens := lexer.Lex(input)
+	tokens := lex(input)
 	nodes, _ := parser.ParseWithRecovery(tokens)
 	nodes = ast.LowerTypeBodies(nodes)
 	file := BuildFile(nodes)

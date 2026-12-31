@@ -30,7 +30,7 @@ func buildAndCheckProject(t *testing.T, src string) (*analysis.FileAnalysis, []a
 	if err := os.WriteFile(mainPath, []byte(src), 0644); err != nil {
 		t.Fatalf("write main.nomi: %v", err)
 	}
-	entryNodes, _ := parser.ParseWithRecovery(lexer.Lex(src))
+	entryNodes, _ := parser.ParseWithRecovery(lex(src))
 	// SYNTHESIS RUNS ON THE CALLER'S SLICE, and skipping it is how a first
 	// draft of this test measured zero diagnostics. buildProjectWithCache
 	// synthesizes into its OWN local copy (`entryNodes = extendedEntry`), so

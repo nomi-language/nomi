@@ -6,7 +6,6 @@ import (
 	"testing"
 
 	"github.com/nomi-language/nomi/internal/ast"
-	"github.com/nomi-language/nomi/internal/lexer"
 )
 
 // shapeOf lists, in source order, the tuple, map, lambda and function
@@ -14,7 +13,7 @@ import (
 // parsed as.
 func shapeOf(t *testing.T, src string) string {
 	t.Helper()
-	nodes, err := Parse(lexer.Lex(src))
+	nodes, err := Parse(lex(src))
 	if err != nil {
 		t.Fatalf("Parse(%q): %v", src, err)
 	}
@@ -57,7 +56,7 @@ func wantShape(t *testing.T, src, want string) {
 
 func wantParseError(t *testing.T, src, want string) {
 	t.Helper()
-	_, err := Parse(lexer.Lex(src))
+	_, err := Parse(lex(src))
 	if err == nil {
 		t.Fatalf("Parse(%q): the parser accepts it, want an error containing %q", src, want)
 	}
@@ -99,7 +98,7 @@ func TestHashTupleNamesTheParenthesizedForm(t *testing.T) {
 		"x = case p\n    #(a, _) -> a\nend",
 		"f = fn #(a, b) -> a",
 	} {
-		_, err := Parse(lexer.Lex(src))
+		_, err := Parse(lex(src))
 		if err == nil {
 			t.Errorf("Parse(%q): the parser accepts it", src)
 			continue
@@ -254,7 +253,7 @@ func TestOldSpellingsAreErrors(t *testing.T) {
 		"fn f(p: {}) -> Int { 1 }",
 		"fn f(p: .{x: Int}) -> Int { p.x }",
 	} {
-		if _, err := Parse(lexer.Lex(src)); err == nil {
+		if _, err := Parse(lex(src)); err == nil {
 			t.Errorf("Parse(%q): the parser accepts it", src)
 		}
 	}
@@ -264,7 +263,7 @@ func TestOldSpellingsAreErrors(t *testing.T) {
 // pattern and type nodes of src, and the blocks.
 func literalKinds(t *testing.T, src string) string {
 	t.Helper()
-	nodes, err := Parse(lexer.Lex(src))
+	nodes, err := Parse(lex(src))
 	if err != nil {
 		t.Fatalf("Parse(%q): %v", src, err)
 	}
@@ -498,7 +497,7 @@ func TestSigilsAreErrors(t *testing.T) {
 		{"x = case s\n    %[\"a\", ..] -> 1\nend", "a pattern is written without `%`", ""},
 		{"x = case m\n    %{\"k\" => v} -> v\nend", "a map pattern is written without `%`", ""},
 	} {
-		_, err := Parse(lexer.Lex(c.src))
+		_, err := Parse(lex(c.src))
 		var pe ParseError
 		if !errors.As(err, &pe) || !strings.Contains(pe.Message, c.msg) {
 			t.Errorf("Parse(%q) error = %v, want %q", c.src, err, c.msg)

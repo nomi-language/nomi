@@ -1,0 +1,2 @@
+go test fuzz v1
+string("import std::io\n\nfn f(x: Int) -> Int\n    x + 1\nend\n\nfn main()\n    g = fn y: Int -> f(y)\n\n    fn f(x: Int) -> Int\n        x + 10\n    end\n\n    io.inspect(g(1) + f(1))\nend\n")

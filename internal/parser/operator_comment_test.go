@@ -5,7 +5,6 @@ import (
 	"testing"
 
 	"github.com/nomi-language/nomi/internal/ast"
-	"github.com/nomi-language/nomi/internal/lexer"
 )
 
 // commentTexts is the text of each comment in trivia, joined by ", ".
@@ -26,7 +25,7 @@ func trailingOf(n ast.Node) string { return commentTexts(n.(ast.HasTrivia).GetTr
 // (ParseFile), and answers its expression.
 func exprOf(t *testing.T, src string) ast.Node {
 	t.Helper()
-	nodes, _, err := ParseFile(lexer.Lex(src))
+	nodes, _, err := ParseFile(lex(src))
 	if err != nil {
 		t.Fatalf("%v\n%s", err, src)
 	}

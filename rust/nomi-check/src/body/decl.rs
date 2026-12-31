@@ -318,6 +318,10 @@ impl<'a> Checker<'_, 'a> {
     /// Checks a declaration written in a block, whose names are the block's.
     pub(super) fn nested(&mut self, node: &'a Node) {
         let file = self.file();
+        let decl = self.declared.program.by_node.get(&(file, node.head.id));
+        if let Some(decl) = decl {
+            self.later.remove(decl);
+        }
         self.item(file, node);
         self.rule_of(file, node);
     }

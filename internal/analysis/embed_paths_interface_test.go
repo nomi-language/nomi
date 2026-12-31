@@ -5,6 +5,8 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+
+	"github.com/nomi-language/nomi/internal/harvest"
 )
 
 // A literal path read from another file's `pub embed` is checked against
@@ -36,6 +38,7 @@ func TestEmbeddedPathsCheckTheSameAgainstInterfaces(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
+	harvest.File(filepath.Join(dir, "main.nomi"), files["main.nomi"])
 	want, got := interfaceDumps(p, p.texts)
 	if want != got {
 		t.Fatalf("checked against interfaces differs from a full check:\n%s", dumpDiff(want, got))

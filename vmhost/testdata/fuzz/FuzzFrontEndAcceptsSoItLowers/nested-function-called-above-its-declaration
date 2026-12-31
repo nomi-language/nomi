@@ -1,0 +1,2 @@
+go test fuzz v1
+string("import std::io\n\nfn main()\n    fn even?(n: Int) -> Bool\n        if n == 0 then True else odd?(n - 1)\n    end\n\n    fn odd?(n: Int) -> Bool\n        if n == 0 then False else even?(n - 1)\n    end\n\n    io.inspect(even?(4))\nend\n")

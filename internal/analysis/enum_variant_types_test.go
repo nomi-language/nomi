@@ -2,13 +2,12 @@ package analysis
 
 import (
 	"github.com/nomi-language/nomi/internal/ast"
-	"github.com/nomi-language/nomi/internal/lexer"
 	"github.com/nomi-language/nomi/internal/parser"
 	"testing"
 )
 
 func TestEnumVariantTypes(t *testing.T) {
-	tokens := lexer.Lex(`
+	tokens := lex(`
 enum Result<T, E>
     Ok T
     Err E
