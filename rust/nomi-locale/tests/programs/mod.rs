@@ -13,7 +13,7 @@ use crate::json::Json;
 /// Chinese or Korean carries.
 static CLDR: LazyLock<[Vec<u8>; 3]> = LazyLock::new(|| {
     ["root", "locales", "collation-cjk"].map(|name| {
-        let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../internal/cldrfull");
+        let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("../nomi-locale/data");
         let path = dir.join(name).with_extension("cldr");
         std::fs::read(&path).unwrap_or_else(|e| panic!("{}: {e}", path.display()))
     })

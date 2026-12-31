@@ -1,7 +1,9 @@
 // Package cldrfull compiles every locale's CLDR data into a binary:
-// root.cldr, locales.cldr and collation-cjk.cldr, which internal/cldrgen
-// writes (`go generate ./internal/cldrfull`; cldrgen's
-// TestGeneratedDataIsCurrent fails while any is stale).
+// root.cldr, locales.cldr and collation-cjk.cldr, which are in
+// rust/nomi-locale/data, embedded by the Go package there. The Rust crate
+// nomi-cldr writes them, and internal/cldrgen (`go generate
+// ./internal/cldrfull`) writes the same bytes; cldrgen's
+// TestGeneratedDataIsCurrent fails while any is stale.
 //
 // `nomi`, the language server and the tour link it, through vmhost: a
 // program run in process gets its locales' data from here, cut to what its

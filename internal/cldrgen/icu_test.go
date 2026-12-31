@@ -35,7 +35,7 @@ func TestCollationMatchesICU(t *testing.T) {
 	if oracle == "" {
 		t.Skip("set NOMI_ICU_ORACLE to a build of testdata/icuoracle.c")
 	}
-	rules, err := ReadCollationRules("data")
+	rules, err := ReadCollationRules(vendored)
 	if err != nil {
 		t.Fatal(err)
 	}

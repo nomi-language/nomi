@@ -1,4 +1,4 @@
-// Command extract writes the trimmed CLDR files internal/cldrgen/data holds
+// Command extract writes the trimmed CLDR files rust/nomi-cldr/data holds
 // from an unpacked cldr-json release, and with `collation` the collation
 // files of data/collation from the unpacked CLDR source release (see
 // collation.go).
@@ -38,7 +38,7 @@ import (
 
 func main() {
 	if len(os.Args) == 3 && os.Args[1] == "collation" {
-		if err := extractCollation(os.Args[2], filepath.Join("internal", "cldrgen", "data", "collation")); err != nil {
+		if err := extractCollation(os.Args[2], filepath.Join(cldrgen.DataDir, "collation")); err != nil {
 			fmt.Fprintln(os.Stderr, "extract:", err)
 			os.Exit(1)
 		}
@@ -49,7 +49,7 @@ func main() {
 		fmt.Fprintln(os.Stderr, "       go run ./internal/cldrgen/extract collation <dir of the unpacked CLDR release>")
 		os.Exit(2)
 	}
-	if err := run(os.Args[1], filepath.Join("internal", "cldrgen", "data")); err != nil {
+	if err := run(os.Args[1], cldrgen.DataDir); err != nil {
 		fmt.Fprintln(os.Stderr, "extract:", err)
 		os.Exit(1)
 	}

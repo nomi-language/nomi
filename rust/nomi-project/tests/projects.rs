@@ -34,7 +34,7 @@ const EXPORT: &str = "NOMI_PROJECT_CASES";
 
 fn locales() -> &'static Data {
     static ALL: LazyLock<Data> = LazyLock::new(|| {
-        let from = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../internal/cldrfull");
+        let from = Path::new(env!("CARGO_MANIFEST_DIR")).join("../nomi-locale/data");
         let mut data = Data::default();
         for name in ["root.cldr", "locales.cldr"] {
             let bundle = std::fs::read(from.join(name)).unwrap_or_default();
