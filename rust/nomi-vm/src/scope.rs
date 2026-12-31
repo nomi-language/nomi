@@ -68,11 +68,14 @@ impl Scope {
 
     /// Replaces a field for the rest of the call.
     pub(crate) fn replace(&mut self, name: &str, value: Value) -> Result<(), Halt> {
-        let at = |app: &Shared<Record>| Some((app.clone(), app.layout().index_of(name)?));
-        let Some((app, index)) = self.app.as_ref().and_then(at) else {
-            return Err(Halt::malformed(format!("no app field {name} to replace")));
-        };
-        self.app = Some(app.with([(index, value)]));
+        let field = self.app.as_mut().and_then(|app| {
+            let (layout, fields) = Record::to_change(app);
+            fields.get_mut(layout.index_of(name)?)
+        });
+        match field {
+            Some(field) => *field = value,
+            None => return Err(Halt::malformed(format!("no app field {name} to replace"))),
+        }
         Ok(())
     }
 

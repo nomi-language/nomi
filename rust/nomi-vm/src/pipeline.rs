@@ -16,8 +16,8 @@ use std::collections::VecDeque;
 
 use nomi_num::Int;
 use nomi_rt::{
-    graphemes, members, tuple, Bytes, Elements, Equality, Halt, List, Map, Seq, SeqKind, Shared,
-    Stack, Step, Str, Value,
+    graphemes, members, tuple, Bytes, Elements, Equality, Halt, List, Map, Record, Seq, SeqKind,
+    Shared, Stack, Step, Str, Value,
 };
 
 use crate::control::{decided, Outcome};
@@ -678,9 +678,14 @@ impl Pipeline {
                     0xD7FF => 0xE000,
                     _ => code + 1,
                 };
-                let record = next.as_record().ok_or_else(|| wrong("of no Codepoint"))?;
-                let after = record.clone().with([(0, Value::Int(after.into()))]);
-                Some(std::mem::replace(next, Value::Record(after)))
+                let given = next.clone();
+                let Value::Record(record) = next else {
+                    return Err(wrong("of no Codepoint"));
+                };
+                if let [codepoint] = Record::to_change(record).1 {
+                    *codepoint = Value::Int(after.into());
+                }
+                Some(given)
             }
             Stage::Range(walk) => {
                 let along = walk.step(None)?;

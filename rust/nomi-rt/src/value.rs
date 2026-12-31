@@ -249,19 +249,13 @@ impl Record {
         Record::new(desc, self.fields.clone())
     }
 
-    /// The record with some fields replaced: a copy, unless nothing else
-    /// holds it. An index past the last field is ignored.
-    pub fn with(
-        mut self: Shared<Record>,
-        changes: impl IntoIterator<Item = (usize, Value)>,
-    ) -> Shared<Record> {
-        let record = Shared::make_mut(&mut self);
-        for (i, value) in changes {
-            if let Some(field) = record.fields.get_mut(i) {
-                *field = value;
-            }
-        }
-        self
+    /// The fields to change in place, and their names. A record that
+    /// something else holds is copied first.
+    #[inline(always)]
+    pub fn to_change(this: &mut Shared<Record>) -> (&Layout, &mut [Value]) {
+        let Record { desc, tag, fields } = Shared::make_mut(this);
+        let variant = desc.variants.get(*tag);
+        (variant.map_or(&desc.layout, |v| &v.layout), fields)
     }
 
     /// The field at `at` of a record that nothing else holds, which has Unit
