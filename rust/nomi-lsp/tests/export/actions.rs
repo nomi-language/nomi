@@ -27,7 +27,7 @@ use serde_json::{json, Value};
 
 use crate::{Client, Failed, Names, Row};
 
-pub const KINDS: [&str; 2] = ["code_action", "applied_edits"];
+const KINDS: [&str; 2] = ["code_action", "applied_edits"];
 
 /// Asks the `rows` of the program `id`. The edits are `applied` when that kind
 /// is asked for.
@@ -43,26 +43,10 @@ pub fn ask(
         let names = &client.names;
         let at = row["at"].as_str().unwrap_or_default();
         let of_go = row["answer"].as_array().cloned().unwrap_or_default();
-        let (start, end) = at.rsplit_once('-').ok_or("no range in a row")?;
+        let (start, _) = at.rsplit_once('-').ok_or("no range in a row")?;
         let (path, start) = names.place_of(start);
-        let range = names.range(&path, &format!("{start}-{end}"));
-        let range = range.ok_or("no range in a row")?;
-        let shown = row["diagnostics"].as_array().into_iter().flatten();
-        let shown = shown.map(|x| {
-            let mut out = x.clone();
-            let range = x["range"].as_str().and_then(|x| names.range(&path, x));
-            out["range"] = range.unwrap_or_default();
-            out
-        });
-        let shown: Value = shown.collect();
-        let params = json!({
-            "textDocument": {"uri": uri::of(&names.path(&path))},
-            "range": range,
-            "context": {"diagnostics": shown, "only": row["only"]},
-        });
-        let answer = client.ask("textDocument/codeAction", params)?;
+        let answer = offered(client, &row)?;
         let names = &client.names;
-        let answer = answer.as_array().cloned().unwrap_or_default();
         let own: Vec<Value> = answer.iter().map(|x| names.action(x)).collect();
         let why = match own == of_go {
             true => String::new(),
@@ -105,6 +89,55 @@ pub fn ask(
         count,
     };
     Ok(counts.into_iter().map(row).collect())
+}
+
+/// The actions that the server offers for a `row`.
+fn offered(client: &mut Client, row: &Value) -> Result<Vec<Value>, Failed> {
+    let names = &client.names;
+    let at = row["at"].as_str().unwrap_or_default();
+    let (start, end) = at.rsplit_once('-').ok_or("no range in a row")?;
+    let (path, start) = names.place_of(start);
+    let range = names.range(&path, &format!("{start}-{end}"));
+    let range = range.ok_or("no range in a row")?;
+    let shown = row["diagnostics"].as_array().into_iter().flatten();
+    let shown = shown.map(|x| {
+        let mut out = x.clone();
+        let range = x["range"].as_str().and_then(|x| names.range(&path, x));
+        out["range"] = range.unwrap_or_default();
+        out
+    });
+    let shown: Value = shown.collect();
+    let params = json!({
+        "textDocument": {"uri": uri::of(&names.path(&path))},
+        "range": range,
+        "context": {"diagnostics": shown, "only": row["only"]},
+    });
+    let answer = client.ask("textDocument/codeAction", params)?;
+    Ok(answer.as_array().cloned().unwrap_or_default())
+}
+
+/// The actions for a `row`, each with what is `wrong` with the text that it
+/// leaves, when something is.
+pub fn own(client: &mut Client, row: &Value) -> Result<Value, Failed> {
+    let answer = offered(client, row)?;
+    let names = &client.names;
+    let at = row["at"].as_str().unwrap_or_default();
+    let (path, _) = names.place_of(at.rsplit_once('-').ok_or("no range in a row")?.0);
+    let apply = Applied {
+        names,
+        library: &client.library,
+        document: names.path(&path),
+    };
+    let mut problems = HashMap::new();
+    let one = |x: &Value| {
+        let mut out = names.action(x);
+        let wrong = known_wrong(apply.wrong(x, &mut problems));
+        if !wrong.is_empty() {
+            out["wrong"] = wrong.into();
+        }
+        out
+    };
+    Ok(answer.iter().map(one).collect())
 }
 
 /// How the titles start that name something without a quote.

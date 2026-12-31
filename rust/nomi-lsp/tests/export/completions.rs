@@ -9,8 +9,6 @@ use serde_json::{json, Map, Value};
 
 use crate::{lines, Client, Failed, Names, Row};
 
-pub const KINDS: [&str; 2] = ["completion", "resolve"];
-
 /// Asks the rows of the program `id` in `dir`: its completions, and of each
 /// the items that `resolves` names.
 pub fn ask(
@@ -27,28 +25,11 @@ pub fn ask(
     let texts = numbered(&dir.join("texts.jsonl"), "text")?;
     let mut counts = BTreeMap::<(&'static str, String), usize>::new();
     let mut resolves = resolves.into_iter().peekable();
-    let mut inputs = BTreeSet::new();
     for row in completions {
         let at = row["at"].as_str().unwrap_or_default();
         let (path, place) = client.names.asked(&row);
-        let Some(position) = client.names.position(&path, place) else {
-            return Err(format!("{id} completion: no place in {row}").into());
-        };
-        let uri = nomi_lsp::uri::of(&client.names.path(&path));
         let is_input = path.ends_with(".toml");
-        if is_input && inputs.insert(path.clone()) {
-            // Only the sources are open from the start.
-            let text = client.names.text(&path).to_string();
-            let document = json!({"uri": uri, "text": text});
-            client.tell("textDocument/didOpen", json!({"textDocument": document}));
-        }
-        let context = match row["trigger"].as_str() {
-            Some(x) => json!({"triggerKind": 2, "triggerCharacter": x}),
-            None => json!({"triggerKind": 1}),
-        };
-        let document = json!({"uri": uri});
-        let params = json!({"textDocument": document, "position": position, "context": context});
-        let answer = client.ask("textDocument/completion", params)?;
+        let answer = asked(client, &row)?;
         let given = answer["items"].as_array().cloned().unwrap_or_default();
         let own: Vec<Value> = given
             .iter()
@@ -135,6 +116,39 @@ pub fn ask(
         count,
     };
     Ok(counts.into_iter().map(row).collect())
+}
+
+/// What the server answers to a `row`.
+fn asked(client: &mut Client, row: &Value) -> Result<Value, Failed> {
+    let (path, place) = client.names.asked(row);
+    let position = client.names.position(&path, place);
+    let position = position.ok_or_else(|| format!("completion: no place in {row}"))?;
+    let context = match row["trigger"].as_str() {
+        Some(x) => json!({"triggerKind": 2, "triggerCharacter": x}),
+        None => json!({"triggerKind": 1}),
+    };
+    let document = json!({"uri": nomi_lsp::uri::of(&client.names.path(&path))});
+    let params = json!({"textDocument": document, "position": position, "context": context});
+    client.ask("textDocument/completion", params)
+}
+
+/// The items for a `row`, in their order.
+pub fn own(client: &mut Client, row: &Value) -> Result<(Vec<Value>, bool), Failed> {
+    let answer = asked(client, row)?;
+    let (path, _) = client.names.asked(row);
+    let items = answer["items"].as_array().into_iter().flatten();
+    let items = items.map(|x| client.names.offered(&path, x)).collect();
+    Ok((items, answer["isIncomplete"] == json!(true)))
+}
+
+/// The documentation of the first item for a `row` that has the label `item`.
+pub fn own_docs(client: &mut Client, row: &Value) -> Result<Value, Failed> {
+    let answer = asked(client, row)?;
+    let mut items = answer["items"].as_array().into_iter().flatten();
+    let item = items.find(|x| x["label"] == row["item"]);
+    let item = item.ok_or_else(|| format!("no item of {row}"))?;
+    let answer = client.ask("completionItem/resolve", item.clone())?;
+    Ok(client.names.documented(&answer).into())
 }
 
 fn numbered(path: &Path, field: &str) -> Result<HashMap<u64, Value>, Failed> {

@@ -1343,6 +1343,7 @@ end
 test "goes on"
     io.eprint("ready")
     timer.sleep(Duration.seconds(600))
+    assert True
 end
 "#;
 

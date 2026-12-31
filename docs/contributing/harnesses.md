@@ -543,11 +543,12 @@ exports, so that `cargo test -p <crate>` checks the crate's answers with no Go
 and no variable set. The sections below name the export, and the variable that hands a test a
 whole fresh one instead of the sample. The crates are `nomi-num`, `nomi-text`,
 `nomi-regex`, `nomi-locale`, `nomi-phrase`, `nomi-zones`, `nomi-crypto`,
-`nomi-report`, `nomi-syntax` and `nomi-format`.
+`nomi-report`, `nomi-syntax`, `nomi-format`, `nomi-docgen`, `nomi-lsp` and
+`nomi-cli`.
 
 A sample has cases of every function and kind of answer. When it was taken it
 reached every region of its crate's own code that the whole export reaches, by
-LLVM's coverage. The cases that show a defect
+LLVM's coverage ("The Rust language server" below says what its own reached). The cases that show a defect
 [`rust/go-defects.md`](../../rust/go-defects.md) lists were left out, as far as
 their text tells: the test of such an answer is written with its fix.
 
@@ -565,6 +566,11 @@ Beside it, `files.txt` holds digests of a text and of its answers, for the
 repository's own files and Markdown blocks, with no copy of the text. A text
 that was edited since has another digest, and is counted and left out. Nothing
 writes that table again, so what holds a crate for good is `texts.txt`.
+
+The cases of commands, sessions, requests, pages and the language server have
+the form of `texts.txt` too. An answer there is what the Rust command says. Go
+gave each of them, but for the ones where the list of differences beside the
+test, or `rust/go-defects.md`, says that Go is wrong.
 
 ### Text
 
@@ -1040,15 +1046,30 @@ catalog semantic tokens. It says what it answers when it starts, and an editor
 asks for nothing else.
 
 `rust/nomi-lsp/tests/session.rs` runs the binary as an editor does.
-`rust/nomi-lsp/tests/export/` opens each program of a `TestLSPExport` tree in
-a server and asks every question the server takes, once the server has lowered
-the open files and has nothing left to do. It fails when a row differs
-that `rust/nomi-lsp/tests/differs.txt` does not list, or when a listed one
-agrees. A request about a place has many rows, so for those a line of the list
-has how many of a program's differ for one reason. The items of an answer about
-a whole document, as its semantic tokens, are counted in the same way.
-`NOMI_LSP_UPDATE=1` writes
-the list. `NOMI_LSP_SHOW=1` prints both answers of a row whose reason is not
+`rust/nomi-lsp/tests/cases/questions.txt` has programs, each with questions and
+what the server says to them, and `the_answers_are_those_of_the_cases`
+(`rust/nomi-lsp/tests/export/cases.rs`) requires those answers with no Go. The
+module's doc has the form. Most of the programs are the small ones that the Go
+server's tests ask about. They were taken from a whole export by the kind of
+question, by the reason for which an answer is another than Go's, and until they
+reached all but some thirty of the regions of `nomi-lsp`, `nomi-hover`,
+`nomi-complete` and `nomi-query` that the export's `snippets`, `edits`, `broken`
+and `projects` reach. A program named `broken` or `projects` is one of the
+export's, cut down to what its question needs. `not_yet.txt` beside it has the
+questions that the server does not answer as Go's rightly does, and the test
+`what_is_not_yet_answered_is_still_not` fails when one gets its answer. An answer
+has the documentation, the names and the places of std's declarations, so a change
+of std changes some.
+
+`NOMI_LSP_CASES` names a `TestLSPExport` tree to compare with instead.
+`rust/nomi-lsp/tests/export/` opens each of its programs in a server and asks every
+question the server takes, once the server has lowered the open files and has
+nothing left to do. `rust/nomi-lsp/tests/differs.txt` lists the reasons for which
+an answer is another than Go's, by the kind of question. The test finds the reason
+of each row that differs, and fails when the list has not got it. When the export
+is whole, it fails too when a listed reason has no row, and `NOMI_LSP_UPDATE=1`
+writes the list. It prints how many rows each reason has.
+`NOMI_LSP_SHOW=1` prints both answers of a row whose reason is not
 known, and `NOMI_LSP_SHOW=places` those of the requests about a place.
 `NOMI_LSP_SHOW=hover` prints those of one kind, a reason in place of a kind
 prints the rows that have it, and
@@ -1059,13 +1080,11 @@ offered, and `applied_edits` applies every action it gets: the text it leaves
 must parse, as a manifest or a catalog where it is one, and a fix must leave a
 program without the diagnostic of the checker's that it is for. The items of a
 list are compared as a set first, and then in their order. Those in a manifest
-or a catalog have no order in an export. An export of fewer programs is held to
-the lines of its own.
+or a catalog have no order in an export.
 
 The parser's errors are held this way too. What the checker reports is only
 counted: "The checker" above holds it. The export must be of the same source
-tree, and the test says when it is not. Without its variable it checks nothing.
-The path is absolute:
+tree, and the test says when it is not. The path is absolute:
 
 ```sh
 NOMI_LSP_CASES=<that dir> cargo test --release --manifest-path rust/Cargo.toml -p nomi-lsp --test export -- --nocapture
@@ -1127,14 +1146,20 @@ NOMI_DAP_CONVERSATIONS=<that dir> cargo test --release --manifest-path rust/Carg
 The crate `nomi-mcp` is `nomi mcp` with no Go. Its design is in its crate doc.
 `TestMCPExport` (`internal/mcp/export_test.go`) writes a small project, asks Go's
 server for the list of tools and calls each tool on it, and keeps each request
-with its answer. `rust/nomi-cli/tests/mcp/main.rs` writes the project again, sends
-the same requests to `nomi-rs mcp` and requires the same answers. `differs.txt`
-beside it lists each request that has another one, and why. The test fails when
-another request has one or a listed one has not. `NOMI_MCP_BOTH=1` prints both
-answers of a request that differs.
+with its answer. `rust/nomi-cli/tests/mcp/main.rs` sends such a conversation to
+`nomi-rs mcp`. `rust/nomi-cli/tests/cases/mcp.txt` has one, which needs no Go: the
+files of a project, the edits between requests, and each request with its answer,
+where `<project>` is the project's directory. The answers to the requests for
+what a code means are texts of the crate, so few of those are in it. The answers
+name std's declarations, so a change of std changes some.
 
-The answers hold the paths of the project, so the Rust test writes it at the
-same place. Both paths are absolute:
+`NOMI_MCP_STEPS` holds the server to Go's whole export instead. `differs.txt`
+beside the test lists each request that has another answer than Go's, and why. The
+test fails when another request has one or a listed one has not. `NOMI_MCP_BOTH=1`
+prints both answers of a request that differs.
+
+The answers of Go's hold the paths of the project, so that comparison writes it at
+the same place. Both paths are absolute:
 
 ```sh
 NOMI_EXPORT_MCP=<empty dir> go test ./internal/mcp -run '^TestMCPExport$' -count=1
@@ -1149,13 +1174,18 @@ a code with none, but for the three of the hints that `nomi check --hints` adds.
 
 ### The Rust page generator
 
-The crate `nomi-docgen` writes what `cmd/nomi-docgen` writes, with the same
-modes. `rust/nomi-docgen/tests/pages.rs` requires each file to be Go's, and a
-list in it names each file that is not, and why. The Examples section and the
-cheat sheet's page are compared with those in the repository. The other files
-are not in it, so Go's tool writes them first, and `NOMI_DOCGEN_PAGES` names
-their directory. Without it the test compares only the first two. The mode
-`-llms` reads the tour that it writes to, so that one is a copy:
+The crate `nomi-docgen` writes what `cmd/nomi-docgen` writes, with the same modes.
+`rust/nomi-docgen/tests/pages.rs` compares the Examples section and the cheat
+sheet's page with those in the repository. The other files are not in it. For them
+`rust/nomi-docgen/tests/cases/pages.txt` has a small set of documents, cut from
+those of `docs`, with the pages of each, and some modules of std with what the
+reference and the text for models say of each. A module has the digest of the text
+that its pages were written from, and one that was edited since is left out.
+
+`NOMI_DOCGEN_PAGES` names a directory of the pages Go's tool writes of the whole
+repository, and each file is then required to be Go's. A list in the test names
+each that is not, and why. The mode `-llms` reads the tour that it writes to, so
+that one is a copy:
 
 ```sh
 go run ./cmd/nomi-docgen <dir>/reference
@@ -1419,7 +1449,7 @@ only the engine lacks. Its `test` reports a test that has such a gap as
 `editors/` and `tree-sitter-nomi/`, which `rust/nomi-cli/build.rs` puts in the
 binary. It has no part that is built for a release, so it refuses to install
 Zed's and VS Code's as a Go build from source does, and it leaves VS Code's
-extension to VS Code to remove. The lines of `invocations.txt` run it with a home
+extension to VS Code to remove. The lines of `cases/commands.txt` run it with a home
 of their own and small scripts for `hx`, `cc` and `code`. To run it by hand
 elsewhere than in the user's own directories, `XDG_CONFIG_HOME` and
 `XDG_DATA_HOME` are cleared too, since they come before `HOME`.
@@ -1473,24 +1503,31 @@ the one `NOMI_ENGINE_BIN` names, then the one beside itself, then the one on
 `PATH`. A program that uses `std::compiler` is attached to the
 `nomi-engine-compiler` beside that one. `--image` writes the image alone.
 
-`commands_do_the_same` (`rust/nomi-cli/tests/commands/main.rs`) runs each
-command line of `invocations.txt` with a built Go `nomi` and with `nomi-rs`. It
-requires the same standard output, standard error and exit status, and the same
-files left behind or removed. A line can hold steps to take while a command runs,
-which is how `--watch` is compared: text to wait for, a file to replace, SIGINT.
-`a_profile_has_the_shape_of_gos` compares what `--profile` prints but for the
-times. Neither command keeps passes there, but in a line
-that sets `NOMI_ARTIFACT_CACHE` to nothing. `differ.txt` lists the lines that differ, each with its
-reason, and the test fails when that list is another. `programs.rs` holds the
-small programs that the lines name. A new flag or message gets a line. No
-request leaves the machine: a line that names a package names one of
-`example.com`, which `NOMI_TEST_PACKAGE_HOSTS` puts at a port of this machine
-where nothing listens. Each line has a package cache and a home directory of its
-own. `the_summary_is_of_go` holds `src/help.txt` to what `nomi help` prints.
-Both paths are absolute, and without `NOMI_GO` the tests check nothing. Both
-commands have the commit that they were built from stamped into them, which may
-not be the same one, so the Go command is built without it and the test reads
-`unknown` where the Rust command names its own:
+`rust/nomi-cli/tests/cases/commands.txt` has command lines, each with what
+`nomi-rs` does for it: its standard output, its standard error, its exit status,
+and the files it leaves behind or removes. `each_line_does_what_its_case_has`
+(`rust/nomi-cli/tests/commands/main.rs`) runs each and needs no Go. A line can hold
+steps to take while a command runs, which is how `--watch` is held: text to wait
+for, a file to replace, SIGINT. Of what `--profile` prints a case has the shape,
+with no times. A command keeps no passes there, but in a line that sets
+`NOMI_ARTIFACT_CACHE` to nothing. `programs.rs` holds the small programs that the
+lines name. A new flag or message gets a line. No request leaves the machine: a
+line that names a package names one of `example.com`, which
+`NOMI_TEST_PACKAGE_HOSTS` puts at a port of this machine where nothing listens.
+Each line has a package cache and a home directory of its own. A line whose
+answer `rust/go-defects.md` calls wrong has the reason, as `defect`, in place of
+an answer, and is not run.
+
+The test runs the engine that `NOMI_ENGINE_BIN` names, or else builds it.
+`NOMI_BUILD_ONLY=<text>` runs only the lines that hold the text.
+
+With `NOMI_GO` naming a built Go `nomi`, `a_line_does_the_same_as_in_go` runs each
+line with both commands and requires the same of them. `differ.txt` lists the
+lines that differ, each with its reason, and the test fails when that list is
+another. `the_summary_is_of_go` holds `src/help.txt` to what `nomi help` prints.
+Both paths are absolute. Both commands have the commit that they were built from
+stamped into them, which may not be the same one, so the Go command is built
+without it, and a case has `unknown` where the Rust command names its own:
 
 ```sh
 go build -buildvcs=false -o <go nomi> ./cmd/nomi
@@ -1498,22 +1535,20 @@ cargo build --release --manifest-path rust/Cargo.toml -p nomi-vm -p nomi-compile
 NOMI_GO=<go nomi> NOMI_ENGINE_BIN=<the engine> cargo test --release --manifest-path rust/Cargo.toml -p nomi-cli --test commands -- --nocapture
 ```
 
-`NOMI_BUILD_ONLY=<text>` runs only the lines that hold the text, and prints what
-both sides did for each that differs.
-
 ### The Rust REPL
 
-`nomi_compile::repl` is the session behind `nomi-rs` with no word. It is held
-to Go's by transcripts. `rust/nomi-cli/tests/repl/scripts.txt` has the scripts,
-each of the lines that someone types. `TestReplExport`
-(`cmd/nomi/repl_export_test.go`) runs each in a session of Go's REPL with a piped
-input, and writes what it says, with the stream of each line, to the empty
-directory that `NOMI_REPL_EXPORT` names, an absolute path. Without the
-variable it is skipped. `a_session_says_what_gos_does`
-(`rust/nomi-cli/tests/repl/main.rs`) requires the same of the Rust session.
+`nomi_compile::repl` is the session behind `nomi-rs` with no word.
+`rust/nomi-cli/tests/cases/repl.txt` has scripts, each of the lines that someone
+types, with what a session says, and `a_session_says_what_its_case_has`
+(`rust/nomi-cli/tests/repl/main.rs`) requires it. A change to what the REPL prints
+or takes gets a script.
+
+`TestReplExport` (`cmd/nomi/repl_export_test.go`) runs each script in a session of
+Go's REPL with a piped input, and writes what it says, with the stream of each
+line, to the empty directory that `NOMI_REPL_EXPORT` names, an absolute path. The
+Rust test compares with that directory instead when the variable names it.
 `differ.txt` lists the scripts whose transcripts differ, each with its reason,
-and the test fails when that list is another. A change to what either REPL
-prints or takes gets a script.
+and the test fails when that list is another.
 
 ```sh
 NOMI_REPL_EXPORT=<an empty directory> go test ./cmd/nomi -run '^TestReplExport$' -count=1

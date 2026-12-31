@@ -37,17 +37,11 @@ pub fn ask(
 ) -> Result<Vec<Row>, Failed> {
     let mut counts = BTreeMap::<String, usize>::new();
     for row in rows {
-        let asked = client.names.params(kind, &row);
-        let (path, params) = asked.ok_or_else(|| format!("{id} {kind}: no place in {row}"))?;
-        let own = match client.asked(method, params)? {
-            Ok(answer) => client.names.places(kind, &path, &answer),
-            Err(error) => json!({"error": error["message"]}),
-        };
+        let own = own(client, (kind, method), &row)?;
         let of_go = match row.get("error") {
             Some(error) => json!({"error": error}),
             None => row["answer"].clone(),
         };
-        let own = sorted(own);
         let of_go = sorted(of_go);
         let is_none = |x: &Value| x.is_null() || x.as_array().is_some_and(|x| x.is_empty());
         let why = match own == of_go || is_none(&own) && is_none(&of_go) {
@@ -63,6 +57,20 @@ pub fn ask(
         count,
     };
     Ok(counts.into_iter().map(row).collect())
+}
+
+/// What the server answers to a `row` of one kind.
+pub fn own(
+    client: &mut Client,
+    (kind, method): (&str, &str),
+    row: &Value,
+) -> Result<Value, Failed> {
+    let asked = client.names.params(kind, row);
+    let (path, params) = asked.ok_or_else(|| format!("{kind}: no place in {row}"))?;
+    Ok(sorted(match client.asked(method, params)? {
+        Ok(answer) => client.names.places(kind, &path, &answer),
+        Err(error) => json!({"error": error["message"]}),
+    }))
 }
 
 /// An answer whose places are in the order of their text. A client reads
