@@ -16,7 +16,7 @@ use crate::names::Name;
 use crate::print::spelled;
 use crate::program::{DeclKind, Means, Shape};
 use crate::rational::Rational;
-use crate::source::Extent;
+use crate::source::{tag_at, Extent};
 use crate::types::TypeKind;
 
 use super::names::Found;
@@ -107,13 +107,6 @@ fn statics(parts: &[StringPart]) -> String {
         StringPart::Expr(_) => None,
     });
     texts.collect()
-}
-
-/// Where a tagged literal's tag is.
-fn tag_at(node: &Node, x: &TaggedString) -> Pos {
-    let pos = node.head.pos;
-    let start = pos.col.saturating_sub(x.tag.len() as u32);
-    Pos::new(pos.line, start.max(1))
 }
 
 const SEQUENCES: [Item; 3] = [Item::List, Item::Vector, Item::Set];

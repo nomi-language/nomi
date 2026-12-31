@@ -2,7 +2,7 @@
 
 use nomi_image::*;
 
-use super::routes::Route;
+use super::routes::{Route, HASH};
 use super::value::reads_old;
 use super::{Builder, Instance, Item, Val};
 use crate::body::{self, *};
@@ -275,6 +275,10 @@ impl Builder<'_> {
             },
             _ => return format!("{module}.{}", decl.name),
         };
+        // The machine hashes every collection itself.
+        if matches!(&*owner, "List" | "Map" | "Set" | "Vector") && &*decl.name == "hash" {
+            return HASH.into();
+        }
         let bare = BARE.contains(&owner.as_str())
             || BARE_FUNCTIONS
                 .iter()
@@ -373,10 +377,14 @@ impl Builder<'_> {
             }
             Callee::Value(_) => false,
         };
-        // One of std's that leaves a default out before what it gives shows
-        // its value alone.
+        // One of std's with no type parameters that leaves a default out
+        // before what it gives shows its value alone.
+        let generic = match &c.callee {
+            Callee::Fn(_, args) | Callee::Method { args, .. } => !args.is_empty(),
+            Callee::Value(_) => false,
+        };
         let left = c.args.iter().position(|a| matches!(a, Arg::Default(_)));
-        let gap = of_std && left.is_some_and(|n| n < last_given(c));
+        let gap = of_std && !generic && left.is_some_and(|n| n < last_given(c));
         let shows = self.watching() && !gap && !c.args.iter().any(piped);
         // One of the program's records its arguments before it is made.
         let before = match &c.callee {
@@ -903,7 +911,7 @@ impl Builder<'_> {
             ("inspect", &[v]) => self.debug(at, v),
             ("equal?", &[l, r]) => self.compared(at, body::CompareOp::Eq, l, r),
             ("compare", &[l, r]) => self.order(at, l, r),
-            ("hash", &[v]) => Ok(self.host_call(at, "vm.hash_value", vec![v.t], returns, tail)),
+            ("hash", &[v]) => Ok(self.host_call(at, HASH, vec![v.t], returns, tail)),
             _ => self.of_record(at, method, ty, args, self.plain(returns)),
         }
     }
@@ -1111,11 +1119,10 @@ impl Builder<'_> {
         let (target, by) = match self.target(callee)? {
             Target::Fn(target) => (target, None),
             Target::Dispatched(target, by) => (target, Some(by)),
-            Target::Structural(..) => {
-                let (lhs, rhs) = self.operands(l, r, None, true)?;
+            Target::Structural(_, of) => {
                 return match using {
                     OperatorUse::Equal(op) | OperatorUse::Rank(op) => {
-                        self.compared(e.pos, op, lhs, rhs)
+                        self.by_value(e.pos, op, of, l, r)
                     }
                     OperatorUse::Value => gap("an operator the language makes of a type's parts"),
                 };

@@ -489,9 +489,20 @@ impl<'a> Checker<'_, 'a> {
     }
 
     fn needs(&mut self, pos: Pos, what: impl Into<Box<str>>, ty: TypeId) {
+        self.needs_helped(pos, what, ty, None);
+    }
+
+    fn needs_helped(
+        &mut self,
+        pos: Pos,
+        what: impl Into<Box<str>>,
+        ty: TypeId,
+        help: Option<String>,
+    ) {
         if !self.is_refused(ty) {
-            let (what, ty) = (what.into(), self.resolved(ty));
-            self.mispattern(pos, Mispattern::Needs { what, ty });
+            let (what, ty) = (what.into(), self.told(ty));
+            let problem = Problem::Pattern(Mispattern::Needs { what, ty });
+            self.problem_helped(pos, problem, help, None);
         }
     }
 
@@ -746,7 +757,18 @@ impl<'a> Checker<'_, 'a> {
                         let named = spelled(&x.variant).into();
                         self.mispattern(pos, Mispattern::NamesOther { named, ty: whole });
                     }
-                    _ => self.needs(pos, "enum pattern requires an enum type", whole),
+                    _ => {
+                        let tag = self.body.case_literal.clone();
+                        let help = tag.map(|tag| {
+                            let is = self.program().display(whole);
+                            format!(
+                                "a `{tag}` literal is a {is}, not a Result: it is checked when \
+                                 the program is checked"
+                            )
+                        });
+                        let (what, ty) = ("enum pattern requires an enum type", whole);
+                        self.needs_helped(pos, what, ty, help);
+                    }
                 }
                 bind(self, None);
             }

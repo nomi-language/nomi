@@ -10,7 +10,7 @@ use std::sync::{Arc, OnceLock};
 
 use nomi_locale::Data;
 use nomi_phrase::Catalog;
-use nomi_syntax::ast::{Head, Node, NodeKind, Span, Spread};
+use nomi_syntax::ast::{Head, Node, NodeKind, Span, Spread, TaggedString};
 use nomi_syntax::diagnostic::{Failure, ParseError};
 use nomi_syntax::lexer::lex;
 use nomi_syntax::parser::{parse_file, parse_resilient, Recovered};
@@ -83,7 +83,12 @@ impl Source {
 
     /// The text that the expression `node` was read from, on one line.
     pub(crate) fn written(&self, node: &Node) -> String {
-        let text = self.between(starts_at(node), node.head.span.end);
+        let first = first_of(node);
+        let start = match &first.kind {
+            NodeKind::TaggedString(x) => tag_at(first, x),
+            _ => first.head.pos,
+        };
+        let text = self.between(start, node.head.span.end);
         text.split_whitespace().collect::<Vec<_>>().join(" ")
     }
 
@@ -864,18 +869,30 @@ pub(crate) fn before(pos: Pos, count: u32) -> Pos {
     Pos::new(pos.line, pos.col.saturating_sub(count))
 }
 
-/// Where an expression's text starts. A node's own place may be further in,
-/// as a binary expression's is at its operator.
+/// Where an expression starts. A node's own place may be further in, as a
+/// binary expression's is at its operator. A tagged literal's is at its quote.
 pub(crate) fn starts_at(node: &Node) -> Pos {
+    first_of(node).head.pos
+}
+
+/// The part of an expression that its text starts with.
+fn first_of(node: &Node) -> &Node {
     match &node.kind {
-        NodeKind::Call(x) => starts_at(&x.func),
-        NodeKind::Unwrap(x) => starts_at(&x.expr),
-        NodeKind::Binary(x) => starts_at(&x.left),
-        NodeKind::Is(x) => starts_at(&x.value),
-        NodeKind::Ascription(x) => starts_at(&x.value),
-        NodeKind::FieldAccess(x) => starts_at(&x.object),
-        _ => node.head.pos,
+        NodeKind::Call(x) => first_of(&x.func),
+        NodeKind::Unwrap(x) => first_of(&x.expr),
+        NodeKind::Binary(x) => first_of(&x.left),
+        NodeKind::Is(x) => first_of(&x.value),
+        NodeKind::Ascription(x) => first_of(&x.value),
+        NodeKind::FieldAccess(x) => first_of(&x.object),
+        _ => node,
     }
+}
+
+/// Where a tagged literal's tag is.
+pub(crate) fn tag_at(node: &Node, x: &TaggedString) -> Pos {
+    let pos = node.head.pos;
+    let start = pos.col.saturating_sub(x.tag.len() as u32);
+    Pos::new(pos.line, start.max(1))
 }
 
 #[cfg(test)]

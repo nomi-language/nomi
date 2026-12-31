@@ -123,7 +123,7 @@ impl Builder<'_> {
                 let once = self.tables.once(*id);
                 let module = &self.tables.file(once.file).module;
                 (
-                    once.path.to_string(),
+                    once.name.to_string(),
                     format!("{module}.{}", once.path),
                     None,
                 )
@@ -290,12 +290,21 @@ impl Builder<'_> {
         let mut of = target.clone();
         let holder = of.args.iter_mut().filter(|(n, _)| &**n == "self");
         holder.for_each(|x| x.1 = ty);
-        if let Some(slot) = slot {
-            self.symbol(Item::Default(of, *slot));
+        let reached = self.checker.reached(target.func, &target.args, ty);
+        if let Some(slot) = *slot {
+            // The impl's own default, or the interface's when it has none.
+            let own = match reached {
+                Ok(Reached::Fn(found)) => {
+                    let params = &self.tables.func(found.func).params;
+                    params.get(slot).is_some_and(|p| p.default).then_some(found)
+                }
+                _ => None,
+            };
+            self.symbol(Item::Default(own.unwrap_or(of), slot));
             return;
         }
         let generic = !self.tables.func(target.func).type_params.is_empty();
-        match self.checker.reached(target.func, &target.args, ty) {
+        match reached {
             Ok(Reached::Fn(found))
                 if generic || !self.std_file(self.tables.func(found.func).file) =>
             {
@@ -587,7 +596,8 @@ impl Builder<'_> {
         match (item, link.is_empty()) {
             // A cell has the symbol, and its function has none.
             (Item::Test(_) | Item::Site(_), _) => name,
-            (Item::Once(_) | Item::Literal(..), _) | (_, true) => crate::text::quote(&name),
+            (Item::Once(id), _) => crate::text::quote(&self.tables.once(*id).path),
+            (Item::Literal(..), _) | (_, true) => crate::text::quote(&name),
             _ => format!("@{}", crate::text::quote(&link)),
         }
     }
@@ -626,7 +636,7 @@ impl Builder<'_> {
             }
             Item::Once(id) => {
                 let once = self.tables.once(*id);
-                (format!("`once {}`", once.path), once.pos)
+                (format!("`once {}`", once.name), once.pos)
             }
             Item::Test(n) => {
                 let tests = self.checker.tests().unwrap_or_default();
@@ -786,7 +796,10 @@ impl Builder<'_> {
                 self.failure(*ty, at, at)?
             }
         };
-        func.name = self.pool.image[sym].name;
+        func.name = match item {
+            Item::Once(id) => self.pool.str(&self.tables.once(*id).path),
+            _ => self.pool.image[sym].name,
+        };
         func.sym = match item {
             Item::Once(_) | Item::Literal(..) | Item::Check(..) | Item::Test(_) => None,
             Item::Site(_) => None,
