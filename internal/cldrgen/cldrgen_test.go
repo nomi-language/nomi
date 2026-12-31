@@ -15,18 +15,21 @@ import (
 	"github.com/nomi-language/nomi/internal/stdplural"
 )
 
+// vendored is DataDir from this package.
+const vendored = "../../" + DataDir
+
 func TestGeneratedDataIsCurrent(t *testing.T) {
-	blobs, err := GenerateAll("data")
+	blobs, err := GenerateAll(vendored)
 	if err != nil {
 		t.Fatalf("generation fails: %v", err)
 	}
 	for name, want := range blobs {
-		got, err := os.ReadFile(filepath.Join("..", "cldrfull", name))
+		got, err := os.ReadFile(filepath.Join("..", "..", OutDir, name))
 		if err != nil {
 			t.Fatal(err)
 		}
 		if !bytes.Equal(got, want) {
-			t.Errorf("internal/cldrfull/%s is stale (%d bytes checked in, %d generated); run "+
+			t.Errorf("rust/nomi-locale/data/%s is stale (%d bytes checked in, %d generated); run "+
 				"`go generate ./internal/cldrfull` from the repository root", name, len(got), len(want))
 		}
 	}
@@ -36,7 +39,7 @@ func TestGeneratedDataIsCurrent(t *testing.T) {
 // that category under the embedded rules, in every locale, cardinal and
 // ordinal.
 func TestEverySampleSelectsItsCategory(t *testing.T) {
-	src, err := Read("data")
+	src, err := Read(vendored)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -151,7 +154,7 @@ func TestOperands(t *testing.T) {
 // data (where a section leaves out what its parents give it), is the value
 // the vendored cldr-json gives that locale.
 func TestEveryLocaleResolvesToItsSourceRecords(t *testing.T) {
-	src, err := ReadLocales("data")
+	src, err := ReadLocales(vendored)
 	if err != nil {
 		t.Fatal(err)
 	}

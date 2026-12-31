@@ -10,7 +10,7 @@ import (
 	"github.com/nomi-language/nomi/internal/collation"
 )
 
-var collations = sync.OnceValues(func() (*Collations, error) { return GenerateCollations("data") })
+var collations = sync.OnceValues(func() (*Collations, error) { return GenerateCollations(vendored) })
 
 func collatorFor(t *testing.T, tag, typ string, change func(*collation.Settings)) *collation.Collator {
 	t.Helper()

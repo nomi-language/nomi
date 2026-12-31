@@ -72,6 +72,36 @@ impl Pattern {
     }
 }
 
+/// Why the locale data may not hold `text` as a number pattern, which a reader
+/// of the data does not look for. Only the affixes of a currency's pattern may
+/// place its symbol.
+pub fn check_number_pattern(text: &str, is_currency: bool) -> Result<(), String> {
+    let bad = |why: &str| Err(format!("pattern {text:?}: {why}"));
+    let mut rest = Some(text);
+    while let Some(of) = rest {
+        let Some((affixes, digits, other)) = half(of) else {
+            return bad("it is no number pattern");
+        };
+        let mut parts = affixes.prefix.iter().chain(&affixes.suffix);
+        if !is_currency && parts.any(|part| *part == Part::Currency) {
+            return bad("it has a currency's symbol");
+        }
+        let (whole, fraction) = digits.split_once('.').unwrap_or((digits, ""));
+        if fraction.contains([',', '.']) {
+            return bad("a separator in the fraction");
+        }
+        if fraction.contains("#0") {
+            return bad("a 0 after a # in the fraction");
+        }
+        // What is before the first separator may be empty.
+        if whole.split(',').skip(1).any(str::is_empty) {
+            return bad("an empty group");
+        }
+        rest = other;
+    }
+    Ok(())
+}
+
 /// Reads one half of a pattern: its affixes, its digits, and the other half
 /// when there is one.
 fn half(text: &str) -> Option<(Affixes, &str, Option<&str>)> {

@@ -1,7 +1,8 @@
 // Package cldrdata holds the locale data Nomi takes from CLDR, and reads it.
 //
 // internal/cldrgen writes the data from the pinned CLDR release vendored in
-// internal/cldrgen/data, as blobs in internal/cldrfull: root.cldr (plural
+// rust/nomi-cldr/data, as blobs in rust/nomi-locale/data, which
+// internal/cldrfull compiles into `nomi`: root.cldr (plural
 // rules, parent locales, numbering-system digits, ISO 4217 codes and their
 // minor digits, the root collation), locales.cldr (each locale's number
 // symbols and patterns, list patterns, grammatical features, currency

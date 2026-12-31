@@ -98,7 +98,8 @@ before working in it; each subsystem in full is in
 - VM and runtime: `internal/vm`, `rt`, and `internal/dap` for debugging.
 - Stdlib: `std` (`std/doc.go`, `std/shared.go`), `internal/stdlibbindings`,
   and the `internal/std*` packages.
-- Locale data and collation: `internal/cldrgen`, `internal/collation`.
+- Locale data and collation: `rust/nomi-locale/data`, which `rust/nomi-cldr`
+  writes, `internal/cldrgen` and `internal/collation`.
 - Embedding and packages: `vmhost`, `internal/pkgcache`.
 - `nomi build` and the REPL: `vmrunner`, `internal/runners`, `cmd/nomi`.
 
