@@ -918,6 +918,10 @@ No crate has a place for the rest yet:
   since the fuel that stops the computing is the cleanup's too (`within.go`). It
   does run for a `main` that waits. It should run for both, as in the Rust
   engine. What the cleanup prints is shown by neither.
+- **What reaches a function that is not lowered names a test as a function,**
+  `` `adds` → `sum` ``, since the walk has the test's own name and `chainStep`
+  looks for `test body: ` before it. It should say `test "adds"`. (`nomi-rs`
+  copies it.)
 
 ## The REPL (`nomi-compile`)
 

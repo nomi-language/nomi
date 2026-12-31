@@ -123,6 +123,9 @@ pub const FILES: &[(&str, &str)] = &[
     ("dist/hosted/greeting.nomi", GREETING),
     ("dist/handles/alone.nomi", "host type Handle end\n\nfn main()\nend\n"),
     ("dist/handles/beside.nomi", BESIDE_STD),
+    ("dist/gaps/up.nomi", NOT_LOWERED),
+    ("dist/gaps/main.nomi", REACHES_IT),
+    ("dist/gaps/apart.nomi", TEST_REACHES_IT),
     ("ported_test.nomi", PORTED),
     ("coined/nomi.toml", COINED),
     ("coined/main.nomi", COINED_MAIN),
@@ -635,6 +638,66 @@ end
 "#;
 
 const GREETING: &str = r#"pub host fn greet(name: String) -> String
+"#;
+
+/// Each `up` calls the other at a larger type, which no builder lowers.
+const NOT_LOWERED: &str = r#"pub interface Up
+    fn up(value: self, n: Int) -> Int
+end
+
+pub struct Box<T>
+    t: T
+end
+
+pub struct Wrap<T>
+    w: T
+end
+
+impl Up for Box<T>
+    fn up(b: Box<T>, n: Int) -> Int
+        if n <= 0 then 0 else 1 + Up.up(Wrap{w: b}, n - 1)
+    end
+end
+
+impl Up for Wrap<T>
+    fn up(w: Wrap<T>, n: Int) -> Int
+        if n <= 0 then 0 else 1 + Up.up(Box{t: w}, n - 1)
+    end
+end
+"#;
+
+const REACHES_IT: &str = r#"import
+    std::io
+    up.Box
+    up.Up
+end
+
+fn main()
+    io.print("${Up.up(Box{t: 1}, 3)}")
+end
+"#;
+
+const TEST_REACHES_IT: &str = r#"import
+    std::io
+    up.Box
+    up.Up
+end
+
+fn deep() -> Int
+    Up.up(Box{t: 1}, 3)
+end
+
+test "reaches it"
+    assert deep() == 3
+end
+
+test "reaches none of it"
+    assert 1 + 1 == 2
+end
+
+fn main()
+    io.print("reaches none of it")
+end
 "#;
 
 /// `std::http` has a host type of that name.

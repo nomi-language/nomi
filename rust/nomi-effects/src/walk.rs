@@ -75,6 +75,13 @@ pub(crate) struct Way<'i> {
     pub at: &'i Instr,
 }
 
+/// What first reached a declaration that the image has no function for.
+pub(crate) struct Lack {
+    pub from: String,
+    /// The function, when it was one's code.
+    by: Option<FuncId>,
+}
+
 pub struct Walk<'i> {
     pub(crate) linked: Rc<Linked<'i>>,
     /// The functions reached by their position, then their name, then when the
@@ -86,8 +93,8 @@ pub struct Walk<'i> {
     parents: HashMap<FuncId, FuncId>,
     pub(crate) ways: HashMap<FuncId, Vec<Way<'i>>>,
     late: HashSet<FuncId>,
-    /// What the image has no function for, and what reached it.
-    pub(crate) missing: BTreeMap<String, String>,
+    /// What the image has no function for, by its name.
+    pub(crate) missing: BTreeMap<(String, SymbolId), Lack>,
     types: Types,
     queue: Vec<FuncId>,
     at: Option<(FuncId, &'i Instr)>,
@@ -237,7 +244,12 @@ impl<'i> Walk<'i> {
 
     fn miss(&mut self, sym: SymbolId, from: &str) {
         let name = self.linked.symbol(sym).to_string();
-        self.missing.entry(name).or_insert_with(|| from.to_string());
+        let by = self.at.map(|x| x.0);
+        let from = || Lack {
+            from: from.to_string(),
+            by,
+        };
+        self.missing.entry((name, sym)).or_insert_with(from);
     }
 
     fn row_debugs(&mut self, held: &Held, from: &str) {
@@ -351,6 +363,21 @@ impl<'i> Walk<'i> {
     /// position.
     pub fn functions(&self) -> &[FuncId] {
         &self.order
+    }
+
+    /// Each declaration that the walk came to and the image has no function for,
+    /// with the way there as a message says it: `main` → `run` → `evaluate`.
+    /// There is none to one that a root calls, whose name the message has.
+    pub fn lacks(&self) -> impl Iterator<Item = (SymbolId, Option<String>)> + '_ {
+        self.missing.iter().map(|((name, sym), of)| {
+            let up = of.by.map(|x| self.up(x)).unwrap_or_default();
+            let way = || {
+                let names = up.iter().map(|&x| self.linked.name(x));
+                let steps = names.chain([&**name]).map(|x| format!("`{x}`"));
+                steps.collect::<Vec<_>>().join(" → ")
+            };
+            (*sym, (up.len() > 1).then(way))
+        })
     }
 
     /// Whether the late roots alone reach `func`.
@@ -480,5 +507,6 @@ pub fn lacks(image: &Image, func: FuncId) -> Option<String> {
         boots: &[],
         late: &[],
     };
-    Walk::new(image, roots).missing.into_keys().next()
+    let missing = Walk::new(image, roots).missing;
+    missing.into_keys().next().map(|x| x.0)
 }

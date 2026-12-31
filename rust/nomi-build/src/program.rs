@@ -63,13 +63,26 @@ pub struct Checks {
     pub gaps: Vec<Missing>,
 }
 
+/// A function that a program is entered by.
+#[derive(Clone, Debug, PartialEq)]
+pub enum Root {
+    Main,
+    Export,
+    /// The body of the test of that name.
+    Test(String),
+}
+
 /// A function that is not in an image.
 #[derive(Clone, Debug)]
 pub struct Missing {
     /// What the image would call it.
     pub name: String,
+    /// What the image's code calls it by, when some does.
+    pub sym: Option<SymbolId>,
     /// The declaration that asks for it, as a message says it.
     pub what: String,
+    /// What calls it from outside of the program, when something does.
+    pub root: Option<Root>,
     /// What of it cannot be lowered, `this struct literal`, when that is less
     /// than the whole.
     pub part: Option<String>,
@@ -298,7 +311,7 @@ fn whole(checker: &dyn Checker, last: &Last, open: &[Instance]) -> Result<Made> 
             continue;
         }
         let here = *b.tables.file(decl.file).module == *entry;
-        if here && &*decl.name == "main" && decl.params.is_empty() {
+        if b.is_main(&decl) {
             b.pool.image.has_main = true;
             let failure = failure(&mut b, func);
             let module = &mut modules.list[own];
