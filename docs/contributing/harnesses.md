@@ -259,10 +259,10 @@ encoder for it, written from `internal/ir/encode.go` and
 image that holds every record, and check that truncated and corrupt bytes
 are errors.
 
-Its round-trip test (`rust/nomi-image/tests/roundtrip.rs`) decodes every
-image `TestIRImage_Export` wrote and requires the encoder to give back the
-same bytes. `NOMI_IMAGES` names the directory; without it the test checks
-nothing and says so. Both paths are absolute:
+Its round-trip test (`rust/nomi-image/tests/roundtrip.rs`) decodes images and
+requires the encoder to give back the same bytes. It reads the committed cases
+("Committed cases" below), or every image in the directory `NOMI_IMAGES` names,
+which `TestIRImage_Export` wrote. Both paths are absolute:
 
 ```sh
 NOMI_EXPORT_IMAGES=<empty dir> go test ./internal/vm -run '^TestIRImage_Export$' -count=1
@@ -403,8 +403,10 @@ steps, starts a call again, goes back. The test writes each program's image,
 its script, and the stops, stacks and variables the VM showed.
 `rust/nomi-vm/tests/debugging.rs` runs the same scripts on the Rust engine and
 requires the same text. `listed` in that file holds the lines that differ,
-each with what the VM shows and what the engine shows. Without its variable
-each test checks nothing. Both paths are absolute:
+each with what the VM shows and what the engine shows. The test reads the
+committed cases, which are every script with its program's text, or the
+directory its variable names. A committed script has the engine's lines at the
+listed places. Both paths are absolute:
 
 ```sh
 NOMI_EXPORT_DEBUG=<empty dir> go test ./internal/vm -run '^TestDebug_Export$' -count=1
@@ -540,14 +542,18 @@ fails on an operation it does not know.
 
 The directory `cases` in a crate's `tests` holds a sample of what a Go test
 exports, so that `cargo test -p <crate>` checks the crate's answers with no Go
-and no variable set. The sections below name the export, and the variable that hands a test a
-whole fresh one instead of the sample. The crates are `nomi-num`, `nomi-text`,
+and no variable set. The sections below name the export, and the variable that
+hands a test a whole fresh one instead of the sample. The crates are `nomi-num`, `nomi-text`,
 `nomi-regex`, `nomi-locale`, `nomi-phrase`, `nomi-zones`, `nomi-crypto`,
-`nomi-report`, `nomi-syntax` and `nomi-format`.
+`nomi-report`, `nomi-syntax`, `nomi-format`, `nomi-host`, `nomi-project`,
+`nomi-effects`, `nomi-dap`, `nomi-image` and `nomi-vm`.
 
 A sample has cases of every function and kind of answer. When it was taken it
 reached every region of its crate's own code that the whole export reaches, by
-LLVM's coverage. The cases that show a defect
+LLVM's coverage. Two parts are outside it: what reads the files an image
+embeds, which `nomi-image`'s unit tests hold, and a few lines of
+`nomi-effects`' walk that only an image of std's own tests or of a program of
+several files reaches. The cases that show a defect
 [`rust/go-defects.md`](../../rust/go-defects.md) lists were left out, as far as
 their text tells: the test of such an answer is written with its fix.
 
@@ -559,12 +565,27 @@ write its line. A test that fails prints the case, what the crate answered and
 what the file has. The answers over locale data come from CLDR and those over
 time zones from their database, so a new version of either changes some.
 
+Where a change to the standard library or to its data is meant to change
+answers, write the crate's cases again and read the diff:
+
+```sh
+NOMI_CASES_WRITE=1 cargo test --release --manifest-path rust/Cargo.toml -p <crate>
+```
+
+It rewrites each answer that differs with the crate's own and leaves every
+other line as it is. It does not run while a variable names other cases. For
+`nomi-image` it compiles each program again, and the images are what
+`nomi-effects`' walks are of, so that crate comes after it.
+`nomi-text`, `nomi-regex` and `nomi-report` have no such mode: their tests
+compare the parts of an answer one by one.
+
 The lexer's, the parser's and the formatter's cases are texts with their
 answers, in `texts.txt` (`rust/nomi-syntax/tests/sources/mod.rs` describes it).
 Beside it, `files.txt` holds digests of a text and of its answers, for the
 repository's own files and Markdown blocks, with no copy of the text. A text
-that was edited since has another digest, and is counted and left out. Nothing
-writes that table again, so what holds a crate for good is `texts.txt`.
+that was edited since has another digest, and is counted and left out. The
+write mode changes the answers of the texts it finds and adds no line, so what
+holds a crate for good is `texts.txt`.
 
 ### Text
 
@@ -610,8 +631,8 @@ to agree, and prints how many cases it checked. It fails on a function the
 crate does not have. A Go String can hold bytes that are not UTF-8, as the
 path of the URL `/%ff` does, and a String of the Rust engine cannot. Where the
 Go function answers one, the test requires the crate's to refuse the call as
-unsupported, and it prints how many cases that is. Without its variable each
-of these tests checks nothing and says so.
+unsupported, and it prints how many cases that is. Each of these tests reads
+the committed cases, or the file its variable names.
 
 The functions that read a time zone's rules are called at the changes of
 zones, around readings a zone skips or shows twice, and with malformed names
@@ -1114,8 +1135,11 @@ lists each step that comes out otherwise, and why, and the test fails when
 another step does or a listed one does not. `NOMI_DAP_BOTH=1` prints what both
 adapters say at a step that differs.
 
-The conversations hold this checkout's paths. A Go test whose conversation
-changes is exported again. All paths are absolute:
+The committed cases are the Go side of every conversation, and their programs
+are in `rust/nomi-dap/tests/testdata/`. In them `$HERE` stands for
+`rust/nomi-dap/tests` and `$ROOT` for the checkout. The write mode ("Committed
+cases" above) leaves a listed step as it is. A fresh export holds this
+checkout's paths. All paths are absolute:
 
 ```sh
 NOMI_EXPORT_DAP=<empty dir> go test ./internal/dap -run '^Test(Session|Travel|FunctionBreakpoints|StepInTargets|Locations)_' -count=1
@@ -1268,7 +1292,9 @@ for the projects it makes: dependencies on the disk and in a package cache,
 workspaces, and manifests with an error in them. `projects_load_the_same`
 (`rust/nomi-project/tests/projects.rs`) requires the same answers, and the same
 errors but for the words of a TOML parser's. A new check of a manifest gets a
-project in `madeProjects`. Without its variable each test checks nothing:
+project in `madeProjects`. The test reads the committed cases, which are the
+projects the export makes, with every file. The packages of the repository are
+in a fresh export alone, since they change with it:
 
 ```sh
 NOMI_PROJECT_EXPORT=<empty dir> go test ./internal/analysis -run '^TestProjectExport$' -count=1
@@ -1294,8 +1320,10 @@ the entries are compared.
 Nothing asks another machine: the export has a server of its own, and `git` is a
 script that both sides run, which allows no protocol but `file`. The script logs
 its arguments, and the logs are compared too. A new case is a step in the export,
-and a new way to write a manifest is a text in `layoutCases`. Without its
-variable each test checks nothing:
+and a new way to write a manifest is a text in `layoutCases`. The test reads the
+committed cases, which are every step, or those its variable names. For the
+committed ones it makes the repositories itself, with the same commits. They
+have the names of the entries where the export has what is said of effects:
 
 ```sh
 NOMI_PACKAGES_EXPORT=<empty dir> go test ./cmd/nomi -run '^TestPackagesExport$' -count=1 -timeout 30m
@@ -1371,7 +1399,7 @@ Three tests in `rust/nomi-effects/tests/go/` compare it with Go:
 `TestEffectsExport` (`internal/vm/effects_export_test.go`) writes the first two.
 `TestEffectsReportExport` (`cmd/nomi/effects_export_test.go`) writes the last,
 for the packages under `lib/` and `tests/`, with lists that allow nothing too,
-for one in four of the single files under `tests/`, and for the projects in `cmd/nomi/testdata/effects_projects.txt`. A new rule for
+for one in four of the single files under `tests/`, and for the projects in `rust/nomi-effects/tests/cases/projects.txt`. A new rule for
 the lists gets a project there: `=== <name>`, and `--- <path>` before each file.
 
 Where the instances of a generic function hold one call, Go takes the way to it
@@ -1383,8 +1411,11 @@ lacks them, so those of such a call are left out. The type arguments are left ou
 of both sides' function names, since Go's builder writes `Rows<Order>.fold` where
 `nomi-build` writes `Rows.fold`.
 
-All paths are absolute, and without the variables each test checks nothing. The
-images are those that `TestIRImage_Export` writes ("The builder"):
+Without the variables the last two read the committed cases. Those of the walks
+are of the images `nomi-image` has (`rust/nomi-image/tests/cases/images.txt`),
+and those of the reports are of the projects in `projects.txt`. The first
+compares two tables with Go's and needs an export. All paths are absolute, and
+the images are those that `TestIRImage_Export` writes ("The builder"):
 
 ```sh
 NOMI_EFFECTS_EXPORT=<empty dir> NOMI_IMAGES=<images> go test ./internal/vm -run '^TestEffectsExport$' -count=1 -timeout 30m

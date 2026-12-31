@@ -3,22 +3,21 @@
 //! `TestHostExport` (internal/stdlibadapters/hostexport_test.go) writes one
 //! JSON object a line: a function's name, its arguments, and what it answers
 //! or the text of its fault. The first line is the locale data they read.
-//! This test reads the file NOMI_HOST_CASES names and requires every case to
-//! agree. Without the variable it checks nothing and says so. `textOf` in the
-//! Go test says how a value is written.
+//! `textOf` in the Go test says how a value is written. `cases/calls.txt` holds
+//! a sample of them, where a String's bytes are its text in quotes and the first
+//! line names the locales. This test requires every case of it to agree, or of
+//! the file NOMI_HOST_CASES names.
 //!
 //! A Go String may hold what is not UTF-8 and one here may not, so where the
-//! Go function answers such a String the one here has to answer that it does
-//! not support it.
+//! Go function answers such a String (`s?`) the one here has to answer that it
+//! does not support it.
 //!
 //! `TestFsExport` (internal/stdlibadapters/fsexport_test.go) writes scripts of
 //! file operations in the same way, and says how they differ. The second test
-//! runs those of the file NOMI_FS_CASES names, each on a disk's directory or a
-//! sandbox of its own.
+//! runs those of `cases/files.txt`, or of the file NOMI_FS_CASES names, each on
+//! a disk's directory or a sandbox of its own.
 
 use std::collections::BTreeMap;
-use std::fs::File;
-use std::io::{BufRead, BufReader};
 use std::task::Waker;
 
 use nomi_host::{
@@ -31,6 +30,12 @@ use nomi_rt::{
     TypeDesc, Value, VariantDesc, RESULT,
 };
 
+#[path = "../../nomi-text/tests/json/mod.rs"]
+#[allow(dead_code)]
+mod json;
+#[path = "../../nomi-locale/tests/programs/mod.rs"]
+mod programs;
+
 /// The seed a Go test binary's hashes are of.
 const SEED: &str = nomi_text::hash::TEST_SEED;
 
@@ -39,25 +44,25 @@ const NOT_TEXT: &str = "s?";
 
 #[test]
 fn every_exported_case_agrees() {
-    let Some(path) = std::env::var_os("NOMI_HOST_CASES") else {
-        println!("skipped: NOMI_HOST_CASES names no file of cases");
-        return;
-    };
+    let file = json::cases("NOMI_HOST_CASES", "calls.txt");
     // Before anything is hashed, since a process has one key.
     std::env::set_var("NOMI_HASH_SEED", SEED);
-    let file = BufReader::new(File::open(&path).expect("the cases file"));
     let mut counts: BTreeMap<String, usize> = BTreeMap::new();
     let mut functions: BTreeMap<String, usize> = BTreeMap::new();
-    let (mut failures, mut refused) = (0, 0);
+    let (mut failures, mut refused) = (BTreeMap::new(), 0);
     let mut program = Program::default();
     for (number, line) in file.lines().enumerate() {
-        let line = line.expect("a line of text");
+        if line.starts_with(r#"{"locales":["#) {
+            program.locales = programs::program(&json::parse(line));
+            continue;
+        }
         if let Some(bundle) = line.strip_prefix(r#"{"locales":""#) {
             let bundle = octets(bundle.trim_end_matches("\"}")).expect("octets");
             program.locales = Locales::decode(&bundle).expect("locale data");
             continue;
         }
-        let case = Case::read(&line).unwrap_or_else(|| panic!("line {}: {line}", number + 1));
+        let read = Case::read(&in_digits(line));
+        let case = read.unwrap_or_else(|| panic!("line {}: {line}", number + 1));
         let args: Option<Vec<Value>> = case.args.iter().map(|a| Reader::value(a)).collect();
         let args = args.unwrap_or_else(|| panic!("line {}: the arguments of {line}", number + 1));
         let host = find(&case.name).unwrap_or_else(|| panic!("no host function {}", case.name));
@@ -72,8 +77,8 @@ fn every_exported_case_agrees() {
             Err(other) => Err(format!("{other:?}")),
         };
         if got != case.want {
-            failures += 1;
-            if failures <= 40 {
+            failures.insert(number, answered(line, &got));
+            if failures.len() <= 40 {
                 let shown = |r: &Result<String, String>| -> String {
                     format!("{r:?}").chars().take(400).collect()
                 };
@@ -96,7 +101,7 @@ fn every_exported_case_agrees() {
     let total: usize = counts.values().sum();
     println!(
         "{} of {total} cases agree, over {} functions",
-        total - failures,
+        total - failures.len(),
         functions.len()
     );
     println!("{refused} of them are of a String that is not UTF-8, which is refused");
@@ -104,15 +109,42 @@ fn every_exported_case_agrees() {
         println!("  {prefix}: {count}");
     }
     assert!(total > 0, "the file holds no cases");
-    assert_eq!(failures, 0, "of {total} cases, this many differ");
+    if !json::write("NOMI_HOST_CASES", "calls.txt", &file, &failures) {
+        let failures = failures.len();
+        assert_eq!(failures, 0, "of {total} cases, this many differ");
+    }
+}
+
+/// A line of a case as Go writes it, with a String's bytes in hexadecimal. A
+/// fault's text is a string of JSON.
+fn in_digits(line: &str) -> String {
+    match line.split_once(FAULT) {
+        Some((call, fault)) => json::in_hexadecimal(call) + FAULT + fault,
+        None => json::in_hexadecimal(line),
+    }
+}
+
+/// What comes before an answer in a line, and before a fault.
+const WANT: &str = r#"],"want":"#;
+const FAULT: &str = r#"],"fault":"#;
+
+/// The committed line of a call with another answer.
+fn answered(line: &str, got: &Result<String, String>) -> String {
+    let call = line.rsplit_once(WANT).or_else(|| line.split_once(FAULT));
+    let (call, _) = call.expect("a line has an answer");
+    match got {
+        Ok(value) => format!("{call}{WANT}\"{}\"}}", json::in_quotes(value)),
+        Err(fault) => format!(
+            "{call}{FAULT}{}}}",
+            json::in_json(&json::quote(fault.as_bytes()))
+        ),
+    }
 }
 
 #[test]
 fn every_script_of_file_operations_agrees() {
-    let Some(path) = std::env::var_os("NOMI_FS_CASES") else {
-        println!("skipped: NOMI_FS_CASES names no file of scripts");
-        return;
-    };
+    let file = json::cases("NOMI_FS_CASES", "files.txt");
+    let is_writing = json::is_writing("NOMI_FS_CASES");
     std::env::set_var("NOMI_HASH_SEED", SEED);
     let base = std::env::temp_dir().join(format!("nomi-files-{}", std::process::id()));
     std::fs::create_dir_all(&base).expect("a directory for the scripts");
@@ -122,7 +154,7 @@ fn every_script_of_file_operations_agrees() {
     std::env::set_var("TMPDIR", &temp);
 
     let hex = |text: &str| -> String { text.bytes().map(|b| format!("{b:02x}")).collect() };
-    let (mut total, mut failures, mut scripts) = (0, 0, 0);
+    let (mut total, mut failures, mut scripts) = (0, BTreeMap::new(), 0);
     let mut refused: BTreeMap<String, usize> = BTreeMap::new();
     let mut kinds: BTreeMap<String, usize> = BTreeMap::new();
     let mut program = Program::default();
@@ -131,9 +163,7 @@ fn every_script_of_file_operations_agrees() {
     let mut names: Vec<(String, String)> = Vec::new();
     let mut script = String::new();
     let mut skipping = false;
-    let file = BufReader::new(File::open(&path).expect("the scripts"));
     for (number, line) in file.lines().enumerate() {
-        let line = line.expect("a line of text");
         if let Some(kind) = line.strip_prefix(r#"{"script":""#) {
             scripts += 1;
             script = format!("{} {scripts}", kind.trim_end_matches("\"}"));
@@ -152,6 +182,8 @@ fn every_script_of_file_operations_agrees() {
         if skipping {
             continue;
         }
+        let written = line;
+        let line = in_digits(line);
         let ours = names.iter().fold(line.clone(), |line, (theirs, ours)| {
             line.replace(theirs, ours)
         });
@@ -209,7 +241,7 @@ fn every_script_of_file_operations_agrees() {
             *kinds.entry(kind.to_owned()).or_default() += 1;
         }
         if got != want {
-            failures += 1;
+            failures.insert(number, answered(written, &got));
             println!(
                 "line {} ({script}): {}({}): got {}, want {}",
                 number + 1,
@@ -219,15 +251,18 @@ fn every_script_of_file_operations_agrees() {
                 readable(&format!("{want:?}")),
             );
             // What it does from here on follows from this.
-            skipping = true;
+            skipping = !is_writing;
         }
     }
-    println!("{total} operations of {scripts} scripts, {failures} of which differ");
+    let differ = failures.len();
+    println!("{total} operations of {scripts} scripts, {differ} of which differ");
     println!("  errors: {kinds:?}");
     println!("  not supported: {refused:?}");
     remove(&base);
     assert!(total > 0, "the file holds no scripts");
-    assert_eq!(failures, 0, "scripts that differ");
+    if !json::write("NOMI_FS_CASES", "files.txt", &file, &failures) {
+        assert_eq!(differ, 0, "scripts that differ");
+    }
 }
 
 /// An answer's text, or its number when it is kept: a handle, or a name made
