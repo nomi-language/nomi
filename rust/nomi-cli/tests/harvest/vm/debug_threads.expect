@@ -1,0 +1,99 @@
+# Programs that tests of the Go compiler and engine ran, and what each prints.
+# rust/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 4
+declared-cases 0
+failing 0
+C TestDebug_ALineBreakpointStopsOncePerPassOverTheLine@c35dcd21
+A run dbg.nomi
+E 0
+N 0
+H 1121cfccd5913f0a63fec40a6ffd44ea64f9dc135c66634ba001d10bcf4302a2
+S -- dbg.nomi 146 --
+S import std::io
+S
+S fn count(n: Int, acc: Int) -> Int
+S   if n == 0 then acc else count(n - 1, acc + n)
+S end
+S
+S fn main()
+S   io.print("${count(2, 0)}")
+S end
+S
+S
+T 3
+T
+C TestDebug_ATaskFailureStopsInTheTaskAndAgainWhereItIsAwaited@b9ba3363
+A run dbg.nomi
+E 1
+N 0
+H 1e700e96012c26c4e890a0ff183585069ebd7e199e37b21c38af6d17aba75edc
+S -- dbg.nomi 236 --
+S import std::io
+S import std::tasks.Task
+S
+S fn work(n: Int) -> Int
+S   r = 10 <<< (Int.abs(n) + 100_000_000_000)
+S   r
+S end
+S
+S fn main()
+S   v = concurrent scope
+S     t = Task.spawn(scope, fn -> work(0))
+S     Task.await(t)
+S   end
+S   io.print("${v}")
+S end
+S
+S
+T --- stderr ---
+T line 5: shift count 100000000000 is too large: the result would have more than 17179869184 bits
+T
+C TestDebug_StepInEntersTheStandardLibraryWhenNothingIsSkipped@2fc55a6c
+A run dbg.nomi
+E 0
+N 0
+H 14c6c1f6d360a280fc1c561869a366773d3c748937c0871c8b996a73692e4e17
+S -- dbg.nomi 118 --
+S import std::io
+S
+S fn main()
+S   m = Some(2)
+S   r = Option.map(m, fn v ->
+S     w = v * 3
+S     w
+S   end)
+S   io.print("${r}")
+S end
+S
+S
+T Some(6)
+T
+C TestDebug_TwoThreadsAtABreakpointAreBothReported@1736cffc
+A run dbg.nomi
+E 0
+N 0
+H 06e9d52c1720fca412803e3b07c4b228ff113e303f4c7ab94665319d832bbfb7
+S -- dbg.nomi 261 --
+S import std::io
+S import std::tasks.Task
+S
+S fn work(n: Int) -> Int
+S   r = n * 2
+S   r
+S end
+S
+S fn main()
+S   v = concurrent scope
+S     a = Task.spawn(scope, fn -> work(1))
+S     b = Task.spawn(scope, fn -> work(2))
+S     Task.await(a) + Task.await(b)
+S   end
+S   io.print("${v}")
+S end
+S
+S
+T 6
+T

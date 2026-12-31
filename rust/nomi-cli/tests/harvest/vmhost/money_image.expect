@@ -1,0 +1,569 @@
+# Programs that tests of the Go compiler and engine ran, and what each prints.
+# rust/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 16
+declared-cases 0
+failing 0
+C TestLocaleImage_CarriesTheCurrencyDataItCanFormat@2252cda9
+A run main.nomi
+E 0
+N 0
+H 5058adb58944f5be0455c3225fa868179098b89da6b9b76055cc5ee32726185b
+S -- main.nomi 392 --
+S import
+S     std::currency.Currency
+S     std::io
+S     std::money.{CurrencyDisplay, Money}
+S end
+S
+S fn show(price: Money, locale: Locale, display: CurrencyDisplay)
+S     io.print(Money.format(price, locale, display: display))
+S end
+S
+S fn main()
+S     price = Money{amount: 12.5d, currency: Currency"EUR"}
+S     show(price, Locale"pl", CurrencyDisplay.Name)
+S     show(price, Locale"de", CurrencyDisplay.Name)
+S end
+S
+S -- nomi.toml 171 --
+S [i18n]
+S   catalogs = "locales"
+S   locales = ["pl", "de"]
+S   source_locale = "en"
+S
+S [money]
+S   custom_currencies = ["PTS:0"]
+S
+S [package]
+S   entry_points = ["main"]
+S   name = "app"
+S
+S
+T 12,50 euro
+T 12,50 Euro
+T
+C TestLocaleImage_CarriesTheCurrencyDataItCanFormat@2bed489a
+A run main.nomi
+E 0
+N 0
+H b17475090732591b379ea55bb1fd0354d3231db74d6ae600473f0a8deb3b619a
+S -- main.nomi 317 --
+S import
+S     std::currency.Currency
+S     std::io
+S     std::money.{CurrencyDisplay, Money}
+S end
+S
+S fn main()
+S     price = Money{amount: 12.5d, currency: Currency"EUR"}
+S     io.print(Money.format(price, Locale"pl", display: CurrencyDisplay.Code))
+S     io.print(Money.format(price, Locale"de", display: CurrencyDisplay.Code))
+S end
+S
+S -- nomi.toml 171 --
+S [i18n]
+S   catalogs = "locales"
+S   locales = ["pl", "de"]
+S   source_locale = "en"
+S
+S [money]
+S   custom_currencies = ["PTS:0"]
+S
+S [package]
+S   entry_points = ["main"]
+S   name = "app"
+S
+S
+T 12,50 EUR
+T 12,50 EUR
+T
+C TestLocaleImage_CarriesTheCurrencyDataItCanFormat@2df929e1
+A run main.nomi
+E 0
+N 0
+H 8491629138c94c32e7124e8c1e2f2e264536c971677f79728f77cc6e0c191031
+S -- main.nomi 192 --
+S import
+S     std::io
+S     std::money.Money
+S end
+S
+S fn main()
+S     price = must Money.parse("12.5 EUR")
+S     io.print(Money.format(price, Locale"pl"))
+S     io.print(Money.format(price, Locale"de"))
+S end
+S
+S -- nomi.toml 171 --
+S [i18n]
+S   catalogs = "locales"
+S   locales = ["pl", "de"]
+S   source_locale = "en"
+S
+S [money]
+S   custom_currencies = ["PTS:0"]
+S
+S [package]
+S   entry_points = ["main"]
+S   name = "app"
+S
+S
+T 12,50 €
+T 12,50 €
+T
+C TestLocaleImage_CarriesTheCurrencyDataItCanFormat@31646739
+A run main.nomi
+E 0
+N 0
+H b17475090732591b379ea55bb1fd0354d3231db74d6ae600473f0a8deb3b619a
+S -- main.nomi 392 --
+S import
+S     std::currency.Currency
+S     std::io
+S     std::money.{CurrencyDisplay, Money}
+S end
+S
+S fn show(price: Money, locale: Locale, display: CurrencyDisplay)
+S     io.print(Money.format(price, locale, display: display))
+S end
+S
+S fn main()
+S     price = Money{amount: 12.5d, currency: Currency"EUR"}
+S     show(price, Locale"pl", CurrencyDisplay.Code)
+S     show(price, Locale"de", CurrencyDisplay.Code)
+S end
+S
+S -- nomi.toml 171 --
+S [i18n]
+S   catalogs = "locales"
+S   locales = ["pl", "de"]
+S   source_locale = "en"
+S
+S [money]
+S   custom_currencies = ["PTS:0"]
+S
+S [package]
+S   entry_points = ["main"]
+S   name = "app"
+S
+S
+T 12,50 EUR
+T 12,50 EUR
+T
+C TestLocaleImage_CarriesTheCurrencyDataItCanFormat@38d348d2
+A run main.nomi
+E 0
+N 0
+H 8491629138c94c32e7124e8c1e2f2e264536c971677f79728f77cc6e0c191031
+S -- main.nomi 236 --
+S import
+S     std::currency.Currency
+S     std::io
+S     std::money.Money
+S end
+S
+S fn main()
+S     price = Money{amount: 12.5d, currency: Currency"EUR"}
+S     io.print(Money.format(price, Locale"pl"))
+S     io.print(Money.format(price, Locale"de"))
+S end
+S
+S -- nomi.toml 171 --
+S [i18n]
+S   catalogs = "locales"
+S   locales = ["pl", "de"]
+S   source_locale = "en"
+S
+S [money]
+S   custom_currencies = ["PTS:0"]
+S
+S [package]
+S   entry_points = ["main"]
+S   name = "app"
+S
+S
+T 12,50 €
+T 12,50 €
+T
+C TestLocaleImage_CarriesTheCurrencyDataItCanFormat@439e4bd7
+A run main.nomi
+E 0
+N 0
+H 8491629138c94c32e7124e8c1e2f2e264536c971677f79728f77cc6e0c191031
+S -- main.nomi 179 --
+S import
+S     std::io
+S     std::money.Money
+S end
+S
+S fn main()
+S     price = Money"12.5 EUR"
+S     io.print(Money.format(price, Locale"pl"))
+S     io.print(Money.format(price, Locale"de"))
+S end
+S
+S -- nomi.toml 171 --
+S [i18n]
+S   catalogs = "locales"
+S   locales = ["pl", "de"]
+S   source_locale = "en"
+S
+S [money]
+S   custom_currencies = ["PTS:0"]
+S
+S [package]
+S   entry_points = ["main"]
+S   name = "app"
+S
+S
+T 12,50 €
+T 12,50 €
+T
+C TestLocaleImage_CarriesTheCurrencyDataItCanFormat@724a2098
+A run main.nomi
+E 0
+N 0
+H d3b825f2c1b7d9f5c2fb1802e84d535dc9f7ab829d7c50c603573092b9faac88
+S -- main.nomi 179 --
+S import
+S     std::io
+S     std::money.Money
+S end
+S
+S fn main()
+S     price = Money"12 PTS:0"
+S     io.print(Money.format(price, Locale"pl"))
+S     io.print(Money.format(price, Locale"de"))
+S end
+S
+S -- nomi.toml 171 --
+S [i18n]
+S   catalogs = "locales"
+S   locales = ["pl", "de"]
+S   source_locale = "en"
+S
+S [money]
+S   custom_currencies = ["PTS:0"]
+S
+S [package]
+S   entry_points = ["main"]
+S   name = "app"
+S
+S
+T 12 PTS
+T 12 PTS
+T
+C TestLocaleImage_CarriesTheCurrencyDataItCanFormat@817361cc
+A run main.nomi
+E 0
+N 0
+H 8491629138c94c32e7124e8c1e2f2e264536c971677f79728f77cc6e0c191031
+S -- main.nomi 340 --
+S import
+S     std::currency.Currency
+S     std::io
+S     std::money.Money
+S end
+S
+S fn main()
+S     case Currency.parse("EUR")
+S         Ok(c) ->
+S             io.print(Money.format(Money{amount: 12.5d, currency: c}, Locale"pl"))
+S             io.print(Money.format(Money{amount: 12.5d, currency: c}, Locale"de"))
+S
+S         Err(_) -> io.print("no")
+S     end
+S end
+S
+S -- nomi.toml 171 --
+S [i18n]
+S   catalogs = "locales"
+S   locales = ["pl", "de"]
+S   source_locale = "en"
+S
+S [money]
+S   custom_currencies = ["PTS:0"]
+S
+S [package]
+S   entry_points = ["main"]
+S   name = "app"
+S
+S
+T 12,50 €
+T 12,50 €
+T
+C TestLocaleImage_CarriesTheCurrencyDataItCanFormat@a2930949
+A run main.nomi
+E 0
+N 0
+H 5058adb58944f5be0455c3225fa868179098b89da6b9b76055cc5ee32726185b
+S -- main.nomi 268 --
+S import
+S     std::currency.Currency
+S     std::io
+S     std::money.Money
+S end
+S
+S fn main()
+S     price = Money{amount: 12.5d, currency: Currency"EUR"}
+S     io.print(Money.format(price, Locale"pl", display: .Name))
+S     io.print(Money.format(price, Locale"de", display: .Name))
+S end
+S
+S -- nomi.toml 171 --
+S [i18n]
+S   catalogs = "locales"
+S   locales = ["pl", "de"]
+S   source_locale = "en"
+S
+S [money]
+S   custom_currencies = ["PTS:0"]
+S
+S [package]
+S   entry_points = ["main"]
+S   name = "app"
+S
+S
+T 12,50 euro
+T 12,50 Euro
+T
+C TestLocaleImage_CarriesTheCurrencyDataItCanFormat@ae21d5a0
+A run main.nomi
+E 0
+N 0
+H 8491629138c94c32e7124e8c1e2f2e264536c971677f79728f77cc6e0c191031
+S -- main.nomi 272 --
+S import
+S     std::currency.Currency
+S     std::io
+S     std::money.Money
+S end
+S
+S fn main()
+S     price = Money{amount: 12.5d, currency: Currency"EUR"}
+S     io.print(Money.format(price, Locale"pl", display: .Narrow))
+S     io.print(Money.format(price, Locale"de", display: .Narrow))
+S end
+S
+S -- nomi.toml 171 --
+S [i18n]
+S   catalogs = "locales"
+S   locales = ["pl", "de"]
+S   source_locale = "en"
+S
+S [money]
+S   custom_currencies = ["PTS:0"]
+S
+S [package]
+S   entry_points = ["main"]
+S   name = "app"
+S
+S
+T 12,50 €
+T 12,50 €
+T
+C TestLocaleImage_CarriesTheCurrencyDataItCanFormat@c7381037
+A run main.nomi
+E 0
+N 0
+H 8491629138c94c32e7124e8c1e2f2e264536c971677f79728f77cc6e0c191031
+S -- main.nomi 382 --
+S import
+S     std::currency.Currency
+S     std::io
+S     std::money.{CurrencyDisplay, Money}
+S end
+S
+S fn shown(long: Bool) -> CurrencyDisplay
+S     if long then .Name else .Symbol
+S end
+S
+S fn main()
+S     price = Money{amount: 12.5d, currency: Currency"EUR"}
+S     io.print(Money.format(price, Locale"pl", display: shown(False)))
+S     io.print(Money.format(price, Locale"de", display: shown(False)))
+S end
+S
+S -- nomi.toml 171 --
+S [i18n]
+S   catalogs = "locales"
+S   locales = ["pl", "de"]
+S   source_locale = "en"
+S
+S [money]
+S   custom_currencies = ["PTS:0"]
+S
+S [package]
+S   entry_points = ["main"]
+S   name = "app"
+S
+S
+T 12,50 €
+T 12,50 €
+T
+C TestLocaleImage_CarriesTheCurrencyDataItCanFormat@e814cffc
+A run main.nomi
+E 0
+N 0
+H d3b825f2c1b7d9f5c2fb1802e84d535dc9f7ab829d7c50c603573092b9faac88
+S -- main.nomi 239 --
+S import
+S     std::currency.Currency
+S     std::io
+S     std::money.Money
+S end
+S
+S fn main()
+S     points = Money{amount: 12d, currency: Currency"PTS:0"}
+S     io.print(Money.format(points, Locale"pl"))
+S     io.print(Money.format(points, Locale"de"))
+S end
+S
+S -- nomi.toml 171 --
+S [i18n]
+S   catalogs = "locales"
+S   locales = ["pl", "de"]
+S   source_locale = "en"
+S
+S [money]
+S   custom_currencies = ["PTS:0"]
+S
+S [package]
+S   entry_points = ["main"]
+S   name = "app"
+S
+S
+T 12 PTS
+T 12 PTS
+T
+C TestLocaleImage_OneCurrencyCarriesAFewBytes@dad7faf8
+A run main.nomi
+E 0
+N 0
+H c8e3294dca3f6fd14a432668086cef243f7035097231c84e2369b887c86d45fa
+S -- main.nomi 261 --
+S import
+S     std::currency.Currency
+S     std::io
+S     std::money.Money
+S end
+S
+S fn main()
+S     case Currency.parse("EUR")
+S         Ok(c) -> io.print(Money.format(Money{amount: 12.5d, currency: c}, Locale"pl", display: .Name))
+S         Err(_) -> io.print("no")
+S     end
+S end
+S
+S -- nomi.toml 171 --
+S [i18n]
+S   catalogs = "locales"
+S   locales = ["pl", "de"]
+S   source_locale = "en"
+S
+S [money]
+S   custom_currencies = ["PTS:0"]
+S
+S [package]
+S   entry_points = ["main"]
+S   name = "app"
+S
+S
+T 12,50 euro
+T
+C TestLocaleImage_PhraseCurrencyNames@3238f962
+A run main.nomi
+E 0
+N 0
+H ffe678c79ba34d1fd56567979c5330019eb97747bed5f10a2e35937ebf58bda0
+S -- main.nomi 261 --
+S import
+S     std::currency.Currency
+S     std::io
+S     std::money.Money
+S end
+S
+S phrase total(amount: Money) `Razem: {$amount :currency currencyDisplay=code}`
+S
+S fn main()
+S     io.print(total(Money{amount: 12.5d, currency: Currency"EUR"}) |> Phrase.format(Locale"pl"))
+S end
+S
+S -- nomi.toml 124 --
+S [i18n]
+S   catalogs = "locales"
+S   locales = ["pl"]
+S   source_locale = "pl"
+S
+S [package]
+S   entry_points = ["main"]
+S   name = "app"
+S
+S
+T Razem: 12,50 EUR
+T
+C TestLocaleImage_PhraseCurrencyNames@c3d5c4fa
+A run main.nomi
+E 0
+N 0
+H bba8b4fe50d694d7d859ec97b2960dffbb30746025cb41222aeca67965c289c6
+S -- main.nomi 240 --
+S import
+S     std::currency.Currency
+S     std::io
+S     std::money.Money
+S end
+S
+S phrase total(amount: Money) `Razem: {$amount :currency}`
+S
+S fn main()
+S     io.print(total(Money{amount: 12.5d, currency: Currency"EUR"}) |> Phrase.format(Locale"pl"))
+S end
+S
+S -- nomi.toml 124 --
+S [i18n]
+S   catalogs = "locales"
+S   locales = ["pl"]
+S   source_locale = "pl"
+S
+S [package]
+S   entry_points = ["main"]
+S   name = "app"
+S
+S
+T Razem: 12,50 €
+T
+C TestLocaleImage_PhraseCurrencyNames@cde9e931
+A run main.nomi
+E 0
+N 0
+H 2f8462a963d3741bba84b0c23b5ad5458bc344dc84430b7753f586fd9bc21db1
+S -- main.nomi 261 --
+S import
+S     std::currency.Currency
+S     std::io
+S     std::money.Money
+S end
+S
+S phrase total(amount: Money) `Razem: {$amount :currency currencyDisplay=name}`
+S
+S fn main()
+S     io.print(total(Money{amount: 12.5d, currency: Currency"EUR"}) |> Phrase.format(Locale"pl"))
+S end
+S
+S -- nomi.toml 124 --
+S [i18n]
+S   catalogs = "locales"
+S   locales = ["pl"]
+S   source_locale = "pl"
+S
+S [package]
+S   entry_points = ["main"]
+S   name = "app"
+S
+S
+T Razem: 12,50 euro
+T

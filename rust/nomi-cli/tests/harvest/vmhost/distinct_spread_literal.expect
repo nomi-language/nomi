@@ -1,0 +1,654 @@
+# Programs that tests of the Go compiler and engine ran, and what each prints.
+# rust/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 17
+declared-cases 0
+failing 0
+C TestDistinctLiteral_AnUnnamedLiteralWithSpreadsRuns@0e0f6f3a
+A run main.nomi
+E 0
+N 0
+H 6c9637027e91633690909ad165aa1f59364e0c08fb9e073fb3ac05940023f4f8
+S -- main.nomi 400 --
+S import std::io
+S
+S type Ids List<Int> end
+S
+S type Path Vector<Int> end
+S
+S type Tags Set<String> end
+S
+S type Kvs Map<String, Int> end
+S
+S type Full NonEmptyList<Int> end
+S
+S fn ids(xs: List<Int>) -> Ids
+S     [..xs, 7]
+S end
+S
+S fn main()
+S     xs = [1, 2]
+S     ys = [3]
+S     v = Vector[1, 2]
+S     s = Set["a"]
+S     m = {"a" => 1}
+S     _all = (xs, ys, v, s, m)
+S     io.inspect(ids(xs))
+S     r: Ids = [..xs, 9]
+S     io.inspect(r)
+S end
+S
+S
+T Ids([1, 2, 7])
+T Ids([1, 2, 9])
+T
+C TestDistinctLiteral_AnUnnamedLiteralWithSpreadsRuns@1ae87c7d
+A run main.nomi
+E 0
+N 0
+H 7aa691e26f32806cc312c3ef6ab3dc533b8c722c7ac2a5627d2dcf41810884bd
+S -- main.nomi 406 --
+S import std::io
+S
+S type Ids List<Int> end
+S
+S type Path Vector<Int> end
+S
+S type Tags Set<String> end
+S
+S type Kvs Map<String, Int> end
+S
+S type Full NonEmptyList<Int> end
+S
+S fn ids(xs: List<Int>) -> Ids
+S     [..xs, 7]
+S end
+S
+S fn main()
+S     xs = [1, 2]
+S     ys = [3]
+S     v = Vector[1, 2]
+S     s = Set["a"]
+S     m = {"a" => 1}
+S     _all = (xs, ys, v, s, m)
+S     io.inspect(ids(xs))
+S     r: Kvs = {..m, "b" => 2}
+S     io.inspect(r)
+S end
+S
+S
+T Ids([1, 2, 7])
+T Kvs({"a" => 1, "b" => 2})
+T
+C TestDistinctLiteral_AnUnnamedLiteralWithSpreadsRuns@2d519a0c
+A run main.nomi
+E 0
+N 0
+H 8b36f6e6e2fe2284796e866079d308f699ec9e3ab7a634cd04bdc8f9322e13fa
+S -- main.nomi 406 --
+S import std::io
+S
+S type Ids List<Int> end
+S
+S type Path Vector<Int> end
+S
+S type Tags Set<String> end
+S
+S type Kvs Map<String, Int> end
+S
+S type Full NonEmptyList<Int> end
+S
+S fn ids(xs: List<Int>) -> Ids
+S     [..xs, 7]
+S end
+S
+S fn main()
+S     xs = [1, 2]
+S     ys = [3]
+S     v = Vector[1, 2]
+S     s = Set["a"]
+S     m = {"a" => 1}
+S     _all = (xs, ys, v, s, m)
+S     io.inspect(ids(xs))
+S     r: Kvs = {"b" => 2, ..m}
+S     io.inspect(r)
+S end
+S
+S
+T Ids([1, 2, 7])
+T Kvs({"b" => 2, "a" => 1})
+T
+C TestDistinctLiteral_AnUnnamedLiteralWithSpreadsRuns@3f7cb1d1
+A run main.nomi
+E 0
+N 0
+H 43020f6405dee6c4eca3953a2433d4f0ed1bd838c8c782d2ff3e0581cb3f6d88
+S -- main.nomi 400 --
+S import std::io
+S
+S type Ids List<Int> end
+S
+S type Path Vector<Int> end
+S
+S type Tags Set<String> end
+S
+S type Kvs Map<String, Int> end
+S
+S type Full NonEmptyList<Int> end
+S
+S fn ids(xs: List<Int>) -> Ids
+S     [..xs, 7]
+S end
+S
+S fn main()
+S     xs = [1, 2]
+S     ys = [3]
+S     v = Vector[1, 2]
+S     s = Set["a"]
+S     m = {"a" => 1}
+S     _all = (xs, ys, v, s, m)
+S     io.inspect(ids(xs))
+S     r: Path = [..v, 9]
+S     io.inspect(r)
+S end
+S
+S
+T Ids([1, 2, 7])
+T Path(Vector[1, 2, 9])
+T
+C TestDistinctLiteral_AnUnnamedLiteralWithSpreadsRuns@4ce4b684
+A run main.nomi
+E 0
+N 0
+H aae6b660ddd646f2629e31942bb8a4d7271f8fca0ad2f89f16de51f3b449ba53
+S -- main.nomi 400 --
+S import std::io
+S
+S type Ids List<Int> end
+S
+S type Path Vector<Int> end
+S
+S type Tags Set<String> end
+S
+S type Kvs Map<String, Int> end
+S
+S type Full NonEmptyList<Int> end
+S
+S fn ids(xs: List<Int>) -> Ids
+S     [..xs, 7]
+S end
+S
+S fn main()
+S     xs = [1, 2]
+S     ys = [3]
+S     v = Vector[1, 2]
+S     s = Set["a"]
+S     m = {"a" => 1}
+S     _all = (xs, ys, v, s, m)
+S     io.inspect(ids(xs))
+S     r: Ids = [9, ..xs]
+S     io.inspect(r)
+S end
+S
+S
+T Ids([1, 2, 7])
+T Ids([9, 1, 2])
+T
+C TestDistinctLiteral_AnUnnamedLiteralWithSpreadsRuns@56866047
+A run main.nomi
+E 0
+N 0
+H dd7eb4a63b8ed9ac0ba35969662f5980f553160e7352ec78b044df4617c8b971
+S -- main.nomi 412 --
+S import std::io
+S
+S type Ids List<Int> end
+S
+S type Path Vector<Int> end
+S
+S type Tags Set<String> end
+S
+S type Kvs Map<String, Int> end
+S
+S type Full NonEmptyList<Int> end
+S
+S fn ids(xs: List<Int>) -> Ids
+S     [..xs, 7]
+S end
+S
+S fn main()
+S     xs = [1, 2]
+S     ys = [3]
+S     v = Vector[1, 2]
+S     s = Set["a"]
+S     m = {"a" => 1}
+S     _all = (xs, ys, v, s, m)
+S     io.inspect(ids(xs))
+S     r: Ids = [0, ..xs, 5, ..ys, 9]
+S     io.inspect(r)
+S end
+S
+S
+T Ids([1, 2, 7])
+T Ids([0, 1, 2, 5, 3, 9])
+T
+C TestDistinctLiteral_AnUnnamedLiteralWithSpreadsRuns@5feacadb
+A run main.nomi
+E 0
+N 0
+H db81f4c2d69fcb17d1f5a914b8257f4a68a6083c48b3d16a2551f5d2b3c0c934
+S -- main.nomi 400 --
+S import std::io
+S
+S type Ids List<Int> end
+S
+S type Path Vector<Int> end
+S
+S type Tags Set<String> end
+S
+S type Kvs Map<String, Int> end
+S
+S type Full NonEmptyList<Int> end
+S
+S fn ids(xs: List<Int>) -> Ids
+S     [..xs, 7]
+S end
+S
+S fn main()
+S     xs = [1, 2]
+S     ys = [3]
+S     v = Vector[1, 2]
+S     s = Set["a"]
+S     m = {"a" => 1}
+S     _all = (xs, ys, v, s, m)
+S     io.inspect(ids(xs))
+S     r: Path = [9, ..v]
+S     io.inspect(r)
+S end
+S
+S
+T Ids([1, 2, 7])
+T Path(Vector[9, 1, 2])
+T
+C TestDistinctLiteral_AnUnnamedLiteralWithSpreadsRuns@8f143292
+A run main.nomi
+E 0
+N 0
+H 1c60ddb6b929bb8230d890bc953c82dce2bab42dafbb6d39e6e5bf404c81efc3
+S -- main.nomi 403 --
+S import std::io
+S
+S type Ids List<Int> end
+S
+S type Path Vector<Int> end
+S
+S type Tags Set<String> end
+S
+S type Kvs Map<String, Int> end
+S
+S type Full NonEmptyList<Int> end
+S
+S fn ids(xs: List<Int>) -> Ids
+S     [..xs, 7]
+S end
+S
+S fn main()
+S     xs = [1, 2]
+S     ys = [3]
+S     v = Vector[1, 2]
+S     s = Set["a"]
+S     m = {"a" => 1}
+S     _all = (xs, ys, v, s, m)
+S     io.inspect(ids(xs))
+S     r: Ids = [..xs, ..ys]
+S     io.inspect(r)
+S end
+S
+S
+T Ids([1, 2, 7])
+T Ids([1, 2, 3])
+T
+C TestDistinctLiteral_AnUnnamedLiteralWithSpreadsRuns@95d0a600
+A run main.nomi
+E 0
+N 0
+H d39d33ccb29b08ba41f407512a20f1382c81e47ad34fdf61f70d550073ad2845
+S -- main.nomi 402 --
+S import std::io
+S
+S type Ids List<Int> end
+S
+S type Path Vector<Int> end
+S
+S type Tags Set<String> end
+S
+S type Kvs Map<String, Int> end
+S
+S type Full NonEmptyList<Int> end
+S
+S fn ids(xs: List<Int>) -> Ids
+S     [..xs, 7]
+S end
+S
+S fn main()
+S     xs = [1, 2]
+S     ys = [3]
+S     v = Vector[1, 2]
+S     s = Set["a"]
+S     m = {"a" => 1}
+S     _all = (xs, ys, v, s, m)
+S     io.inspect(ids(xs))
+S     r: Tags = [..s, ..s]
+S     io.inspect(r)
+S end
+S
+S
+T Ids([1, 2, 7])
+T Tags(Set["a"])
+T
+C TestDistinctLiteral_AnUnnamedLiteralWithSpreadsRuns@9c5af3fc
+A run main.nomi
+E 0
+N 0
+H 756397212c6bb38b19fc1ce16e329fd4158af9573e045e53b09c0a9976d92b74
+S -- main.nomi 403 --
+S import std::io
+S
+S type Ids List<Int> end
+S
+S type Path Vector<Int> end
+S
+S type Tags Set<String> end
+S
+S type Kvs Map<String, Int> end
+S
+S type Full NonEmptyList<Int> end
+S
+S fn ids(xs: List<Int>) -> Ids
+S     [..xs, 7]
+S end
+S
+S fn main()
+S     xs = [1, 2]
+S     ys = [3]
+S     v = Vector[1, 2]
+S     s = Set["a"]
+S     m = {"a" => 1}
+S     _all = (xs, ys, v, s, m)
+S     io.inspect(ids(xs))
+S     r: Path = [..v, ..xs]
+S     io.inspect(r)
+S end
+S
+S
+T Ids([1, 2, 7])
+T Path(Vector[1, 2, 1, 2])
+T
+C TestDistinctLiteral_AnUnnamedLiteralWithSpreadsRuns@b33835cd
+A run main.nomi
+E 0
+N 0
+H c8b27eac4a2a1372559eb036985db2c4fff85efd5fb7924910e49bbc03d3153c
+S -- main.nomi 403 --
+S import std::io
+S
+S type Ids List<Int> end
+S
+S type Path Vector<Int> end
+S
+S type Tags Set<String> end
+S
+S type Kvs Map<String, Int> end
+S
+S type Full NonEmptyList<Int> end
+S
+S fn ids(xs: List<Int>) -> Ids
+S     [..xs, 7]
+S end
+S
+S fn main()
+S     xs = [1, 2]
+S     ys = [3]
+S     v = Vector[1, 2]
+S     s = Set["a"]
+S     m = {"a" => 1}
+S     _all = (xs, ys, v, s, m)
+S     io.inspect(ids(xs))
+S     r: Path = [0, ..v, 9]
+S     io.inspect(r)
+S end
+S
+S
+T Ids([1, 2, 7])
+T Path(Vector[0, 1, 2, 9])
+T
+C TestDistinctLiteral_AnUnnamedLiteralWithSpreadsRuns@d493e3b4
+A run main.nomi
+E 0
+N 0
+H 22f5b19aadd34f56107a86030ea409f20b580b11a549143146c6864161e8a2c4
+S -- main.nomi 401 --
+S import std::io
+S
+S type Ids List<Int> end
+S
+S type Path Vector<Int> end
+S
+S type Tags Set<String> end
+S
+S type Kvs Map<String, Int> end
+S
+S type Full NonEmptyList<Int> end
+S
+S fn ids(xs: List<Int>) -> Ids
+S     [..xs, 7]
+S end
+S
+S fn main()
+S     xs = [1, 2]
+S     ys = [3]
+S     v = Vector[1, 2]
+S     s = Set["a"]
+S     m = {"a" => 1}
+S     _all = (xs, ys, v, s, m)
+S     io.inspect(ids(xs))
+S     r: Full = [..xs, 9]
+S     io.inspect(r)
+S end
+S
+S
+T Ids([1, 2, 7])
+T Full([1, 2, 9])
+T
+C TestDistinctLiteral_AnUnnamedLiteralWithSpreadsRuns@d75f9fde
+A run main.nomi
+E 0
+N 0
+H fb1f1938f96294825b8a92f0d8f6a4ef319a84b272326c337aa2751c829d97c6
+S -- main.nomi 401 --
+S import std::io
+S
+S type Ids List<Int> end
+S
+S type Path Vector<Int> end
+S
+S type Tags Set<String> end
+S
+S type Kvs Map<String, Int> end
+S
+S type Full NonEmptyList<Int> end
+S
+S fn ids(xs: List<Int>) -> Ids
+S     [..xs, 7]
+S end
+S
+S fn main()
+S     xs = [1, 2]
+S     ys = [3]
+S     v = Vector[1, 2]
+S     s = Set["a"]
+S     m = {"a" => 1}
+S     _all = (xs, ys, v, s, m)
+S     io.inspect(ids(xs))
+S     r: Kvs = {..m, ..m}
+S     io.inspect(r)
+S end
+S
+S
+T Ids([1, 2, 7])
+T Kvs({"a" => 1})
+T
+C TestDistinctLiteral_AnUnnamedLiteralWithSpreadsRuns@e9895c12
+A run main.nomi
+E 0
+N 0
+H 734d70fcc33c0c5f68e2bf2556a3354552ea9ea710c73675941c2f2d5eb8bbba
+S -- main.nomi 402 --
+S import std::io
+S
+S type Ids List<Int> end
+S
+S type Path Vector<Int> end
+S
+S type Tags Set<String> end
+S
+S type Kvs Map<String, Int> end
+S
+S type Full NonEmptyList<Int> end
+S
+S fn ids(xs: List<Int>) -> Ids
+S     [..xs, 7]
+S end
+S
+S fn main()
+S     xs = [1, 2]
+S     ys = [3]
+S     v = Vector[1, 2]
+S     s = Set["a"]
+S     m = {"a" => 1}
+S     _all = (xs, ys, v, s, m)
+S     io.inspect(ids(xs))
+S     r: Tags = [..s, "b"]
+S     io.inspect(r)
+S end
+S
+S
+T Ids([1, 2, 7])
+T Tags(Set["a", "b"])
+T
+C TestDistinctLiteral_AnUnnamedLiteralWithSpreadsRuns@eededfd0
+A run main.nomi
+E 0
+N 0
+H 95d6782a4bf03fd8b2697e06177c06aa30808ea6d6882ddc2e6ca085c18acdaf
+S -- main.nomi 402 --
+S import std::io
+S
+S type Ids List<Int> end
+S
+S type Path Vector<Int> end
+S
+S type Tags Set<String> end
+S
+S type Kvs Map<String, Int> end
+S
+S type Full NonEmptyList<Int> end
+S
+S fn ids(xs: List<Int>) -> Ids
+S     [..xs, 7]
+S end
+S
+S fn main()
+S     xs = [1, 2]
+S     ys = [3]
+S     v = Vector[1, 2]
+S     s = Set["a"]
+S     m = {"a" => 1}
+S     _all = (xs, ys, v, s, m)
+S     io.inspect(ids(xs))
+S     r: Tags = ["b", ..s]
+S     io.inspect(r)
+S end
+S
+S
+T Ids([1, 2, 7])
+T Tags(Set["b", "a"])
+T
+C TestDistinctLiteral_AnUnnamedLiteralWithSpreadsRuns@f183d46b
+A run main.nomi
+E 0
+N 0
+H c2367382b658c5d411c1ecdb74e43f8edbdfc0ef873cfb55a7c06fb4e77a7b93
+S -- main.nomi 404 --
+S import std::io
+S
+S type Ids List<Int> end
+S
+S type Path Vector<Int> end
+S
+S type Tags Set<String> end
+S
+S type Kvs Map<String, Int> end
+S
+S type Full NonEmptyList<Int> end
+S
+S fn ids(xs: List<Int>) -> Ids
+S     [..xs, 7]
+S end
+S
+S fn main()
+S     xs = [1, 2]
+S     ys = [3]
+S     v = Vector[1, 2]
+S     s = Set["a"]
+S     m = {"a" => 1}
+S     _all = (xs, ys, v, s, m)
+S     io.inspect(ids(xs))
+S     r: Full = [0, ..xs, 9]
+S     io.inspect(r)
+S end
+S
+S
+T Ids([1, 2, 7])
+T Full([0, 1, 2, 9])
+T
+C TestDistinctLiteral_AnUnnamedLiteralWithSpreadsRuns@fab089ad
+A run main.nomi
+E 0
+N 0
+H ee0a89a7ecf753574fd7a18374a9f349f781147d2c04e2752c6b6091d97f262d
+S -- main.nomi 397 --
+S import std::io
+S
+S type Ids List<Int> end
+S
+S type Path Vector<Int> end
+S
+S type Tags Set<String> end
+S
+S type Kvs Map<String, Int> end
+S
+S type Full NonEmptyList<Int> end
+S
+S fn ids(xs: List<Int>) -> Ids
+S     [..xs, 7]
+S end
+S
+S fn main()
+S     xs = [1, 2]
+S     ys = [3]
+S     v = Vector[1, 2]
+S     s = Set["a"]
+S     m = {"a" => 1}
+S     _all = (xs, ys, v, s, m)
+S     io.inspect(ids(xs))
+S     r: Ids = [..xs]
+S     io.inspect(r)
+S end
+S
+S
+T Ids([1, 2, 7])
+T Ids([1, 2])
+T

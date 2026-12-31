@@ -1,5 +1,6 @@
 //! The records of files: what `nomi test` prints for one that declares tests,
-//! and `nomi run` for any other.
+//! and `nomi run` for any other. The record of a program that a record holds is
+//! what its own command prints.
 
 use std::fs::{self, File};
 use std::path::{Path, PathBuf};
@@ -10,11 +11,15 @@ use std::time::{Duration, Instant};
 use nomi_compile::cases::declares;
 use nomi_compile::command::files::parse;
 
-use crate::records::Record;
+use crate::records::{Program, Record};
 use crate::{Source, Sources};
 
 /// How long one file may take.
 const LIMIT: Duration = Duration::from_secs(300);
+
+/// How long a program that a record holds may take. Each does a few things, so
+/// one that is not done by then never is.
+const SHORT: Duration = Duration::from_secs(60);
 
 /// How often a file that runs is looked at.
 const LOOK: Duration = Duration::from_millis(5);
@@ -89,18 +94,24 @@ fn is_tested(path: &Path) -> bool {
 /// Where the commands run: a directory outside the repository, with a home of
 /// its own.
 pub struct Commands {
+    nomi: PathBuf,
     dir: PathBuf,
     count: AtomicUsize,
+    /// Where one run keeps what it compiled for the next, when they do.
+    kept: Option<PathBuf>,
 }
 
 impl Commands {
-    /// It also has this process run programs as the commands do.
-    pub fn new(repository: &Path) -> Result<Commands, String> {
+    /// Those of the binary `nomi`. It also has this process run programs as the
+    /// commands do.
+    pub fn new(nomi: PathBuf, repository: &Path) -> Result<Commands, String> {
         std::env::remove_var("NOMI_ENV");
         for (name, value) in SET {
             std::env::set_var(name, value);
         }
-        let dir = std::env::temp_dir().join(format!("nomi-expect-{}", std::process::id()));
+        let own = nomi.file_name().unwrap_or_default().to_string_lossy();
+        let name = format!("nomi-expect-{}-{own}", std::process::id());
+        let dir = std::env::temp_dir().join(name);
         let made = fs::create_dir_all(dir.join("home")).and_then(|()| dir.canonicalize());
         let dir = made.map_err(|why| format!("{}: {why}", dir.display()))?;
         if dir.starts_with(repository) {
@@ -108,9 +119,19 @@ impl Commands {
             return Err(format!("{} is in the repository", dir.display()));
         }
         Ok(Commands {
+            nomi,
             dir,
             count: AtomicUsize::new(0),
+            kept: None,
         })
+    }
+
+    /// The same, where a run takes what an earlier one compiled. A Go command
+    /// needs that to be done with thousands of programs: it checks the standard
+    /// library in seconds, and reads it in a tenth of one.
+    pub fn keeping(mut self) -> Commands {
+        self.kept = Some(self.dir.join("kept"));
+        self
     }
 
     pub fn end(&self) -> Result<(), String> {
@@ -125,8 +146,9 @@ impl Commands {
             true => &["test", "--all", "--timeout", "0"],
             false => &["run"],
         };
-        let (exit, [stdout, stderr]) = self.printed(words, path).map_err(|why| why.to_string())?;
-        let exit = exit.ok_or("it did not end by itself")?;
+        let mut command = self.command(words);
+        command.arg(path).current_dir(&self.dir);
+        let (exit, [stdout, stderr]) = self.printed(&mut command, LIMIT)?;
         let cases = match is_test {
             true => cases(&String::from_utf8_lossy(&stdout), path),
             false => 0,
@@ -134,13 +156,49 @@ impl Commands {
         Record::new(exit, cases, &stdout, &stderr)
     }
 
-    /// The status that the command ends with, unless something ended it, and
-    /// what it prints.
-    fn printed(&self, words: &[&str], path: &Path) -> std::io::Result<(Option<i32>, [Vec<u8>; 2])> {
+    /// The record of `program`, which is run in a directory of its own.
+    pub fn program(&self, program: &Program) -> Result<Record, String> {
         let i = self.count.fetch_add(1, Ordering::Relaxed);
-        let paths = ["out", "err"].map(|x| self.dir.join(format!("{i}.{x}")));
+        let dir = self.dir.join(format!("program-{i}"));
+        let place = dir.display().to_string();
+        let mut stdin = None;
+        fs::create_dir_all(&dir).map_err(|why| why.to_string())?;
+        for (name, text) in program.files()? {
+            let text = text.replace("<dir>", &place);
+            if name == Program::STDIN {
+                stdin = Some(text);
+                continue;
+            }
+            let path = dir.join(name);
+            let made = path.parent().map_or(Ok(()), fs::create_dir_all);
+            let made = made.and_then(|()| fs::write(&path, text));
+            made.map_err(|why| format!("{name}: {why}"))?;
+        }
+        let words: Vec<&str> = program.words.split(' ').collect();
+        let mut command = self.command(&words);
+        command.current_dir(&dir);
+        if let Some(text) = stdin {
+            let path = self.dir.join(format!("program-{i}.in"));
+            let file = fs::write(&path, text).and_then(|()| File::open(&path));
+            command.stdin(file.map_err(|why| why.to_string())?);
+        }
+        let (exit, [stdout, stderr]) = self.printed(&mut command, SHORT)?;
+        let entry = Path::new(words.last().copied().unwrap_or_default());
+        let cases = match words.first() {
+            Some(&"test") => cases(&String::from_utf8_lossy(&stdout), entry),
+            _ => 0,
+        };
+        let mut record = Record::new(exit, cases, &stdout, &stderr)?;
+        record.mask(&dir, "<dir>");
+        record.program = Some(program.clone());
+        fs::remove_dir_all(&dir).map_err(|why| why.to_string())?;
+        Ok(record)
+    }
+
+    /// The command with `words`, which finds nothing of the machine's user.
+    fn command(&self, words: &[&str]) -> Command {
         let home = self.dir.join("home");
-        let mut command = Command::new(env!("CARGO_BIN_EXE_nomi-rs"));
+        let mut command = Command::new(&self.nomi);
         for (name, _) in std::env::vars_os() {
             if name.to_string_lossy().starts_with("NOMI_") {
                 command.env_remove(name);
@@ -155,20 +213,40 @@ impl Commands {
         ] {
             command.env(name, &home);
         }
-        let mut child = command
-            .envs(SET)
-            .args(words)
-            .arg(path)
-            .current_dir(&self.dir)
-            .stdin(Stdio::null())
-            .stdout(File::create(&paths[0])?)
-            .stderr(File::create(&paths[1])?)
-            .spawn()?;
+        command.envs(SET).args(words).stdin(Stdio::null());
+        if let Some(kept) = &self.kept {
+            command.env("NOMI_ARTIFACT_CACHE", kept);
+        }
+        command
+    }
+
+    /// The status that `command` ends with, and what it prints.
+    fn printed(
+        &self,
+        command: &mut Command,
+        limit: Duration,
+    ) -> Result<(i32, [Vec<u8>; 2]), String> {
+        let ended = self.ended(command, limit).map_err(|why| why.to_string())?;
+        let exit = ended.0.ok_or("it did not end by itself")?;
+        Ok((exit, ended.1))
+    }
+
+    /// The status is there unless something ended the command.
+    fn ended(
+        &self,
+        command: &mut Command,
+        limit: Duration,
+    ) -> std::io::Result<(Option<i32>, [Vec<u8>; 2])> {
+        let i = self.count.fetch_add(1, Ordering::Relaxed);
+        let paths = ["out", "err"].map(|x| self.dir.join(format!("{i}.{x}")));
+        command.stdout(File::create(&paths[0])?);
+        command.stderr(File::create(&paths[1])?);
+        let mut child = command.spawn()?;
         let began = Instant::now();
         let ended = loop {
             match child.try_wait()? {
                 Some(ended) => break ended,
-                None if began.elapsed() > LIMIT => {
+                None if began.elapsed() > limit => {
                     child.kill()?;
                     break child.wait()?;
                 }

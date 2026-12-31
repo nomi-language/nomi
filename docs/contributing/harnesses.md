@@ -1575,6 +1575,44 @@ compiler or the engine cannot run fails the check, and a file that would hold it
 is not written. The failing fixtures are listed only by their records, so a new
 one is added by its name: `NOMI_EXPECT=failure:<file>.nomi`, written.
 
+### The harvest
+
+`rust/nomi-cli/tests/harvest/<package>/<Go test file>.expect` hold the programs
+that only the tests of `internal/irbuild`, `vmhost` and `internal/vm` have, each
+with its files, its command and what it prints. They are the source `harvest` of
+the same Rust harness, and stay when the Go tests go:
+
+```sh
+NOMI_EXPECT=harvest cargo test --release --manifest-path rust/Cargo.toml -p nomi-cli --test expect -- --nocapture
+NOMI_EXPECT=harvest:vmhost/todo cargo test --release --manifest-path rust/Cargo.toml -p nomi-cli --test expect -- --nocapture
+```
+
+A record that the Rust engine does not give is in `differ.txt` there, with the
+reason. The check fails on a record that differs and is not listed, and on a
+listed one that comes out. A reason that starts with `Go is wrong:` is of a
+record whose answer is the right one, written by the Rust engine
+(`NOMI_REGENERATE_EXPECTATIONS=1` and the record's name in `NOMI_EXPECT`), for a
+defect that `rust/go-defects.md` has.
+
+The programs come from the Go tests in two steps. With `NOMI_HARVEST` set to a
+directory, a test binary of the three packages writes each program it gives the
+front end there (`internal/harvest`), under the name of the test and a hash of
+the program. Any part of the tests can run, in any order, into one directory.
+Then the Rust harness runs each new program twice with the Go command, and adds
+those that answer the same both times:
+
+```sh
+NOMI_HARVEST=/tmp/harvest go test ./vmhost -run '^TestTodo' -count=1
+go build -o /tmp/nomi-go ./cmd/nomi
+NOMI_HARVEST=/tmp/harvest NOMI_GO=/tmp/nomi-go cargo test --release --manifest-path rust/Cargo.toml -p nomi-cli --test expect -- --nocapture the_harvest_is_brought_in
+```
+
+A program that a record holds keeps its answer. `skipped.txt` in the directory
+says which programs were not written, and why, and the second step prints those
+it leaves out: one that never ends, prints the time, or that the Go engine
+cannot run. A program that starts others, or names a host or a file beyond its
+own directory, is checked and not run.
+
 The other golden files are described where their tests
 are: `vm-corpus-programs.txt` and `vm-corpus-reports.txt`
 (`vmComparableLists`, `internal/vm/expectation_test.go`), `vm-retained.txt`

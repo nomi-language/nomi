@@ -1,0 +1,10 @@
+# The records that need a word, each with ` :: ` and the reason.
+#
+# "Go is wrong: ..." is a record whose answer is the right one, as
+# rust/go-defects.md has it, and not the one that Go gives. Any other reason says
+# what the Rust compiler or engine does not do yet: the record has Go's answer,
+# and its line goes when the program comes out.
+vmhost/checked_literals_url/TestCheckedLiteral_ResultHabitsGetAHint@397611b7 :: nomi-check has no hint for a `case` that takes a typed literal for a Result
+vmhost/checked_literals_url/TestCheckedLiteral_ResultHabitsGetAHint@6fd05679 :: nomi-check has no text of its own for `must` before a typed literal
+vmhost/checked_literals_url/TestCheckedLiteral_ResultHabitsGetAHint@8fc99eee :: nomi-check has no hint for `try` before a typed literal
+vmhost/default_self_use/TestDefaultSelf_OnlyABoundedSelfEntersAnInterfaceType@6e044bff :: nomi-check says `self` for the type of the receiver in an interface's default, and not the interface's name

@@ -1,0 +1,51 @@
+# Programs that tests of the Go compiler and engine ran, and what each prints.
+# rust/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 1
+declared-cases 0
+failing 0
+C TestIRLambdaTailRegionWritesTheDeclaredResult_Runs@2ff1b1ef
+A run entry.nomi
+E 0
+N 0
+H 8eb44a372af32750696b8091ac7d3fb62d10fdd9bd5537743aa4c4a4cd10a793
+S -- entry.nomi 458 --
+S import std::io
+S
+S interface Named
+S     fn name(value: self) -> String
+S end
+S
+S struct Pt
+S     x: Int
+S end
+S
+S impl Named for Pt
+S     fn name(p: Pt) -> String
+S         "pt${p.x}"
+S     end
+S end
+S
+S fn main()
+S     fn named() -> Named
+S         case [Pt{x: 5}]
+S             [p] -> p
+S             _ -> todo
+S         end
+S     end
+S
+S     later: () -> Named = fn -> case 1
+S         1 -> Pt{x: 7}
+S         _ -> todo
+S     end
+S
+S     io.print(Named.name(named()))
+S     io.print(Named.name(later()))
+S end
+S
+S
+T pt5
+T pt7
+T
