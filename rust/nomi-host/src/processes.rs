@@ -1272,8 +1272,16 @@ mod tests {
         caller.must("process/host.signal", &group("SIGTERM"));
         // Its output ends with the last program that holds it.
         caller.must("io.Reader.read_all", &[stdout]);
-        let late = caller.call("process/host.signal", &group("SIGTERM"));
-        assert!(shown(&late).starts_with("Err("), "{}", shown(&late));
+        // It is gone once the system has waited for it, which takes a while.
+        let began = Instant::now();
+        loop {
+            let late = shown(&caller.call("process/host.signal", &group("SIGTERM")));
+            if late.starts_with("Err(") {
+                break;
+            }
+            assert!(began.elapsed() < Duration::from_secs(20), "{late}");
+            thread::sleep(Duration::from_millis(1));
+        }
     }
 
     #[test]
