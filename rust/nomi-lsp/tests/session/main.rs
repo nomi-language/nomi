@@ -1,17 +1,38 @@
-//! Sessions with the binary, over its standard streams, as an editor has them.
+//! Sessions with the server, as an editor has them.
+//!
+//! [`Session`] is the editor. Most sessions are with the binary, over its
+//! standard streams. [`Session::here`] has the server in the test's own process,
+//! for what is said once it has nothing left to do ([`Session::rest`]) and for
+//! a request that does not wait. A test waits for a message, and never for a
+//! time.
+//!
+//! The sessions that start here are of one kind of request each. The modules
+//! have those of what comes between: [`edits`], [`disk`], [`manifests`],
+//! [`lowered`], [`std_files`] and [`protocol`].
 
+use std::collections::BTreeMap;
+use std::ffi::OsStr;
 use std::fs;
 use std::io::{BufReader, Write};
 use std::path::{Path, PathBuf};
 use std::process::{Child, Command, Stdio};
 use std::sync::mpsc::{channel, Receiver};
+use std::sync::{Arc, LazyLock};
 use std::time::{Duration, Instant};
 
 use nomi_compile::load;
 use nomi_lsp::library::Library;
 use nomi_lsp::rpc::{self, Read};
+use nomi_lsp::server::{Next, Server};
 use nomi_lsp::uri;
 use serde_json::{json, Value};
+
+mod disk;
+mod edits;
+mod lowered;
+mod manifests;
+mod protocol;
+mod std_files;
 
 /// How long a message may take. Only a server that says nothing takes it.
 const LIMIT: Duration = Duration::from_secs(60);
@@ -46,9 +67,19 @@ impl Drop for Folder {
     }
 }
 
+/// Where the server runs.
+enum Served {
+    Binary(Child),
+    Here(Box<Server>),
+}
+
+static LIBRARY: LazyLock<Arc<Library>> = LazyLock::new(|| Arc::new(Library::load()));
+
 struct Session {
-    server: Child,
+    server: Served,
     messages: Receiver<Value>,
+    /// What was published last for each file.
+    last: BTreeMap<String, Value>,
     /// What came while something else was waited for.
     kept: Vec<Value>,
     /// The diagnostics that `published` took last.
@@ -59,19 +90,42 @@ struct Session {
 impl Session {
     /// A server that the client of `folder` has initialized.
     fn new(folder: &Path) -> Session {
-        let mut session = Session::start();
+        Session::start().of(folder)
+    }
+
+    /// The server in this process, for the client of `folder`. A request there
+    /// waits as long as `wait` for the check of what was said before it.
+    fn here(folder: &Path, wait: Duration) -> Session {
+        let (out, messages) = channel();
+        let mut server = Server::new(LIBRARY.clone(), out);
+        server.wait = wait;
+        Session::with(Served::Here(Box::new(server)), messages).of(folder)
+    }
+
+    fn of(mut self, folder: &Path) -> Session {
         let capabilities = json!({"workspace": {"semanticTokens": {"refreshSupport": true}}});
         let params = json!({"rootUri": uri::of(folder), "capabilities": capabilities});
-        let said = session.ask("initialize", params).unwrap();
+        let said = self.ask("initialize", params).unwrap();
         assert_eq!(said["capabilities"]["textDocumentSync"]["change"], 1);
-        session.tell("initialized", json!({}));
-        let watch = session.next(|x| x["method"] == "client/registerCapability");
-        session.send(json!({"jsonrpc": "2.0", "id": watch["id"], "result": null}));
-        session
+        self.tell("initialized", json!({}));
+        let watch = self.next(|x| x["method"] == "client/registerCapability");
+        self.send(json!({"jsonrpc": "2.0", "id": watch["id"], "result": null}));
+        self
     }
 
     fn start() -> Session {
+        let none: [(&str, &str); 0] = [];
+        Session::started(none, None)
+    }
+
+    /// The binary, with the variables of `set`. The client reads nothing until
+    /// the other end of `silence` is gone.
+    fn started<V: AsRef<OsStr>>(
+        set: impl IntoIterator<Item = (&'static str, V)>,
+        silence: Option<Receiver<()>>,
+    ) -> Session {
         let mut server = Command::new(env!("CARGO_BIN_EXE_nomi-lsp"))
+            .envs(set)
             .stdin(Stdio::piped())
             .stdout(Stdio::piped())
             .spawn()
@@ -79,23 +133,41 @@ impl Session {
         let mut from = BufReader::new(server.stdout.take().unwrap());
         let (to, messages) = channel();
         std::thread::spawn(move || {
+            silence.map(|x| x.recv());
             while let Ok(Read::Message(message)) = rpc::read(&mut from) {
                 if to.send(message).is_err() {
                     return;
                 }
             }
         });
+        Session::with(Served::Binary(server), messages)
+    }
+
+    fn with(server: Served, messages: Receiver<Value>) -> Session {
         Session {
             server,
             messages,
+            last: BTreeMap::new(),
             kept: Vec::new(),
             shown: Value::Null,
             asked: 0,
         }
     }
 
+    fn binary(&mut self) -> &mut Child {
+        match &mut self.server {
+            Served::Binary(server) => server,
+            Served::Here(_) => panic!("the server is in this process"),
+        }
+    }
+
     fn send(&mut self, message: Value) {
-        rpc::write(self.server.stdin.as_mut().unwrap(), &message).unwrap();
+        match &mut self.server {
+            Served::Binary(server) => {
+                rpc::write(server.stdin.as_mut().unwrap(), &message).unwrap();
+            }
+            Served::Here(server) => assert_eq!(server.handle(message), Next::Read),
+        }
     }
 
     fn tell(&mut self, method: &str, params: Value) {
@@ -104,8 +176,38 @@ impl Session {
 
     /// Drops what came and was not asked for.
     fn drain(&mut self) {
+        while let Ok(message) = self.messages.try_recv() {
+            self.hear(&message);
+        }
         self.kept.clear();
-        while self.messages.try_recv().is_ok() {}
+    }
+
+    /// Takes what is published in `message`, if it is that.
+    fn hear(&mut self, message: &Value) {
+        if message["method"] == "textDocument/publishDiagnostics" {
+            let params = &message["params"];
+            let uri = params["uri"].as_str().unwrap().to_string();
+            self.last.insert(uri, params["diagnostics"].clone());
+        }
+    }
+
+    /// Waits until the server in this process has nothing left to do.
+    fn rest(&mut self) {
+        // Its answer comes once the files of the folder are read.
+        self.ask("workspace/symbol", json!({"query": ""})).unwrap();
+        let Served::Here(server) = &mut self.server else {
+            panic!("only the server in this process says when it rests");
+        };
+        let wait = std::mem::replace(&mut server.wait, LIMIT);
+        let rests = server.rest();
+        server.wait = wait;
+        assert!(rests, "the server comes to no rest");
+        self.drain();
+    }
+
+    /// What was published last for `uri`, which may be nothing yet.
+    fn last(&self, uri: &str) -> Vec<(u64, String)> {
+        self.last.get(uri).map_or(Vec::new(), said)
     }
 
     fn next(&mut self, is_it: impl Fn(&Value) -> bool) -> Value {
@@ -114,6 +216,7 @@ impl Session {
         }
         loop {
             let message = self.messages.recv_timeout(LIMIT).expect("a message");
+            self.hear(&message);
             if is_it(&message) {
                 return message;
             }
@@ -122,10 +225,16 @@ impl Session {
     }
 
     fn ask(&mut self, method: &str, params: Value) -> Result<Value, Value> {
+        let id = self.start_asking(method, params);
+        self.answer(&id)
+    }
+
+    /// Sends a request, whose answer `answer` takes by the id.
+    fn start_asking(&mut self, method: &str, params: Value) -> Value {
         self.asked += 1;
         let id = json!(self.asked);
         self.send(json!({"jsonrpc": "2.0", "id": id, "method": method, "params": params}));
-        self.answer(&id)
+        id
     }
 
     /// Asks about the place at `(line, character)` of a document, with `more`.
@@ -154,6 +263,16 @@ impl Session {
         self.tell("textDocument/didOpen", json!({"textDocument": document}));
     }
 
+    /// Says that something else made (1), wrote (2) or deleted (3) `files`.
+    fn on_disk(&mut self, files: &[(&str, u32)]) {
+        let changes = files.iter().map(|x| json!({"uri": x.0, "type": x.1}));
+        let changes: Vec<Value> = changes.collect();
+        self.tell(
+            "workspace/didChangeWatchedFiles",
+            json!({"changes": changes}),
+        );
+    }
+
     fn edit(&mut self, uri: &str, text: &str) {
         let params = json!({
             "textDocument": {"uri": uri, "version": 2},
@@ -164,7 +283,7 @@ impl Session {
 
     /// Waits until the server has nothing to do.
     fn settle(&mut self) {
-        let id = self.server.id().to_string();
+        let id = self.binary().id().to_string();
         let used = || {
             let ps = Command::new("ps").args(["-o", "time=", "-p", &id]).output();
             ps.unwrap().stdout
@@ -193,12 +312,7 @@ impl Session {
             x["method"] == "textDocument/publishDiagnostics" && x["params"]["uri"] == uri
         };
         self.shown = self.next(is_it)["params"]["diagnostics"].take();
-        let found = self.shown.as_array().unwrap();
-        let one = |x: &Value| {
-            let line = x["range"]["start"]["line"].as_u64().unwrap();
-            (line, x["message"].as_str().unwrap().to_string())
-        };
-        found.iter().map(one).collect()
+        said(&self.shown)
     }
 
     /// Waits until `uri` has the errors with these texts, in order.
@@ -216,8 +330,17 @@ impl Session {
 
     fn exit(mut self) -> i32 {
         self.tell("exit", Value::Null);
-        self.server.wait().unwrap().code().unwrap()
+        self.binary().wait().unwrap().code().unwrap()
     }
+}
+
+/// The first line and the message of each of the `diagnostics`.
+fn said(diagnostics: &Value) -> Vec<(u64, String)> {
+    let one = |x: &Value| {
+        let line = x["range"]["start"]["line"].as_u64().unwrap();
+        (line, x["message"].as_str().unwrap().to_string())
+    };
+    diagnostics.as_array().unwrap().iter().map(one).collect()
 }
 
 /// The code of an answer that is an error.
@@ -1112,7 +1235,7 @@ fn what_a_client_does_wrong() {
 
     let body = b"Content-Length: 3\r\n\r\n{,}";
     session
-        .server
+        .binary()
         .stdin
         .as_mut()
         .unwrap()
@@ -1271,7 +1394,7 @@ fn what_an_edit_costs() {
         session.edit(uri, text);
         assert_eq!(session.published(uri), []);
     }
-    let id = session.server.id().to_string();
+    let id = session.binary().id().to_string();
     let ps = Command::new("ps").args(["-o", "rss=", "-p", &id]).output();
     let memory = String::from_utf8(ps.unwrap().stdout).unwrap();
     println!("the server has {} KB", memory.trim());

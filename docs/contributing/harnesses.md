@@ -1166,7 +1166,13 @@ fixes of their own, a manifest the references of a name in its lists, and a
 catalog semantic tokens. It says what it answers when it starts, and an editor
 asks for nothing else.
 
-`rust/nomi-lsp/tests/session.rs` runs the binary as an editor does.
+`rust/nomi-lsp/tests/session/` holds the server to what comes between requests:
+sequences of edits, opens, closes and files that something else writes. `Session`
+in `main.rs` is the editor. Most sessions run the binary over its standard
+streams. `Session::here` has the server in the test's process, for what is said
+once it has nothing left to do and for a request that does not wait. A test
+waits for a message, and never for a time. `edits`, `disk`, `manifests`,
+`lowered`, `std_files` and `protocol` each hold one part.
 `rust/nomi-lsp/tests/cases/questions.txt` has programs, each with questions and
 what the server says to them, and `the_answers_are_those_of_the_cases`
 (`rust/nomi-lsp/tests/export/cases.rs`) requires those answers with no Go. The
