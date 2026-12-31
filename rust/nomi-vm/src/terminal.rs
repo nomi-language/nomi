@@ -4,9 +4,7 @@ use nomi_image::IterOp;
 use nomi_rt::{hash_key, Find, Halt, List, Map, RecordKind, Step, Value};
 
 use crate::control::Outcome;
-use crate::function;
 use crate::native::Cx;
-use crate::scope::Callee;
 use crate::sort::{Order, Sorting};
 use crate::subtests::Table;
 
@@ -16,8 +14,8 @@ pub(crate) enum Took {
     More,
     /// It takes no other.
     Enough,
-    /// This runs first.
-    Call(Callee, Vec<Value>),
+    /// The call that [`Cx::asked`] answers runs first.
+    Call,
 }
 
 /// What a terminal comes to at the end of the run.
@@ -250,15 +248,15 @@ impl Terminal {
             Terminal::Get(left, _) => *left -= 1,
             Terminal::Each(function)
             | Terminal::EachWhile(function)
-            | Terminal::Test { function, .. } => return call(function, cx.args([item])),
+            | Terminal::Test { function, .. } => return call(cx, function, [item]),
             Terminal::Find { function, held, .. } | Terminal::Partition { function, held, .. } => {
                 *held = item.clone();
-                return call(function, cx.args([item]));
+                return call(cx, function, [item]);
             }
             Terminal::Reduce { function, state }
             | Terminal::MapReduce {
                 function, state, ..
-            } => return call(function, cx.args([state.give(), item])),
+            } => return call(cx, function, [state.give(), item]),
             Terminal::Keyed(keyed) => return keyed.item(cx, item),
             Terminal::Table(table) => return table.item(cx, item),
         }
@@ -384,7 +382,7 @@ impl Keyed {
             Makes::Map => pair(&item)?,
             Makes::Groups { function, held, .. } => {
                 *held = item.clone();
-                return call(function, cx.args([item]));
+                return call(cx, function, [item]);
             }
         };
         self.put(cx, key, value)
@@ -412,7 +410,8 @@ impl Keyed {
             Step::Done(found) => found,
             Step::Call(func, args) => {
                 self.find = Some((find, value));
-                return Ok(Took::Call(func.into(), args));
+                cx.asks(func.into(), args);
+                return Ok(Took::Call);
             }
         };
         if let Makes::Groups { held, groups, .. } = &mut self.makes {
@@ -430,8 +429,9 @@ impl Keyed {
     }
 }
 
-fn call(function: &Value, args: Vec<Value>) -> Result<Took, Halt> {
-    Ok(Took::Call(function::runs(function)?.into(), args))
+fn call<const N: usize>(cx: &mut Cx<'_>, function: &Value, args: [Value; N]) -> Result<Took, Halt> {
+    cx.asks_of(function, args)?;
+    Ok(Took::Call)
 }
 
 fn joined(items: &[Value], separator: &Value) -> Result<Value, Halt> {

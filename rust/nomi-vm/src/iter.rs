@@ -13,7 +13,6 @@ use crate::known::{pipeline, Known};
 use crate::native::{Answer, Cx, Native, Next};
 use crate::pipeline::{Out, Pipeline};
 use crate::program::Program;
-use crate::scope::Callee;
 use crate::sort::Sorting;
 use crate::terminal::{Made, Terminal, Took};
 
@@ -241,7 +240,7 @@ impl Drive {
     fn go(&mut self, cx: &mut Cx<'_>, mut out: Out) -> Result<Next, Halt> {
         loop {
             let item = match out {
-                Out::Call(callee, args) => return Ok(Step::Call(callee, args)),
+                Out::Call => return cx.asked(),
                 Out::End(end) => {
                     let stopped = matches!(self.phase, Phase::Stopping);
                     return self.over(cx, (!stopped).then_some(end));
@@ -249,37 +248,32 @@ impl Drive {
                 Out::Item(item) => item,
             };
             let took = self.terminal()?.item(cx, item)?;
-            out = match self.took(cx, took)? {
-                Step::Done(out) => out,
-                Step::Call(callee, args) => return Ok(Step::Call(callee, args)),
-            };
+            out = self.took(cx, took)?;
         }
     }
 
     /// Goes on with what the terminal came to after its function.
     fn taken(&mut self, cx: &mut Cx<'_>, took: Took) -> Result<Next, Halt> {
-        match self.took(cx, took)? {
-            Step::Done(out) => self.go(cx, out),
-            Step::Call(callee, args) => Ok(Step::Call(callee, args)),
-        }
+        let out = self.took(cx, took)?;
+        self.go(cx, out)
     }
 
     /// Goes on with what the terminal came to with an element.
-    fn took(&mut self, cx: &mut Cx<'_>, took: Took) -> Result<Step<Out, Callee>, Halt> {
-        Ok(match took {
+    fn took(&mut self, cx: &mut Cx<'_>, took: Took) -> Result<Out, Halt> {
+        match took {
             Took::More => {
                 self.phase = Phase::Running;
-                Step::Done(self.run.ask(cx)?)
+                self.run.ask(cx)
             }
             Took::Enough => {
                 self.phase = Phase::Stopping;
-                Step::Done(self.run.stop(cx)?)
+                self.run.stop(cx)
             }
-            Took::Call(callee, args) => {
+            Took::Call => {
                 self.phase = Phase::Taking;
-                Step::Call(callee, args)
+                Ok(Out::Call)
             }
-        })
+        }
     }
 
     fn terminal(&mut self) -> Result<&mut Terminal, Halt> {

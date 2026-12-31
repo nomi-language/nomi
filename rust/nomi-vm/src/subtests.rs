@@ -11,7 +11,6 @@ use nomi_rt::{Halt, Step, Value};
 
 use crate::assertion::Verdict;
 use crate::frame::Temps;
-use crate::function;
 use crate::iter;
 use crate::native::{Answer, Cx};
 use crate::render::Rows;
@@ -81,21 +80,22 @@ impl Table {
         self.label = item.clone();
         match &self.name {
             Some(name) => {
-                let callee = function::runs(name)?.into();
                 self.doing = Doing::Naming(item.clone());
-                Ok(Took::Call(callee, vec![item]))
+                cx.asks_of(name, [item])?;
+                Ok(Took::Call)
             }
-            None => self.start(item),
+            None => self.start(cx, item),
         }
     }
 
     /// Runs the row function on `item`.
-    fn start(&mut self, item: Value) -> Result<Took, Halt> {
+    fn start(&mut self, cx: &mut Cx<'_>, item: Value) -> Result<Took, Halt> {
         self.doing = Doing::Row;
         let Value::Function(row) = &self.row else {
             return Err(Halt::malformed("a row that runs no function"));
         };
-        Ok(Took::Call(Runs::Row(row.clone()).into(), vec![item]))
+        cx.asks(Runs::Row(row.clone()).into(), vec![item]);
+        Ok(Took::Call)
     }
 
     pub(crate) fn answer(&mut self, cx: &mut Cx<'_>, answer: Value) -> Result<Took, Halt> {
@@ -105,7 +105,7 @@ impl Table {
                     return Err(Halt::malformed(format!("a row named {answer:?}")));
                 }
                 self.label = answer;
-                self.start(item)
+                self.start(cx, item)
             }
             Doing::Row => match cx.own.verdict.take() {
                 None => {
@@ -157,7 +157,8 @@ impl Table {
             }
             Step::Call(callee, args) => {
                 self.doing = Doing::Showing(rows, failure);
-                Ok(Took::Call(callee, args))
+                cx.asks(callee, args);
+                Ok(Took::Call)
             }
         }
     }

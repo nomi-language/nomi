@@ -68,7 +68,7 @@ enum Entered {
     /// No frame starts for it. The top of the stack is given this.
     Gives(Given),
     /// The top of the stack waits, and is given Unit then.
-    Waits(Wait),
+    Waits(Box<Wait>),
     /// The others have their turn, and then the top is given Unit.
     Rests,
     /// The debugger stops the run, and then the top is given Unit.
@@ -82,7 +82,7 @@ enum Came {
     /// The call that was started has its answer already, or the outermost
     /// call has.
     Answer(Value),
-    Waits(Wait),
+    Waits(Box<Wait>),
     Rests,
     /// The debugger stops the run.
     Halted,
@@ -103,6 +103,7 @@ impl Run {
                 world,
                 task: &self.task,
                 own: &mut self.own,
+                call: None,
                 spare: Vec::new(),
                 nodes: Vec::new(),
             },
@@ -136,7 +137,7 @@ impl<'a> Machine<'a> {
                 Ok(Came::Answer(answer)) => return Stopped::Ended(Ok(answer)),
                 Ok(Came::Waits(wait)) => {
                     self.profiled(Some(&wait));
-                    return Stopped::Parked(wait);
+                    return Stopped::Parked(*wait);
                 }
                 Ok(Came::On) if self.steps_left == 0 && self.later > 0 => {
                     self.profiled(None);
@@ -264,7 +265,7 @@ impl<'a> Machine<'a> {
                 if wait.stop.as_ref().is_some_and(|token| token.is_canceled()) {
                     return Err(Halt::Canceled);
                 }
-                return Ok(Entered::Waits(wait));
+                return Ok(Entered::Waits(Box::new(wait)));
             }
         };
         Ok(Entered::Gives(Given::Answer(answer)))
