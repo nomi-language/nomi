@@ -176,6 +176,11 @@ pub const FILES: &[(&str, &str)] = &[
     ("shared/helper.nomi", "pub fn one() -> Int\n    \"1\"\nend\n"),
     ("shared/x.nomi", "import helper\n\npub fn x() -> Int\n    helper.one()\nend\n"),
     ("shared/y.nomi", "import helper\n\npub fn y() -> Int\n    helper.one()\nend\n"),
+    // By their texts the second comes first, and by their names the first does.
+    ("paths/search/helper.nomi", "pub fn one() -> Int\n    1\nend\n"),
+    ("paths/search/x.nomi", "import helper\n\npub fn x() -> Int\n    helper.one()\nend\n"),
+    ("paths/search-tree/helper.nomi", "pub fn one() -> Int\n    1\nend\n"),
+    ("paths/search-tree/x.nomi", "import helper\n\npub fn x() -> Int\n    helper.one()\nend\n"),
     ("many_crlf/nomi-workspace.toml", "members = [\"a\"]\r\n"),
     ("many_crlf/a/nomi.toml", "[package]\nname = \"a\"\n"),
     ("many_listed/nomi-workspace.toml", "# The members.\nexclude = [\"old\"]\nmembers = [\n    \"a\", # the first\n]\n"),

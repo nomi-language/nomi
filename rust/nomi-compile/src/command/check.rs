@@ -237,7 +237,7 @@ impl Failed {
     fn none_of<'a>(&'a self, of: &'a Checks) -> impl Iterator<Item = (&'a Path, &'a Path)> {
         let through = of.through.iter();
         let passed = through.filter(|(_, by)| !by.iter().any(|x| self.files.contains(x)));
-        passed.filter_map(|(helper, by)| Some((helper.as_path(), by.first()?.as_path())))
+        passed.filter_map(|(helper, by)| Some((Path::new(helper), by.first()?.as_path())))
     }
 
     pub fn status(&self) -> u8 {
