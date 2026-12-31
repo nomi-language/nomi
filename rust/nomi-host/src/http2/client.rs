@@ -5,8 +5,8 @@ use std::future::Future;
 use std::io::{Error, ErrorKind};
 use std::pin::Pin;
 use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
-use std::sync::Mutex;
-use std::task::Poll;
+use std::sync::{Mutex, OnceLock};
+use std::task::{Poll, Waker};
 use std::time::{Duration, Instant};
 
 use bytes::Bytes;
@@ -18,7 +18,7 @@ use nomi_rt::{Halt, Shared, Value};
 use nomi_text::quote::quote;
 
 use super::{block, code, fields, flow, length, look, Heard, Io, Limits, Pulse};
-use crate::ask::{later, Turn, Wants};
+use crate::ask::{Outside, Turn, Waiting, Wants};
 use crate::connection::Line;
 use crate::flight::Lost;
 use crate::http::{canonical_key, headers, status_text};
@@ -51,6 +51,11 @@ pub(crate) struct Session {
     since: Mutex<Instant>,
     /// Whether it ends with the requests that are on it.
     closes: AtomicBool,
+    /// Who waits for something of it, and what wakes them.
+    waiting: Shared<Waiting>,
+    waker: Waker,
+    /// Who waits for a connection that has room, when others may join it.
+    pub(crate) room: OnceLock<Shared<Waiting>>,
 }
 
 /// What became of a request that was to start.
@@ -64,6 +69,7 @@ impl Session {
     pub(crate) fn new(line: Shared<Line>, limits: &Limits) -> Session {
         let heard = Heard::new();
         let io = Io::new(&line, &heard, limits);
+        let waiting = Shared::<Waiting>::default();
         let mut builder = Builder::new();
         builder
             .enable_push(false)
@@ -81,7 +87,22 @@ impl Session {
             was_used: AtomicBool::new(false),
             since: Mutex::new(Instant::now()),
             closes: AtomicBool::new(false),
+            waker: Waker::from(waiting.clone()),
+            waiting,
+            room: OnceLock::new(),
         }
+    }
+
+    /// When it is to be looked at though nothing came.
+    fn time(&self) -> Option<Instant> {
+        let beats = match &*locked(&self.runs) {
+            Runs::Open(_, _, pulse) => pulse.next(&self.limits, &self.heard),
+            _ => None,
+        };
+        [beats, locked(&self.heard).stuck]
+            .into_iter()
+            .flatten()
+            .min()
     }
 
     /// Goes on with the connection as far as it goes.
@@ -89,7 +110,7 @@ impl Session {
         let mut runs = locked(&self.runs);
         loop {
             match &mut *runs {
-                Runs::Opens(opening) => match look(|cx| opening.as_mut().poll(cx)) {
+                Runs::Opens(opening) => match look(&self.waker, |cx| opening.as_mut().poll(cx)) {
                     Poll::Pending => return,
                     Poll::Ready(Ok((asks, mut connection))) => {
                         let pulse = Pulse {
@@ -97,18 +118,24 @@ impl Session {
                             sent: None,
                         };
                         *runs = Runs::Open(asks, Box::new(connection), pulse);
+                        // The others may start their requests.
+                        self.waiting.wake_all();
                     }
-                    Poll::Ready(Err(_)) => *runs = Runs::Over,
+                    Poll::Ready(Err(_)) => {
+                        *runs = Runs::Over;
+                        self.waiting.wake_all();
+                    }
                 },
                 Runs::Open(_, connection, pulse) => {
-                    if !pulse.beats(&self.limits, &self.heard) {
+                    if !pulse.beats(&self.waker, &self.limits, &self.heard) {
                         let why = "http2: client connection lost".to_owned();
                         locked(&self.heard).broke = Some((ErrorKind::Other, why));
-                    } else if look(|cx| Pin::new(connection).poll(cx)).is_pending() {
+                    } else if look(&self.waker, |cx| Pin::new(connection).poll(cx)).is_pending() {
                         return;
                     }
                     // Every stream that is left hears of it.
                     *runs = Runs::Over;
+                    self.waiting.wake_all();
                 }
                 Runs::Over => return,
             }
@@ -120,7 +147,10 @@ impl Session {
         self.go();
         let is_open = match &mut *locked(&self.runs) {
             Runs::Opens(_) => true,
-            Runs::Open(asks, ..) => !matches!(look(|cx| asks.poll_ready(cx)), Poll::Ready(Err(_))),
+            Runs::Open(asks, ..) => {
+                let ready = look(&self.waker, |cx| asks.poll_ready(cx));
+                !matches!(ready, Poll::Ready(Err(_)))
+            }
             Runs::Over => false,
         };
         is_open && !self.closes.load(Ordering::Relaxed)
@@ -168,7 +198,7 @@ impl Session {
         // Each request has its own, since one waits for the last of its own
         // to have left.
         let mut asks = asks.clone();
-        match look(|cx| asks.poll_ready(cx)) {
+        match look(&self.waker, |cx| asks.poll_ready(cx)) {
             Poll::Pending => return Started::Later(request),
             Poll::Ready(Err(_)) => {
                 drop(runs);
@@ -403,6 +433,8 @@ pub(crate) struct Flight {
     broke: Option<(ErrorKind, String)>,
     after: Block,
     trace: Trace,
+    /// What it waits for, from before it last went on.
+    wait: Option<Outside>,
 }
 
 impl Flight {
@@ -445,6 +477,7 @@ impl Flight {
             broke: None,
             after: Block::new(),
             trace,
+            wait: None,
         }))
     }
 
@@ -464,10 +497,17 @@ impl Flight {
         cx: &mut dyn Context,
         answer: Option<&Value>,
     ) -> Result<Option<Wants>, Halt> {
+        self.wait = Some(self.session.waiting.list(&cx.waker()));
         self.session.go();
         let wants = self.push(cx, answer)?;
         self.session.go();
         Ok(wants)
+    }
+
+    /// What it waits for, when nothing has come since it was last sent on.
+    pub(crate) fn wait(&mut self) -> Outside {
+        let wait = self.wait.take().unwrap_or_else(|| Outside::at(None));
+        wait.by(self.session.time()).by(self.waits)
     }
 
     fn is_sent(&mut self, has_ended: bool) {
@@ -503,7 +543,7 @@ impl Flight {
             let Some(to) = &mut self.to else {
                 return Ok(None);
             };
-            match flow(to, &mut self.held) {
+            match flow(&self.session.waker, to, &mut self.held) {
                 Poll::Pending => return Ok(None),
                 Poll::Ready(Ok(())) => {}
                 // The response says why, if there is any reason.
@@ -519,11 +559,16 @@ impl Flight {
             let came = match &mut self.rest {
                 None => Ok(None),
                 Some(from) => match from.next(cx, CHUNK, answer.take())? {
-                    Turn::Wait(Wants::Time(_) | Wants::Outside(_)) => return Ok(None),
-                    Turn::Wait(wants) => {
-                        self.asks = true;
-                        return Ok(Some(wants));
-                    }
+                    Turn::Wait(wants) => match wants.outside() {
+                        Ok(body) => {
+                            self.wait = self.wait.take().map(|wait| wait.or(body));
+                            return Ok(None);
+                        }
+                        Err(wants) => {
+                            self.asks = true;
+                            return Ok(Some(wants));
+                        }
+                    },
                     Turn::Done(came) => came,
                 },
             };
@@ -579,7 +624,9 @@ impl Flight {
         let Some(response) = &mut self.response else {
             return unanswered(&self.failed);
         };
-        while let Poll::Ready(Some(ahead)) = look(|cx| response.poll_informational(cx)) {
+        while let Poll::Ready(Some(ahead)) =
+            look(&self.session.waker, |cx| response.poll_informational(cx))
+        {
             let ahead = match ahead {
                 Ok(ahead) => ahead,
                 Err(error) => return Err(self.lose(&error)),
@@ -596,12 +643,12 @@ impl Flight {
                 self.trace.with(|| vec![event]);
             }
         }
-        let came = match look(|cx| Pin::new(response).poll(cx)) {
+        let came = match look(&self.session.waker, |cx| Pin::new(response).poll(cx)) {
             Poll::Pending => return unanswered(&self.failed),
             Poll::Ready(Ok(came)) => came,
             Poll::Ready(Err(error)) => return Err(self.lose(&error)),
         };
-        self.response = None;
+        (self.response, self.wait) = (None, None);
         self.trace.event(&["FirstResponseByte"]);
         let (parts, from) = came.into_parts();
         let ends = from.is_end_stream();
@@ -645,11 +692,11 @@ impl Flight {
         let wants = self.send(cx, answer)?;
         Ok(match self.next() {
             Err(error) if error.kind() == ErrorKind::WouldBlock => {
-                Turn::Wait(wants.unwrap_or_else(later))
+                Turn::Wait(wants.unwrap_or_else(|| Wants::Outside(self.wait())))
             }
             // The program's body is asked for again with the next octets.
             got => {
-                self.asks = false;
+                (self.asks, self.wait) = (false, None);
                 Turn::Done(got)
             }
         })
@@ -670,14 +717,14 @@ impl Flight {
                 let _ = from.flow_control().release_capacity(count);
                 return Ok(self.read.split_to(count).to_vec());
             }
-            let error = match look(|cx| from.poll_data(cx)) {
+            let error = match look(&self.session.waker, |cx| from.poll_data(cx)) {
                 Poll::Pending => return Err(ErrorKind::WouldBlock.into()),
                 Poll::Ready(Some(Ok(octets))) => {
                     self.read = octets;
                     continue;
                 }
                 Poll::Ready(Some(Err(error))) => error,
-                Poll::Ready(None) => match look(|cx| from.poll_trailers(cx)) {
+                Poll::Ready(None) => match look(&self.session.waker, |cx| from.poll_trailers(cx)) {
                     Poll::Pending => return Err(ErrorKind::WouldBlock.into()),
                     Poll::Ready(Ok(after)) => {
                         self.after = after.as_ref().map(block).unwrap_or_default();
@@ -717,6 +764,9 @@ impl Drop for Flight {
         session.go();
         *locked(&session.since) = Instant::now();
         let is_last = session.open.fetch_sub(1, Ordering::Relaxed) == 1;
+        if let Some(room) = session.room.get() {
+            room.wake_all();
+        }
         if is_last && session.closes.load(Ordering::Relaxed) {
             session.line.close();
         }

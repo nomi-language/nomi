@@ -4,10 +4,12 @@
 use std::collections::{HashMap, VecDeque};
 use std::io::ErrorKind;
 use std::sync::Mutex;
+use std::task::Waker;
 use std::time::{Duration, Instant};
 
 use nomi_rt::Shared;
 
+use crate::ask::{Outside, Waiting};
 use crate::connection::Line;
 use crate::http2::Session;
 use crate::streams::locked;
@@ -41,7 +43,14 @@ struct Kept {
 pub(crate) struct Pool {
     limits: Limits,
     kept: Mutex<Kept>,
-    seats: Shared<Mutex<Seats>>,
+    seats: Shared<Places>,
+}
+
+/// The seats, and those who are told when one may be free or a connection is.
+#[derive(Default)]
+struct Places {
+    seats: Mutex<Seats>,
+    free: Shared<Waiting>,
 }
 
 /// The connections that are open or being opened, where they are counted, and
@@ -54,22 +63,27 @@ struct Seats {
 }
 
 /// A connection that counts for its place until this is dropped.
-pub(crate) struct Seat(Shared<Mutex<Seats>>, String);
+pub(crate) struct Seat(Shared<Places>, String);
 
 impl Drop for Seat {
     fn drop(&mut self) {
-        if let Some(open) = locked(&self.0).open.get_mut(&self.1) {
+        if let Some(open) = locked(&self.0.seats).open.get_mut(&self.1) {
             *open = open.saturating_sub(1);
         }
+        self.0.free.wake_all();
     }
 }
 
 /// A turn in the line for a connection, until this is dropped.
-pub(crate) struct Ticket(Shared<Mutex<Seats>>, u64);
+pub(crate) struct Ticket(Shared<Places>, u64);
 
 impl Drop for Ticket {
     fn drop(&mut self) {
-        locked(&self.0).waiting.retain(|waits| waits.0 != self.1);
+        locked(&self.0.seats)
+            .waiting
+            .retain(|waits| waits.0 != self.1);
+        // Another is the first of them.
+        self.0.free.wake_all();
     }
 }
 
@@ -97,6 +111,12 @@ impl Pool {
         }
     }
 
+    /// What a request waits for that [`Pool::find`] has nothing for, listed
+    /// before it looks.
+    pub(crate) fn wait(&self, waker: &Waker) -> Outside {
+        self.seats.free.list(waker)
+    }
+
     /// Looks for a connection to `place`. `ticket` is the turn of a request
     /// that has waited.
     pub(crate) fn find(&self, place: &str, ticket: Option<Ticket>) -> Found {
@@ -108,7 +128,7 @@ impl Pool {
             return Found::Shared(session);
         }
         let is_first = {
-            let seats = locked(&self.seats);
+            let seats = locked(&self.seats.seats);
             let first = seats.waiting.iter().find(|waits| waits.1 == place);
             first.is_none_or(|first| ticket.as_ref().is_some_and(|ticket| ticket.1 == first.0))
         };
@@ -121,7 +141,7 @@ impl Pool {
         if most == 0 {
             return Found::Room(None);
         }
-        let mut seats = locked(&self.seats);
+        let mut seats = locked(&self.seats.seats);
         let open = seats.open.entry(place.to_owned()).or_default();
         if is_first && *open < most {
             *open += 1;
@@ -167,7 +187,10 @@ impl Pool {
             return other;
         }
         let entry = (place.to_owned(), session.clone());
+        // It is shared this once.
+        let _ = session.room.set(self.seats.free.clone());
         locked(&self.kept).shared.push(entry);
+        self.seats.free.wake_all();
         session
     }
 
@@ -208,9 +231,11 @@ impl Pool {
             line,
             since: Instant::now(),
         });
-        if self.limits.idle > 0 && idle.len() > self.limits.idle {
-            idle.remove(0);
-        }
+        let oldest = self.limits.idle > 0 && idle.len() > self.limits.idle;
+        let oldest = oldest.then(|| idle.remove(0));
+        drop(kept);
+        drop(oldest);
+        self.seats.free.wake_all();
         Ok(())
     }
 

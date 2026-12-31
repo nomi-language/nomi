@@ -6,7 +6,7 @@ use std::io::{Error, ErrorKind};
 use std::pin::Pin;
 use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 use std::sync::Mutex;
-use std::task::Poll;
+use std::task::{Poll, Waker};
 use std::time::{Duration, Instant};
 
 use bytes::Bytes;
@@ -16,8 +16,8 @@ use nomi_num::Int;
 use nomi_rt::{Halt, Shared};
 
 use super::{block, code, fields, flow, length, look, pairs, Heard, Io, Limits, Pulse};
-use crate::ask::{later, Turn};
-use crate::connection::{wall_clock, Line, Way};
+use crate::ask::{Outside, Turn, Waiting, Wants};
+use crate::connection::{deadline, wall_clock, Line, Way};
 use crate::http::{canonical_key, format_time};
 use crate::http1::{flat, has_body, is_framing, lists, remove, Framing, Head, Request};
 use crate::inbox::{Arrives, Inbox};
@@ -61,6 +61,9 @@ pub(crate) struct Hosting {
     since: Mutex<Instant>,
     /// Whether it got busy or idle, each time it did.
     turns: Mutex<Vec<bool>>,
+    /// Who waits for something of it, and what wakes them.
+    waiting: Shared<Waiting>,
+    waker: Waker,
 }
 
 /// What a look at a connection found.
@@ -85,6 +88,7 @@ impl Hosting {
     ) -> Shared<Hosting> {
         let heard = Heard::new();
         let io = Io::new(&line, &heard, limits);
+        let waiting = Shared::<Waiting>::default();
         let mut builder = Builder::new();
         builder
             .max_concurrent_streams(limits.streams)
@@ -106,12 +110,38 @@ impl Hosting {
             open: AtomicUsize::new(0),
             since: Mutex::new(Instant::now()),
             turns: Mutex::default(),
+            waker: Waker::from(waiting.clone()),
+            waiting,
         })
     }
 
+    /// Lists whoever is to look at it after this. What it waits for then ends
+    /// at [`Hosting::time`] too.
+    pub(crate) fn list(&self, waker: &Waker) -> Outside {
+        self.waiting.list(waker)
+    }
+
+    /// When it is to be looked at though nothing came.
+    pub(crate) fn time(&self) -> Option<Instant> {
+        let goes = match &*locked(&self.runs) {
+            Runs::Greets(_) => self.began.checked_add(GREETS),
+            Runs::Open(_, pulse) => {
+                let idle = self.idle.filter(|_| !self.is_busy());
+                let ends = idle.and_then(|idle| locked(&self.since).checked_add(idle));
+                let beats = pulse.next(&self.limits, &self.heard);
+                [ends, beats].into_iter().flatten().min()
+            }
+            Runs::Over(_) => None,
+        };
+        [goes, locked(&self.heard).stuck]
+            .into_iter()
+            .flatten()
+            .min()
+    }
+
     /// Goes on with it, and takes the requests that have come. `own` are those
-    /// that the server answers itself.
-    pub(crate) fn look(self: &Shared<Hosting>, own: &mut Vec<Stream>) -> Looked {
+    /// that the server answers itself. `waker` is of whoever is listed for that.
+    pub(crate) fn look(self: &Shared<Hosting>, waker: &Waker, own: &mut Vec<Stream>) -> Looked {
         let mut requests = Vec::new();
         let (is_over, log) = {
             let mut runs = locked(&self.runs);
@@ -120,12 +150,12 @@ impl Hosting {
                 let Runs::Open(connection, pulse) = &mut *runs else {
                     break;
                 };
-                if !pulse.beats(&self.limits, &self.heard) {
+                if !pulse.beats(&self.waker, &self.limits, &self.heard) {
                     let why = "timeout waiting for PING response".to_owned();
                     *runs = Runs::Over(Some(why));
                     break;
                 }
-                match look(|cx| connection.poll_accept(cx)) {
+                match look(&self.waker, |cx| connection.poll_accept(cx)) {
                     Poll::Pending => {
                         let since = locked(&self.since).elapsed();
                         let is_late = self.idle.is_some_and(|idle| since >= idle);
@@ -148,7 +178,9 @@ impl Hosting {
                 _ => (false, None),
             }
         };
-        own.retain_mut(|stream| !is_over && stream.send(wall_clock(), true).is_none());
+        own.retain_mut(|stream| {
+            !is_over && matches!(stream.send(waker, wall_clock(), true), Turn::Wait(_))
+        });
         Looked {
             requests,
             turns: std::mem::take(&mut *locked(&self.turns)),
@@ -161,7 +193,7 @@ impl Hosting {
         let Runs::Greets(greeting) = runs else {
             return;
         };
-        match look(|cx| Pin::new(greeting).poll(cx)) {
+        match look(&self.waker, |cx| Pin::new(greeting).poll(cx)) {
             Poll::Pending if self.began.elapsed() < GREETS => {}
             Poll::Ready(Ok(mut connection)) => {
                 locked(&self.turns).extend([true, false]);
@@ -189,8 +221,10 @@ impl Hosting {
     fn go(&self) {
         let mut runs = locked(&self.runs);
         if let Runs::Open(connection, _) = &mut *runs {
-            if let Poll::Ready(how) = look(|cx| connection.poll_closed(cx)) {
+            if let Poll::Ready(how) = look(&self.waker, |cx| connection.poll_closed(cx)) {
                 *runs = self.ended(how);
+                drop(runs);
+                self.waiting.wake_all();
             }
         }
     }
@@ -393,7 +427,15 @@ impl Stream {
             if !hosting.keeps_alive.load(Ordering::Relaxed) {
                 hosting.wind_down();
             }
+            hosting.waiting.wake_all();
         }
+    }
+
+    /// What whoever is listed as `wait` waits for, since a read or a write of
+    /// it cannot go on.
+    fn wait(&self, wait: Outside, way: Way) -> Wants {
+        let until = deadline(self.until[way as usize]);
+        Wants::Outside(wait.by(self.hosting.time()).by(until))
     }
 
     fn is_late(&self, way: Way) -> bool {
@@ -404,8 +446,8 @@ impl Stream {
     /// Whether the client or the connection is gone.
     fn is_gone(&mut self) -> bool {
         let gone = match &mut self.to {
-            To::Answer(to) => look(|cx| to.poll_reset(cx)),
-            To::Body(to) => look(|cx| to.poll_reset(cx)),
+            To::Answer(to) => look(&self.hosting.waker, |cx| to.poll_reset(cx)),
+            To::Body(to) => look(&self.hosting.waker, |cx| to.poll_reset(cx)),
             To::Over => return false,
         };
         gone.is_ready()
@@ -434,14 +476,14 @@ impl Stream {
             if self.broke {
                 return Err(Error::other("http2: stream closed"));
             }
-            match look(|cx| from.poll_data(cx)) {
+            match look(&self.hosting.waker, |cx| from.poll_data(cx)) {
                 Poll::Pending if is_late => {
                     return Err(ErrorKind::TimedOut.into());
                 }
                 Poll::Pending => return Err(ErrorKind::WouldBlock.into()),
                 Poll::Ready(Some(Ok(octets))) => self.read = octets,
                 Poll::Ready(Some(Err(_))) => self.broke = true,
-                Poll::Ready(None) => match look(|cx| from.poll_trailers(cx)) {
+                Poll::Ready(None) => match look(&self.hosting.waker, |cx| from.poll_trailers(cx)) {
                     Poll::Pending => return Err(ErrorKind::WouldBlock.into()),
                     Poll::Ready(Ok(after)) => {
                         self.after = after.as_ref().map(block).unwrap_or_default();
@@ -536,7 +578,7 @@ impl Stream {
         if !held.is_empty() {
             self.out = [&self.out[..], &held].concat().into();
         }
-        match flow(to, &mut self.out) {
+        match flow(&self.hosting.waker, to, &mut self.out) {
             Poll::Pending => return None,
             Poll::Ready(Err(())) => return Some(Err(())),
             Poll::Ready(Ok(())) => {}
@@ -608,7 +650,8 @@ impl Answers for Stream {
         }
     }
 
-    fn send(&mut self, now: i64, last: bool) -> Option<Result<(), String>> {
+    fn send(&mut self, waker: &Waker, now: i64, last: bool) -> Turn<Result<(), String>> {
+        let wait = self.hosting.list(waker);
         self.hosting.go();
         let sent = self.push(now, last);
         if sent == Some(Err(())) && self.lost.is_none() {
@@ -618,14 +661,16 @@ impl Answers for Stream {
             });
         }
         self.hosting.go();
-        let lost = self.lost.unwrap_or_default().to_owned();
-        sent.map(|sent| sent.map_err(|()| lost))
+        match sent {
+            Some(sent) => Turn::Done(sent.map_err(|()| self.lost.unwrap_or_default().to_owned())),
+            None => Turn::Wait(self.wait(wait, Way::Write)),
+        }
     }
 
     /// The client is told that nothing reads what is left of its body.
-    fn finish(&mut self) -> Option<()> {
+    fn finish(&mut self, _: &Waker) -> Turn<()> {
         self.leave();
-        Some(())
+        Turn::Done(())
     }
 
     fn has_head(&self) -> bool {
@@ -633,7 +678,9 @@ impl Answers for Stream {
     }
 
     fn until(&mut self, way: Way, at: i64) {
-        self.until[way as usize] = at;
+        if std::mem::replace(&mut self.until[way as usize], at) != at {
+            self.hosting.waiting.wake_all();
+        }
     }
 
     /// It always can.
@@ -653,13 +700,16 @@ impl Answers for Stream {
 }
 
 impl Arrives for Stream {
-    fn chunk(&mut self, name: &str) -> Turn<Did<Option<Vec<u8>>>> {
+    fn chunk(&mut self, name: &str, waker: &Waker) -> Turn<Did<Option<Vec<u8>>>> {
         if self.from.is_none() && !self.is_absent {
             return Turn::Done(Err(CLOSED));
         }
+        let wait = self.hosting.list(waker);
         Turn::Done(match self.next() {
             Ok(octets) => Ok((!octets.is_empty()).then_some(octets)),
-            Err(error) if error.kind() == ErrorKind::WouldBlock => return Turn::Wait(later()),
+            Err(error) if error.kind() == ErrorKind::WouldBlock => {
+                return Turn::Wait(self.wait(wait, Way::Read))
+            }
             Err(error) => Err(IoError::of("read", name, &error)),
         })
     }
@@ -670,6 +720,11 @@ impl Arrives for Stream {
 
     fn is_left(&mut self) -> bool {
         self.is_gone()
+    }
+
+    /// Whoever is listed with the connection hears of it.
+    fn wait_left(&mut self, _: &Waker) -> Option<Outside> {
+        None
     }
 
     /// Nothing follows it on the connection, which others share.

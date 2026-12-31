@@ -6,6 +6,7 @@ use std::time::Duration;
 
 use nomi_rt::{Halt, Handle, Shared};
 
+use crate::ask::this_thread;
 use crate::client;
 use crate::{
     Context, Display, Embedded, FakeProcesses, FileSystem, Got, Locales, PhraseTables, Standard,
@@ -86,9 +87,8 @@ impl Context for Nobody {
         false
     }
 
-    /// It looks again and again.
     fn waker(&self) -> Waker {
-        Waker::noop().clone()
+        this_thread()
     }
 
     fn away(&mut self, work: &mut dyn FnMut()) {

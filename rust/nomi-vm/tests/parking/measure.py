@@ -4,8 +4,9 @@ wait and count, and looks at the process while every task waits.
     measure.py <engine> <executable> <kind> <count>
 
 prints one line of JSON. `kind` is one of those `parking.nomi` takes, or
-`burst`: `count` requests at once, each of which the server sleeps 200 ms for.
-For `http`, `burst` and `echo` this is the client.
+`burst`: `count` requests at once, each of which the server sleeps 200 ms for,
+or `websocket`: `count` WebSockets, which the server answers each message of.
+For these and for `http`, `echo` and `tls` this is the client.
 
 Everything is on loopback. The peak memory is `ru_maxrss` of the one process,
 which is what `/usr/bin/time -l` prints.
@@ -16,6 +17,7 @@ import os
 import selectors
 import signal
 import socket
+import ssl
 import statistics
 import subprocess
 import sys
@@ -23,6 +25,15 @@ import threading
 import time
 
 IDLE = 5.0
+
+# What asks for a WebSocket, a message `ping` over it, whose mask is nothing,
+# and the answer.
+UPGRADE = (
+    b"GET /socket HTTP/1.1\r\nHost: x\r\nUpgrade: websocket\r\n"
+    b"Connection: Upgrade\r\nSec-WebSocket-Version: 13\r\n"
+    b"Sec-WebSocket-Key: dGhlIHNhbXBsZSBub25jZQ==\r\n\r\n"
+)
+MESSAGE = b"\x81\x84\0\0\0\0ping"
 
 
 def cpu(pid):
@@ -97,7 +108,7 @@ def exchange(sockets, request, ends, row, name):
     chooser.close()
 
 
-def connect(address, count, row):
+def connect(address, count, row, tls):
     """Opens so many, a few at a time: the system's queue of them is 128."""
     host, port = address.rsplit(":", 1)
     began = time.monotonic()
@@ -109,6 +120,8 @@ def connect(address, count, row):
             row["stopped_at"] = f"{at}: {error}"
             break
         sock.setsockopt(socket.IPPROTO_TCP, socket.TCP_NODELAY, 1)
+        if tls:
+            sock = tls.wrap_socket(sock)
         sockets.append(sock)
     row["connected_ms"] = round(1000 * (time.monotonic() - began))
     row["connected"] = len(sockets)
@@ -136,12 +149,21 @@ def main():
     engine, path, kind, count = sys.argv[1:]
     count = int(count)
     row = {"engine": engine, "kind": kind, "count": count, "load": os.getloadavg()[0]}
-    is_served = kind in ("http", "burst", "echo")
+    is_served = kind in ("http", "burst", "echo", "tls", "websocket")
+    tls = None
+    if kind == "tls":
+        tls = ssl.SSLContext(ssl.PROTOCOL_TLS_CLIENT)
+        tls.check_hostname, tls.verify_mode = False, ssl.CERT_NONE
     began = time.monotonic()
     run = subprocess.Popen(
-        [path, "http" if kind == "burst" else kind, str(count)],
+        [
+            os.path.abspath(path),
+            "http" if kind in ("burst", "websocket") else kind,
+            str(count),
+        ],
         stdout=subprocess.PIPE,
         text=True,
+        cwd=os.path.dirname(os.path.abspath(__file__)),
     )
     guard = threading.Timer(240, lambda: os.kill(run.pid, signal.SIGKILL))
     guard.start()
@@ -157,12 +179,15 @@ def main():
         if what == "started":
             look(run.pid, row)
         if what == "listening":
-            sockets = connect(value, count, row)
+            sockets = connect(value, count, row, tls)
             path_of = "slow" if kind == "burst" else ""
             request = f"GET /{path_of} HTTP/1.1\r\nHost: x\r\n\r\n".encode()
             ends = b"\r\n\r\nok"
-            if kind == "echo":
+            if kind in ("echo", "tls"):
                 request = ends = b"ping\n"
+            if kind == "websocket":
+                exchange(sockets, UPGRADE, b"\r\n\r\n", row, "upgraded")
+                request, ends = MESSAGE, b"\x81\x04ping"
             exchange(sockets, request, ends, row, "answered")
             if kind != "burst":
                 look(run.pid, row)

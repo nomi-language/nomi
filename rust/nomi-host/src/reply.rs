@@ -5,10 +5,12 @@
 use std::collections::BTreeMap;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Mutex;
+use std::task::Waker;
 
 use nomi_num::Int;
 use nomi_rt::Shared;
 
+use crate::ask::{Outside, Turn, Wants};
 use crate::connection::{Line, Put, Way};
 use crate::http::{canonical_key, format_time, headers, headers_wire, status_text};
 use crate::http1::{chunk, has_body, is_framing};
@@ -92,11 +94,11 @@ pub(crate) trait Answers: Send {
     fn end_with(&mut self, trailers: Vec<String>);
 
     /// Sends what is held, and the end of the body when this is the last of
-    /// it. Answers how that went, or `None` when it goes on.
-    fn send(&mut self, now: i64, last: bool) -> Option<Result<(), String>>;
+    /// it. Answers how that went. `waker` is of whoever waits for it.
+    fn send(&mut self, waker: &Waker, now: i64, last: bool) -> Turn<Result<(), String>>;
 
     /// Is done with the rest of the request.
-    fn finish(&mut self) -> Option<()>;
+    fn finish(&mut self, waker: &Waker) -> Turn<()>;
 
     fn has_head(&self) -> bool;
 
@@ -336,6 +338,47 @@ impl Response {
         self.out.extend(format!("{head}\r\n").bytes());
     }
 
+    /// What it waits for: that what goes out goes, or that the rest of the
+    /// request comes.
+    fn wait(&self, waker: &Waker) -> Outside {
+        match &self.put {
+            Some(put) => put.wait(waker),
+            None => locked(&self.body).wait(waker),
+        }
+    }
+
+    /// Goes on as [`Answers::send`], and answers `None` when it has to wait.
+    fn go(&mut self, now: i64, last: bool) -> Option<Result<(), String>> {
+        loop {
+            if let Some(why) = &self.broken {
+                return Some(Err(why.clone()));
+            }
+            if let Some(put) = &mut self.put {
+                let done = put.go()?;
+                self.put = None;
+                if let Err(error) = done {
+                    self.broken = Some(self.line.says("write", &error));
+                    self.closes = true;
+                    self.line.close();
+                }
+                continue;
+            }
+            if self.head.is_none() && last {
+                self.begin(200, Vec::new());
+            }
+            if self.head.is_some() && !self.head_is_sent {
+                self.settle()?;
+                self.start(now, last);
+            }
+            self.frame(last);
+            if self.out.is_empty() {
+                return Some(Ok(()));
+            }
+            let out = std::mem::take(&mut self.out);
+            self.put = Some(Put::new(&self.line, out));
+        }
+    }
+
     /// The lines of the trailers that were announced.
     fn final_trailers(&self) -> String {
         let empty = Vec::new();
@@ -407,47 +450,27 @@ impl Answers for Response {
         }
     }
 
-    fn send(&mut self, now: i64, last: bool) -> Option<Result<(), String>> {
-        loop {
-            if let Some(why) = &self.broken {
-                return Some(Err(why.clone()));
-            }
-            if let Some(put) = &mut self.put {
-                let done = put.go()?;
-                self.put = None;
-                if let Err(error) = done {
-                    self.broken = Some(self.line.says("write", &error));
-                    self.closes = true;
-                    self.line.close();
-                }
-                continue;
-            }
-            if self.head.is_none() && last {
-                self.begin(200, Vec::new());
-            }
-            if self.head.is_some() && !self.head_is_sent {
-                self.settle()?;
-                self.start(now, last);
-            }
-            self.frame(last);
-            if self.out.is_empty() {
-                return Some(Ok(()));
-            }
-            let out = std::mem::take(&mut self.out);
-            self.put = Some(Put::new(&self.line, out));
+    fn send(&mut self, waker: &Waker, now: i64, last: bool) -> Turn<Result<(), String>> {
+        match self.go(now, last) {
+            Some(sent) => Turn::Done(sent),
+            None => Turn::Wait(Wants::Outside(self.wait(waker))),
         }
     }
 
-    fn finish(&mut self) -> Option<()> {
+    fn finish(&mut self, waker: &Waker) -> Turn<()> {
         let mut body = locked(&self.body);
         if body.is_read() || self.closes {
-            return Some(());
+            return Turn::Done(());
         }
-        if !body.drain(&mut self.drains)? {
-            self.closes = true;
-            self.lingers = true;
+        match body.drain(&mut self.drains) {
+            None => return Turn::Wait(Wants::Outside(body.wait(waker))),
+            Some(true) => {}
+            Some(false) => {
+                self.closes = true;
+                self.lingers = true;
+            }
         }
-        Some(())
+        Turn::Done(())
     }
 
     fn has_head(&self) -> bool {
