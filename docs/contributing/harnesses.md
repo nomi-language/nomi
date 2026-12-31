@@ -343,7 +343,8 @@ options. `getrandom` has the system's random bytes. `rustls`, with `ring`'s ciph
 trusts comes from `security-framework` on macOS and `rustls-native-certs`
 elsewhere. `listenfd` takes the sockets that a service manager opened, on Unix
 systems. `h2` speaks HTTP/2, over the messages of `http`, the octets of `bytes`
-and the traits of `tokio`, whose runtime is not built. `wasmtime`, which
+and the traits of `tokio`, whose `net`, `rt` and `time` say when a socket is
+ready and a WebSocket is to ping (`rust/PARKING.md`). `wasmtime`, which
 compiles with Cranelift, runs the modules of `std::wasm`. Its `cache` feature
 keeps their machine code on the disk, compressed by `zstd`, which is C code.
 Only `getrandom` and `h2` with its three are built for WebAssembly. After a

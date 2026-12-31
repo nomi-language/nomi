@@ -12,6 +12,8 @@ import
     std::streams.{Emitter, Stream}
     std::tasks.Task
     std::timer
+    std::tls.{self, Certificate, ServerConfig}
+    std::websocket.{self, WebSocket}
 end
 
 struct App
@@ -43,7 +45,8 @@ fn main()
         "actors"  -> actors(since)
         "streams" -> streams(since)
         "net"     -> connections(since)
-        "echo"    -> echoes()
+        "echo"    -> echoes(must net.listen("127.0.0.1:0"))
+        "tls"     -> echoes(must tls.listen("127.0.0.1:0", own()))
         "http"    -> serves()
         _         -> timer.sleep(wait)
     end
@@ -177,13 +180,18 @@ fn echo(conn: Connection) -> Unit
 end
 
 // Answers each line of whoever connects, until it is stopped.
-fn echoes() -> Unit
-    listener = must net.listen("127.0.0.1:0")
+fn echoes(listener: net.Listener) -> Unit
     io.print("listening ${net.Listener.address(listener)}")
     net.serve(listener, echo, App.scope)
 end
 
-// Serves until it is stopped. `/slow` answers after 200 milliseconds.
+// `own.pem` is beside this file, where `measure.py` runs it.
+fn own() -> ServerConfig
+    ServerConfig{certificates: [must Certificate.load("own.pem", "own.pem")]}
+end
+
+// Serves until it is stopped. `/slow` answers after 200 milliseconds, and
+// `/socket` is a WebSocket that answers each message with the same.
 fn serves() -> Unit
     server = http.Server{address: "127.0.0.1:0"}
     listener = must http.listen(server)
@@ -192,6 +200,12 @@ fn serves() -> Unit
 end
 
 fn handle(request: Request) -> Response
+    if request.url.path == "/socket" then
+        return websocket.accept(request, fn ws ->
+            _ = WebSocket.each(ws, fn message -> _ = WebSocket.send(ws, message))
+        end)
+    end
+
     if request.url.path == "/slow" then timer.sleep(Duration.milliseconds(200))
     Response{body: Body.Text("ok")}
 end

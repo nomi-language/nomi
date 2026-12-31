@@ -2,12 +2,13 @@
 //! made but the error that says so.
 
 use std::io::Result as Did;
+use std::task::Waker;
 
 use nomi_rt::{Halt, Shared, Value};
 
 use super::{Broke, TlsConfig};
-use crate::ask::Turn;
-use crate::connection::Line;
+use crate::ask::{Outside, Turn};
+use crate::connection::{Line, Way};
 use crate::Context;
 
 /// What rustls has of a configuration.
@@ -34,6 +35,10 @@ impl Secure {
     }
 
     pub(crate) fn write(&self, _: &[u8], _: &mut bool, _: bool) -> Did<usize> {
+        match *self {}
+    }
+
+    pub(crate) fn wait(&self, _: Way, _: &Waker) -> Outside {
         match *self {}
     }
 
@@ -71,9 +76,14 @@ impl Shaking {
         match *self {}
     }
 
+    pub(crate) fn asks(&self) -> bool {
+        match *self {}
+    }
+
     pub(crate) fn go(
         &mut self,
         _: &mut dyn Context,
+        _: &Waker,
         _: Option<&Value>,
     ) -> Result<Turn<Result<Shared<Line>, Broke>>, Halt> {
         match *self {}

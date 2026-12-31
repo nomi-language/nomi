@@ -7,8 +7,9 @@
 //!
 //! What waits for something outside the program is listed with it
 //! ([`Waiting`]) by the waker of its task ([`Context::waker`]), and is parked
-//! until that wakes it. What nothing can wake looks again a moment later
-//! ([`later`]).
+//! until that wakes it. It is listed before it looks for the last time, so
+//! nothing comes unseen. The pipes of a child process and its end can wake
+//! nobody, and what waits for them looks again a moment later ([`later`]).
 
 use std::sync::mpsc::{channel, Receiver, TryRecvError};
 use std::sync::Mutex;
