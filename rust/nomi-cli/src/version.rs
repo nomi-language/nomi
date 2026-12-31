@@ -2,14 +2,15 @@
 //!
 //! Go stamps the commit that it builds a binary from into the binary, and the
 //! tag of it. Cargo stamps neither, so `build.rs` does. A build outside a
-//! checkout has no commit and is called `unknown`.
+//! checkout has no commit and is called `unknown`. The build of a release's
+//! archive is told which release it is too.
 
 use nomi_cache::version::is_release;
 use nomi_compile::command::{say, Ended};
 use nomi_host::{arch, os};
 use nomi_vm::Standard;
 
-use crate::editor::from_releases;
+use crate::editor::stale_lines;
 
 pub const USAGE: &str = "usage: nomi version";
 
@@ -22,10 +23,20 @@ fn token() -> &'static str {
     }
 }
 
-/// The release that this is, which is none when it is of no release's commit.
-fn release() -> Option<&'static str> {
-    let mut tags = env!("NOMI_TAGS").split_whitespace();
-    tags.find(|x| is_release(x))
+/// The release that this is, which is none when it was built as none and is of
+/// no release's commit.
+pub fn release() -> Option<&'static str> {
+    let tags = env!("NOMI_TAGS").split_whitespace();
+    let mut all = std::iter::once(BUILT_AS).chain(tags);
+    all.find(|x| is_release(x))
+}
+
+/// The release that `build.rs` was told of, or nothing.
+const BUILT_AS: &str = env!("NOMI_BUILD_RELEASE");
+
+/// Whether this is of a release's archive, with what a release has beside it.
+pub fn is_of_an_archive() -> bool {
+    !BUILT_AS.is_empty()
 }
 
 /// What a message calls this build: its release with its commit after it, or
@@ -48,7 +59,7 @@ fn line(release: Option<&str>, token: &str, platform: &str) -> String {
 pub fn version(_: &[String]) -> Ended {
     let platform = format!("{}/{}", os(), arch());
     say(Standard::Output, &line(release(), token(), &platform));
-    for line in from_releases() {
+    for line in stale_lines() {
         say(Standard::Output, &line);
     }
     Ok(0)

@@ -2391,6 +2391,10 @@ editors' support from the running `nomi`. A dev extension, and any other
 support `nomi` did not write, is left alone. VS Code's extension records no
 version, so it is rewritten only when `nomi` was replaced.
 
+The Rust `nomi` replaces every file that the archive holds, `nomi` and the
+engines beside it. It writes them all before it replaces the first, and when
+one cannot be replaced it puts back those before it.
+
 **Settings an extension cannot make.** Neovim and Helix wrap comments at
 `nomi fmt`'s 100 columns. A Zed extension cannot set a line length or
 indent guides, so these go in Zed's `settings.json`:

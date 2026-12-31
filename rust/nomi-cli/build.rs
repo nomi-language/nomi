@@ -1,5 +1,6 @@
 //! Lists the files that `nomi editor` writes for `src/editor/files.rs`, each
-//! with what is in it, and tells `src/version.rs` which commit this is.
+//! with what is in it, and tells `src/version.rs` which commit and which release
+//! this is.
 
 use std::fmt::Write;
 use std::path::{Path, PathBuf};
@@ -33,6 +34,10 @@ const TABLES: [(&str, &str, &[&str]); 3] = [
     ),
 ];
 
+/// The variable that names the release that this is built as. It is for the build
+/// of a release's archive alone: `nomi upgrade` replaces a `nomi` that has it.
+const RELEASE: &str = "NOMI_BUILD_RELEASE";
+
 fn main() -> Result<(), Box<dyn std::error::Error>> {
     let var = |name: &str| {
         std::env::var_os(name)
@@ -51,6 +56,9 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         writeln!(out, "];")?;
     }
     std::fs::write(var("OUT_DIR")?.join("editors.rs"), out)?;
+    println!("cargo::rerun-if-env-changed={RELEASE}");
+    let release = std::env::var(RELEASE).unwrap_or_default();
+    println!("cargo::rustc-env={RELEASE}={release}");
     stamp(&repository)
 }
 

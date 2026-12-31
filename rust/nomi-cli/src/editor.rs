@@ -18,12 +18,14 @@ mod plan;
 mod vscode;
 mod zed;
 
+use nomi_cache::version::is_release;
 use nomi_compile::command::{is_flag, say, unknown_flag, Ended};
 use nomi_text::quote::quote;
 use nomi_vm::Standard;
 
-use crate::version;
-use places::{Found, Holds};
+use crate::{upgrade, version};
+use places::Found;
+pub use places::Holds;
 use plan::{Options, Plan, Planned};
 
 pub const USAGE: &str = include_str!("editor/usage.txt");
@@ -153,13 +155,8 @@ fn described(name: &str, found: Result<Found, String>) -> Vec<String> {
 /// Installs for each editor that has some support, also one that `nomi` did
 /// not write, and VS Code when it lists the extension.
 fn reinstall(options: Options) -> Ended {
-    let has_support = |x: &&Editor| match x.find {
-        Some(find) => find().is_ok_and(|x| {
-            let holds = x.holds;
-            matches!(holds, Ok(Holds::Version(_) | Holds::Other(_)))
-        }),
-        None => false,
-    };
+    let supported = supported();
+    let has_support = |x: &&Editor| supported.iter().any(|y| y.0 == x.name);
     // VS Code comes after the others.
     let listed = EDITORS.iter().filter(|x| x.find.is_none());
     let listed = listed.filter(|_| vscode::is_listed());
@@ -182,19 +179,40 @@ fn reinstall(options: Options) -> Ended {
     }
 }
 
-/// What `nomi version` says of each editor whose support a release wrote.
-/// This command is of none.
-pub fn from_releases() -> Vec<String> {
+/// Each editor that has Nomi's support, which is that of a version of `nomi` or
+/// what else it is. VS Code does not say, and [`has_vscode`] is for it.
+pub fn supported() -> Vec<(&'static str, Holds)> {
     let found = EDITORS
         .iter()
         .filter_map(|x| Some((x.name, x.find?().ok()?.holds.ok()?)));
-    let lines = found.filter_map(|(name, holds)| {
-        let Holds::Version(version) = holds else {
+    found.filter(|x| !matches!(x.1, Holds::Nothing)).collect()
+}
+
+pub use vscode::is_listed as has_vscode;
+
+/// What `nomi version` says of each editor whose support another version wrote.
+/// Two builds from source differ at every commit, and nobody is told of that.
+pub fn stale_lines() -> Vec<String> {
+    let own = version::name();
+    let lines = supported().into_iter().filter_map(|(name, holds)| {
+        let Holds::Version(from) = holds else {
             return None;
         };
-        nomi_cache::version::is_release(&version).then(|| {
-            format!("{name}: its Nomi support is from {version}; run `nomi editor install {name}`")
-        })
+        let is_from_source = version::release().is_none() && !is_release(&from);
+        if from == own || is_from_source {
+            return None;
+        }
+        let fix = match upgrade::is_replaced() {
+            true => "nomi upgrade".to_string(),
+            false => format!("nomi editor install {name}"),
+        };
+        let from = match &*from {
+            "unknown" => "another version",
+            from => from,
+        };
+        Some(format!(
+            "{name}: its Nomi support is from {from}; run `{fix}`"
+        ))
     });
     lines.collect()
 }

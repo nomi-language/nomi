@@ -1643,6 +1643,17 @@ another. `NOMI_ENGINE_BIN` names this machine's. A program that uses
 `std::compiler` is attached to `nomi-engine-compiler`. `--image` writes the
 image alone.
 
+No test asks a real host for a release. The tests of a downloaded engine and of
+`nomi upgrade` have a host of releases at a port of this machine
+(`rust/nomi-compile/tests/release/mod.rs`), and a command line of the tests has
+`NOMI_RELEASE_BASE_URL` at a port where nothing listens. What only a release
+carries for Zed and VS Code comes from the files that `NOMI_BUILD_ZED_WASM` and
+`NOMI_BUILD_VSIX` name when cargo builds `nomi-cli`, and
+`NOMI_BUILD_RELEASE=v0.0.1` builds a `nomi` that takes itself for that release's.
+With those set to any two files, and `NOMI_GO` naming a Go `nomi` built with the
+tags `nomi_vsix` and `nomi_zedwasm` over an overlay of the same two, the lines
+that hold `editor` compare what the two commands install.
+
 `rust/nomi-cli/tests/cases/commands.txt` has command lines, each with what
 `nomi-rs` does for it: its standard output, its standard error, its exit status,
 and the files it leaves behind or removes. `each_line_does_what_its_case_has`
