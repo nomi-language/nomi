@@ -3,16 +3,13 @@
 //! A run that is judged or recorded has a [`Recorder`], which keeps what the
 //! site's record of a block holds and hands out ticks at which nothing is held
 //! (`Watch` and `TourScreen` in internal/stdcanvas). A picture on the page has
-//! a [`Live`] one, whose ticks and input come from the page.
+//! a live one ([`nomi_page::screen`]).
 
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 
 use nomi_host::{Input, Screen, Shown};
-use nomi_rt::Value;
+use nomi_page::screen::{told, Written};
 use serde_json::json;
-
-use crate::run::Written;
-use crate::text;
 
 /// How many ticks a recorded run sees before its display closes.
 pub const TICKS: u64 = 30;
@@ -44,23 +41,6 @@ pub struct Recorder {
 
 fn locked<T>(of: &Mutex<T>) -> MutexGuard<'_, T> {
     of.lock().unwrap_or_else(PoisonError::into_inner)
-}
-
-/// A shown thing as the page's script is told of it: its kind and its text.
-fn told(what: &Shown) -> (&'static str, String) {
-    match what {
-        Shown::Frame(width, height, steps) => {
-            let size = |x: &nomi_num::Int| Value::Int(x.clone());
-            let (width, height) = (size(width), size(height));
-            ("frame", text::frame(&width, &height, steps))
-        }
-        Shown::Sounding(playing) => ("sounding", text::lines(playing)),
-        Shown::Sound(seconds, voices) => {
-            let seconds = text::value(&Value::Float(*seconds));
-            let voices = text::lines(voices);
-            ("sound", format!("seconds: {seconds}\n{voices}"))
-        }
-    }
 }
 
 impl Screen for Recorder {
@@ -121,60 +101,5 @@ impl Recorder {
             "asked": seen.asked > 0,
             "written": seen.written,
         })
-    }
-}
-
-/// What the page and a picture's program hand each other.
-#[derive(Default)]
-pub struct Stage {
-    /// What was written and shown since the page last looked, in order.
-    shown: Vec<(&'static str, String)>,
-    /// The input of the next tick, when it has come.
-    input: Option<Input>,
-    /// Whether the program waits for it.
-    is_waiting: bool,
-}
-
-#[derive(Clone, Default)]
-pub struct Live {
-    stage: Arc<Mutex<Stage>>,
-    /// What its program writes.
-    pub written: Written,
-}
-
-impl Screen for Live {
-    fn show(&self, what: Shown) {
-        self.tell(self.written.take());
-        locked(&self.stage).shown.push(told(&what));
-    }
-
-    fn next_input(&self) -> Option<Input> {
-        let mut stage = locked(&self.stage);
-        let input = stage.input.take();
-        stage.is_waiting = input.is_none();
-        input
-    }
-}
-
-impl Live {
-    pub fn give(&self, input: Input) {
-        locked(&self.stage).input = Some(input);
-    }
-
-    /// Tells the page that `written` was, before what is shown next.
-    pub fn tell(&self, written: Vec<u8>) {
-        if !written.is_empty() {
-            let text = String::from_utf8_lossy(&written).into_owned();
-            locked(&self.stage).shown.push(("written", text));
-        }
-    }
-
-    /// What was written and shown since this was last asked.
-    pub fn take(&self) -> Vec<(&'static str, String)> {
-        std::mem::take(&mut locked(&self.stage).shown)
-    }
-
-    pub fn is_waiting(&self) -> bool {
-        locked(&self.stage).is_waiting
     }
 }

@@ -61,7 +61,7 @@ The repository root is the compiler's Go module,
 | `std/` | The standard library's `.nomi` sources, embedded into the binaries. |
 | `lib/` | First-party Nomi packages outside std, one workspace. |
 | `rt/` | The runtime library the VM and built executables run over. |
-| `rust/` | The Rust engine, built beside the Go one: a Cargo workspace that runs the images the Go compiler writes. Its `nomi-web` is the module the site's pages run. `nomi run`, `nomi test` and `nomi dap` use it under `NOMI_ENGINE=rust` ([harnesses](docs/contributing/harnesses.md#from-the-command)). |
+| `rust/` | The Rust engine, built beside the Go one: a Cargo workspace that runs the images the Go compiler writes. Its `nomi-web` is the module the site's pages run, and `nomi-page` the one `nomi build --web` writes. `nomi run`, `nomi test` and `nomi dap` use it under `NOMI_ENGINE=rust` ([harnesses](docs/contributing/harnesses.md#from-the-command)). |
 | `docs/` | The spec, style guide, cheat sheet, tooling reference, status, roadmap, install guide, contributor guides. |
 | `tour/` | The site at nomi-lang.org: the tour and the generated reference. |
 | `tests/` | The test corpus. |

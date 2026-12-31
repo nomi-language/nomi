@@ -9,4 +9,3 @@ pub mod packages;
 pub mod reference;
 pub mod run;
 pub mod screen;
-pub mod text;

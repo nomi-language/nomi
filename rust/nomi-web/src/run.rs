@@ -3,7 +3,7 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
-use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
+use std::sync::Arc;
 use std::time::{SystemTime, UNIX_EPOCH};
 
 use nomi_check::render::Report;
@@ -12,6 +12,7 @@ use nomi_compile::command::program::{checked, For, Unmade};
 use nomi_compile::load::{self, Loaded, Reading, Unread};
 use nomi_compile::std::{locale_data, shared};
 use nomi_host::{Display, FileSystem, Standard};
+use nomi_page::screen::{Part, Written};
 use nomi_project::Settings;
 use nomi_report::{Case, Reporter};
 use nomi_syntax::ast::NodeKind;
@@ -215,10 +216,10 @@ impl Ready {
         if !self.has_main() {
             return (Vec::new(), None, recorder);
         }
-        let host = written.host(self.files(), Display::on(recorder.clone()));
+        let host = host(&written, self.files(), Display::on(recorder.clone()));
         let ran = run_on(&self.main().program, u64::MAX, Clock::Real, host);
-        let (output, stopped) = written.ended(self.main(), &ran.outcome);
-        (output, stopped, recorder)
+        let (output, stopped) = ended(self.main(), &ran.outcome, written.take());
+        (whole(output), stopped, recorder)
     }
 
     /// The file system that a run starts from.
@@ -295,63 +296,44 @@ pub fn report(cases: &[Case]) -> (String, bool) {
     )
 }
 
-/// What a program wrote, on its output and its standard error as one, which is
-/// how the page shows them.
-#[derive(Clone, Default)]
-pub struct Written(Arc<Mutex<(Vec<u8>, usize)>>);
-
-impl Written {
-    fn held(&self) -> MutexGuard<'_, (Vec<u8>, usize)> {
-        self.0.lock().unwrap_or_else(PoisonError::into_inner)
+/// What is around a program that writes to `written` and draws on `display`.
+fn host(written: &Written, files: Arc<FileSystem>, display: Arc<Display>) -> Host {
+    Host {
+        files,
+        display: Some(display),
+        output: Some(written.sink()),
+        ..Host::default()
     }
+}
 
-    /// What a run around a program with this output is given of it.
-    pub fn host(&self, files: Arc<FileSystem>, display: Arc<Display>) -> Host {
-        let to = self.clone();
-        Host {
-            files,
-            display: Some(display),
-            output: Some(Box::new(move |on, octets| {
-                let mut held = to.held();
-                let start = held.0.len();
-                held.0.extend_from_slice(octets);
-                if on == Standard::Error {
-                    held.1 = start;
-                }
-            })),
-            ..Host::default()
-        }
-    }
-
-    /// What was written, and why the program, which was `made`, failed when it
-    /// did. The engine writes that last, on the standard error.
-    pub fn ended(&self, made: &Made, outcome: &Outcome) -> (Vec<u8>, Option<String>) {
-        let (mut all, last) = std::mem::take(&mut *self.held());
-        let why = match outcome {
-            Outcome::Exited(0) => return (all, None),
-            Outcome::Exited(status) => {
-                let why = all.split_off(last.min(all.len()));
-                let why = String::from_utf8_lossy(&why);
-                match made.exits {
-                    // The page has no other way to show the status.
-                    true => format!("{}\nexit status {status}", why.trim_end_matches('\n')),
-                    false => why.into_owned(),
-                }
+/// What `written` was before the program, which was `made`, failed, and why
+/// when it did. The engine writes that last, on the standard error.
+pub fn ended(
+    made: &Made,
+    outcome: &Outcome,
+    mut written: Vec<Part>,
+) -> (Vec<Part>, Option<String>) {
+    let why = match outcome {
+        Outcome::Exited(0) => return (written, None),
+        Outcome::Exited(status) => {
+            let last = written.iter().rposition(|x| x.0 == Standard::Error);
+            let why = whole(written.split_off(last.unwrap_or_default()));
+            let why = String::from_utf8_lossy(&why);
+            match made.exits {
+                // The page has no other way to show the status.
+                true => format!("{}\nexit status {status}", why.trim_end_matches('\n')),
+                false => why.into_owned(),
             }
-            other => other.end().1.unwrap_or_default(),
-        };
-        (all, Some(why.trim_matches('\n').to_string()))
-    }
+        }
+        other => other.end().1.unwrap_or_default(),
+    };
+    (written, Some(why.trim_matches('\n').to_string()))
+}
 
-    /// What was written since this was last asked.
-    pub fn take(&self) -> Vec<u8> {
-        std::mem::take(&mut *self.held()).0
-    }
-
-    /// How many bytes were written.
-    pub(crate) fn len(&self) -> usize {
-        self.held().0.len()
-    }
+/// What a program wrote on its output and its standard error as one, which is
+/// how the page shows them.
+fn whole(written: Vec<Part>) -> Vec<u8> {
+    written.into_iter().flat_map(|x| x.1).collect()
 }
 
 /// Runs one of the editors of std's reference: `body`, after the imports
@@ -408,10 +390,11 @@ pub fn tool(root: &Path, source: &str, package: &str, name: &str) -> Value {
     let files = ready.files_with(&ready.block.files);
     let host = Host {
         env: vec![("NOMI_TOOL_PACKAGE".to_string(), package.to_string())],
-        ..written.host(files.clone(), Display::on(Recorder::default()))
+        ..host(&written, files.clone(), Display::on(Recorder::default()))
     };
     let ran = run_on(&ready.main().program, u64::MAX, Clock::Real, host);
-    let (output, stopped) = written.ended(ready.main(), &ran.outcome);
+    let (output, stopped) = ended(ready.main(), &ran.outcome, written.take());
+    let output = whole(output);
     if let Some(why) = stopped {
         return answer(&output, &why, Some(Stage::Run));
     }

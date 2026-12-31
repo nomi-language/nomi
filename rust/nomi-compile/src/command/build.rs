@@ -7,12 +7,14 @@ use std::path::{Path, PathBuf};
 
 use nomi_check::arena::FileId;
 use nomi_check::rules::leftovers::{leftovers, Leftover};
+use nomi_effects::{class_uses, unsupported, Class};
 use nomi_text::quote::quote;
 use nomi_vm::attached_trailer;
 
 use super::files::{self, shown};
-use super::program::{self, Checked, For};
-use super::{is_flag, refused, say, takes_all_calls, unknown_flag, Ended, Standard, Words};
+use super::program::{self, Checked, For, Unmade};
+use super::{is_flag, refused, say, takes_all_calls, unknown_flag, web, Ended, Standard, Words};
+use crate::Compiled;
 
 pub const USAGE: &str = "usage: nomi build [file|dir] [-o <out>] [--target <os>/<arch> | --web [--static <dir>] | --no-vm] [--allow-unsupported <class>]
 
@@ -29,6 +31,10 @@ const ENGINE: &str = "NOMI_ENGINE_BIN";
 struct Options {
     path: String,
     out: Option<String>,
+    /// Whether it is built for a page, with the folder that `--static` names.
+    web: Option<Option<String>>,
+    /// What `--allow-unsupported` names.
+    allowed: Vec<String>,
     /// Whether only the image is written, which is what a check of the
     /// compiler reads. The Go command has no such flag.
     is_image: bool,
@@ -36,7 +42,8 @@ struct Options {
 
 fn options(args: &[String]) -> Result<Options, String> {
     let (mut path, mut out, mut target) = (None, None, None);
-    let (mut web, mut no_vm, mut is_static, mut is_image) = (false, false, false, false);
+    let (mut web, mut no_vm, mut is_image) = (false, false, false);
+    let (mut folder, mut allowed) = (None, Vec::new());
     let mut words = Words::of(args);
     while let Some(word) = words.next() {
         let needs = || format!("nomi build: {word} needs a value\n{USAGE}");
@@ -55,11 +62,13 @@ fn options(args: &[String]) -> Result<Options, String> {
                         let (all, class) = (CLASSES.join(", "), quote(class.as_bytes()));
                         return Err(format!("nomi build: --allow-unsupported takes an effect class ({all}); got {class}"));
                     }
+                    allowed.push(class.to_string());
                 } else if let Some(dir) = words.value(word, "--static") {
-                    if dir.ok_or_else(needs)?.is_empty() {
+                    let dir = dir.ok_or_else(needs)?;
+                    if dir.is_empty() {
                         return Err(format!("nomi build: --static takes a folder\n{USAGE}"));
                     }
-                    is_static = true;
+                    folder = Some(dir.to_string());
                 } else if is_flag(word) {
                     return Err(unknown_flag("nomi build", word, USAGE));
                 } else if path.is_some() {
@@ -72,7 +81,7 @@ fn options(args: &[String]) -> Result<Options, String> {
         }
     }
     let host = host();
-    let wrong = match (no_vm, web, is_static, &target) {
+    let wrong = match (no_vm, web, folder.is_some(), &target) {
         (true, true, ..) | (true, _, true, _) => {
             format!("nomi build: --no-vm and --web are different outputs; pick one\n{USAGE}")
         }
@@ -82,12 +91,13 @@ fn options(args: &[String]) -> Result<Options, String> {
         (_, true, _, Some(x)) if x != "js/wasm" => {
             format!("nomi build: --web builds for js/wasm, so it cannot take --target {x}")
         }
-        (_, true, ..) => refused("nomi build", "--web"),
-        (.., Some(x)) if *x != host => refused("nomi build", &format!("--target {x}")),
+        (_, false, _, Some(x)) if *x != host => refused("nomi build", &format!("--target {x}")),
         _ => {
             return Ok(Options {
                 path: path.unwrap_or_else(files::here),
                 out,
+                web: web.then_some(folder),
+                allowed,
                 is_image,
             })
         }
@@ -117,8 +127,15 @@ pub fn build(args: &[String]) -> Ended {
     let Options {
         path,
         out,
+        web,
+        allowed,
         is_image,
     } = options(args)?;
+    if let Some(folder) = web {
+        let out = out.unwrap_or_else(|| format!("{}-web", name_of(&path)));
+        let entry = files::program("build", USAGE, &path)?;
+        return web::build(&entry, folder.as_deref(), Path::new(&out), &allowed);
+    }
     let out = PathBuf::from(out.unwrap_or_else(|| match is_image {
         true => format!("{}.image", name_of(&path)),
         false => format!("{}{}", name_of(&path), std::env::consts::EXE_SUFFIX),
@@ -128,38 +145,17 @@ pub fn build(args: &[String]) -> Ended {
         let out = out.display();
         return Err(format!("nomi build: {out} is a directory, so the program cannot be written there; name the file to write with -o"));
     }
-    let failed = |why: program::Unmade| {
-        say(Standard::Error, &why.text());
-        Ok(why.status())
-    };
-    let loaded = match program::read(&entry) {
-        Ok(loaded) => loaded,
-        Err(why) => return failed(why),
-    };
-    // An executable names no directory of the machine it was built on.
-    let root = loaded.root.clone();
-    let name = |path: &Path| match path.strip_prefix(&root) {
-        Ok(below) => below.display().to_string(),
-        Err(_) => {
-            let name = path.file_name().unwrap_or_default();
-            name.to_string_lossy().into_owned()
+    let image = match image_of(&entry, false) {
+        Ok(image) => image,
+        Err(why) => {
+            say(Standard::Error, &why.text());
+            return Ok(why.status());
         }
     };
-    let checked = match program::checked(loaded) {
-        Ok(checked) => checked,
-        Err(why) => return failed(why),
-    };
-    let main = checked.loaded.require_main("build");
-    main.and_then(|()| no_leftovers(&checked))
-        .map_err(|why| format!("nomi build: {why}"))?;
-    let refused_by_a_build = checked.refused_by_a_build();
-    if !refused_by_a_build.is_empty() {
-        return failed(program::Unmade::Errors(refused_by_a_build));
+    let command = format!("nomi build --target {}", host());
+    if let Some(why) = draws(&command, &image, &entry) {
+        return Err(why);
     }
-    let image = match checked.image(&name, For::Build) {
-        Ok((image, _)) => image,
-        Err(why) => return failed(why),
-    };
     // Only the image of a program that uses std::compiler names a root.
     let compiles = !image.image[image.image.root].is_empty();
     let image = image.bytes().map_err(|why| format!("nomi build: {why}"))?;
@@ -180,6 +176,41 @@ pub fn build(args: &[String]) -> Ended {
     Ok(0)
 }
 
+/// The refusal by `command` of the program in the file at `entry` when it
+/// draws, which nothing here can show.
+pub(super) fn draws(command: &str, image: &Compiled, entry: &Path) -> Option<String> {
+    let uses = class_uses(&image.image, &[Class::Display]);
+    unsupported(command, &host(), &shown(entry), &uses)
+}
+
+/// The image that a build of the program in the file at `entry` writes, for a
+/// page or for a machine.
+pub(super) fn image_of(entry: &Path, for_page: bool) -> Result<Compiled, Unmade> {
+    let loaded = program::read(entry)?;
+    // It names no directory of the machine it was built on.
+    let root = loaded.root.clone();
+    let name = |path: &Path| match path.strip_prefix(&root) {
+        Ok(below) => below.display().to_string(),
+        Err(_) => {
+            let name = path.file_name().unwrap_or_default();
+            name.to_string_lossy().into_owned()
+        }
+    };
+    let checked = program::checked(loaded)?;
+    if for_page && checked.loaded.is_exports_alone() {
+        let what = "--web for a program with exported functions and no `fn main`";
+        return Err(refused("nomi build", what).into());
+    }
+    let main = checked.loaded.require_main("build");
+    main.and_then(|()| no_leftovers(&checked))
+        .map_err(|why| format!("nomi build: {why}"))?;
+    let refused_by_a_build = checked.refused_by_a_build();
+    if !refused_by_a_build.is_empty() {
+        return Err(Unmade::Errors(refused_by_a_build));
+    }
+    checked.image(&name, For::Build).map(|(image, _)| image)
+}
+
 /// What a program's executable is called: as its file without `.nomi`, or as
 /// its package's directory.
 fn name_of(path: &str) -> String {
@@ -193,7 +224,7 @@ fn name_of(path: &str) -> String {
 
 /// Writes `parts` as the file `out`, through one beside it, so that a build
 /// that fails leaves nothing and an older file is replaced whole.
-fn write_whole(out: &Path, parts: &[&[u8]], runs: bool) -> std::io::Result<()> {
+pub(super) fn write_whole(out: &Path, parts: &[&[u8]], runs: bool) -> std::io::Result<()> {
     let out = files::whole(out);
     let name = out.file_name().unwrap_or_default().to_string_lossy();
     let beside = out.with_file_name(format!(".{name}.{}.tmp", std::process::id()));
@@ -231,36 +262,49 @@ fn engine(compiles: bool) -> Result<PathBuf, String> {
     Some(&with).filter(|x| runs(x)).cloned().ok_or_else(absent)
 }
 
-/// The engine's binary: the one that [`ENGINE`] names, else the one beside
-/// this executable, else the one on PATH (internal/rustengine).
+/// The engine's binary.
 fn plain_engine() -> Result<PathBuf, String> {
     let name = format!("nomi-engine{}", std::env::consts::EXE_SUFFIX);
-    if let Some(named) = std::env::var_os(ENGINE).filter(|x| !x.is_empty()) {
+    found(ENGINE, &name, runs)?
+        .ok_or_else(|| format!("no {name} beside nomi-rs or on PATH; {ENGINE} can name it"))
+}
+
+/// The file `name` that comes with this command, if there is one: the one that
+/// `variable` names in the environment, else the one beside this executable,
+/// else the one on PATH (internal/rustengine).
+pub(super) fn found(
+    variable: &str,
+    name: &str,
+    is_one: fn(&Path) -> bool,
+) -> Result<Option<PathBuf>, String> {
+    if let Some(named) = std::env::var_os(variable).filter(|x| !x.is_empty()) {
         let named = PathBuf::from(named);
-        return on_path(&named).ok_or_else(|| {
+        return among_path(&named, is_one).map(Some).ok_or_else(|| {
             let why = match named.components().count() {
                 1 => "executable file not found in $PATH",
                 _ if named.exists() => "permission denied",
                 _ => "no such file or directory",
             };
-            format!("{ENGINE}={}: {why}", named.display())
+            format!("{variable}={}: {why}", named.display())
         });
     }
     let own = std::env::current_exe().ok();
-    let beside = own.map(|x| x.with_file_name(&name)).filter(|x| runs(x));
-    beside
-        .or_else(|| on_path(Path::new(&name)))
-        .ok_or_else(|| format!("no {name} beside nomi-rs or on PATH; {ENGINE} can name it"))
+    let beside = own.map(|x| x.with_file_name(name)).filter(|x| is_one(x));
+    Ok(beside.or_else(|| among_path(Path::new(name), is_one)))
 }
 
 /// The executable that a shell runs for `name`.
 pub fn on_path(name: &Path) -> Option<PathBuf> {
+    among_path(name, runs)
+}
+
+fn among_path(name: &Path, is_one: fn(&Path) -> bool) -> Option<PathBuf> {
     if name.components().count() != 1 {
-        return Some(name.to_path_buf()).filter(|x| runs(x));
+        return Some(name.to_path_buf()).filter(|x| is_one(x));
     }
     let path = std::env::var_os("PATH")?;
     let mut all = std::env::split_paths(&path).map(|x| x.join(name));
-    all.find(|x| runs(x))
+    all.find(|x| is_one(x))
 }
 
 fn runs(path: &Path) -> bool {

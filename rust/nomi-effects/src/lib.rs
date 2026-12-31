@@ -38,6 +38,7 @@
 
 mod calls;
 mod case;
+mod classes;
 mod crossings;
 pub mod dependency;
 mod diagnostic;
@@ -62,6 +63,7 @@ mod write;
 
 pub use calls::{Calls, EffectCall, Lead, Place};
 pub use case::{CaseCode, CaseReach, Cases};
+pub use classes::{class_uses, unsupported, Class, ClassUse};
 pub use crossings::{crossing, Cost, Crossing, Kind};
 pub use diagnostic::{Diagnostic, Related, Spot};
 pub use edge::{reach_text, Edge, Step};
