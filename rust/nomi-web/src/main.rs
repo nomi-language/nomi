@@ -59,7 +59,7 @@ fn answer(asked: &Value) -> Value {
     match text("op") {
         "run" => run::run(source, true),
         "tests" => run::run(source, false),
-        "tool" => run::tool(root, source, text("package"), text("name")),
+        "tool" => run::tool(root, source, text("package"), text("name")).0,
         "reference" => run::reference(text("module"), source, text("context")),
         "format" => format::source(source),
         "format-test" => format::test_body(source),
