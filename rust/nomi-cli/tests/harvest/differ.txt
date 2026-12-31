@@ -20,7 +20,6 @@ vmhost/display_records/TestDisplayRecord_ATypedLiteralsFailureRendersByItsRecord
 # The words of an error.
 vmhost/containercompare/TestLoad_OrderingOverAnAnonymousStructIsACompileError@60df2c00 :: says that an anonymous struct lacks Comparable as it does of any other type, and at the function's name
 vmhost/generic_chain/TestSubtype_AGenericRefusalNamesTheInstance@dcdcedaf :: Go is wrong: a type that nothing says is written `T`, where it should be `_`
-vmhost/secret_debug/TestSecretDebug_ACipherKeyHasNoDisplayAndNoToJson@6037ab58 :: names the module of PrivateKey, since another module of std, which the program does not load, has a type of the name with the impl
 vmhost/seeded_hash/TestSeededHash_CompileTimeChecksDoNotReadAHash@b6cb6a7a :: shows a rule of several lines as it is written and not as nomi fmt lays it out
 
 # An error that is not said.

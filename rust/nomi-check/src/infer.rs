@@ -752,6 +752,9 @@ impl Infer {
         have: TypeId,
     ) -> Vec<Answer> {
         let mut found = self.candidates(program, interface, have);
+        if let Some((decl, _)) = program.types.as_named(have) {
+            program.demanded.insert((decl, interface));
+        }
         found.retain(|x| {
             let before = self.snapshot();
             let is_for = self.unify(program, Mode::Same, x.receiver, have).is_ok()
@@ -797,10 +800,6 @@ impl Infer {
                     args,
                 });
             }
-        }
-        // One of several is chosen among the impls that a file has imported.
-        if out.len() > 1 {
-            program.demanded.insert((decl, interface));
         }
         out
     }

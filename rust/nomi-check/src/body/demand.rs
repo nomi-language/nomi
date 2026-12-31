@@ -173,6 +173,24 @@ impl<'a> Checker<'_, 'a> {
         self.asks_implementor(at, (ty, interface, function), site.pos, op)
     }
 
+    /// Notes that something asks `interface` of `ty`, so that an import of an
+    /// impl of it is used. A file needs none for an impl of its own.
+    fn demanded(&mut self, ty: TypeId, interface: DeclId) {
+        let Some((decl, _)) = self.named(ty) else {
+            return;
+        };
+        let file = self.file();
+        let program = self.program();
+        let mut impls = program
+            .answers
+            .get(&(decl, interface))
+            .into_iter()
+            .flatten();
+        if impls.any(|&x| program.impls[x].file != file) {
+            program.demanded.insert((decl, interface));
+        }
+    }
+
     /// Reports `ty` when it does not implement `interface`, which the use at
     /// `at` asks of it.
     fn answered(
@@ -198,6 +216,7 @@ impl<'a> Checker<'_, 'a> {
             }
             return;
         }
+        self.demanded(ty, interface);
         let found = self.lacking(ty, interface, false);
         if found.is_empty() {
             return;
@@ -219,6 +238,7 @@ impl<'a> Checker<'_, 'a> {
                 self.lack(site.pos, Lack::Collection { ty, interface });
                 continue;
             }
+            let mut pos = site.pos;
             let lack = match &asks {
                 Asks::Call(by) if whole && !self.is_unwritten(of) => {
                     match self.made_base(of, format!("`{by}`")) {
@@ -230,9 +250,13 @@ impl<'a> Checker<'_, 'a> {
                         },
                     }
                 }
-                asks => self.lack_of(of, asks, whole),
+                asks => {
+                    // As in Go, a stage that lacks this is marked at its `|>`.
+                    pos = self.stage_of(at).unwrap_or(pos);
+                    self.lack_of(of, asks, whole)
+                }
             };
-            self.lack(site.pos, lack);
+            self.lack(pos, lack);
         }
     }
 
@@ -432,6 +456,7 @@ impl<'a> Checker<'_, 'a> {
         let Some((interface, _)) = self.program().as_interface(asked) else {
             return true;
         };
+        self.demanded(ty, interface);
         if self.meets(ty, asked) {
             return true;
         }
@@ -1117,8 +1142,6 @@ impl<'a> Checker<'_, 'a> {
             site.start = Extent::from(&*x.func);
             site.whole = site.start.start;
             site.by = self.written(&x.func);
-            // As in Go, a stage is at its `|>`.
-            site.pos = self.stage_of(at).unwrap_or(site.pos);
         } else if let Some(x) = cast::<ast::Binary>(shape) {
             site.start = starts_at(&x.left).into();
             site.by = x.op.0.into();

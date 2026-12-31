@@ -587,7 +587,7 @@ impl Checker<'_, '_> {
             format!("add `derive {name}` to `{shown}`{at} or ")
         });
         if let Some(args) = bound {
-            let asked = self.asked_functions(interface, ty, &args);
+            let asked = self.asked_functions(interface, (ty, shown), &args);
             if !asked.is_empty() {
                 write.push_str(&format!(" with `{}`", asked.join("` and `")));
             }
@@ -596,10 +596,16 @@ impl Checker<'_, '_> {
     }
 
     /// The functions that an impl of `interface` for `ty` has to write.
-    fn asked_functions(&mut self, interface: DeclId, ty: TypeId, args: &[TypeId]) -> Vec<String> {
+    /// `ty` is with how the help shows it.
+    fn asked_functions(
+        &mut self,
+        interface: DeclId,
+        (ty, shown): (TypeId, &str),
+        args: &[TypeId],
+    ) -> Vec<String> {
         let members: Vec<DeclId> = self.program().functions_of(interface).collect();
-        let bound = self.program().types.named(interface, args);
         let mut out = Vec::new();
+        let bound = self.program().types.named(interface, args);
         for decl in members {
             let Some(member) = self.program().member(decl).cloned() else {
                 continue;
@@ -610,7 +616,10 @@ impl Checker<'_, '_> {
             let has = self.declared.member_type(interface, &member, ty, args);
             let program = &self.declared.program;
             if let Some(has) = has.and_then(|x| program.types.as_func(x)) {
-                let shown = |x| program.display_in_bound(x, ty, bound);
+                let shown = |x| match program.display(ty) == shown {
+                    true => program.display(x),
+                    false => program.display_in_bound(x, ty, bound),
+                };
                 out.push(program.signature(decl, &member, has, shown));
             }
         }
