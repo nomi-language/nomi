@@ -1,9 +1,10 @@
 package main
 
 import (
-	"archive/zip"
+	"archive/tar"
 	"bufio"
 	"bytes"
+	"compress/gzip"
 	"encoding/base64"
 	"encoding/binary"
 	"errors"
@@ -81,12 +82,12 @@ const fakeNomiMarker = "\n#fake-nomi-lines\n"
 // NOMI_INSTALL_OS and NOMI_INSTALL_ARCH standing for Windows on amd64.
 //
 //   - Run by `irm | iex`, it finds the latest release by its redirect,
-//     checks the zip against the checksums file, installs nomi.exe and
-//     nothing else, and prints the PATH line and the next command.
+//     checks the archive against the checksums file, installs nomi.exe and
+//     the engine that the archive holds, and prints the PATH line and the next command.
 //   - With NOMI_VERSION (without its v) and its directory on PATH, it
 //     replaces a nomi.exe that is running, which on Windows stays as
-//     nomi.exe.old, the name `nomi upgrade` uses; a rerun removes that.
-//   - A zip whose SHA-256 is not the one the checksums file gives is
+//     nomi.exe.old; a rerun removes that.
+//   - An archive whose SHA-256 is not the one the checksums file gives is
 //     refused, and the installed nomi.exe and the directory are as before.
 //   - NOMI_INSTALL_DIR is where nomi.exe goes.
 //   - Another operating system, 32-bit Windows, another architecture and a
@@ -145,22 +146,32 @@ func buildFakeNomi(t *testing.T) []byte {
 	return data
 }
 
-// fakeNomiZip is a release zip holding nomi.exe, the fake that prints
-// lines, marked executable for a system that reads the mode.
-func fakeNomiZip(t *testing.T, fake []byte, lines string) []byte {
+// fakeNomiArchive is a release's archive for Windows: nomi.exe, the fake that
+// prints lines, and an engine beside it, each marked executable for a system
+// that reads the mode.
+func fakeNomiArchive(t *testing.T, fake []byte, lines string) []byte {
 	t.Helper()
 	var buf bytes.Buffer
-	zw := zip.NewWriter(&buf)
-	hdr := &zip.FileHeader{Name: "nomi.exe", Method: zip.Deflate}
-	hdr.SetMode(0o755)
-	w, err := zw.CreateHeader(hdr)
-	if err != nil {
+	gz := gzip.NewWriter(&buf)
+	tw := tar.NewWriter(gz)
+	for _, file := range []struct {
+		name string
+		data []byte
+	}{
+		{"nomi-engine.exe", []byte("an engine of " + lines)},
+		{"nomi.exe", append(slices.Clip(fake), fakeNomiMarker+lines...)},
+	} {
+		if err := tw.WriteHeader(&tar.Header{Name: file.name, Mode: 0o755, Size: int64(len(file.data)), Typeflag: tar.TypeReg}); err != nil {
+			t.Fatal(err)
+		}
+		if _, err := tw.Write(file.data); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := tw.Close(); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := w.Write(append(slices.Clip(fake), fakeNomiMarker+lines...)); err != nil {
-		t.Fatal(err)
-	}
-	if err := zw.Close(); err != nil {
+	if err := gz.Close(); err != nil {
 		t.Fatal(err)
 	}
 	return buf.Bytes()
@@ -247,7 +258,7 @@ func testInstallPowerShellScriptUnder(t *testing.T, shell string, script, fake [
 		return string(out)
 	}
 	publish := func(version, lines, wrongSum string) string {
-		return host.add(version, "nomi_"+version+"_windows_amd64", ".zip", fakeNomiZip(t, fake, lines), wrongSum)
+		return host.add(version, "nomi_"+version+"_windows_amd64", ".tar.gz", fakeNomiArchive(t, fake, lines), wrongSum)
 	}
 	downloads := func() int { return host.requestCount() - host.requested("/install.ps1") }
 	wantLines := func(t *testing.T, r installRun, lines ...string) {
@@ -278,8 +289,8 @@ func testInstallPowerShellScriptUnder(t *testing.T, shell string, script, fake [
 		if got := runNomi(t, bin); got != "nomi v0.0.1 (first)\n" {
 			t.Errorf("the installed nomi.exe prints %q, want the first release's line", got)
 		}
-		if got := dirNames(t, dir); !slices.Equal(got, []string{"nomi.exe"}) {
-			t.Errorf("%s holds %q, want nomi.exe alone", dir, got)
+		if got := dirNames(t, dir); !slices.Equal(got, []string{"nomi-engine.exe", "nomi.exe"}) {
+			t.Errorf("%s holds %q, want nomi.exe and its engine", dir, got)
 		}
 		if host.requested("/releases/latest") != 1 {
 			t.Errorf("install.ps1 asked for the latest release %d times, want once", host.requested("/releases/latest"))
@@ -332,9 +343,9 @@ func testInstallPowerShellScriptUnder(t *testing.T, shell string, script, fake [
 			t.Errorf("install.ps1 with NOMI_VERSION asked for the latest release")
 		}
 		// Windows cannot remove a running executable, and other systems can.
-		want := []string{"nomi.exe"}
+		want := []string{"nomi-engine.exe", "nomi.exe"}
 		if runtime.GOOS == "windows" {
-			want = []string{"nomi.exe", "nomi.exe.old"}
+			want = []string{"nomi-engine.exe", "nomi.exe", "nomi.exe.old"}
 			if old := mustRead(t, bin+".old"); !strings.Contains(old, "(first)") {
 				t.Errorf("nomi.exe.old is not the nomi.exe that was running")
 			}
@@ -352,8 +363,8 @@ func testInstallPowerShellScriptUnder(t *testing.T, shell string, script, fake [
 		if got := runNomi(t, bin); got != "nomi v0.0.1 (first)\n" {
 			t.Errorf("the reinstalled nomi.exe prints %q, want the first release's line", got)
 		}
-		if got := dirNames(t, dir); !slices.Equal(got, []string{"nomi.exe"}) {
-			t.Errorf("%s holds %q after a rerun with no nomi.exe running, want nomi.exe alone", dir, got)
+		if got := dirNames(t, dir); !slices.Equal(got, []string{"nomi-engine.exe", "nomi.exe"}) {
+			t.Errorf("%s holds %q after a rerun with no nomi.exe running, want nomi.exe and its engine", dir, got)
 		}
 	})
 
@@ -372,8 +383,8 @@ func testInstallPowerShellScriptUnder(t *testing.T, shell string, script, fake [
 		if got := runNomi(t, bin); got != "nomi v0.0.1 (first)\n" {
 			t.Errorf("after a refused install nomi.exe prints %q, want the one installed before", got)
 		}
-		if got := dirNames(t, dir); !slices.Equal(got, []string{"nomi.exe"}) {
-			t.Errorf("after a refused install %s holds %q, want nomi.exe alone", dir, got)
+		if got := dirNames(t, dir); !slices.Equal(got, []string{"nomi-engine.exe", "nomi.exe"}) {
+			t.Errorf("after a refused install %s holds %q, want nomi.exe and its engine", dir, got)
 		}
 	})
 
@@ -384,8 +395,8 @@ func testInstallPowerShellScriptUnder(t *testing.T, shell string, script, fake [
 		if r.exit != 0 {
 			t.Fatalf("install.ps1 exits %d:\n%s%s", r.exit, r.stdout, r.stderr)
 		}
-		if got := dirNames(t, custom); !slices.Equal(got, []string{"nomi.exe"}) {
-			t.Errorf("%s holds %q, want nomi.exe alone", custom, got)
+		if got := dirNames(t, custom); !slices.Equal(got, []string{"nomi-engine.exe", "nomi.exe"}) {
+			t.Errorf("%s holds %q, want nomi.exe and its engine", custom, got)
 		}
 		if got := dirNames(t, home); slices.Contains(got, ".nomi") {
 			t.Errorf("with NOMI_INSTALL_DIR, USERPROFILE holds %q, want no .nomi", got)
@@ -490,11 +501,17 @@ func testInstallPowerShellScriptOthers(t *testing.T, run func(*testing.T, psRun)
 		return file
 	}
 	cellar := filepath.Join("brew", "Cellar", "nomi", "0.0.1", "bin")
+	// Windows has its tar outside PATH, and any other system on it.
+	var tools []string
+	if runtime.GOOS != "windows" {
+		tools = append(tools, installTools(t))
+	}
 	pathOf := func(files ...string) string {
 		dirs := make([]string, len(files))
 		for i, f := range files {
 			dirs[i] = filepath.Dir(f)
 		}
+		dirs = append(dirs, tools...)
 		return strings.Join(dirs, sep)
 	}
 	env := func(home, version string, more ...string) []string {
