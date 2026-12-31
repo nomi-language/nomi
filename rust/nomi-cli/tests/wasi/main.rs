@@ -247,7 +247,10 @@ fn ran(asked: Value, stdin: &str) -> (i32, String, String) {
     let _ = node.stdin.take().unwrap().write_all(stdin.as_bytes());
     let ran = node.wait_with_output().unwrap();
     let [out, err] = [ran.stdout, ran.stderr].map(|x| String::from_utf8(x).unwrap());
-    (ran.status.code().unwrap(), out, err)
+    // One that a signal ends has none.
+    let code = ran.status.code();
+    let code = code.unwrap_or_else(|| panic!("node: {}\n{out}\n(stderr)\n{err}", ran.status));
+    (code, out, err)
 }
 
 #[test]
