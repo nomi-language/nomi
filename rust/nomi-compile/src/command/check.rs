@@ -8,7 +8,8 @@
 //!
 //! The programs are checked on several threads ([`super::ahead`]) and told of
 //! in order. Nothing of them runs, so none can change what another is read
-//! from.
+//! from. One that passed before with nothing to say of it, and that is the same
+//! ([`super::kept`]), is not checked again.
 
 use std::collections::{BTreeSet, HashMap, HashSet};
 use std::path::{Path, PathBuf};
@@ -21,6 +22,7 @@ use nomi_vm::{write_standard, Json};
 
 use super::ahead::ahead;
 use super::files::{self, shown, Checks};
+use super::kept::{Found, Known};
 use super::program::{checked, read, read_std, warn, For, Missing, Unmade};
 use super::{is_flag, say, takes_all_calls, unknown_flag, Ended, Standard, Words, ALL_CALLS};
 use crate::records;
@@ -154,6 +156,15 @@ fn one(file: &Path, hints: bool, warnings: &mut Warnings) -> Result<(), Refusal>
         Some(module) => read_std(module)?,
         None => read(file)?,
     };
+    let known = match &std {
+        // What is of std is in this command.
+        Some(_) => None,
+        None => Known::of(&loaded),
+    };
+    // It may have hints.
+    if !hints && known.as_ref().is_some_and(|x| x.is(Found::Check).is_some()) {
+        return Ok(());
+    }
     let checked = checked(loaded)?;
     let sources = &checked.loaded.sources;
     let mut advice = Vec::new();
@@ -176,6 +187,9 @@ fn one(file: &Path, hints: bool, warnings: &mut Warnings) -> Result<(), Refusal>
     let (_, missing) = checked.image(&|x| shown(x), For::Check)?;
     refuse(missing)?;
     warnings.push(advice);
+    if let Some(known) = known.filter(|_| warnings.iter().all(Vec::is_empty)) {
+        known.keep(Found::Check);
+    }
     Ok(())
 }
 

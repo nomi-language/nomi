@@ -13,6 +13,7 @@ use nomi_check::render::{self, Report};
 use nomi_check::source::{
     Entry, EntryKind, Folder, Imports, Locale, Locales, Need, Package, Sources, Stamp,
 };
+use nomi_project::cache::hex;
 pub use nomi_project::files::shown;
 use nomi_project::manifest::Requirement;
 use nomi_project::{files, Manifest, Origin, Problem, Project, Settings, Target};
@@ -84,6 +85,7 @@ pub struct Loaded {
     pub manifest: Option<Arc<Manifest>>,
     /// The files that the imports of each file lead to.
     pub follows: BTreeMap<FileId, Vec<PathBuf>>,
+    pub basis: Arc<Basis>,
 }
 
 impl Loaded {
@@ -162,6 +164,7 @@ pub fn std_module(std: &Sources, module: &str) -> Loaded {
         root: PathBuf::new(),
         manifest: None,
         follows: BTreeMap::new(),
+        basis: Arc::default(),
     }
 }
 
@@ -393,13 +396,14 @@ fn read(std: &Sources, mut walk: Walk, reading: &Reading) -> Result<Loaded, Unre
     }
     let Walk { project, root, .. } = walk;
     let manifest = project.own().manifest.clone();
-    describe(&mut sources, project, &read, reading.text);
+    let basis = describe(&mut sources, project, &read, reading.text);
     Ok(Loaded {
         sources,
         paths,
         manifest,
         root,
         follows,
+        basis,
     })
 }
 
@@ -531,21 +535,26 @@ fn imported(
 
 /// Says what each package of `project` is, whose files are the ones at its
 /// place in `files`, and how their imports are read, and adds their catalogs,
-/// which `text` reads.
+/// which `text` reads. Answers what a check of them depends on beside these.
 pub fn describe(
     sources: &mut Sources,
     project: Project,
     files: &[Vec<FileId>],
     text: &dyn Fn(&Path) -> io::Result<String>,
-) {
+) -> Arc<Basis> {
     let own = &project.own().root;
+    let basis = Arc::new(Basis {
+        packages: project.packages.clone(),
+        asked: Asked::default(),
+    });
     for (package, files) in project.packages.iter().zip(files) {
-        describe_package(sources, package, files, text);
+        describe_package(sources, package, files, &basis, text);
         if package.root.starts_with(own) {
             sources.hold(&package.key);
         }
     }
     sources.read_imports(Arc::new(Targets(project)));
+    basis
 }
 
 /// The checker reads an import's path as [`Project::target`] does.
@@ -566,6 +575,7 @@ fn describe_package(
     sources: &mut Sources,
     of: &nomi_project::Package,
     files: &[FileId],
+    basis: &Arc<Basis>,
     text: &dyn Fn(&Path) -> io::Result<String>,
 ) {
     let (package, root, manifest) = (&*of.key, &of.root, of.manifest.as_deref());
@@ -584,7 +594,7 @@ fn describe_package(
     let of = Package {
         name: manifest.map_or("", |x| &x.name).into(),
         locales,
-        files: Some(Arc::new(Disk(root.clone()))),
+        files: Some(Arc::new(Disk::new(root.clone(), basis))),
         fetched: matches!(of.origin, Origin::Fetched(_)),
         needs: { manifest.iter() }
             .flat_map(|x| x.dependencies.iter().map(need))
@@ -634,7 +644,7 @@ fn locales(manifest: &Manifest) -> Locales {
 
 /// Says that the program's own package, which has no manifest, is in `root`.
 pub(crate) fn describe_own(sources: &mut Sources, root: PathBuf) {
-    let files: Option<Arc<dyn Folder>> = Some(Arc::new(Disk(root)));
+    let files: Option<Arc<dyn Folder>> = Some(Arc::new(Disk::new(root, &Arc::default())));
     let of = Package {
         files,
         ..Package::default()
@@ -642,40 +652,124 @@ pub(crate) fn describe_own(sources: &mut Sources, root: PathBuf) {
     sources.describe("", of);
 }
 
+/// What a check of a program depends on beside the text of its files.
+#[derive(Default)]
+pub struct Basis {
+    /// Its own package, and each that it needs.
+    pub packages: Vec<nomi_project::Package>,
+    pub asked: Asked,
+}
+
+/// What the checker has asked of the directories of a program's packages, each
+/// with a sum of the answer.
+#[derive(Default)]
+pub struct Asked(Mutex<BTreeMap<(Question, PathBuf), String>>);
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
+pub enum Question {
+    /// What the directory at a path holds.
+    Entries,
+    /// What the file at a path holds.
+    Stamp,
+}
+
+impl Question {
+    /// A sum of the answer that the disk has now.
+    pub fn answer(self, path: &Path) -> String {
+        match self {
+            Question::Entries => sum_of_entries(&entries(path)),
+            Question::Stamp => sum_of_stamp(&stamp(path)),
+        }
+    }
+}
+
+impl Asked {
+    /// Each question so far, in order, with the sum of what was answered.
+    pub fn all(&self) -> Vec<(Question, PathBuf, String)> {
+        let all = self.0.lock().unwrap_or_else(PoisonError::into_inner);
+        let all = all.iter();
+        all.map(|((of, path), sum)| (*of, path.clone(), sum.clone()))
+            .collect()
+    }
+
+    fn note(&self, of: Question, path: PathBuf, sum: impl FnOnce() -> String) {
+        let mut all = self.0.lock().unwrap_or_else(PoisonError::into_inner);
+        all.entry((of, path)).or_insert_with(sum);
+    }
+}
+
+fn sum_of_entries(all: &Option<Vec<Entry>>) -> String {
+    let all = all.as_ref().map(|all| {
+        let all = all.iter().map(|x| (&x.name, x.kind));
+        all.collect::<Vec<_>>()
+    });
+    hex(&nomi_crypto::sha256(format!("{all:?}").as_bytes()))
+}
+
+fn sum_of_stamp(of: &Result<Stamp, String>) -> String {
+    match of {
+        Ok(of) => of.sum.to_string(),
+        Err(why) => hex(&nomi_crypto::sha256(why.as_bytes())),
+    }
+}
+
 /// A package's directory.
-struct Disk(PathBuf);
+struct Disk {
+    root: PathBuf,
+    basis: Arc<Basis>,
+}
+
+impl Disk {
+    fn new(root: PathBuf, basis: &Arc<Basis>) -> Disk {
+        let basis = basis.clone();
+        Disk { root, basis }
+    }
+}
 
 impl Folder for Disk {
     fn entries(&self, path: &str) -> Option<Vec<Entry>> {
-        let mut out = Vec::new();
-        for entry in fs::read_dir(self.0.join(path)).ok()? {
-            let entry = entry.ok()?;
-            let kind = entry.file_type().ok()?;
-            let kind = match () {
-                () if kind.is_symlink() => EntryKind::Link,
-                () if kind.is_dir() => EntryKind::Directory,
-                () if kind.is_file() => EntryKind::File,
-                () => EntryKind::Other,
-            };
-            let name = entry.file_name().to_str()?.into();
-            out.push(Entry { name, kind });
-        }
-        out.sort_by(|a, b| a.name.cmp(&b.name));
-        Some(out)
+        let path = self.root.join(path);
+        let out = entries(&path);
+        let asked = &self.basis.asked;
+        asked.note(Question::Entries, path, || sum_of_entries(&out));
+        out
     }
 
     fn stamp(&self, path: &str) -> Result<Stamp, String> {
-        let held = fs::read(self.0.join(path)).map_err(|x| x.to_string())?;
-        let sum = nomi_crypto::sha256(&held)
-            .into_iter()
-            .map(|x| format!("{x:02x}"));
-        Ok(Stamp {
-            size: held.len() as u64,
-            sum: sum.collect::<String>().into(),
-        })
+        let path = self.root.join(path);
+        let out = stamp(&path);
+        let asked = &self.basis.asked;
+        asked.note(Question::Stamp, path, || sum_of_stamp(&out));
+        out
     }
 
     fn source(&self, path: &str) -> String {
-        self.0.join(path).display().to_string()
+        self.root.join(path).display().to_string()
     }
+}
+
+fn entries(dir: &Path) -> Option<Vec<Entry>> {
+    let mut out = Vec::new();
+    for entry in fs::read_dir(dir).ok()? {
+        let entry = entry.ok()?;
+        let kind = entry.file_type().ok()?;
+        let kind = match () {
+            () if kind.is_symlink() => EntryKind::Link,
+            () if kind.is_dir() => EntryKind::Directory,
+            () if kind.is_file() => EntryKind::File,
+            () => EntryKind::Other,
+        };
+        let name = entry.file_name().to_str()?.into();
+        out.push(Entry { name, kind });
+    }
+    out.sort_by(|a, b| a.name.cmp(&b.name));
+    Some(out)
+}
+
+fn stamp(file: &Path) -> Result<Stamp, String> {
+    let held = fs::read(file).map_err(|x| x.to_string())?;
+    Ok(Stamp {
+        size: held.len() as u64,
+        sum: hex(&nomi_crypto::sha256(&held)).into(),
+    })
 }
