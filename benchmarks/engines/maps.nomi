@@ -1,11 +1,7 @@
 //# Engine benchmark. 50,000 Map.put calls into a Map<Int, Int>, then 50,000 Map.get lookups.
 //#
-//# One of six programs that `TestEngineBench` (vmhost/engine_bench_test.go)
-//# loads and runs on the VM. It reports the median load time (front end and
-//# lowering) and the median run time separately, over five runs each.
-//#
-//# Run it with `NOMI_ENGINE_BENCH=1 go test ./vmhost
-//# -run TestEngineBench -v -count=1`.
+//# One of six programs that each time one part of the engine. Time a run of
+//# it: `time nomi run benchmarks/engines/maps.nomi`.
 
 import std::io
 

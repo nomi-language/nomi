@@ -32,7 +32,7 @@ fn percentages(sequence: List<String>, k: PositiveInt)
     io.print("")
 end
 
-fn occurrences(sequence: List<String>, fragment: String)
+fn occurrences(sequence: List<String>, fragment: NonEmptyString)
     count =
         frequencies(sequence, must PositiveInt.option_from(String.length(fragment)))
         |> Map.get(fragment)
@@ -49,11 +49,19 @@ fn main()
         |> Iter.drop(1)
         |> Iter.map(String.uppercase)
         |> String.join()
+        |> String.graphemes()
         |> Iter.to_list()
 
     percentages(sequence, 1)
     percentages(sequence, 2)
 
-    ["GGT", "GGTA", "GGTATT", "GGTATTTTAATT", "GGTATTTTAATTTATAGT"]
-    |> Iter.each(fn fragment -> occurrences(sequence, fragment))
+    fragments: List<NonEmptyString> = [
+        "GGT",
+        "GGTA",
+        "GGTATT",
+        "GGTATTTTAATT",
+        "GGTATTTTAATTTATAGT",
+    ]
+
+    fragments |> Iter.each(fn fragment -> occurrences(sequence, fragment))
 end

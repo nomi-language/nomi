@@ -1,0 +1,437 @@
+# Programs that tests of the Go compiler and engine ran, and what each prints.
+# rust/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 18
+declared-cases 0
+failing 0
+C TestTaskLifetime_AwaitIsFoundInEveryPosition@2ed08c21
+A check main.nomi
+E 1
+N 0
+H 00c84ba80683fbc722b0526ab41eb768560560c03d0dffb82684af4d9771fbed
+S -- main.nomi 174 --
+S import std::tasks.Task
+S
+S fn g(n: Int) -> Int
+S   n
+S end
+S test "await"
+S   concurrent scope
+S     t = Task.spawn(scope, fn -> 42)
+S     assert Task.await(t) == 42
+S   end
+S   assert True
+S end
+S
+T --- stderr ---
+T error: non-final expression has type Bool, but only Unit results can be ignored — write `_ = ...` if intentional, use `dbg ...` to inspect it, or move it to the end to return it
+T  --> main.nomi:7:3
+T   |
+T 7 |   concurrent scope
+T   |   ^^^^^^^^^^
+T
+C TestTaskLifetime_AwaitIsFoundInEveryPosition@42a613d9
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 174 --
+S import std::tasks.Task
+S
+S fn g(n: Int) -> Int
+S   n
+S end
+S test "await"
+S   concurrent scope
+S     t = Task.spawn(scope, fn -> 42)
+S     _ = [1, ..[Task.await(t)]]
+S   end
+S   assert True
+S end
+S
+T ok main.nomi
+T
+C TestTaskLifetime_AwaitIsFoundInEveryPosition@5797d21b
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 171 --
+S import std::tasks.Task
+S
+S fn g(n: Int) -> Int
+S   n
+S end
+S test "await"
+S   concurrent scope
+S     t = Task.spawn(scope, fn -> 42)
+S     _ = g(n: Task.await(t))
+S   end
+S   assert True
+S end
+S
+T ok main.nomi
+T
+C TestTaskLifetime_AwaitIsFoundInEveryPosition@6e2d30ff
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 168 --
+S import std::tasks.Task
+S
+S fn g(n: Int) -> Int
+S   n
+S end
+S test "await"
+S   concurrent scope
+S     t = Task.spawn(scope, fn -> 42)
+S     _ = 0..Task.await(t)
+S   end
+S   assert True
+S end
+S
+T ok main.nomi
+T
+C TestTaskLifetime_AwaitIsFoundInEveryPosition@f58d989a
+A check main.nomi
+E 1
+N 0
+H 3af8ab5cadd4cd721ed510d0556eeaa8753ccc4c7fbdd0de2e8da0cd01574310
+S -- main.nomi 153 --
+S import std::tasks.Task
+S
+S fn g(n: Int) -> Int
+S   n
+S end
+S test "await"
+S   concurrent scope
+S     t = Task.spawn(scope, fn -> 42)
+S     _ = 0
+S   end
+S   assert True
+S end
+S
+T --- stderr ---
+T error: binding 't' is never read
+T  --> main.nomi:8:5
+T   |
+T 8 |     t = Task.spawn(scope, fn -> 42)
+T   |     ^
+T   = help: prefix it with '_' if the value is intentionally ignored
+T
+T error: Task bound to 't' is never awaited or canceled; pass it to `Task.await`, `Task.outcome` or `Task.cancel`
+T  --> main.nomi:8:5
+T   |
+T 8 |     t = Task.spawn(scope, fn -> 42)
+T   |     ^
+T
+C TestTaskLifetime_EscapeIsFoundInEveryPosition@0248df54
+A check main.nomi
+E 1
+N 0
+H 57da7c3dbc5067120524d273659ff64a1e65467cba8263ce2d54ca5212d8ad9d
+S -- main.nomi 119 --
+S import std::tasks.Task
+S
+S fn f() -> Int
+S   r = 0..Task.await(concurrent scope
+S     Task.spawn(scope, fn -> 42)
+S end)
+S   0
+S end
+S
+T --- stderr ---
+T error: binding 'r' is never read
+T  --> main.nomi:4:3
+T   |
+T 4 |   r = 0..Task.await(concurrent scope
+T   |   ^
+T   = help: prefix it with '_' if the value is intentionally ignored
+T
+T error: Task<T> cannot escape its enclosing concurrent block
+T  --> main.nomi:5:15
+T   |
+T 5 |     Task.spawn(scope, fn -> 42)
+T   |               ^
+T
+C TestTaskLifetime_EscapeIsFoundInEveryPosition@07db72b4
+A check main.nomi
+E 1
+N 0
+H 13e35e957aa9cf780a3e7352bb45647b51c8f95f662646704f197b4fd4dceca8
+S -- main.nomi 121 --
+S import std::tasks.Task
+S
+S test "escape"
+S   assert Task.await(concurrent scope
+S     Task.spawn(scope, fn -> 42)
+S end) == 42
+S end
+S
+T --- stderr ---
+T error: Task<T> cannot escape its enclosing concurrent block
+T  --> main.nomi:5:15
+T   |
+T 5 |     Task.spawn(scope, fn -> 42)
+T   |               ^
+T
+C TestTaskLifetime_EscapeIsFoundInEveryPosition@175c8d90
+A check main.nomi
+E 1
+N 0
+H a9f2696ff66ef980e5fc511bb7ad557107e416c17a7fcc1a13f1041621acb8e0
+S -- main.nomi 137 --
+S import std::tasks.Task
+S
+S struct Box
+S   n: Int
+S
+S   fn spawn() -> Task<Int>
+S     concurrent scope
+S     Task.spawn(scope, fn -> 42)
+S end
+S   end
+S end
+S
+T --- stderr ---
+T error: Task<T> cannot escape its enclosing concurrent block
+T  --> main.nomi:8:15
+T   |
+T 8 |     Task.spawn(scope, fn -> 42)
+T   |               ^
+T
+C TestTaskLifetime_EscapeIsFoundInEveryPosition@40eee6f6
+A check main.nomi
+E 1
+N 0
+H a9f2696ff66ef980e5fc511bb7ad557107e416c17a7fcc1a13f1041621acb8e0
+S -- main.nomi 142 --
+S import std::tasks.Task
+S
+S fn g(n: Int) -> Int
+S   n
+S end
+S fn f() -> Int
+S   g(n: Task.await(concurrent scope
+S     Task.spawn(scope, fn -> 42)
+S end))
+S end
+S
+T --- stderr ---
+T error: Task<T> cannot escape its enclosing concurrent block
+T  --> main.nomi:8:15
+T   |
+T 8 |     Task.spawn(scope, fn -> 42)
+T   |               ^
+T
+C TestTaskLifetime_EscapeIsFoundInEveryPosition@4719b019
+A check main.nomi
+E 1
+N 0
+H 13e35e957aa9cf780a3e7352bb45647b51c8f95f662646704f197b4fd4dceca8
+S -- main.nomi 146 --
+S import std::tasks.Task
+S
+S fn f() -> Int
+S   if 42 = Task.await(concurrent scope
+S     Task.spawn(scope, fn -> 42)
+S end) then
+S     1
+S   else
+S     0
+S   end
+S end
+S
+T --- stderr ---
+T error: Task<T> cannot escape its enclosing concurrent block
+T  --> main.nomi:5:15
+T   |
+T 5 |     Task.spawn(scope, fn -> 42)
+T   |               ^
+T
+C TestTaskLifetime_EscapeIsFoundInEveryPosition@56d61dd3
+A check main.nomi
+E 1
+N 0
+H 13e35e957aa9cf780a3e7352bb45647b51c8f95f662646704f197b4fd4dceca8
+S -- main.nomi 116 --
+S import std::tasks.Task
+S
+S fn f() -> String
+S   "${Task.await(concurrent scope
+S     Task.spawn(scope, fn -> 42)
+S end)}"
+S end
+S
+T --- stderr ---
+T error: Task<T> cannot escape its enclosing concurrent block
+T  --> main.nomi:5:15
+T   |
+T 5 |     Task.spawn(scope, fn -> 42)
+T   |               ^
+T
+C TestTaskLifetime_EscapeIsFoundInEveryPosition@5b60344c
+A check main.nomi
+E 1
+N 0
+H f3a86bb3014a0d7e548ef547b09f38a5a8060457f6ed9da30607ec3a414a4876
+S -- main.nomi 110 --
+S import std::tasks.Task
+S
+S fn f() -> Int
+S   concurrent scope
+S     Task.spawn(scope, fn -> 42)
+S end |> Task.await
+S end
+S
+T --- stderr ---
+T error: a pipe stage is a call: write `Task.await()`
+T  --> main.nomi:6:8
+T   |
+T 6 | end |> Task.await
+T   |        ^^^^^^^^^^
+T   = help: the pipe passes its value as the first argument of the call after `|>`; a name without parentheses is a function reference
+T
+T error: Task<T> cannot escape its enclosing concurrent block
+T  --> main.nomi:5:15
+T   |
+T 5 |     Task.spawn(scope, fn -> 42)
+T   |               ^
+T
+C TestTaskLifetime_EscapeIsFoundInEveryPosition@6cc04e71
+A check main.nomi
+E 1
+N 0
+H 13e35e957aa9cf780a3e7352bb45647b51c8f95f662646704f197b4fd4dceca8
+S -- main.nomi 118 --
+S import std::tasks.Task
+S
+S fn f() -> Int
+S   case concurrent scope
+S     Task.spawn(scope, fn -> 42)
+S end
+S     _ -> 0
+S   end
+S end
+S
+T --- stderr ---
+T error: Task<T> cannot escape its enclosing concurrent block
+T  --> main.nomi:5:15
+T   |
+T 5 |     Task.spawn(scope, fn -> 42)
+T   |               ^
+T
+C TestTaskLifetime_EscapeIsFoundInEveryPosition@9953c995
+A check main.nomi
+E 1
+N 0
+H 2efdda54b8eae397987bd66c44a72c53dd3cab086da84b7f5f8d57c187d9c992
+S -- main.nomi 130 --
+S import std::tasks.Task
+S
+S fn f(n: Int) -> Task<Int>
+S   case n
+S     _ -> concurrent scope
+S     Task.spawn(scope, fn -> 42)
+S end
+S   end
+S end
+S
+T --- stderr ---
+T error: Task<T> cannot escape its enclosing concurrent block
+T  --> main.nomi:6:15
+T   |
+T 6 |     Task.spawn(scope, fn -> 42)
+T   |               ^
+T
+C TestTaskLifetime_EscapeIsFoundInEveryPosition@b083ad37
+A check main.nomi
+E 1
+N 0
+H 13e35e957aa9cf780a3e7352bb45647b51c8f95f662646704f197b4fd4dceca8
+S -- main.nomi 123 --
+S import std::tasks.Task
+S
+S fn f() -> List<Int>
+S   [1, ..[Task.await(concurrent scope
+S     Task.spawn(scope, fn -> 42)
+S end)]]
+S end
+S
+T --- stderr ---
+T error: Task<T> cannot escape its enclosing concurrent block
+T  --> main.nomi:5:15
+T   |
+T 5 |     Task.spawn(scope, fn -> 42)
+T   |               ^
+T
+C TestTaskLifetime_EscapeIsFoundInEveryPosition@b51594d3
+A check main.nomi
+E 1
+N 0
+H 2efdda54b8eae397987bd66c44a72c53dd3cab086da84b7f5f8d57c187d9c992
+S -- main.nomi 159 --
+S import std::tasks.Task
+S
+S fn f(n: Int) -> Int
+S   case n
+S     _ when Task.await(concurrent scope
+S     Task.spawn(scope, fn -> 42)
+S end) == 1 -> 0
+S     _ -> 1
+S   end
+S end
+S
+T --- stderr ---
+T error: Task<T> cannot escape its enclosing concurrent block
+T  --> main.nomi:6:15
+T   |
+T 6 |     Task.spawn(scope, fn -> 42)
+T   |               ^
+T
+C TestTaskLifetime_EscapeIsFoundInEveryPosition@ca83fc1a
+A check main.nomi
+E 1
+N 0
+H 13e35e957aa9cf780a3e7352bb45647b51c8f95f662646704f197b4fd4dceca8
+S -- main.nomi 126 --
+S import std::tasks.Task
+S
+S test "escape"
+S   _ = Task.await(concurrent scope
+S     Task.spawn(scope, fn -> 42)
+S end)
+S   assert True
+S end
+S
+T --- stderr ---
+T error: Task<T> cannot escape its enclosing concurrent block
+T  --> main.nomi:5:15
+T   |
+T 5 |     Task.spawn(scope, fn -> 42)
+T   |               ^
+T
+C TestTaskLifetime_EscapeIsFoundInEveryPosition@e89c8d0d
+A check main.nomi
+E 1
+N 0
+H 13e35e957aa9cf780a3e7352bb45647b51c8f95f662646704f197b4fd4dceca8
+S -- main.nomi 102 --
+S import std::tasks.Task
+S
+S fn f() -> Task<Int>
+S   concurrent scope
+S     Task.spawn(scope, fn -> 42)
+S end
+S end
+S
+T --- stderr ---
+T error: Task<T> cannot escape its enclosing concurrent block
+T  --> main.nomi:5:15
+T   |
+T 5 |     Task.spawn(scope, fn -> 42)
+T   |               ^
+T

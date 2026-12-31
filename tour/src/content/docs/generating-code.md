@@ -147,7 +147,8 @@ fn enum_of(number: Int, line: String) -> Result<String, String>
 end
 
 fn snake_case?(word: String) -> Bool
-    word != "" and Iter.all_match?(word, fn c -> c in "abcdefghijklmnopqrstuvwxyz_")
+    word != ""
+        and Iter.all_match?(String.graphemes(word), fn c -> c in "abcdefghijklmnopqrstuvwxyz_")
 end
 
 // FILE: nomi.toml

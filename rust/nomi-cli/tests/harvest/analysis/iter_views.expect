@@ -1,0 +1,60 @@
+# Programs that tests of the Go compiler and engine ran, and what each prints.
+# rust/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 1
+declared-cases 0
+failing 0
+C TestIterViews_RecordEachSource@0034fa96
+A check main.nomi
+E 0
+N 0
+H d7edf06d3b368f3e78765f246594d82bf4765f8e6f95ca58622c50de5a9853cf
+S -- main.nomi 829 --
+S struct Countdown
+S     from: Int
+S end
+S
+S impl Iter for Countdown
+S     fn each_while?(c: Countdown, yield: (Int) -> Bool) -> Bool
+S         c.from <= 0 or yield(c.from) and each_while?(Countdown{from: c.from - 1}, yield)
+S     end
+S end
+S
+S struct Stepped<T, S>
+S     start: T
+S     by: S
+S end
+S
+S impl Iter for Stepped<T, S> where T: Comparable
+S     fn each_while?(s: Stepped<T, S>, yield: (T) -> Bool) -> Bool
+S         yield(s.start)
+S     end
+S end
+S
+S fn stepped<T, S>(start: T, by: S) -> Iter<T> where T: Comparable
+S     Stepped{start:, by:}
+S end
+S
+S fn total<C>(c: C) -> Int where C: Iter<Int>
+S     Iter.count(c)
+S end
+S
+S fn run() -> Int
+S     m = {"a" => 1}
+S     s: Iter<Int> = [1, 2]
+S     Iter.count([1, 2]) + Iter.count(String.to_bytes("ab")) + Iter.count(1..3) + Iter.count(m) +
+S         Iter.count(Countdown{from: 3}) + Iter.count(s) + total(Countdown{from: 2})
+S end
+S
+S
+T ok main.nomi
+T --- stderr ---
+T warning: `C` is used only as the type of `c`, under one bound: write `c: Iter<Int>`
+T   --> main.nomi:26:10
+T    |
+T 26 | fn total<C>(c: C) -> Int where C: Iter<Int>
+T    |          ^
+T    = help: a parameter of type Iter<Int> takes a value of any implementor, as `C` does; keep `C` when the caller's type matters past the call
+T

@@ -1,0 +1,37 @@
+# Programs that tests of the Go compiler and engine ran, and what each prints.
+# rust/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 1
+declared-cases 0
+failing 0
+C TestStdFileCall_DefaultsCrossModuleAndGoRows@8a5e4eab
+A run main.nomi
+E 0
+N 0
+H fcab39bb5d43701e321e4a189c32aab11cabf2fa405f026472488f0ad62e5076
+S -- main.nomi 376 --
+S import
+S     std::base64
+S     std::hash
+S     std::io
+S     std::random
+S end
+S
+S fn main()
+S     data = String.to_bytes("f")
+S     io.print(base64.encode(data))
+S     io.print(base64.encode(data, padded: False))
+S     io.print(base64.encode_url(Bytes.from_list([251, 255, 191, 102])))
+S     io.print(hash.sha256_hex(String.to_bytes("abc")))
+S     io.print(Bytes.length(random.secure_bytes(16)))
+S end
+S
+S
+T Zg==
+T Zg
+T -_-_Zg==
+T ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad
+T 16
+T

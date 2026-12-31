@@ -1,0 +1,155 @@
+# Programs that tests of the Go compiler and engine ran, and what each prints.
+# rust/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 5
+declared-cases 0
+failing 0
+C TestIRIterOps_ProgramsRunOnTheVM@11f89a9d
+A run main.nomi
+E 0
+N 0
+H 8d86eeb9aaa3025d142c79af6d43ecf7f1c9f712af1009cc2a18261db140ec54
+S -- main.nomi 612 --
+S import std::io
+S
+S fn main()
+S   xs = [1, 2, 3]
+S   Iter.reverse(xs) |> io.inspect()
+S   xs |> Iter.map(fn x -> x * 10) |> Iter.reverse() |> io.inspect()
+S   String.graphemes("abc") |> Iter.with_index() |> Iter.map(fn p -> "${p.first}:${p.second}") |> Iter.to_list() |> io.inspect()
+S   Iter.zip(xs, ["a", "b"]) |> Iter.map(fn p -> "${p.second}${p.first}") |> Iter.to_list() |> io.inspect()
+S   Iter.zip(Iter.from(10), xs) |> Iter.map(fn p -> p.first + p.second) |> Iter.to_list() |> io.inspect()
+S   Iter.from(5) |> Iter.take(3) |> Iter.with_index() |> Iter.map(fn p -> p.first * p.second) |> Iter.to_list() |> io.inspect()
+S end
+S
+S
+T [3, 2, 1]
+T [30, 20, 10]
+T ["0:a", "1:b", "2:c"]
+T ["a1", "b2"]
+T [11, 13, 15]
+T [0, 6, 14]
+T
+C TestIRIterOps_ProgramsRunOnTheVM@17f2d3ae
+A run main.nomi
+E 0
+N 0
+H 60468587fe939c11d00db792f384ea7471f323d031226808d8058e19ae4c1946
+S -- main.nomi 711 --
+S import std::io
+S
+S fn main()
+S   ages = {"ann" => 31, "bo" => 22, "cy" => 40}
+S   ages |> Iter.map(fn p -> "${p.first}=${p.second}") |> Iter.to_list() |> io.inspect()
+S   Iter.count(ages) |> io.print()
+S   Iter.known_count(ages) |> io.inspect()
+S   ages |> Iter.filter(fn p -> p.second > 30) |> Iter.count() |> io.print()
+S   Iter.any_match?(ages, fn p -> p.first == "bo") |> io.print()
+S   five = 5
+S   s = Set[five, 3, five, 9]
+S   s |> Iter.to_list() |> io.inspect()
+S   Iter.count(s) |> io.print()
+S   Iter.known_count(s) |> io.inspect()
+S   Iter.zip(s, ["x", "y"]) |> Iter.map(fn p -> "${p.second}${p.first}") |> Iter.to_list() |> io.inspect()
+S   s |> Iter.reduce(0, fn a, x -> a + x) |> io.print()
+S   Iter.sort(s) |> io.inspect()
+S end
+S
+S
+T ["ann=31", "bo=22", "cy=40"]
+T 3
+T Some(3)
+T 2
+T True
+T [5, 3, 9]
+T 3
+T Some(3)
+T ["x5", "y3"]
+T 17
+T [3, 5, 9]
+T
+C TestIRIterOps_ProgramsRunOnTheVM@1aa8ebe6
+A run main.nomi
+E 0
+N 0
+H 35645e0a9669c6950509b0ffc8a3f2285ad9b0eae4f53e5fad086fb02f566f4e
+S -- main.nomi 358 --
+S import std::io
+S
+S fn main()
+S   Iter.known_count([1, 2, 3]) |> io.inspect()
+S   Iter.known_count(String.graphemes("abc")) |> io.inspect()
+S   Iter.known_count([1, 2] |> Iter.map(fn x -> x)) |> io.inspect()
+S   Iter.known_count(Vector[4, 5]) |> io.inspect()
+S   Iter.known_count(String.to_bytes("ab")) |> io.inspect()
+S   Iter.known_count(Iter.from(1)) |> io.inspect()
+S end
+S
+S
+T Some(3)
+T None
+T None
+T Some(2)
+T None
+T None
+T
+C TestIRIterOps_ProgramsRunOnTheVM@29c8ed05
+A run main.nomi
+E 0
+N 0
+H 7feb3983059f53797fd7d8169f7d8288d3144579db1b2759550fa160d379a025
+S -- main.nomi 431 --
+S import std::io
+S
+S fn main()
+S   xs = [3, 8, 5, 12]
+S   Iter.find(xs, fn x -> x > 4) |> io.inspect()
+S   Iter.find(xs, fn x -> x > 40) |> io.inspect()
+S   xs |> Iter.map(fn x -> x * 2) |> Iter.first() |> io.inspect()
+S   Iter.last(xs) |> io.inspect()
+S   [5] |> Iter.filter(fn x -> x > 10) |> Iter.first() |> io.inspect()
+S   Iter.last(String.graphemes("héllo")) |> io.inspect()
+S   Iter.from(0) |> Iter.find(fn x -> x * x > 50) |> io.inspect()
+S end
+S
+S
+T Some(8)
+T None
+T Some(6)
+T Some(12)
+T None
+T Some("o")
+T Some(8)
+T
+C TestIRIterOps_ProgramsRunOnTheVM@68d6e21a
+A run main.nomi
+E 0
+N 0
+H d99d6d5a5121cd444f89540f5e7f5b4a2daeca692fb47c2eedb55d69f7b4ee2d
+S -- main.nomi 398 --
+S import std::io
+S
+S fn main()
+S   xs = [4, 7, 9, 10]
+S   Iter.get(xs, 2) |> io.inspect()
+S   Iter.get(xs, 9) |> io.inspect()
+S   Iter.get(xs, -1) |> io.inspect()
+S   parts = Iter.partition(xs, fn x -> Int.remainder(x, 2) == 0)
+S   parts.first |> io.inspect()
+S   parts.second |> io.inspect()
+S   none = xs |> Iter.partition(fn x -> x > 100)
+S   none.first |> io.inspect()
+S   none.second |> Iter.count() |> io.print()
+S end
+S
+S
+T Some(9)
+T None
+T None
+T [4, 10]
+T [7, 9]
+T []
+T 4
+T

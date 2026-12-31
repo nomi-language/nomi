@@ -1,0 +1,361 @@
+# Programs that tests of the Go compiler and engine ran, and what each prints.
+# rust/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 22
+declared-cases 0
+failing 0
+C TestIntLiteralMalformed@f1fe6b3c
+A check main.nomi
+E 1
+N 0
+H da606f62173a7d208ff8019ebbb48cf1d1c6d6a1ae46b84242fc60dbefba187a
+S -- main.nomi 28 --
+S fn f() -> Int
+S     0b1__1
+S end
+S
+T --- stderr ---
+T error: invalid integer "0b1__1"
+T  --> main.nomi:2:5
+T   |
+T 2 |     0b1__1
+T   |     ^^^^^^
+T
+C TestIntLiteralOfAnySize@2aadefa6
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 89 --
+S fn f() -> Int
+S     0b11111111111111111111111111111111111111111111111111111111111111111
+S end
+S
+T ok main.nomi
+T
+C TestIntLiteralOfAnySize@3f3e3f0f
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 55 --
+S fn f() -> Int
+S     186709961001538790100634132976990
+S end
+S
+T ok main.nomi
+T
+C TestIntLiteralOfAnySize@43b0df35
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 41 --
+S fn f() -> Int
+S     9223372036854775807
+S end
+S
+T ok main.nomi
+T
+C TestIntLiteralOfAnySize@614b4f00
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 42 --
+S fn f() -> Int
+S     0xFFFFFFFFFFFFFFFFFF
+S end
+S
+T ok main.nomi
+T
+C TestIntLiteralOfAnySize@89962073
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 47 --
+S fn f() -> Int
+S     9_223_372_036_854_775_808
+S end
+S
+T ok main.nomi
+T
+C TestIntLiteralOfAnySize@8c42a7c4
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 91 --
+S fn f(n: Int) -> Int
+S     case n
+S         -9223372036854775809 -> 1
+S         _ -> 0
+S     end
+S end
+S
+T ok main.nomi
+T
+C TestIntLiteralOfAnySize@b8267f76
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 103 --
+S fn f(p: (Int, Int)) -> Int
+S     case p
+S         (_, -9223372036854775808) -> 1
+S         _ -> 0
+S     end
+S end
+S
+T ok main.nomi
+T
+C TestIntLiteralOfAnySize@d0acaea1
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 103 --
+S fn f(p: (Int, Int)) -> Int
+S     case p
+S         (_, 99999999999999999999) -> 1
+S         _ -> 0
+S     end
+S end
+S
+T ok main.nomi
+T
+C TestIntLiteralOfAnySize@e9e607f9
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 91 --
+S fn f(n: Int) -> Int
+S     case n
+S         99999999999999999999 -> 1
+S         _ -> 0
+S     end
+S end
+S
+T ok main.nomi
+T
+C TestLeadingZeroIsOneErrorAtTheNumber@01f98106
+A check main.nomi
+E 1
+N 0
+H 558e6f4b357ec79016855bd8f806a75616b01dd2036d5c2a9279bb2880c96cb5
+S -- main.nomi 74 --
+S fn f(n: Int) -> Int
+S     case n
+S         077 -> 1
+S         _ -> 0
+S     end
+S end
+S
+T --- stderr ---
+T error: a number has no leading zeros: write `77`, or `0o77` for octal
+T  --> main.nomi:3:9
+T   |
+T 3 |         077 -> 1
+T   |         ^^^
+T
+C TestLeadingZeroIsOneErrorAtTheNumber@026656ba
+A check main.nomi
+E 1
+N 0
+H e80eb95caaad74270e8832f0ad75af74f6b6993d9b900072d8bc32e83715b9a3
+S -- main.nomi 79 --
+S fn f(n: Int) -> Int
+S     case n
+S         1 or 077 -> 1
+S         _ -> 0
+S     end
+S end
+S
+T --- stderr ---
+T error: a number has no leading zeros: write `77`, or `0o77` for octal
+T  --> main.nomi:3:14
+T   |
+T 3 |         1 or 077 -> 1
+T   |              ^^^
+T
+C TestLeadingZeroIsOneErrorAtTheNumber@10f51c3e
+A check main.nomi
+E 1
+N 0
+H 4bdd3832b34f5d66a1c48a2fa4b83dee767775a4b333a6b44fa02f2b47ff808a
+S -- main.nomi 75 --
+S fn f(n: Int) -> Int
+S     case n
+S         -077 -> 1
+S         _ -> 0
+S     end
+S end
+S
+T --- stderr ---
+T error: a number has no leading zeros: write `77`, or `0o77` for octal
+T  --> main.nomi:3:10
+T   |
+T 3 |         -077 -> 1
+T   |          ^^^
+T
+C TestLeadingZeroIsOneErrorAtTheNumber@2235012b
+A check main.nomi
+E 1
+N 0
+H eb9ca58eb6d1bb5e1fc80852b3f3dc7a235c4bec3430d3916d2ccf1fe37894f9
+S -- main.nomi 37 --
+S fn f(n: Int) -> Bool
+S     n is 077
+S end
+S
+T --- stderr ---
+T error: a number has no leading zeros: write `77`, or `0o77` for octal
+T  --> main.nomi:2:10
+T   |
+T 2 |     n is 077
+T   |          ^^^
+T
+C TestLeadingZeroIsOneErrorAtTheNumber@29734efe
+A check main.nomi
+E 1
+N 0
+H aec8e9c948f4968067107e8105aec0156783520569604be91c42a3d4e3756f50
+S -- main.nomi 36 --
+S fn f() -> List<Int>
+S     [1, 077]
+S end
+S
+T --- stderr ---
+T error: a number has no leading zeros: write `77`, or `0o77` for octal
+T  --> main.nomi:2:9
+T   |
+T 2 |     [1, 077]
+T   |         ^^^
+T
+C TestLeadingZeroIsOneErrorAtTheNumber@3e791383
+A check main.nomi
+E 1
+N 0
+H 354bbc5d85cdd3c6df9c1d33de0dac4ba310b4f81016472ab98d4f4f59362e11
+S -- main.nomi 33 --
+S fn f() -> String
+S     "${077}"
+S end
+S
+T --- stderr ---
+T error: a number has no leading zeros: write `77`, or `0o77` for octal
+T  --> main.nomi:2:8
+T   |
+T 2 |     "${077}"
+T   |        ^^^
+T
+C TestLeadingZeroIsOneErrorAtTheNumber@7db351ad
+A check main.nomi
+E 1
+N 0
+H 3979c67a461ec45562b87a941a56f2fe03d5fc78acb6297352216ddeab6cf7d1
+S -- main.nomi 29 --
+S fn f() -> Int
+S     1 + 077
+S end
+S
+T --- stderr ---
+T error: a number has no leading zeros: write `77`, or `0o77` for octal
+T  --> main.nomi:2:9
+T   |
+T 2 |     1 + 077
+T   |         ^^^
+T
+C TestLeadingZeroIsOneErrorAtTheNumber@81037b0b
+A check main.nomi
+E 1
+N 0
+H 0c4d16f8a5d11a47f132e3ba06ab8c520a93dd4923bfe3472fcb00168a84ee22
+S -- main.nomi 87 --
+S fn f(p: (Int, Int)) -> Int
+S     case p
+S         (_, -077) -> 1
+S         _ -> 0
+S     end
+S end
+S
+T --- stderr ---
+T error: a number has no leading zeros: write `77`, or `0o77` for octal
+T  --> main.nomi:3:14
+T   |
+T 3 |         (_, -077) -> 1
+T   |              ^^^
+T
+C TestLeadingZeroIsOneErrorAtTheNumber@9fe11e37
+A check main.nomi
+E 1
+N 0
+H d095854becca7f20815a3889114de422ce21c3ed64e4dd84db2717043f9713b1
+S -- main.nomi 26 --
+S fn f() -> Int
+S     -077
+S end
+S
+T --- stderr ---
+T error: a number has no leading zeros: write `77`, or `0o77` for octal
+T  --> main.nomi:2:6
+T   |
+T 2 |     -077
+T   |      ^^^
+T
+C TestLeadingZeroIsOneErrorAtTheNumber@ca71edb9
+A check main.nomi
+E 1
+N 0
+H 2566db47ec60e84c991e10c63c1bc68c8c75eb0c51aa2cf270db3927fd1e12d6
+S -- main.nomi 25 --
+S fn f() -> Int
+S     077
+S end
+S
+T --- stderr ---
+T error: a number has no leading zeros: write `77`, or `0o77` for octal
+T  --> main.nomi:2:5
+T   |
+T 2 |     077
+T   |     ^^^
+T
+C TestLeadingZeroIsOneErrorAtTheNumber@ea1725b1
+A check main.nomi
+E 1
+N 0
+H af612b53e5c0c710753ac42ee48e2348ff9fa836e13090ec062b435c55e8f791
+S -- main.nomi 44 --
+S fn f() -> Date
+S     Date.new(2026, 08, 5)
+S end
+S
+T --- stderr ---
+T error: a number has no leading zeros: write `8`
+T  --> main.nomi:2:20
+T   |
+T 2 |     Date.new(2026, 08, 5)
+T   |                    ^^
+T
+C TestLeadingZeroIsOneErrorAtTheNumber@ec6dacf1
+A check main.nomi
+E 1
+N 0
+H 2de084b417ef1034db5bc27e61f9d835f5f6b37891d8aa1120802bdb65b92b12
+S -- main.nomi 35 --
+S fn f(n: Int = 077) -> Int
+S     n
+S end
+S
+T --- stderr ---
+T error: a number has no leading zeros: write `77`, or `0o77` for octal
+T  --> main.nomi:1:15
+T   |
+T 1 | fn f(n: Int = 077) -> Int
+T   |               ^^^
+T

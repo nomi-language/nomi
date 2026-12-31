@@ -1,0 +1,539 @@
+# Programs that tests of the Go compiler and engine ran, and what each prints.
+# rust/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 12
+declared-cases 0
+failing 0
+C TestLambdaStructResult_ANamedLiteralKeepsAFixedArgument@f61d8416
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 549 --
+S subtype Small Int
+S     when fn _ -> True
+S end
+S
+S struct Reply<R, T>
+S     answer:    R
+S     new_state: T
+S end
+S
+S enum Kind
+S     Foo
+S     Bar
+S end
+S
+S enum Turn<T>
+S     Ready T
+S     Wait
+S end
+S
+S fn through<R, T>(state: T, change: (T) -> Reply<R, T>) -> R
+S     change(state).answer
+S end
+S
+S fn turn<R, T>(state: T, change: (T) -> Turn<Reply<R, T>>) -> Turn<R>
+S     case change(state)
+S         .Ready(reply) -> .Ready(reply.answer)
+S         .Wait         -> .Wait
+S     end
+S end
+S fn run(s: Small) -> Small
+S     answer = through(3, fn _ -> Reply{answer: s, new_state: s})
+S     answer
+S end
+S
+S
+T ok main.nomi
+T
+C TestLambdaStructResult_QualifiedVariantAndFixedArguments@428d39bd
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 664 --
+S subtype Small Int
+S     when fn _ -> True
+S end
+S
+S struct Reply<R, T>
+S     answer:    R
+S     new_state: T
+S end
+S
+S enum Kind
+S     Foo
+S     Bar
+S end
+S
+S enum Turn<T>
+S     Ready T
+S     Wait
+S end
+S
+S fn through<R, T>(state: T, change: (T) -> Reply<R, T>) -> R
+S     change(state).answer
+S end
+S
+S fn turn<R, T>(state: T, change: (T) -> Turn<Reply<R, T>>) -> Turn<R>
+S     case change(state)
+S         .Ready(reply) -> .Ready(reply.answer)
+S         .Wait         -> .Wait
+S     end
+S end
+S fn run() -> Turn<Int>
+S     answer = turn([1, 2], fn xs ->
+S         case xs
+S             []            -> Turn.Wait
+S             [key, ..rest] -> Turn.Ready({answer: key, new_state: rest})
+S         end
+S     end)
+S     answer
+S end
+S
+S
+T ok main.nomi
+T
+C TestLambdaStructResult_QualifiedVariantAndFixedArguments@684bc50b
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 588 --
+S subtype Small Int
+S     when fn _ -> True
+S end
+S
+S struct Reply<R, T>
+S     answer:    R
+S     new_state: T
+S end
+S
+S enum Kind
+S     Foo
+S     Bar
+S end
+S
+S enum Turn<T>
+S     Ready T
+S     Wait
+S end
+S
+S fn through<R, T>(state: T, change: (T) -> Reply<R, T>) -> R
+S     change(state).answer
+S end
+S
+S fn turn<R, T>(state: T, change: (T) -> Turn<Reply<R, T>>) -> Turn<R>
+S     case change(state)
+S         .Ready(reply) -> .Ready(reply.answer)
+S         .Wait         -> .Wait
+S     end
+S end
+S fn run(s: Small) -> Turn<Small>
+S     answer = turn(3, fn n -> if n > 2 then Turn.Ready({answer: s, new_state: s}) else Turn.Wait)
+S     answer
+S end
+S
+S
+T ok main.nomi
+T
+C TestLambdaStructResult_QualifiedVariantAndFixedArguments@9de64e59
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 544 --
+S subtype Small Int
+S     when fn _ -> True
+S end
+S
+S struct Reply<R, T>
+S     answer:    R
+S     new_state: T
+S end
+S
+S enum Kind
+S     Foo
+S     Bar
+S end
+S
+S enum Turn<T>
+S     Ready T
+S     Wait
+S end
+S
+S fn through<R, T>(state: T, change: (T) -> Reply<R, T>) -> R
+S     change(state).answer
+S end
+S
+S fn turn<R, T>(state: T, change: (T) -> Turn<Reply<R, T>>) -> Turn<R>
+S     case change(state)
+S         .Ready(reply) -> .Ready(reply.answer)
+S         .Wait         -> .Wait
+S     end
+S end
+S fn run(s: Small) -> Small
+S     answer = through(3, fn _ -> {answer: s, new_state: s})
+S     answer
+S end
+S
+S
+T ok main.nomi
+T
+C TestLambdaStructResult_QualifiedVariantAndFixedArguments@e97dc3a7
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 587 --
+S subtype Small Int
+S     when fn _ -> True
+S end
+S
+S struct Reply<R, T>
+S     answer:    R
+S     new_state: T
+S end
+S
+S enum Kind
+S     Foo
+S     Bar
+S end
+S
+S enum Turn<T>
+S     Ready T
+S     Wait
+S end
+S
+S fn through<R, T>(state: T, change: (T) -> Reply<R, T>) -> R
+S     change(state).answer
+S end
+S
+S fn turn<R, T>(state: T, change: (T) -> Turn<Reply<R, T>>) -> Turn<R>
+S     case change(state)
+S         .Ready(reply) -> .Ready(reply.answer)
+S         .Wait         -> .Wait
+S     end
+S end
+S fn run(s: Small) -> Int
+S     answer = through(3, fn n -> if n > 2 then {answer: n, new_state: s} else {answer: 0, new_state: 0})
+S     answer
+S end
+S
+S
+T ok main.nomi
+T
+C TestLambdaStructResult_RefusesAValueTheFixedArgumentDoesNotTake@1062e6f9
+A check main.nomi
+E 1
+N 0
+H 8fc9231d509ca5b404d3b6077a26035e2f9adf719051cd084f6f46747ff3855a
+S -- main.nomi 502 --
+S struct Reply<R, T>
+S     answer:    R
+S     new_state: T
+S end
+S
+S enum Kind
+S     Foo
+S     Bar
+S end
+S
+S enum Turn<T>
+S     Ready T
+S     Wait
+S end
+S
+S fn through<R, T>(state: T, change: (T) -> Reply<R, T>) -> R
+S     change(state).answer
+S end
+S
+S fn turn<R, T>(state: T, change: (T) -> Turn<Reply<R, T>>) -> Turn<R>
+S     case change(state)
+S         .Ready(reply) -> .Ready(reply.answer)
+S         .Wait         -> .Wait
+S     end
+S end
+S fn run() -> String
+S     answer = through(2, fn n -> {answer: "two", new_state: "three"})
+S     answer
+S end
+S
+S
+T --- stderr ---
+T error: parameter 'n' is never read
+T   --> main.nomi:27:28
+T    |
+T 27 |     answer = through(2, fn n -> {answer: "two", new_state: "three"})
+T    |                            ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: field 'new_state' of Reply: expected Int, got String
+T   --> main.nomi:27:60
+T    |
+T 27 |     answer = through(2, fn n -> {answer: "two", new_state: "three"})
+T    |                                                            ^^^^^^^
+T
+C TestLambdaStructResult_RefusesAWrongField@ab475c91
+A check main.nomi
+E 1
+N 0
+H 6dc6e919c6ce40d5a429af8cba4a89477051557bf47e4f9a4c451c8aa953add0
+S -- main.nomi 492 --
+S struct Reply<R, T>
+S     answer:    R
+S     new_state: T
+S end
+S
+S enum Kind
+S     Foo
+S     Bar
+S end
+S
+S enum Turn<T>
+S     Ready T
+S     Wait
+S end
+S
+S fn through<R, T>(state: T, change: (T) -> Reply<R, T>) -> R
+S     change(state).answer
+S end
+S
+S fn turn<R, T>(state: T, change: (T) -> Turn<Reply<R, T>>) -> Turn<R>
+S     case change(state)
+S         .Ready(reply) -> .Ready(reply.answer)
+S         .Wait         -> .Wait
+S     end
+S end
+S fn run() -> String
+S     answer = through(2, fn n -> {answer: "two", state: n})
+S     answer
+S end
+S
+S
+T --- stderr ---
+T error: Reply has no field 'state'
+T   --> main.nomi:27:49
+T    |
+T 27 |     answer = through(2, fn n -> {answer: "two", state: n})
+T    |                                                 ^^^^^
+T
+T error: missing field 'new_state' of Reply
+T   --> main.nomi:27:33
+T    |
+T 27 |     answer = through(2, fn n -> {answer: "two", state: n})
+T    |                                 ^
+T
+C TestLambdaStructResult_SolvesTheCallFromTheLiteral@40286260
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 630 --
+S struct Reply<R, T>
+S     answer:    R
+S     new_state: T
+S end
+S
+S enum Kind
+S     Foo
+S     Bar
+S end
+S
+S enum Turn<T>
+S     Ready T
+S     Wait
+S end
+S
+S fn through<R, T>(state: T, change: (T) -> Reply<R, T>) -> R
+S     change(state).answer
+S end
+S
+S fn turn<R, T>(state: T, change: (T) -> Turn<Reply<R, T>>) -> Turn<R>
+S     case change(state)
+S         .Ready(reply) -> .Ready(reply.answer)
+S         .Wait         -> .Wait
+S     end
+S end
+S fn run() -> Int
+S     answer = through([1, 2, 3], fn xs ->
+S         case xs
+S             []              -> {answer: 0, new_state: []}
+S             [first, ..rest] -> {answer: first, new_state: rest}
+S         end
+S     end)
+S     answer
+S end
+S
+S
+T ok main.nomi
+T
+C TestLambdaStructResult_SolvesTheCallFromTheLiteral@932d0df9
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 496 --
+S struct Reply<R, T>
+S     answer:    R
+S     new_state: T
+S end
+S
+S enum Kind
+S     Foo
+S     Bar
+S end
+S
+S enum Turn<T>
+S     Ready T
+S     Wait
+S end
+S
+S fn through<R, T>(state: T, change: (T) -> Reply<R, T>) -> R
+S     change(state).answer
+S end
+S
+S fn turn<R, T>(state: T, change: (T) -> Turn<Reply<R, T>>) -> Turn<R>
+S     case change(state)
+S         .Ready(reply) -> .Ready(reply.answer)
+S         .Wait         -> .Wait
+S     end
+S end
+S fn run() -> String
+S     answer = through(2, fn n -> {answer: "two", new_state: n})
+S     answer
+S end
+S
+S
+T ok main.nomi
+T
+C TestLambdaStructResult_SolvesTheCallFromTheLiteral@bff23742
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 611 --
+S struct Reply<R, T>
+S     answer:    R
+S     new_state: T
+S end
+S
+S enum Kind
+S     Foo
+S     Bar
+S end
+S
+S enum Turn<T>
+S     Ready T
+S     Wait
+S end
+S
+S fn through<R, T>(state: T, change: (T) -> Reply<R, T>) -> R
+S     change(state).answer
+S end
+S
+S fn turn<R, T>(state: T, change: (T) -> Turn<Reply<R, T>>) -> Turn<R>
+S     case change(state)
+S         .Ready(reply) -> .Ready(reply.answer)
+S         .Wait         -> .Wait
+S     end
+S end
+S fn run() -> Turn<Int>
+S     answer = turn([1, 2], fn xs ->
+S         case xs
+S             []            -> .Wait
+S             [key, ..rest] -> .Ready({answer: key, new_state: rest})
+S         end
+S     end)
+S     answer
+S end
+S
+S
+T ok main.nomi
+T
+C TestLambdaStructResult_SolvesTheCallFromTheLiteral@c03369af
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 613 --
+S struct Reply<R, T>
+S     answer:    R
+S     new_state: T
+S end
+S
+S enum Kind
+S     Foo
+S     Bar
+S end
+S
+S enum Turn<T>
+S     Ready T
+S     Wait
+S end
+S
+S fn through<R, T>(state: T, change: (T) -> Reply<R, T>) -> R
+S     change(state).answer
+S end
+S
+S fn turn<R, T>(state: T, change: (T) -> Turn<Reply<R, T>>) -> Turn<R>
+S     case change(state)
+S         .Ready(reply) -> .Ready(reply.answer)
+S         .Wait         -> .Wait
+S     end
+S end
+S fn run() -> Kind
+S     answer = through(Kind.Foo, fn k ->
+S         case k
+S             .Foo -> Reply{answer: Kind.Bar, new_state: k}
+S             .Bar -> {answer: .Foo, new_state: k}
+S         end
+S     end)
+S     answer
+S end
+S
+S
+T ok main.nomi
+T
+C TestLambdaStructResult_SolvesTheCallFromTheLiteral@c25c6e59
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 559 --
+S struct Reply<R, T>
+S     answer:    R
+S     new_state: T
+S end
+S
+S enum Kind
+S     Foo
+S     Bar
+S end
+S
+S enum Turn<T>
+S     Ready T
+S     Wait
+S end
+S
+S fn through<R, T>(state: T, change: (T) -> Reply<R, T>) -> R
+S     change(state).answer
+S end
+S
+S fn turn<R, T>(state: T, change: (T) -> Turn<Reply<R, T>>) -> Turn<R>
+S     case change(state)
+S         .Ready(reply) -> .Ready(reply.answer)
+S         .Wait         -> .Wait
+S     end
+S end
+S fn run(start: Bool) -> String
+S     answer = through(start, fn on -> if on then {answer: "on", new_state: on} else {answer: "off", new_state: on})
+S     answer
+S end
+S
+S
+T ok main.nomi
+T

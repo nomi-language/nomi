@@ -1,0 +1,47 @@
+# Programs that tests of the Go compiler and engine ran, and what each prints.
+# rust/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 1
+declared-cases 0
+failing 0
+C TestBoolVariant_QualifiedVariantsAreTheConstants@6ced4252
+A run main.nomi
+E 0
+N 0
+H 74e4b2685197a38ef369c1b4026350eca134239e23d78c69243e1815fe602a58
+S -- main.nomi 421 --
+S import
+S     std::bool
+S     std::io
+S end
+S
+S fn name(b: Bool) -> String
+S     case b
+S         Bool.True       -> "yes"
+S         bool.Bool.False -> "no"
+S     end
+S end
+S
+S fn main()
+S     t = Bool.True
+S     f: Bool = bool.Bool.False
+S     io.print(t)
+S     io.print(f)
+S     io.print(name(Bool.False))
+S     io.print(name(bool.Bool.True))
+S     io.print([Bool.True, False])
+S     io.print(Bool.True == True)
+S     io.print(if Bool.False then 1 else 2)
+S end
+S
+S
+T True
+T False
+T no
+T yes
+T [True, False]
+T True
+T 2
+T

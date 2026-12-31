@@ -1,0 +1,71 @@
+# Programs that tests of the Go compiler and engine ran, and what each prints.
+# rust/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 3
+declared-cases 0
+failing 0
+C TestIRStringForms_CompletePrograms@1b1390f0
+A run main.nomi
+E 0
+N 0
+H 8d08accd13c28199f154b8fdafc398ad6794d1340efac5de552a91fce30deca3
+S -- main.nomi 151 --
+S import std::io
+S fn text() -> String
+S     `\n`
+S end
+S fn main()
+S  prefix = `.{raw}:`
+S  join = fn suffix: String -> prefix + suffix
+S  io.print(join(text()))
+S end
+S
+S
+T .{raw}:\n
+T
+C TestIRStringForms_CompletePrograms@f1cc386b
+A run main.nomi
+E 0
+N 0
+H dbea9325179efe46ea2add94f7b6b745ca983fabb208dc6d34aa064623d7ee23
+S -- main.nomi 83 --
+S import std::io
+S fn main()
+S  text = """
+S    first
+S    second
+S    """
+S  io.print(text)
+S end
+S
+S
+T first
+T second
+T
+C TestIRStringForms_CompletePrograms@ff7e754f
+A run main.nomi
+E 0
+N 0
+H f35542e7ec7afd9085b0b44fd889050b92e625ad955863b0c6275515b9f65e2e
+S -- main.nomi 197 --
+S import std::io
+S fn main()
+S  pattern = `\d{3,4}`
+S  template = `price: ${PRICE} .{untouched} ##`
+S  query = `
+S    SELECT *
+S    FROM invoices
+S    `
+S  io.print(pattern)
+S  io.print(template)
+S  io.print(query)
+S end
+S
+S
+T \d{3,4}
+T price: ${PRICE} .{untouched} ##
+T SELECT *
+T FROM invoices
+T

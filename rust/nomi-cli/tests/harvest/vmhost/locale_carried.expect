@@ -1,0 +1,230 @@
+# Programs that tests of the Go compiler and engine ran, and what each prints.
+# rust/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 7
+declared-cases 0
+failing 0
+C TestLocaleLiteral_CarriedOrUnlistedIsNoError@5d5f864f
+A run main.nomi
+E 0
+N 0
+H f912c3302693c321c45b0004313c23f68a64d0e07736df27bea0f98e7f110bd4
+S -- main.nomi 93 --
+S import
+S     std::io
+S end
+S
+S fn main()
+S     io.print(String.join_list(["a", "b"], Locale"fr"))
+S end
+S
+S -- nomi.toml 51 --
+S [package]
+S   entry_points = ["main"]
+S   name = "app"
+S
+S
+T a et b
+T
+C TestLocaleLiteral_CarriedOrUnlistedIsNoError@abc52797
+A run main.nomi
+E 0
+N 0
+H a85975b001fba2c9274d3b5030efc6febdefd0c3e8eb6619303d858c2340c099
+S -- main.nomi 93 --
+S import
+S     std::io
+S end
+S
+S fn main()
+S     io.print(String.join_list(["a", "b"], Locale"de"))
+S end
+S
+S -- nomi.toml 130 --
+S [i18n]
+S   catalogs = "locales"
+S   locales = ["en", "de"]
+S   source_locale = "en"
+S
+S [package]
+S   entry_points = ["main"]
+S   name = "app"
+S
+S
+T a und b
+T
+C TestLocaleLiteral_CarriedOrUnlistedIsNoError@b14ebd0f
+A run main.nomi
+E 0
+N 0
+H 0a4cfbe6eb470d64c03a0e0dc6eeb886dc0b5117d7b00049da505e155682573c
+S -- main.nomi 96 --
+S import
+S     std::io
+S end
+S
+S fn main()
+S     io.print(String.join_list(["a", "b"], Locale"en-GB"))
+S end
+S
+S -- nomi.toml 130 --
+S [i18n]
+S   catalogs = "locales"
+S   locales = ["en", "de"]
+S   source_locale = "en"
+S
+S [package]
+S   entry_points = ["main"]
+S   name = "app"
+S
+S
+T a and b
+T
+C TestLocaleLiteral_CarriedOrUnlistedIsNoError@bc3c7bfa
+A run main.nomi
+E 0
+N 0
+H a85975b001fba2c9274d3b5030efc6febdefd0c3e8eb6619303d858c2340c099
+S -- main.nomi 96 --
+S import
+S     std::io
+S end
+S
+S fn main()
+S     io.print(String.join_list(["a", "b"], Locale"de-CH"))
+S end
+S
+S -- nomi.toml 130 --
+S [i18n]
+S   catalogs = "locales"
+S   locales = ["en", "de"]
+S   source_locale = "en"
+S
+S [package]
+S   entry_points = ["main"]
+S   name = "app"
+S
+S
+T a und b
+T
+C TestLocaleLiteral_NotCarriedIsACompileError@442c2e8b
+A run main.nomi
+E 1
+N 0
+H 0c994826c020f0623d54127d6030851c09d45fbbeeb3d058219cb1bc9a5ac429
+S -- main.nomi 93 --
+S import
+S     std::io
+S end
+S
+S fn main()
+S     io.print(String.join_list(["a", "b"], Locale"fr"))
+S end
+S
+S -- nomi.toml 130 --
+S [i18n]
+S   catalogs = "locales"
+S   locales = ["en", "de"]
+S   source_locale = "en"
+S
+S [package]
+S   entry_points = ["main"]
+S   name = "app"
+S
+S
+T --- stderr ---
+T error: typed literal Locale"fr": `fr` is not one of this program's locales (`en`, `de` in nomi.toml's [i18n]): add it there, or format in one of them
+T  --> main.nomi:6:43
+T   |
+T 6 |     io.print(String.join_list(["a", "b"], Locale"fr"))
+T   |                                           ^^^^^^^^^^
+T   = help: a locale the program does not carry formats as its source locale; to name one it only compares or negotiates, parse it while the program runs with `Locale.parse`
+T
+C TestNotCarriedLocale_FormatsAsTheSource@0d047a4d
+A run main.nomi
+E 0
+N 0
+H dcfb0f271418276de60a03bc8abb51cdeb12c04ac1d7bf8d04210dc4e7b82150
+S -- main.nomi 619 --
+S import
+S     std::io
+S     std::calendar.Date
+S     std::currency.Currency
+S     std::money.Money
+S end
+S
+S fn main()
+S     fr = Result.with_default(Locale.parse("fr"), Locale"en")
+S     io.print(Date.format(Date"2026-10-20", fr, style: .Long))
+S     io.print(Money.format(Money{amount: 12.5d, currency: Currency"EUR"}, fr))
+S     io.print(String.join_list(["a", "b", "c"], fr))
+S     io.print(Date.format(Date"2026-10-20", Locale"de-CH", style: .Long))
+S     io.print(Locale.negotiate([fr], Locale.available(), Locale"de"))
+S     io.print(Locale.negotiate([Locale"de-AT"], Locale.available(), Locale"en"))
+S     io.print(Locale.fallbacks(fr))
+S end
+S
+S -- nomi.toml 130 --
+S [i18n]
+S   catalogs = "locales"
+S   locales = ["en", "de"]
+S   source_locale = "en"
+S
+S [package]
+S   entry_points = ["main"]
+S   name = "app"
+S
+S
+T October 20, 2026
+T €12.50
+T a, b, and c
+T 20. Oktober 2026
+T de
+T de
+T [fr]
+T
+C TestNotCarriedLocale_FormatsAsTheSource@621d34f1
+A run main.nomi
+E 0
+N 0
+H 44dd4fbf9eddea9899484eb42fe44b215724e465bd02c53586d860ddfae8d2fb
+S -- main.nomi 619 --
+S import
+S     std::io
+S     std::calendar.Date
+S     std::currency.Currency
+S     std::money.Money
+S end
+S
+S fn main()
+S     fr = Result.with_default(Locale.parse("fr"), Locale"en")
+S     io.print(Date.format(Date"2026-10-20", fr, style: .Long))
+S     io.print(Money.format(Money{amount: 12.5d, currency: Currency"EUR"}, fr))
+S     io.print(String.join_list(["a", "b", "c"], fr))
+S     io.print(Date.format(Date"2026-10-20", Locale"de-CH", style: .Long))
+S     io.print(Locale.negotiate([fr], Locale.available(), Locale"de"))
+S     io.print(Locale.negotiate([Locale"de-AT"], Locale.available(), Locale"en"))
+S     io.print(Locale.fallbacks(fr))
+S end
+S
+S -- nomi.toml 130 --
+S [i18n]
+S   catalogs = "locales"
+S   locales = ["en", "de"]
+S   source_locale = "de"
+S
+S [package]
+S   entry_points = ["main"]
+S   name = "app"
+S
+S
+T 20. Oktober 2026
+T 12,50 €
+T a, b und c
+T 20. Oktober 2026
+T de
+T de
+T [fr]
+T

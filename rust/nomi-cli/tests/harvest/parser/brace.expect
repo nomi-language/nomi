@@ -1,0 +1,378 @@
+# Programs that tests of the Go compiler and engine ran, and what each prints.
+# rust/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 19
+declared-cases 0
+failing 0
+C TestBrace_AlwaysData@35b6419a
+A check main.nomi
+E 1
+N 0
+H 16f9d253a678e90cf247dabfb816da7620888e507a376edc8b0143f9a159e548
+S -- main.nomi 8 --
+S q = {-a}
+S
+T --- stderr ---
+T error: expected field name in struct literal
+T  --> main.nomi:1:6
+T   |
+T 1 | q = {-a}
+T   |      ^
+T
+C TestBrace_AlwaysData@a42f8eb3
+A check main.nomi
+E 1
+N 0
+H 5edab52fe4512879a87840bb2cb690d97f19c11c639eb31b2cf7f9ebc3c770c6
+S -- main.nomi 27 --
+S q = {a: Int = 1
+S     a + 1
+S }
+S
+T --- stderr ---
+T error: expected field name in struct literal
+T  --> main.nomi:1:13
+T   |
+T 1 | q = {a: Int = 1
+T   |             ^
+T
+C TestBrace_AlwaysData@bf659a1a
+A check main.nomi
+E 1
+N 0
+H 813e9fec43f44de23b4608c659a522dbfec5c36bf3b93df3eff73050e0051957
+S -- main.nomi 10 --
+S q = {f(a)}
+S
+T --- stderr ---
+T error: expected `,` or `}` after the field `f`
+T  --> main.nomi:1:7
+T   |
+T 1 | q = {f(a)}
+T   |       ^
+T
+C TestBrace_BodiesAreBlocks@c9f81305
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 30 --
+S fn f(a: Int) -> Int
+S     a
+S end
+S
+S
+T ok main.nomi
+T
+C TestBrace_EveryBarePunInOnePass@f5120561
+A check main.nomi
+E 1
+N 0
+H 4d22428278afd03e70002c4eb6edf35a779fa3b59260013b4265cdbf1fd59e8a
+S -- main.nomi 236 --
+S fn one(x: Int, y: Int) -> P
+S     P{x, y}
+S end
+S
+S fn two(x: Int, y: Int) -> P
+S     a = P{
+S         x,
+S         y,
+S     }
+S     case a
+S         P{x, y: _} -> P{x: 1, y}
+S     end
+S end
+S
+S fn three(x: Int) -> Int
+S     q = {x, y: 1}
+S     {x, y} = q
+S     x
+S end
+S
+S
+T --- stderr ---
+T error: a field is written `x: value`, or `x:` for `x: x`
+T  --> main.nomi:2:7
+T   |
+T 2 |     P{x, y}
+T   |       ^
+T   = help: write `P{x:}`
+T
+T error: a field is written `y: value`, or `y:` for `y: y`
+T  --> main.nomi:2:10
+T   |
+T 2 |     P{x, y}
+T   |          ^
+T   = help: write `P{y:}`
+T
+T error: a field is written `x: value`, or `x:` for `x: x`
+T  --> main.nomi:7:9
+T   |
+T 7 |         x,
+T   |         ^
+T   = help: write `P{x:}`
+T
+T error: a field is written `y: value`, or `y:` for `y: y`
+T  --> main.nomi:8:9
+T   |
+T 8 |         y,
+T   |         ^
+T   = help: write `P{y:}`
+T
+T error: a field is written `x: value`, or `x:` for `x: x`
+T   --> main.nomi:11:11
+T    |
+T 11 |         P{x, y: _} -> P{x: 1, y}
+T    |           ^
+T    = help: write `P{x:}`
+T
+T error: a field is written `y: value`, or `y:` for `y: y`
+T   --> main.nomi:11:31
+T    |
+T 11 |         P{x, y: _} -> P{x: 1, y}
+T    |                               ^
+T    = help: write `P{y:}`
+T
+T error: a field is written `x: value`, or `x:` for `x: x`
+T   --> main.nomi:16:10
+T    |
+T 16 |     q = {x, y: 1}
+T    |          ^
+T    = help: write `{x:}`
+T
+T error: a field is written `x: value`, or `x:` for `x: x`
+T   --> main.nomi:17:6
+T    |
+T 17 |     {x, y} = q
+T    |      ^
+T    = help: write `{x:}`
+T
+T error: a field is written `y: value`, or `y:` for `y: y`
+T   --> main.nomi:17:9
+T    |
+T 17 |     {x, y} = q
+T    |         ^
+T    = help: write `{y:}`
+T
+C TestBrace_NameAloneIsABarePun@08832001
+A check main.nomi
+E 1
+N 0
+H 8b8337bbd73b4028d3b2e95f2df7ea15109c963be5d1aa897a1b1da1867666dd
+S -- main.nomi 13 --
+S x = {article}
+S
+T --- stderr ---
+T error: a field is written `article: value`, or `article:` for `article: article`
+T  --> main.nomi:1:6
+T   |
+T 1 | x = {article}
+T   |      ^^^^^^^
+T   = help: write `{article:}`
+T
+C TestBrace_NameAloneIsABarePun@1a49d705
+A check main.nomi
+E 1
+N 0
+H 23fcb41eb169edea55548864afa299190340411b9a0b8165ac92ad2d4469b224
+S -- main.nomi 19 --
+S g = fn -> {article}
+S
+T --- stderr ---
+T error: a field is written `article: value`, or `article:` for `article: article`
+T  --> main.nomi:1:12
+T   |
+T 1 | g = fn -> {article}
+T   |            ^^^^^^^
+T   = help: write `{article:}`
+T
+C TestBrace_NameAloneIsABarePun@4b00705e
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 41 --
+S fn f(article: Int) -> Int
+S     article
+S end
+S
+T ok main.nomi
+T
+C TestBrace_NameAloneIsABarePun@8b2e1872
+A check main.nomi
+E 1
+N 0
+H 14781aebc22fa5536028e1bce9f0a8a0dd7dcad5027c517255a62ad8dc7a70c0
+S -- main.nomi 28 --
+S r = Response.json({article})
+S
+T --- stderr ---
+T error: a field is written `article: value`, or `article:` for `article: article`
+T  --> main.nomi:1:20
+T   |
+T 1 | r = Response.json({article})
+T   |                    ^^^^^^^
+T   = help: write `{article:}`
+T
+C TestBrace_NameAloneIsABarePun@a6778dc1
+A check main.nomi
+E 1
+N 0
+H be76aecff475c20dcf9577227d0749a5900ec6251cb5e261934af76e1e39726c
+S -- main.nomi 33 --
+S y = case n
+S     _ -> {article}
+S end
+S
+T --- stderr ---
+T error: a field is written `article: value`, or `article:` for `article: article`
+T  --> main.nomi:2:11
+T   |
+T 2 |     _ -> {article}
+T   |           ^^^^^^^
+T   = help: write `{article:}`
+T
+C TestBrace_NameAloneIsABarePun@b27cca5e
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 65 --
+S fn f(ok: Bool, a: Int, b: Int) -> Int
+S     if ok then a else b
+S end
+S
+T ok main.nomi
+T
+C TestBrace_NameAloneIsABarePun@bbe3a51a
+A check main.nomi
+E 1
+N 0
+H 4d710d472d3382c6e6559c5202177a2ee4b6ba112de593f180510569350772d6
+S -- main.nomi 21 --
+S r = f(1, { article })
+S
+T --- stderr ---
+T error: a field is written `article: value`, or `article:` for `article: article`
+T  --> main.nomi:1:12
+T   |
+T 1 | r = f(1, { article })
+T   |            ^^^^^^^
+T   = help: write `{article:}`
+T
+C TestBrace_NameAloneIsABarePun@f2461d5b
+A check main.nomi
+E 1
+N 0
+H 1188e1e9e8f1dbb810072d32a8246e55da785647f93224e94dc7b4af2ff7d64b
+S -- main.nomi 16 --
+S xs = [{article}]
+S
+T --- stderr ---
+T error: a field is written `article: value`, or `article:` for `article: article`
+T  --> main.nomi:1:8
+T   |
+T 1 | xs = [{article}]
+T   |        ^^^^^^^
+T   = help: write `{article:}`
+T
+C TestBrace_OldFormsAreErrors@1986cbfa
+A check main.nomi
+E 1
+N 0
+H ac6e69136e91baa13bc4a154d11aac8877f56efb7de23f2dad16d2dcaa0f8535
+S -- main.nomi 29 --
+S q = case p
+S     .{a:} -> a
+S end
+S
+T --- stderr ---
+T error: an anonymous struct is written with its brace alone, `{x: 1}`, with no `.`
+T  --> main.nomi:2:5
+T   |
+T 2 |     .{a:} -> a
+T   |     ^
+T
+C TestBrace_OldFormsAreErrors@2f466d51
+A check main.nomi
+E 1
+N 0
+H 10999233ec291aff26f0d6e422ddfda87050d0583eaf4d5852e113dcdca6a45a
+S -- main.nomi 11 --
+S q = .{a: 1}
+S
+T --- stderr ---
+T error: an anonymous struct is written with its brace alone, `{x: 1}`, with no `.`
+T  --> main.nomi:1:5
+T   |
+T 1 | q = .{a: 1}
+T   |     ^
+T
+C TestBrace_OldFormsAreErrors@4756a2ed
+A check main.nomi
+E 1
+N 0
+H 5b01b151d3c8dc4216d3d26fba7de248bb472f73f5c2fd3be5431dd829141038
+S -- main.nomi 33 --
+S fn f(p: .{a: Int}) -> Int { p.a }
+S
+T --- stderr ---
+T error: an anonymous struct is written with its brace alone, `{x: 1}`, with no `.`
+T  --> main.nomi:1:9
+T   |
+T 1 | fn f(p: .{a: Int}) -> Int { p.a }
+T   |         ^
+T
+C TestBrace_OldFormsAreErrors@5af59a77
+A check main.nomi
+E 1
+N 0
+H 2cef209cd57df62ed5be446f4f35f356649dc458acb1f5f6bdad74ed8fbdb31f
+S -- main.nomi 28 --
+S q = case p
+S     P{a} -> a
+S end
+S
+T --- stderr ---
+T error: a field is written `a: value`, or `a:` for `a: a`
+T  --> main.nomi:2:7
+T   |
+T 2 |     P{a} -> a
+T   |       ^
+T   = help: write `P{a:}`
+T
+C TestBrace_OldFormsAreErrors@cc2327fd
+A check main.nomi
+E 1
+N 0
+H 8941378957323b8d0244f5b37ee4c9a5e18fdfc45960f5200d7cafb83b52ab9a
+S -- main.nomi 13 --
+S q = {a, b: 1}
+S
+T --- stderr ---
+T error: a field is written `a: value`, or `a:` for `a: a`
+T  --> main.nomi:1:6
+T   |
+T 1 | q = {a, b: 1}
+T   |      ^
+T   = help: write `{a:}`
+T
+C TestBrace_OldFormsAreErrors@dcd415c6
+A check main.nomi
+E 1
+N 0
+H 051909ba6e66eac4934fd97d04ea472f36c9dab0bcee54cc50fefd0a44f9a46d
+S -- main.nomi 8 --
+S q = P{a}
+S
+T --- stderr ---
+T error: a field is written `a: value`, or `a:` for `a: a`
+T  --> main.nomi:1:7
+T   |
+T 1 | q = P{a}
+T   |       ^
+T   = help: write `P{a:}`
+T

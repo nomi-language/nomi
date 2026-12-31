@@ -5,8 +5,7 @@
 // the real run worker and an AudioContext faked as picture-sound.test.mjs
 // fakes it, which records what the page schedules and whose time the test
 // moves; the wave is rendered by the browser's own OfflineAudioContext.
-// With its staged voices a player plays with no request for the compiler's
-// or the drawing runner's wasm,
+// With its staged voices a player plays with no request for the module,
 // starting one oscillator per tone; its playhead follows the context's
 // time and goes back to the start at the end; Loop schedules the next pass
 // before the end and goes on past it; a click on the canvas moves the
@@ -100,7 +99,7 @@ const waved = (i) => {
 test("a sound block gets a sound player", async (t) => {
   const chrome = findChrome();
   if (!chrome) return t.skip("no Chrome; NOMI_CHROME names its binary");
-  if (!existsSync(join(TOUR, "public/nomi/nomi.wasm.gz"))) {
+  if (!existsSync(join(TOUR, "public/nomi/nomi-web.wasm.gz"))) {
     return t.skip("public/nomi/ is not staged; run scripts/build-tour-wasm.sh");
   }
   const { prehighlighter } = await import("../prehighlight.mjs");
@@ -110,14 +109,14 @@ test("a sound block gets a sound player", async (t) => {
     staged[`/nomi/${path}`] = contents;
   });
   assert.equal((html.match(/data-nomi-voices="/g) ?? []).length, 2, "each block's voices are in its page");
-  assert.doesNotMatch(html, /data-nomi-draws|data-nomi-image/, "a sound block draws nothing and stages no image");
+  assert.doesNotMatch(html, /data-nomi-draws/, "a sound block draws nothing");
   const doc = `<!doctype html><html data-theme="light"><head><meta charset="utf-8"><link rel="stylesheet" href="/tour.css">${FAKE_AUDIO}<script type="module" src="/nomi/tour-client.mjs"></script></head><body><main style="max-width: 46rem; margin: 0 auto">${html}</main></body></html>`;
   const server = await serve(doc, staged);
   const profile = mkdtempSync(join(tmpdir(), "nomi-tour-chrome-"));
   let page = null;
-  // The compiler and the drawing runner; the editor's grammar is
+  // The module of rust/nomi-web; the editor's grammar is
   // tree-sitter's wasm, which every block loads to become an editor.
-  const wasm = () => server.requests.filter((p) => /\/nomi(-draw)?\.wasm(\.gz)?$/.test(p));
+  const wasm = () => server.requests.filter((p) => /\/nomi-web\.wasm(\.gz)?$/.test(p));
   try {
     page = await openPage(chrome, `http://127.0.0.1:${server.address().port}/`, profile);
     const shown = await page.evaluate(`(async () => {${IN_PAGE}
@@ -211,7 +210,7 @@ test("a sound block gets a sound player", async (t) => {
       return { starting, notes: notes(0), tone: oscillators().at(-1).frequency.calls[0][1] };
     })()`);
     assert.deepEqual(edited, { starting: "Starting…", notes: "Notes: A5.", tone: 880 }, "after an edit Play starts the program and plays what it hands over");
-    assert.ok(server.requests.includes("/nomi/nomi.wasm.gz"), "the edited program loaded the compiler");
+    assert.ok(server.requests.includes("/nomi/nomi-web.wasm.gz"), "the edited program loaded the module");
   } finally {
     await page?.close();
     server.close();

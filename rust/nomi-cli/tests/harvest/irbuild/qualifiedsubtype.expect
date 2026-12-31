@@ -1,0 +1,27 @@
+# Programs that tests of the Go compiler and engine ran, and what each prints.
+# rust/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 1
+declared-cases 0
+failing 0
+C TestQualifiedSubtype_ACallThroughItsModuleRuns@99715a8a
+A run entry.nomi
+E 0
+N 0
+H 3920344bf4d0f28254642841fc8593260260883147339507252f530191621265
+S -- entry.nomi 153 --
+S import std::io
+S import std::float
+S import std::int
+S
+S fn main()
+S     x = float.NonNegativeFloat(2.5)
+S     n = int.PositiveInt(4)
+S     io.print("${x} ${n}")
+S end
+S
+S
+T 2.5 4
+T

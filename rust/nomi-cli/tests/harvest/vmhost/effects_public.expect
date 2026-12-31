@@ -1,0 +1,407 @@
+# Programs that tests of the Go compiler and engine ran, and what each prints.
+# rust/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 10
+declared-cases 0
+failing 0
+C TestEffectRoots_ADependencysPublicFunctionsAreNotRoots@3f039d59
+A run app/main.nomi
+E 1
+N 0
+H 4cd6e751828aa0ebb331ab274f646729c11814771b10e32a91e12f98d10359d4
+S -- app/main.nomi 96 --
+S import
+S     std::io
+S     pricing::rules
+S end
+S
+S fn main()
+S     io.print(rules.load("prices.txt"))
+S end
+S
+S -- app/nomi.toml 148 --
+S [package]
+S name = "app"
+S entry_points = ["main"]
+S
+S [dependencies]
+S pricing = { dir = "../pricing", effects = [] }
+S
+S [effects.self]
+S effects = ["std::io"]
+S
+S -- pricing/nomi.toml 27 --
+S [package]
+S name = "pricing"
+S
+S -- pricing/rules.nomi 145 --
+S import std::fs
+S
+S pub fn rate() -> String
+S     "0.2"
+S end
+S
+S pub fn load(path: String) -> String
+S     fs.read_text(path) |> Result.with_default("")
+S end
+S
+S
+T --- stderr ---
+T error: pricing has the effect std::fs, and its entry under [dependencies] allows it no effects
+T  --> pricing/rules.nomi:8:5
+T   |
+T 8 |     fs.read_text(path) |> Result.with_default("")
+T   |     ^^
+T   = help: reached from `main`; `main` calls `load`
+T   = help: add "std::fs" to effects of pricing under [dependencies] in nomi.toml, or remove the call
+T   = note: your code has the effect std::fs in pricing here: `main` calls `load`: app/main.nomi:7:14
+T
+C TestEffectRoots_ADependencysPublicFunctionsAreNotRoots@6e0c21c8
+A run app/main.nomi
+E 0
+N 0
+H 88930bd051d214a973581b9492a5ca110aea3fdd5dc65a68bc444b6173877bbd
+S -- app/main.nomi 84 --
+S import
+S     std::io
+S     pricing::rules
+S end
+S
+S fn main()
+S     io.print(rules.rate())
+S end
+S
+S -- app/nomi.toml 148 --
+S [package]
+S name = "app"
+S entry_points = ["main"]
+S
+S [dependencies]
+S pricing = { dir = "../pricing", effects = [] }
+S
+S [effects.self]
+S effects = ["std::io"]
+S
+S -- pricing/nomi.toml 27 --
+S [package]
+S name = "pricing"
+S
+S -- pricing/rules.nomi 145 --
+S import std::fs
+S
+S pub fn rate() -> String
+S     "0.2"
+S end
+S
+S pub fn load(path: String) -> String
+S     fs.read_text(path) |> Result.with_default("")
+S end
+S
+S
+T 0.2
+T
+C TestEffectRoots_ALibrarysPublicFunctionsAreRoots@4b31fe43
+A check libroots.nomi
+E 0
+N 0
+H 4ee2c69b7b4eb5d34f9c4163b23027afe43825cee0ff94f330427799f9ffb13f
+S -- libroots.nomi 97 --
+S import std::fs
+S
+S pub fn load(path: String) -> Result<String, fs.Error>
+S     fs.read_text(path)
+S end
+S
+S -- nomi.toml 66 --
+S [package]
+S name = "libroots"
+S
+S [effects.self]
+S effects = ["std::fs"]
+S
+S
+T ok libroots.nomi
+T
+C TestEffectRoots_ALibrarysPublicFunctionsAreRoots@afb6909d
+A check libroots.nomi
+E 1
+N 0
+H 79a6964e584acdf3373e0793aad345b6860c55635452f33eb51ac41b0d8c425a
+S -- libroots.nomi 97 --
+S import std::fs
+S
+S pub fn load(path: String) -> Result<String, fs.Error>
+S     fs.read_text(path)
+S end
+S
+S -- nomi.toml 57 --
+S [package]
+S name = "libroots"
+S
+S [effects.self]
+S effects = []
+S
+S
+T --- stderr ---
+T error: this package's own code has the effect std::fs, and [effects.self] allows it no effects
+T  --> libroots.nomi:4:5
+T   |
+T 4 |     fs.read_text(path)
+T   |     ^^
+T   = help: reached from `load`
+T   = help: add "std::fs" to effects under [effects.self] in nomi.toml, or remove the call
+T
+C TestEffectRoots_AnAppsUnreachedPublicFunction@88b906f4
+A run main.nomi
+E 0
+N 0
+H 444e0fffbd825e9610ff5b199485707a0c895339ae80c15cc8a8aee41b106fda
+S -- main.nomi 76 --
+S import
+S     std::io
+S     notes
+S end
+S
+S fn main()
+S     io.print(notes.title())
+S end
+S
+S -- nomi.toml 85 --
+S [package]
+S name = "app"
+S entry_points = ["main"]
+S
+S [effects.self]
+S effects = ["std::io"]
+S
+S -- notes.nomi 143 --
+S import std::fs
+S
+S pub fn title() -> String
+S     "notes"
+S end
+S
+S pub fn load() -> String
+S     fs.read_text("notes.txt") |> Result.with_default("")
+S end
+S
+S
+T notes
+T
+C TestEffectRoots_AnAppsUnreachedPublicFunction@9ca6b73d
+A run main.nomi
+E 0
+N 0
+H 444e0fffbd825e9610ff5b199485707a0c895339ae80c15cc8a8aee41b106fda
+S -- main.nomi 76 --
+S import
+S     std::io
+S     notes
+S end
+S
+S fn main()
+S     io.print(notes.title())
+S end
+S
+S -- nomi.toml 96 --
+S [package]
+S name = "app"
+S entry_points = ["main"]
+S
+S [effects.self]
+S effects = ["std::io", "std::fs"]
+S
+S -- notes.nomi 143 --
+S import std::fs
+S
+S pub fn title() -> String
+S     "notes"
+S end
+S
+S pub fn load() -> String
+S     fs.read_text("notes.txt") |> Result.with_default("")
+S end
+S
+S
+T notes
+T
+C TestEffectRoots_AnImplForAPublicInterfaceType@ed97ca8b
+A check libroots.nomi
+E 1
+N 0
+H 7366e5f06d27949d9b8759a6acb5d3d21cd2598b42561db00fb56c61fda9bf8d
+S -- libroots.nomi 219 --
+S import std::fs
+S
+S pub interface Store
+S     fn path(store: self) -> String
+S end
+S
+S impl Display for Store
+S     fn to_string(store: Store) -> String
+S         fs.read_text(Store.path(store)) |> Result.with_default("")
+S     end
+S end
+S
+S -- nomi.toml 57 --
+S [package]
+S name = "libroots"
+S
+S [effects.self]
+S effects = []
+S
+S
+T --- stderr ---
+T error: this package's own code has the effect std::fs, and [effects.self] allows it no effects
+T  --> libroots.nomi:9:9
+T   |
+T 9 |         fs.read_text(Store.path(store)) |> Result.with_default("")
+T   |         ^^
+T   = help: reached from `Display.to_string for Store`
+T   = help: add "std::fs" to effects under [effects.self] in nomi.toml, or remove the call
+T
+C TestEffectRoots_TheBodiesOfAMadeOrBuildableType@1b66aa72
+A check libroots.nomi
+E 1
+N 0
+H 054f151dffe4f0f903ed00818d9eb831f63fc2bbc3d9db5d15b8ad10bdae76fc
+S -- internal/loud.nomi 226 --
+S import std::fs
+S
+S struct Loud
+S     path: String
+S end
+S
+S fn make() -> Loud
+S     Loud{path: "loud.txt"}
+S end
+S
+S impl Display for Loud
+S     fn to_string(l: Loud) -> String
+S         fs.read_text(l.path) |> Result.with_default("")
+S     end
+S end
+S
+S -- libroots.nomi 417 --
+S import
+S     std::fs
+S     internal::loud
+S end
+S
+S pub struct Note
+S     path: String
+S end
+S
+S impl Display for Note
+S     fn to_string(n: Note) -> String
+S         fs.read_text(n.path) |> Result.with_default("")
+S     end
+S end
+S
+S struct Quiet
+S     path: String
+S end
+S
+S impl Display for Quiet
+S     fn to_string(q: Quiet) -> String
+S         fs.read_text(q.path) |> Result.with_default("")
+S     end
+S end
+S
+S pub fn make() -> Display
+S     loud.make()
+S end
+S
+S -- nomi.toml 57 --
+S [package]
+S name = "libroots"
+S
+S [effects.self]
+S effects = []
+S
+S
+T --- stderr ---
+T error: this package's own code has the effect std::fs, and [effects.self] allows it no effects
+T   --> internal/loud.nomi:13:9
+T    |
+T 13 |         fs.read_text(l.path) |> Result.with_default("")
+T    |         ^^
+T    = help: reached from `Display.to_string for Loud`
+T    = help: add "std::fs" to effects under [effects.self] in nomi.toml, or remove the call
+T    = help: and 1 more call has the effect std::fs; --all-calls lists it
+T
+C TestEffectRoots_WhatNoPublicFunctionReachesIsNotCounted@a9fd864c
+A check libroots.nomi
+E 1
+N 0
+H a97636b401fbbd4ce75501fe92b3f9329909258b37e286445ca4325d480aee5a
+S -- libroots.nomi 170 --
+S import std::fs
+S
+S pub fn size(path: String) -> Int
+S     String.length(read(path))
+S end
+S
+S fn read(path: String) -> String
+S     fs.read_text(path) |> Result.with_default("")
+S end
+S
+S -- nomi.toml 57 --
+S [package]
+S name = "libroots"
+S
+S [effects.self]
+S effects = []
+S
+S
+T --- stderr ---
+T error: this package's own code has the effect std::fs, and [effects.self] allows it no effects
+T  --> libroots.nomi:8:5
+T   |
+T 8 |     fs.read_text(path) |> Result.with_default("")
+T   |     ^^
+T   = help: reached from `size`; `size` calls `read`
+T   = help: add "std::fs" to effects under [effects.self] in nomi.toml, or remove the call
+T
+C TestEffectRoots_WhatNoPublicFunctionReachesIsNotCounted@e353117c
+A check libroots.nomi
+E 0
+N 0
+H 4ee2c69b7b4eb5d34f9c4163b23027afe43825cee0ff94f330427799f9ffb13f
+S -- internal/files.nomi 156 --
+S import std::fs
+S
+S fn count(text: String) -> Int
+S     String.length(text)
+S end
+S
+S fn read_all(path: String) -> Result<String, fs.Error>
+S     fs.read_text(path)
+S end
+S
+S -- libroots.nomi 178 --
+S import
+S     std::fs
+S     internal::files
+S end
+S
+S pub fn size(text: String) -> Int
+S     files.count(text)
+S end
+S
+S fn unused() -> Result<String, fs.Error>
+S     fs.read_text("notes.txt")
+S end
+S
+S -- nomi.toml 57 --
+S [package]
+S name = "libroots"
+S
+S [effects.self]
+S effects = []
+S
+S
+T ok libroots.nomi
+T

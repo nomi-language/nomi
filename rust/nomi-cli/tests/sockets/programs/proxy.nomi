@@ -1,0 +1,25 @@
+import
+    std::http.{self, Client, Headers, Request, Response, ReverseProxy}
+    std::http::testing
+    std::io
+    std::url.Url
+end
+
+fn main()
+    proxy = http.reverse_proxy(ReverseProxy.to(must Url.parse("BACKEND/base")))
+
+    testing.with_server(proxy, tls: True, fn server ->
+        request = Request{
+            url:     must Url.resolve_text(server.url, "/items?x=1"),
+            headers: Headers.set(Headers[], "Keep-Alive", "5"),
+        }
+
+        response = must Client.fetch(server.client, request)
+
+        io.print(
+            "${server.url.scheme} ${must Response.text(response)} ${Headers.get(response.headers, "Connection")}"
+        )
+
+        io.print("cert ${server.certificate |> Option.map(fn c -> c.dns_names)}")
+    end)
+end

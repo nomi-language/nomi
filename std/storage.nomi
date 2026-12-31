@@ -357,7 +357,7 @@ pub fn page(entries: Iter<Entry>, options: ListOptions) -> Listing
             end
         end)
         |> Iter.chunk_by(fn (text, _) -> text)
-        |> Iter.flat_map(Iter.first)
+        |> Iter.filter_map(Iter.first)
         |> Iter.filter(fn (text, _) ->
             case options.continuation
                 Some(after) -> text > after
@@ -377,7 +377,7 @@ pub fn page(entries: Iter<Entry>, options: ListOptions) -> Listing
         end
 
     Listing{
-        objects: shown |> Iter.flat_map(fn (_, entry) -> entry) |> Iter.to_list(),
+        objects: shown |> Iter.filter_map(fn (_, entry) -> entry) |> Iter.to_list(),
 
         prefixes: shown
         |> Iter.filter(fn (_, entry) -> entry == None)
@@ -478,7 +478,9 @@ pub fn check_content_type(content_type: String) -> Result<Unit, Error>
 
     if length == 0
         or length > 255
-        or Iter.any_match?(content_type, fn c -> not String.contains?(printable, c)) then
+        or Iter.any_match?(String.graphemes(content_type), fn c ->
+            not String.contains?(printable, c)
+        end) then
         Err(Error.InvalidContentType{content_type:})
     else
         Ok(Unit)
@@ -742,7 +744,7 @@ impl Store for Local
                     end
             end
 
-        if is_file then Local.remove(local, object) |> try Result.map_err(fn e -> from_io(key, e))
+        if is_file then (Local.remove(local, object) |> try Result.map_err(fn e -> from_io(key, e)))
 
         case Local.remove(local, Local.type_path(local, key))
             Ok(_) ->

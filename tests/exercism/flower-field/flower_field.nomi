@@ -15,7 +15,7 @@ pub fn annotate(garden: List<String>) -> List<String>
     garden
     |> Iter.with_index()
     |> Iter.map(fn (row, line) ->
-        line
+        String.graphemes(line)
         |> Iter.with_index()
         |> Iter.map(fn (column, square) -> annotate_square(flowers, (row, column), square))
         |> String.join()
@@ -24,7 +24,7 @@ pub fn annotate(garden: List<String>) -> List<String>
 end
 
 fn flowers_in_row(row: Int, line: String) -> Iter<(Int, Int)>
-    line
+    String.graphemes(line)
     |> Iter.with_index()
     |> Iter.filter(fn (_column, square) -> square == "*")
     |> Iter.map(fn (column, _square) -> (row, column))

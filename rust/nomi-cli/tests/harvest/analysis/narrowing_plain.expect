@@ -1,0 +1,88 @@
+# Programs that tests of the Go compiler and engine ran, and what each prints.
+# rust/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 1
+declared-cases 0
+failing 0
+C TestNarrowing_APlainVariantLeavesTheEnumType@281e580a
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 1009 --
+S struct Circle
+S     radius: Float
+S end
+S enum Shape
+S   Dot
+S   Round Float
+S   Rect { w: Int }
+S   Wrapped Circle
+S end
+S enum Named
+S   Circle
+S   Int
+S end
+S fn b(_x: Bool) -> Int
+S     1
+S end
+S fn m(_x: Option<Int>) -> Int
+S     2
+S end
+S fn r(_x: Result<Int, String>) -> Int
+S     3
+S end
+S fn s(_x: Shape) -> Int
+S     4
+S end
+S fn f(bx: Bool) -> Int
+S   case bx
+S     True -> b(bx)
+S     False -> b(bx)
+S   end
+S end
+S fn g(mx: Option<Int>) -> Int
+S   case mx
+S     Some(_) -> m(mx)
+S     None -> m(mx)
+S   end
+S end
+S fn h(rx: Result<Int, String>) -> Int
+S   case rx
+S     Ok(_) -> r(rx)
+S     Err(_) -> r(rx)
+S   end
+S end
+S fn k(sx: Shape) -> Int
+S   case sx
+S     .Dot -> s(sx)
+S     .Round(_) -> s(sx)
+S     .Rect{w: _} -> s(sx)
+S     .Wrapped(_) -> s(sx)
+S   end
+S end
+S fn i(mi: Option<Int>, bi: Bool) -> Int
+S   one = if Some(_) = mi then m(mi) else 0
+S   two = if True = bi then b(bi) else 0
+S   one + two
+S end
+S fn n(_x: Named) -> Int
+S     5
+S end
+S fn l(nx: Named) -> Int
+S   case nx
+S     .Circle -> n(nx)
+S     .Int -> n(nx)
+S   end
+S end
+S fn j?(bj: Bool) -> Bool
+S   case bj
+S     True -> bj
+S     False -> bj
+S   end
+S end
+S
+T ok main.nomi
+T

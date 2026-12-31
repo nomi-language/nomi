@@ -1,0 +1,29 @@
+# Programs that tests of the Go compiler and engine ran, and what each prints.
+# rust/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 1
+declared-cases 0
+failing 0
+C TestTypeMethodModule_RecordedAtCrossModuleCall@195a59a4
+A check main.nomi
+E 1
+N 0
+H ba7fb261b04570ad2698f80383110f36c0f002e9f6778f8225b016bed147bcbb
+S -- main.nomi 75 --
+S pub struct Foo
+S     x: Int
+S end
+S
+S fn use_foo(f: Foo) -> Int
+S     Foo.bar(f)
+S end
+S
+T --- stderr ---
+T error: type 'Foo' has no member 'bar'
+T  --> main.nomi:6:9
+T   |
+T 6 |     Foo.bar(f)
+T   |         ^^^
+T

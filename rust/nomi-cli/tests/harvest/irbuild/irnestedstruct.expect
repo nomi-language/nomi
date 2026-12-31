@@ -1,0 +1,180 @@
+# Programs that tests of the Go compiler and engine ran, and what each prints.
+# rust/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 4
+declared-cases 0
+failing 0
+C TestIRNestedStruct_CurrentValueOld@0616e082
+A run main.nomi
+E 0
+N 0
+H eca69ebac0daf83d4e6fb63c9d9e2d7c640e7fe69395a1efcea85061c7b88b72
+S -- main.nomi 1051 --
+S import std::io
+S
+S struct Address
+S   street: String
+S   city: String
+S end
+S
+S struct Place
+S   at: Address
+S   year: Int
+S end
+S
+S struct Person
+S   name: String
+S   address: Address
+S   born: Place
+S   visits: Int
+S   tags: List<String>
+S end
+S
+S fn rename(s: String) -> String
+S   s + " Road"
+S end
+S
+S fn load() -> Person
+S   io.print("load")
+S   a = Address{street: "1 Main", city: "Bath"}
+S   Person{name: " Ada ", address: a, born: Place{at: a, year: 1815}, visits: 2, tags: ["old", "new"]}
+S end
+S
+S fn main()
+S   p = {
+S     ..load(),
+S     born: {.., at: {.., street: rename(old)}},
+S     address: {.., street: rename(old)},
+S     visits: old + 1,
+S     name: String.trim(old),
+S     tags: old |> Iter.filter(fn t -> t != "old") |> Iter.to_list(),
+S   }
+S   dbg p
+S   dbg {..p, address: {.., city: Some("!") |> Option.map(fn s -> old + s) |> Option.with_default("")}}.address
+S   dbg Struct.update(p, {visits: 30, address: {.., city: String.uppercase(old)}}).visits
+S   record = {n: 1, s: "a"}
+S   dbg {..record, n: old + 1, s: old + old}
+S   counts = {"a" => [1]}
+S   dbg {..counts, "a" => old + [2], "b" => old + [3]}
+S end
+S
+S
+T load
+T dbg line 40: p = Person{name: "Ada", address: Address{street: "1 Main Road", city: "Bath"}, born: Place{at: Address{street: "1 Main Road", city: "Bath"}, year: 1815}, visits: 3, tags: ["new"]}
+T dbg line 41:
+T   {
+T       ..p,
+T       address: {.., city: Some("!") |> Option.map(fn s -> old + s) |> Option.with_default("")},
+T   }.address
+T   = Address{street: "1 Main Road", city: "Bath!"}
+T dbg line 42: Struct.update(p, {visits: 30, address: {.., city: String.uppercase(old)}}).visits = 30
+T dbg line 44: {..record, n: old + 1, s: old + old} = {n: 2, s: "aa"}
+T dbg line 46: {..counts, "a" => old + [2], "b" => old + [3]} = {"a" => [1, 2], "b" => [3]}
+T
+C TestIRNestedStruct_ProjectionPatchAndDebug@cdbba670
+A run main.nomi
+E 0
+N 0
+H 24b9d783b67ffe98078fbb41406fbaff4609725d25beb4318c391563a560df9f
+S -- main.nomi 758 --
+S import std::io
+S
+S struct Address
+S   street: String
+S   city: String
+S end
+S
+S struct Person
+S   name: String
+S   age: Int
+S   address: Address
+S end
+S
+S fn relocate(p: Person, city: String) -> Person
+S   {..p, address: {.., city:}, age: p.age + 1}
+S end
+S
+S fn city_of(p: Person) -> String
+S   p.address.city
+S end
+S
+S fn shout(s: String) -> String
+S   io.print("shout " + s)
+S   s + "!"
+S end
+S
+S fn main()
+S   ada = Person{name: "Ada", age: 36, address: Address{street: "1 Main", city: "Bath"}}
+S   moved = relocate(ada, "York")
+S   io.print(city_of(moved))
+S   io.print(moved.address.street)
+S   dbg moved
+S   dbg {..moved, address: {.., street: shout("2 Elm")}, name: shout("Grace")}
+S   dbg Struct.update(ada, {address: {street: shout("3 Oak"), city: shout("Leeds")}, age: 40})
+S   io.print(ada.address.city)
+S end
+S
+S
+T York
+T 1 Main
+T dbg line 32: moved = Person{name: "Ada", age: 37, address: Address{street: "1 Main", city: "York"}}
+T shout 2 Elm
+T shout Grace
+T dbg line 33: {..moved, address: {.., street: shout("2 Elm")}, name: shout("Grace")} = Person{name: "Grace!", age: 37, address: Address{street: "2 Elm!", city: "York"}}
+T shout 3 Oak
+T shout Leeds
+T dbg line 34: Struct.update(ada, {address: {street: shout("3 Oak"), city: shout("Leeds")}, age: 40}) = Person{name: "Ada", age: 40, address: Address{street: "3 Oak!", city: "Leeds!"}}
+T Bath
+T
+C TestIRNestedStruct_RecordPatch@0a308212
+A run main.nomi
+E 0
+N 0
+H a855b7fd5750acec3ae443ac6a6104a29f3dcdb88b9707b4024e764bed05e476
+S -- main.nomi 110 --
+S fn main()
+S   record = {p: {x: 1, y: 2}, n: 0}
+S   updated = {..record, p: {.., x: 5}}
+S   dbg updated
+S   return
+S end
+S
+S
+T dbg line 4: updated = {n: 0, p: {x: 5, y: 2}}
+T
+C TestIRNestedStruct_TourNestedPatch@a6157e7c
+A run main.nomi
+E 0
+N 0
+H 59e647ef8e1e2969c76efddd2704601fe616770e0b3833ecb9eff88643e8085c
+S -- main.nomi 607 --
+S struct Address
+S   street: String
+S   city: String
+S end
+S
+S struct Person
+S   name: String
+S   address: Address
+S end
+S
+S fn main()
+S   ada = Person{name: "Ada", address: Address{street: "1 Main", city: "Bath"}}
+S   bob = Person{name: "Bob", address: Address{street: "9 Elm", city: "Reno"}}
+S   // A nested spread of another person's address.
+S   dbg {..ada, address: {..bob.address, city: "NYC"}}
+S
+S   // Struct.update reaches the same field with a patch.
+S   dbg Struct.update(ada, {address: {.., city: "NYC"}})
+S
+S   // A `.{.., ...}` at a struct field is that update, written as a spread.
+S   dbg {..ada, address: {.., city: "NYC"}}
+S end
+S
+S
+T dbg line 15: {..ada, address: {..bob.address, city: "NYC"}} = Person{name: "Ada", address: Address{street: "9 Elm", city: "NYC"}}
+T dbg line 18: Struct.update(ada, {address: {.., city: "NYC"}}) = Person{name: "Ada", address: Address{street: "1 Main", city: "NYC"}}
+T dbg line 21: {..ada, address: {.., city: "NYC"}} = Person{name: "Ada", address: Address{street: "1 Main", city: "NYC"}}
+T

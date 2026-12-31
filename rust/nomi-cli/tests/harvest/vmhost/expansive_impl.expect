@@ -1,0 +1,47 @@
+# Programs that tests of the Go compiler and engine ran, and what each prints.
+# rust/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 1
+declared-cases 0
+failing 0
+C TestExpansiveImpl_BlocksThatNameEachOthersLargerInstanceRun@0740b2d9
+A run main.nomi
+E 0
+N 0
+H 3d72c4d0b7c9b218e54d4cab48df4704987f0770f1b70c1300276ef65ac23d10
+S -- main.nomi 420 --
+S import std::io
+S
+S struct Box<T>
+S     t: T
+S
+S     fn wrap(b: Box<T>) -> Wrap<Box<T>>
+S         Wrap{w: b}
+S     end
+S
+S     fn pair(b: Box<T>) -> Wrap<(T, T)>
+S         Wrap{w: (b.t, b.t)}
+S     end
+S end
+S
+S struct Wrap<T>
+S     w: T
+S
+S     fn box(w: Wrap<T>) -> Box<Wrap<T>>
+S         Box{t: w}
+S     end
+S end
+S
+S fn main()
+S     io.print(Box.wrap(Box{t: 1}).w.t)
+S     io.print(Wrap.box(Box.wrap(Box{t: 2})).t.w.t)
+S     io.print(Box.pair(Box{t: 3}).w)
+S end
+S
+S
+T 1
+T 2
+T (3, 3)
+T

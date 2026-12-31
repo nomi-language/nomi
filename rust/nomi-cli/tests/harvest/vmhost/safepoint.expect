@@ -1,0 +1,207 @@
+# Programs that tests of the Go compiler and engine ran, and what each prints.
+# rust/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 5
+declared-cases 0
+failing 0
+C TestSafePoint_ACanceledIterationDrivenInGoStops@31573ff2
+A run main.nomi
+E 0
+N 0
+H e8c1906be67e614808ed938e0295cad85b0beadad5eef0f68162fbb8f91e6de2
+S -- main.nomi 501 --
+S import
+S     std::io
+S     std::streams.{Emitter, Stream}
+S end
+S
+S fn note(text: String)
+S     io.print(text)
+S end
+S
+S
+S
+S fn main()
+S     concurrent scope
+S         started = Stream.new(scope, fn emit ->
+S             defer note("cleanup ran")
+S             Emitter.emit(emit, 1)
+S             n = Iter.from(0) |> Iter.take(30_000_000) |> Iter.last() |> Option.with_default(0)
+S             io.print("finished ${n}")
+S         end)
+S         _ = Stream.next(started)
+S         Stream.stop(started)
+S     end
+S     io.print("stopped")
+S end
+S
+S
+T cleanup ran
+T stopped
+T
+C TestSafePoint_ACanceledLoopStops@350c3244
+A run main.nomi
+E 0
+N 0
+H e8c1906be67e614808ed938e0295cad85b0beadad5eef0f68162fbb8f91e6de2
+S -- main.nomi 619 --
+S import
+S     std::io
+S     std::streams.{Emitter, Stream}
+S end
+S
+S fn note(text: String)
+S     io.print(text)
+S end
+S
+S fn spin(limit: Int) -> Int
+S     Iter.loop(
+S         0,
+S         fn i ->
+S             if i >= limit then
+S                 break i
+S             end
+S             i + 1
+S         end,
+S     )
+S end
+S
+S fn main()
+S     concurrent scope
+S         started = Stream.new(scope, fn emit ->
+S             defer note("cleanup ran")
+S             Emitter.emit(emit, 1)
+S             n = spin(30_000_000)
+S             io.print("finished ${n}")
+S         end)
+S         _ = Stream.next(started)
+S         Stream.stop(started)
+S     end
+S     io.print("stopped")
+S end
+S
+S
+T cleanup ran
+T stopped
+T
+C TestSafePoint_ACanceledRecursionStops@f1e85d50
+A run main.nomi
+E 0
+N 0
+H e8c1906be67e614808ed938e0295cad85b0beadad5eef0f68162fbb8f91e6de2
+S -- main.nomi 593 --
+S import
+S     std::io
+S     std::streams.{Emitter, Stream}
+S end
+S
+S fn note(text: String)
+S     io.print(text)
+S end
+S
+S fn step(acc: Int) -> Int
+S     acc + 1
+S end
+S
+S fn spin(n: Int, acc: Int) -> Int
+S     if n == 0 then
+S         return acc
+S     end
+S     spin(n - 1, step(acc))
+S end
+S
+S fn main()
+S     concurrent scope
+S         started = Stream.new(scope, fn emit ->
+S             defer note("cleanup ran")
+S             Emitter.emit(emit, 1)
+S             n = spin(30_000_000, 0)
+S             io.print("finished ${n}")
+S         end)
+S         _ = Stream.next(started)
+S         Stream.stop(started)
+S     end
+S     io.print("stopped")
+S end
+S
+S
+T cleanup ran
+T stopped
+T
+C TestSafePoint_ACanceledReduceOverARangeStops@f12b89be
+A run main.nomi
+E 0
+N 0
+H e8c1906be67e614808ed938e0295cad85b0beadad5eef0f68162fbb8f91e6de2
+S -- main.nomi 492 --
+S import
+S     std::io
+S     std::streams.{Emitter, Stream}
+S end
+S
+S fn note(text: String)
+S     io.print(text)
+S end
+S
+S
+S
+S fn main()
+S     concurrent scope
+S         started = Stream.new(scope, fn emit ->
+S             defer note("cleanup ran")
+S             Emitter.emit(emit, 1)
+S             n = Iter.reduce(0..30_000_000, 0, fn acc, x -> acc + Int.remainder(x, 7))
+S             io.print("finished ${n}")
+S         end)
+S         _ = Stream.next(started)
+S         Stream.stop(started)
+S     end
+S     io.print("stopped")
+S end
+S
+S
+T cleanup ran
+T stopped
+T
+C TestSafePoint_ATimeLimitStopsABusyLoop@4c17031a
+A run main.nomi
+E 0
+N 0
+H db8f842bc743bcdf3fe6c157cf89dfd11e9b9db9117cce12eaccaf55ec731874
+S -- main.nomi 461 --
+S import
+S     std::duration.Duration
+S     std::io
+S     std::tasks.Task
+S end
+S
+S fn note(text: String)
+S     io.print(text)
+S end
+S
+S fn busy() -> Int
+S     defer note("cleanup ran")
+S     n = Iter.loop(
+S         0,
+S         fn i ->
+S             if i >= 30_000_000 then
+S                 break i
+S             end
+S             i + 1
+S         end,
+S     )
+S     io.print("finished")
+S     n
+S end
+S
+S fn main()
+S     outcome = Task.with_timeout(Duration.milliseconds(5), fn -> busy())
+S     dbg outcome
+S end
+S
+S
+T cleanup ran
+T dbg line 28: outcome = Err(TimedOut)
+T

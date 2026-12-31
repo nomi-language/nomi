@@ -1,0 +1,4 @@
+go test fuzz v1
+uint(43) // 12-derives-and-standard-interfaces/cross_file_debug
+uint(1) // shapes
+string("import shapes.Box\n\nimpl Debug for Box\n    fn inspect(b: Box) -> String\n        \"Box(\" + Int.to_string(b.w) + \")\"\n    end\nend\n\ntest \"cross-file explicit Debug impl controls rendering\"\n    rendered = Box.inspect(Box{w: 5})\n    assert rendered == \"Box(5)\"\nend\n")

@@ -1,0 +1,30 @@
+// A request that asks before it sends its body.
+import
+    std::duration.Duration
+    std::http.{Body, Client, ClientOptions, Headers, Method, Request, Response, Transport}
+    std::io
+    std::url.Url
+end
+
+fn main()
+    client = Client.new(
+        ClientOptions{
+            transport: {..Transport.default, expect_continue_timeout: Duration.minutes(10)},
+        }
+    )
+
+    ask =
+        fn path: String ->
+            r = must Client.fetch(client, Request{
+                method:  Method.Post,
+                url:     Url.join_path(must Url.parse("BASE"), [path]),
+                headers: Headers[("Expect", "100-continue")],
+                body:    Body.Text("hello"),
+            })
+
+            io.print("${path} ${r.status} ${must Response.text(r)}")
+        end
+
+    ask("go")
+    ask("no")
+end

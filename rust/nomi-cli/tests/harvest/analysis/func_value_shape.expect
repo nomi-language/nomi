@@ -1,0 +1,129 @@
+# Programs that tests of the Go compiler and engine ran, and what each prints.
+# rust/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 7
+declared-cases 0
+failing 0
+C TestFuncValueShape_MatchingShapesAreAccepted@6e10e56a
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 76 --
+S fn main()
+S   f = fn n: Int -> n + 1
+S   x = Option.map(Some(1), f)
+S   _ = x
+S end
+S
+S
+T ok main.nomi
+T
+C TestFuncValueShape_MatchingShapesAreAccepted@811b71cc
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 127 --
+S fn main()
+S   x: List<Int> = ["1"] |> Iter.map(fn s -> String.to_int(s) |> Option.with_default(0)) |> Iter.to_list()
+S   _ = x
+S end
+S
+S
+T ok main.nomi
+T
+C TestFuncValueShape_MatchingShapesAreAccepted@9eecacbe
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 90 --
+S fn main()
+S   x = Option.with_default(Some(fn n: Int -> n), fn n: Int -> n + 1)
+S   _ = x
+S end
+S
+S
+T ok main.nomi
+T
+C TestFuncValueShape_MatchingShapesAreAccepted@ae944c4f
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 63 --
+S fn main()
+S   x = Option.map(Some(1), fn n -> n + 1)
+S   _ = x
+S end
+S
+S
+T ok main.nomi
+T
+C TestFuncValueShape_MismatchIsRejected@3a6ea218
+A check main.nomi
+E 1
+N 0
+H dd0d1aeff4d21a62a7b4abf131d57f31b2a6e51f4260ab1e854faac192c8aa9f
+S -- main.nomi 93 --
+S fn main()
+S   f = fn s: String -> String.to_int(s)
+S   x = Option.with_default(f, 0)
+S   _ = x
+S end
+S
+S
+T --- stderr ---
+T error: argument 1: expected Option<T>, got (String) -> Option<Int>
+T  --> main.nomi:3:27
+T   |
+T 3 |   x = Option.with_default(f, 0)
+T   |                           ^
+T
+C TestFuncValueShape_MismatchIsRejected@9f87db68
+A check main.nomi
+E 1
+N 0
+H 63df1931fd9898dc01ccb51de78b4d306c6427e8497e014bd4770b174d603c8b
+S -- main.nomi 51 --
+S fn main()
+S   x = Option.map(Some(1), 5)
+S   _ = x
+S end
+S
+S
+T --- stderr ---
+T error: argument 2: expected (Int) -> U, got Int
+T  --> main.nomi:2:27
+T   |
+T 2 |   x = Option.map(Some(1), 5)
+T   |                           ^
+T
+T error: binding 'x' type is not locally determined: it has unsolved type parameter(s) — add an annotation (`x: T = …`) or a type argument (`f<T>(…)`)
+T  --> main.nomi:2:3
+T   |
+T 2 |   x = Option.map(Some(1), 5)
+T   |   ^
+T
+C TestFuncValueShape_MismatchIsRejected@cb28bd6e
+A check main.nomi
+E 1
+N 0
+H f9e600a960ae0dfb94e8c5cb201ad2aee3265a5844b0fbdb76025433d94e2d19
+S -- main.nomi 90 --
+S fn main()
+S   x: Int = Option.with_default(fn s: String -> String.to_int(s), 0)
+S   _ = x
+S end
+S
+S
+T --- stderr ---
+T error: argument 1: expected Option<T>, got (String) -> Option<Int>
+T  --> main.nomi:2:32
+T   |
+T 2 |   x: Int = Option.with_default(fn s: String -> String.to_int(s), 0)
+T   |                                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+T

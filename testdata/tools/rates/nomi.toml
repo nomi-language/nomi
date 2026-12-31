@@ -1,6 +1,0 @@
-[package]
-name = "rates"
-entry_points = ["main"]
-
-[dependencies]
-csvdata = { dir = "../csvdata" }

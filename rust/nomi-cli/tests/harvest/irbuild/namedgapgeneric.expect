@@ -1,0 +1,38 @@
+# Programs that tests of the Go compiler and engine ran, and what each prints.
+# rust/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 1
+declared-cases 0
+failing 0
+C TestNamedGapGeneric_FillsTheSlotAtTheInstance@2599261e
+A run main.nomi
+E 0
+N 0
+H a3ffa225a17d35ef0f8185b42bf373fcc9fd45c2494e7e9c6ee01dbc2c6aecaf
+S -- main.nomi 358 --
+S import std::io
+S
+S struct Box<T>
+S     v: T
+S
+S     fn pick<T>(_b: Box<T>, other: Option<T> = None, n: Int = 0) -> Int
+S         case other
+S             Some(_) -> n + 1
+S             None -> n
+S         end
+S     end
+S end
+S
+S fn main()
+S     io.print(Box.pick(Box{v: 1}, n: 2))
+S     io.print(Box.pick(Box{v: "a"}, n: 5))
+S     io.print(Box.pick(Box{v: 1}, other: Some(3), n: 2))
+S end
+S
+S
+T 2
+T 5
+T 3
+T

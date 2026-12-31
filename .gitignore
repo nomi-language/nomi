@@ -1,9 +1,12 @@
 /.worktrees/
 /scratch
 
-# The local build of the CLI (`go build -o nomi ./cmd/nomi`).
+# The local build of the CLI (`make build-cli`).
 /nomi
 
 # scripts/release.sh output: per-platform archives and their checksum manifest.
 /dist
 
+
+# Cargo build output of the Rust engine.
+/rust/target

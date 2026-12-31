@@ -1,9 +1,9 @@
 // `Iter.infinite?`: which sources never end, which adapters keep that
 // answer, and the terminals that still finish on an infinite source. A user
-// source that writes `infinite?` is in
-// internal/irbuild/testdata/infinite_iter_traps.nomi: the retained-function
-// probe drives every corpus function, and an endless `each_while?` never
-// returns.
+// source that writes `infinite?`, whose `each_while?` never returns, is in
+// rust/nomi-cli/tests/fixtures/lowering/infinite_iter_traps.nomi, among the
+// fixtures that fail on purpose. This file has no program that ends in a
+// trap.
 struct Countdown
     from: Int
 end
@@ -29,7 +29,7 @@ end
 
 test "finite sources do not"
     refute Iter.infinite?([1, 2])
-    refute Iter.infinite?("abc")
+    refute Iter.infinite?(String.graphemes("abc"))
     refute Iter.infinite?({"a" => 1})
     refute Iter.infinite?(Set[1])
     refute Iter.infinite?(Vector[1])

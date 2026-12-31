@@ -344,7 +344,7 @@ fn round_trips(store: Store, key: String, data: Bytes, content_type: String) -> 
 end
 
 fn all_bytes() -> Bytes
-    digits = "0123456789abcdef"
+    digits = String.graphemes("0123456789abcdef")
 
     text =
         Iter.flat_map(digits, fn high -> Iter.map(digits, fn low -> "${high}${low}"))

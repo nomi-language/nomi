@@ -140,7 +140,7 @@ impl ToHtml for Badge
 end
 
 fn shown(value: Display) -> Html
-    Html"<td>${value}</td>"
+    Html"<td>${"${value}"}</td>"
 end
 
 test "element text writes any other Display value as escaped text"

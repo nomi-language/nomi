@@ -4,7 +4,7 @@
 #
 # Run it on next, on a clean tree, after `make check-full` passes, with
 # RELEASE naming the version the commit is tagged as, or `none` for a
-# publish that updates the site and tags nothing:
+# publish that tags nothing and leaves the site as it is:
 #
 #   RELEASE=v0.0.9 make publish-main
 #   RELEASE=none make publish-main
@@ -50,6 +50,9 @@
 #   5. With a version in RELEASE, runs scripts/release-tags.sh --create
 #      --at <the commit> <version> and pushes the tag, which starts the
 #      release workflow.
+#   6. With a version in RELEASE, pushes the commit to origin's `release`
+#      branch. The site is built from that branch, so what it documents is
+#      what the newest release installs.
 #
 # Usage:
 #   scripts/publish-main.sh [--dry-run]
@@ -200,8 +203,9 @@ if $DRY_RUN; then
   echo ">> Dry run: would commit tree $tree on origin/main ($(g rev-parse --short origin/main)) and push it to origin main"
   if [[ -n "$RELEASE" && "$RELEASE" != none ]]; then
     echo ">> Dry run: would tag that commit $RELEASE and push the tag"
+    echo ">> Dry run: would move the release branch to that commit, which the site builds from"
   else
-    echo ">> Dry run: would make no tag"
+    echo ">> Dry run: would make no tag, and leave the release branch and the site as they are"
   fi
   $REFUSED && exit 1
   exit 0
@@ -234,3 +238,8 @@ by_hand="scripts/release-tags.sh --create --at $hash $RELEASE && git push origin
 g push origin "refs/tags/$RELEASE" \
   || die "main is pushed and the tag $RELEASE is made here, but its push failed; push it by hand: git push origin $RELEASE"
 echo ">> Tagged $hash as $RELEASE and pushed the tag; the release workflow runs on it."
+
+# --- 6. The release branch, which the site is built from.
+g push origin "$hash:refs/heads/release" \
+  || die "main and the tag $RELEASE are pushed, but the release branch did not move, so the site still shows the release before; move it by hand: git push origin $hash:refs/heads/release"
+echo ">> Moved the release branch to $hash; the site builds from it."

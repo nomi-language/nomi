@@ -1,0 +1,31 @@
+# Programs that tests of the Go compiler and engine ran, and what each prints.
+# rust/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 1
+declared-cases 0
+failing 0
+C TestIRSiblingLink_ACrossUnitCalleeAndItsDeclarationShareOneSymbol@9dfe4ed4
+A run main.nomi
+E 0
+N 0
+H 9a92adbc0cee38ef658c71ce1b1bf8c65668f166bfb213644c895ccb1ad07a25
+S -- lib.nomi 41 --
+S pub fn double(n: Int) -> Int
+S   n * 2
+S end
+S
+S -- main.nomi 73 --
+S import
+S   std::io
+S   lib
+S end
+S
+S fn main()
+S   io.print("${lib.double(7)}")
+S end
+S
+S
+T 14
+T

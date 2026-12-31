@@ -1,0 +1,211 @@
+// Parks many tasks in one kind of wait, for `measure.py` to look at the
+// process while they wait. Its arguments are the kind and how many. It prints
+// `started` once all of them are there, and `done` when they have ended, each
+// with the milliseconds since `main` began.
+import
+    std::actors.Actor
+    std::duration.Duration
+    std::http.{self, Body, Request, Response}
+    std::instant.Monotonic
+    std::io.{self, Reader, Writer}
+    std::net.{self, Connection}
+    std::streams.{Emitter, Stream}
+    std::tasks.Task
+    std::timer
+    std::tls.{self, Certificate, ServerConfig}
+    std::websocket.{self, WebSocket}
+end
+
+struct App
+    kind:  String
+    count: Int
+    scope: ConcurrentScope
+end
+
+// How long what waits for a time waits.
+once wait = Duration.seconds(25)
+
+fn boot(startup: Startup) -> Result<App, String>
+    case Startup.args(startup)
+        [kind, count] ->
+            count = String.to_int(count) |> try Option.to_result("not a count: ${count}")
+            Ok(App{kind:, count:, scope: Startup.scope(startup)})
+
+        _ ->
+            Err("usage: parking <kind> <count>")
+    end
+end
+
+fn main()
+    since = Monotonic.now()
+
+    case App.kind
+        "sleep"   -> sleeps(since)
+        "await"   -> awaits(since)
+        "actors"  -> actors(since)
+        "streams" -> streams(since)
+        "net"     -> connections(since)
+        "echo"    -> echoes(must net.listen("127.0.0.1:0"))
+        "tls"     -> echoes(must tls.listen("127.0.0.1:0", own()))
+        "http"    -> serves()
+        _         -> timer.sleep(wait)
+    end
+
+    say("done", since)
+end
+
+fn say(what: String, since: Monotonic) -> Unit
+    io.print("${what} ${Duration.as_millis(Monotonic.elapsed(since))}")
+end
+
+fn sleeps(since: Monotonic) -> Unit
+    concurrent scope
+        Iter.each(1..=App.count, fn _ -> _ = Task.spawn(scope, fn -> timer.sleep(wait)))
+        say("started", since)
+    end
+end
+
+// Every task awaits one that sleeps.
+fn awaits(since: Monotonic) -> Unit
+    concurrent scope
+        slow = Task.spawn(scope, fn ->
+            timer.sleep(wait)
+            1
+        end)
+
+        Iter.each(1..=App.count, fn _ ->
+            _ = Task.spawn(scope, fn ->
+                _ = Task.await(slow)
+            end)
+        end)
+
+        say("started", since)
+        _ = Task.await(slow)
+    end
+end
+
+fn actors(since: Monotonic) -> Unit
+    concurrent scope
+        all = 1..=App.count |> Iter.map(fn n -> Actor.new(scope, n)) |> Iter.to_list()
+
+        // Each has begun once it has answered.
+        Iter.each(all, fn actor -> _ = Actor.get(actor, fn n -> n))
+        say("started", since)
+        timer.sleep(wait)
+    end
+end
+
+fn streams(since: Monotonic) -> Unit
+    concurrent scope
+        Iter.each(1..=App.count, fn _ ->
+            _ = Task.spawn(scope, fn ->
+                stream = Stream.new(App.scope, fn out ->
+                    timer.sleep(wait)
+                    Emitter.emit(out, 1)
+                end)
+
+                _ = Stream.next(stream)
+            end)
+        end)
+
+        say("started", since)
+    end
+end
+
+fn connections(since: Monotonic) -> Unit
+    listener = must net.listen("127.0.0.1:0")
+    address = net.Listener.address(listener)
+    others("alone")
+    say("dialing", since)
+
+    concurrent scope
+        _ = Task.spawn(scope, fn -> net.serve(listener, echo, scope))
+        all = 1..=App.count |> Iter.map(fn _ -> must net.dial(address)) |> Iter.to_list()
+
+        // The handler of the last one has begun once it has answered.
+        Iter.each(
+            all
+            |> Iter.take(1),
+
+            ping,
+        )
+
+        say("started", since)
+        timer.sleep(wait)
+
+        Iter.each(all
+        |> Iter.take(1), fn conn ->
+            Iter.each(1..=20, fn _ ->
+                before = Monotonic.now()
+                ping(conn)
+                io.print("ping ${Duration.as_micros(Monotonic.elapsed(before))}")
+            end)
+        end)
+
+        others("beside")
+        say("closing", since)
+        Iter.each(all, Connection.close)
+        net.Listener.close(listener)
+    end
+end
+
+// What a task that computes takes, and how late one that sleeps for 10
+// milliseconds wakes.
+fn others(name: String) -> Unit
+    before = Monotonic.now()
+    total = 1..=3_000_000 |> Iter.reduce(0, fn total, n -> total + Int.remainder(n, 7))
+    took = Duration.as_millis(Monotonic.elapsed(before))
+    if total > 0 then io.print("${name}_work_ms ${took}")
+
+    before = Monotonic.now()
+    Iter.each(1..=20, fn _ -> timer.sleep(Duration.milliseconds(10)))
+    took = Duration.as_micros(Monotonic.elapsed(before))
+    io.print("${name}_nap_late_us ${took / 20 - 10_000}")
+end
+
+fn ping(conn: Connection) -> Unit
+    must Writer.write_text(Connection.writer(conn), "ping\n")
+    _ = must Reader.read_line(Connection.reader(conn))
+end
+
+fn echo(conn: Connection) -> Unit
+    case Reader.read_line(Connection.reader(conn))
+        Ok(Some(line)) ->
+            _ = Writer.write_text(Connection.writer(conn), "${line}\n")
+            echo(conn)
+
+        _ ->
+            Unit
+    end
+end
+
+// Answers each line of whoever connects, until it is stopped.
+fn echoes(listener: net.Listener) -> Unit
+    io.print("listening ${net.Listener.address(listener)}")
+    net.serve(listener, echo, App.scope)
+end
+
+// `own.pem` is beside this file, where `measure.py` runs it.
+fn own() -> ServerConfig
+    ServerConfig{certificates: [must Certificate.load("own.pem", "own.pem")]}
+end
+
+// Serves until it is stopped. `/slow` answers after 200 milliseconds, and
+// `/socket` is a WebSocket that answers each message with the same.
+fn serves() -> Unit
+    server = http.Server{address: "127.0.0.1:0"}
+    listener = must http.listen(server)
+    io.print("listening ${http.Listener.address(listener)}")
+    http.serve(listener, handle, App.scope)
+end
+
+fn handle(request: Request) -> Response
+    if request.url.path == "/socket" then
+        return websocket.accept(request, fn ws ->
+            _ = WebSocket.each(ws, fn message -> _ = WebSocket.send(ws, message))
+        end)
+    end
+
+    if request.url.path == "/slow" then timer.sleep(Duration.milliseconds(200))
+    Response{body: Body.Text("ok")}
+end

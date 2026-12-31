@@ -1,0 +1,2000 @@
+# Programs that tests of the Go compiler and engine ran, and what each prints.
+# rust/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 111
+declared-cases 0
+failing 0
+C TestInfiniteIter_Accepted@0b101f70
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 73 --
+S once ones = Iter.repeat(1)
+S
+S fn main()
+S     _ = ones |> Iter.to_list()
+S end
+S
+S
+T ok main.nomi
+T
+C TestInfiniteIter_Accepted@145fdfcc
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 70 --
+S fn main()
+S     _ = Iter.from(0) |> Iter.any_match?(fn x -> x == 7)
+S end
+S
+S
+T ok main.nomi
+T
+C TestInfiniteIter_Accepted@17e2c1a9
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 117 --
+S struct Holder
+S     xs: Iter<Int>
+S end
+S
+S fn main()
+S     h = Holder{xs: Iter.repeat(1)}
+S     _ = h.xs |> Iter.to_list()
+S end
+S
+S
+T ok main.nomi
+T
+C TestInfiniteIter_Accepted@1b931ab8
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 71 --
+S fn main()
+S     _ = Iter.repeat(1) |> Iter.take(3) |> Iter.to_list()
+S end
+S
+S
+T ok main.nomi
+T
+C TestInfiniteIter_Accepted@1eb59363
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 71 --
+S fn main()
+S     _ = Range.from(-1) |> Iter.take(2) |> Iter.to_list()
+S end
+S
+S
+T ok main.nomi
+T
+C TestInfiniteIter_Accepted@20848ab2
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 95 --
+S fn main()
+S     _ = String.graphemes("ab") |> Iter.cycle() |> Iter.take(2) |> Iter.to_list()
+S end
+S
+S
+T ok main.nomi
+T
+C TestInfiniteIter_Accepted@20c42d94
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 178 --
+S fn main()
+S     _ = Iter.from(0)
+S     |> Iter.filter(fn x ->
+S         if x > 2 then
+S             continue
+S         else
+S             True
+S         end
+S     end)
+S     |> Iter.to_list()
+S end
+S
+S
+T ok main.nomi
+T
+C TestInfiniteIter_Accepted@23a0fc3a
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 93 --
+S fn main()
+S     xs: List<Int> = []
+S     _ = [] |> Iter.cycle() |> Iter.to_list()
+S     _ = xs
+S end
+S
+S
+T ok main.nomi
+T
+C TestInfiniteIter_Accepted@2805c12f
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 95 --
+S fn main()
+S     xs = Iter.repeat(1)
+S     xs = xs |> Iter.take(2)
+S     _ = xs |> Iter.to_list()
+S end
+S
+S
+T ok main.nomi
+T
+C TestInfiniteIter_Accepted@2f67c231
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 52 --
+S fn main()
+S     _ = Iter.from(0) |> Iter.empty?()
+S end
+S
+S
+T ok main.nomi
+T
+C TestInfiniteIter_Accepted@33737f8b
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 83 --
+S fn main()
+S     _ = Iter.from(0) |> Iter.take_while(fn x -> x < 3) |> Iter.sum()
+S end
+S
+S
+T ok main.nomi
+T
+C TestInfiniteIter_Accepted@39569bac
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 168 --
+S fn main()
+S     _ = Iter.reduce(Iter.from(0), 0, fn total, x ->
+S         if x > 4 then
+S             break total
+S         else
+S             total + x
+S         end
+S     end)
+S end
+S
+S
+T ok main.nomi
+T
+C TestInfiniteIter_Accepted@43823180
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 66 --
+S fn main()
+S     _ = 1..10 |> Range.step_by(2) |> Iter.to_list()
+S end
+S
+S
+T ok main.nomi
+T
+C TestInfiniteIter_Accepted@56da4169
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 68 --
+S fn main()
+S     _ = Iter.each_while?(Iter.from(0), fn x -> x < 3)
+S end
+S
+S
+T ok main.nomi
+T
+C TestInfiniteIter_Accepted@5d368da2
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 91 --
+S fn main()
+S     _ = Iter.repeat([1]) |> Iter.flatten() |> Iter.take(2) |> Iter.to_list()
+S end
+S
+S
+T ok main.nomi
+T
+C TestInfiniteIter_Accepted@5d8a9ae4
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 109 --
+S fn main()
+S     _ = [1, 2] |> Iter.filter(fn x -> x > 1) |> Iter.cycle() |> Iter.take(2) |> Iter.to_list()
+S end
+S
+S
+T ok main.nomi
+T
+C TestInfiniteIter_Accepted@5df7f3d1
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 171 --
+S fn main()
+S     _ = Iter.from(0)
+S     |> Iter.map(fn x ->
+S         if x > 2 then
+S             break x
+S         else
+S             x
+S         end
+S     end)
+S     |> Iter.to_list()
+S end
+S
+S
+T ok main.nomi
+T
+C TestInfiniteIter_Accepted@5f9ea9c7
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 74 --
+S fn main()
+S     _ = Range.from(1) |> Range.step_by(0) |> Iter.to_list()
+S end
+S
+S
+T ok main.nomi
+T
+C TestInfiniteIter_Accepted@62671657
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 137 --
+S struct Box
+S     n: Int
+S
+S     fn repeat(n: Int) -> List<Int>
+S         [n]
+S     end
+S end
+S
+S fn main()
+S     _ = Box.repeat(1) |> Iter.to_list()
+S end
+S
+S
+T ok main.nomi
+T
+C TestInfiniteIter_Accepted@62b0f9c2
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 50 --
+S fn main()
+S     _ = Iter.from(0) |> Iter.get(4)
+S end
+S
+S
+T ok main.nomi
+T
+C TestInfiniteIter_Accepted@69719dc0
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 53 --
+S fn main()
+S     _ = Iter.repeat(1) |> Iter.first()
+S end
+S
+S
+T ok main.nomi
+T
+C TestInfiniteIter_Accepted@8ae7b55f
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 80 --
+S fn main()
+S     n = 3
+S     _ = Range.from(n) |> Iter.take(2) |> Iter.to_list()
+S end
+S
+S
+T ok main.nomi
+T
+C TestInfiniteIter_Accepted@98238a02
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 75 --
+S fn main()
+S     _ = Iter.zip(Iter.from(0), ["a", "b"]) |> Iter.to_list()
+S end
+S
+S
+T ok main.nomi
+T
+C TestInfiniteIter_Accepted@9c089537
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 126 --
+S fn main()
+S     _ = Range.naturals() |> Iter.map(fn n -> if n < 3 then Option.Some(n) else Option.None) |> Option.collect()
+S end
+S
+S
+T ok main.nomi
+T
+C TestInfiniteIter_Accepted@9e92f519
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 60 --
+S fn main()
+S     _ = Iter.from(0) |> Iter.contains?(1_000)
+S end
+S
+S
+T ok main.nomi
+T
+C TestInfiniteIter_Accepted@a3e8e80d
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 55 --
+S fn main()
+S     _ = Iter.from(0) |> Iter.infinite?()
+S end
+S
+S
+T ok main.nomi
+T
+C TestInfiniteIter_Accepted@a4e02a0d
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 96 --
+S fn main()
+S     _ = Iter.repeat(Some(1)) |> Option.values() |> Iter.take(2) |> Iter.to_list()
+S end
+S
+S
+T ok main.nomi
+T
+C TestInfiniteIter_Accepted@af38ff94
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 111 --
+S fn drain(xs: Iter<Int>) -> List<Int>
+S     xs |> Iter.to_list()
+S end
+S
+S fn main()
+S     _ = drain(Iter.repeat(1))
+S end
+S
+S
+T ok main.nomi
+T
+C TestInfiniteIter_Accepted@b57bec9f
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 147 --
+S fn main()
+S     Iter.from(0)
+S     |> Iter.each(fn x ->
+S         if x > 4 then
+S             break
+S         else
+S             Unit
+S         end
+S     end)
+S end
+S
+S
+T ok main.nomi
+T
+C TestInfiniteIter_Accepted@b5fd7aab
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 61 --
+S fn main()
+S     _ = Iter.find(Iter.from(0), fn x -> x > 3)
+S end
+S
+S
+T ok main.nomi
+T
+C TestInfiniteIter_Accepted@b9a87ae5
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 96 --
+S fn main()
+S     _ = Iter.from(0) |> Iter.take(3) |> Iter.map(fn x -> x * 2) |> Iter.to_list()
+S end
+S
+S
+T ok main.nomi
+T
+C TestInfiniteIter_Accepted@bdbfc8c3
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 69 --
+S fn main()
+S     _ = Iter.from(0) |> Iter.all_match?(fn x -> x < 7)
+S end
+S
+S
+T ok main.nomi
+T
+C TestInfiniteIter_Accepted@d6f0417c
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 110 --
+S fn main()
+S     n: PositiveInt = 2
+S     _ = Iter.from(0) |> Iter.chunks(n) |> Iter.take(1) |> Iter.to_list()
+S end
+S
+S
+T ok main.nomi
+T
+C TestInfiniteIter_Accepted@dbe667fb
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 160 --
+S fn stop(x: Int) -> Int
+S     if x > 2 then
+S         break x
+S     else
+S         x
+S     end
+S end
+S
+S fn main()
+S     _ = Iter.from(0) |> Iter.map(stop) |> Iter.to_list()
+S end
+S
+S
+T ok main.nomi
+T
+C TestInfiniteIter_Accepted@f0773982
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 162 --
+S fn main()
+S     _ = Iter.iterate(0, fn n ->
+S         if n > 2 then
+S             break n
+S         else
+S             n + 1
+S         end
+S     end)
+S     |> Iter.to_list()
+S end
+S
+S
+T ok main.nomi
+T
+C TestInfiniteIter_Accepted@fa1180a2
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 104 --
+S fn main()
+S     _ = [1, 2] |> Iter.flat_map(fn x -> Iter.repeat(x)) |> Iter.take(3) |> Iter.to_list()
+S end
+S
+S
+T ok main.nomi
+T
+C TestInfiniteIter_Accepted@fae8bd2f
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 94 --
+S fn ones() -> Iter<Int>
+S     Iter.repeat(1)
+S end
+S
+S fn main()
+S     _ = ones() |> Iter.to_list()
+S end
+S
+S
+T ok main.nomi
+T
+C TestInfiniteIter_Accepted@fe522940
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 62 --
+S fn main()
+S     _ = Iter.concat([1], [2]) |> Iter.to_list()
+S end
+S
+S
+T ok main.nomi
+T
+C TestInfiniteIter_InATest@7ea44e41
+A check main.nomi
+E 1
+N 0
+H f7a7b6b3285ef63ec840388517e150851479119ae305797b8125cf3b7582f8d0
+S -- main.nomi 63 --
+S test "t"
+S     assert Iter.repeat(1) |> Iter.to_list() == []
+S end
+S
+S
+T --- stderr ---
+T error: `Iter.to_list` of an infinite iterator (`Iter.repeat`) never finishes; limit it with `Iter.take` or `Iter.take_while`
+T  --> main.nomi:2:30
+T   |
+T 2 |     assert Iter.repeat(1) |> Iter.to_list() == []
+T   |                              ^^^^^^^^^^^^
+T   = note: `Iter.repeat` never ends: main.nomi:2:12
+T
+C TestInfiniteIter_OtherSpellings@687b4fe7
+A check main.nomi
+E 1
+N 0
+H 9aec412e20b2eefb95705e2bca165d8db0c3c5a9500dbdb577f06f85ec7bedf7
+S -- main.nomi 136 --
+S import std::tasks.Task
+S
+S fn main()
+S     _ = Task.map_ok(Iter.repeat(1), fn x -> if x > 0 then Ok(x) else Err("none"), max_running: 2)
+S end
+S
+S
+T --- stderr ---
+T error: `Task.map_ok` of an infinite iterator (`Iter.repeat`) never finishes; limit it with `Iter.take` or `Iter.take_while`
+T  --> main.nomi:4:9
+T   |
+T 4 |     _ = Task.map_ok(Iter.repeat(1), fn x -> if x > 0 then Ok(x) else Err("none"), max_running: 2)
+T   |         ^^^^^^^^^^^
+T   = note: `Iter.repeat` never ends: main.nomi:4:21
+T
+C TestInfiniteIter_OtherSpellings@87189850
+A check main.nomi
+E 1
+N 0
+H cf08c85df73eb2f3b2654dfac69fbb1fedf497cdabf89e6a6a7f385cdb6267d0
+S -- main.nomi 86 --
+S import std::iter.Iter.{repeat, to_list}
+S
+S fn main()
+S     _ = repeat(1) |> to_list()
+S end
+S
+S
+T --- stderr ---
+T error: `Iter.to_list` of an infinite iterator (`Iter.repeat`) never finishes; limit it with `Iter.take` or `Iter.take_while`
+T  --> main.nomi:4:22
+T   |
+T 4 |     _ = repeat(1) |> to_list()
+T   |                      ^^^^^^^
+T   = note: `Iter.repeat` never ends: main.nomi:4:9
+T
+C TestInfiniteIter_OtherSpellings@b7fe03d8
+A check main.nomi
+E 1
+N 0
+H 76a1ce80da57e8c0cdebdc5894a131a5a4697401bc6c022121f6bc5540dd601d
+S -- main.nomi 122 --
+S import std::tasks.Task
+S
+S fn main()
+S     _ = Iter.repeat(1) |> Task.map(fn x -> x * 2, max_running: 2) |> Iter.to_list()
+S end
+S
+S
+T --- stderr ---
+T error: `Iter.to_list` of an infinite iterator (`Iter.repeat`) never finishes; limit it with `Iter.take` or `Iter.take_while`
+T  --> main.nomi:4:70
+T   |
+T 4 |     _ = Iter.repeat(1) |> Task.map(fn x -> x * 2, max_running: 2) |> Iter.to_list()
+T   |                                                                      ^^^^^^^^^^^^
+T   = note: `Iter.repeat` never ends: main.nomi:4:9
+T
+C TestInfiniteIter_Positions@b7e34e38
+A check main.nomi
+E 1
+N 0
+H 2f2738e94f6848c47d00a655e3ca32f4816fd0ba4b6f9ab974ac5fbadb5bc8d6
+S -- main.nomi 102 --
+S fn main()
+S     xs = Iter.repeat(5)
+S     _ = xs
+S     |> Iter.map(fn x -> x + 1)
+S     |> Iter.to_list()
+S end
+S
+S
+T --- stderr ---
+T error: `Iter.to_list` of an infinite iterator (`Iter.repeat`) never finishes; limit it with `Iter.take` or `Iter.take_while`
+T  --> main.nomi:5:8
+T   |
+T 5 |     |> Iter.to_list()
+T   |        ^^^^^^^^^^^^
+T   = note: `Iter.repeat` never ends: main.nomi:2:10
+T
+C TestInfiniteIter_Rejected@03ea1655
+A check main.nomi
+E 1
+N 0
+H 319ef0a1d063978fa09ab9e31abc89f47a890cb86504e3eddaa6083a2b2f2c95
+S -- main.nomi 82 --
+S fn main()
+S     _ = (Iter.from(0) |> Iter.map(fn x -> x + 1)) |> Iter.to_list()
+S end
+S
+S
+T --- stderr ---
+T error: `Iter.to_list` of an infinite iterator (`Iter.from`) never finishes; limit it with `Iter.take` or `Iter.take_while`
+T  --> main.nomi:2:54
+T   |
+T 2 |     _ = (Iter.from(0) |> Iter.map(fn x -> x + 1)) |> Iter.to_list()
+T   |                                                      ^^^^^^^^^^^^
+T   = note: `Iter.from` never ends: main.nomi:2:10
+T
+C TestInfiniteIter_Rejected@05b6e638
+A check main.nomi
+E 1
+N 0
+H ca4af4dc7cda5d813842dc987235bc5eed86434006fded193d6576a9ee5ceb11
+S -- main.nomi 63 --
+S fn main()
+S     _ = [1, 2] |> Iter.cycle() |> Iter.to_list()
+S end
+S
+S
+T --- stderr ---
+T error: `Iter.to_list` of an infinite iterator (`Iter.cycle`) never finishes; limit it with `Iter.take` or `Iter.take_while`
+T  --> main.nomi:2:35
+T   |
+T 2 |     _ = [1, 2] |> Iter.cycle() |> Iter.to_list()
+T   |                                   ^^^^^^^^^^^^
+T   = note: `Iter.cycle` never ends: main.nomi:2:19
+T
+C TestInfiniteIter_Rejected@0669ae9c
+A check main.nomi
+E 1
+N 0
+H da6e03b395517c4000e4a733d0728927b5bb71985441bdfab170373287b72038
+S -- main.nomi 74 --
+S fn main()
+S     _ = Iter.from(0) |> Iter.with_index() |> Iter.to_list()
+S end
+S
+S
+T --- stderr ---
+T error: `Iter.to_list` of an infinite iterator (`Iter.from`) never finishes; limit it with `Iter.take` or `Iter.take_while`
+T  --> main.nomi:2:46
+T   |
+T 2 |     _ = Iter.from(0) |> Iter.with_index() |> Iter.to_list()
+T   |                                              ^^^^^^^^^^^^
+T   = note: `Iter.from` never ends: main.nomi:2:9
+T
+C TestInfiniteIter_Rejected@0782a9b8
+A check main.nomi
+E 1
+N 0
+H 046db035b18b3dd63bc6b5e18074db1427c31ba01875e6cee7b58c275b465b1f
+S -- main.nomi 53 --
+S fn main()
+S     _ = Iter.repeat(1) |> Iter.count()
+S end
+S
+S
+T --- stderr ---
+T error: `Iter.count` of an infinite iterator (`Iter.repeat`) never finishes; limit it with `Iter.take` or `Iter.take_while`
+T  --> main.nomi:2:27
+T   |
+T 2 |     _ = Iter.repeat(1) |> Iter.count()
+T   |                           ^^^^^^^^^^
+T   = note: `Iter.repeat` never ends: main.nomi:2:9
+T
+C TestInfiniteIter_Rejected@11db8692
+A check main.nomi
+E 1
+N 0
+H f170861645bceeafc636683e7e74b3ecddde67276dacddc01e8dd6e12a796986
+S -- main.nomi 83 --
+S fn main()
+S     coin = 5
+S     _ = coin
+S     |> Iter.repeat()
+S     |> Iter.to_list()
+S end
+S
+S
+T --- stderr ---
+T error: `Iter.to_list` of an infinite iterator (`Iter.repeat`) never finishes; limit it with `Iter.take` or `Iter.take_while`
+T  --> main.nomi:5:8
+T   |
+T 5 |     |> Iter.to_list()
+T   |        ^^^^^^^^^^^^
+T   = note: `Iter.repeat` never ends: main.nomi:4:8
+T
+C TestInfiniteIter_Rejected@13277809
+A check main.nomi
+E 1
+N 0
+H 1e98044c67759d931589560adacc4990bd4c316766a379c3e9d692fae77d6534
+S -- main.nomi 100 --
+S fn main()
+S     _ = Range.from(-9_223_372_036_854_775_000) |> Range.step_by(-1) |> Iter.to_list()
+S end
+S
+S
+T --- stderr ---
+T error: `Iter.to_list` of an infinite iterator (`Range.step_by`) never finishes; limit it with `Iter.take` or `Iter.take_while`
+T  --> main.nomi:2:72
+T   |
+T 2 |     _ = Range.from(-9_223_372_036_854_775_000) |> Range.step_by(-1) |> Iter.to_list()
+T   |                                                                        ^^^^^^^^^^^^
+T   = note: `Range.step_by` never ends: main.nomi:2:51
+T
+C TestInfiniteIter_Rejected@1b42863a
+A check main.nomi
+E 1
+N 0
+H 3de6033327623b6f7aef58a1d7cb06473fa80e4b9035d797a5956aaf446815f4
+S -- main.nomi 53 --
+S fn main()
+S     _ = Iter.from(0) |> Iter.to_list()
+S end
+S
+S
+T --- stderr ---
+T error: `Iter.to_list` of an infinite iterator (`Iter.from`) never finishes; limit it with `Iter.take` or `Iter.take_while`
+T  --> main.nomi:2:25
+T   |
+T 2 |     _ = Iter.from(0) |> Iter.to_list()
+T   |                         ^^^^^^^^^^^^
+T   = note: `Iter.from` never ends: main.nomi:2:9
+T
+C TestInfiniteIter_Rejected@21531fa9
+A check main.nomi
+E 1
+N 0
+H b25b1e8c77f8ebf5fccc7be3142bb7cd8ddd94ecc55737388c64f39f644de9a0
+S -- main.nomi 66 --
+S fn main()
+S     _ = Iter.from(0) |> Iter.sort_by(fn x -> 0 - x)
+S end
+S
+S
+T --- stderr ---
+T error: `Iter.sort_by` of an infinite iterator (`Iter.from`) never finishes; limit it with `Iter.take` or `Iter.take_while`
+T  --> main.nomi:2:25
+T   |
+T 2 |     _ = Iter.from(0) |> Iter.sort_by(fn x -> 0 - x)
+T   |                         ^^^^^^^^^^^^
+T   = note: `Iter.from` never ends: main.nomi:2:9
+T
+C TestInfiniteIter_Rejected@2185bf21
+A check main.nomi
+E 1
+N 0
+H 1755a405b0ff0e347c99520fbfc8855d7ee1918b5ee603fc080409f7a8aa2e69
+S -- main.nomi 80 --
+S fn main()
+S     _ = Iter.from(0) |> Iter.map(fn x -> (x, x)) |> Iter.to_map()
+S end
+S
+S
+T --- stderr ---
+T error: `Iter.to_map` of an infinite iterator (`Iter.from`) never finishes; limit it with `Iter.take` or `Iter.take_while`
+T  --> main.nomi:2:53
+T   |
+T 2 |     _ = Iter.from(0) |> Iter.map(fn x -> (x, x)) |> Iter.to_map()
+T   |                                                     ^^^^^^^^^^^
+T   = note: `Iter.from` never ends: main.nomi:2:9
+T
+C TestInfiniteIter_Rejected@276fb7bd
+A check main.nomi
+E 1
+N 0
+H de4f05e6ddfdbf4399e476f41073cec651609eb352136b639ed424d1e81fe4d3
+S -- main.nomi 76 --
+S fn main()
+S     _ = Range.from(-5) |> Range.step_by(-2) |> Iter.to_list()
+S end
+S
+S
+T --- stderr ---
+T error: `Iter.to_list` of an infinite iterator (`Range.step_by`) never finishes; limit it with `Iter.take` or `Iter.take_while`
+T  --> main.nomi:2:48
+T   |
+T 2 |     _ = Range.from(-5) |> Range.step_by(-2) |> Iter.to_list()
+T   |                                                ^^^^^^^^^^^^
+T   = note: `Range.step_by` never ends: main.nomi:2:27
+T
+C TestInfiniteIter_Rejected@2dce8206
+A check main.nomi
+E 1
+N 0
+H c04abc2594476b93b78ac8ad44bdcfd4d3214dda5afa67d10260372d66391549
+S -- main.nomi 69 --
+S fn main()
+S     _ = Iter.from(0) |> Iter.drop(2) |> Iter.to_list()
+S end
+S
+S
+T --- stderr ---
+T error: `Iter.to_list` of an infinite iterator (`Iter.from`) never finishes; limit it with `Iter.take` or `Iter.take_while`
+T  --> main.nomi:2:41
+T   |
+T 2 |     _ = Iter.from(0) |> Iter.drop(2) |> Iter.to_list()
+T   |                                         ^^^^^^^^^^^^
+T   = note: `Iter.from` never ends: main.nomi:2:9
+T
+C TestInfiniteIter_Rejected@32dbfed6
+A check main.nomi
+E 1
+N 0
+H 01bee4242238a6d4397f66e49af478ea2f2324846b75f6f982037d53634e61e6
+S -- main.nomi 88 --
+S fn main()
+S     _ = Iter.from(0) |> Iter.drop_while(fn x -> x < 10) |> Iter.to_list()
+S end
+S
+S
+T --- stderr ---
+T error: `Iter.to_list` of an infinite iterator (`Iter.from`) never finishes; limit it with `Iter.take` or `Iter.take_while`
+T  --> main.nomi:2:60
+T   |
+T 2 |     _ = Iter.from(0) |> Iter.drop_while(fn x -> x < 10) |> Iter.to_list()
+T   |                                                            ^^^^^^^^^^^^
+T   = note: `Iter.from` never ends: main.nomi:2:9
+T
+C TestInfiniteIter_Rejected@362e366d
+A check main.nomi
+E 1
+N 0
+H 2c89aa493fd1f796315ac27ff87627a81b5341ca38651f1e4b8ab9d1a557d0de
+S -- main.nomi 78 --
+S fn main()
+S     _ = Range.naturals() |> Range.step_by(-3) |> Iter.to_list()
+S end
+S
+S
+T --- stderr ---
+T error: `Iter.to_list` of an infinite iterator (`Range.step_by`) never finishes; limit it with `Iter.take` or `Iter.take_while`
+T  --> main.nomi:2:50
+T   |
+T 2 |     _ = Range.naturals() |> Range.step_by(-3) |> Iter.to_list()
+T   |                                                  ^^^^^^^^^^^^
+T   = note: `Range.step_by` never ends: main.nomi:2:29
+T
+C TestInfiniteIter_Rejected@3b438f7a
+A check main.nomi
+E 1
+N 0
+H ac0f4f30397760a51845ee018d36b997761ff98df9056b786be93ca9b9898f04
+S -- main.nomi 95 --
+S fn main()
+S     _ = Iter.from(0) |> Iter.scan(0, fn total, x -> total + x) |> Iter.to_list()
+S end
+S
+S
+T --- stderr ---
+T error: `Iter.to_list` of an infinite iterator (`Iter.from`) never finishes; limit it with `Iter.take` or `Iter.take_while`
+T  --> main.nomi:2:67
+T   |
+T 2 |     _ = Iter.from(0) |> Iter.scan(0, fn total, x -> total + x) |> Iter.to_list()
+T   |                                                                   ^^^^^^^^^^^^
+T   = note: `Iter.from` never ends: main.nomi:2:9
+T
+C TestInfiniteIter_Rejected@3ba39444
+A check main.nomi
+E 1
+N 0
+H f3b96575b42df24cf190b313f927e27a6f37c951ba58a0833ef47b99ae98e70e
+S -- main.nomi 75 --
+S fn main()
+S     _ = Range.from(-5) |> Range.step_by(2) |> Iter.to_list()
+S end
+S
+S
+T --- stderr ---
+T error: `Iter.to_list` of an infinite iterator (`Range.step_by`) never finishes; limit it with `Iter.take` or `Iter.take_while`
+T  --> main.nomi:2:47
+T   |
+T 2 |     _ = Range.from(-5) |> Range.step_by(2) |> Iter.to_list()
+T   |                                               ^^^^^^^^^^^^
+T   = note: `Range.step_by` never ends: main.nomi:2:27
+T
+C TestInfiniteIter_Rejected@3bc6f02d
+A check main.nomi
+E 1
+N 0
+H deeb0959e3d35fa7a96da12bc7f0fe9dad61d495f0d251ed5952e4b82eb183a7
+S -- main.nomi 49 --
+S fn main()
+S     _ = Iter.from(0) |> Iter.min()
+S end
+S
+S
+T --- stderr ---
+T error: `Iter.min` of an infinite iterator (`Iter.from`) never finishes; limit it with `Iter.take` or `Iter.take_while`
+T  --> main.nomi:2:25
+T   |
+T 2 |     _ = Iter.from(0) |> Iter.min()
+T   |                         ^^^^^^^^
+T   = note: `Iter.from` never ends: main.nomi:2:9
+T
+C TestInfiniteIter_Rejected@3e8368b8
+A check main.nomi
+E 1
+N 0
+H 7deb72c6bfa4baef507d81f62cb4453946011ab7ad7b0f82795eb2115b14990d
+S -- main.nomi 73 --
+S fn main()
+S     _ = Iter.from(0) |> Iter.concat([1]) |> Iter.to_list()
+S end
+S
+S
+T --- stderr ---
+T error: `Iter.to_list` of an infinite iterator (`Iter.from`) never finishes; limit it with `Iter.take` or `Iter.take_while`
+T  --> main.nomi:2:45
+T   |
+T 2 |     _ = Iter.from(0) |> Iter.concat([1]) |> Iter.to_list()
+T   |                                             ^^^^^^^^^^^^
+T   = note: `Iter.from` never ends: main.nomi:2:9
+T
+C TestInfiniteIter_Rejected@3fb45d15
+A check main.nomi
+E 1
+N 0
+H 4063436ae13e190ec5aceda3df04e30e62f63ca47179cf6cc5fb313d0f85d9a3
+S -- main.nomi 68 --
+S fn main()
+S     _ = Iter.from(0) |> Iter.partition(fn x -> x > 1)
+S end
+S
+S
+T --- stderr ---
+T error: `Iter.partition` of an infinite iterator (`Iter.from`) never finishes; limit it with `Iter.take` or `Iter.take_while`
+T  --> main.nomi:2:25
+T   |
+T 2 |     _ = Iter.from(0) |> Iter.partition(fn x -> x > 1)
+T   |                         ^^^^^^^^^^^^^^
+T   = note: `Iter.from` never ends: main.nomi:2:9
+T
+C TestInfiniteIter_Rejected@40259148
+A check main.nomi
+E 1
+N 0
+H 2a7e58ab79cb73b1265cb119b17a3094e9a347722fc78d91aaca6aba2715533d
+S -- main.nomi 104 --
+S fn main()
+S     xs = [1, 2]
+S     xs = Iter.cycle(xs)
+S     xs = Iter.cycle([1])
+S     _ = Iter.to_list(xs)
+S end
+S
+S
+T --- stderr ---
+T error: binding 'xs' is never read
+T  --> main.nomi:3:5
+T   |
+T 3 |     xs = Iter.cycle(xs)
+T   |     ^^
+T   = help: prefix it with '_' if the value is intentionally ignored
+T
+T error: `Iter.to_list` of an infinite iterator (`Iter.cycle`) never finishes; limit it with `Iter.take` or `Iter.take_while`
+T  --> main.nomi:5:9
+T   |
+T 5 |     _ = Iter.to_list(xs)
+T   |         ^^^^^^^^^^^^
+T   = note: `Iter.cycle` never ends: main.nomi:4:10
+T
+C TestInfiniteIter_Rejected@45fcb288
+A check main.nomi
+E 1
+N 0
+H 06984fce718d0eab0e6e091e91182b54811b3b0f1f6ec8dbae09184e84dba14e
+S -- main.nomi 80 --
+S fn main()
+S     _ = Range.from(100_000_000_000_000_000_000) |> Iter.to_list()
+S end
+S
+S
+T --- stderr ---
+T error: `Iter.to_list` of an infinite iterator (`Range.from`) never finishes; limit it with `Iter.take` or `Iter.take_while`
+T  --> main.nomi:2:52
+T   |
+T 2 |     _ = Range.from(100_000_000_000_000_000_000) |> Iter.to_list()
+T   |                                                    ^^^^^^^^^^^^
+T   = note: `Range.from` never ends: main.nomi:2:9
+T
+C TestInfiniteIter_Rejected@4debdfd9
+A check main.nomi
+E 1
+N 0
+H cf936988acf198d04fd0a36aa710f7472d7c01e2a182794800d8aa96986913ab
+S -- main.nomi 75 --
+S fn main()
+S     _ = Iter.repeat([1]) |> Iter.flatten() |> Iter.to_list()
+S end
+S
+S
+T --- stderr ---
+T error: `Iter.to_list` of an infinite iterator (`Iter.repeat`) never finishes; limit it with `Iter.take` or `Iter.take_while`
+T  --> main.nomi:2:47
+T   |
+T 2 |     _ = Iter.repeat([1]) |> Iter.flatten() |> Iter.to_list()
+T   |                                               ^^^^^^^^^^^^
+T   = note: `Iter.repeat` never ends: main.nomi:2:9
+T
+C TestInfiniteIter_Rejected@516c5814
+A check main.nomi
+E 1
+N 0
+H 47b190e85cefa2f3a156c62e6da76e2ef731a8129e21e0a39bd90cca110da6a9
+S -- main.nomi 78 --
+S fn main()
+S     _ = Range.from(9_223_372_036_854_775_806) |> Iter.to_list()
+S end
+S
+S
+T --- stderr ---
+T error: `Iter.to_list` of an infinite iterator (`Range.from`) never finishes; limit it with `Iter.take` or `Iter.take_while`
+T  --> main.nomi:2:50
+T   |
+T 2 |     _ = Range.from(9_223_372_036_854_775_806) |> Iter.to_list()
+T   |                                                  ^^^^^^^^^^^^
+T   = note: `Range.from` never ends: main.nomi:2:9
+T
+C TestInfiniteIter_Rejected@5621d9b1
+A check main.nomi
+E 1
+N 0
+H f9b0d3ed8c790c40c3e08f41cd30ea190020aebda183c169a45528cbbfaca99d
+S -- main.nomi 63 --
+S fn main()
+S     _ = Iter.repeat(1) |> Iter.max_by(fn x -> x)
+S end
+S
+S
+T --- stderr ---
+T error: `Iter.max_by` of an infinite iterator (`Iter.repeat`) never finishes; limit it with `Iter.take` or `Iter.take_while`
+T  --> main.nomi:2:27
+T   |
+T 2 |     _ = Iter.repeat(1) |> Iter.max_by(fn x -> x)
+T   |                           ^^^^^^^^^^^
+T   = note: `Iter.repeat` never ends: main.nomi:2:9
+T
+C TestInfiniteIter_Rejected@58862657
+A check main.nomi
+E 1
+N 0
+H d4e102d022e6c06d39fc1e7d55c6ee8cd6c1e908071b1cf69f7c80b1a1fb3232
+S -- main.nomi 69 --
+S fn main()
+S     _ = Iter.from(0) |> Iter.cycle() |> Iter.to_list()
+S end
+S
+S
+T --- stderr ---
+T error: `Iter.to_list` of an infinite iterator (`Iter.from`) never finishes; limit it with `Iter.take` or `Iter.take_while`
+T  --> main.nomi:2:41
+T   |
+T 2 |     _ = Iter.from(0) |> Iter.cycle() |> Iter.to_list()
+T   |                                         ^^^^^^^^^^^^
+T   = note: `Iter.from` never ends: main.nomi:2:9
+T
+C TestInfiniteIter_Rejected@5b651d5e
+A check main.nomi
+E 1
+N 0
+H 54dc65e9754228cb48a3467e2c0f64c8df0e7c32f40c8e578663eaf55beb529a
+S -- main.nomi 61 --
+S fn main()
+S     Iter.repeat(1) |> Iter.each(fn _x -> Unit)
+S end
+S
+S
+T --- stderr ---
+T error: `Iter.each` of an infinite iterator (`Iter.repeat`) never finishes; limit it with `Iter.take` or `Iter.take_while`
+T  --> main.nomi:2:23
+T   |
+T 2 |     Iter.repeat(1) |> Iter.each(fn _x -> Unit)
+T   |                       ^^^^^^^^^
+T   = note: `Iter.repeat` never ends: main.nomi:2:5
+T
+C TestInfiniteIter_Rejected@5e4d8b66
+A check main.nomi
+E 1
+N 0
+H 66da52daea3ed0f760aa6addad356164addad4283f55266f0dc3301c68ddb61f
+S -- main.nomi 65 --
+S fn main()
+S     _ = {1 => 2} |> Iter.cycle() |> Iter.to_list()
+S end
+S
+S
+T --- stderr ---
+T error: `Iter.to_list` of an infinite iterator (`Iter.cycle`) never finishes; limit it with `Iter.take` or `Iter.take_while`
+T  --> main.nomi:2:37
+T   |
+T 2 |     _ = {1 => 2} |> Iter.cycle() |> Iter.to_list()
+T   |                                     ^^^^^^^^^^^^
+T   = note: `Iter.cycle` never ends: main.nomi:2:21
+T
+C TestInfiniteIter_Rejected@67c24091
+A check main.nomi
+E 1
+N 0
+H c3e6a1d65441f7d6d989988fff824a64e914e894f3e9145e920e0790e46c80b4
+S -- main.nomi 55 --
+S fn main()
+S     _ = Iter.repeat(1) |> Iter.to_list()
+S end
+S
+S
+T --- stderr ---
+T error: `Iter.to_list` of an infinite iterator (`Iter.repeat`) never finishes; limit it with `Iter.take` or `Iter.take_while`
+T  --> main.nomi:2:27
+T   |
+T 2 |     _ = Iter.repeat(1) |> Iter.to_list()
+T   |                           ^^^^^^^^^^^^
+T   = note: `Iter.repeat` never ends: main.nomi:2:9
+T
+C TestInfiniteIter_Rejected@6a76e2eb
+A check main.nomi
+E 1
+N 0
+H e963eead166acbf31fdaba571504a99524a662c80c3d15764847889a8062a1f2
+S -- main.nomi 55 --
+S fn main()
+S     _ = Iter.from(0) |> Iter.to_vector()
+S end
+S
+S
+T --- stderr ---
+T error: `Iter.to_vector` of an infinite iterator (`Iter.from`) never finishes; limit it with `Iter.take` or `Iter.take_while`
+T  --> main.nomi:2:25
+T   |
+T 2 |     _ = Iter.from(0) |> Iter.to_vector()
+T   |                         ^^^^^^^^^^^^^^
+T   = note: `Iter.from` never ends: main.nomi:2:9
+T
+C TestInfiniteIter_Rejected@6c38a2a7
+A check main.nomi
+E 1
+N 0
+H cc77db88f8cbeb2e0f02f62ccbfffa49d9e7d78d479b0b180aa051cbe18a1bc3
+S -- main.nomi 80 --
+S fn main()
+S     _ = Iter.from(0) |> Iter.map(fn x -> x * 2) |> Iter.to_list()
+S end
+S
+S
+T --- stderr ---
+T error: `Iter.to_list` of an infinite iterator (`Iter.from`) never finishes; limit it with `Iter.take` or `Iter.take_while`
+T  --> main.nomi:2:52
+T   |
+T 2 |     _ = Iter.from(0) |> Iter.map(fn x -> x * 2) |> Iter.to_list()
+T   |                                                    ^^^^^^^^^^^^
+T   = note: `Iter.from` never ends: main.nomi:2:9
+T
+C TestInfiniteIter_Rejected@6f28ec9f
+A check main.nomi
+E 1
+N 0
+H 2499286d3dbd328b64744aa8097660026a07fecb6390f535ab30edea343fe9fc
+S -- main.nomi 113 --
+S fn main()
+S     _ = Iter.from(0) |> Iter.filter_map(fn x -> if x > 3 then Some(x) else None) |> Iter.to_list()
+S end
+S
+S
+T --- stderr ---
+T error: `Iter.to_list` of an infinite iterator (`Iter.from`) never finishes; limit it with `Iter.take` or `Iter.take_while`
+T  --> main.nomi:2:85
+T   |
+T 2 |     _ = Iter.from(0) |> Iter.filter_map(fn x -> if x > 3 then Some(x) else None) |> Iter.to_list()
+T   |                                                                                     ^^^^^^^^^^^^
+T   = note: `Iter.from` never ends: main.nomi:2:9
+T
+C TestInfiniteIter_Rejected@7489074e
+A check main.nomi
+E 1
+N 0
+H 8f292270c9ce946c8092fe7625e5d0d5279abbab5470cec3d884c68e4d5f7e67
+S -- main.nomi 54 --
+S fn main()
+S     _ = Range.from(1) |> Iter.to_list()
+S end
+S
+S
+T --- stderr ---
+T error: `Iter.to_list` of an infinite iterator (`Range.from`) never finishes; limit it with `Iter.take` or `Iter.take_while`
+T  --> main.nomi:2:26
+T   |
+T 2 |     _ = Range.from(1) |> Iter.to_list()
+T   |                          ^^^^^^^^^^^^
+T   = note: `Range.from` never ends: main.nomi:2:9
+T
+C TestInfiniteIter_Rejected@7e874b86
+A check main.nomi
+E 1
+N 0
+H 42facdbb89ca67c9631bbd93f7c25f1bc83f95a56758af69c416c6f078fd640a
+S -- main.nomi 50 --
+S fn main()
+S     _ = Iter.from(0) |> Iter.sort()
+S end
+S
+S
+T --- stderr ---
+T error: `Iter.sort` of an infinite iterator (`Iter.from`) never finishes; limit it with `Iter.take` or `Iter.take_while`
+T  --> main.nomi:2:25
+T   |
+T 2 |     _ = Iter.from(0) |> Iter.sort()
+T   |                         ^^^^^^^^^
+T   = note: `Iter.from` never ends: main.nomi:2:9
+T
+C TestInfiniteIter_Rejected@881901ba
+A check main.nomi
+E 1
+N 0
+H 650a1f7db13d014400ca2e10928b3eabbab4aa6caf149584c15a9d1ee7a0982a
+S -- main.nomi 71 --
+S fn main()
+S     _ = Iter.from(0) |> Iter.chunks(3) |> Iter.to_list()
+S end
+S
+S
+T --- stderr ---
+T error: `Iter.to_list` of an infinite iterator (`Iter.from`) never finishes; limit it with `Iter.take` or `Iter.take_while`
+T  --> main.nomi:2:43
+T   |
+T 2 |     _ = Iter.from(0) |> Iter.chunks(3) |> Iter.to_list()
+T   |                                           ^^^^^^^^^^^^
+T   = note: `Iter.from` never ends: main.nomi:2:9
+T
+C TestInfiniteIter_Rejected@897a62ff
+A check main.nomi
+E 1
+N 0
+H aee3bf74c4821fb5308d24b84dd31883d14a1a1509e572f4a4cfaeb020a73355
+S -- main.nomi 55 --
+S fn main()
+S     _ = Range.naturals() |> Iter.count()
+S end
+S
+S
+T --- stderr ---
+T error: `Iter.count` of an infinite iterator (`Range.naturals`) never finishes; limit it with `Iter.take` or `Iter.take_while`
+T  --> main.nomi:2:29
+T   |
+T 2 |     _ = Range.naturals() |> Iter.count()
+T   |                             ^^^^^^^^^^
+T   = note: `Range.naturals` never ends: main.nomi:2:9
+T
+C TestInfiniteIter_Rejected@8a3b73e8
+A check main.nomi
+E 1
+N 0
+H 2f51d0028197efc4adbc3096ec7981d85d35bbf89fce59462b505d5ec8fa6ff6
+S -- main.nomi 75 --
+S fn main()
+S     _ = Iter.count(Iter.zip(Iter.from(0), Range.naturals()))
+S end
+S
+S
+T --- stderr ---
+T error: `Iter.count` of an infinite iterator (`Iter.from`) never finishes; limit it with `Iter.take` or `Iter.take_while`
+T  --> main.nomi:2:9
+T   |
+T 2 |     _ = Iter.count(Iter.zip(Iter.from(0), Range.naturals()))
+T   |         ^^^^^^^^^^
+T   = note: `Iter.from` never ends: main.nomi:2:29
+T
+C TestInfiniteIter_Rejected@8d6a4e7e
+A check main.nomi
+E 1
+N 0
+H 4457d9f58f80876c382038186a41e2dbd9d12efcdad51b594575136aa2375cd1
+S -- main.nomi 51 --
+S fn main()
+S     _ = Iter.repeat(1) |> Iter.max()
+S end
+S
+S
+T --- stderr ---
+T error: `Iter.max` of an infinite iterator (`Iter.repeat`) never finishes; limit it with `Iter.take` or `Iter.take_while`
+T  --> main.nomi:2:27
+T   |
+T 2 |     _ = Iter.repeat(1) |> Iter.max()
+T   |                           ^^^^^^^^
+T   = note: `Iter.repeat` never ends: main.nomi:2:9
+T
+C TestInfiniteIter_Rejected@8ea22da6
+A check main.nomi
+E 1
+N 0
+H 3411ecf0d0c3ddc3393207997647cf45fb760748871a2d7871154964c75e2895
+S -- main.nomi 81 --
+S fn main()
+S     _ = Iter.zip(Iter.from(0), Iter.repeat("a")) |> Iter.to_list()
+S end
+S
+S
+T --- stderr ---
+T error: `Iter.to_list` of an infinite iterator (`Iter.from`) never finishes; limit it with `Iter.take` or `Iter.take_while`
+T  --> main.nomi:2:53
+T   |
+T 2 |     _ = Iter.zip(Iter.from(0), Iter.repeat("a")) |> Iter.to_list()
+T   |                                                     ^^^^^^^^^^^^
+T   = note: `Iter.from` never ends: main.nomi:2:18
+T
+C TestInfiniteIter_Rejected@8fe1f6b5
+A check main.nomi
+E 1
+N 0
+H 779cdb51b7ba10f70ba9457a811469058c73344438a238dd2bd14431435ec85e
+S -- main.nomi 55 --
+S fn main()
+S     _ = Range.from(-1) |> Iter.to_list()
+S end
+S
+S
+T --- stderr ---
+T error: `Iter.to_list` of an infinite iterator (`Range.from`) never finishes; limit it with `Iter.take` or `Iter.take_while`
+T  --> main.nomi:2:27
+T   |
+T 2 |     _ = Range.from(-1) |> Iter.to_list()
+T   |                           ^^^^^^^^^^^^
+T   = note: `Range.from` never ends: main.nomi:2:9
+T
+C TestInfiniteIter_Rejected@95121fc0
+A check main.nomi
+E 1
+N 0
+H 2fbd38b8a0f1d85feaf291b5f6a5f9f5e5f0bbc5fdfe21ef93e0fc1cc359f2dd
+S -- main.nomi 50 --
+S fn main()
+S     _ = Iter.from(0) |> Iter.last()
+S end
+S
+S
+T --- stderr ---
+T error: `Iter.last` of an infinite iterator (`Iter.from`) never finishes; limit it with `Iter.take` or `Iter.take_while`
+T  --> main.nomi:2:25
+T   |
+T 2 |     _ = Iter.from(0) |> Iter.last()
+T   |                         ^^^^^^^^^
+T   = note: `Iter.from` never ends: main.nomi:2:9
+T
+C TestInfiniteIter_Rejected@96d961de
+A check main.nomi
+E 1
+N 0
+H 8354af57a95568d862d3fa2a83ec2ff915ea4b786cffa804624ce8b36f7f5119
+S -- main.nomi 68 --
+S fn main()
+S     _ = String.join(Iter.repeat("a"), separator: ",")
+S end
+S
+S
+T --- stderr ---
+T error: `String.join` of an infinite iterator (`Iter.repeat`) never finishes; limit it with `Iter.take` or `Iter.take_while`
+T  --> main.nomi:2:9
+T   |
+T 2 |     _ = String.join(Iter.repeat("a"), separator: ",")
+T   |         ^^^^^^^^^^^
+T   = note: `Iter.repeat` never ends: main.nomi:2:21
+T
+C TestInfiniteIter_Rejected@9f36f1b6
+A check main.nomi
+E 1
+N 0
+H ef6faa6a9bae27c59dcf56cb083a35002440114627ac9dff5246fda472a39c2a
+S -- main.nomi 60 --
+S fn main()
+S     _ = Iter.repeat("a") |> String.join(", ")
+S end
+S
+S
+T --- stderr ---
+T error: `String.join` of an infinite iterator (`Iter.repeat`) never finishes; limit it with `Iter.take` or `Iter.take_while`
+T  --> main.nomi:2:29
+T   |
+T 2 |     _ = Iter.repeat("a") |> String.join(", ")
+T   |                             ^^^^^^^^^^^
+T   = note: `Iter.repeat` never ends: main.nomi:2:9
+T
+C TestInfiniteIter_Rejected@9fae860a
+A check main.nomi
+E 1
+N 0
+H 5ddf99de1b8e41ace4f0bfe11740c249e564030b3d57e4a3183284874e9f5e79
+S -- main.nomi 81 --
+S fn main()
+S     _ = Iter.from(0) |> Iter.group_by(fn x -> Int.remainder(x, 2))
+S end
+S
+S
+T --- stderr ---
+T error: `Iter.group_by` of an infinite iterator (`Iter.from`) never finishes; limit it with `Iter.take` or `Iter.take_while`
+T  --> main.nomi:2:25
+T   |
+T 2 |     _ = Iter.from(0) |> Iter.group_by(fn x -> Int.remainder(x, 2))
+T   |                         ^^^^^^^^^^^^^
+T   = note: `Iter.from` never ends: main.nomi:2:9
+T
+C TestInfiniteIter_Rejected@a123bfb1
+A check main.nomi
+E 1
+N 0
+H 7fa80a41213448d7b719be492496f613fbc016d4c52460581e4cad94cbaa9e93
+S -- main.nomi 66 --
+S fn main()
+S     _ = Iter.from(0) |> Iter.sort_with(Int.compare)
+S end
+S
+S
+T --- stderr ---
+T error: `Iter.sort_with` of an infinite iterator (`Iter.from`) never finishes; limit it with `Iter.take` or `Iter.take_while`
+T  --> main.nomi:2:25
+T   |
+T 2 |     _ = Iter.from(0) |> Iter.sort_with(Int.compare)
+T   |                         ^^^^^^^^^^^^^^
+T   = note: `Iter.from` never ends: main.nomi:2:9
+T
+C TestInfiniteIter_Rejected@a41d61d1
+A check main.nomi
+E 1
+N 0
+H 220356eca256b0f429740d35ba59973dcbb0561a766ff0e370bc8e5b1e108e12
+S -- main.nomi 57 --
+S fn main()
+S     _ = Iter.from(0) |> Iter.frequencies()
+S end
+S
+S
+T --- stderr ---
+T error: `Iter.frequencies` of an infinite iterator (`Iter.from`) never finishes; limit it with `Iter.take` or `Iter.take_while`
+T  --> main.nomi:2:25
+T   |
+T 2 |     _ = Iter.from(0) |> Iter.frequencies()
+T   |                         ^^^^^^^^^^^^^^^^
+T   = note: `Iter.from` never ends: main.nomi:2:9
+T
+C TestInfiniteIter_Rejected@adce10fd
+A check main.nomi
+E 1
+N 0
+H 35b0bf96d3d45eb60fa27745bf6fe5cdd687cace45ec3275c018973360e73ad6
+S -- main.nomi 76 --
+S fn main()
+S     _ = Iter.concat([1, 2], Iter.repeat(3)) |> Iter.to_list()
+S end
+S
+S
+T --- stderr ---
+T error: `Iter.to_list` of an infinite iterator (`Iter.repeat`) never finishes; limit it with `Iter.take` or `Iter.take_while`
+T  --> main.nomi:2:48
+T   |
+T 2 |     _ = Iter.concat([1, 2], Iter.repeat(3)) |> Iter.to_list()
+T   |                                                ^^^^^^^^^^^^
+T   = note: `Iter.repeat` never ends: main.nomi:2:29
+T
+C TestInfiniteIter_Rejected@af28ad83
+A check main.nomi
+E 1
+N 0
+H e84ae68fecd677876d5be8c8e0055acf645c3c1f4018544025fb03120c58c117
+S -- main.nomi 100 --
+S fn main()
+S     xs = Iter.from(0)
+S     ys = xs |> Iter.map(fn x -> x * 2)
+S     _ = ys |> Iter.sum()
+S end
+S
+S
+T --- stderr ---
+T error: `Iter.sum` of an infinite iterator (`Iter.from`) never finishes; limit it with `Iter.take` or `Iter.take_while`
+T  --> main.nomi:4:15
+T   |
+T 4 |     _ = ys |> Iter.sum()
+T   |               ^^^^^^^^
+T   = note: `Iter.from` never ends: main.nomi:2:10
+T
+C TestInfiniteIter_Rejected@b03a89df
+A check main.nomi
+E 1
+N 0
+H 918db40c6e925e855bd70d423ed36a0e29e169138485cfe4a50ec3afbf54be73
+S -- main.nomi 241 --
+S fn main()
+S     _ = Iter.from(0)
+S     |> Iter.map(fn x -> x * 2)
+S     |> Iter.filter(fn x -> x > 3)
+S     |> Iter.with_index()
+S     |> Iter.map(fn (i, _) -> i)
+S     |> Iter.chunks(2)
+S     |> Iter.flat_map(fn chunk -> chunk)
+S     |> Iter.to_list()
+S end
+S
+S
+T --- stderr ---
+T error: `Iter.to_list` of an infinite iterator (`Iter.from`) never finishes; limit it with `Iter.take` or `Iter.take_while`
+T  --> main.nomi:9:8
+T   |
+T 9 |     |> Iter.to_list()
+T   |        ^^^^^^^^^^^^
+T   = note: `Iter.from` never ends: main.nomi:2:9
+T
+C TestInfiniteIter_Rejected@b4f94490
+A check main.nomi
+E 1
+N 0
+H ba25f659ee399e4270d9aa96b4f07e4bd51627532e1885eef3bbd81142bda6c4
+S -- main.nomi 86 --
+S fn main()
+S     _ = Iter.from(0) |> Iter.flat_map(fn x -> [x, x]) |> Iter.to_list()
+S end
+S
+S
+T --- stderr ---
+T error: `Iter.to_list` of an infinite iterator (`Iter.from`) never finishes; limit it with `Iter.take` or `Iter.take_while`
+T  --> main.nomi:2:58
+T   |
+T 2 |     _ = Iter.from(0) |> Iter.flat_map(fn x -> [x, x]) |> Iter.to_list()
+T   |                                                          ^^^^^^^^^^^^
+T   = note: `Iter.from` never ends: main.nomi:2:9
+T
+C TestInfiniteIter_Rejected@bdafbcb0
+A check main.nomi
+E 1
+N 0
+H 3b48517e1560fd34b02c980bd1751314292362d602e4b1d507fb33178b7bc2a6
+S -- main.nomi 69 --
+S fn main()
+S     _ = Iter.iterate(1, fn n -> n + 1) |> Iter.count()
+S end
+S
+S
+T --- stderr ---
+T error: `Iter.count` of an infinite iterator (`Iter.iterate`) never finishes; limit it with `Iter.take` or `Iter.take_while`
+T  --> main.nomi:2:43
+T   |
+T 2 |     _ = Iter.iterate(1, fn n -> n + 1) |> Iter.count()
+T   |                                           ^^^^^^^^^^
+T   = note: `Iter.iterate` never ends: main.nomi:2:9
+T
+C TestInfiniteIter_Rejected@be6374e1
+A check main.nomi
+E 1
+N 0
+H 9cc009fb7e1a3cec3484360823a6ba601b0d1398cd6f03ecf67a09ded563f77e
+S -- main.nomi 81 --
+S fn main()
+S     _ = Iter.repeat(1) |> Iter.reduce(0, fn total, x -> total + x)
+S end
+S
+S
+T --- stderr ---
+T error: `Iter.reduce` of an infinite iterator (`Iter.repeat`) never finishes; limit it with `Iter.take` or `Iter.take_while`
+T  --> main.nomi:2:27
+T   |
+T 2 |     _ = Iter.repeat(1) |> Iter.reduce(0, fn total, x -> total + x)
+T   |                           ^^^^^^^^^^^
+T   = note: `Iter.repeat` never ends: main.nomi:2:9
+T
+C TestInfiniteIter_Rejected@bf74e0b0
+A check main.nomi
+E 1
+N 0
+H b57ce9dfda856d8b9fc0a33e25e393e5410a87deceb59bd977148e8fca423d76
+S -- main.nomi 66 --
+S fn main()
+S     _ = Vector[1] |> Iter.cycle() |> Iter.to_list()
+S end
+S
+S
+T --- stderr ---
+T error: `Iter.to_list` of an infinite iterator (`Iter.cycle`) never finishes; limit it with `Iter.take` or `Iter.take_while`
+T  --> main.nomi:2:38
+T   |
+T 2 |     _ = Vector[1] |> Iter.cycle() |> Iter.to_list()
+T   |                                      ^^^^^^^^^^^^
+T   = note: `Iter.cycle` never ends: main.nomi:2:22
+T
+C TestInfiniteIter_Rejected@c2a59b5f
+A check main.nomi
+E 1
+N 0
+H 8768975714cfa109312d7d807f0c9da49bb95324d065d5ad318f7487342d0f30
+S -- main.nomi 138 --
+S fn main()
+S     _ = [1]
+S     |> Iter.map(fn n ->
+S         xs = Iter.repeat(n)
+S         xs |> Iter.to_list()
+S     end)
+S     |> Iter.to_list()
+S end
+S
+S
+T --- stderr ---
+T error: `Iter.to_list` of an infinite iterator (`Iter.repeat`) never finishes; limit it with `Iter.take` or `Iter.take_while`
+T  --> main.nomi:5:15
+T   |
+T 5 |         xs |> Iter.to_list()
+T   |               ^^^^^^^^^^^^
+T   = note: `Iter.repeat` never ends: main.nomi:4:14
+T
+C TestInfiniteIter_Rejected@c411b3d7
+A check main.nomi
+E 1
+N 0
+H ef0330141939ad66b7c91c9ce8010fce05fb54b6242622462fd861adf4d67431
+S -- main.nomi 47 --
+S fn main()
+S     Iter.repeat(1) |> Iter.run()
+S end
+S
+S
+T --- stderr ---
+T error: `Iter.run` of an infinite iterator (`Iter.repeat`) never finishes; limit it with `Iter.take` or `Iter.take_while`
+T  --> main.nomi:2:23
+T   |
+T 2 |     Iter.repeat(1) |> Iter.run()
+T   |                       ^^^^^^^^
+T   = note: `Iter.repeat` never ends: main.nomi:2:5
+T
+C TestInfiniteIter_Rejected@c4dcb4f2
+A check main.nomi
+E 1
+N 0
+H 96b2e3464cd37af3d1362a8bdea6c7c2cd29eebef29b126d72d8cffe910aafe4
+S -- main.nomi 87 --
+S fn main()
+S     _ = Iter.repeat(Option.Some(1)) |> Option.values() |> Iter.to_list()
+S end
+S
+S
+T --- stderr ---
+T error: `Iter.to_list` of an infinite iterator (`Iter.repeat`) never finishes; limit it with `Iter.take` or `Iter.take_while`
+T  --> main.nomi:2:59
+T   |
+T 2 |     _ = Iter.repeat(Option.Some(1)) |> Option.values() |> Iter.to_list()
+T   |                                                           ^^^^^^^^^^^^
+T   = note: `Iter.repeat` never ends: main.nomi:2:9
+T
+C TestInfiniteIter_Rejected@c53d1b92
+A check main.nomi
+E 1
+N 0
+H f6b4df1a611036c65ab793b2955ce2c30dbe39530181abe6e81aa2ee14e02205
+S -- main.nomi 77 --
+S fn main()
+S     _ = Range.from(-9_223_372_036_854_775_807) |> Iter.count()
+S end
+S
+S
+T --- stderr ---
+T error: `Iter.count` of an infinite iterator (`Range.from`) never finishes; limit it with `Iter.take` or `Iter.take_while`
+T  --> main.nomi:2:51
+T   |
+T 2 |     _ = Range.from(-9_223_372_036_854_775_807) |> Iter.count()
+T   |                                                   ^^^^^^^^^^
+T   = note: `Range.from` never ends: main.nomi:2:9
+T
+C TestInfiniteIter_Rejected@c8172a39
+A check main.nomi
+E 1
+N 0
+H eda2aebb86d92a2dde67fcb83219204e6cb68157f37a90a14b83f49ec0caead7
+S -- main.nomi 52 --
+S fn main()
+S     _ = Iter.from(0) |> Iter.to_set()
+S end
+S
+S
+T --- stderr ---
+T error: `Iter.to_set` of an infinite iterator (`Iter.from`) never finishes; limit it with `Iter.take` or `Iter.take_while`
+T  --> main.nomi:2:25
+T   |
+T 2 |     _ = Iter.from(0) |> Iter.to_set()
+T   |                         ^^^^^^^^^^^
+T   = note: `Iter.from` never ends: main.nomi:2:9
+T
+C TestInfiniteIter_Rejected@c9128bf5
+A check main.nomi
+E 1
+N 0
+H 1c09c437992609f87fbbad7e06ad32b24e119bb31ec7f78957e6b1661a9f0991
+S -- main.nomi 63 --
+S fn main()
+S     _ = Iter.repeat(1) |> Iter.min_by(fn x -> x)
+S end
+S
+S
+T --- stderr ---
+T error: `Iter.min_by` of an infinite iterator (`Iter.repeat`) never finishes; limit it with `Iter.take` or `Iter.take_while`
+T  --> main.nomi:2:27
+T   |
+T 2 |     _ = Iter.repeat(1) |> Iter.min_by(fn x -> x)
+T   |                           ^^^^^^^^^^^
+T   = note: `Iter.repeat` never ends: main.nomi:2:9
+T
+C TestInfiniteIter_Rejected@d73a39a0
+A check main.nomi
+E 1
+N 0
+H d41dd822a17dec2aca1925274acd1099a3fd3cb8a292df6cd9753b2759a5d361
+S -- main.nomi 74 --
+S fn main()
+S     _ = Range.from(1) |> Range.step_by(2) |> Iter.to_list()
+S end
+S
+S
+T --- stderr ---
+T error: `Iter.to_list` of an infinite iterator (`Range.step_by`) never finishes; limit it with `Iter.take` or `Iter.take_while`
+T  --> main.nomi:2:46
+T   |
+T 2 |     _ = Range.from(1) |> Range.step_by(2) |> Iter.to_list()
+T   |                                              ^^^^^^^^^^^^
+T   = note: `Range.step_by` never ends: main.nomi:2:26
+T
+C TestInfiniteIter_Rejected@d82818de
+A check main.nomi
+E 1
+N 0
+H b722313cc82c210a03b78e98f703ef76a6d5e82d516104ae71f9c00581c6b498
+S -- main.nomi 80 --
+S fn main()
+S     _ = Iter.from(0) |> Iter.map_reduce(0, fn s, x -> (s + x, x))
+S end
+S
+S
+T --- stderr ---
+T error: `Iter.map_reduce` of an infinite iterator (`Iter.from`) never finishes; limit it with `Iter.take` or `Iter.take_while`
+T  --> main.nomi:2:25
+T   |
+T 2 |     _ = Iter.from(0) |> Iter.map_reduce(0, fn s, x -> (s + x, x))
+T   |                         ^^^^^^^^^^^^^^^
+T   = note: `Iter.from` never ends: main.nomi:2:9
+T
+C TestInfiniteIter_Rejected@d896178a
+A check main.nomi
+E 1
+N 0
+H f87e6c6aeeb01b9587e2d8cd7b662e7f69b2edfcb09c09eb0d1107c7ac5ed279
+S -- main.nomi 71 --
+S fn main()
+S     _ = Iter.iterate(1, fn x -> x * 2) |> Iter.to_list()
+S end
+S
+S
+T --- stderr ---
+T error: `Iter.to_list` of an infinite iterator (`Iter.iterate`) never finishes; limit it with `Iter.take` or `Iter.take_while`
+T  --> main.nomi:2:43
+T   |
+T 2 |     _ = Iter.iterate(1, fn x -> x * 2) |> Iter.to_list()
+T   |                                           ^^^^^^^^^^^^
+T   = note: `Iter.iterate` never ends: main.nomi:2:9
+T
+C TestInfiniteIter_Rejected@dde3a8fd
+A check main.nomi
+E 1
+N 0
+H 8cd0a8e9483dcfc3e718bee79cf0a0d4ec7b1f336cb390e4e40713f9ddb45169
+S -- main.nomi 103 --
+S fn main()
+S     ok: Result<Int, String> = Result.Ok(1)
+S     _ = Iter.repeat(ok) |> Result.partition()
+S end
+S
+S
+T --- stderr ---
+T error: `Result.partition` of an infinite iterator (`Iter.repeat`) never finishes; limit it with `Iter.take` or `Iter.take_while`
+T  --> main.nomi:3:28
+T   |
+T 3 |     _ = Iter.repeat(ok) |> Result.partition()
+T   |                            ^^^^^^^^^^^^^^^^
+T   = note: `Iter.repeat` never ends: main.nomi:3:9
+T
+C TestInfiniteIter_Rejected@e042c5ed
+A check main.nomi
+E 1
+N 0
+H ddfa128ffeebc2d8f68f2404b813bd0b1f3c43ade8c8700e72ed0c8743a3d218
+S -- main.nomi 74 --
+S fn main()
+S     _ = Iter.to_list(Iter.map(Iter.from(0), fn x -> x + 1))
+S end
+S
+S
+T --- stderr ---
+T error: `Iter.to_list` of an infinite iterator (`Iter.from`) never finishes; limit it with `Iter.take` or `Iter.take_while`
+T  --> main.nomi:2:9
+T   |
+T 2 |     _ = Iter.to_list(Iter.map(Iter.from(0), fn x -> x + 1))
+T   |         ^^^^^^^^^^^^
+T   = note: `Iter.from` never ends: main.nomi:2:31
+T
+C TestInfiniteIter_Rejected@e522ccba
+A check main.nomi
+E 1
+N 0
+H dc6b11520e3a202b5a4b1b0ec47cfe2919fdb41a764caab722a2364d47b1f5e4
+S -- main.nomi 53 --
+S fn main()
+S     _ = Iter.from(0) |> Iter.reverse()
+S end
+S
+S
+T --- stderr ---
+T error: `Iter.reverse` of an infinite iterator (`Iter.from`) never finishes; limit it with `Iter.take` or `Iter.take_while`
+T  --> main.nomi:2:25
+T   |
+T 2 |     _ = Iter.from(0) |> Iter.reverse()
+T   |                         ^^^^^^^^^^^^
+T   = note: `Iter.from` never ends: main.nomi:2:9
+T
+C TestInfiniteIter_Rejected@ecf41cd0
+A check main.nomi
+E 1
+N 0
+H bb89e713296825e2c025e2e6a2ed88af33327348d579e166f3cee0dbf9782034
+S -- main.nomi 49 --
+S fn main()
+S     _ = Iter.from(0) |> Iter.sum()
+S end
+S
+S
+T --- stderr ---
+T error: `Iter.sum` of an infinite iterator (`Iter.from`) never finishes; limit it with `Iter.take` or `Iter.take_while`
+T  --> main.nomi:2:25
+T   |
+T 2 |     _ = Iter.from(0) |> Iter.sum()
+T   |                         ^^^^^^^^
+T   = note: `Iter.from` never ends: main.nomi:2:9
+T
+C TestInfiniteIter_Rejected@f04beb88
+A check main.nomi
+E 1
+N 0
+H e7a1de6f8086fdfba7120d18027377b69cfd1a32bd4e7bcbe7a8ba62046db412
+S -- main.nomi 83 --
+S fn main()
+S     _ = Iter.from(0) |> Iter.filter(fn x -> x > 3) |> Iter.to_list()
+S end
+S
+S
+T --- stderr ---
+T error: `Iter.to_list` of an infinite iterator (`Iter.from`) never finishes; limit it with `Iter.take` or `Iter.take_while`
+T  --> main.nomi:2:55
+T   |
+T 2 |     _ = Iter.from(0) |> Iter.filter(fn x -> x > 3) |> Iter.to_list()
+T   |                                                       ^^^^^^^^^^^^
+T   = note: `Iter.from` never ends: main.nomi:2:9
+T
+C TestInfiniteIter_Rejected@f5c0091c
+A check main.nomi
+E 1
+N 0
+H 42c8b414487c84700965e61c40649111db8ca0719425fdf66468552cfd4f7e54
+S -- main.nomi 85 --
+S fn main()
+S     _ = Iter.from(0) |> Iter.chunk_by(fn x -> x / 4) |> Iter.to_list()
+S end
+S
+S
+T --- stderr ---
+T error: `Iter.to_list` of an infinite iterator (`Iter.from`) never finishes; limit it with `Iter.take` or `Iter.take_while`
+T  --> main.nomi:2:57
+T   |
+T 2 |     _ = Iter.from(0) |> Iter.chunk_by(fn x -> x / 4) |> Iter.to_list()
+T   |                                                         ^^^^^^^^^^^^
+T   = note: `Iter.from` never ends: main.nomi:2:9
+T
+C TestInfiniteIter_Rejected@faca8ec1
+A check main.nomi
+E 1
+N 0
+H bfda1750919f9f8d60f10fbec005b396a07cd6ebc8b1a72e4f1cc01ec58f7919
+S -- main.nomi 63 --
+S fn main()
+S     _ = Set[1] |> Iter.cycle() |> Iter.to_list()
+S end
+S
+S
+T --- stderr ---
+T error: `Iter.to_list` of an infinite iterator (`Iter.cycle`) never finishes; limit it with `Iter.take` or `Iter.take_while`
+T  --> main.nomi:2:35
+T   |
+T 2 |     _ = Set[1] |> Iter.cycle() |> Iter.to_list()
+T   |                                   ^^^^^^^^^^^^
+T   = note: `Iter.cycle` never ends: main.nomi:2:19
+T
+C TestInfiniteIter_Rejected@ff4b2568
+A check main.nomi
+E 1
+N 0
+H 99767e80c32fc26014d070afac10e1e5fae9dc647d7475f3fcb6326dacc329b4
+S -- main.nomi 67 --
+S fn main()
+S     xs = Iter.repeat(5)
+S     _ = xs |> Iter.to_list()
+S end
+S
+S
+T --- stderr ---
+T error: `Iter.to_list` of an infinite iterator (`Iter.repeat`) never finishes; limit it with `Iter.take` or `Iter.take_while`
+T  --> main.nomi:3:15
+T   |
+T 3 |     _ = xs |> Iter.to_list()
+T   |               ^^^^^^^^^^^^
+T   = note: `Iter.repeat` never ends: main.nomi:2:10
+T

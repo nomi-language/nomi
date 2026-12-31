@@ -1,0 +1,59 @@
+# Programs that tests of the Go compiler and engine ran, and what each prints.
+# rust/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 1
+declared-cases 0
+failing 0
+C TestVM_NamedArgGeneric@dabaff9a
+A run named_arg_generic.nomi
+E 0
+N 0
+H 4f7067d948edab16560fd56e54b04220116706a2849f88404b62ecefa197b401
+S -- named_arg_generic.nomi 826 --
+S import std::io
+S
+S // Named arguments to a generic function fill the parameter they name, in a
+S // direct call and in a pipe, in any order.
+S fn spread<T>(x: T, xs: List<T> = [], twice: Bool = False) -> List<T>
+S     base = [x, ..xs]
+S     if twice then [x, ..base] else base
+S end
+S
+S fn g(x: Int, y: Int = 0) -> Int
+S     x * 10 + y
+S end
+S
+S fn main()
+S     io.print(Debug.inspect(spread(1, twice: True)))
+S
+S     io.print(
+S         Debug.inspect(
+S             1
+S             |> spread(twice: True)
+S         )
+S     )
+S
+S     io.print(Debug.inspect(spread(1, xs: [2], twice: True)))
+S     io.print(Debug.inspect(spread(1, twice: True, xs: [2, 3])))
+S     io.print(Debug.inspect(spread(x: 4, xs: [5])))
+S     io.print(Debug.inspect(spread("a", twice: False, xs: ["b"])))
+S
+S     io.print(
+S         Debug.inspect(
+S             1
+S             |> g(y: 2)
+S         )
+S     )
+S end
+S
+S
+T [1, 1]
+T [1, 1]
+T [1, 1, 2]
+T [1, 1, 2, 3]
+T [4, 5]
+T ["a", "b"]
+T 12
+T

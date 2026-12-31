@@ -1,0 +1,2 @@
+go test fuzz v1
+string("fn a00()\n   _a= must Vector.get(Vector[0],0) end\n")

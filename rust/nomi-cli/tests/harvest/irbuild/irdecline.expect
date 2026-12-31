@@ -1,0 +1,42 @@
+# Programs that tests of the Go compiler and engine ran, and what each prints.
+# rust/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 1
+declared-cases 0
+failing 0
+C TestIRDecline_ADeclinedOperandAbandonsItsExpression@82208c8e
+A run main.nomi
+E 0
+N 0
+H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+S -- main.nomi 452 --
+S fn planted_decline(n: Int) -> Int
+S     n
+S end
+S
+S fn pick(n: Int) -> Option<Int>
+S     Some(
+S         begin
+S             m = Iter.loop(None, fn s: Option<Int> ->
+S                 case s
+S                     Some(_) -> break s
+S                     None -> Some(planted_decline(n))
+S                 end
+S             end)
+S
+S             case m
+S                 Some(v) -> v
+S                 None -> todo
+S             end
+S         end
+S     )
+S end
+S
+S fn main()
+S     _ = pick(1)
+S end
+S
+S
+T

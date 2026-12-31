@@ -1,0 +1,19 @@
+[package]
+name = "nomi-repo"
+description = "Tests of what the repository says of itself: its documents, its scripts and its editors' files, and of what a release installs."
+version = "0.0.0"
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dev-dependencies]
+nomi-crypto = { path = "../nomi-crypto" }
+nomi-docgen = { path = "../nomi-docgen" }
+nomi-format = { path = "../nomi-format" }
+nomi-regex = { path = "../nomi-regex" }
+nomi-syntax = { path = "../nomi-syntax" }
+nomi-web = { path = "../nomi-web" }
+tree-sitter = "0.26.8"
+
+[build-dependencies]
+cc = "1"

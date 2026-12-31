@@ -1,10 +1,9 @@
-# nomi golden outputs — do not hand-edit
+# nomi golden outputs: do not hand-edit
 #
-# The VM's output is checked against this file: a written-down answer,
-# not another engine's.
-# See internal/expectation/expectation.go for what is masked and why.
-# Regenerate with NOMI_REGENERATE_EXPECTATIONS=1 and name the reason for
-# every moved record in the commit message.
+# What the engine prints is held to this file by rust/nomi-cli/tests/expect,
+# whose doc comments say what is masked and why. Written again with
+# NOMI_REGENERATE_EXPECTATIONS=1; the commit message names the reason for
+# every moved record.
 #
 # C <id> / E <exit> / N <declared cases> / H <sha256 of transcript>
 # S <source line>, only for a record that carries its own program
@@ -12,7 +11,7 @@
 population stdlib
 what one record per stdlib module carrying `//!` prompt cases, run as `nomi test std/<module>` runs it. N is the module's prompt-case count.
 records 105
-declared-cases 1722
+declared-cases 1724
 failing 0
 C actors
 E 0
@@ -35,7 +34,7 @@ T
 C angle
 E 0
 N 31
-H 51fb6d5a6fcc54cb2bf4cf021cd62f19b365a2a227b909cda5546bba60c3372b
+H 604870464209c7f47480c96bbd4cb6bd50961c3432a86f4f8accc534164ffbdc
 T ok <root>/std/angle.nomi :: Angle //! test lines 49-51
 T ok <root>/std/angle.nomi :: Angle.degrees //! test lines 59-61
 T ok <root>/std/angle.nomi :: Angle.radians //! test lines 68-69
@@ -54,16 +53,16 @@ T ok <root>/std/angle.nomi :: Angle.acos //! test lines 231-237
 T ok <root>/std/angle.nomi :: Angle.atan //! test lines 245-247
 T ok <root>/std/angle.nomi :: Angle.atan2 //! test lines 258-262
 T ok <root>/std/angle.nomi :: Angle.parse //! test lines 275-285
-T ok <root>/std/angle.nomi :: Angle.from_fragments //! test lines 386-389
-T ok <root>/std/angle.nomi :: Angle.equal? //! test lines 407-409
-T ok <root>/std/angle.nomi :: Angle.compare //! test lines 420-422
-T ok <root>/std/angle.nomi :: Angle.add //! test lines 433-435
-T ok <root>/std/angle.nomi :: Angle.empty_sum //! test lines 446-447
-T ok <root>/std/angle.nomi :: Angle.subtract //! test lines 457-458
-T ok <root>/std/angle.nomi :: Angle.multiply //! test lines 468-469
-T ok <root>/std/angle.nomi :: Angle.divide //! test lines 480-482
-T ok <root>/std/angle.nomi :: Angle.to_string //! test lines 495-498
-T ok <root>/std/angle.nomi :: Angle.inspect //! test line 511
+T ok <root>/std/angle.nomi :: Angle.from_fragments //! test lines 387-390
+T ok <root>/std/angle.nomi :: Angle.equal? //! test lines 408-410
+T ok <root>/std/angle.nomi :: Angle.compare //! test lines 421-423
+T ok <root>/std/angle.nomi :: Angle.add //! test lines 434-436
+T ok <root>/std/angle.nomi :: Angle.empty_sum //! test lines 447-448
+T ok <root>/std/angle.nomi :: Angle.subtract //! test lines 458-459
+T ok <root>/std/angle.nomi :: Angle.multiply //! test lines 469-470
+T ok <root>/std/angle.nomi :: Angle.divide //! test lines 481-483
+T ok <root>/std/angle.nomi :: Angle.to_string //! test lines 496-499
+T ok <root>/std/angle.nomi :: Angle.inspect //! test line 512
 T ok <root>/std/angle.nomi :: an angle read in the unit it was built in is the number it was built with
 T ok <root>/std/angle.nomi :: a difference is the short way around, and toward arrives
 T ok <root>/std/angle.nomi :: a malformed literal's text is an error at the unit or the number
@@ -382,22 +381,22 @@ T
 C cipher
 E 0
 N 15
-H 760169d66a7ff5434a16321c012465570f7a42fedd214ea12adbd5675f5bcf54
-T ok <root>/std/cipher.nomi :: Error.to_string //! test lines 137-148
-T ok <root>/std/cipher.nomi :: Key.generate //! test lines 175-180
-T ok <root>/std/cipher.nomi :: Key.from_bytes //! test lines 188-196
-T ok <root>/std/cipher.nomi :: Key.inspect //! test lines 223-227
-T ok <root>/std/cipher.nomi :: Key.equal? //! test lines 237-241
-T ok <root>/std/cipher.nomi :: seal //! test lines 251-261
-T ok <root>/std/cipher.nomi :: seal //! test lines 263-273
-T ok <root>/std/cipher.nomi :: open //! test lines 284-306
-T ok <root>/std/cipher.nomi :: seal_with_nonce //! test lines 327-348
-T ok <root>/std/cipher.nomi :: seal_with_nonce //! test lines 350-372
-T ok <root>/std/cipher.nomi :: open_with_nonce //! test lines 386-398
-T ok <root>/std/cipher.nomi :: aes_ctr_unauthenticated //! test lines 424-434
-T ok <root>/std/cipher.nomi :: key_length //! test lines 451-454
-T ok <root>/std/cipher.nomi :: nonce_length //! test lines 467-470
-T ok <root>/std/cipher.nomi :: tag_length //! test lines 484-487
+H d99e4ae789d97824322aec8aa25af53e6bb024ba8ce46a60b450348c0f0dc5e9
+T ok <root>/std/cipher.nomi :: Error.to_string //! test lines 138-149
+T ok <root>/std/cipher.nomi :: Key.generate //! test lines 176-181
+T ok <root>/std/cipher.nomi :: Key.from_bytes //! test lines 189-197
+T ok <root>/std/cipher.nomi :: Key.inspect //! test lines 224-228
+T ok <root>/std/cipher.nomi :: Key.equal? //! test lines 238-242
+T ok <root>/std/cipher.nomi :: seal //! test lines 259-269
+T ok <root>/std/cipher.nomi :: seal //! test lines 271-281
+T ok <root>/std/cipher.nomi :: open //! test lines 292-314
+T ok <root>/std/cipher.nomi :: seal_with_nonce //! test lines 335-356
+T ok <root>/std/cipher.nomi :: seal_with_nonce //! test lines 358-380
+T ok <root>/std/cipher.nomi :: open_with_nonce //! test lines 394-406
+T ok <root>/std/cipher.nomi :: aes_ctr_unauthenticated //! test lines 432-442
+T ok <root>/std/cipher.nomi :: key_length //! test lines 459-462
+T ok <root>/std/cipher.nomi :: nonce_length //! test lines 475-478
+T ok <root>/std/cipher.nomi :: tag_length //! test lines 492-495
 T test result: ok. 15 passed, 0 failed
 T
 C code_points
@@ -1092,73 +1091,74 @@ T test result: ok. 38 passed, 0 failed
 T
 C iter
 E 0
-N 64
-H 4c4333509772f33e024410fac11d1d24a3381d5065407e4ba8754e89bf2e8e22
-T ok <root>/std/iter.nomi :: Iter.loop //! test lines 274-294
-T ok <root>/std/iter.nomi :: Iter.reduce //! test lines 325-338
-T ok <root>/std/iter.nomi :: Iter.scan //! test lines 352-356
-T ok <root>/std/iter.nomi :: Iter.map_reduce //! test lines 371-389
-T ok <root>/std/iter.nomi :: Iter.find //! test lines 397-399
-T ok <root>/std/iter.nomi :: Iter.find_map //! test lines 416-423
-T ok <root>/std/iter.nomi :: Iter.reduce_ok //! test lines 441-467
-T ok <root>/std/iter.nomi :: Iter.find_index //! test lines 489-491
-T ok <root>/std/iter.nomi :: Iter.sort_with //! test line 509
-T ok <root>/std/iter.nomi :: Iter.sort //! test lines 519-521
-T ok <root>/std/iter.nomi :: Iter.sort_by //! test lines 543-545
-T ok <root>/std/iter.nomi :: Iter.each //! test lines 565-570
-T ok <root>/std/iter.nomi :: Iter.run //! test lines 582-588
-T ok <root>/std/iter.nomi :: Iter.any_match? //! test lines 598-600
-T ok <root>/std/iter.nomi :: Iter.contains? //! test lines 617-619
-T ok <root>/std/iter.nomi :: Iter.all_match? //! test lines 635-637
-T ok <root>/std/iter.nomi :: Iter.empty? //! test lines 652-653
-T ok <root>/std/iter.nomi :: Iter.first //! test lines 664-665
-T ok <root>/std/iter.nomi :: Iter.last //! test lines 676-677
-T ok <root>/std/iter.nomi :: Iter.get //! test lines 689-693
-T ok <root>/std/iter.nomi :: Iter.partition //! test line 718
-T ok <root>/std/iter.nomi :: Iter.group_by //! test lines 741-746
-T ok <root>/std/iter.nomi :: Iter.frequencies //! test lines 765-770
-T ok <root>/std/iter.nomi :: Iter.to_list //! test lines 784-787
-T ok <root>/std/iter.nomi :: Iter.to_vector //! test lines 795-807
-T ok <root>/std/iter.nomi :: Iter.to_set //! test lines 813-814
-T ok <root>/std/iter.nomi :: Iter.with_index //! test line 832
-T ok <root>/std/iter.nomi :: Iter.take //! test lines 848-851
-T ok <root>/std/iter.nomi :: Iter.cycle //! test lines 862-869
-T ok <root>/std/iter.nomi :: Iter.concat //! test lines 878-879
-T ok <root>/std/iter.nomi :: Iter.intersperse //! test lines 897-903
-T ok <root>/std/iter.nomi :: Iter.zip //! test lines 917-919
-T ok <root>/std/iter.nomi :: Iter.take_while //! test lines 938-942
-T ok <root>/std/iter.nomi :: Iter.map //! test lines 957-959
-T ok <root>/std/iter.nomi :: Iter.filter //! test lines 977-980
-T ok <root>/std/iter.nomi :: Iter.reject //! test lines 991-992
-T ok <root>/std/iter.nomi :: Iter.drop //! test lines 1002-1004
-T ok <root>/std/iter.nomi :: Iter.drop_while //! test line 1013
-T ok <root>/std/iter.nomi :: Iter.flat_map //! test lines 1024-1029
-T ok <root>/std/iter.nomi :: Iter.chunks //! test lines 1038-1039
-T ok <root>/std/iter.nomi :: Iter.windows //! test lines 1052-1061
-T ok <root>/std/iter.nomi :: Iter.chunk_by //! test lines 1075-1084
-T ok <root>/std/iter.nomi :: Iter.chunk_equal //! test lines 1101-1103
-T ok <root>/std/iter.nomi :: Iter.permutations //! test lines 1117-1127
-T ok <root>/std/iter.nomi :: Iter.combinations //! test lines 1141-1151
-T ok <root>/std/iter.nomi :: Iter.from //! test lines 1167-1168
-T ok <root>/std/iter.nomi :: Iter.repeat //! test lines 1176-1177
-T ok <root>/std/iter.nomi :: Iter.iterate //! test lines 1197-1211
-T ok <root>/std/iter.nomi :: Iter.to_map //! test line 1220
-T ok <root>/std/iter.nomi :: Iter.flatten //! test lines 1229-1230
-T ok <root>/std/iter.nomi :: Iter.transpose //! test lines 1242-1246
-T ok <root>/std/iter.nomi :: Iter.reverse //! test line 1258
-T ok <root>/std/iter.nomi :: Iter.count //! test lines 1274-1278
-T ok <root>/std/iter.nomi :: Iter.count_by //! test lines 1292-1296
-T ok <root>/std/iter.nomi :: Iter.min //! test lines 1305-1307
-T ok <root>/std/iter.nomi :: Iter.max //! test lines 1321-1323
-T ok <root>/std/iter.nomi :: Iter.min_by //! test lines 1338-1339
-T ok <root>/std/iter.nomi :: Iter.max_by //! test lines 1358-1359
-T ok <root>/std/iter.nomi :: Iter.sum //! test lines 1384-1391
-T ok <root>/std/iter.nomi :: Iter.sum_by //! test lines 1404-1409
-T ok <root>/std/iter.nomi :: Iter.mean //! test lines 1424-1431
-T ok <root>/std/iter.nomi :: Iter.mean_by //! test lines 1449-1454
-T ok <root>/std/iter.nomi :: Iter.product //! test lines 1474-1479
-T ok <root>/std/iter.nomi :: Iter.product_by //! test lines 1492-1496
-T test result: ok. 64 passed, 0 failed
+N 65
+H 0da975497f9d84721e3b0eafeba8d2ed476600ca1a8af2183a7995eef4f933ff
+T ok <root>/std/iter.nomi :: Iter.loop //! test lines 281-301
+T ok <root>/std/iter.nomi :: Iter.reduce //! test lines 332-345
+T ok <root>/std/iter.nomi :: Iter.scan //! test lines 359-363
+T ok <root>/std/iter.nomi :: Iter.map_reduce //! test lines 378-396
+T ok <root>/std/iter.nomi :: Iter.find //! test lines 404-406
+T ok <root>/std/iter.nomi :: Iter.find_map //! test lines 423-430
+T ok <root>/std/iter.nomi :: Iter.reduce_ok //! test lines 448-474
+T ok <root>/std/iter.nomi :: Iter.find_index //! test lines 496-498
+T ok <root>/std/iter.nomi :: Iter.sort_with //! test line 516
+T ok <root>/std/iter.nomi :: Iter.sort //! test lines 526-528
+T ok <root>/std/iter.nomi :: Iter.sort_by //! test lines 550-552
+T ok <root>/std/iter.nomi :: Iter.each //! test lines 572-577
+T ok <root>/std/iter.nomi :: Iter.run //! test lines 589-595
+T ok <root>/std/iter.nomi :: Iter.any_match? //! test lines 605-607
+T ok <root>/std/iter.nomi :: Iter.contains? //! test lines 624-626
+T ok <root>/std/iter.nomi :: Iter.all_match? //! test lines 642-644
+T ok <root>/std/iter.nomi :: Iter.empty? //! test lines 659-660
+T ok <root>/std/iter.nomi :: Iter.first //! test lines 671-672
+T ok <root>/std/iter.nomi :: Iter.last //! test lines 683-684
+T ok <root>/std/iter.nomi :: Iter.get //! test lines 696-700
+T ok <root>/std/iter.nomi :: Iter.partition //! test line 725
+T ok <root>/std/iter.nomi :: Iter.group_by //! test lines 748-753
+T ok <root>/std/iter.nomi :: Iter.frequencies //! test lines 772-777
+T ok <root>/std/iter.nomi :: Iter.to_list //! test lines 791-794
+T ok <root>/std/iter.nomi :: Iter.to_vector //! test lines 802-814
+T ok <root>/std/iter.nomi :: Iter.to_set //! test lines 820-821
+T ok <root>/std/iter.nomi :: Iter.with_index //! test line 839
+T ok <root>/std/iter.nomi :: Iter.take //! test lines 855-858
+T ok <root>/std/iter.nomi :: Iter.cycle //! test lines 869-876
+T ok <root>/std/iter.nomi :: Iter.concat //! test lines 885-886
+T ok <root>/std/iter.nomi :: Iter.intersperse //! test lines 904-910
+T ok <root>/std/iter.nomi :: Iter.zip //! test lines 924-926
+T ok <root>/std/iter.nomi :: Iter.take_while //! test lines 945-949
+T ok <root>/std/iter.nomi :: Iter.map //! test lines 964-966
+T ok <root>/std/iter.nomi :: Iter.filter //! test lines 984-987
+T ok <root>/std/iter.nomi :: Iter.reject //! test lines 998-999
+T ok <root>/std/iter.nomi :: Iter.filter_map //! test lines 1012-1022
+T ok <root>/std/iter.nomi :: Iter.drop //! test lines 1032-1034
+T ok <root>/std/iter.nomi :: Iter.drop_while //! test line 1043
+T ok <root>/std/iter.nomi :: Iter.flat_map //! test lines 1054-1057
+T ok <root>/std/iter.nomi :: Iter.chunks //! test lines 1066-1067
+T ok <root>/std/iter.nomi :: Iter.windows //! test lines 1080-1089
+T ok <root>/std/iter.nomi :: Iter.chunk_by //! test lines 1103-1112
+T ok <root>/std/iter.nomi :: Iter.chunk_equal //! test lines 1129-1131
+T ok <root>/std/iter.nomi :: Iter.permutations //! test lines 1145-1155
+T ok <root>/std/iter.nomi :: Iter.combinations //! test lines 1169-1179
+T ok <root>/std/iter.nomi :: Iter.from //! test lines 1195-1196
+T ok <root>/std/iter.nomi :: Iter.repeat //! test lines 1204-1205
+T ok <root>/std/iter.nomi :: Iter.iterate //! test lines 1225-1239
+T ok <root>/std/iter.nomi :: Iter.to_map //! test line 1248
+T ok <root>/std/iter.nomi :: Iter.flatten //! test lines 1257-1258
+T ok <root>/std/iter.nomi :: Iter.transpose //! test lines 1270-1274
+T ok <root>/std/iter.nomi :: Iter.reverse //! test line 1286
+T ok <root>/std/iter.nomi :: Iter.count //! test lines 1302-1306
+T ok <root>/std/iter.nomi :: Iter.count_by //! test lines 1320-1324
+T ok <root>/std/iter.nomi :: Iter.min //! test lines 1333-1335
+T ok <root>/std/iter.nomi :: Iter.max //! test lines 1349-1351
+T ok <root>/std/iter.nomi :: Iter.min_by //! test lines 1366-1367
+T ok <root>/std/iter.nomi :: Iter.max_by //! test lines 1386-1387
+T ok <root>/std/iter.nomi :: Iter.sum //! test lines 1412-1419
+T ok <root>/std/iter.nomi :: Iter.sum_by //! test lines 1432-1437
+T ok <root>/std/iter.nomi :: Iter.mean //! test lines 1452-1459
+T ok <root>/std/iter.nomi :: Iter.mean_by //! test lines 1477-1482
+T ok <root>/std/iter.nomi :: Iter.product //! test lines 1502-1507
+T ok <root>/std/iter.nomi :: Iter.product_by //! test lines 1520-1524
+T test result: ok. 65 passed, 0 failed
 T
 C jobs
 E 0
@@ -1367,18 +1367,18 @@ T
 C mail
 E 0
 N 11
-H 1d19d51446ee6ddbb537b8f05e2b5690e7b67c4ea4ebce5a9b1ce54f85dea7a6
+H 96f26f4cf3b8da67ecd7eb5ddf3730b20895c10c2cd48ff57b0b84d9e91e30da
 T ok <root>/std/mail.nomi :: Address //! test lines 114-117
 T ok <root>/std/mail.nomi :: Address.new //! test lines 125-134
 T ok <root>/std/mail.nomi :: Address.parse //! test lines 146-148
-T ok <root>/std/mail.nomi :: Error.temporary? //! test lines 343-345
-T ok <root>/std/mail.nomi :: Error.to_string //! test lines 359-360
-T ok <root>/std/mail.nomi :: Credentials //! test lines 402-406
-T ok <root>/std/mail.nomi :: smtp //! test lines 442-490
-T ok <root>/std/mail.nomi :: render //! test lines 865-901
-T ok <root>/std/mail.nomi :: quoted_printable //! test lines 1060-1062
-T ok <root>/std/mail.nomi :: encoded_words //! test line 1084
-T ok <root>/std/mail.nomi :: rfc5322_date //! test lines 1167-1170
+T ok <root>/std/mail.nomi :: Error.temporary? //! test lines 345-347
+T ok <root>/std/mail.nomi :: Error.to_string //! test lines 361-362
+T ok <root>/std/mail.nomi :: Credentials //! test lines 404-408
+T ok <root>/std/mail.nomi :: smtp //! test lines 444-492
+T ok <root>/std/mail.nomi :: render //! test lines 867-903
+T ok <root>/std/mail.nomi :: quoted_printable //! test lines 1064-1066
+T ok <root>/std/mail.nomi :: encoded_words //! test line 1088
+T ok <root>/std/mail.nomi :: rfc5322_date //! test lines 1171-1174
 T test result: ok. 11 passed, 0 failed
 T
 C mail/testing
@@ -1480,21 +1480,21 @@ T
 C option
 E 0
 N 14
-H 419af957c477b81acf924c0a34acca81befe0a726ddbf88390850df90997428c
-T ok <root>/std/option.nomi :: Option //! test lines 41-50
-T ok <root>/std/option.nomi :: Option.some? //! test lines 57-58
-T ok <root>/std/option.nomi :: Option.none? //! test lines 68-69
-T ok <root>/std/option.nomi :: Option.map //! test lines 79-80
-T ok <root>/std/option.nomi :: Option.with_default //! test lines 90-91
-T ok <root>/std/option.nomi :: Option.otherwise //! test lines 103-112
-T ok <root>/std/option.nomi :: Option.or_else //! test lines 124-125
-T ok <root>/std/option.nomi :: Option.to_result //! test lines 135-136
-T ok <root>/std/option.nomi :: Option.flat_map //! test lines 148-154
-T ok <root>/std/option.nomi :: Option.filter //! test lines 165-172
-T ok <root>/std/option.nomi :: Option.flatten //! test lines 183-188
-T ok <root>/std/option.nomi :: Option.collect //! test lines 199-221
-T ok <root>/std/option.nomi :: Option.values //! test lines 236-257
-T ok <root>/std/option.nomi :: Option.each_while? //! test lines 269-278
+H b4fe07e6c2488f1c76c6b4c632949838170deb76e356fcdcba848c7ea5f99354
+T ok <root>/std/option.nomi :: Option //! test lines 43-52
+T ok <root>/std/option.nomi :: Option.some? //! test lines 59-60
+T ok <root>/std/option.nomi :: Option.none? //! test lines 70-71
+T ok <root>/std/option.nomi :: Option.map //! test lines 81-82
+T ok <root>/std/option.nomi :: Option.with_default //! test lines 92-93
+T ok <root>/std/option.nomi :: Option.otherwise //! test lines 105-114
+T ok <root>/std/option.nomi :: Option.or_else //! test lines 126-127
+T ok <root>/std/option.nomi :: Option.to_result //! test lines 137-138
+T ok <root>/std/option.nomi :: Option.to_list //! test lines 150-155
+T ok <root>/std/option.nomi :: Option.flat_map //! test lines 167-173
+T ok <root>/std/option.nomi :: Option.filter //! test lines 184-191
+T ok <root>/std/option.nomi :: Option.flatten //! test lines 202-207
+T ok <root>/std/option.nomi :: Option.collect //! test lines 218-240
+T ok <root>/std/option.nomi :: Option.values //! test lines 256-277
 T test result: ok. 14 passed, 0 failed
 T
 C parse
@@ -1540,9 +1540,9 @@ T
 C phrase
 E 0
 N 2
-H 4975e347516b35c1b405ebb8f618d66efa999499f344afc8a799c90e80da8e40
-T ok <root>/std/phrase.nomi :: integer //! test lines 570-571
-T ok <root>/std/phrase.nomi :: list //! test line 623
+H 069da3daab46e21a45a346d95c303a09e0846b3888c8ed51fa5d11c8e83c53fe
+T ok <root>/std/phrase.nomi :: integer //! test lines 597-598
+T ok <root>/std/phrase.nomi :: list //! test line 650
 T test result: ok. 2 passed, 0 failed
 T
 C phrase/format
@@ -1617,7 +1617,7 @@ T
 C pitch
 E 0
 N 14
-H 58ddba92dc23aa8989c5ab7888d7db3bd509155fe967f69cefe6ab2d8623d926
+H d7a003ca1910f5b1bace37066b15c885cd874d387144b1e45f18c9c669c8532f
 T ok <root>/std/pitch.nomi :: Note //! test lines 30-31
 T ok <root>/std/pitch.nomi :: Pitch //! test lines 56-58
 T ok <root>/std/pitch.nomi :: Pitch.hertz //! test lines 62-63
@@ -1625,9 +1625,9 @@ T ok <root>/std/pitch.nomi :: Pitch.as_hertz //! test lines 70-71
 T ok <root>/std/pitch.nomi :: Pitch.note //! test lines 79-82
 T ok <root>/std/pitch.nomi :: Pitch.transposed //! test lines 91-93
 T ok <root>/std/pitch.nomi :: Pitch.parse //! test lines 113-121
-T ok <root>/std/pitch.nomi :: Pitch.from_fragments //! test lines 277-280
-T ok <root>/std/pitch.nomi :: Pitch.to_string //! test lines 304-307
-T ok <root>/std/pitch.nomi :: Pitch.inspect //! test line 321
+T ok <root>/std/pitch.nomi :: Pitch.from_fragments //! test lines 278-281
+T ok <root>/std/pitch.nomi :: Pitch.to_string //! test lines 305-308
+T ok <root>/std/pitch.nomi :: Pitch.inspect //! test line 322
 T ok <root>/std/pitch.nomi :: a note's hertz
 T ok <root>/std/pitch.nomi :: twelve semitones double the hertz
 T ok <root>/std/pitch.nomi :: every note's text reads back as the note
@@ -1957,7 +1957,7 @@ T
 C storage
 E 0
 N 11
-H 11befa8cbd2d4d96a76311f99e5a54122938d29f775b95f43e6661d71f60b01f
+H ee70d116f1424ae3ee4570ff90b1f478a0b5d346e025e3d97f54995b690e72d5
 T ok <root>/std/storage.nomi :: Error //! test line 91
 T ok <root>/std/storage.nomi :: Store //! test lines 221-229
 T ok <root>/std/storage.nomi :: check_key //! test lines 259-271
@@ -1966,9 +1966,9 @@ T ok <root>/std/storage.nomi :: page //! test lines 327-344
 T ok <root>/std/storage.nomi :: list_all //! test lines 405-416
 T ok <root>/std/storage.nomi :: join_key //! test lines 457-459
 T ok <root>/std/storage.nomi :: check_content_type //! test lines 470-473
-T ok <root>/std/storage.nomi :: local //! test lines 529-539
-T ok <root>/std/storage.nomi :: local_dir //! test lines 550-586
-T ok <root>/std/storage.nomi :: handler //! test lines 943-963
+T ok <root>/std/storage.nomi :: local //! test lines 531-541
+T ok <root>/std/storage.nomi :: local_dir //! test lines 552-588
+T ok <root>/std/storage.nomi :: handler //! test lines 945-965
 T test result: ok. 11 passed, 0 failed
 T
 C storage/testing
@@ -1996,78 +1996,79 @@ T test result: ok. 4 passed, 0 failed
 T
 C strings
 E 0
-N 69
-H 09f67dc563135cbd1fb012327a2ff3ec6bebdedc0ab7fcffc9edaf926a1db336
-T ok <root>/std/strings.nomi :: String.starts_with? //! test lines 82-86
-T ok <root>/std/strings.nomi :: String.ends_with? //! test lines 94-97
-T ok <root>/std/strings.nomi :: String.uppercase //! test lines 106-107
-T ok <root>/std/strings.nomi :: String.lowercase //! test lines 113-114
-T ok <root>/std/strings.nomi :: String.upper? //! test lines 122-125
-T ok <root>/std/strings.nomi :: String.lower? //! test lines 133-136
-T ok <root>/std/strings.nomi :: String.capitalize //! test lines 145-148
-T ok <root>/std/strings.nomi :: String.uppercase_in //! test lines 157-159
-T ok <root>/std/strings.nomi :: String.lowercase_in //! test lines 169-171
-T ok <root>/std/strings.nomi :: String.capitalize_in //! test lines 181-184
-T ok <root>/std/strings.nomi :: String.fold_case //! test lines 193-194
-T ok <root>/std/strings.nomi :: String.snake_case //! test lines 208-214
-T ok <root>/std/strings.nomi :: String.kebab_case //! test lines 220-222
-T ok <root>/std/strings.nomi :: String.pascal_case //! test lines 231-235
-T ok <root>/std/strings.nomi :: String.camel_case //! test lines 240-242
-T ok <root>/std/strings.nomi :: String.replace //! test lines 252-260
-T ok <root>/std/strings.nomi :: String.repeat //! test lines 270-271
-T ok <root>/std/strings.nomi :: String.reverse //! test lines 278-279
-T ok <root>/std/strings.nomi :: String.normalize //! test lines 286-290
-T ok <root>/std/strings.nomi :: String.slice //! test lines 298-301
-T ok <root>/std/strings.nomi :: String.take //! test lines 312-315
-T ok <root>/std/strings.nomi :: String.drop //! test lines 325-328
-T ok <root>/std/strings.nomi :: String.pad_start //! test lines 342-353
-T ok <root>/std/strings.nomi :: String.pad_end //! test lines 366-377
-T ok <root>/std/strings.nomi :: String.join //! test lines 388-394
-T ok <root>/std/strings.nomi :: String.join_list //! test lines 406-424
-T ok <root>/std/strings.nomi :: String.split //! test lines 458-473
-T ok <root>/std/strings.nomi :: String.find_all //! test lines 487-491
-T ok <root>/std/strings.nomi :: String.find //! test lines 501-506
-T ok <root>/std/strings.nomi :: String.captures //! test lines 523-531
-T ok <root>/std/strings.nomi :: String.captures_all //! test lines 543-547
-T ok <root>/std/strings.nomi :: String.words //! test lines 558-562
-T ok <root>/std/strings.nomi :: String.word_segments //! test lines 572-574
-T ok <root>/std/strings.nomi :: String.sentences //! test lines 582-583
-T ok <root>/std/strings.nomi :: String.display_width //! test lines 594-599
-T ok <root>/std/strings.nomi :: String.wrap //! test lines 612-616
-T ok <root>/std/strings.nomi :: String.lines //! test lines 623-628
-T ok <root>/std/strings.nomi :: String.trim //! test lines 635-637
-T ok <root>/std/strings.nomi :: String.to_int //! test lines 646-651
-T ok <root>/std/strings.nomi :: String.to_float //! test lines 663-668
-T ok <root>/std/strings.nomi :: String.to_decimal //! test lines 678-681
-T ok <root>/std/strings.nomi :: String.to_bytes //! test lines 686-689
-T ok <root>/std/strings.nomi :: String.to_codepoints //! test lines 695-699
-T ok <root>/std/strings.nomi :: String.from_codepoints //! test lines 706-718
-T ok <root>/std/strings.nomi :: String.to_literal //! test lines 760-767
-T ok <root>/std/strings.nomi :: String.to_typed_literal //! test lines 776-779
-T ok <root>/std/strings.nomi :: String.strip_prefix //! test lines 793-794
-T ok <root>/std/strings.nomi :: String.strip_suffix //! test lines 808-809
-T ok <root>/std/strings.nomi :: String.length //! test lines 828-833
-T ok <root>/std/strings.nomi :: String.contains? //! test lines 843-845
-T ok <root>/std/strings.nomi :: String.contains? //! test lines 854-857
-T ok <root>/std/strings.nomi :: String.contains? //! test lines 866-867
-T ok <root>/std/strings.nomi :: NonEmptyString //! test lines 879-882
-T ok <root>/std/strings.nomi :: NonEmptyString.first //! test lines 889-890
-T ok <root>/std/strings.nomi :: NonEmptyString.last //! test line 898
-T ok <root>/std/strings.nomi :: NonEmptyString.take //! test line 907
-T ok <root>/std/strings.nomi :: NonEmptyString.take_last //! test line 916
-T ok <root>/std/strings.nomi :: NonEmptyString.uppercase //! test line 925
-T ok <root>/std/strings.nomi :: NonEmptyString.lowercase //! test line 932
-T ok <root>/std/strings.nomi :: NonEmptyString.capitalize //! test line 940
-T ok <root>/std/strings.nomi :: NonEmptyString.reverse //! test line 948
-T ok <root>/std/strings.nomi :: NonEmptyString.normalize //! test line 956
-T ok <root>/std/strings.nomi :: NonEmptyString.repeat //! test line 963
-T ok <root>/std/strings.nomi :: Codepoint.contained_in? //! test lines 1061-1069
-T ok <root>/std/strings.nomi :: String.to_string //! test lines 1112-1113
-T ok <root>/std/strings.nomi :: String.empty_sum //! test lines 1130-1132
-T ok <root>/std/strings.nomi :: String.inspect //! test lines 1142-1143
+N 70
+H c388e6083ed50969da44cb3029321da651fcd5c799c87b83225641ccd8ff64fa
+T ok <root>/std/strings.nomi :: String.starts_with? //! test lines 81-85
+T ok <root>/std/strings.nomi :: String.ends_with? //! test lines 93-96
+T ok <root>/std/strings.nomi :: String.uppercase //! test lines 105-106
+T ok <root>/std/strings.nomi :: String.lowercase //! test lines 112-113
+T ok <root>/std/strings.nomi :: String.upper? //! test lines 121-124
+T ok <root>/std/strings.nomi :: String.lower? //! test lines 132-135
+T ok <root>/std/strings.nomi :: String.capitalize //! test lines 144-147
+T ok <root>/std/strings.nomi :: String.uppercase_in //! test lines 156-158
+T ok <root>/std/strings.nomi :: String.lowercase_in //! test lines 168-170
+T ok <root>/std/strings.nomi :: String.capitalize_in //! test lines 180-183
+T ok <root>/std/strings.nomi :: String.fold_case //! test lines 192-193
+T ok <root>/std/strings.nomi :: String.snake_case //! test lines 207-213
+T ok <root>/std/strings.nomi :: String.kebab_case //! test lines 219-221
+T ok <root>/std/strings.nomi :: String.pascal_case //! test lines 230-234
+T ok <root>/std/strings.nomi :: String.camel_case //! test lines 239-241
+T ok <root>/std/strings.nomi :: String.replace //! test lines 251-259
+T ok <root>/std/strings.nomi :: String.repeat //! test lines 269-270
+T ok <root>/std/strings.nomi :: String.reverse //! test lines 277-278
+T ok <root>/std/strings.nomi :: String.normalize //! test lines 285-289
+T ok <root>/std/strings.nomi :: String.slice //! test lines 297-300
+T ok <root>/std/strings.nomi :: String.take //! test lines 311-314
+T ok <root>/std/strings.nomi :: String.drop //! test lines 324-327
+T ok <root>/std/strings.nomi :: String.pad_start //! test lines 341-352
+T ok <root>/std/strings.nomi :: String.pad_end //! test lines 365-376
+T ok <root>/std/strings.nomi :: String.join //! test lines 387-393
+T ok <root>/std/strings.nomi :: String.join_list //! test lines 405-423
+T ok <root>/std/strings.nomi :: String.split //! test lines 457-472
+T ok <root>/std/strings.nomi :: String.find_all //! test lines 486-490
+T ok <root>/std/strings.nomi :: String.find //! test lines 500-505
+T ok <root>/std/strings.nomi :: String.captures //! test lines 522-530
+T ok <root>/std/strings.nomi :: String.captures_all //! test lines 542-546
+T ok <root>/std/strings.nomi :: String.words //! test lines 557-561
+T ok <root>/std/strings.nomi :: String.word_segments //! test lines 571-573
+T ok <root>/std/strings.nomi :: String.sentences //! test lines 581-582
+T ok <root>/std/strings.nomi :: String.display_width //! test lines 593-598
+T ok <root>/std/strings.nomi :: String.wrap //! test lines 611-615
+T ok <root>/std/strings.nomi :: String.lines //! test lines 622-627
+T ok <root>/std/strings.nomi :: String.trim //! test lines 634-636
+T ok <root>/std/strings.nomi :: String.to_int //! test lines 645-650
+T ok <root>/std/strings.nomi :: String.to_float //! test lines 662-667
+T ok <root>/std/strings.nomi :: String.to_decimal //! test lines 677-680
+T ok <root>/std/strings.nomi :: String.to_bytes //! test lines 685-688
+T ok <root>/std/strings.nomi :: String.graphemes //! test lines 696-707
+T ok <root>/std/strings.nomi :: String.to_codepoints //! test lines 713-717
+T ok <root>/std/strings.nomi :: String.from_codepoints //! test lines 724-736
+T ok <root>/std/strings.nomi :: String.to_literal //! test lines 778-785
+T ok <root>/std/strings.nomi :: String.to_typed_literal //! test lines 794-797
+T ok <root>/std/strings.nomi :: String.strip_prefix //! test lines 811-812
+T ok <root>/std/strings.nomi :: String.strip_suffix //! test lines 826-827
+T ok <root>/std/strings.nomi :: String.length //! test lines 846-851
+T ok <root>/std/strings.nomi :: String.contains? //! test lines 861-863
+T ok <root>/std/strings.nomi :: String.contains? //! test lines 872-875
+T ok <root>/std/strings.nomi :: String.contains? //! test lines 884-885
+T ok <root>/std/strings.nomi :: NonEmptyString //! test lines 897-900
+T ok <root>/std/strings.nomi :: NonEmptyString.first //! test lines 906-907
+T ok <root>/std/strings.nomi :: NonEmptyString.last //! test line 914
+T ok <root>/std/strings.nomi :: NonEmptyString.take //! test line 923
+T ok <root>/std/strings.nomi :: NonEmptyString.take_last //! test line 932
+T ok <root>/std/strings.nomi :: NonEmptyString.uppercase //! test line 941
+T ok <root>/std/strings.nomi :: NonEmptyString.lowercase //! test line 948
+T ok <root>/std/strings.nomi :: NonEmptyString.capitalize //! test line 956
+T ok <root>/std/strings.nomi :: NonEmptyString.reverse //! test line 964
+T ok <root>/std/strings.nomi :: NonEmptyString.normalize //! test line 972
+T ok <root>/std/strings.nomi :: NonEmptyString.repeat //! test line 979
+T ok <root>/std/strings.nomi :: Codepoint.contained_in? //! test lines 1077-1085
+T ok <root>/std/strings.nomi :: String.to_string //! test lines 1121-1122
+T ok <root>/std/strings.nomi :: String.empty_sum //! test lines 1139-1141
+T ok <root>/std/strings.nomi :: String.inspect //! test lines 1151-1152
 T ok <root>/std/strings.nomi :: NonEmptyString.take keeps the first n characters
 T ok <root>/std/strings.nomi :: NonEmptyString.take_last keeps the last n characters
-T test result: ok. 69 passed, 0 failed
+T test result: ok. 70 passed, 0 failed
 T
 C summable
 E 0
@@ -2079,7 +2080,7 @@ T
 C system
 E 0
 N 16
-H 9b140f34d953abe85aeec5cea9796c30677515f0f9d034192f9a38e80ee7197a
+H 54220d196c79987c8e1f1d3078c1a7406e0e809cc4096a36798ee39db12a930e
 T ok <root>/std/system.nomi :: Os.to_string //! test lines 55-56
 T ok <root>/std/system.nomi :: Arch.to_string //! test lines 84-85
 T ok <root>/std/system.nomi :: Error.to_string //! test lines 160-164
@@ -2093,9 +2094,9 @@ T ok <root>/std/system.nomi :: cache_dir //! test line 235
 T ok <root>/std/system.nomi :: config_dir //! test line 244
 T ok <root>/std/system.nomi :: data_dir //! test line 254
 T ok <root>/std/system.nomi :: user //! test line 261
-T ok <root>/std/system.nomi :: memory //! test lines 273-275
-T ok <root>/std/system.nomi :: runtime //! test lines 284-300
-T ok <root>/std/system.nomi :: nomi_release //! test line 313
+T ok <root>/std/system.nomi :: memory //! test line 273
+T ok <root>/std/system.nomi :: runtime //! test lines 281-297
+T ok <root>/std/system.nomi :: nomi_release //! test line 310
 T test result: ok. 16 passed, 0 failed
 T
 C tasks

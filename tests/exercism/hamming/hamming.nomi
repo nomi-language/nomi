@@ -7,7 +7,7 @@ pub fn distance(strand1: String, strand2: String) -> Result<Int, String>
         return Err("strands must be of equal length")
     end
 
-    Iter.zip(strand1, strand2)
+    Iter.zip(String.graphemes(strand1), String.graphemes(strand2))
     |> Iter.count_by(fn (a, b) -> a != b)
     |> Ok()
 end

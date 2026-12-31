@@ -1,0 +1,8 @@
+# Nomi that the compiler's parser accepts and the tree-sitter grammar does not
+# parse yet, one to a line: the path of a file, or of a document and
+# ` block N`, which counts its `nomi` and `nomi-run` blocks from 1. A reason
+# follows after `: `. programs.rs reads this.
+
+# A name of three or more types before a brace, `Probe.Reading.Blip{at: 1}`,
+# as a pattern or a literal. Two types, and a file before them, do parse.
+tests/14-modules-and-packaging/dotted_type_names/dotted_type_names_test.nomi: a name of three types before a brace

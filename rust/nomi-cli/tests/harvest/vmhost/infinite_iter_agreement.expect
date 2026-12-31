@@ -1,0 +1,4532 @@
+# Programs that tests of the Go compiler and engine ran, and what each prints.
+# rust/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 200
+declared-cases 0
+failing 0
+C TestInfiniteIterCheckAgreesWithTheRuntime@019c6663
+A run main.nomi
+E 1
+N 0
+H d5c74d142a83fc95bde0e19712e0fff9e4fec5dd0b4a82251a08ce284e4faa95
+S -- main.nomi 169 --
+S fn hide<T>(xs: Iter<T>) -> Iter<T>
+S     xs
+S end
+S
+S fn main()
+S     ok: Result<Int, String> = Result.Ok(1)
+S     _ = ok
+S     _ = hide([1])
+S     _ = Iter.from(0) |> Iter.sort()
+S end
+S
+S
+T --- stderr ---
+T error: `Iter.sort` of an infinite iterator (`Iter.from`) never finishes; limit it with `Iter.take` or `Iter.take_while`
+T  --> main.nomi:9:25
+T   |
+T 9 |     _ = Iter.from(0) |> Iter.sort()
+T   |                         ^^^^^^^^^
+T   = note: `Iter.from` never ends: main.nomi:9:9
+T
+C TestInfiniteIterCheckAgreesWithTheRuntime@0616a955
+A run main.nomi
+E 0
+N 0
+H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+S -- main.nomi 176 --
+S fn hide<T>(xs: Iter<T>) -> Iter<T>
+S     xs
+S end
+S
+S fn main()
+S     ok: Result<Int, String> = Result.Ok(1)
+S     _ = ok
+S     _ = hide([1])
+S     _ = Iter.from(0) |> Iter.known_count()
+S end
+S
+S
+T
+C TestInfiniteIterCheckAgreesWithTheRuntime@07ae66b8
+A run main.nomi
+E 1
+N 0
+H 29dcfe03beef23dc389b70bc99ebee67750f1b604efe563054f496074c9c1f9f
+S -- main.nomi 188 --
+S fn hide<T>(xs: Iter<T>) -> Iter<T>
+S     xs
+S end
+S
+S fn main()
+S     ok: Result<Int, String> = Result.Ok(1)
+S     _ = ok
+S     _ = hide([1])
+S     _ = hide(Set[1] |> Iter.cycle()) |> Iter.to_list()
+S end
+S
+S
+T --- stderr ---
+T line 9: `Iter.to_list` of an infinite iterator (`Iter.cycle`) never finishes; limit it with `Iter.take` or `Iter.take_while`
+T
+C TestInfiniteIterCheckAgreesWithTheRuntime@08b5c7e2
+A run main.nomi
+E 0
+N 0
+H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+S -- main.nomi 295 --
+S fn hide<T>(xs: Iter<T>) -> Iter<T>
+S     xs
+S end
+S
+S fn main()
+S     ok: Result<Int, String> = Result.Ok(1)
+S     _ = ok
+S     _ = hide([1])
+S     _ = hide(Iter.from(0)) |> Iter.reduce(0, fn total, x ->
+S         if x > 4 then
+S             break total
+S         else
+S             total + x
+S         end
+S     end)
+S end
+S
+S
+T
+C TestInfiniteIterCheckAgreesWithTheRuntime@0aacfae4
+A run main.nomi
+E 1
+N 0
+H 80d3b3e21888c8b399f9813d5f423d9728751e7655ce2b715b5cbc2f88310cca
+S -- main.nomi 180 --
+S fn hide<T>(xs: Iter<T>) -> Iter<T>
+S     xs
+S end
+S
+S fn main()
+S     ok: Result<Int, String> = Result.Ok(1)
+S     _ = ok
+S     _ = hide([1])
+S     _ = hide(Iter.repeat(1)) |> Iter.product()
+S end
+S
+S
+T --- stderr ---
+T line 9: `Iter.product` of an infinite iterator (`Iter.repeat`) never finishes; limit it with `Iter.take` or `Iter.take_while`
+T
+C TestInfiniteIterCheckAgreesWithTheRuntime@0c68431e
+A run main.nomi
+E 1
+N 0
+H 9142c7fa704c9e6687637a8cb19ae643f41bee1b3a46ceb8030e53c5a4ac13ce
+S -- main.nomi 177 --
+S fn hide<T>(xs: Iter<T>) -> Iter<T>
+S     xs
+S end
+S
+S fn main()
+S     ok: Result<Int, String> = Result.Ok(1)
+S     _ = ok
+S     _ = hide([1])
+S     _ = hide(Iter.from(0)) |> Iter.to_set()
+S end
+S
+S
+T --- stderr ---
+T line 9: `Iter.to_set` of an infinite iterator (`Iter.from`) never finishes; limit it with `Iter.take` or `Iter.take_while`
+T
+C TestInfiniteIterCheckAgreesWithTheRuntime@0e38254d
+A run main.nomi
+E 1
+N 0
+H d8a7cbda27c1b62503fcac742c7c2d7473ab2bf9b6a0aa05eb904567dec8252a
+S -- main.nomi 199 --
+S fn hide<T>(xs: Iter<T>) -> Iter<T>
+S     xs
+S end
+S
+S fn main()
+S     ok: Result<Int, String> = Result.Ok(1)
+S     _ = ok
+S     _ = hide([1])
+S     _ = hide(Iter.from(0)) |> Iter.with_index() |> Iter.to_list()
+S end
+S
+S
+T --- stderr ---
+T line 9: `Iter.to_list` of an infinite iterator (`Iter.from`) never finishes; limit it with `Iter.take` or `Iter.take_while`
+T
+C TestInfiniteIterCheckAgreesWithTheRuntime@0f7b0fa1
+A run main.nomi
+E 0
+N 0
+H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+S -- main.nomi 194 --
+S fn hide<T>(xs: Iter<T>) -> Iter<T>
+S     xs
+S end
+S
+S fn main()
+S     ok: Result<Int, String> = Result.Ok(1)
+S     _ = ok
+S     _ = hide([1])
+S     _ = hide(Iter.from(0)) |> Iter.take(3) |> Iter.to_list()
+S end
+S
+S
+T
+C TestInfiniteIterCheckAgreesWithTheRuntime@12932b76
+A run main.nomi
+E 0
+N 0
+H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+S -- main.nomi 171 --
+S fn hide<T>(xs: Iter<T>) -> Iter<T>
+S     xs
+S end
+S
+S fn main()
+S     ok: Result<Int, String> = Result.Ok(1)
+S     _ = ok
+S     _ = hide([1])
+S     _ = Iter.from(0) |> Iter.empty?()
+S end
+S
+S
+T
+C TestInfiniteIterCheckAgreesWithTheRuntime@12e942d9
+A run main.nomi
+E 1
+N 0
+H 9fbe10afb421fecaad7a90f82ab3802777417cd6a475634d6a0cf50458338291
+S -- main.nomi 174 --
+S fn hide<T>(xs: Iter<T>) -> Iter<T>
+S     xs
+S end
+S
+S fn main()
+S     ok: Result<Int, String> = Result.Ok(1)
+S     _ = ok
+S     _ = hide([1])
+S     _ = Range.from(-1) |> Iter.to_list()
+S end
+S
+S
+T --- stderr ---
+T error: `Iter.to_list` of an infinite iterator (`Range.from`) never finishes; limit it with `Iter.take` or `Iter.take_while`
+T  --> main.nomi:9:27
+T   |
+T 9 |     _ = Range.from(-1) |> Iter.to_list()
+T   |                           ^^^^^^^^^^^^
+T   = note: `Range.from` never ends: main.nomi:9:9
+T
+C TestInfiniteIterCheckAgreesWithTheRuntime@1439399c
+A run main.nomi
+E 0
+N 0
+H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+S -- main.nomi 189 --
+S fn hide<T>(xs: Iter<T>) -> Iter<T>
+S     xs
+S end
+S
+S fn main()
+S     ok: Result<Int, String> = Result.Ok(1)
+S     _ = ok
+S     _ = hide([1])
+S     _ = Iter.from(0) |> Iter.each_while?(fn x -> x < 3)
+S end
+S
+S
+T
+C TestInfiniteIterCheckAgreesWithTheRuntime@154a69c2
+A run main.nomi
+E 1
+N 0
+H d8a7cbda27c1b62503fcac742c7c2d7473ab2bf9b6a0aa05eb904567dec8252a
+S -- main.nomi 212 --
+S fn hide<T>(xs: Iter<T>) -> Iter<T>
+S     xs
+S end
+S
+S fn main()
+S     ok: Result<Int, String> = Result.Ok(1)
+S     _ = ok
+S     _ = hide([1])
+S     _ = Iter.zip(hide(Iter.from(0)), hide(Iter.repeat("a"))) |> Iter.to_list()
+S end
+S
+S
+T --- stderr ---
+T line 9: `Iter.to_list` of an infinite iterator (`Iter.from`) never finishes; limit it with `Iter.take` or `Iter.take_while`
+T
+C TestInfiniteIterCheckAgreesWithTheRuntime@16767784
+A run main.nomi
+E 1
+N 0
+H 3cd47ec2375b2a1e8e88d559743899c848f9880c3eb921e248bb276c3d4e21f8
+S -- main.nomi 188 --
+S fn hide<T>(xs: Iter<T>) -> Iter<T>
+S     xs
+S end
+S
+S fn main()
+S     ok: Result<Int, String> = Result.Ok(1)
+S     _ = ok
+S     _ = hide([1])
+S     _ = hide(Iter.repeat(1)) |> Iter.min_by(fn x -> x)
+S end
+S
+S
+T --- stderr ---
+T line 9: `Iter.min_by` of an infinite iterator (`Iter.repeat`) never finishes; limit it with `Iter.take` or `Iter.take_while`
+T
+C TestInfiniteIterCheckAgreesWithTheRuntime@16dfd139
+A run main.nomi
+E 1
+N 0
+H 34a6c61de07d37ded8fe15b02120ab633272ac4dbad0a2b5db7f2add005ed8c4
+S -- main.nomi 180 --
+S fn hide<T>(xs: Iter<T>) -> Iter<T>
+S     xs
+S end
+S
+S fn main()
+S     ok: Result<Int, String> = Result.Ok(1)
+S     _ = ok
+S     _ = hide([1])
+S     _ = hide(Iter.from(0)) |> Iter.to_vector()
+S end
+S
+S
+T --- stderr ---
+T line 9: `Iter.to_vector` of an infinite iterator (`Iter.from`) never finishes; limit it with `Iter.take` or `Iter.take_while`
+T
+C TestInfiniteIterCheckAgreesWithTheRuntime@1b580189
+A run main.nomi
+E 0
+N 0
+H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+S -- main.nomi 188 --
+S fn hide<T>(xs: Iter<T>) -> Iter<T>
+S     xs
+S end
+S
+S fn main()
+S     ok: Result<Int, String> = Result.Ok(1)
+S     _ = ok
+S     _ = hide([1])
+S     _ = Iter.from(0) |> Iter.take(3) |> Iter.to_list()
+S end
+S
+S
+T
+C TestInfiniteIterCheckAgreesWithTheRuntime@1b683a37
+A run main.nomi
+E 0
+N 0
+H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+S -- main.nomi 169 --
+S fn hide<T>(xs: Iter<T>) -> Iter<T>
+S     xs
+S end
+S
+S fn main()
+S     ok: Result<Int, String> = Result.Ok(1)
+S     _ = ok
+S     _ = hide([1])
+S     _ = Iter.from(0) |> Iter.get(4)
+S end
+S
+S
+T
+C TestInfiniteIterCheckAgreesWithTheRuntime@1bc71deb
+A run main.nomi
+E 1
+N 0
+H a864d3cdf0b221dfa8719f9da2a585b3f184d62b6cb2312f6c2322f734e4e321
+S -- main.nomi 190 --
+S fn hide<T>(xs: Iter<T>) -> Iter<T>
+S     xs
+S end
+S
+S fn main()
+S     ok: Result<Int, String> = Result.Ok(1)
+S     _ = ok
+S     _ = hide([1])
+S     _ = hide(Iter.repeat(1)) |> Iter.each(fn _x -> Unit)
+S end
+S
+S
+T --- stderr ---
+T line 9: `Iter.each` of an infinite iterator (`Iter.repeat`) never finishes; limit it with `Iter.take` or `Iter.take_while`
+T
+C TestInfiniteIterCheckAgreesWithTheRuntime@1bdc42dc
+A run main.nomi
+E 1
+N 0
+H c881113274acb30f3644284350f7495d4ee1c6bd5c420f2bb438995ca6f53e37
+S -- main.nomi 172 --
+S fn hide<T>(xs: Iter<T>) -> Iter<T>
+S     xs
+S end
+S
+S fn main()
+S     ok: Result<Int, String> = Result.Ok(1)
+S     _ = ok
+S     _ = hide([1])
+S     _ = Iter.repeat(1) |> Iter.count()
+S end
+S
+S
+T --- stderr ---
+T error: `Iter.count` of an infinite iterator (`Iter.repeat`) never finishes; limit it with `Iter.take` or `Iter.take_while`
+T  --> main.nomi:9:27
+T   |
+T 9 |     _ = Iter.repeat(1) |> Iter.count()
+T   |                           ^^^^^^^^^^
+T   = note: `Iter.repeat` never ends: main.nomi:9:9
+T
+C TestInfiniteIterCheckAgreesWithTheRuntime@1c7b1b75
+A run main.nomi
+E 1
+N 0
+H 91471beedc2c4fa005ccd2e93fc430c5e5dba9ba9021920b11aba86580fe0633
+S -- main.nomi 190 --
+S fn hide<T>(xs: Iter<T>) -> Iter<T>
+S     xs
+S end
+S
+S fn main()
+S     ok: Result<Int, String> = Result.Ok(1)
+S     _ = ok
+S     _ = hide([1])
+S     _ = Iter.repeat(0) |> Iter.product_by(fn x -> x + 1)
+S end
+S
+S
+T --- stderr ---
+T error: `Iter.product_by` of an infinite iterator (`Iter.repeat`) never finishes; limit it with `Iter.take` or `Iter.take_while`
+T  --> main.nomi:9:27
+T   |
+T 9 |     _ = Iter.repeat(0) |> Iter.product_by(fn x -> x + 1)
+T   |                           ^^^^^^^^^^^^^^^
+T   = note: `Iter.repeat` never ends: main.nomi:9:9
+T
+C TestInfiniteIterCheckAgreesWithTheRuntime@1dc2901f
+A run main.nomi
+E 1
+N 0
+H 0735ccb252dfa75d4ad85ecd156a7f95afe59aff46d4c497ed713e7847c4afea
+S -- main.nomi 206 --
+S fn hide<T>(xs: Iter<T>) -> Iter<T>
+S     xs
+S end
+S
+S fn main()
+S     ok: Result<Int, String> = Result.Ok(1)
+S     _ = ok
+S     _ = hide([1])
+S     _ = hide(Iter.repeat(1)) |> Iter.reduce(0, fn total, x -> total + x)
+S end
+S
+S
+T --- stderr ---
+T line 9: `Iter.reduce` of an infinite iterator (`Iter.repeat`) never finishes; limit it with `Iter.take` or `Iter.take_while`
+T
+C TestInfiniteIterCheckAgreesWithTheRuntime@1f7f32a9
+A run main.nomi
+E 0
+N 0
+H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+S -- main.nomi 211 --
+S fn hide<T>(xs: Iter<T>) -> Iter<T>
+S     xs
+S end
+S
+S fn main()
+S     ok: Result<Int, String> = Result.Ok(1)
+S     _ = ok
+S     _ = hide([1])
+S     _ = Iter.take([1], 0) |> Iter.to_list() |> Iter.cycle() |> Iter.to_list()
+S end
+S
+S
+T
+C TestInfiniteIterCheckAgreesWithTheRuntime@1ff53e32
+A run main.nomi
+E 1
+N 0
+H d1a43b983c2e34f76d6f41f7f21e094a4697903e6ecaf53f4761191ce3bed221
+S -- main.nomi 203 --
+S fn hide<T>(xs: Iter<T>) -> Iter<T>
+S     xs
+S end
+S
+S fn main()
+S     ok: Result<Int, String> = Result.Ok(1)
+S     _ = ok
+S     _ = hide([1])
+S     _ = hide(Range.naturals() |> Range.step_by(-3)) |> Iter.to_list()
+S end
+S
+S
+T --- stderr ---
+T line 9: `Iter.to_list` of an infinite iterator (`Range.step_by`) never finishes; limit it with `Iter.take` or `Iter.take_while`
+T
+C TestInfiniteIterCheckAgreesWithTheRuntime@206a0779
+A run main.nomi
+E 1
+N 0
+H d8a7cbda27c1b62503fcac742c7c2d7473ab2bf9b6a0aa05eb904567dec8252a
+S -- main.nomi 194 --
+S fn hide<T>(xs: Iter<T>) -> Iter<T>
+S     xs
+S end
+S
+S fn main()
+S     ok: Result<Int, String> = Result.Ok(1)
+S     _ = ok
+S     _ = hide([1])
+S     _ = hide(Iter.from(0)) |> Iter.cycle() |> Iter.to_list()
+S end
+S
+S
+T --- stderr ---
+T line 9: `Iter.to_list` of an infinite iterator (`Iter.from`) never finishes; limit it with `Iter.take` or `Iter.take_while`
+T
+C TestInfiniteIterCheckAgreesWithTheRuntime@220d1918
+A run main.nomi
+E 0
+N 0
+H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+S -- main.nomi 195 --
+S fn hide<T>(xs: Iter<T>) -> Iter<T>
+S     xs
+S end
+S
+S fn main()
+S     ok: Result<Int, String> = Result.Ok(1)
+S     _ = ok
+S     _ = hide([1])
+S     _ = hide(Iter.from(0)) |> Iter.each_while?(fn x -> x < 3)
+S end
+S
+S
+T
+C TestInfiniteIterCheckAgreesWithTheRuntime@220de973
+A run main.nomi
+E 1
+N 0
+H 7a95edebfa749d4404cff65b14cd05b0899a1f347fd4006d0359f443029c5369
+S -- main.nomi 174 --
+S fn hide<T>(xs: Iter<T>) -> Iter<T>
+S     xs
+S end
+S
+S fn main()
+S     ok: Result<Int, String> = Result.Ok(1)
+S     _ = ok
+S     _ = hide([1])
+S     _ = hide(Iter.from(0)) |> Iter.min()
+S end
+S
+S
+T --- stderr ---
+T line 9: `Iter.min` of an infinite iterator (`Iter.from`) never finishes; limit it with `Iter.take` or `Iter.take_while`
+T
+C TestInfiniteIterCheckAgreesWithTheRuntime@228237a4
+A run main.nomi
+E 1
+N 0
+H d8a7cbda27c1b62503fcac742c7c2d7473ab2bf9b6a0aa05eb904567dec8252a
+S -- main.nomi 238 --
+S fn hide<T>(xs: Iter<T>) -> Iter<T>
+S     xs
+S end
+S
+S fn main()
+S     ok: Result<Int, String> = Result.Ok(1)
+S     _ = ok
+S     _ = hide([1])
+S     _ = hide(Iter.from(0)) |> Iter.filter_map(fn x -> if x > 3 then Some(x) else None) |> Iter.to_list()
+S end
+S
+S
+T --- stderr ---
+T line 9: `Iter.to_list` of an infinite iterator (`Iter.from`) never finishes; limit it with `Iter.take` or `Iter.take_while`
+T
+C TestInfiniteIterCheckAgreesWithTheRuntime@23c38554
+A run main.nomi
+E 0
+N 0
+H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+S -- main.nomi 272 --
+S fn hide<T>(xs: Iter<T>) -> Iter<T>
+S     xs
+S end
+S
+S fn main()
+S     ok: Result<Int, String> = Result.Ok(1)
+S     _ = ok
+S     _ = hide([1])
+S     _ = hide(Iter.from(0)) |> Iter.each(fn x ->
+S         if x > 4 then
+S             break
+S         else
+S             Unit
+S         end
+S     end)
+S end
+S
+S
+T
+C TestInfiniteIterCheckAgreesWithTheRuntime@24edf7df
+A run main.nomi
+E 1
+N 0
+H bcf2e112e8d08d788e9e51e00736f6845be3409767d29bc6ebe23ee622ffb406
+S -- main.nomi 214 --
+S fn hide<T>(xs: Iter<T>) -> Iter<T>
+S     xs
+S end
+S
+S fn main()
+S     ok: Result<Int, String> = Result.Ok(1)
+S     _ = ok
+S     _ = hide([1])
+S     _ = Iter.from(0) |> Iter.scan(0, fn total, x -> total + x) |> Iter.to_list()
+S end
+S
+S
+T --- stderr ---
+T error: `Iter.to_list` of an infinite iterator (`Iter.from`) never finishes; limit it with `Iter.take` or `Iter.take_while`
+T  --> main.nomi:9:67
+T   |
+T 9 |     _ = Iter.from(0) |> Iter.scan(0, fn total, x -> total + x) |> Iter.to_list()
+T   |                                                                   ^^^^^^^^^^^^
+T   = note: `Iter.from` never ends: main.nomi:9:9
+T
+C TestInfiniteIterCheckAgreesWithTheRuntime@259b2eef
+A run main.nomi
+E 1
+N 0
+H cf3e218fc0c3cae52ad04bd928e290e10412a4da6acd673311d0ae773f8c7729
+S -- main.nomi 182 --
+S fn hide<T>(xs: Iter<T>) -> Iter<T>
+S     xs
+S end
+S
+S fn main()
+S     ok: Result<Int, String> = Result.Ok(1)
+S     _ = ok
+S     _ = hide([1])
+S     _ = hide(Iter.from(0)) |> Iter.frequencies()
+S end
+S
+S
+T --- stderr ---
+T line 9: `Iter.frequencies` of an infinite iterator (`Iter.from`) never finishes; limit it with `Iter.take` or `Iter.take_while`
+T
+C TestInfiniteIterCheckAgreesWithTheRuntime@26c0b45c
+A run main.nomi
+E 0
+N 0
+H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+S -- main.nomi 298 --
+S fn hide<T>(xs: Iter<T>) -> Iter<T>
+S     xs
+S end
+S
+S fn main()
+S     ok: Result<Int, String> = Result.Ok(1)
+S     _ = ok
+S     _ = hide([1])
+S     _ = hide(Iter.from(0)) |> Iter.filter(fn x ->
+S         if x > 2 then
+S             break False
+S         else
+S             True
+S         end
+S     end) |> Iter.to_list()
+S end
+S
+S
+T
+C TestInfiniteIterCheckAgreesWithTheRuntime@2a4a8da0
+A run main.nomi
+E 0
+N 0
+H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+S -- main.nomi 182 --
+S fn hide<T>(xs: Iter<T>) -> Iter<T>
+S     xs
+S end
+S
+S fn main()
+S     ok: Result<Int, String> = Result.Ok(1)
+S     _ = ok
+S     _ = hide([1])
+S     _ = hide(Iter.from(0)) |> Iter.known_count()
+S end
+S
+S
+T
+C TestInfiniteIterCheckAgreesWithTheRuntime@2a63bab8
+A run main.nomi
+E 1
+N 0
+H d1a43b983c2e34f76d6f41f7f21e094a4697903e6ecaf53f4761191ce3bed221
+S -- main.nomi 199 --
+S fn hide<T>(xs: Iter<T>) -> Iter<T>
+S     xs
+S end
+S
+S fn main()
+S     ok: Result<Int, String> = Result.Ok(1)
+S     _ = ok
+S     _ = hide([1])
+S     _ = hide(Range.from(1) |> Range.step_by(2)) |> Iter.to_list()
+S end
+S
+S
+T --- stderr ---
+T line 9: `Iter.to_list` of an infinite iterator (`Range.step_by`) never finishes; limit it with `Iter.take` or `Iter.take_while`
+T
+C TestInfiniteIterCheckAgreesWithTheRuntime@2f182a2b
+A run main.nomi
+E 0
+N 0
+H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+S -- main.nomi 235 --
+S fn hide<T>(xs: Iter<T>) -> Iter<T>
+S     xs
+S end
+S
+S fn main()
+S     ok: Result<Int, String> = Result.Ok(1)
+S     _ = ok
+S     _ = hide([1])
+S     _ = Iter.from(0) |> Iter.reduce_ok(0, fn total, x -> if x > 4 then Err(total) else Ok(total + x))
+S end
+S
+S
+T
+C TestInfiniteIterCheckAgreesWithTheRuntime@2fad1f52
+A run main.nomi
+E 1
+N 0
+H 9be824cec701a552082d4db7f1938acd70ee5d0791588563a8b5f0e8dbb5efcb
+S -- main.nomi 199 --
+S fn hide<T>(xs: Iter<T>) -> Iter<T>
+S     xs
+S end
+S
+S fn main()
+S     ok: Result<Int, String> = Result.Ok(1)
+S     _ = ok
+S     _ = hide([1])
+S     _ = Iter.from(0) |> Iter.map(fn x -> x * 2) |> Iter.to_list()
+S end
+S
+S
+T --- stderr ---
+T error: `Iter.to_list` of an infinite iterator (`Iter.from`) never finishes; limit it with `Iter.take` or `Iter.take_while`
+T  --> main.nomi:9:52
+T   |
+T 9 |     _ = Iter.from(0) |> Iter.map(fn x -> x * 2) |> Iter.to_list()
+T   |                                                    ^^^^^^^^^^^^
+T   = note: `Iter.from` never ends: main.nomi:9:9
+T
+C TestInfiniteIterCheckAgreesWithTheRuntime@2fdd7afc
+A run main.nomi
+E 1
+N 0
+H 9a73ac464f051cd754db790ed538d37bed32210433fce53a0a7481a4088dff76
+S -- main.nomi 205 --
+S fn hide<T>(xs: Iter<T>) -> Iter<T>
+S     xs
+S end
+S
+S fn main()
+S     ok: Result<Int, String> = Result.Ok(1)
+S     _ = ok
+S     _ = hide([1])
+S     _ = hide(Iter.from(0)) |> Iter.map_reduce(0, fn s, x -> (s + x, x))
+S end
+S
+S
+T --- stderr ---
+T line 9: `Iter.map_reduce` of an infinite iterator (`Iter.from`) never finishes; limit it with `Iter.take` or `Iter.take_while`
+T
+C TestInfiniteIterCheckAgreesWithTheRuntime@366f2f59
+A run main.nomi
+E 0
+N 0
+H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+S -- main.nomi 292 --
+S fn hide<T>(xs: Iter<T>) -> Iter<T>
+S     xs
+S end
+S
+S fn main()
+S     ok: Result<Int, String> = Result.Ok(1)
+S     _ = ok
+S     _ = hide([1])
+S     _ = Iter.from(0) |> Iter.filter(fn x ->
+S         if x > 2 then
+S             break False
+S         else
+S             True
+S         end
+S     end) |> Iter.to_list()
+S end
+S
+S
+T
+C TestInfiniteIterCheckAgreesWithTheRuntime@371717f8
+A run main.nomi
+E 0
+N 0
+H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+S -- main.nomi 241 --
+S fn hide<T>(xs: Iter<T>) -> Iter<T>
+S     xs
+S end
+S
+S fn main()
+S     ok: Result<Int, String> = Result.Ok(1)
+S     _ = ok
+S     _ = hide([1])
+S     _ = hide(Iter.from(0)) |> Iter.reduce_ok(0, fn total, x -> if x > 4 then Err(total) else Ok(total + x))
+S end
+S
+S
+T
+C TestInfiniteIterCheckAgreesWithTheRuntime@374323c6
+A run main.nomi
+E 1
+N 0
+H f6cdc16bfe979a7024a8edb8ac47ee1e8555697804245517ba2d0e4ed47006cb
+S -- main.nomi 200 --
+S fn hide<T>(xs: Iter<T>) -> Iter<T>
+S     xs
+S end
+S
+S fn main()
+S     ok: Result<Int, String> = Result.Ok(1)
+S     _ = ok
+S     _ = hide([1])
+S     _ = Iter.repeat(1) |> Iter.reduce(0, fn total, x -> total + x)
+S end
+S
+S
+T --- stderr ---
+T error: `Iter.reduce` of an infinite iterator (`Iter.repeat`) never finishes; limit it with `Iter.take` or `Iter.take_while`
+T  --> main.nomi:9:27
+T   |
+T 9 |     _ = Iter.repeat(1) |> Iter.reduce(0, fn total, x -> total + x)
+T   |                           ^^^^^^^^^^^
+T   = note: `Iter.repeat` never ends: main.nomi:9:9
+T
+C TestInfiniteIterCheckAgreesWithTheRuntime@376eb2bb
+A run main.nomi
+E 0
+N 0
+H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+S -- main.nomi 251 --
+S fn hide<T>(xs: Iter<T>) -> Iter<T>
+S     xs
+S end
+S
+S fn main()
+S     ok: Result<Int, String> = Result.Ok(1)
+S     _ = ok
+S     _ = hide([1])
+S     _ = hide(Range.naturals() |> Iter.map(fn n -> if n < 3 then Option.Some(n) else Option.None)) |> Option.collect()
+S end
+S
+S
+T
+C TestInfiniteIterCheckAgreesWithTheRuntime@3865c1ba
+A run main.nomi
+E 0
+N 0
+H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+S -- main.nomi 221 --
+S import std::io.Reader
+S
+S fn hide<T>(xs: Iter<T>) -> Iter<T>
+S     xs
+S end
+S
+S fn main()
+S     ok: Result<Int, String> = Result.Ok(1)
+S     _ = ok
+S     _ = hide([1])
+S     _ = Reader.lines(Reader.from_text("a\nb")) |> Iter.to_list()
+S end
+S
+S
+T
+C TestInfiniteIterCheckAgreesWithTheRuntime@3d963ffb
+A run main.nomi
+E 1
+N 0
+H 29dcfe03beef23dc389b70bc99ebee67750f1b604efe563054f496074c9c1f9f
+S -- main.nomi 191 --
+S fn hide<T>(xs: Iter<T>) -> Iter<T>
+S     xs
+S end
+S
+S fn main()
+S     ok: Result<Int, String> = Result.Ok(1)
+S     _ = ok
+S     _ = hide([1])
+S     _ = hide(Vector[1] |> Iter.cycle()) |> Iter.to_list()
+S end
+S
+S
+T --- stderr ---
+T line 9: `Iter.to_list` of an infinite iterator (`Iter.cycle`) never finishes; limit it with `Iter.take` or `Iter.take_while`
+T
+C TestInfiniteIterCheckAgreesWithTheRuntime@3dd7261c
+A run main.nomi
+E 1
+N 0
+H 4c6c3e09bed999771600d6b8bf217fc5c3b194af43ff1ac9f4ce4ecd3d5b3de9
+S -- main.nomi 205 --
+S fn hide<T>(xs: Iter<T>) -> Iter<T>
+S     xs
+S end
+S
+S fn main()
+S     ok: Result<Int, String> = Result.Ok(1)
+S     _ = ok
+S     _ = hide([1])
+S     _ = hide(Range.from(100_000_000_000_000_000_000)) |> Iter.to_list()
+S end
+S
+S
+T --- stderr ---
+T line 9: `Iter.to_list` of an infinite iterator (`Range.from`) never finishes; limit it with `Iter.take` or `Iter.take_while`
+T
+C TestInfiniteIterCheckAgreesWithTheRuntime@3e46dbe4
+A run main.nomi
+E 1
+N 0
+H 16d66293d46d6164a72f2853d40d33085c4d0a0e954ce0658bb436a5bb3a8030
+S -- main.nomi 170 --
+S fn hide<T>(xs: Iter<T>) -> Iter<T>
+S     xs
+S end
+S
+S fn main()
+S     ok: Result<Int, String> = Result.Ok(1)
+S     _ = ok
+S     _ = hide([1])
+S     _ = Iter.repeat(1) |> Iter.max()
+S end
+S
+S
+T --- stderr ---
+T error: `Iter.max` of an infinite iterator (`Iter.repeat`) never finishes; limit it with `Iter.take` or `Iter.take_while`
+T  --> main.nomi:9:27
+T   |
+T 9 |     _ = Iter.repeat(1) |> Iter.max()
+T   |                           ^^^^^^^^
+T   = note: `Iter.repeat` never ends: main.nomi:9:9
+T
+C TestInfiniteIterCheckAgreesWithTheRuntime@3e77e19a
+A run main.nomi
+E 1
+N 0
+H b84e13e6b235d4efa61c45e2db5e27c717ff3bd3fbfcaee60590000ad824987a
+S -- main.nomi 174 --
+S fn hide<T>(xs: Iter<T>) -> Iter<T>
+S     xs
+S end
+S
+S fn main()
+S     ok: Result<Int, String> = Result.Ok(1)
+S     _ = ok
+S     _ = hide([1])
+S     _ = Range.naturals() |> Iter.count()
+S end
+S
+S
+T --- stderr ---
+T error: `Iter.count` of an infinite iterator (`Range.naturals`) never finishes; limit it with `Iter.take` or `Iter.take_while`
+T  --> main.nomi:9:29
+T   |
+T 9 |     _ = Range.naturals() |> Iter.count()
+T   |                             ^^^^^^^^^^
+T   = note: `Range.naturals` never ends: main.nomi:9:9
+T
+C TestInfiniteIterCheckAgreesWithTheRuntime@3fa1ca55
+A run main.nomi
+E 1
+N 0
+H 1dba156d8cc344a677b5105ef8b775897dcbf5a44fbde3ec690d36e11234ff97
+S -- main.nomi 199 --
+S fn hide<T>(xs: Iter<T>) -> Iter<T>
+S     xs
+S end
+S
+S fn main()
+S     ok: Result<Int, String> = Result.Ok(1)
+S     _ = ok
+S     _ = hide([1])
+S     _ = Iter.from(0) |> Iter.map_reduce(0, fn s, x -> (s + x, x))
+S end
+S
+S
+T --- stderr ---
+T error: `Iter.map_reduce` of an infinite iterator (`Iter.from`) never finishes; limit it with `Iter.take` or `Iter.take_while`
+T  --> main.nomi:9:25
+T   |
+T 9 |     _ = Iter.from(0) |> Iter.map_reduce(0, fn s, x -> (s + x, x))
+T   |                         ^^^^^^^^^^^^^^^
+T   = note: `Iter.from` never ends: main.nomi:9:9
+T
+C TestInfiniteIterCheckAgreesWithTheRuntime@4124efd6
+A run main.nomi
+E 1
+N 0
+H 996140eb5a662d4b7078d75b9e632fb0f696eaea1bb46a7fc1029d270546461e
+S -- main.nomi 196 --
+S fn hide<T>(xs: Iter<T>) -> Iter<T>
+S     xs
+S end
+S
+S fn main()
+S     ok: Result<Int, String> = Result.Ok(1)
+S     _ = ok
+S     _ = hide([1])
+S     _ = Range.from(-9_223_372_036_854_775_807) |> Iter.count()
+S end
+S
+S
+T --- stderr ---
+T error: `Iter.count` of an infinite iterator (`Range.from`) never finishes; limit it with `Iter.take` or `Iter.take_while`
+T  --> main.nomi:9:51
+T   |
+T 9 |     _ = Range.from(-9_223_372_036_854_775_807) |> Iter.count()
+T   |                                                   ^^^^^^^^^^
+T   = note: `Range.from` never ends: main.nomi:9:9
+T
+C TestInfiniteIterCheckAgreesWithTheRuntime@42f1c8dc
+A run main.nomi
+E 1
+N 0
+H 233926785a128b0461ad69c1b01bb0e122181e3f79136cd03fb811d0361dab07
+S -- main.nomi 180 --
+S fn hide<T>(xs: Iter<T>) -> Iter<T>
+S     xs
+S end
+S
+S fn main()
+S     ok: Result<Int, String> = Result.Ok(1)
+S     _ = ok
+S     _ = hide([1])
+S     _ = hide(Iter.repeat(1)) |> Iter.to_list()
+S end
+S
+S
+T --- stderr ---
+T line 9: `Iter.to_list` of an infinite iterator (`Iter.repeat`) never finishes; limit it with `Iter.take` or `Iter.take_while`
+T
+C TestInfiniteIterCheckAgreesWithTheRuntime@4344b461
+A run main.nomi
+E 0
+N 0
+H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+S -- main.nomi 193 --
+S fn hide<T>(xs: Iter<T>) -> Iter<T>
+S     xs
+S end
+S
+S fn main()
+S     ok: Result<Int, String> = Result.Ok(1)
+S     _ = ok
+S     _ = hide([1])
+S     _ = Range.from(1) |> Range.step_by(0) |> Iter.to_list()
+S end
+S
+S
+T
+C TestInfiniteIterCheckAgreesWithTheRuntime@45199f50
+A run main.nomi
+E 1
+N 0
+H c453c47d2511f233bbb7d604fc856d493734114961b5979c81a1a8886605ac5e
+S -- main.nomi 182 --
+S fn hide<T>(xs: Iter<T>) -> Iter<T>
+S     xs
+S end
+S
+S fn main()
+S     ok: Result<Int, String> = Result.Ok(1)
+S     _ = ok
+S     _ = hide([1])
+S     _ = [1, 2] |> Iter.cycle() |> Iter.to_list()
+S end
+S
+S
+T --- stderr ---
+T error: `Iter.to_list` of an infinite iterator (`Iter.cycle`) never finishes; limit it with `Iter.take` or `Iter.take_while`
+T  --> main.nomi:9:35
+T   |
+T 9 |     _ = [1, 2] |> Iter.cycle() |> Iter.to_list()
+T   |                                   ^^^^^^^^^^^^
+T   = note: `Iter.cycle` never ends: main.nomi:9:19
+T
+C TestInfiniteIterCheckAgreesWithTheRuntime@4625b3f1
+A run main.nomi
+E 1
+N 0
+H e326b346ed37b6cf27586a3ee39f56afe212e3dc2e2c4ff20023df15650a9ef6
+S -- main.nomi 182 --
+S fn hide<T>(xs: Iter<T>) -> Iter<T>
+S     xs
+S end
+S
+S fn main()
+S     ok: Result<Int, String> = Result.Ok(1)
+S     _ = ok
+S     _ = hide([1])
+S     _ = Set[1] |> Iter.cycle() |> Iter.to_list()
+S end
+S
+S
+T --- stderr ---
+T error: `Iter.to_list` of an infinite iterator (`Iter.cycle`) never finishes; limit it with `Iter.take` or `Iter.take_while`
+T  --> main.nomi:9:35
+T   |
+T 9 |     _ = Set[1] |> Iter.cycle() |> Iter.to_list()
+T   |                                   ^^^^^^^^^^^^
+T   = note: `Iter.cycle` never ends: main.nomi:9:19
+T
+C TestInfiniteIterCheckAgreesWithTheRuntime@46c346c5
+A run main.nomi
+E 1
+N 0
+H 5c5286430e310cfba24c2e748541569658f82fb28a47041063e1c3d949dee264
+S -- main.nomi 179 --
+S fn hide<T>(xs: Iter<T>) -> Iter<T>
+S     xs
+S end
+S
+S fn main()
+S     ok: Result<Int, String> = Result.Ok(1)
+S     _ = ok
+S     _ = hide([1])
+S     _ = Iter.repeat("a") |> String.join(", ")
+S end
+S
+S
+T --- stderr ---
+T error: `String.join` of an infinite iterator (`Iter.repeat`) never finishes; limit it with `Iter.take` or `Iter.take_while`
+T  --> main.nomi:9:29
+T   |
+T 9 |     _ = Iter.repeat("a") |> String.join(", ")
+T   |                             ^^^^^^^^^^^
+T   = note: `Iter.repeat` never ends: main.nomi:9:9
+T
+C TestInfiniteIterCheckAgreesWithTheRuntime@494749af
+A run main.nomi
+E 0
+N 0
+H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+S -- main.nomi 174 --
+S fn hide<T>(xs: Iter<T>) -> Iter<T>
+S     xs
+S end
+S
+S fn main()
+S     ok: Result<Int, String> = Result.Ok(1)
+S     _ = ok
+S     _ = hide([1])
+S     _ = Iter.from(0) |> Iter.infinite?()
+S end
+S
+S
+T
+C TestInfiniteIterCheckAgreesWithTheRuntime@4a042479
+A run main.nomi
+E 1
+N 0
+H 100e0aeb4e53fd6ff1901041ff92302a4d1715431f53811e22f64794e0d0efde
+S -- main.nomi 174 --
+S fn hide<T>(xs: Iter<T>) -> Iter<T>
+S     xs
+S end
+S
+S fn main()
+S     ok: Result<Int, String> = Result.Ok(1)
+S     _ = ok
+S     _ = hide([1])
+S     _ = Iter.from(0) |> Iter.to_vector()
+S end
+S
+S
+T --- stderr ---
+T error: `Iter.to_vector` of an infinite iterator (`Iter.from`) never finishes; limit it with `Iter.take` or `Iter.take_while`
+T  --> main.nomi:9:25
+T   |
+T 9 |     _ = Iter.from(0) |> Iter.to_vector()
+T   |                         ^^^^^^^^^^^^^^
+T   = note: `Iter.from` never ends: main.nomi:9:9
+T
+C TestInfiniteIterCheckAgreesWithTheRuntime@4a56b00c
+A run main.nomi
+E 1
+N 0
+H e013a062f88be1dd9d7ce3c18a46a125f4983200d6b2ad4ae6e116281c930c6a
+S -- main.nomi 196 --
+S fn hide<T>(xs: Iter<T>) -> Iter<T>
+S     xs
+S end
+S
+S fn main()
+S     ok: Result<Int, String> = Result.Ok(1)
+S     _ = ok
+S     _ = hide([1])
+S     _ = hide(Iter.iterate(1, fn x -> x + 1)) |> Iter.to_list()
+S end
+S
+S
+T --- stderr ---
+T line 9: `Iter.to_list` of an infinite iterator (`Iter.iterate`) never finishes; limit it with `Iter.take` or `Iter.take_while`
+T
+C TestInfiniteIterCheckAgreesWithTheRuntime@4bc03874
+A run main.nomi
+E 1
+N 0
+H 9d6a59bd0ce33516342f417eb246f3254ff74eb1005e13ca1f9128dc0dbe8766
+S -- main.nomi 184 --
+S fn hide<T>(xs: Iter<T>) -> Iter<T>
+S     xs
+S end
+S
+S fn main()
+S     ok: Result<Int, String> = Result.Ok(1)
+S     _ = ok
+S     _ = hide([1])
+S     _ = hide(Iter.from(0)) |> Iter.combinations(2)
+S end
+S
+S
+T --- stderr ---
+T line 9: `Iter.combinations` of an infinite iterator (`Iter.from`) never finishes; limit it with `Iter.take` or `Iter.take_while`
+T
+C TestInfiniteIterCheckAgreesWithTheRuntime@4cf438c3
+A run main.nomi
+E 1
+N 0
+H 70ac41bd92d1a3be1c03c67e095389b135a365e481b2d3e39481454efa9845e3
+S -- main.nomi 185 --
+S fn hide<T>(xs: Iter<T>) -> Iter<T>
+S     xs
+S end
+S
+S fn main()
+S     ok: Result<Int, String> = Result.Ok(1)
+S     _ = ok
+S     _ = hide([1])
+S     _ = hide(Iter.repeat("a")) |> String.join(", ")
+S end
+S
+S
+T --- stderr ---
+T line 9: `String.join` of an infinite iterator (`Iter.repeat`) never finishes; limit it with `Iter.take` or `Iter.take_while`
+T
+C TestInfiniteIterCheckAgreesWithTheRuntime@4e748e54
+A run main.nomi
+E 1
+N 0
+H 985fb15a9125102a0f601c61a4f2a972916d8b387a9f03d9b2c4ae6bf1c44e84
+S -- main.nomi 197 --
+S fn hide<T>(xs: Iter<T>) -> Iter<T>
+S     xs
+S end
+S
+S fn main()
+S     ok: Result<Int, String> = Result.Ok(1)
+S     _ = ok
+S     _ = hide([1])
+S     _ = hide(Iter.repeat(1.5)) |> Iter.mean_by(fn x -> x * 2.0)
+S end
+S
+S
+T --- stderr ---
+T line 9: `Iter.mean_by` of an infinite iterator (`Iter.repeat`) never finishes; limit it with `Iter.take` or `Iter.take_while`
+T
+C TestInfiniteIterCheckAgreesWithTheRuntime@4f1d6b70
+A run main.nomi
+E 0
+N 0
+H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+S -- main.nomi 177 --
+S fn hide<T>(xs: Iter<T>) -> Iter<T>
+S     xs
+S end
+S
+S fn main()
+S     ok: Result<Int, String> = Result.Ok(1)
+S     _ = ok
+S     _ = hide([1])
+S     _ = hide(Iter.from(0)) |> Iter.empty?()
+S end
+S
+S
+T
+C TestInfiniteIterCheckAgreesWithTheRuntime@4f2d66a0
+A run main.nomi
+E 0
+N 0
+H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+S -- main.nomi 188 --
+S fn hide<T>(xs: Iter<T>) -> Iter<T>
+S     xs
+S end
+S
+S fn main()
+S     ok: Result<Int, String> = Result.Ok(1)
+S     _ = ok
+S     _ = hide([1])
+S     _ = Iter.from(0) |> Iter.find_index(fn x -> x > 3)
+S end
+S
+S
+T
+C TestInfiniteIterCheckAgreesWithTheRuntime@50bef816
+A run main.nomi
+E 0
+N 0
+H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+S -- main.nomi 288 --
+S fn hide<T>(xs: Iter<T>) -> Iter<T>
+S     xs
+S end
+S
+S fn main()
+S     ok: Result<Int, String> = Result.Ok(1)
+S     _ = ok
+S     _ = hide([1])
+S     _ = hide(Iter.from(0)) |> Iter.map(fn x ->
+S         if x > 2 then
+S             break x
+S         else
+S             x
+S         end
+S     end) |> Iter.to_list()
+S end
+S
+S
+T
+C TestInfiniteIterCheckAgreesWithTheRuntime@53804289
+A run main.nomi
+E 1
+N 0
+H f94bd26de433243ce21c47162f75fa3cb476a7932fff9ceddf0de48dde710cdc
+S -- main.nomi 193 --
+S fn hide<T>(xs: Iter<T>) -> Iter<T>
+S     xs
+S end
+S
+S fn main()
+S     ok: Result<Int, String> = Result.Ok(1)
+S     _ = ok
+S     _ = hide([1])
+S     _ = Iter.from(0) |> Iter.with_index() |> Iter.to_list()
+S end
+S
+S
+T --- stderr ---
+T error: `Iter.to_list` of an infinite iterator (`Iter.from`) never finishes; limit it with `Iter.take` or `Iter.take_while`
+T  --> main.nomi:9:46
+T   |
+T 9 |     _ = Iter.from(0) |> Iter.with_index() |> Iter.to_list()
+T   |                                              ^^^^^^^^^^^^
+T   = note: `Iter.from` never ends: main.nomi:9:9
+T
+C TestInfiniteIterCheckAgreesWithTheRuntime@55cfad4f
+A run main.nomi
+E 0
+N 0
+H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+S -- main.nomi 212 --
+S fn hide<T>(xs: Iter<T>) -> Iter<T>
+S     xs
+S end
+S
+S fn main()
+S     ok: Result<Int, String> = Result.Ok(1)
+S     _ = ok
+S     _ = hide([1])
+S     _ = Iter.from(0) |> Iter.find_map(fn x -> if x > 3 then Some(x) else None)
+S end
+S
+S
+T
+C TestInfiniteIterCheckAgreesWithTheRuntime@5924dc38
+A run main.nomi
+E 0
+N 0
+H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+S -- main.nomi 181 --
+S fn hide<T>(xs: Iter<T>) -> Iter<T>
+S     xs
+S end
+S
+S fn main()
+S     ok: Result<Int, String> = Result.Ok(1)
+S     _ = ok
+S     _ = hide([1])
+S     _ = Iter.concat([1], [2]) |> Iter.to_list()
+S end
+S
+S
+T
+C TestInfiniteIterCheckAgreesWithTheRuntime@59b4e559
+A run main.nomi
+E 1
+N 0
+H 233926785a128b0461ad69c1b01bb0e122181e3f79136cd03fb811d0361dab07
+S -- main.nomi 200 --
+S fn hide<T>(xs: Iter<T>) -> Iter<T>
+S     xs
+S end
+S
+S fn main()
+S     ok: Result<Int, String> = Result.Ok(1)
+S     _ = ok
+S     _ = hide([1])
+S     _ = hide(Iter.repeat([1])) |> Iter.flatten() |> Iter.to_list()
+S end
+S
+S
+T --- stderr ---
+T line 9: `Iter.to_list` of an infinite iterator (`Iter.repeat`) never finishes; limit it with `Iter.take` or `Iter.take_while`
+T
+C TestInfiniteIterCheckAgreesWithTheRuntime@5a2956a1
+A run main.nomi
+E 1
+N 0
+H ef010ecefd8110ed3f0b7fd7d16dbb853c451aa6086eb6c8cf887794381e0535
+S -- main.nomi 185 --
+S fn hide<T>(xs: Iter<T>) -> Iter<T>
+S     xs
+S end
+S
+S fn main()
+S     ok: Result<Int, String> = Result.Ok(1)
+S     _ = ok
+S     _ = hide([1])
+S     _ = Iter.from(0) |> Iter.sort_by(fn x -> 0 - x)
+S end
+S
+S
+T --- stderr ---
+T error: `Iter.sort_by` of an infinite iterator (`Iter.from`) never finishes; limit it with `Iter.take` or `Iter.take_while`
+T  --> main.nomi:9:25
+T   |
+T 9 |     _ = Iter.from(0) |> Iter.sort_by(fn x -> 0 - x)
+T   |                         ^^^^^^^^^^^^
+T   = note: `Iter.from` never ends: main.nomi:9:9
+T
+C TestInfiniteIterCheckAgreesWithTheRuntime@5c45747b
+A run main.nomi
+E 0
+N 0
+H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+S -- main.nomi 179 --
+S fn hide<T>(xs: Iter<T>) -> Iter<T>
+S     xs
+S end
+S
+S fn main()
+S     ok: Result<Int, String> = Result.Ok(1)
+S     _ = ok
+S     _ = hide([1])
+S     _ = Iter.from(0) |> Iter.contains?(1_000)
+S end
+S
+S
+T
+C TestInfiniteIterCheckAgreesWithTheRuntime@5e91c6dc
+A run main.nomi
+E 1
+N 0
+H d8a7cbda27c1b62503fcac742c7c2d7473ab2bf9b6a0aa05eb904567dec8252a
+S -- main.nomi 178 --
+S fn hide<T>(xs: Iter<T>) -> Iter<T>
+S     xs
+S end
+S
+S fn main()
+S     ok: Result<Int, String> = Result.Ok(1)
+S     _ = ok
+S     _ = hide([1])
+S     _ = hide(Iter.from(0)) |> Iter.to_list()
+S end
+S
+S
+T --- stderr ---
+T line 9: `Iter.to_list` of an infinite iterator (`Iter.from`) never finishes; limit it with `Iter.take` or `Iter.take_while`
+T
+C TestInfiniteIterCheckAgreesWithTheRuntime@5f07384e
+A run main.nomi
+E 1
+N 0
+H d9677716d28be750a0553a71648b0db86e0cc20b3024d7e601fd6b4a1054eac4
+S -- main.nomi 202 --
+S fn hide<T>(xs: Iter<T>) -> Iter<T>
+S     xs
+S end
+S
+S fn main()
+S     ok: Result<Int, String> = Result.Ok(1)
+S     _ = ok
+S     _ = hide([1])
+S     _ = Iter.from(0) |> Iter.filter(fn x -> x > 3) |> Iter.to_list()
+S end
+S
+S
+T --- stderr ---
+T error: `Iter.to_list` of an infinite iterator (`Iter.from`) never finishes; limit it with `Iter.take` or `Iter.take_while`
+T  --> main.nomi:9:55
+T   |
+T 9 |     _ = Iter.from(0) |> Iter.filter(fn x -> x > 3) |> Iter.to_list()
+T   |                                                       ^^^^^^^^^^^^
+T   = note: `Iter.from` never ends: main.nomi:9:9
+T
+C TestInfiniteIterCheckAgreesWithTheRuntime@5fd26517
+A run main.nomi
+E 1
+N 0
+H 549b776c99800ae04b79c37f44773dcd8c34a6cab7820b1055b10838a8dd206a
+S -- main.nomi 193 --
+S fn hide<T>(xs: Iter<T>) -> Iter<T>
+S     xs
+S end
+S
+S fn main()
+S     ok: Result<Int, String> = Result.Ok(1)
+S     _ = ok
+S     _ = hide([1])
+S     _ = hide(Iter.from(0)) |> Iter.partition(fn x -> x > 1)
+S end
+S
+S
+T --- stderr ---
+T line 9: `Iter.partition` of an infinite iterator (`Iter.from`) never finishes; limit it with `Iter.take` or `Iter.take_while`
+T
+C TestInfiniteIterCheckAgreesWithTheRuntime@6105ec40
+A run main.nomi
+E 1
+N 0
+H 1619f9ddf68d89073af59db064cfd64f1ae0a5f87ed62cafa830a1ef5a738683
+S -- main.nomi 191 --
+S fn hide<T>(xs: Iter<T>) -> Iter<T>
+S     xs
+S end
+S
+S fn main()
+S     ok: Result<Int, String> = Result.Ok(1)
+S     _ = ok
+S     _ = hide([1])
+S     _ = hide(Iter.from(0)) |> Iter.sort_with(Int.compare)
+S end
+S
+S
+T --- stderr ---
+T line 9: `Iter.sort_with` of an infinite iterator (`Iter.from`) never finishes; limit it with `Iter.take` or `Iter.take_while`
+T
+C TestInfiniteIterCheckAgreesWithTheRuntime@611649d3
+A run main.nomi
+E 1
+N 0
+H b876ab2aef5f724b34d0ae90111fe0345150d38ce15439d62f12ba784c361f0a
+S -- main.nomi 196 --
+S fn hide<T>(xs: Iter<T>) -> Iter<T>
+S     xs
+S end
+S
+S fn main()
+S     ok: Result<Int, String> = Result.Ok(1)
+S     _ = ok
+S     _ = hide([1])
+S     _ = hide(Iter.repeat(0)) |> Iter.product_by(fn x -> x + 1)
+S end
+S
+S
+T --- stderr ---
+T line 9: `Iter.product_by` of an infinite iterator (`Iter.repeat`) never finishes; limit it with `Iter.take` or `Iter.take_while`
+T
+C TestInfiniteIterCheckAgreesWithTheRuntime@62146282
+A run main.nomi
+E 1
+N 0
+H 03d75bd4dabc172c66f5586a62981ea87a8427dfc040578f55eb0c171ffe1271
+S -- main.nomi 196 --
+S fn hide<T>(xs: Iter<T>) -> Iter<T>
+S     xs
+S end
+S
+S fn main()
+S     ok: Result<Int, String> = Result.Ok(1)
+S     _ = ok
+S     _ = hide([1])
+S     _ = Iter.repeat(1) |> Iter.chunk_equal() |> Iter.to_list()
+S end
+S
+S
+T --- stderr ---
+T error: `Iter.to_list` of an infinite iterator (`Iter.repeat`) never finishes; limit it with `Iter.take` or `Iter.take_while`
+T  --> main.nomi:9:49
+T   |
+T 9 |     _ = Iter.repeat(1) |> Iter.chunk_equal() |> Iter.to_list()
+T   |                                                 ^^^^^^^^^^^^
+T   = note: `Iter.repeat` never ends: main.nomi:9:9
+T
+C TestInfiniteIterCheckAgreesWithTheRuntime@625ba2d2
+A run main.nomi
+E 0
+N 0
+H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+S -- main.nomi 180 --
+S fn hide<T>(xs: Iter<T>) -> Iter<T>
+S     xs
+S end
+S
+S fn main()
+S     ok: Result<Int, String> = Result.Ok(1)
+S     _ = ok
+S     _ = hide([1])
+S     _ = hide(Iter.from(0)) |> Iter.infinite?()
+S end
+S
+S
+T
+C TestInfiniteIterCheckAgreesWithTheRuntime@63c162df
+A run main.nomi
+E 0
+N 0
+H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+S -- main.nomi 199 --
+S fn hide<T>(xs: Iter<T>) -> Iter<T>
+S     xs
+S end
+S
+S fn main()
+S     ok: Result<Int, String> = Result.Ok(1)
+S     _ = ok
+S     _ = hide([1])
+S     _ = hide(Range.from(1) |> Range.step_by(0)) |> Iter.to_list()
+S end
+S
+S
+T
+C TestInfiniteIterCheckAgreesWithTheRuntime@6774ccdf
+A run main.nomi
+E 1
+N 0
+H d8a7cbda27c1b62503fcac742c7c2d7473ab2bf9b6a0aa05eb904567dec8252a
+S -- main.nomi 196 --
+S fn hide<T>(xs: Iter<T>) -> Iter<T>
+S     xs
+S end
+S
+S fn main()
+S     ok: Result<Int, String> = Result.Ok(1)
+S     _ = ok
+S     _ = hide([1])
+S     _ = Iter.concat([1], hide(Iter.from(0))) |> Iter.to_list()
+S end
+S
+S
+T --- stderr ---
+T line 9: `Iter.to_list` of an infinite iterator (`Iter.from`) never finishes; limit it with `Iter.take` or `Iter.take_while`
+T
+C TestInfiniteIterCheckAgreesWithTheRuntime@6779a850
+A run main.nomi
+E 0
+N 0
+H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+S -- main.nomi 283 --
+S fn hide<T>(xs: Iter<T>) -> Iter<T>
+S     xs
+S end
+S
+S fn main()
+S     ok: Result<Int, String> = Result.Ok(1)
+S     _ = ok
+S     _ = hide([1])
+S     _ = hide(Iter.iterate(0, fn n ->
+S         if n > 2 then
+S             break n
+S         else
+S             n + 1
+S         end
+S     end)) |> Iter.to_list()
+S end
+S
+S
+T
+C TestInfiniteIterCheckAgreesWithTheRuntime@6885ef7d
+A run main.nomi
+E 1
+N 0
+H d8a7cbda27c1b62503fcac742c7c2d7473ab2bf9b6a0aa05eb904567dec8252a
+S -- main.nomi 208 --
+S fn hide<T>(xs: Iter<T>) -> Iter<T>
+S     xs
+S end
+S
+S fn main()
+S     ok: Result<Int, String> = Result.Ok(1)
+S     _ = ok
+S     _ = hide([1])
+S     _ = hide(Iter.from(0)) |> Iter.filter(fn x -> x > 3) |> Iter.to_list()
+S end
+S
+S
+T --- stderr ---
+T line 9: `Iter.to_list` of an infinite iterator (`Iter.from`) never finishes; limit it with `Iter.take` or `Iter.take_while`
+T
+C TestInfiniteIterCheckAgreesWithTheRuntime@6932c052
+A run main.nomi
+E 1
+N 0
+H d1a43b983c2e34f76d6f41f7f21e094a4697903e6ecaf53f4761191ce3bed221
+S -- main.nomi 200 --
+S fn hide<T>(xs: Iter<T>) -> Iter<T>
+S     xs
+S end
+S
+S fn main()
+S     ok: Result<Int, String> = Result.Ok(1)
+S     _ = ok
+S     _ = hide([1])
+S     _ = hide(Range.from(-5) |> Range.step_by(2)) |> Iter.to_list()
+S end
+S
+S
+T --- stderr ---
+T line 9: `Iter.to_list` of an infinite iterator (`Range.step_by`) never finishes; limit it with `Iter.take` or `Iter.take_while`
+T
+C TestInfiniteIterCheckAgreesWithTheRuntime@6a41727f
+A run main.nomi
+E 0
+N 0
+H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+S -- main.nomi 249 --
+S fn hide<T>(xs: Iter<T>) -> Iter<T>
+S     xs
+S end
+S
+S fn main()
+S     ok: Result<Int, String> = Result.Ok(1)
+S     _ = ok
+S     _ = hide([1])
+S     _ = hide(Iter.from(0) |> Iter.map(fn n -> if n < 3 then Result.Ok(n) else Result.Err("x"))) |> Result.collect()
+S end
+S
+S
+T
+C TestInfiniteIterCheckAgreesWithTheRuntime@6c2d8a5e
+A run main.nomi
+E 1
+N 0
+H d8a7cbda27c1b62503fcac742c7c2d7473ab2bf9b6a0aa05eb904567dec8252a
+S -- main.nomi 205 --
+S fn hide<T>(xs: Iter<T>) -> Iter<T>
+S     xs
+S end
+S
+S fn main()
+S     ok: Result<Int, String> = Result.Ok(1)
+S     _ = ok
+S     _ = hide([1])
+S     _ = hide(Iter.from(0)) |> Iter.map(fn x -> x * 2) |> Iter.to_list()
+S end
+S
+S
+T --- stderr ---
+T line 9: `Iter.to_list` of an infinite iterator (`Iter.from`) never finishes; limit it with `Iter.take` or `Iter.take_while`
+T
+C TestInfiniteIterCheckAgreesWithTheRuntime@6c8aa905
+A run main.nomi
+E 1
+N 0
+H 0542fcd2fef0115c5bd852c8fce031b168eadf5ae913ce162ae938e9e1b9a68e
+S -- main.nomi 202 --
+S fn hide<T>(xs: Iter<T>) -> Iter<T>
+S     xs
+S end
+S
+S fn main()
+S     ok: Result<Int, String> = Result.Ok(1)
+S     _ = ok
+S     _ = hide([1])
+S     _ = Iter.from(0) |> Iter.reject(fn x -> x > 3) |> Iter.to_list()
+S end
+S
+S
+T --- stderr ---
+T error: `Iter.to_list` of an infinite iterator (`Iter.from`) never finishes; limit it with `Iter.take` or `Iter.take_while`
+T  --> main.nomi:9:55
+T   |
+T 9 |     _ = Iter.from(0) |> Iter.reject(fn x -> x > 3) |> Iter.to_list()
+T   |                                                       ^^^^^^^^^^^^
+T   = note: `Iter.from` never ends: main.nomi:9:9
+T
+C TestInfiniteIterCheckAgreesWithTheRuntime@6cfe0856
+A run main.nomi
+E 0
+N 0
+H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+S -- main.nomi 228 --
+S import std::io.Reader
+S
+S fn hide<T>(xs: Iter<T>) -> Iter<T>
+S     xs
+S end
+S
+S fn main()
+S     ok: Result<Int, String> = Result.Ok(1)
+S     _ = ok
+S     _ = hide([1])
+S     _ = Reader.chunks(Reader.from_text("abc"), size: 2) |> Iter.count()
+S end
+S
+S
+T
+C TestInfiniteIterCheckAgreesWithTheRuntime@6d6d4368
+A run main.nomi
+E 1
+N 0
+H d2d91797a55e0f0fb3a95470a1de7bda15f2565a703829309fed44d88a3c91ff
+S -- main.nomi 190 --
+S fn hide<T>(xs: Iter<T>) -> Iter<T>
+S     xs
+S end
+S
+S fn main()
+S     ok: Result<Int, String> = Result.Ok(1)
+S     _ = ok
+S     _ = hide([1])
+S     _ = hide(Iter.from(0)) |> Iter.sum_by(fn x -> x + 1)
+S end
+S
+S
+T --- stderr ---
+T line 9: `Iter.sum_by` of an infinite iterator (`Iter.from`) never finishes; limit it with `Iter.take` or `Iter.take_while`
+T
+C TestInfiniteIterCheckAgreesWithTheRuntime@6e1dc5ef
+A run main.nomi
+E 0
+N 0
+H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+S -- main.nomi 245 --
+S fn hide<T>(xs: Iter<T>) -> Iter<T>
+S     xs
+S end
+S
+S fn main()
+S     ok: Result<Int, String> = Result.Ok(1)
+S     _ = ok
+S     _ = hide([1])
+S     _ = Range.naturals() |> Iter.map(fn n -> if n < 3 then Option.Some(n) else Option.None) |> Option.collect()
+S end
+S
+S
+T
+C TestInfiniteIterCheckAgreesWithTheRuntime@6ed5501e
+A run main.nomi
+E 1
+N 0
+H 988c366cf76ce6e6a4bfc1dabb9e8ccafffc77235a94ff66a2dacf8ccfe364ce
+S -- main.nomi 171 --
+S fn hide<T>(xs: Iter<T>) -> Iter<T>
+S     xs
+S end
+S
+S fn main()
+S     ok: Result<Int, String> = Result.Ok(1)
+S     _ = ok
+S     _ = hide([1])
+S     _ = Iter.from(0) |> Iter.to_set()
+S end
+S
+S
+T --- stderr ---
+T error: `Iter.to_set` of an infinite iterator (`Iter.from`) never finishes; limit it with `Iter.take` or `Iter.take_while`
+T  --> main.nomi:9:25
+T   |
+T 9 |     _ = Iter.from(0) |> Iter.to_set()
+T   |                         ^^^^^^^^^^^
+T   = note: `Iter.from` never ends: main.nomi:9:9
+T
+C TestInfiniteIterCheckAgreesWithTheRuntime@6f83ddff
+A run main.nomi
+E 1
+N 0
+H efb80d0bbb30645ea550038bfa29ab54b82d993cb59c5a02d475103198530b70
+S -- main.nomi 175 --
+S fn hide<T>(xs: Iter<T>) -> Iter<T>
+S     xs
+S end
+S
+S fn main()
+S     ok: Result<Int, String> = Result.Ok(1)
+S     _ = ok
+S     _ = hide([1])
+S     _ = hide(Iter.from(0)) |> Iter.mean()
+S end
+S
+S
+T --- stderr ---
+T line 9: `Iter.mean` of an infinite iterator (`Iter.from`) never finishes; limit it with `Iter.take` or `Iter.take_while`
+T
+C TestInfiniteIterCheckAgreesWithTheRuntime@70632ac2
+A run main.nomi
+E 1
+N 0
+H e62729a558b2758e16d8a2285b5185be1116b3e0b46c5baa717264c82e773eb3
+S -- main.nomi 206 --
+S fn hide<T>(xs: Iter<T>) -> Iter<T>
+S     xs
+S end
+S
+S fn main()
+S     ok: Result<Int, String> = Result.Ok(1)
+S     _ = ok
+S     _ = hide([1])
+S     _ = Iter.repeat(Option.Some(1)) |> Option.values() |> Iter.to_list()
+S end
+S
+S
+T --- stderr ---
+T error: `Iter.to_list` of an infinite iterator (`Iter.repeat`) never finishes; limit it with `Iter.take` or `Iter.take_while`
+T  --> main.nomi:9:59
+T   |
+T 9 |     _ = Iter.repeat(Option.Some(1)) |> Option.values() |> Iter.to_list()
+T   |                                                           ^^^^^^^^^^^^
+T   = note: `Iter.repeat` never ends: main.nomi:9:9
+T
+C TestInfiniteIterCheckAgreesWithTheRuntime@7332f247
+A run main.nomi
+E 1
+N 0
+H 24ab25706cb500fd5eeace0848c63525d6f49af4e881394ae73f704754a17d58
+S -- main.nomi 200 --
+S fn hide<T>(xs: Iter<T>) -> Iter<T>
+S     xs
+S end
+S
+S fn main()
+S     ok: Result<Int, String> = Result.Ok(1)
+S     _ = ok
+S     _ = hide([1])
+S     _ = Iter.zip(Iter.from(0), Iter.repeat("a")) |> Iter.to_list()
+S end
+S
+S
+T --- stderr ---
+T error: `Iter.to_list` of an infinite iterator (`Iter.from`) never finishes; limit it with `Iter.take` or `Iter.take_while`
+T  --> main.nomi:9:53
+T   |
+T 9 |     _ = Iter.zip(Iter.from(0), Iter.repeat("a")) |> Iter.to_list()
+T   |                                                     ^^^^^^^^^^^^
+T   = note: `Iter.from` never ends: main.nomi:9:18
+T
+C TestInfiniteIterCheckAgreesWithTheRuntime@7366b0a0
+A run main.nomi
+E 1
+N 0
+H 2ec651e4e7c2c7287f7b126be67be98bc5559b4e40bbb9fa3425c00bf5f9d334
+S -- main.nomi 199 --
+S fn hide<T>(xs: Iter<T>) -> Iter<T>
+S     xs
+S end
+S
+S fn main()
+S     ok: Result<Int, String> = Result.Ok(1)
+S     _ = ok
+S     _ = hide([1])
+S     _ = Range.from(100_000_000_000_000_000_000) |> Iter.to_list()
+S end
+S
+S
+T --- stderr ---
+T error: `Iter.to_list` of an infinite iterator (`Range.from`) never finishes; limit it with `Iter.take` or `Iter.take_while`
+T  --> main.nomi:9:52
+T   |
+T 9 |     _ = Range.from(100_000_000_000_000_000_000) |> Iter.to_list()
+T   |                                                    ^^^^^^^^^^^^
+T   = note: `Range.from` never ends: main.nomi:9:9
+T
+C TestInfiniteIterCheckAgreesWithTheRuntime@73fc636a
+A run main.nomi
+E 0
+N 0
+H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+S -- main.nomi 217 --
+S fn hide<T>(xs: Iter<T>) -> Iter<T>
+S     xs
+S end
+S
+S fn main()
+S     ok: Result<Int, String> = Result.Ok(1)
+S     _ = ok
+S     _ = hide([1])
+S     _ = hide(Iter.take([1], 0) |> Iter.to_list() |> Iter.cycle()) |> Iter.to_list()
+S end
+S
+S
+T
+C TestInfiniteIterCheckAgreesWithTheRuntime@76066cec
+A run main.nomi
+E 0
+N 0
+H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+S -- main.nomi 175 --
+S fn hide<T>(xs: Iter<T>) -> Iter<T>
+S     xs
+S end
+S
+S fn main()
+S     ok: Result<Int, String> = Result.Ok(1)
+S     _ = ok
+S     _ = hide([1])
+S     _ = hide(Iter.from(0)) |> Iter.get(4)
+S end
+S
+S
+T
+C TestInfiniteIterCheckAgreesWithTheRuntime@76b13a68
+A run main.nomi
+E 1
+N 0
+H 15b36da3035a27d696147706c993b51733132d84e59f3651c8b3ac80e49bbc83
+S -- main.nomi 186 --
+S fn hide<T>(xs: Iter<T>) -> Iter<T>
+S     xs
+S end
+S
+S fn main()
+S     ok: Result<Int, String> = Result.Ok(1)
+S     _ = ok
+S     _ = hide([1])
+S     _ = Iter.from(0) |> Iter.count_by(fn x -> x > 3)
+S end
+S
+S
+T --- stderr ---
+T error: `Iter.count_by` of an infinite iterator (`Iter.from`) never finishes; limit it with `Iter.take` or `Iter.take_while`
+T  --> main.nomi:9:25
+T   |
+T 9 |     _ = Iter.from(0) |> Iter.count_by(fn x -> x > 3)
+T   |                         ^^^^^^^^^^^^^
+T   = note: `Iter.from` never ends: main.nomi:9:9
+T
+C TestInfiniteIterCheckAgreesWithTheRuntime@770ead2f
+A run main.nomi
+E 1
+N 0
+H 2e438f549b5eaa576b36c2ecbcecb31fcff55260b8a6e77c91240d6d02c5f192
+S -- main.nomi 185 --
+S fn hide<T>(xs: Iter<T>) -> Iter<T>
+S     xs
+S end
+S
+S fn main()
+S     ok: Result<Int, String> = Result.Ok(1)
+S     _ = ok
+S     _ = hide([1])
+S     _ = Vector[1] |> Iter.cycle() |> Iter.to_list()
+S end
+S
+S
+T --- stderr ---
+T error: `Iter.to_list` of an infinite iterator (`Iter.cycle`) never finishes; limit it with `Iter.take` or `Iter.take_while`
+T  --> main.nomi:9:38
+T   |
+T 9 |     _ = Vector[1] |> Iter.cycle() |> Iter.to_list()
+T   |                                      ^^^^^^^^^^^^
+T   = note: `Iter.cycle` never ends: main.nomi:9:22
+T
+C TestInfiniteIterCheckAgreesWithTheRuntime@77578367
+A run main.nomi
+E 1
+N 0
+H e49572e20728b0a1451ff1bc144731197db6efc57b04292e7d5ca00a193c3aaa
+S -- main.nomi 241 --
+S import std::tasks.Task
+S
+S fn hide<T>(xs: Iter<T>) -> Iter<T>
+S     xs
+S end
+S
+S fn main()
+S     ok: Result<Int, String> = Result.Ok(1)
+S     _ = ok
+S     _ = hide([1])
+S     _ = Iter.repeat(1) |> Task.map(fn x -> x * 2, max_running: 2) |> Iter.to_list()
+S end
+S
+S
+T --- stderr ---
+T error: `Iter.to_list` of an infinite iterator (`Iter.repeat`) never finishes; limit it with `Iter.take` or `Iter.take_while`
+T   --> main.nomi:11:70
+T    |
+T 11 |     _ = Iter.repeat(1) |> Task.map(fn x -> x * 2, max_running: 2) |> Iter.to_list()
+T    |                                                                      ^^^^^^^^^^^^
+T    = note: `Iter.repeat` never ends: main.nomi:11:9
+T
+C TestInfiniteIterCheckAgreesWithTheRuntime@794304aa
+A run main.nomi
+E 1
+N 0
+H 69e41405d41c292a05faf0da0ebfe1bbb9ac327b378643e6e80977123c6258f5
+S -- main.nomi 259 --
+S import std::tasks.Task
+S
+S fn hide<T>(xs: Iter<T>) -> Iter<T>
+S     xs
+S end
+S
+S fn main()
+S     ok: Result<Int, String> = Result.Ok(1)
+S     _ = ok
+S     _ = hide([1])
+S     _ = Task.map_ok(hide(Iter.repeat(1)), fn x -> if x > 0 then Ok(x) else Err("no"), max_running: 2)
+S end
+S
+S
+T --- stderr ---
+T line 11: `Task.map_ok` of an infinite iterator (`Iter.repeat`) never finishes; limit it with `Iter.take` or `Iter.take_while`
+T
+C TestInfiniteIterCheckAgreesWithTheRuntime@79e2165d
+A run main.nomi
+E 1
+N 0
+H 2f4df7f51bc160a8c0e3aa8dd0d3dd481be3c226a215affa34bd10b5169581b9
+S -- main.nomi 176 --
+S fn hide<T>(xs: Iter<T>) -> Iter<T>
+S     xs
+S end
+S
+S fn main()
+S     ok: Result<Int, String> = Result.Ok(1)
+S     _ = ok
+S     _ = hide([1])
+S     _ = hide(Iter.repeat(1)) |> Iter.run()
+S end
+S
+S
+T --- stderr ---
+T line 9: `Iter.run` of an infinite iterator (`Iter.repeat`) never finishes; limit it with `Iter.take` or `Iter.take_while`
+T
+C TestInfiniteIterCheckAgreesWithTheRuntime@8046b6d4
+A run main.nomi
+E 0
+N 0
+H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+S -- main.nomi 185 --
+S fn hide<T>(xs: Iter<T>) -> Iter<T>
+S     xs
+S end
+S
+S fn main()
+S     ok: Result<Int, String> = Result.Ok(1)
+S     _ = ok
+S     _ = hide([1])
+S     _ = hide(Iter.from(0)) |> Iter.contains?(1_000)
+S end
+S
+S
+T
+C TestInfiniteIterCheckAgreesWithTheRuntime@80ed00f5
+A run main.nomi
+E 1
+N 0
+H d8a7cbda27c1b62503fcac742c7c2d7473ab2bf9b6a0aa05eb904567dec8252a
+S -- main.nomi 194 --
+S fn hide<T>(xs: Iter<T>) -> Iter<T>
+S     xs
+S end
+S
+S fn main()
+S     ok: Result<Int, String> = Result.Ok(1)
+S     _ = ok
+S     _ = hide([1])
+S     _ = hide(Iter.from(0)) |> Iter.drop(2) |> Iter.to_list()
+S end
+S
+S
+T --- stderr ---
+T line 9: `Iter.to_list` of an infinite iterator (`Iter.from`) never finishes; limit it with `Iter.take` or `Iter.take_while`
+T
+C TestInfiniteIterCheckAgreesWithTheRuntime@81b31870
+A run main.nomi
+E 1
+N 0
+H 05b8fd33d814ec345f04593224e6c182755f4ef2d9f625a8f3b5791852cd40cd
+S -- main.nomi 217 --
+S fn hide<T>(xs: Iter<T>) -> Iter<T>
+S     xs
+S end
+S
+S fn main()
+S     ok: Result<Int, String> = Result.Ok(1)
+S     _ = ok
+S     _ = hide([1])
+S     _ = Range.from(-9_223_372_036_854_775_000) |> Range.step_by(-1) |> Iter.count()
+S end
+S
+S
+T --- stderr ---
+T error: `Iter.count` of an infinite iterator (`Range.step_by`) never finishes; limit it with `Iter.take` or `Iter.take_while`
+T  --> main.nomi:9:72
+T   |
+T 9 |     _ = Range.from(-9_223_372_036_854_775_000) |> Range.step_by(-1) |> Iter.count()
+T   |                                                                        ^^^^^^^^^^
+T   = note: `Range.step_by` never ends: main.nomi:9:51
+T
+C TestInfiniteIterCheckAgreesWithTheRuntime@82082e71
+A run main.nomi
+E 1
+N 0
+H b56b589aefe32c8994e333a8036dcb71a4c2312ee26a518f240f42643d7a0210
+S -- main.nomi 185 --
+S fn hide<T>(xs: Iter<T>) -> Iter<T>
+S     xs
+S end
+S
+S fn main()
+S     ok: Result<Int, String> = Result.Ok(1)
+S     _ = ok
+S     _ = hide([1])
+S     _ = hide(Iter.repeat(ok)) |> Result.partition()
+S end
+S
+S
+T --- stderr ---
+T line 9: `Result.partition` of an infinite iterator (`Iter.repeat`) never finishes; limit it with `Iter.take` or `Iter.take_while`
+T
+C TestInfiniteIterCheckAgreesWithTheRuntime@822d7fc2
+A run main.nomi
+E 1
+N 0
+H 29dcfe03beef23dc389b70bc99ebee67750f1b604efe563054f496074c9c1f9f
+S -- main.nomi 188 --
+S fn hide<T>(xs: Iter<T>) -> Iter<T>
+S     xs
+S end
+S
+S fn main()
+S     ok: Result<Int, String> = Result.Ok(1)
+S     _ = ok
+S     _ = hide([1])
+S     _ = hide([1, 2] |> Iter.cycle()) |> Iter.to_list()
+S end
+S
+S
+T --- stderr ---
+T line 9: `Iter.to_list` of an infinite iterator (`Iter.cycle`) never finishes; limit it with `Iter.take` or `Iter.take_while`
+T
+C TestInfiniteIterCheckAgreesWithTheRuntime@83203d0a
+A run main.nomi
+E 1
+N 0
+H adcad4c6db328ca4942075e6e2a6573cc315a4ee7930bb13c8616c5143570b26
+S -- main.nomi 179 --
+S fn hide<T>(xs: Iter<T>) -> Iter<T>
+S     xs
+S end
+S
+S fn main()
+S     ok: Result<Int, String> = Result.Ok(1)
+S     _ = ok
+S     _ = hide([1])
+S     _ = Iter.repeat(ok) |> Result.partition()
+S end
+S
+S
+T --- stderr ---
+T error: `Result.partition` of an infinite iterator (`Iter.repeat`) never finishes; limit it with `Iter.take` or `Iter.take_while`
+T  --> main.nomi:9:28
+T   |
+T 9 |     _ = Iter.repeat(ok) |> Result.partition()
+T   |                            ^^^^^^^^^^^^^^^^
+T   = note: `Iter.repeat` never ends: main.nomi:9:9
+T
+C TestInfiniteIterCheckAgreesWithTheRuntime@83eb7a62
+A run main.nomi
+E 0
+N 0
+H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+S -- main.nomi 243 --
+S fn hide<T>(xs: Iter<T>) -> Iter<T>
+S     xs
+S end
+S
+S fn main()
+S     ok: Result<Int, String> = Result.Ok(1)
+S     _ = ok
+S     _ = hide([1])
+S     _ = Iter.from(0) |> Iter.map(fn n -> if n < 3 then Result.Ok(n) else Result.Err("x")) |> Result.collect()
+S end
+S
+S
+T
+C TestInfiniteIterCheckAgreesWithTheRuntime@879fbac0
+A run main.nomi
+E 1
+N 0
+H dadbac08f65c1c4359bca5a90610b1e39e75254cd60b03cd0c26dc33528e6aff
+S -- main.nomi 168 --
+S fn hide<T>(xs: Iter<T>) -> Iter<T>
+S     xs
+S end
+S
+S fn main()
+S     ok: Result<Int, String> = Result.Ok(1)
+S     _ = ok
+S     _ = hide([1])
+S     _ = Iter.from(0) |> Iter.sum()
+S end
+S
+S
+T --- stderr ---
+T error: `Iter.sum` of an infinite iterator (`Iter.from`) never finishes; limit it with `Iter.take` or `Iter.take_while`
+T  --> main.nomi:9:25
+T   |
+T 9 |     _ = Iter.from(0) |> Iter.sum()
+T   |                         ^^^^^^^^
+T   = note: `Iter.from` never ends: main.nomi:9:9
+T
+C TestInfiniteIterCheckAgreesWithTheRuntime@88eed086
+A run main.nomi
+E 0
+N 0
+H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+S -- main.nomi 189 --
+S fn hide<T>(xs: Iter<T>) -> Iter<T>
+S     xs
+S end
+S
+S fn main()
+S     ok: Result<Int, String> = Result.Ok(1)
+S     _ = ok
+S     _ = hide([1])
+S     _ = Iter.from(0) |> Iter.any_match?(fn x -> x == 7)
+S end
+S
+S
+T
+C TestInfiniteIterCheckAgreesWithTheRuntime@897fa94e
+A run main.nomi
+E 0
+N 0
+H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+S -- main.nomi 227 --
+S import std::io.Reader
+S
+S fn hide<T>(xs: Iter<T>) -> Iter<T>
+S     xs
+S end
+S
+S fn main()
+S     ok: Result<Int, String> = Result.Ok(1)
+S     _ = ok
+S     _ = hide([1])
+S     _ = hide(Reader.lines(Reader.from_text("a\nb"))) |> Iter.to_list()
+S end
+S
+S
+T
+C TestInfiniteIterCheckAgreesWithTheRuntime@898dcbaa
+A run main.nomi
+E 0
+N 0
+H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+S -- main.nomi 234 --
+S import std::io.Reader
+S
+S fn hide<T>(xs: Iter<T>) -> Iter<T>
+S     xs
+S end
+S
+S fn main()
+S     ok: Result<Int, String> = Result.Ok(1)
+S     _ = ok
+S     _ = hide([1])
+S     _ = hide(Reader.chunks(Reader.from_text("abc"), size: 2)) |> Iter.count()
+S end
+S
+S
+T
+C TestInfiniteIterCheckAgreesWithTheRuntime@8ee40469
+A run main.nomi
+E 1
+N 0
+H 7326108275802ee3ce973ecc5d49488511fd8c395046e134381ab19dbbaf17e7
+S -- main.nomi 207 --
+S fn hide<T>(xs: Iter<T>) -> Iter<T>
+S     xs
+S end
+S
+S fn main()
+S     ok: Result<Int, String> = Result.Ok(1)
+S     _ = ok
+S     _ = hide([1])
+S     _ = Iter.from(0) |> Iter.drop_while(fn x -> x < 10) |> Iter.to_list()
+S end
+S
+S
+T --- stderr ---
+T error: `Iter.to_list` of an infinite iterator (`Iter.from`) never finishes; limit it with `Iter.take` or `Iter.take_while`
+T  --> main.nomi:9:60
+T   |
+T 9 |     _ = Iter.from(0) |> Iter.drop_while(fn x -> x < 10) |> Iter.to_list()
+T   |                                                            ^^^^^^^^^^^^
+T   = note: `Iter.from` never ends: main.nomi:9:9
+T
+C TestInfiniteIterCheckAgreesWithTheRuntime@8f1775d0
+A run main.nomi
+E 1
+N 0
+H 158462c57b10a203493cc0cc4fb9cad37090106a6014fdf5d5e533e0069f8319
+S -- main.nomi 176 --
+S fn hide<T>(xs: Iter<T>) -> Iter<T>
+S     xs
+S end
+S
+S fn main()
+S     ok: Result<Int, String> = Result.Ok(1)
+S     _ = ok
+S     _ = hide([1])
+S     _ = Iter.from(0) |> Iter.frequencies()
+S end
+S
+S
+T --- stderr ---
+T error: `Iter.frequencies` of an infinite iterator (`Iter.from`) never finishes; limit it with `Iter.take` or `Iter.take_while`
+T  --> main.nomi:9:25
+T   |
+T 9 |     _ = Iter.from(0) |> Iter.frequencies()
+T   |                         ^^^^^^^^^^^^^^^^
+T   = note: `Iter.from` never ends: main.nomi:9:9
+T
+C TestInfiniteIterCheckAgreesWithTheRuntime@8f37371c
+A run main.nomi
+E 1
+N 0
+H e98fb6eece496e82b952b1f552c8def04d3c9720ffbfc67e1784477dfc81b234
+S -- main.nomi 184 --
+S fn hide<T>(xs: Iter<T>) -> Iter<T>
+S     xs
+S end
+S
+S fn main()
+S     ok: Result<Int, String> = Result.Ok(1)
+S     _ = ok
+S     _ = hide([1])
+S     _ = Iter.repeat(1) |> Iter.each(fn _x -> Unit)
+S end
+S
+S
+T --- stderr ---
+T error: `Iter.each` of an infinite iterator (`Iter.repeat`) never finishes; limit it with `Iter.take` or `Iter.take_while`
+T  --> main.nomi:9:27
+T   |
+T 9 |     _ = Iter.repeat(1) |> Iter.each(fn _x -> Unit)
+T   |                           ^^^^^^^^^
+T   = note: `Iter.repeat` never ends: main.nomi:9:9
+T
+C TestInfiniteIterCheckAgreesWithTheRuntime@95e2c5c9
+A run main.nomi
+E 1
+N 0
+H dbf5c417d23e972376b3814b0682c492bda471fcf834e22b8997a39d738753db
+S -- main.nomi 178 --
+S fn hide<T>(xs: Iter<T>) -> Iter<T>
+S     xs
+S end
+S
+S fn main()
+S     ok: Result<Int, String> = Result.Ok(1)
+S     _ = ok
+S     _ = hide([1])
+S     _ = Iter.from(0) |> Iter.combinations(2)
+S end
+S
+S
+T --- stderr ---
+T error: `Iter.combinations` of an infinite iterator (`Iter.from`) never finishes; limit it with `Iter.take` or `Iter.take_while`
+T  --> main.nomi:9:25
+T   |
+T 9 |     _ = Iter.from(0) |> Iter.combinations(2)
+T   |                         ^^^^^^^^^^^^^^^^^
+T   = note: `Iter.from` never ends: main.nomi:9:9
+T
+C TestInfiniteIterCheckAgreesWithTheRuntime@962644ea
+A run main.nomi
+E 1
+N 0
+H 28eec4a8b32648328354d7ebdf5f5468d3c9ef6e72f1b75b123ccf82fe278648
+S -- main.nomi 197 --
+S fn hide<T>(xs: Iter<T>) -> Iter<T>
+S     xs
+S end
+S
+S fn main()
+S     ok: Result<Int, String> = Result.Ok(1)
+S     _ = ok
+S     _ = hide([1])
+S     _ = Range.from(9_223_090_561_878_065_151) |> Iter.to_list()
+S end
+S
+S
+T --- stderr ---
+T error: `Iter.to_list` of an infinite iterator (`Range.from`) never finishes; limit it with `Iter.take` or `Iter.take_while`
+T  --> main.nomi:9:50
+T   |
+T 9 |     _ = Range.from(9_223_090_561_878_065_151) |> Iter.to_list()
+T   |                                                  ^^^^^^^^^^^^
+T   = note: `Range.from` never ends: main.nomi:9:9
+T
+C TestInfiniteIterCheckAgreesWithTheRuntime@986f0828
+A run main.nomi
+E 1
+N 0
+H 642b97ecabdc20e03da558f9ad81f278de048edc1d0dc69a2977f1f12abfdaa2
+S -- main.nomi 197 --
+S fn hide<T>(xs: Iter<T>) -> Iter<T>
+S     xs
+S end
+S
+S fn main()
+S     ok: Result<Int, String> = Result.Ok(1)
+S     _ = ok
+S     _ = hide([1])
+S     _ = Range.from(9_223_372_036_854_775_800) |> Iter.to_list()
+S end
+S
+S
+T --- stderr ---
+T error: `Iter.to_list` of an infinite iterator (`Range.from`) never finishes; limit it with `Iter.take` or `Iter.take_while`
+T  --> main.nomi:9:50
+T   |
+T 9 |     _ = Range.from(9_223_372_036_854_775_800) |> Iter.to_list()
+T   |                                                  ^^^^^^^^^^^^
+T   = note: `Range.from` never ends: main.nomi:9:9
+T
+C TestInfiniteIterCheckAgreesWithTheRuntime@9948ad0b
+A run main.nomi
+E 1
+N 0
+H 33be4c3426aa004220e7d08128d5d6844c4593d80b00b5e6d5c8e590e86fad40
+S -- main.nomi 184 --
+S fn hide<T>(xs: Iter<T>) -> Iter<T>
+S     xs
+S end
+S
+S fn main()
+S     ok: Result<Int, String> = Result.Ok(1)
+S     _ = ok
+S     _ = hide([1])
+S     _ = Iter.from(0) |> Iter.sum_by(fn x -> x + 1)
+S end
+S
+S
+T --- stderr ---
+T error: `Iter.sum_by` of an infinite iterator (`Iter.from`) never finishes; limit it with `Iter.take` or `Iter.take_while`
+T  --> main.nomi:9:25
+T   |
+T 9 |     _ = Iter.from(0) |> Iter.sum_by(fn x -> x + 1)
+T   |                         ^^^^^^^^^^^
+T   = note: `Iter.from` never ends: main.nomi:9:9
+T
+C TestInfiniteIterCheckAgreesWithTheRuntime@9b5454f8
+A run main.nomi
+E 1
+N 0
+H a0ccabdded87312cfb27b79a23a8c2fdc769307e1e0f0ea6e19d086902b60958
+S -- main.nomi 197 --
+S fn hide<T>(xs: Iter<T>) -> Iter<T>
+S     xs
+S end
+S
+S fn main()
+S     ok: Result<Int, String> = Result.Ok(1)
+S     _ = ok
+S     _ = hide([1])
+S     _ = Range.naturals() |> Range.step_by(-3) |> Iter.to_list()
+S end
+S
+S
+T --- stderr ---
+T error: `Iter.to_list` of an infinite iterator (`Range.step_by`) never finishes; limit it with `Iter.take` or `Iter.take_while`
+T  --> main.nomi:9:50
+T   |
+T 9 |     _ = Range.naturals() |> Range.step_by(-3) |> Iter.to_list()
+T   |                                                  ^^^^^^^^^^^^
+T   = note: `Range.step_by` never ends: main.nomi:9:29
+T
+C TestInfiniteIterCheckAgreesWithTheRuntime@9c8b2240
+A run main.nomi
+E 1
+N 0
+H d8a7cbda27c1b62503fcac742c7c2d7473ab2bf9b6a0aa05eb904567dec8252a
+S -- main.nomi 220 --
+S fn hide<T>(xs: Iter<T>) -> Iter<T>
+S     xs
+S end
+S
+S fn main()
+S     ok: Result<Int, String> = Result.Ok(1)
+S     _ = ok
+S     _ = hide([1])
+S     _ = hide(Iter.from(0)) |> Iter.scan(0, fn total, x -> total + x) |> Iter.to_list()
+S end
+S
+S
+T --- stderr ---
+T line 9: `Iter.to_list` of an infinite iterator (`Iter.from`) never finishes; limit it with `Iter.take` or `Iter.take_while`
+T
+C TestInfiniteIterCheckAgreesWithTheRuntime@9d18df7b
+A run main.nomi
+E 1
+N 0
+H d8a7cbda27c1b62503fcac742c7c2d7473ab2bf9b6a0aa05eb904567dec8252a
+S -- main.nomi 197 --
+S fn hide<T>(xs: Iter<T>) -> Iter<T>
+S     xs
+S end
+S
+S fn main()
+S     ok: Result<Int, String> = Result.Ok(1)
+S     _ = ok
+S     _ = hide([1])
+S     _ = hide(Iter.from(0)) |> Iter.windows(2) |> Iter.to_list()
+S end
+S
+S
+T --- stderr ---
+T line 9: `Iter.to_list` of an infinite iterator (`Iter.from`) never finishes; limit it with `Iter.take` or `Iter.take_while`
+T
+C TestInfiniteIterCheckAgreesWithTheRuntime@a007cb93
+A run main.nomi
+E 1
+N 0
+H 4c6c3e09bed999771600d6b8bf217fc5c3b194af43ff1ac9f4ce4ecd3d5b3de9
+S -- main.nomi 203 --
+S fn hide<T>(xs: Iter<T>) -> Iter<T>
+S     xs
+S end
+S
+S fn main()
+S     ok: Result<Int, String> = Result.Ok(1)
+S     _ = ok
+S     _ = hide([1])
+S     _ = hide(Range.from(9_223_090_561_878_065_151)) |> Iter.to_list()
+S end
+S
+S
+T --- stderr ---
+T line 9: `Iter.to_list` of an infinite iterator (`Range.from`) never finishes; limit it with `Iter.take` or `Iter.take_while`
+T
+C TestInfiniteIterCheckAgreesWithTheRuntime@a012a944
+A run main.nomi
+E 0
+N 0
+H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+S -- main.nomi 189 --
+S fn hide<T>(xs: Iter<T>) -> Iter<T>
+S     xs
+S end
+S
+S fn main()
+S     ok: Result<Int, String> = Result.Ok(1)
+S     _ = ok
+S     _ = hide([1])
+S     _ = Iter.zip(Iter.from(0), ["a"]) |> Iter.to_list()
+S end
+S
+S
+T
+C TestInfiniteIterCheckAgreesWithTheRuntime@a0640948
+A run main.nomi
+E 1
+N 0
+H 84497b40c16176286d149e3781d90c6d9385251e1d994a8f7cc21dc9ff8f3338
+S -- main.nomi 190 --
+S fn hide<T>(xs: Iter<T>) -> Iter<T>
+S     xs
+S end
+S
+S fn main()
+S     ok: Result<Int, String> = Result.Ok(1)
+S     _ = ok
+S     _ = hide([1])
+S     _ = Iter.iterate(1, fn x -> x + 1) |> Iter.to_list()
+S end
+S
+S
+T --- stderr ---
+T error: `Iter.to_list` of an infinite iterator (`Iter.iterate`) never finishes; limit it with `Iter.take` or `Iter.take_while`
+T  --> main.nomi:9:43
+T   |
+T 9 |     _ = Iter.iterate(1, fn x -> x + 1) |> Iter.to_list()
+T   |                                           ^^^^^^^^^^^^
+T   = note: `Iter.iterate` never ends: main.nomi:9:9
+T
+C TestInfiniteIterCheckAgreesWithTheRuntime@a1486caa
+A run main.nomi
+E 1
+N 0
+H 92701ad1767d8d89b6da1e80475e3789082d8f7a8e60c7b2c534ed824dbde11a
+S -- main.nomi 168 --
+S fn hide<T>(xs: Iter<T>) -> Iter<T>
+S     xs
+S end
+S
+S fn main()
+S     ok: Result<Int, String> = Result.Ok(1)
+S     _ = ok
+S     _ = hide([1])
+S     _ = Iter.from(0) |> Iter.min()
+S end
+S
+S
+T --- stderr ---
+T error: `Iter.min` of an infinite iterator (`Iter.from`) never finishes; limit it with `Iter.take` or `Iter.take_while`
+T  --> main.nomi:9:25
+T   |
+T 9 |     _ = Iter.from(0) |> Iter.min()
+T   |                         ^^^^^^^^
+T   = note: `Iter.from` never ends: main.nomi:9:9
+T
+C TestInfiniteIterCheckAgreesWithTheRuntime@a1ff0ddf
+A run main.nomi
+E 1
+N 0
+H 0e2b8922b6413da0c03c88b427a375b3c3d91541e82b4cb7c024e319de1b10ba
+S -- main.nomi 184 --
+S fn hide<T>(xs: Iter<T>) -> Iter<T>
+S     xs
+S end
+S
+S fn main()
+S     ok: Result<Int, String> = Result.Ok(1)
+S     _ = ok
+S     _ = hide([1])
+S     _ = {1 => 2} |> Iter.cycle() |> Iter.to_list()
+S end
+S
+S
+T --- stderr ---
+T error: `Iter.to_list` of an infinite iterator (`Iter.cycle`) never finishes; limit it with `Iter.take` or `Iter.take_while`
+T  --> main.nomi:9:37
+T   |
+T 9 |     _ = {1 => 2} |> Iter.cycle() |> Iter.to_list()
+T   |                                     ^^^^^^^^^^^^
+T   = note: `Iter.cycle` never ends: main.nomi:9:21
+T
+C TestInfiniteIterCheckAgreesWithTheRuntime@a3d8029d
+A run main.nomi
+E 1
+N 0
+H f5e8e8285aa8dc7a328b21365d3e6804b9bb619556b36697f59cbfc988c956fe
+S -- main.nomi 223 --
+S fn hide<T>(xs: Iter<T>) -> Iter<T>
+S     xs
+S end
+S
+S fn main()
+S     ok: Result<Int, String> = Result.Ok(1)
+S     _ = ok
+S     _ = hide([1])
+S     _ = hide(Range.from(-9_223_372_036_854_775_000) |> Range.step_by(-1)) |> Iter.count()
+S end
+S
+S
+T --- stderr ---
+T line 9: `Iter.count` of an infinite iterator (`Range.step_by`) never finishes; limit it with `Iter.take` or `Iter.take_while`
+T
+C TestInfiniteIterCheckAgreesWithTheRuntime@a4feb979
+A run main.nomi
+E 0
+N 0
+H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+S -- main.nomi 182 --
+S fn hide<T>(xs: Iter<T>) -> Iter<T>
+S     xs
+S end
+S
+S fn main()
+S     ok: Result<Int, String> = Result.Ok(1)
+S     _ = ok
+S     _ = hide([1])
+S     _ = Iter.from(0) |> Iter.find(fn x -> x > 3)
+S end
+S
+S
+T
+C TestInfiniteIterCheckAgreesWithTheRuntime@a5a6c2cc
+A run main.nomi
+E 1
+N 0
+H 29dcfe03beef23dc389b70bc99ebee67750f1b604efe563054f496074c9c1f9f
+S -- main.nomi 190 --
+S fn hide<T>(xs: Iter<T>) -> Iter<T>
+S     xs
+S end
+S
+S fn main()
+S     ok: Result<Int, String> = Result.Ok(1)
+S     _ = ok
+S     _ = hide([1])
+S     _ = hide({1 => 2} |> Iter.cycle()) |> Iter.to_list()
+S end
+S
+S
+T --- stderr ---
+T line 9: `Iter.to_list` of an infinite iterator (`Iter.cycle`) never finishes; limit it with `Iter.take` or `Iter.take_while`
+T
+C TestInfiniteIterCheckAgreesWithTheRuntime@a69bdb75
+A run main.nomi
+E 1
+N 0
+H d8a7cbda27c1b62503fcac742c7c2d7473ab2bf9b6a0aa05eb904567dec8252a
+S -- main.nomi 210 --
+S fn hide<T>(xs: Iter<T>) -> Iter<T>
+S     xs
+S end
+S
+S fn main()
+S     ok: Result<Int, String> = Result.Ok(1)
+S     _ = ok
+S     _ = hide([1])
+S     _ = hide(Iter.from(0)) |> Iter.chunk_by(fn x -> x / 4) |> Iter.to_list()
+S end
+S
+S
+T --- stderr ---
+T line 9: `Iter.to_list` of an infinite iterator (`Iter.from`) never finishes; limit it with `Iter.take` or `Iter.take_while`
+T
+C TestInfiniteIterCheckAgreesWithTheRuntime@a6e9b3bf
+A run main.nomi
+E 1
+N 0
+H e0e0f96b12d5758cb005a832dfd0fff9fedb9ae02f8d8b94d2415db85c2417a9
+S -- main.nomi 170 --
+S fn hide<T>(xs: Iter<T>) -> Iter<T>
+S     xs
+S end
+S
+S fn main()
+S     ok: Result<Int, String> = Result.Ok(1)
+S     _ = ok
+S     _ = hide([1])
+S     _ = Iter.repeat(1) |> Iter.run()
+S end
+S
+S
+T --- stderr ---
+T error: `Iter.run` of an infinite iterator (`Iter.repeat`) never finishes; limit it with `Iter.take` or `Iter.take_while`
+T  --> main.nomi:9:27
+T   |
+T 9 |     _ = Iter.repeat(1) |> Iter.run()
+T   |                           ^^^^^^^^
+T   = note: `Iter.repeat` never ends: main.nomi:9:9
+T
+C TestInfiniteIterCheckAgreesWithTheRuntime@a86f78f3
+A run main.nomi
+E 1
+N 0
+H 33c141e0584db2be611771d199722b8143efe601456337dcca2d770110ce8e35
+S -- main.nomi 194 --
+S fn hide<T>(xs: Iter<T>) -> Iter<T>
+S     xs
+S end
+S
+S fn main()
+S     ok: Result<Int, String> = Result.Ok(1)
+S     _ = ok
+S     _ = hide([1])
+S     _ = Range.from(-5) |> Range.step_by(2) |> Iter.to_list()
+S end
+S
+S
+T --- stderr ---
+T error: `Iter.to_list` of an infinite iterator (`Range.step_by`) never finishes; limit it with `Iter.take` or `Iter.take_while`
+T  --> main.nomi:9:47
+T   |
+T 9 |     _ = Range.from(-5) |> Range.step_by(2) |> Iter.to_list()
+T   |                                               ^^^^^^^^^^^^
+T   = note: `Range.step_by` never ends: main.nomi:9:27
+T
+C TestInfiniteIterCheckAgreesWithTheRuntime@a8dcef4f
+A run main.nomi
+E 1
+N 0
+H ee7f94c54f393c6f8a11fc82e026517e207147d59b2c4f734e2de7eecab370cf
+S -- main.nomi 169 --
+S fn hide<T>(xs: Iter<T>) -> Iter<T>
+S     xs
+S end
+S
+S fn main()
+S     ok: Result<Int, String> = Result.Ok(1)
+S     _ = ok
+S     _ = hide([1])
+S     _ = Iter.from(0) |> Iter.mean()
+S end
+S
+S
+T --- stderr ---
+T error: `Iter.mean` of an infinite iterator (`Iter.from`) never finishes; limit it with `Iter.take` or `Iter.take_while`
+T  --> main.nomi:9:25
+T   |
+T 9 |     _ = Iter.from(0) |> Iter.mean()
+T   |                         ^^^^^^^^^
+T   = note: `Iter.from` never ends: main.nomi:9:9
+T
+C TestInfiniteIterCheckAgreesWithTheRuntime@a92c52b0
+A run main.nomi
+E 1
+N 0
+H 847ab167e4ee64bc8b0fdfede51832c434b6f6ecbb7de85c2ff81bfee045bddb
+S -- main.nomi 206 --
+S fn hide<T>(xs: Iter<T>) -> Iter<T>
+S     xs
+S end
+S
+S fn main()
+S     ok: Result<Int, String> = Result.Ok(1)
+S     _ = ok
+S     _ = hide([1])
+S     _ = hide(Iter.from(0)) |> Iter.group_by(fn x -> Int.remainder(x, 2))
+S end
+S
+S
+T --- stderr ---
+T line 9: `Iter.group_by` of an infinite iterator (`Iter.from`) never finishes; limit it with `Iter.take` or `Iter.take_while`
+T
+C TestInfiniteIterCheckAgreesWithTheRuntime@a968c632
+A run main.nomi
+E 1
+N 0
+H 233926785a128b0461ad69c1b01bb0e122181e3f79136cd03fb811d0361dab07
+S -- main.nomi 202 --
+S fn hide<T>(xs: Iter<T>) -> Iter<T>
+S     xs
+S end
+S
+S fn main()
+S     ok: Result<Int, String> = Result.Ok(1)
+S     _ = ok
+S     _ = hide([1])
+S     _ = hide(Iter.repeat(1)) |> Iter.chunk_equal() |> Iter.to_list()
+S end
+S
+S
+T --- stderr ---
+T line 9: `Iter.to_list` of an infinite iterator (`Iter.repeat`) never finishes; limit it with `Iter.take` or `Iter.take_while`
+T
+C TestInfiniteIterCheckAgreesWithTheRuntime@ab49cc93
+A run main.nomi
+E 1
+N 0
+H 4c6c3e09bed999771600d6b8bf217fc5c3b194af43ff1ac9f4ce4ecd3d5b3de9
+S -- main.nomi 203 --
+S fn hide<T>(xs: Iter<T>) -> Iter<T>
+S     xs
+S end
+S
+S fn main()
+S     ok: Result<Int, String> = Result.Ok(1)
+S     _ = ok
+S     _ = hide([1])
+S     _ = hide(Range.from(9_223_372_036_854_775_800)) |> Iter.to_list()
+S end
+S
+S
+T --- stderr ---
+T line 9: `Iter.to_list` of an infinite iterator (`Range.from`) never finishes; limit it with `Iter.take` or `Iter.take_while`
+T
+C TestInfiniteIterCheckAgreesWithTheRuntime@aec7e1e9
+A run main.nomi
+E 1
+N 0
+H e7eaeb8a9c06a850ff423ebbb25b0bd9e32c8bd0ff14520eb17541e82cd4f4c4
+S -- main.nomi 190 --
+S fn hide<T>(xs: Iter<T>) -> Iter<T>
+S     xs
+S end
+S
+S fn main()
+S     ok: Result<Int, String> = Result.Ok(1)
+S     _ = ok
+S     _ = hide([1])
+S     _ = Iter.from(0) |> Iter.chunks(3) |> Iter.to_list()
+S end
+S
+S
+T --- stderr ---
+T error: `Iter.to_list` of an infinite iterator (`Iter.from`) never finishes; limit it with `Iter.take` or `Iter.take_while`
+T  --> main.nomi:9:43
+T   |
+T 9 |     _ = Iter.from(0) |> Iter.chunks(3) |> Iter.to_list()
+T   |                                           ^^^^^^^^^^^^
+T   = note: `Iter.from` never ends: main.nomi:9:9
+T
+C TestInfiniteIterCheckAgreesWithTheRuntime@b1452dbc
+A run main.nomi
+E 1
+N 0
+H 9a85269c6aafde63813c6aea0eb114dd46bfa40a5e855751205e8bfd25b6aa3c
+S -- main.nomi 232 --
+S fn hide<T>(xs: Iter<T>) -> Iter<T>
+S     xs
+S end
+S
+S fn main()
+S     ok: Result<Int, String> = Result.Ok(1)
+S     _ = ok
+S     _ = hide([1])
+S     _ = Iter.from(0) |> Iter.filter_map(fn x -> if x > 3 then Some(x) else None) |> Iter.to_list()
+S end
+S
+S
+T --- stderr ---
+T error: `Iter.to_list` of an infinite iterator (`Iter.from`) never finishes; limit it with `Iter.take` or `Iter.take_while`
+T  --> main.nomi:9:85
+T   |
+T 9 |     _ = Iter.from(0) |> Iter.filter_map(fn x -> if x > 3 then Some(x) else None) |> Iter.to_list()
+T   |                                                                                     ^^^^^^^^^^^^
+T   = note: `Iter.from` never ends: main.nomi:9:9
+T
+C TestInfiniteIterCheckAgreesWithTheRuntime@b325158a
+A run main.nomi
+E 0
+N 0
+H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+S -- main.nomi 195 --
+S fn hide<T>(xs: Iter<T>) -> Iter<T>
+S     xs
+S end
+S
+S fn main()
+S     ok: Result<Int, String> = Result.Ok(1)
+S     _ = ok
+S     _ = hide([1])
+S     _ = hide(Iter.from(0)) |> Iter.any_match?(fn x -> x == 7)
+S end
+S
+S
+T
+C TestInfiniteIterCheckAgreesWithTheRuntime@b387aec7
+A run main.nomi
+E 1
+N 0
+H d8a7cbda27c1b62503fcac742c7c2d7473ab2bf9b6a0aa05eb904567dec8252a
+S -- main.nomi 211 --
+S fn hide<T>(xs: Iter<T>) -> Iter<T>
+S     xs
+S end
+S
+S fn main()
+S     ok: Result<Int, String> = Result.Ok(1)
+S     _ = ok
+S     _ = hide([1])
+S     _ = hide(Iter.from(0)) |> Iter.flat_map(fn x -> [x, x]) |> Iter.to_list()
+S end
+S
+S
+T --- stderr ---
+T line 9: `Iter.to_list` of an infinite iterator (`Iter.from`) never finishes; limit it with `Iter.take` or `Iter.take_while`
+T
+C TestInfiniteIterCheckAgreesWithTheRuntime@b420fc91
+A run main.nomi
+E 0
+N 0
+H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+S -- main.nomi 206 --
+S fn hide<T>(xs: Iter<T>) -> Iter<T>
+S     xs
+S end
+S
+S fn main()
+S     ok: Result<Int, String> = Result.Ok(1)
+S     _ = ok
+S     _ = hide([1])
+S     _ = Iter.from(0) |> Iter.take_while(fn x -> x < 3) |> Iter.to_list()
+S end
+S
+S
+T
+C TestInfiniteIterCheckAgreesWithTheRuntime@b427f341
+A run main.nomi
+E 1
+N 0
+H d459ddb39481f1019f8b12a3915317ded9f93284e91284d351acf8c7ab57d9ea
+S -- main.nomi 175 --
+S fn hide<T>(xs: Iter<T>) -> Iter<T>
+S     xs
+S end
+S
+S fn main()
+S     ok: Result<Int, String> = Result.Ok(1)
+S     _ = ok
+S     _ = hide([1])
+S     _ = hide(Iter.from(0)) |> Iter.sort()
+S end
+S
+S
+T --- stderr ---
+T line 9: `Iter.sort` of an infinite iterator (`Iter.from`) never finishes; limit it with `Iter.take` or `Iter.take_while`
+T
+C TestInfiniteIterCheckAgreesWithTheRuntime@b54721a4
+A run main.nomi
+E 1
+N 0
+H bce4c8ade02a6fb049295290a8277f94472c4e41da925cb3c64331b360e7b3b4
+S -- main.nomi 178 --
+S fn hide<T>(xs: Iter<T>) -> Iter<T>
+S     xs
+S end
+S
+S fn main()
+S     ok: Result<Int, String> = Result.Ok(1)
+S     _ = ok
+S     _ = hide([1])
+S     _ = Iter.repeat([1]) |> Iter.transpose()
+S end
+S
+S
+T --- stderr ---
+T error: `Iter.transpose` of an infinite iterator (`Iter.repeat`) never finishes; limit it with `Iter.take` or `Iter.take_while`
+T  --> main.nomi:9:29
+T   |
+T 9 |     _ = Iter.repeat([1]) |> Iter.transpose()
+T   |                             ^^^^^^^^^^^^^^
+T   = note: `Iter.repeat` never ends: main.nomi:9:9
+T
+C TestInfiniteIterCheckAgreesWithTheRuntime@b6478a02
+A run main.nomi
+E 0
+N 0
+H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+S -- main.nomi 289 --
+S fn hide<T>(xs: Iter<T>) -> Iter<T>
+S     xs
+S end
+S
+S fn main()
+S     ok: Result<Int, String> = Result.Ok(1)
+S     _ = ok
+S     _ = hide([1])
+S     _ = Iter.from(0) |> Iter.reduce(0, fn total, x ->
+S         if x > 4 then
+S             break total
+S         else
+S             total + x
+S         end
+S     end)
+S end
+S
+S
+T
+C TestInfiniteIterCheckAgreesWithTheRuntime@b725ccff
+A run main.nomi
+E 1
+N 0
+H ed713e985ce8cc52fa678f63af66ce4150e62376bcd4892e091c7f60434f48d7
+S -- main.nomi 177 --
+S fn hide<T>(xs: Iter<T>) -> Iter<T>
+S     xs
+S end
+S
+S fn main()
+S     ok: Result<Int, String> = Result.Ok(1)
+S     _ = ok
+S     _ = hide([1])
+S     _ = Iter.from(0) |> Iter.permutations()
+S end
+S
+S
+T --- stderr ---
+T error: `Iter.permutations` of an infinite iterator (`Iter.from`) never finishes; limit it with `Iter.take` or `Iter.take_while`
+T  --> main.nomi:9:25
+T   |
+T 9 |     _ = Iter.from(0) |> Iter.permutations()
+T   |                         ^^^^^^^^^^^^^^^^^
+T   = note: `Iter.from` never ends: main.nomi:9:9
+T
+C TestInfiniteIterCheckAgreesWithTheRuntime@b949b6dc
+A run main.nomi
+E 1
+N 0
+H 6268f757476c9730124bd87fff49d35992da1b6f338b2ff1e23009844f4a6923
+S -- main.nomi 188 --
+S fn hide<T>(xs: Iter<T>) -> Iter<T>
+S     xs
+S end
+S
+S fn main()
+S     ok: Result<Int, String> = Result.Ok(1)
+S     _ = ok
+S     _ = hide([1])
+S     _ = Iter.from(0) |> Iter.cycle() |> Iter.to_list()
+S end
+S
+S
+T --- stderr ---
+T error: `Iter.to_list` of an infinite iterator (`Iter.from`) never finishes; limit it with `Iter.take` or `Iter.take_while`
+T  --> main.nomi:9:41
+T   |
+T 9 |     _ = Iter.from(0) |> Iter.cycle() |> Iter.to_list()
+T   |                                         ^^^^^^^^^^^^
+T   = note: `Iter.from` never ends: main.nomi:9:9
+T
+C TestInfiniteIterCheckAgreesWithTheRuntime@b9b9119f
+A run main.nomi
+E 0
+N 0
+H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+S -- main.nomi 195 --
+S fn hide<T>(xs: Iter<T>) -> Iter<T>
+S     xs
+S end
+S
+S fn main()
+S     ok: Result<Int, String> = Result.Ok(1)
+S     _ = ok
+S     _ = hide([1])
+S     _ = Iter.zip(hide(Iter.from(0)), ["a"]) |> Iter.to_list()
+S end
+S
+S
+T
+C TestInfiniteIterCheckAgreesWithTheRuntime@bbb48933
+A run main.nomi
+E 0
+N 0
+H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+S -- main.nomi 266 --
+S fn hide<T>(xs: Iter<T>) -> Iter<T>
+S     xs
+S end
+S
+S fn main()
+S     ok: Result<Int, String> = Result.Ok(1)
+S     _ = ok
+S     _ = hide([1])
+S     _ = Iter.from(0) |> Iter.each(fn x ->
+S         if x > 4 then
+S             break
+S         else
+S             Unit
+S         end
+S     end)
+S end
+S
+S
+T
+C TestInfiniteIterCheckAgreesWithTheRuntime@bc173246
+A run main.nomi
+E 1
+N 0
+H 2b10396486ee30f6c212fc7dc1fb138bb251e8269e8823722d2f06568dcadf12
+S -- main.nomi 174 --
+S fn hide<T>(xs: Iter<T>) -> Iter<T>
+S     xs
+S end
+S
+S fn main()
+S     ok: Result<Int, String> = Result.Ok(1)
+S     _ = ok
+S     _ = hide([1])
+S     _ = Iter.repeat(1) |> Iter.product()
+S end
+S
+S
+T --- stderr ---
+T error: `Iter.product` of an infinite iterator (`Iter.repeat`) never finishes; limit it with `Iter.take` or `Iter.take_while`
+T  --> main.nomi:9:27
+T   |
+T 9 |     _ = Iter.repeat(1) |> Iter.product()
+T   |                           ^^^^^^^^^^^^
+T   = note: `Iter.repeat` never ends: main.nomi:9:9
+T
+C TestInfiniteIterCheckAgreesWithTheRuntime@bc2df715
+A run main.nomi
+E 0
+N 0
+H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+S -- main.nomi 277 --
+S fn hide<T>(xs: Iter<T>) -> Iter<T>
+S     xs
+S end
+S
+S fn main()
+S     ok: Result<Int, String> = Result.Ok(1)
+S     _ = ok
+S     _ = hide([1])
+S     _ = Iter.iterate(0, fn n ->
+S         if n > 2 then
+S             break n
+S         else
+S             n + 1
+S         end
+S     end) |> Iter.to_list()
+S end
+S
+S
+T
+C TestInfiniteIterCheckAgreesWithTheRuntime@bd04da60
+A run main.nomi
+E 1
+N 0
+H 518fca7a0dacaed32f8eebbb77fb4464c3b41b97d4c86bb5405cd45cbdf02632
+S -- main.nomi 247 --
+S import std::tasks.Task
+S
+S fn hide<T>(xs: Iter<T>) -> Iter<T>
+S     xs
+S end
+S
+S fn main()
+S     ok: Result<Int, String> = Result.Ok(1)
+S     _ = ok
+S     _ = hide([1])
+S     _ = hide(Iter.repeat(1)) |> Task.map(fn x -> x * 2, max_running: 2) |> Iter.to_list()
+S end
+S
+S
+T --- stderr ---
+T line 11: `Iter.to_list` of an infinite iterator (`Spawned`) never finishes; limit it with `Iter.take` or `Iter.take_while`
+T
+C TestInfiniteIterCheckAgreesWithTheRuntime@bd7702fd
+A run main.nomi
+E 1
+N 0
+H 0575d47839ccdeddf62961004d32fee5addaf4a72e71a0b9678904f9e41d54fb
+S -- main.nomi 176 --
+S fn hide<T>(xs: Iter<T>) -> Iter<T>
+S     xs
+S end
+S
+S fn main()
+S     ok: Result<Int, String> = Result.Ok(1)
+S     _ = ok
+S     _ = hide([1])
+S     _ = hide(Iter.repeat(1)) |> Iter.max()
+S end
+S
+S
+T --- stderr ---
+T line 9: `Iter.max` of an infinite iterator (`Iter.repeat`) never finishes; limit it with `Iter.take` or `Iter.take_while`
+T
+C TestInfiniteIterCheckAgreesWithTheRuntime@bdd9157a
+A run main.nomi
+E 1
+N 0
+H 7bf0cdf11f0460b33788c13d162dcc73ee18e716164f7ae7685977efefc7eb3e
+S -- main.nomi 194 --
+S fn hide<T>(xs: Iter<T>) -> Iter<T>
+S     xs
+S end
+S
+S fn main()
+S     ok: Result<Int, String> = Result.Ok(1)
+S     _ = ok
+S     _ = hide([1])
+S     _ = Iter.repeat([1]) |> Iter.flatten() |> Iter.to_list()
+S end
+S
+S
+T --- stderr ---
+T error: `Iter.to_list` of an infinite iterator (`Iter.repeat`) never finishes; limit it with `Iter.take` or `Iter.take_while`
+T  --> main.nomi:9:47
+T   |
+T 9 |     _ = Iter.repeat([1]) |> Iter.flatten() |> Iter.to_list()
+T   |                                               ^^^^^^^^^^^^
+T   = note: `Iter.repeat` never ends: main.nomi:9:9
+T
+C TestInfiniteIterCheckAgreesWithTheRuntime@be8d98ff
+A run main.nomi
+E 0
+N 0
+H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+S -- main.nomi 194 --
+S fn hide<T>(xs: Iter<T>) -> Iter<T>
+S     xs
+S end
+S
+S fn main()
+S     ok: Result<Int, String> = Result.Ok(1)
+S     _ = ok
+S     _ = hide([1])
+S     _ = hide(Iter.from(0)) |> Iter.find_index(fn x -> x > 3)
+S end
+S
+S
+T
+C TestInfiniteIterCheckAgreesWithTheRuntime@bede4941
+A run main.nomi
+E 1
+N 0
+H 4c642ec277a287b34d2206ccff504b3e023eac37bd044f82a6edc77cc36dfec1
+S -- main.nomi 199 --
+S fn hide<T>(xs: Iter<T>) -> Iter<T>
+S     xs
+S end
+S
+S fn main()
+S     ok: Result<Int, String> = Result.Ok(1)
+S     _ = ok
+S     _ = hide([1])
+S     _ = Iter.from(0) |> Iter.map(fn x -> (x, x)) |> Iter.to_map()
+S end
+S
+S
+T --- stderr ---
+T error: `Iter.to_map` of an infinite iterator (`Iter.from`) never finishes; limit it with `Iter.take` or `Iter.take_while`
+T  --> main.nomi:9:53
+T   |
+T 9 |     _ = Iter.from(0) |> Iter.map(fn x -> (x, x)) |> Iter.to_map()
+T   |                                                     ^^^^^^^^^^^
+T   = note: `Iter.from` never ends: main.nomi:9:9
+T
+C TestInfiniteIterCheckAgreesWithTheRuntime@beffc649
+A run main.nomi
+E 1
+N 0
+H 654cdf7f1552f18b4db6f218edfad48329ff5fb595022ab39744cfaee620401d
+S -- main.nomi 173 --
+S fn hide<T>(xs: Iter<T>) -> Iter<T>
+S     xs
+S end
+S
+S fn main()
+S     ok: Result<Int, String> = Result.Ok(1)
+S     _ = ok
+S     _ = hide([1])
+S     _ = Range.from(1) |> Iter.to_list()
+S end
+S
+S
+T --- stderr ---
+T error: `Iter.to_list` of an infinite iterator (`Range.from`) never finishes; limit it with `Iter.take` or `Iter.take_while`
+T  --> main.nomi:9:26
+T   |
+T 9 |     _ = Range.from(1) |> Iter.to_list()
+T   |                          ^^^^^^^^^^^^
+T   = note: `Range.from` never ends: main.nomi:9:9
+T
+C TestInfiniteIterCheckAgreesWithTheRuntime@c089a7db
+A run main.nomi
+E 1
+N 0
+H 643a18bdce76720e300ffd5b36849639bcba1a3c6ec59ac9865a1b65b5ff6c02
+S -- main.nomi 202 --
+S fn hide<T>(xs: Iter<T>) -> Iter<T>
+S     xs
+S end
+S
+S fn main()
+S     ok: Result<Int, String> = Result.Ok(1)
+S     _ = ok
+S     _ = hide([1])
+S     _ = hide(Range.from(-9_223_372_036_854_775_807)) |> Iter.count()
+S end
+S
+S
+T --- stderr ---
+T line 9: `Iter.count` of an infinite iterator (`Range.from`) never finishes; limit it with `Iter.take` or `Iter.take_while`
+T
+C TestInfiniteIterCheckAgreesWithTheRuntime@c09946bc
+A run main.nomi
+E 1
+N 0
+H 74fe459410435db0c261b9dab1b10186c72f89eca17852aa1d48b067a4f3f9e1
+S -- main.nomi 187 --
+S fn hide<T>(xs: Iter<T>) -> Iter<T>
+S     xs
+S end
+S
+S fn main()
+S     ok: Result<Int, String> = Result.Ok(1)
+S     _ = ok
+S     _ = hide([1])
+S     _ = Iter.from(0) |> Iter.partition(fn x -> x > 1)
+S end
+S
+S
+T --- stderr ---
+T error: `Iter.partition` of an infinite iterator (`Iter.from`) never finishes; limit it with `Iter.take` or `Iter.take_while`
+T  --> main.nomi:9:25
+T   |
+T 9 |     _ = Iter.from(0) |> Iter.partition(fn x -> x > 1)
+T   |                         ^^^^^^^^^^^^^^
+T   = note: `Iter.from` never ends: main.nomi:9:9
+T
+C TestInfiniteIterCheckAgreesWithTheRuntime@c240b12d
+A run main.nomi
+E 1
+N 0
+H 4c6c3e09bed999771600d6b8bf217fc5c3b194af43ff1ac9f4ce4ecd3d5b3de9
+S -- main.nomi 179 --
+S fn hide<T>(xs: Iter<T>) -> Iter<T>
+S     xs
+S end
+S
+S fn main()
+S     ok: Result<Int, String> = Result.Ok(1)
+S     _ = ok
+S     _ = hide([1])
+S     _ = hide(Range.from(1)) |> Iter.to_list()
+S end
+S
+S
+T --- stderr ---
+T line 9: `Iter.to_list` of an infinite iterator (`Range.from`) never finishes; limit it with `Iter.take` or `Iter.take_while`
+T
+C TestInfiniteIterCheckAgreesWithTheRuntime@c36d8343
+A run main.nomi
+E 1
+N 0
+H 548cddb0a107816c78c7489b81d72433457fff44aa1e90681e3e32a193c32184
+S -- main.nomi 191 --
+S fn hide<T>(xs: Iter<T>) -> Iter<T>
+S     xs
+S end
+S
+S fn main()
+S     ok: Result<Int, String> = Result.Ok(1)
+S     _ = ok
+S     _ = hide([1])
+S     _ = hide(Iter.from(0)) |> Iter.sort_by(fn x -> 0 - x)
+S end
+S
+S
+T --- stderr ---
+T line 9: `Iter.sort_by` of an infinite iterator (`Iter.from`) never finishes; limit it with `Iter.take` or `Iter.take_while`
+T
+C TestInfiniteIterCheckAgreesWithTheRuntime@c38cf675
+A run main.nomi
+E 1
+N 0
+H cb4a8b4432a3691b8b4b7912754be7391a3ee1b66a32560af67af3d7ae01f252
+S -- main.nomi 205 --
+S fn hide<T>(xs: Iter<T>) -> Iter<T>
+S     xs
+S end
+S
+S fn main()
+S     ok: Result<Int, String> = Result.Ok(1)
+S     _ = ok
+S     _ = hide([1])
+S     _ = Iter.from(0) |> Iter.flat_map(fn x -> [x, x]) |> Iter.to_list()
+S end
+S
+S
+T --- stderr ---
+T error: `Iter.to_list` of an infinite iterator (`Iter.from`) never finishes; limit it with `Iter.take` or `Iter.take_while`
+T  --> main.nomi:9:58
+T   |
+T 9 |     _ = Iter.from(0) |> Iter.flat_map(fn x -> [x, x]) |> Iter.to_list()
+T   |                                                          ^^^^^^^^^^^^
+T   = note: `Iter.from` never ends: main.nomi:9:9
+T
+C TestInfiniteIterCheckAgreesWithTheRuntime@c5c17066
+A run main.nomi
+E 0
+N 0
+H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+S -- main.nomi 282 --
+S fn hide<T>(xs: Iter<T>) -> Iter<T>
+S     xs
+S end
+S
+S fn main()
+S     ok: Result<Int, String> = Result.Ok(1)
+S     _ = ok
+S     _ = hide([1])
+S     _ = Iter.from(0) |> Iter.map(fn x ->
+S         if x > 2 then
+S             break x
+S         else
+S             x
+S         end
+S     end) |> Iter.to_list()
+S end
+S
+S
+T
+C TestInfiniteIterCheckAgreesWithTheRuntime@c6e733b5
+A run main.nomi
+E 0
+N 0
+H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+S -- main.nomi 188 --
+S fn hide<T>(xs: Iter<T>) -> Iter<T>
+S     xs
+S end
+S
+S fn main()
+S     ok: Result<Int, String> = Result.Ok(1)
+S     _ = ok
+S     _ = hide([1])
+S     _ = Iter.from(0) |> Iter.all_match?(fn x -> x < 7)
+S end
+S
+S
+T
+C TestInfiniteIterCheckAgreesWithTheRuntime@c8c05a75
+A run main.nomi
+E 1
+N 0
+H 233926785a128b0461ad69c1b01bb0e122181e3f79136cd03fb811d0361dab07
+S -- main.nomi 212 --
+S fn hide<T>(xs: Iter<T>) -> Iter<T>
+S     xs
+S end
+S
+S fn main()
+S     ok: Result<Int, String> = Result.Ok(1)
+S     _ = ok
+S     _ = hide([1])
+S     _ = hide(Iter.repeat(Option.Some(1))) |> Option.values() |> Iter.to_list()
+S end
+S
+S
+T --- stderr ---
+T line 9: `Iter.to_list` of an infinite iterator (`Iter.repeat`) never finishes; limit it with `Iter.take` or `Iter.take_while`
+T
+C TestInfiniteIterCheckAgreesWithTheRuntime@c8e525f6
+A run main.nomi
+E 1
+N 0
+H d1a43b983c2e34f76d6f41f7f21e094a4697903e6ecaf53f4761191ce3bed221
+S -- main.nomi 201 --
+S fn hide<T>(xs: Iter<T>) -> Iter<T>
+S     xs
+S end
+S
+S fn main()
+S     ok: Result<Int, String> = Result.Ok(1)
+S     _ = ok
+S     _ = hide([1])
+S     _ = hide(Range.from(-5) |> Range.step_by(-2)) |> Iter.to_list()
+S end
+S
+S
+T --- stderr ---
+T line 9: `Iter.to_list` of an infinite iterator (`Range.step_by`) never finishes; limit it with `Iter.take` or `Iter.take_while`
+T
+C TestInfiniteIterCheckAgreesWithTheRuntime@ca3c4dd8
+A run main.nomi
+E 1
+N 0
+H a5619e0679cfcbf117de6cd866f247c5bb7ae099ca4ffcc225a3da0483b158aa
+S -- main.nomi 183 --
+S fn hide<T>(xs: Iter<T>) -> Iter<T>
+S     xs
+S end
+S
+S fn main()
+S     ok: Result<Int, String> = Result.Ok(1)
+S     _ = ok
+S     _ = hide([1])
+S     _ = hide(Iter.from(0)) |> Iter.permutations()
+S end
+S
+S
+T --- stderr ---
+T line 9: `Iter.permutations` of an infinite iterator (`Iter.from`) never finishes; limit it with `Iter.take` or `Iter.take_while`
+T
+C TestInfiniteIterCheckAgreesWithTheRuntime@cba0f782
+A run main.nomi
+E 1
+N 0
+H 7d8e8b99085aa16fbdffa952a286821ac702b82d4311ca0cc32361e85d5a14fb
+S -- main.nomi 178 --
+S fn hide<T>(xs: Iter<T>) -> Iter<T>
+S     xs
+S end
+S
+S fn main()
+S     ok: Result<Int, String> = Result.Ok(1)
+S     _ = ok
+S     _ = hide([1])
+S     _ = hide(Iter.from(0)) |> Iter.reverse()
+S end
+S
+S
+T --- stderr ---
+T line 9: `Iter.reverse` of an infinite iterator (`Iter.from`) never finishes; limit it with `Iter.take` or `Iter.take_while`
+T
+C TestInfiniteIterCheckAgreesWithTheRuntime@cdd07e05
+A run main.nomi
+E 1
+N 0
+H 409ffd7743c727e54fda626e192bc65eae339ee14639c93e1676ce89886cacb7
+S -- main.nomi 191 --
+S fn hide<T>(xs: Iter<T>) -> Iter<T>
+S     xs
+S end
+S
+S fn main()
+S     ok: Result<Int, String> = Result.Ok(1)
+S     _ = ok
+S     _ = hide([1])
+S     _ = Iter.from(0) |> Iter.windows(2) |> Iter.to_list()
+S end
+S
+S
+T --- stderr ---
+T error: `Iter.to_list` of an infinite iterator (`Iter.from`) never finishes; limit it with `Iter.take` or `Iter.take_while`
+T  --> main.nomi:9:44
+T   |
+T 9 |     _ = Iter.from(0) |> Iter.windows(2) |> Iter.to_list()
+T   |                                            ^^^^^^^^^^^^
+T   = note: `Iter.from` never ends: main.nomi:9:9
+T
+C TestInfiniteIterCheckAgreesWithTheRuntime@ce8d7688
+A run main.nomi
+E 0
+N 0
+H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+S -- main.nomi 218 --
+S fn hide<T>(xs: Iter<T>) -> Iter<T>
+S     xs
+S end
+S
+S fn main()
+S     ok: Result<Int, String> = Result.Ok(1)
+S     _ = ok
+S     _ = hide([1])
+S     _ = hide(Iter.from(0)) |> Iter.find_map(fn x -> if x > 3 then Some(x) else None)
+S end
+S
+S
+T
+C TestInfiniteIterCheckAgreesWithTheRuntime@d0e1790d
+A run main.nomi
+E 1
+N 0
+H 5c44b7418f18e2c6a5cae6c3310443f73a2d1cb5806abefb14e305b2a1cb62d6
+S -- main.nomi 196 --
+S fn hide<T>(xs: Iter<T>) -> Iter<T>
+S     xs
+S end
+S
+S fn main()
+S     ok: Result<Int, String> = Result.Ok(1)
+S     _ = ok
+S     _ = hide([1])
+S     _ = Iter.from(0) |> Iter.intersperse(-1) |> Iter.to_list()
+S end
+S
+S
+T --- stderr ---
+T error: `Iter.to_list` of an infinite iterator (`Iter.from`) never finishes; limit it with `Iter.take` or `Iter.take_while`
+T  --> main.nomi:9:49
+T   |
+T 9 |     _ = Iter.from(0) |> Iter.intersperse(-1) |> Iter.to_list()
+T   |                                                 ^^^^^^^^^^^^
+T   = note: `Iter.from` never ends: main.nomi:9:9
+T
+C TestInfiniteIterCheckAgreesWithTheRuntime@d1c24091
+A run main.nomi
+E 1
+N 0
+H e231bc56350bea6ecd4ebca58b82533051cf4eaee5f14d3008ad1b2752d35ded
+S -- main.nomi 200 --
+S fn hide<T>(xs: Iter<T>) -> Iter<T>
+S     xs
+S end
+S
+S fn main()
+S     ok: Result<Int, String> = Result.Ok(1)
+S     _ = ok
+S     _ = hide([1])
+S     _ = Iter.from(0) |> Iter.group_by(fn x -> Int.remainder(x, 2))
+S end
+S
+S
+T --- stderr ---
+T error: `Iter.group_by` of an infinite iterator (`Iter.from`) never finishes; limit it with `Iter.take` or `Iter.take_while`
+T  --> main.nomi:9:25
+T   |
+T 9 |     _ = Iter.from(0) |> Iter.group_by(fn x -> Int.remainder(x, 2))
+T   |                         ^^^^^^^^^^^^^
+T   = note: `Iter.from` never ends: main.nomi:9:9
+T
+C TestInfiniteIterCheckAgreesWithTheRuntime@d1cb18f2
+A run main.nomi
+E 1
+N 0
+H 46a97be89131ff0bc86251be9712c7b66f759e17950ee314683f24297c02abbf
+S -- main.nomi 184 --
+S fn hide<T>(xs: Iter<T>) -> Iter<T>
+S     xs
+S end
+S
+S fn main()
+S     ok: Result<Int, String> = Result.Ok(1)
+S     _ = ok
+S     _ = hide([1])
+S     _ = hide(Iter.repeat([1])) |> Iter.transpose()
+S end
+S
+S
+T --- stderr ---
+T line 9: `Iter.transpose` of an infinite iterator (`Iter.repeat`) never finishes; limit it with `Iter.take` or `Iter.take_while`
+T
+C TestInfiniteIterCheckAgreesWithTheRuntime@d2605c74
+A run main.nomi
+E 1
+N 0
+H 72876aeab0cbc76308e2545c59047cdc4e53450671d6b246edbabda536c28853
+S -- main.nomi 188 --
+S fn hide<T>(xs: Iter<T>) -> Iter<T>
+S     xs
+S end
+S
+S fn main()
+S     ok: Result<Int, String> = Result.Ok(1)
+S     _ = ok
+S     _ = hide([1])
+S     _ = hide(Iter.repeat(1)) |> Iter.max_by(fn x -> x)
+S end
+S
+S
+T --- stderr ---
+T line 9: `Iter.max_by` of an infinite iterator (`Iter.repeat`) never finishes; limit it with `Iter.take` or `Iter.take_while`
+T
+C TestInfiniteIterCheckAgreesWithTheRuntime@d2f38978
+A run main.nomi
+E 0
+N 0
+H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+S -- main.nomi 172 --
+S fn hide<T>(xs: Iter<T>) -> Iter<T>
+S     xs
+S end
+S
+S fn main()
+S     ok: Result<Int, String> = Result.Ok(1)
+S     _ = ok
+S     _ = hide([1])
+S     _ = Iter.repeat(1) |> Iter.first()
+S end
+S
+S
+T
+C TestInfiniteIterCheckAgreesWithTheRuntime@d48588d6
+A run main.nomi
+E 1
+N 0
+H d8a7cbda27c1b62503fcac742c7c2d7473ab2bf9b6a0aa05eb904567dec8252a
+S -- main.nomi 202 --
+S fn hide<T>(xs: Iter<T>) -> Iter<T>
+S     xs
+S end
+S
+S fn main()
+S     ok: Result<Int, String> = Result.Ok(1)
+S     _ = ok
+S     _ = hide([1])
+S     _ = hide(Iter.from(0)) |> Iter.intersperse(-1) |> Iter.to_list()
+S end
+S
+S
+T --- stderr ---
+T line 9: `Iter.to_list` of an infinite iterator (`Iter.from`) never finishes; limit it with `Iter.take` or `Iter.take_while`
+T
+C TestInfiniteIterCheckAgreesWithTheRuntime@d4da592b
+A run main.nomi
+E 0
+N 0
+H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+S -- main.nomi 178 --
+S fn hide<T>(xs: Iter<T>) -> Iter<T>
+S     xs
+S end
+S
+S fn main()
+S     ok: Result<Int, String> = Result.Ok(1)
+S     _ = ok
+S     _ = hide([1])
+S     _ = hide(Iter.repeat(1)) |> Iter.first()
+S end
+S
+S
+T
+C TestInfiniteIterCheckAgreesWithTheRuntime@da160ad6
+A run main.nomi
+E 1
+N 0
+H d8a7cbda27c1b62503fcac742c7c2d7473ab2bf9b6a0aa05eb904567dec8252a
+S -- main.nomi 208 --
+S fn hide<T>(xs: Iter<T>) -> Iter<T>
+S     xs
+S end
+S
+S fn main()
+S     ok: Result<Int, String> = Result.Ok(1)
+S     _ = ok
+S     _ = hide([1])
+S     _ = hide(Iter.from(0)) |> Iter.reject(fn x -> x > 3) |> Iter.to_list()
+S end
+S
+S
+T --- stderr ---
+T line 9: `Iter.to_list` of an infinite iterator (`Iter.from`) never finishes; limit it with `Iter.take` or `Iter.take_while`
+T
+C TestInfiniteIterCheckAgreesWithTheRuntime@db124d42
+A run main.nomi
+E 1
+N 0
+H d8a7cbda27c1b62503fcac742c7c2d7473ab2bf9b6a0aa05eb904567dec8252a
+S -- main.nomi 213 --
+S fn hide<T>(xs: Iter<T>) -> Iter<T>
+S     xs
+S end
+S
+S fn main()
+S     ok: Result<Int, String> = Result.Ok(1)
+S     _ = ok
+S     _ = hide([1])
+S     _ = hide(Iter.from(0)) |> Iter.drop_while(fn x -> x < 10) |> Iter.to_list()
+S end
+S
+S
+T --- stderr ---
+T line 9: `Iter.to_list` of an infinite iterator (`Iter.from`) never finishes; limit it with `Iter.take` or `Iter.take_while`
+T
+C TestInfiniteIterCheckAgreesWithTheRuntime@dcd079f4
+A run main.nomi
+E 0
+N 0
+H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+S -- main.nomi 187 --
+S fn hide<T>(xs: Iter<T>) -> Iter<T>
+S     xs
+S end
+S
+S fn main()
+S     ok: Result<Int, String> = Result.Ok(1)
+S     _ = ok
+S     _ = hide([1])
+S     _ = hide(Iter.concat([1], [2])) |> Iter.to_list()
+S end
+S
+S
+T
+C TestInfiniteIterCheckAgreesWithTheRuntime@dd325857
+A run main.nomi
+E 1
+N 0
+H 269fcfec81d6b7df14192b9a33751aec229abc880efc8bd579bf66e35edbda64
+S -- main.nomi 178 --
+S fn hide<T>(xs: Iter<T>) -> Iter<T>
+S     xs
+S end
+S
+S fn main()
+S     ok: Result<Int, String> = Result.Ok(1)
+S     _ = ok
+S     _ = hide([1])
+S     _ = hide(Iter.repeat(1)) |> Iter.count()
+S end
+S
+S
+T --- stderr ---
+T line 9: `Iter.count` of an infinite iterator (`Iter.repeat`) never finishes; limit it with `Iter.take` or `Iter.take_while`
+T
+C TestInfiniteIterCheckAgreesWithTheRuntime@dd4a68b5
+A run main.nomi
+E 1
+N 0
+H c4ede54cce8e436ee94074ca45a7c2c920ad485d4d702b95f5b1fa6a9ff6e887
+S -- main.nomi 175 --
+S fn hide<T>(xs: Iter<T>) -> Iter<T>
+S     xs
+S end
+S
+S fn main()
+S     ok: Result<Int, String> = Result.Ok(1)
+S     _ = ok
+S     _ = hide([1])
+S     _ = hide(Iter.from(0)) |> Iter.last()
+S end
+S
+S
+T --- stderr ---
+T line 9: `Iter.last` of an infinite iterator (`Iter.from`) never finishes; limit it with `Iter.take` or `Iter.take_while`
+T
+C TestInfiniteIterCheckAgreesWithTheRuntime@ddeee7e4
+A run main.nomi
+E 1
+N 0
+H 3b7933730c7fe93c74ccb67a68845fb79fae03059f4244a8bd6107ead8b70900
+S -- main.nomi 190 --
+S fn hide<T>(xs: Iter<T>) -> Iter<T>
+S     xs
+S end
+S
+S fn main()
+S     ok: Result<Int, String> = Result.Ok(1)
+S     _ = ok
+S     _ = hide([1])
+S     _ = Iter.concat([1], Iter.from(0)) |> Iter.to_list()
+S end
+S
+S
+T --- stderr ---
+T error: `Iter.to_list` of an infinite iterator (`Iter.from`) never finishes; limit it with `Iter.take` or `Iter.take_while`
+T  --> main.nomi:9:43
+T   |
+T 9 |     _ = Iter.concat([1], Iter.from(0)) |> Iter.to_list()
+T   |                                           ^^^^^^^^^^^^
+T   = note: `Iter.from` never ends: main.nomi:9:26
+T
+C TestInfiniteIterCheckAgreesWithTheRuntime@df01ed30
+A run main.nomi
+E 1
+N 0
+H 2cb03709bf09d2eaa72f19980b49c78ca0e7b94c3020fe31739c65a6d5e800c0
+S -- main.nomi 182 --
+S fn hide<T>(xs: Iter<T>) -> Iter<T>
+S     xs
+S end
+S
+S fn main()
+S     ok: Result<Int, String> = Result.Ok(1)
+S     _ = ok
+S     _ = hide([1])
+S     _ = Iter.repeat(1) |> Iter.max_by(fn x -> x)
+S end
+S
+S
+T --- stderr ---
+T error: `Iter.max_by` of an infinite iterator (`Iter.repeat`) never finishes; limit it with `Iter.take` or `Iter.take_while`
+T  --> main.nomi:9:27
+T   |
+T 9 |     _ = Iter.repeat(1) |> Iter.max_by(fn x -> x)
+T   |                           ^^^^^^^^^^^
+T   = note: `Iter.repeat` never ends: main.nomi:9:9
+T
+C TestInfiniteIterCheckAgreesWithTheRuntime@e1e6aace
+A run main.nomi
+E 1
+N 0
+H 92801ed1913eb8b1639d149f6596eb77414ace6b13b906da6e08cd4b01778957
+S -- main.nomi 195 --
+S fn hide<T>(xs: Iter<T>) -> Iter<T>
+S     xs
+S end
+S
+S fn main()
+S     ok: Result<Int, String> = Result.Ok(1)
+S     _ = ok
+S     _ = hide([1])
+S     _ = Range.from(-5) |> Range.step_by(-2) |> Iter.to_list()
+S end
+S
+S
+T --- stderr ---
+T error: `Iter.to_list` of an infinite iterator (`Range.step_by`) never finishes; limit it with `Iter.take` or `Iter.take_while`
+T  --> main.nomi:9:48
+T   |
+T 9 |     _ = Range.from(-5) |> Range.step_by(-2) |> Iter.to_list()
+T   |                                                ^^^^^^^^^^^^
+T   = note: `Range.step_by` never ends: main.nomi:9:27
+T
+C TestInfiniteIterCheckAgreesWithTheRuntime@e2636578
+A run main.nomi
+E 1
+N 0
+H beba03a38f5f732549b047ac8aee7d6521bbaf1d6aa826c4f3e79aebae1c5ee9
+S -- main.nomi 253 --
+S import std::tasks.Task
+S
+S fn hide<T>(xs: Iter<T>) -> Iter<T>
+S     xs
+S end
+S
+S fn main()
+S     ok: Result<Int, String> = Result.Ok(1)
+S     _ = ok
+S     _ = hide([1])
+S     _ = Task.map_ok(Iter.repeat(1), fn x -> if x > 0 then Ok(x) else Err("no"), max_running: 2)
+S end
+S
+S
+T --- stderr ---
+T error: `Task.map_ok` of an infinite iterator (`Iter.repeat`) never finishes; limit it with `Iter.take` or `Iter.take_while`
+T   --> main.nomi:11:9
+T    |
+T 11 |     _ = Task.map_ok(Iter.repeat(1), fn x -> if x > 0 then Ok(x) else Err("no"), max_running: 2)
+T    |         ^^^^^^^^^^^
+T    = note: `Iter.repeat` never ends: main.nomi:11:21
+T
+C TestInfiniteIterCheckAgreesWithTheRuntime@e4a81b34
+A run main.nomi
+E 1
+N 0
+H 2634f74adff50fa38e1121190fdab91135422ea2a0757b575a8b1338aa231ea5
+S -- main.nomi 174 --
+S fn hide<T>(xs: Iter<T>) -> Iter<T>
+S     xs
+S end
+S
+S fn main()
+S     ok: Result<Int, String> = Result.Ok(1)
+S     _ = ok
+S     _ = hide([1])
+S     _ = hide(Iter.from(0)) |> Iter.sum()
+S end
+S
+S
+T --- stderr ---
+T line 9: `Iter.sum` of an infinite iterator (`Iter.from`) never finishes; limit it with `Iter.take` or `Iter.take_while`
+T
+C TestInfiniteIterCheckAgreesWithTheRuntime@ea427bec
+A run main.nomi
+E 1
+N 0
+H 1d905abdb8aceb37a12b6217d1db2e95211b0b21a5e5a0b3fed5c2536ce990a1
+S -- main.nomi 174 --
+S fn hide<T>(xs: Iter<T>) -> Iter<T>
+S     xs
+S end
+S
+S fn main()
+S     ok: Result<Int, String> = Result.Ok(1)
+S     _ = ok
+S     _ = hide([1])
+S     _ = Iter.repeat(1) |> Iter.to_list()
+S end
+S
+S
+T --- stderr ---
+T error: `Iter.to_list` of an infinite iterator (`Iter.repeat`) never finishes; limit it with `Iter.take` or `Iter.take_while`
+T  --> main.nomi:9:27
+T   |
+T 9 |     _ = Iter.repeat(1) |> Iter.to_list()
+T   |                           ^^^^^^^^^^^^
+T   = note: `Iter.repeat` never ends: main.nomi:9:9
+T
+C TestInfiniteIterCheckAgreesWithTheRuntime@ec2682f9
+A run main.nomi
+E 1
+N 0
+H 3d4ee734213659c0eb1bb112cef700761f09dcbd79ab8331a2ceb816fea8a838
+S -- main.nomi 172 --
+S fn hide<T>(xs: Iter<T>) -> Iter<T>
+S     xs
+S end
+S
+S fn main()
+S     ok: Result<Int, String> = Result.Ok(1)
+S     _ = ok
+S     _ = hide([1])
+S     _ = Iter.from(0) |> Iter.reverse()
+S end
+S
+S
+T --- stderr ---
+T error: `Iter.reverse` of an infinite iterator (`Iter.from`) never finishes; limit it with `Iter.take` or `Iter.take_while`
+T  --> main.nomi:9:25
+T   |
+T 9 |     _ = Iter.from(0) |> Iter.reverse()
+T   |                         ^^^^^^^^^^^^
+T   = note: `Iter.from` never ends: main.nomi:9:9
+T
+C TestInfiniteIterCheckAgreesWithTheRuntime@ec2e54e3
+A run main.nomi
+E 1
+N 0
+H 189fa4d28c776008ce80649838f3280eb331f7ab525399855a4c04b5bb814591
+S -- main.nomi 169 --
+S fn hide<T>(xs: Iter<T>) -> Iter<T>
+S     xs
+S end
+S
+S fn main()
+S     ok: Result<Int, String> = Result.Ok(1)
+S     _ = ok
+S     _ = hide([1])
+S     _ = Iter.from(0) |> Iter.last()
+S end
+S
+S
+T --- stderr ---
+T error: `Iter.last` of an infinite iterator (`Iter.from`) never finishes; limit it with `Iter.take` or `Iter.take_while`
+T  --> main.nomi:9:25
+T   |
+T 9 |     _ = Iter.from(0) |> Iter.last()
+T   |                         ^^^^^^^^^
+T   = note: `Iter.from` never ends: main.nomi:9:9
+T
+C TestInfiniteIterCheckAgreesWithTheRuntime@ec83c6b4
+A run main.nomi
+E 1
+N 0
+H 48fed1091887b14ead89e823fe0a7fe532ab2495768c0e182e8d68aeb2f6ad6e
+S -- main.nomi 204 --
+S fn hide<T>(xs: Iter<T>) -> Iter<T>
+S     xs
+S end
+S
+S fn main()
+S     ok: Result<Int, String> = Result.Ok(1)
+S     _ = ok
+S     _ = hide([1])
+S     _ = Iter.from(0) |> Iter.chunk_by(fn x -> x / 4) |> Iter.to_list()
+S end
+S
+S
+T --- stderr ---
+T error: `Iter.to_list` of an infinite iterator (`Iter.from`) never finishes; limit it with `Iter.take` or `Iter.take_while`
+T  --> main.nomi:9:57
+T   |
+T 9 |     _ = Iter.from(0) |> Iter.chunk_by(fn x -> x / 4) |> Iter.to_list()
+T   |                                                         ^^^^^^^^^^^^
+T   = note: `Iter.from` never ends: main.nomi:9:9
+T
+C TestInfiniteIterCheckAgreesWithTheRuntime@f0e48814
+A run main.nomi
+E 1
+N 0
+H d8a7cbda27c1b62503fcac742c7c2d7473ab2bf9b6a0aa05eb904567dec8252a
+S -- main.nomi 196 --
+S fn hide<T>(xs: Iter<T>) -> Iter<T>
+S     xs
+S end
+S
+S fn main()
+S     ok: Result<Int, String> = Result.Ok(1)
+S     _ = ok
+S     _ = hide([1])
+S     _ = hide(Iter.from(0)) |> Iter.chunks(3) |> Iter.to_list()
+S end
+S
+S
+T --- stderr ---
+T line 9: `Iter.to_list` of an infinite iterator (`Iter.from`) never finishes; limit it with `Iter.take` or `Iter.take_while`
+T
+C TestInfiniteIterCheckAgreesWithTheRuntime@f1c26772
+A run main.nomi
+E 1
+N 0
+H 0d3cd064cf381e8e5510ab7d5c93cc591924bad460ad920841b743ff8bbb6e24
+S -- main.nomi 205 --
+S fn hide<T>(xs: Iter<T>) -> Iter<T>
+S     xs
+S end
+S
+S fn main()
+S     ok: Result<Int, String> = Result.Ok(1)
+S     _ = ok
+S     _ = hide([1])
+S     _ = hide(Iter.from(0) |> Iter.map(fn x -> (x, x))) |> Iter.to_map()
+S end
+S
+S
+T --- stderr ---
+T line 9: `Iter.to_map` of an infinite iterator (`Iter.from`) never finishes; limit it with `Iter.take` or `Iter.take_while`
+T
+C TestInfiniteIterCheckAgreesWithTheRuntime@f1cc04b6
+A run main.nomi
+E 1
+N 0
+H 4582b99c1eac4499bbebf8cd21692d3f02053b393206537acc8f5298dee15e80
+S -- main.nomi 193 --
+S fn hide<T>(xs: Iter<T>) -> Iter<T>
+S     xs
+S end
+S
+S fn main()
+S     ok: Result<Int, String> = Result.Ok(1)
+S     _ = ok
+S     _ = hide([1])
+S     _ = Range.from(1) |> Range.step_by(2) |> Iter.to_list()
+S end
+S
+S
+T --- stderr ---
+T error: `Iter.to_list` of an infinite iterator (`Range.step_by`) never finishes; limit it with `Iter.take` or `Iter.take_while`
+T  --> main.nomi:9:46
+T   |
+T 9 |     _ = Range.from(1) |> Range.step_by(2) |> Iter.to_list()
+T   |                                              ^^^^^^^^^^^^
+T   = note: `Range.step_by` never ends: main.nomi:9:26
+T
+C TestInfiniteIterCheckAgreesWithTheRuntime@f2002bc5
+A run main.nomi
+E 1
+N 0
+H 16dece21210a1a5a3136bb90112d7a77dd7efdf03b82e771c6c918a665ed34bb
+S -- main.nomi 188 --
+S fn hide<T>(xs: Iter<T>) -> Iter<T>
+S     xs
+S end
+S
+S fn main()
+S     ok: Result<Int, String> = Result.Ok(1)
+S     _ = ok
+S     _ = hide([1])
+S     _ = Iter.from(0) |> Iter.drop(2) |> Iter.to_list()
+S end
+S
+S
+T --- stderr ---
+T error: `Iter.to_list` of an infinite iterator (`Iter.from`) never finishes; limit it with `Iter.take` or `Iter.take_while`
+T  --> main.nomi:9:41
+T   |
+T 9 |     _ = Iter.from(0) |> Iter.drop(2) |> Iter.to_list()
+T   |                                         ^^^^^^^^^^^^
+T   = note: `Iter.from` never ends: main.nomi:9:9
+T
+C TestInfiniteIterCheckAgreesWithTheRuntime@f256e1f3
+A run main.nomi
+E 0
+N 0
+H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+S -- main.nomi 188 --
+S fn hide<T>(xs: Iter<T>) -> Iter<T>
+S     xs
+S end
+S
+S fn main()
+S     ok: Result<Int, String> = Result.Ok(1)
+S     _ = ok
+S     _ = hide([1])
+S     _ = hide(Iter.from(0)) |> Iter.find(fn x -> x > 3)
+S end
+S
+S
+T
+C TestInfiniteIterCheckAgreesWithTheRuntime@f258d17b
+A run main.nomi
+E 1
+N 0
+H bad536ad2d3190cbeeb9792ce542d010544ffecec8992a7911433a00a3343e16
+S -- main.nomi 185 --
+S fn hide<T>(xs: Iter<T>) -> Iter<T>
+S     xs
+S end
+S
+S fn main()
+S     ok: Result<Int, String> = Result.Ok(1)
+S     _ = ok
+S     _ = hide([1])
+S     _ = Iter.from(0) |> Iter.sort_with(Int.compare)
+S end
+S
+S
+T --- stderr ---
+T error: `Iter.sort_with` of an infinite iterator (`Iter.from`) never finishes; limit it with `Iter.take` or `Iter.take_while`
+T  --> main.nomi:9:25
+T   |
+T 9 |     _ = Iter.from(0) |> Iter.sort_with(Int.compare)
+T   |                         ^^^^^^^^^^^^^^
+T   = note: `Iter.from` never ends: main.nomi:9:9
+T
+C TestInfiniteIterCheckAgreesWithTheRuntime@f361a26c
+A run main.nomi
+E 1
+N 0
+H df7d8537504fe3c5b35d8145e495f74a5beb7fc40fde6d2626ae362bf44449a9
+S -- main.nomi 182 --
+S fn hide<T>(xs: Iter<T>) -> Iter<T>
+S     xs
+S end
+S
+S fn main()
+S     ok: Result<Int, String> = Result.Ok(1)
+S     _ = ok
+S     _ = hide([1])
+S     _ = Iter.repeat(1) |> Iter.min_by(fn x -> x)
+S end
+S
+S
+T --- stderr ---
+T error: `Iter.min_by` of an infinite iterator (`Iter.repeat`) never finishes; limit it with `Iter.take` or `Iter.take_while`
+T  --> main.nomi:9:27
+T   |
+T 9 |     _ = Iter.repeat(1) |> Iter.min_by(fn x -> x)
+T   |                           ^^^^^^^^^^^
+T   = note: `Iter.repeat` never ends: main.nomi:9:9
+T
+C TestInfiniteIterCheckAgreesWithTheRuntime@f45b008a
+A run main.nomi
+E 0
+N 0
+H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+S -- main.nomi 212 --
+S fn hide<T>(xs: Iter<T>) -> Iter<T>
+S     xs
+S end
+S
+S fn main()
+S     ok: Result<Int, String> = Result.Ok(1)
+S     _ = ok
+S     _ = hide([1])
+S     _ = hide(Iter.from(0)) |> Iter.take_while(fn x -> x < 3) |> Iter.to_list()
+S end
+S
+S
+T
+C TestInfiniteIterCheckAgreesWithTheRuntime@f51b5295
+A run main.nomi
+E 1
+N 0
+H 4c6c3e09bed999771600d6b8bf217fc5c3b194af43ff1ac9f4ce4ecd3d5b3de9
+S -- main.nomi 180 --
+S fn hide<T>(xs: Iter<T>) -> Iter<T>
+S     xs
+S end
+S
+S fn main()
+S     ok: Result<Int, String> = Result.Ok(1)
+S     _ = ok
+S     _ = hide([1])
+S     _ = hide(Range.from(-1)) |> Iter.to_list()
+S end
+S
+S
+T --- stderr ---
+T line 9: `Iter.to_list` of an infinite iterator (`Range.from`) never finishes; limit it with `Iter.take` or `Iter.take_while`
+T
+C TestInfiniteIterCheckAgreesWithTheRuntime@f573b556
+A run main.nomi
+E 1
+N 0
+H 75cc2d9a826f6b1fc3545523a3097ed86eabac1f83b32ee117415d3a419a9014
+S -- main.nomi 172 --
+S fn hide<T>(xs: Iter<T>) -> Iter<T>
+S     xs
+S end
+S
+S fn main()
+S     ok: Result<Int, String> = Result.Ok(1)
+S     _ = ok
+S     _ = hide([1])
+S     _ = Iter.from(0) |> Iter.to_list()
+S end
+S
+S
+T --- stderr ---
+T error: `Iter.to_list` of an infinite iterator (`Iter.from`) never finishes; limit it with `Iter.take` or `Iter.take_while`
+T  --> main.nomi:9:25
+T   |
+T 9 |     _ = Iter.from(0) |> Iter.to_list()
+T   |                         ^^^^^^^^^^^^
+T   = note: `Iter.from` never ends: main.nomi:9:9
+T
+C TestInfiniteIterCheckAgreesWithTheRuntime@f93f5b61
+A run main.nomi
+E 1
+N 0
+H 643a18bdce76720e300ffd5b36849639bcba1a3c6ec59ac9865a1b65b5ff6c02
+S -- main.nomi 180 --
+S fn hide<T>(xs: Iter<T>) -> Iter<T>
+S     xs
+S end
+S
+S fn main()
+S     ok: Result<Int, String> = Result.Ok(1)
+S     _ = ok
+S     _ = hide([1])
+S     _ = hide(Range.naturals()) |> Iter.count()
+S end
+S
+S
+T --- stderr ---
+T line 9: `Iter.count` of an infinite iterator (`Range.from`) never finishes; limit it with `Iter.take` or `Iter.take_while`
+T
+C TestInfiniteIterCheckAgreesWithTheRuntime@f96ec2de
+A run main.nomi
+E 1
+N 0
+H f4647f106dbc6f228e00375128d44a2f28625e92a80ba5aa21c46b3b899276ef
+S -- main.nomi 192 --
+S fn hide<T>(xs: Iter<T>) -> Iter<T>
+S     xs
+S end
+S
+S fn main()
+S     ok: Result<Int, String> = Result.Ok(1)
+S     _ = ok
+S     _ = hide([1])
+S     _ = hide(Iter.from(0)) |> Iter.count_by(fn x -> x > 3)
+S end
+S
+S
+T --- stderr ---
+T line 9: `Iter.count_by` of an infinite iterator (`Iter.from`) never finishes; limit it with `Iter.take` or `Iter.take_while`
+T
+C TestInfiniteIterCheckAgreesWithTheRuntime@fc221898
+A run main.nomi
+E 1
+N 0
+H 0965a608f0d34a34f9eb77a3837f5db1f1997e82d310d659b2e8ded9e2eb5ede
+S -- main.nomi 191 --
+S fn hide<T>(xs: Iter<T>) -> Iter<T>
+S     xs
+S end
+S
+S fn main()
+S     ok: Result<Int, String> = Result.Ok(1)
+S     _ = ok
+S     _ = hide([1])
+S     _ = Iter.repeat(1.5) |> Iter.mean_by(fn x -> x * 2.0)
+S end
+S
+S
+T --- stderr ---
+T error: `Iter.mean_by` of an infinite iterator (`Iter.repeat`) never finishes; limit it with `Iter.take` or `Iter.take_while`
+T  --> main.nomi:9:29
+T   |
+T 9 |     _ = Iter.repeat(1.5) |> Iter.mean_by(fn x -> x * 2.0)
+T   |                             ^^^^^^^^^^^^
+T   = note: `Iter.repeat` never ends: main.nomi:9:9
+T
+C TestInfiniteIterCheckAgreesWithTheRuntime@fcaa1ec6
+A run main.nomi
+E 0
+N 0
+H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+S -- main.nomi 194 --
+S fn hide<T>(xs: Iter<T>) -> Iter<T>
+S     xs
+S end
+S
+S fn main()
+S     ok: Result<Int, String> = Result.Ok(1)
+S     _ = ok
+S     _ = hide([1])
+S     _ = hide(Iter.from(0)) |> Iter.all_match?(fn x -> x < 7)
+S end
+S
+S
+T

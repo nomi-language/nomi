@@ -1,5 +1,5 @@
-//# The Go-backed half of std::url: percent-encoding and Go's net/url over a
-//# URL's parts (rt/url.go). It is internal; a program imports std::url, which
+//# The host functions of std::url: percent-encoding and what it asks of
+//# a URL's parts. It is internal; a program imports std::url, which
 //# builds its `Url` and `Query` from these and gives them their
 //# documentation.
 
@@ -15,46 +15,46 @@ host fn unescape_query(text: String) -> Result<String, String>
 host fn escape_path_segment(text: String) -> String
 host fn unescape_path_segment(text: String) -> Result<String, String>
 
-/// `text` read with Go's `url.Parse`, or `url.ParseRequestURI` when
-/// `request_uri`, as a URL's parts (rt/url.go names their order), or Go's
-/// reason.
+/// `text` read as a URL, or as a request's target when `request_uri`, in
+/// a URL's parts, whose order `Url.to_parts` has, or the reason it is
+/// none.
 host fn parse_parts(text: String, request_uri: Bool) -> Result<List<String>, String>
 
-/// Go's `URL.String` of the URL `parts` holds.
+/// The text of the URL `parts` holds.
 host fn format_parts(parts: List<String>) -> String
 
-/// Go's `URL.Redacted`.
+/// The text with the password hidden.
 host fn redacted_parts(parts: List<String>) -> String
 
-/// Go's `URL.EscapedPath`.
+/// The escaped path.
 host fn escaped_path_parts(parts: List<String>) -> String
 
-/// Go's `URL.EscapedFragment`.
+/// The escaped fragment.
 host fn escaped_fragment_parts(parts: List<String>) -> String
 
-/// Go's `URL.RequestURI`.
+/// The target a request names it by.
 host fn request_uri_parts(parts: List<String>) -> String
 
-/// Go's `URL.Hostname`.
+/// The host without its port.
 host fn hostname_parts(parts: List<String>) -> String
 
-/// Go's `URL.Port`: "" when the host names none.
+/// The port: "" when the host names none.
 host fn port_parts(parts: List<String>) -> String
 
-/// Go's `URL.ResolveReference`.
+/// The reference resolved against the base.
 host fn resolve_parts(base: List<String>, reference: List<String>) -> List<String>
 
-/// Go's `URL.JoinPath`.
+/// The URL with parts joined to its path.
 host fn join_path_parts(parts: List<String>, segments: List<String>) -> List<String>
 
 /// `text` escaped as a URL fragment.
 host fn escape_fragment(text: String) -> String
 
-/// A query string's pairs in order, alternating key and value, each pair Go
-/// refuses left out.
+/// A query string's pairs in order, alternating key and value, each malformed pair
+/// left out.
 host fn query_pairs(text: String) -> List<String>
 
-/// Go's `url.ParseQuery` error for `text`, or "".
+/// Why `text` is no query string, or "".
 host fn query_error(text: String) -> String
 
 /// Pairs alternating key and value as a query string, in their order, each

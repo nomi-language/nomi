@@ -1,28 +1,15 @@
 //# Contract test for `Json.decode`'s error text.
 //#
-//# These strings ARE a designed contract. Every message below is written in
-//# `eval/json_builtins.go`, in Nomi's own vocabulary, built from the parser's
+//# These strings ARE a designed contract. Every message below is written by
+//# the runtime (rust/nomi-host), in Nomi's own vocabulary, built from the parser's
 //# structured facts — a byte offset, and end-of-input vs. bad-character —
 //# and never from the host parser's message. The vocabulary is closed and
 //# documented on `Json.DecodeError` in `std/json.nomi`; changing any of it is
 //# a deliberate change to Nomi's observable behavior, and this file is what
 //# makes that change deliberate.
 //#
-//# It was not always so. This file began as a CHARACTERIZATION test pinned on
-//# Go 1.26.3, before the 1.27 upgrade, when everything after the position
-//# prefix was Go's `encoding/json` text forwarded verbatim, which made a Go
-//# detail observable. Go 1.27 backs `encoding/json` with v2 and its release notes warn
-//# "the exact text of error messages may differ"; for these inputs it happened
-//# not to, which is precisely why the drift would have been silent. The pin
-//# was written BEFORE the upgrade on purpose: one added afterward would have
-//# blessed whatever the new text happened to be.
-//#
-//# What changed with the fix, visible below: the character-level "why" Go
-//# supplied (`in literal null (expecting 'u')`) is gone — Nomi names the
-//# offending character but cannot say what the parser wanted there without
-//# owning the scanner. In exchange the end-of-input cases gained a position
-//# (Go reported none, so they all read `line 1, col 1`) and every message is
-//# now stable across host-toolchain upgrades.
+//# A message names the offending character and not what the parser wanted there,
+//# and every one has a position, the end of the input included.
 
 import std::json.Json
 

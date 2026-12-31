@@ -1,0 +1,41 @@
+# Programs that tests of the Go compiler and engine ran, and what each prints.
+# rust/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 1
+declared-cases 0
+failing 0
+C TestIRStringLength_GraphemesAndEffects@2cf7dd1f
+A run main.nomi
+E 0
+N 0
+H 0667d166b940816d403c7b3f91d6e575de608e0dbd73ebac6d8cbce09ca2507f
+S -- main.nomi 392 --
+S import std::io
+S fn mark(s: String) -> String
+S     io.print("evaluated")
+S     s
+S end
+S fn main()
+S   io.print(String.length(""))
+S   io.print(String.length("hello"))
+S   io.print(String.length("café"))
+S   io.print(String.length("é"))
+S   io.print(String.length("👨‍👩‍👧‍👦"))
+S   io.print(String.length("🇺🇸"))
+S   io.print(String.length("\n"))
+S   io.print(String.length(mark("áb")))
+S end
+S
+S
+T 0
+T 5
+T 4
+T 1
+T 1
+T 1
+T 1
+T evaluated
+T 2
+T

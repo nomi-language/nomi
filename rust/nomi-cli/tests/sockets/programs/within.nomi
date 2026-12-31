@@ -1,0 +1,67 @@
+// A capture and a `once` hold in the tasks that run in them.
+import
+    std::duration.Duration
+    std::io
+    std::tasks.Task
+    std::timer
+end
+
+struct App
+    label: String
+    work:  ConcurrentScope
+end
+
+fn boot(startup: Startup) -> Result<App, String>
+    Ok(App{label: "booted", work: Startup.scope(startup)})
+end
+
+once seen = App.label
+
+once slow =
+    begin
+        io.print("slow begins")
+        timer.sleep(Duration.seconds(1))
+        7
+    end
+
+fn asks(name: String)
+    io.print(name)
+    io.print("${Debug.inspect(io.read_line())}")
+end
+
+fn main()
+    outer = io.capture("o\n", fn ->
+        inner = io.capture("i\n", fn ->
+            concurrent scope
+                Task.await(Task.spawn(scope, fn -> asks("inner")))
+            end
+        end)
+
+        asks("outer")
+        inner
+    end)
+
+    io.write(outer.value.transcript)
+    io.write(outer.transcript)
+
+    left = io.capture("", fn ->
+        Task.spawn(App.work, fn ->
+            timer.sleep(Duration.milliseconds(50))
+            io.print("late")
+        end)
+    end)
+
+    Task.await(left.value)
+    io.print("[${left.output}]")
+
+    concurrent scope
+        reads = Task.spawn(scope, fn -> slow)
+        timer.sleep(Duration.milliseconds(50))
+        Task.cancel(reads)
+        io.print("${Debug.inspect(Task.outcome(reads))}")
+        io.print("${slow} ${slow}")
+    end
+
+    with App.label = "replaced"
+    io.print("${App.label} ${seen}")
+end

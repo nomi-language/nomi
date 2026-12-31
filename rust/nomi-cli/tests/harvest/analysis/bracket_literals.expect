@@ -1,0 +1,232 @@
+# Programs that tests of the Go compiler and engine ran, and what each prints.
+# rust/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 8
+declared-cases 0
+failing 0
+C TestBraceLiteral_MapOrStruct@2e562cc7
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 375 --
+S type Kvs Map<String, Int> end
+S
+S struct Point
+S     x: Int = 0
+S end
+S
+S fn main()
+S     lit_map = {"a" => 1}
+S     lit_struct = {x: 1}
+S     lit_empty: Map<String, Int> = {}
+S     lit_kvs: Kvs = {"a" => 1}
+S     lit_empty_kvs: Kvs = {}
+S     lit_named_empty_kvs = Kvs{}
+S     lit_point = Point{}
+S     _ = (lit_map, lit_struct, lit_empty, lit_kvs, lit_empty_kvs, lit_named_empty_kvs, lit_point)
+S end
+S
+S
+T ok main.nomi
+T
+C TestBracketLiteral_KindFromExpectedType@edbf35ab
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 767 --
+S type Path Vector<Int> end
+S type Tags Set<String> end
+S type Ids List<Int> end
+S
+S fn main()
+S     v: Vector<Int> = [1, 2]
+S     s: Set<Int> = [1, 2]
+S     lit_list = [1, 2]
+S     lit_vector: Vector<Int> = [1, 2]
+S     lit_set: Set<Int> = [3]
+S     lit_path: Path = [1, 2]
+S     lit_tags: Tags = ["a"]
+S     lit_ids: Ids = [4]
+S     lit_empty_vector: Vector<String> = []
+S     lit_spread_vector = [..v, 3]
+S     lit_spread_set = [..s, 3]
+S     lit_spread_option = [..Option.to_list(Some(1)), 2]
+S     lit_named_vector = Vector[1, 2]
+S     lit_named_set = Set["a"]
+S     lit_named_path = Path[1]
+S     _ = (v, s, lit_list, lit_vector, lit_set, lit_path, lit_tags, lit_ids, lit_empty_vector)
+S     _ = (lit_spread_vector, lit_spread_set, lit_spread_option, lit_named_vector, lit_named_set, lit_named_path)
+S end
+S
+S
+T ok main.nomi
+T
+C TestBracketPattern_KindFromSubject@7959c221
+A check main.nomi
+E 1
+N 0
+H 99f92967ab3622d2b2546f0f09b8e525d43b661b53c3726ac34bfa279a7c6260
+S -- main.nomi 91 --
+S fn f(v: Vector<Int>) -> Int
+S     case v
+S         [..Some(x)] -> 1
+S         _ -> 0
+S     end
+S end
+S
+S
+T --- stderr ---
+T error: binding 'x' is never read
+T  --> main.nomi:3:17
+T   |
+T 3 |         [..Some(x)] -> 1
+T   |                 ^
+T   = help: prefix it with '_' if the value is intentionally ignored
+T
+T error: the rest of a vector pattern is a name or nothing: `..rest` or `..`
+T  --> main.nomi:3:10
+T   |
+T 3 |         [..Some(x)] -> 1
+T   |          ^^
+T
+T error: unknown type "Some"
+T  --> main.nomi:3:12
+T   |
+T 3 |         [..Some(x)] -> 1
+T   |            ^^^^
+T   = help: `Some` is a variant of `Option`, not a type: take an `Option`
+T
+C TestBracketPattern_KindFromSubject@8c3d52e3
+A check main.nomi
+E 1
+N 0
+H 2755a2327fb366b905d3db4974933e6be24a4b7d57d92c1c2d13185d26504e67
+S -- main.nomi 102 --
+S fn f(s: Set<String>, who: String) -> Int
+S     case s
+S         [who, ..] -> 1
+S         _ -> 0
+S     end
+S end
+S
+S
+T --- stderr ---
+T error: parameter 'who' is never read
+T  --> main.nomi:1:22
+T   |
+T 1 | fn f(s: Set<String>, who: String) -> Int
+T   |                      ^^^
+T   = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: binding 'who' is never read
+T  --> main.nomi:3:10
+T   |
+T 3 |         [who, ..] -> 1
+T   |          ^^^
+T   = help: prefix it with '_' if the value is intentionally ignored
+T
+T error: an element of a set pattern is a constant the set contains, not a place to bind: `who` would bind a name; `..who` binds the other elements, and a guard tests a value in scope (`when Set.contains?(s, who)`)
+T  --> main.nomi:3:10
+T   |
+T 3 |         [who, ..] -> 1
+T   |          ^^^
+T
+C TestBracketPattern_KindFromSubject@96fafcc6
+A check main.nomi
+E 1
+N 0
+H b07e0ede6587fe30df02a98c008ddb46a2626f8b5deb135031828f7a533ef7b9
+S -- main.nomi 88 --
+S fn f(s: Set<Int>) -> Int
+S     case s
+S         [..rest, 1] -> 1
+S         _ -> 0
+S     end
+S end
+S
+S
+T --- stderr ---
+T error: binding 'rest' is never read
+T  --> main.nomi:3:12
+T   |
+T 3 |         [..rest, 1] -> 1
+T   |            ^^^^
+T   = help: prefix it with '_' if the value is intentionally ignored
+T
+T error: set pattern `..` must be the last element
+T  --> main.nomi:3:10
+T   |
+T 3 |         [..rest, 1] -> 1
+T   |          ^^
+T
+C TestBracketPattern_KindFromSubject@c71ca662
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 280 --
+S fn f(xs: List<Int>, v: Vector<Int>, s: Set<String>) -> Int
+S     a = case xs
+S         [x, ..] -> x
+S         [] -> 0
+S     end
+S     b = case v
+S         [.., z] -> z
+S         [] -> 0
+S     end
+S     c = case s
+S         ["admin", ..rest] -> Set.size(rest)
+S         _ -> 0
+S     end
+S     a + b + c
+S end
+S
+S
+T ok main.nomi
+T
+C TestBracketPattern_KindFromSubject@e7a5d02a
+A check main.nomi
+E 1
+N 0
+H b340da3f9570bf798eafdfbb0093abc3f1f24bd89c17cb93ff9f3293adb9f1fa
+S -- main.nomi 75 --
+S fn f(n: Int) -> Int
+S     case n
+S         [x] -> x
+S         _ -> 0
+S     end
+S end
+S
+S
+T --- stderr ---
+T error: list pattern requires a list, vector or set, got Int
+T  --> main.nomi:3:9
+T   |
+T 3 |         [x] -> x
+T   |         ^
+T
+C TestBracketPattern_KindFromSubject@f01b71a2
+A check main.nomi
+E 1
+N 0
+H a5a85f7ee1569e525f62488f46b7831fb3ce26165cca37ff42745c2e8c25d2e0
+S -- main.nomi 87 --
+S fn f(s: Set<String>) -> Int
+S     case s
+S         [_, ..] -> 1
+S         _ -> 0
+S     end
+S end
+S
+S
+T --- stderr ---
+T error: an element of a set pattern is a constant the set contains, not a place to bind: `_` names no value; `..` matches the other elements
+T  --> main.nomi:3:10
+T   |
+T 3 |         [_, ..] -> 1
+T   |          ^
+T

@@ -1,0 +1,245 @@
+# Programs that tests of the Go compiler and engine ran, and what each prints.
+# rust/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 14
+declared-cases 0
+failing 0
+C TestStrayPrompt_AfterCodeIsAnError@1be375f7
+A check main.nomi
+E 1
+N 0
+H 4c61faa54564397975617ce807c5a4262a00b5d10a26fdbdf84eab59cd858ce1
+S -- main.nomi 42 --
+S fn f() -> Int
+S   1
+S end //! assert f() == 1
+S
+S
+T --- stderr ---
+T error: a `//!` attached test must start its own line, above the declaration it tests; write `//` for a comment after code
+T  --> main.nomi:3:5
+T   |
+T 3 | end //! assert f() == 1
+T   |     ^
+T
+C TestStrayPrompt_AfterCodeIsAnError@32ef738b
+A check main.nomi
+E 1
+N 0
+H ae89e144e2ea642fd7034c07730967eaa533177c9ad56cf2145d79a168d74ce7
+S -- main.nomi 26 --
+S fn f() -> Int
+S   1 //!
+S end
+S
+S
+T --- stderr ---
+T error: a `//!` attached test must start its own line, above the declaration it tests; write `//` for a comment after code
+T  --> main.nomi:2:5
+T   |
+T 2 |   1 //!
+T   |     ^
+T
+C TestStrayPrompt_AfterCodeIsAnError@987a0cd0
+A check main.nomi
+E 1
+N 0
+H ef57f4e9b8bf691eb75974e7d420427c744241e2d10d33d101df0a67a60693d0
+S -- main.nomi 48 --
+S fn f() -> List<Int>
+S   [
+S     1, //! note
+S   ]
+S end
+S
+S
+T --- stderr ---
+T error: a `//!` attached test must start its own line, above the declaration it tests; write `//` for a comment after code
+T  --> main.nomi:3:8
+T   |
+T 3 |     1, //! note
+T   |        ^
+T
+C TestStrayPrompt_AfterCodeIsAnError@bb5575b9
+A check main.nomi
+E 1
+N 0
+H 9a1f1557abb94eb6e2f0b102d8edd47f3a935ae73ece784068cda80fd89eb642
+S -- main.nomi 16 --
+S A{a://!000000
+S }
+S
+S
+T --- stderr ---
+T error: a `//!` attached test must start its own line, above the declaration it tests; write `//` for a comment after code
+T  --> main.nomi:1:5
+T   |
+T 1 | A{a://!000000
+T   |     ^
+T
+C TestStrayPrompt_AfterCodeIsAnError@bd088266
+A check main.nomi
+E 1
+N 0
+H a16f803572db4e2ce672a7218efabd2ef917f4e15de0544d9af6016587c817ea
+S -- main.nomi 45 --
+S fn f() -> A
+S   A{a: 1, //! note
+S     b: 2}
+S end
+S
+S
+T --- stderr ---
+T error: a `//!` attached test must start its own line, above the declaration it tests; write `//` for a comment after code
+T  --> main.nomi:2:11
+T   |
+T 2 |   A{a: 1, //! note
+T   |           ^
+T
+C TestStrayPrompt_AfterCodeIsAnError@c5e0d74d
+A check main.nomi
+E 1
+N 0
+H dde6c0e8226a3a25120545e6f8c3e110f204ae2294354918ca82330c26eacab6
+S -- main.nomi 31 --
+S fn f() -> Int //! note
+S   1
+S end
+S
+S
+T --- stderr ---
+T error: a `//!` attached test must start its own line, above the declaration it tests; write `//` for a comment after code
+T  --> main.nomi:1:15
+T   |
+T 1 | fn f() -> Int //! note
+T   |               ^
+T
+C TestStrayPrompt_AfterCodeIsAnError@ca46bb19
+A check main.nomi
+E 1
+N 0
+H 132e527e7e420a196776a985b40cb7410732a3399b5b3a4b4208c79c08ca9f09
+S -- main.nomi 39 --
+S fn f() -> Int
+S   x = 1 //! note
+S   x
+S end
+S
+S
+T --- stderr ---
+T error: a `//!` attached test must start its own line, above the declaration it tests; write `//` for a comment after code
+T  --> main.nomi:2:9
+T   |
+T 2 |   x = 1 //! note
+T   |         ^
+T
+C TestStrayPrompt_AfterCodeIsAnError@d2bb8f2a
+A check main.nomi
+E 1
+N 0
+H 3a727f5878d5269a00251630a4d3e271f311e666c4d7a9ab6ab3eefb94ec18ed
+S -- main.nomi 51 --
+S //! assert f() == 1 //! more
+S fn f() -> Int
+S   1
+S end
+S
+S
+T --- stderr ---
+T error: a `//!` attached test must start its own line, above the declaration it tests; write `//` for a comment after code
+T  --> main.nomi:1:21
+T   |
+T 1 | //! assert f() == 1 //! more
+T   |                     ^
+T
+C TestStrayPrompt_PromptsAndOtherCommentsStillParse@7670f16d
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 38 --
+S fn f() -> Int
+S   1 // see //! note
+S end
+S
+S
+T ok main.nomi
+T
+C TestStrayPrompt_PromptsAndOtherCommentsStillParse@bec12229
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 75 --
+S struct A
+S   x: Int
+S
+S   //! assert A.f() == 1
+S   fn f() -> Int
+S     1
+S   end
+S end
+S
+S
+T ok main.nomi
+T
+C TestStrayPrompt_PromptsAndOtherCommentsStillParse@d427a752
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 33 --
+S fn f() -> Int
+S   1 ////! note
+S end
+S
+S
+T ok main.nomi
+T
+C TestStrayPrompt_PromptsAndOtherCommentsStillParse@db2ad9bf
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 31 --
+S fn f() -> Int
+S   1 //# note
+S end
+S
+S
+T ok main.nomi
+T
+C TestStrayPrompt_PromptsAndOtherCommentsStillParse@f6ffc9d9
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 42 --
+S //! assert f() == 1
+S fn f() -> Int
+S   1
+S end
+S
+S
+T ok main.nomi
+T
+C TestStrayPrompt_ResilientParseReportsIt@295d685b
+A check main.nomi
+E 1
+N 0
+H 76282b3493d182af7a420cedbc1d73e502e16dfa005b923c51fff05f659d732b
+S -- main.nomi 31 --
+S fn f() -> Int
+S   1 //! note
+S end
+S
+S
+T --- stderr ---
+T error: a `//!` attached test must start its own line, above the declaration it tests; write `//` for a comment after code
+T  --> main.nomi:2:5
+T   |
+T 2 |   1 //! note
+T   |     ^
+T

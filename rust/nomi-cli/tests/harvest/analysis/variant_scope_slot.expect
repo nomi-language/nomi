@@ -1,0 +1,183 @@
+# Programs that tests of the Go compiler and engine ran, and what each prints.
+# rust/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 5
+declared-cases 0
+failing 0
+C TestVariantSlot_ImportedInterfaceOutranksASameNamedVariant@58f26b2e
+A check main.nomi
+E 0
+N 0
+H 9da8a8483b50e7b7ed9a5f5bcf094958db52c0364e63c47022b57be284b115fd
+S -- main.nomi 581 --
+S import std::json.{Json, ToJson}
+S
+S enum Op
+S     ToJson
+S     Other
+S end
+S
+S struct P
+S     n: Int
+S end
+S
+S impl ToJson for P
+S     fn to_json(p: P) -> Json
+S         Json.Int(p.n)
+S     end
+S end
+S
+S fn encode<T>(v: T) -> Json where T: ToJson
+S     ToJson.to_json(v)
+S end
+S
+S fn name(op: Op) -> String
+S     case op
+S         .ToJson -> "to_json"
+S         Op.Other -> "other"
+S     end
+S end
+S
+S fn qualified?(op: Op) -> Bool
+S     case op
+S         Op.ToJson -> True
+S         _ -> False
+S     end
+S end
+S
+S pub fn demo() -> String
+S     a: Op = .ToJson
+S     b = Op.ToJson
+S     j = encode(P{n: 1})
+S     name(a) + name(b) + Json.encode(j)
+S end
+S
+S
+T ok main.nomi
+T --- stderr ---
+T warning: `T` is used only as the type of `v`, under one bound: write `v: ToJson`
+T   --> main.nomi:18:11
+T    |
+T 18 | fn encode<T>(v: T) -> Json where T: ToJson
+T    |           ^
+T    = help: a parameter of type ToJson takes a value of any implementor, as `T` does; keep `T` when the caller's type matters past the call
+T
+C TestVariantSlot_ImportedTypeOutranksASameNamedVariant@c49bb41b
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 506 --
+S import std::calendar.Date
+S
+S pub enum Value
+S     Date Date
+S     Count Int
+S end
+S
+S pub interface Shout
+S     fn shout(v: self) -> String
+S end
+S
+S impl Shout for Date
+S     fn shout(v: Date) -> String
+S         Display.to_string(v)
+S     end
+S end
+S
+S fn span(a: Date, b: Date) -> Int
+S     Date.days_between(a, b)
+S end
+S
+S fn describe(v: Value) -> String
+S     case v
+S         .Date(d) -> Shout.shout(d) + Int.to_string(span(d, d))
+S         Value.Count(n) -> Int.to_string(n)
+S     end
+S end
+S
+S pub fn demo() -> String
+S     describe(.Count(2))
+S end
+S
+S
+T ok main.nomi
+T
+C TestVariantSlot_LocalTypeOutranksASameNamedVariantInEitherOrder@04dfe858
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 175 --
+S pub enum Shape
+S     Circle Float
+S     Dot
+S end
+S
+S pub struct Circle
+S     r: Float
+S end
+S
+S pub fn area(c: Circle) -> Float
+S     c.r
+S end
+S
+S pub fn make() -> Shape
+S     Shape.Circle(1.0)
+S end
+S
+S
+T ok main.nomi
+T
+C TestVariantSlot_LocalTypeOutranksASameNamedVariantInEitherOrder@294d47c8
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 175 --
+S pub struct Circle
+S     r: Float
+S end
+S
+S pub enum Shape
+S     Circle Float
+S     Dot
+S end
+S
+S pub fn area(c: Circle) -> Float
+S     c.r
+S end
+S
+S pub fn make() -> Shape
+S     Shape.Circle(1.0)
+S end
+S
+S
+T ok main.nomi
+T
+C TestVariantSlot_TwoDeclarationsStillCollide@5fab8daf
+A check main.nomi
+E 1
+N 0
+H 4b5b584a745b8140fb20bfafa83193836b63b6e2fe14b4e7c7562c11969a9407
+S -- main.nomi 62 --
+S pub struct Circle
+S     r: Float
+S end
+S
+S pub enum Circle
+S     A
+S end
+S
+S
+T --- stderr ---
+T error: 'Circle' is already defined in this scope as a type
+T  --> main.nomi:5:10
+T   |
+T 5 | pub enum Circle
+T   |          ^^^^^^
+T   = help: pick a different name
+T   = note: 'Circle' is first defined here: main.nomi:1:12
+T

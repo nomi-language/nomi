@@ -1,0 +1,551 @@
+# Programs that tests of the Go compiler and engine ran, and what each prints.
+# rust/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 6
+declared-cases 2
+failing 1
+C TestSiblingDefaults_ADefaultBeforeATrailingCallbackFills@068e805c
+A run main.nomi
+E 0
+N 0
+H 3084078c31af880af219673b16f9d4de1b0974691844309bd0abdd6eecc46a31
+S -- boxes.nomi 840 --
+S // A generic type whose functions take a defaulted parameter before a
+S // trailing callback, for main.nomi.
+S import
+S     std::duration.Duration
+S     std::io
+S end
+S
+S pub struct Box<T>
+S     v: T
+S
+S     /// A generic member: `wait` defaults to a call of this file's private
+S     /// `pause`, which names a type the caller never imports.
+S     pub fn apply<R>(b: Box<T>, wait: Duration = pause(), f: (T) -> R) -> R
+S         io.print("wait ${Duration.as_nanos(wait) / 1_000_000_000}s")
+S         f(b.v)
+S     end
+S
+S     /// A member that is not generic itself: `by` defaults to a literal,
+S     /// and `step` to an expression over the earlier `by`.
+S     pub fn grow(b: Box<T>, by: Int = 1, step: Int = by * 10, f: (T, Int) -> T) -> Box<T>
+S         Box{v: f(b.v, by + step)}
+S     end
+S end
+S
+S fn pause() -> Duration
+S     io.print("default pause")
+S     Duration.seconds(5)
+S end
+S
+S -- main.nomi 621 --
+S import
+S     std::io
+S     boxes.Box
+S end
+S
+S struct Counter
+S     n: Int
+S
+S     /// A same-file member with a default before its trailing callback.
+S     fn bump(c: Counter, by: Int = 2, f: (Int) -> Int) -> Counter
+S         Counter{n: f(c.n + by)}
+S     end
+S end
+S
+S fn pause() -> Int
+S     io.print("caller pause")
+S     0
+S end
+S
+S fn arg(n: Int) -> Box<Int>
+S     io.print("arg ${n}")
+S     Box{v: n}
+S end
+S
+S fn main()
+S     _ = pause()
+S     io.print(Box.apply(arg(3), fn x -> x + 1))
+S     io.print(Box.grow(arg(4), fn x, n -> x + n).v)
+S     io.print(Box.grow(Box{v: 4}, 2, fn x, n -> x + n).v)
+S     io.print(Counter.bump(Counter{n: 1}, fn n -> n * 10).n)
+S end
+S
+S
+T caller pause
+T arg 3
+T default pause
+T wait 5s
+T 4
+T arg 4
+T 15
+T 26
+T 30
+T
+C TestSiblingDefaults_AGenericMemberOfAPlainTypeFillsItsDefault@e268e267
+A run main.nomi
+E 0
+N 0
+H 9b747c3f1fad31024428b6b975bf5149953be0aa5681e2100acaa241629b2505
+S -- main.nomi 193 --
+S import
+S     std::io
+S     plans.Plan
+S end
+S
+S fn main()
+S     a = Plan.of("a", 1)
+S     io.print("${a.name} ${Plan.seconds(a)}")
+S     b = Plan.of("b", "x")
+S     io.print("${b.name} ${Plan.seconds(b)}")
+S end
+S
+S -- plans.nomi 612 --
+S // A type that is not generic with a member that is, for main.nomi.
+S import
+S     std::duration.Duration
+S     std::io
+S end
+S
+S pub struct Plan
+S     name: String
+S     wait: Duration
+S
+S     /// A generic member of a type that is not generic: `wait` defaults to
+S     /// a call of this file's private `pause`.
+S     pub fn of<A>(name: String, value: A, wait: Duration = pause()) -> Plan where A: Display
+S         Plan{name: "${name} ${value}", wait:}
+S     end
+S
+S     pub fn seconds(plan: Plan) -> Int
+S         Duration.as_seconds(plan.wait)
+S     end
+S end
+S
+S fn pause() -> Duration
+S     io.print("default pause")
+S     Duration.seconds(5)
+S end
+S
+S
+T default pause
+T a 1 5
+T default pause
+T b x 5
+T
+C TestSiblingDefaults_AModuleQualifiedOwnerFillsAMiddleDefault@5cfdb743
+A run main.nomi
+E 0
+N 0
+H 97337d992e979394f3dc8a3c0dc7f664a785c32c4636d9be930f75df166e2ed9
+S -- lib.nomi 207 --
+S import std::io
+S
+S fn say(n: Int) -> Int
+S     io.print("default ${n}")
+S     n
+S end
+S
+S pub struct Box
+S     v: Int
+S
+S     pub fn eff(bx: Box, a: Int, b: Int = say(30), c: Int) -> Int
+S         bx.v + a + b + c
+S     end
+S end
+S
+S -- main.nomi 680 --
+S // The middle default of a sibling file's impl function, which calls that
+S // file's private `say`, filled by its accessor whether the call names the
+S // owner after a selective import or through its module.
+S import
+S     std::io
+S     lib
+S     lib.Box
+S end
+S
+S fn arg(n: Int) -> Int
+S     io.print("arg ${n}")
+S     n
+S end
+S
+S fn main()
+S     io.print("${Box.eff(Box{v: 100}, arg(1), c: arg(2))}")
+S     io.print("${lib.Box.eff(lib.Box{v: 200}, arg(3), c: arg(4))}")
+S     io.print("${lib.Box.eff(lib.Box{v: 300}, a: arg(5), c: arg(6))}")
+S     io.print("${lib.Box{v: 400} |> lib.Box.eff(arg(7), c: arg(8))}")
+S     f = fn x: lib.Box -> lib.Box.eff(x, arg(9), c: 10)
+S     io.print("${f(lib.Box{v: 500})}")
+S end
+S
+S
+T arg 1
+T arg 2
+T default 30
+T 133
+T arg 3
+T arg 4
+T default 30
+T 237
+T arg 5
+T arg 6
+T default 30
+T 341
+T arg 7
+T arg 8
+T default 30
+T 445
+T arg 9
+T default 30
+T 549
+T
+C TestSiblingDefaults_AssertionSubjectRecordsWrittenArguments@0587d636
+A test --all --timeout 0 calls_test.nomi
+E 1
+N 2
+H 8690052153ffacada2afdfa5a0a8b51d1d28ea408aef1f51d4ef40b29df7d3ba
+S -- calls_test.nomi 390 --
+S // The same calls inside assertion subjects, whose failure report shows each
+S // written argument.
+S import
+S     lib
+S     lib.add
+S end
+S
+S test "defaults filled in an assertion"
+S     assert lib.add(1) == 2
+S     assert add(1, b: 5) == 6
+S     assert lib.twice(2) == 6
+S     assert lib.spread(1) == [1]
+S end
+S
+S test "a failing report names the written arguments"
+S     x = 2
+S     assert lib.add(x, b: x) == 5
+S end
+S
+S -- lib.nomi 815 --
+S import std::io
+S
+S pub enum Mode
+S     Keep
+S     Shift
+S end
+S
+S fn base() -> Int
+S     io.print("base")
+S     100
+S end
+S
+S pub fn add(a: Int, b: Int = 1) -> Int
+S     a + b
+S end
+S
+S /// A default naming an earlier parameter.
+S pub fn twice(a: Int, b: Int = a * 2) -> Int
+S     a + b
+S end
+S
+S /// Defaults naming this file's private function and a type the caller never
+S /// imports by name.
+S pub fn offset(x: Int, by: Int = base(), mode: Mode = Mode.Shift) -> Int
+S     case mode
+S         .Keep  -> x
+S         .Shift -> x + by
+S     end
+S end
+S
+S pub fn label(tag: String, n: Int = String.length(tag), suffix: String = "!") -> String
+S     "${tag}:${n}${suffix}"
+S end
+S
+S /// A generic function with defaults, one of whose types mentions `T`.
+S pub fn spread<T>(x: T, xs: List<T> = [], twice: Bool = False) -> List<T>
+S     if twice then [x, x, ..xs] else [x, ..xs]
+S end
+S
+S -- main.nomi 1382 --
+S // Calls into another file's functions with defaulted parameters: every
+S // argument written, a default used, a named argument, a named argument that
+S // skips a default, a default naming an earlier parameter, defaults naming the
+S // declaring file's private function and its type, a generic function with
+S // defaults, the bare spelling after a selective import, and a same-file
+S // generic with a default.
+S import
+S     std::io
+S     lib
+S     lib.{add, label, spread}
+S end
+S
+S fn note(s: String) -> String
+S     io.print("arg ${s}")
+S     s
+S end
+S
+S fn pick<T>(a: T, b: T, first: Bool = True) -> T
+S     if first then a else b
+S end
+S
+S fn main()
+S     io.print(lib.add(1, 2))
+S     io.print(lib.add(1))
+S     io.print(lib.add(1, b: 5))
+S     io.print(lib.add(b: 7, a: 1))
+S     io.print(add(1, 2))
+S     io.print(add(4))
+S     io.print(add(1, b: 9))
+S     io.print(lib.twice(3))
+S     io.print(lib.twice(3, 1))
+S     io.print(lib.offset(1))
+S     io.print(lib.offset(1, 2))
+S     io.print(lib.offset(1, mode: lib.Mode.Keep))
+S     io.print(label("abc"))
+S     io.print(label("abc", suffix: "?"))
+S     io.print(label(suffix: note("."), tag: note("xy")))
+S     io.print(lib.label(note("q")))
+S     io.inspect(lib.spread(1))
+S     io.inspect(lib.spread("a", ["b"]))
+S     io.inspect(spread(1, [2], twice: True))
+S     io.inspect(spread(True))
+S     io.print(pick(1, 2))
+S     io.print(pick("x", "y", False))
+S     io.print(pick("x", "y", first: False))
+S end
+S
+S
+T ok calls_test.nomi :: defaults filled in an assertion
+T FAIL calls_test.nomi :: a failing report names the written arguments
+T   line 17: assertion failed
+T     assert lib.add(x, b: x) == 5
+T     values:
+T       x
+T         = 2
+T       x
+T         = 2
+T       lib.add(x, b: x)
+T         = 4
+T test result: FAILED. 1 passed, 1 failed
+T
+C TestSiblingDefaults_CallsAcrossFilesFillDefaults@fa9e6684
+A run main.nomi
+E 0
+N 0
+H b630472b9fa19b4982e61ab1da3a94b6f86f340c97d4bf86db1c255774ceed39
+S -- calls_test.nomi 390 --
+S // The same calls inside assertion subjects, whose failure report shows each
+S // written argument.
+S import
+S     lib
+S     lib.add
+S end
+S
+S test "defaults filled in an assertion"
+S     assert lib.add(1) == 2
+S     assert add(1, b: 5) == 6
+S     assert lib.twice(2) == 6
+S     assert lib.spread(1) == [1]
+S end
+S
+S test "a failing report names the written arguments"
+S     x = 2
+S     assert lib.add(x, b: x) == 5
+S end
+S
+S -- lib.nomi 815 --
+S import std::io
+S
+S pub enum Mode
+S     Keep
+S     Shift
+S end
+S
+S fn base() -> Int
+S     io.print("base")
+S     100
+S end
+S
+S pub fn add(a: Int, b: Int = 1) -> Int
+S     a + b
+S end
+S
+S /// A default naming an earlier parameter.
+S pub fn twice(a: Int, b: Int = a * 2) -> Int
+S     a + b
+S end
+S
+S /// Defaults naming this file's private function and a type the caller never
+S /// imports by name.
+S pub fn offset(x: Int, by: Int = base(), mode: Mode = Mode.Shift) -> Int
+S     case mode
+S         .Keep  -> x
+S         .Shift -> x + by
+S     end
+S end
+S
+S pub fn label(tag: String, n: Int = String.length(tag), suffix: String = "!") -> String
+S     "${tag}:${n}${suffix}"
+S end
+S
+S /// A generic function with defaults, one of whose types mentions `T`.
+S pub fn spread<T>(x: T, xs: List<T> = [], twice: Bool = False) -> List<T>
+S     if twice then [x, x, ..xs] else [x, ..xs]
+S end
+S
+S -- main.nomi 1382 --
+S // Calls into another file's functions with defaulted parameters: every
+S // argument written, a default used, a named argument, a named argument that
+S // skips a default, a default naming an earlier parameter, defaults naming the
+S // declaring file's private function and its type, a generic function with
+S // defaults, the bare spelling after a selective import, and a same-file
+S // generic with a default.
+S import
+S     std::io
+S     lib
+S     lib.{add, label, spread}
+S end
+S
+S fn note(s: String) -> String
+S     io.print("arg ${s}")
+S     s
+S end
+S
+S fn pick<T>(a: T, b: T, first: Bool = True) -> T
+S     if first then a else b
+S end
+S
+S fn main()
+S     io.print(lib.add(1, 2))
+S     io.print(lib.add(1))
+S     io.print(lib.add(1, b: 5))
+S     io.print(lib.add(b: 7, a: 1))
+S     io.print(add(1, 2))
+S     io.print(add(4))
+S     io.print(add(1, b: 9))
+S     io.print(lib.twice(3))
+S     io.print(lib.twice(3, 1))
+S     io.print(lib.offset(1))
+S     io.print(lib.offset(1, 2))
+S     io.print(lib.offset(1, mode: lib.Mode.Keep))
+S     io.print(label("abc"))
+S     io.print(label("abc", suffix: "?"))
+S     io.print(label(suffix: note("."), tag: note("xy")))
+S     io.print(lib.label(note("q")))
+S     io.inspect(lib.spread(1))
+S     io.inspect(lib.spread("a", ["b"]))
+S     io.inspect(spread(1, [2], twice: True))
+S     io.inspect(spread(True))
+S     io.print(pick(1, 2))
+S     io.print(pick("x", "y", False))
+S     io.print(pick("x", "y", first: False))
+S end
+S
+S
+T 3
+T 2
+T 6
+T 8
+T 3
+T 5
+T 10
+T 9
+T 4
+T base
+T 101
+T 3
+T base
+T 1
+T abc:3!
+T abc:3?
+T arg .
+T arg xy
+T xy:2.
+T arg q
+T q:1!
+T [1]
+T ["a", "b"]
+T [1, 1, 2]
+T [True]
+T 1
+T y
+T y
+T
+C TestSiblingDefaults_OwnerFunctionsFillForeignDefaults@90b15b8d
+A run main.nomi
+E 0
+N 0
+H 598c19140424abe59eef4251464f89d9ee4bd2f04e44df9388b6014a19e45cdf
+S -- lib.nomi 451 --
+S import std::io
+S
+S pub enum Mode
+S     Fast
+S     Named String
+S end
+S
+S pub struct Box
+S     mode: Mode
+S     f:    (Int) -> Int
+S
+S     pub fn new(mode: Mode = named(), f: (Int) -> Int = same) -> Box
+S         Box{mode:, f:}
+S     end
+S end
+S
+S fn same(n: Int) -> Int
+S     n
+S end
+S
+S fn named() -> Mode
+S     io.print("default mode")
+S     Mode.Named("x")
+S end
+S
+S pub type Runner
+S     pub fn run<T>(n: Int, body: (Int) -> Result<T, String>) -> Result<T, String>
+S         body(n)
+S     end
+S end
+S
+S -- main.nomi 695 --
+S // Calls to another file's owner functions: defaults that name the declaring
+S // file's private function and a type this file never imported, left out
+S // trailing, all of them, or skipped by a named argument, and a generic owner
+S // function instantiated at Unit.
+S import
+S     std::io
+S     lib.{Box, Runner}
+S end
+S
+S fn note(n: Int) -> Int
+S     io.print("arg ${n}")
+S     n
+S end
+S
+S fn adder(k: Int) -> (Int) -> Int
+S     fn n -> n + k
+S end
+S
+S fn show(b: Box)
+S     f = b.f
+S     io.print("${Debug.inspect(b.mode)} ${f(3)}")
+S end
+S
+S fn main()
+S     show(Box.new())
+S     show(Box.new(f: adder(note(1))))
+S     io.print(Debug.inspect(Runner.run(1, fn _ -> Ok(Unit))))
+S     io.print(Debug.inspect(Runner.run(2, fn n -> Ok(n))))
+S end
+S
+S
+T default mode
+T Named("x") 3
+T arg 1
+T default mode
+T Named("x") 4
+T Ok(Unit)
+T Ok(2)
+T

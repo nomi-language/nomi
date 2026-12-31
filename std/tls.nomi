@@ -288,7 +288,7 @@ pub struct CipherSuite
                     insecure: insecure == "true",
 
                     versions: versions
-                    |> Iter.flat_map(fn v ->
+                    |> Iter.filter_map(fn v ->
                         String.to_int(v) |> Option.flat_map(Version.of_number)
                     end)
                     |> Iter.to_list(),
@@ -335,7 +335,7 @@ pub struct ClientConfig
     /// reads it can read the connection.
     key_log: Option<Writer> = None
 
-    /// The configuration Go builds for this config, for std::http and
+    /// The configuration the machine builds for this config, for std::http and
     /// std::net.
     fn host(config: ClientConfig) -> Result<host.TlsConfig, Error>
         made =
@@ -402,7 +402,7 @@ pub struct ServerConfig
     /// Where the handshake's secrets are written, as `ClientConfig.key_log`.
     key_log: Option<Writer> = None
 
-    /// The configuration Go builds for this config, for std::http and
+    /// The configuration the machine builds for this config, for std::http and
     /// std::net.
     fn host(config: ServerConfig) -> Result<host.TlsConfig, Error>
         made =
@@ -490,11 +490,11 @@ pub opaque struct ClientHello
             protocols:,
 
             versions: versions
-            |> Iter.flat_map(fn v -> String.to_int(v) |> Option.flat_map(Version.of_number))
+            |> Iter.filter_map(fn v -> String.to_int(v) |> Option.flat_map(Version.of_number))
             |> Iter.to_list(),
 
             cipher_suites: suites
-            |> Iter.flat_map(fn s ->
+            |> Iter.filter_map(fn s ->
                 String.to_int(s) |> Option.flat_map(NonNegativeInt.option_from)
             end)
             |> Iter.to_list(),

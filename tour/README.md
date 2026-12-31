@@ -1,7 +1,7 @@
 # Nomi Lang
 
 This is the public static documentation site for Nomi. It is an Astro
-Starlight site with client-side runnable examples powered by the Nomi VM built
+Starlight site with client-side runnable examples that run Nomi built
 to WASM, the tree-sitter grammar, and the same hover/highlight assets used
 by the editor integration.
 
@@ -39,12 +39,13 @@ Astro/Starlight HTML, the generated stdlib reference, the `/nomi/` runtime
 assets, and the `_headers` file copied from `public/_headers`, plus
 `sitemap-index.xml` / `sitemap-0.xml`.
 
-The Nomi wasm ships gzipped, as `/nomi/nomi.wasm.gz` (about 18.5 MiB), and
-`run-worker.js` decompresses it in the browser with `DecompressionStream`.
-Cloudflare Pages refuses any file over 25 MiB, and the uncompressed module is
-about 77 MiB. The site does not depend on the host setting `Content-Encoding`.
-`npm run build` ends with `check-dist.mjs`, which fails the build if any file
-in `dist/` is over 25 MiB or if an uncompressed `nomi.wasm` is in it.
+The module that compiles and runs Nomi (`rust/nomi-web`) ships gzipped, as
+`/nomi/nomi-web.wasm.gz` (about 8 MiB), and `run-worker.js` decompresses it in
+the browser with `DecompressionStream`. The uncompressed module is about 24
+MiB, and Cloudflare Pages refuses any file over 25 MiB. The site does not
+depend on the host setting `Content-Encoding`. `npm run build` ends with
+`check-dist.mjs`, which fails the build if any file in `dist/` is over 25 MiB
+or if an uncompressed `nomi-web.wasm` is in it.
 
 The build copies the committed grammar artifact at
 `tree-sitter-nomi/tree-sitter-nomi.wasm`. After changing the Tree-sitter
@@ -62,16 +63,15 @@ grammar source changes before pushing.
 
 A ` ```nomi-run ` block becomes a live editor. The authoring rules (fence
 words, expect blocks, the Examples pages) are in the repository's
-`docs/contributing/tour.md`. The Go side is documented in the packages that run blocks:
-`vmhost.LoadMarked` and `vmhost.BlockFiles` (a block's files, data files,
-packages and sibling projects), `vmhost.ToolMarked` (`tool:` steps),
-`internal/tourpackages` (the `lib/` packages the tour links) and
-`cmd/nomi-docgen` (the stdlib reference's editors). This section is the
+`docs/contributing/tour.md`. What runs a block is `rust/nomi-web`: `src/block.rs` has its files, data
+files, packages and sibling projects, `src/run.rs` its run, its tests and its `tool:`
+steps, `src/packages.rs` the `lib/` packages the tour links, and
+`src/reference.rs` the stdlib reference's editors. This section is the
 browser side.
 
 **Recorded output.** A page runs nothing when it loads. Until a block's
 first run its output panel shows its expect block, over the files as the
-block holds them, and its editor shows the analyzer's tokens the build
+block holds them, and its editor shows the checker's tokens the build
 staged for it (below, "Staged tokens"). The build carries the expect text in the page beside the block's
 code (`src/lib/rehype-shiki.mjs`, empty for a block with no expect block).
 The reader's first edit runs the block. A `manual` block runs only on its
@@ -93,9 +93,9 @@ under the heading "Didn't compile" with no output. Any other is a run that
 stopped: its failure is its last line, or its last two when the last is
 `exit status N`, and closes the output as a line of its own ("Stopped at line
 9: ..."). That split is `showRecorded` in `src/lib/tour-client.mjs`, which
-vmhost's `recordedFailure` mirrors. After an edit, the run's answer names
-the stage that failed (`compile`, `run` or `tests`, from `cmd/nomi-wasm`),
-and the panel shows it the same way; `TestTourWasmAnswersTheTourBlocks`
+`rust/nomi-cli/tests/expect/pages/shown.rs` mirrors. After an edit, the run's answer names
+the stage that failed (`compile`, `run` or `tests`, from `rust/nomi-web`),
+and the panel shows it the same way; `rust/nomi-cli/tests/expect/bundle.rs`
 holds each error block's stage to its record's shape.
 A run that printed nothing and did not fail marks the panel `is-silent`
 (`showOutput`, and the static view for an empty record), and under a
@@ -106,7 +106,7 @@ option, so an edit to it clears Astro's cache of rendered pages.
 **Frame lines.** A `frame` block (`data-nomi-framed`) mutes the lines
 every program has: its imports, the line that opens `fn main` and the line
 of main's `end`. The wasm finds them in the parsed file
-(`highlight.FrameLines`) and answers them with the tokens, `{ tokens,
+and answers them with the tokens, `{ tokens,
 frame }` from `nomiSemTokens`, and per tab from `nomiSemTokensIn`, which the
 worker posts with its `sem` message. `editorLayer` in
 `src/lib/tour-client.mjs` gives each character of those lines the class
@@ -125,16 +125,14 @@ too, asking the worker when the page has not baked it.
 **The build's threads.** `prehighlight.mjs` runs the built pages on
 several threads, each with a wasm of its own, taking one page at a time
 from a queue, the largest first: as many as the machine has cores, up to
-6, since each holds the compiler's heap (`NOMI_PREHIGHLIGHT_WORKERS` sets
+6, since each holds a module's memory (`NOMI_PREHIGHLIGHT_WORKERS` sets
 the count). Within a thread a block's answers are remembered by its text,
 since the book shows one program many times. Its output is the same files
 whatever the count. Its last two lines say how long it took on how many
-threads, the seconds spent highlighting and building images, and the
-five slowest pages.
+threads, the seconds spent highlighting, and the five slowest pages.
 
-**Staged tokens.** A page that is only read never loads the compiler
-(`nomi.wasm.gz`, whose heap grows past 200 MB once it has analyzed a
-block). `prehighlight.mjs`, at `npm run build`, asks the staged wasm what
+**Staged tokens.** A page that is only read never loads the module
+(`nomi-web.wasm.gz`). `prehighlight.mjs`, at `npm run build`, asks the staged wasm what
 each `nomi-run` block's editor would ask before the reader edits it
 (`semRequest` in `highlight.mjs`: the block's text, a block of several
 files stitched back from its tabs), writes the answer, `{ tokens, frame }`,
@@ -144,33 +142,18 @@ of the source asked about) and names the hash on the block's `<pre>`
 decides: while the source is the one the page was built with, the answer is
 that file, fetched before the editor's first paint; once the reader has
 changed it, or when the page names none (the dev server) or the file does
-not load, the worker answers. A program the page can draw before the
-reader edits it, a block that draws or the solution of a goal lesson
-whose goal moves (each marked `data-nomi-draws`), has its image staged
-too: what `nomiBuildPicture` answers for the source the page sends to
-draw, in `nomi/image/<hash>.gz`, the hash of that source, named by
-`data-nomi-image` on its `<pre>`. The file is gzipped: a 4-byte
-little-endian length, that much JSON (`{ dir, tests, image, files }`,
-the image's and each data file's length), then the image's bytes and each
-file's (`stagedPicture`). The page sends the name with each picture, and
-the worker's `stagePictures` is the one place that decides: while the
-picture's source hashes to that name, it fetches the file and hands the
-image to the drawing runner; when the source differs or the file does not
-load, the compiler compiles it. A program with tests loads the compiler
-once its main has returned, compiles it again for its key and runs the
-tests (`testPicture`), within the page's load budget (`{ kind: "loading"
-}`). The worker loads the compiler the first time a message needs it,
-which a still frame and a picture run from its image do not, so a page's
-first compiler load is the reader's first edit, run, Check, hover or
-completion, the end of a program with tests, or a block that runs when it
-scrolls into view (a `no-run` block, a stdlib reference example).
+not load, the worker answers. The worker loads the module the first time a
+message needs it, which a recorded frame does not, so a page's first load is
+the reader's first edit, run, Play, Check, hover or completion, or a block
+that runs when it scrolls into view (a `no-run` block, a stdlib reference
+example).
 
 Each recorded frame the page shows before a run, a block's first frame
 and a goal lesson's goal, has its still list too: `prehighlight.mjs`
-loads the staged drawing runner beside the compiler and calls its `still`
+calls `still` (`src/lib/engine/page.mjs`)
 on a recording 2D context of the frame's stage at one pixel to a unit
-(`drawingRunner`, `recordingContext`), which keeps each method call and
-property set in order, `{ size, names, calls }`. The runner reads nothing
+(`stillOf`, `recordingContext`), which keeps each method call and
+property set in order, `{ size, names, calls }`. `still` reads nothing
 from the context but its canvas's width and height; any other read stops
 the build. The list goes on the element that carries the frame, the
 hidden frame span or the solution's `data-nomi-goal`, as `data-nomi-still`:
@@ -178,22 +161,21 @@ its JSON, or for one over 64 KB (`STILL_INLINE`) the hash of the frame's
 text, its list staged as `nomi/still/<hash>.json`. The site's largest is
 about 18 KB, so every list is in its page. `replayStill` in
 `tour-client.mjs` draws a list at the canvas's size: each `setTransform`
-mapped from the recorded canvas to the canvas, as the runner fits a
+mapped from the recorded canvas to the canvas, as a run fits a
 stage, and through the canvas's `OffscreenCanvas`, as a run draws, so a
 run's first frame lands on the same pixels. A page that is only read
-fetches neither wasm. `tour/test/staged-tokens.test.mjs`,
-`staged-pictures.test.mjs` and `replayed-stills.test.mjs` hold this.
+fetches no module. `tour/test/staged-tokens.test.mjs` and
+`replayed-stills.test.mjs` hold this.
 
 A block that sounds (`data-nomi-sound`, below) has its sound staged the
-same way: `prehighlight.mjs` builds the source its editor asks about with
-`nomiBuildPicture`, runs it in the drawing runner with no canvas
-(`drawingRunner`'s `sound`), and keeps the sound the program hands over,
+same way: `prehighlight.mjs` runs the source its editor asks about
+(`nomiSoundOf`) and keeps the sound the program hands over,
 `{ voices, seconds }`, on the block's `<pre>` as `data-nomi-voices`: its
 JSON, or for one over `STILL_INLINE` the hash of the source, the JSON
-staged as `nomi/sound/<hash>.json`. A program the runner leaves running,
+staged as `nomi/sound/<hash>.json`. A program that hands over none,
 or one that fails, stops the build. The book's sounds take 116 to 243
 bytes each, so every one is in its page, and a page whose sounds are
-played as written fetches neither wasm. `test/sound-player.test.mjs`
+played as written fetches no module. `test/sound-player.test.mjs`
 holds this.
 
 **Blocks that draw.** A block whose expect block has a `first frame:`
@@ -204,35 +186,27 @@ an animation, a program still running then (`data-nomi-animates`). A
 section that ends with a `reads input` line marks a game, a program that
 reads its input (`data-nomi-reads-input`): the doctest writes it when a
 file of the program outside std reads a field of std::canvas's `Input` or
-calls `canvas.next_input` (`Program.ReadsInput` in `vmhost/display.go`).
+calls `canvas.next_input`.
 A `sounds:` line after the frames opens the sounds the program started,
 one per line with its tick, which the doctest compares and the page does
 not use. `splitFrame` cuts those lines and the `reads input` line, so no
 frame holds them. `drawingStage` in `tour-client.mjs`
 puts a picture in its output panel, a canvas shaped like the stage the
 frame's first line names, as wide as the panel and sized in device
-pixels. Pictures run in the drawing runner (`cmd/nomi-draw`), a second
-Go module in the worker, `nomi-draw.wasm.gz`, which links the VM and no
-front end. The worker loads it the first time the page draws, so a page
-whose pictures only show their recorded frames never fetches it. A
-program drawing in the compiler's
-module, whose heap holds about 300 MB of compiler state, paused for a
-third of a second at each collection, every few seconds; the runner's
-heap is the program's own. Before any run the page draws the recorded
-frame on the picture from the still list the build recorded with the
-runner's `still` (above, "Staged tokens"): a static view's pictures as
+pixels. Pictures run in the module that compiles them, which the worker
+loads the first time a page needs it, so a page whose pictures only show
+their recorded frames never fetches it. Before any run the page draws the
+recorded frame on the picture from the still list the build recorded with
+`still` (above, "Staged tokens"): a static view's pictures as
 soon as `tour-client.mjs` starts, before any block becomes an editor,
 and each picture its editor builds (`drawingStage`'s `still`). A frame
 with no list, which is every frame under `astro dev`, the worker draws
-with the runner's `still` (`{ op: "still" }`). The picture's button hands a
+with `still` (`{ op: "still" }`), and no module. The picture's button hands a
 fresh canvas to the worker as an `OffscreenCanvas` (`{ op: "draw",
-pictures }`, each picture `{ id, source, canvas, image }`). A picture
-whose program the reader has not changed runs from the image the build
-staged (above, "Staged tokens"); the compiler compiles any other to the
-image `nomi build` would make (`nomiBuildPicture`). The runner's `draw`
-starts each one on its own goroutine, all on one clock
-(`stdcanvas.Clock`), and returns. When a program with tests has ended,
-the compiler, loaded then if it was not, runs them (`nomiPictureEnd`), so
+pictures }`, each picture `{ id, source, canvas }`). `nomiBuildPicture`
+compiles each program, which the module keeps, and `draw` starts them on one
+clock and returns; `src/lib/engine/display.mjs` runs each from its waits.
+When a program with tests has ended, `nomiPictureEnd` runs them, so
 each run's end arrives as a plain run's answer, its tests' report
 included. One block's pictures run at a time. While the canvas has focus every key but Escape reaches the
 program (`{ op: "display", id }`), and the keys that scroll the page do not
@@ -244,7 +218,7 @@ reads them (`navigator.getGamepads`, `listenPads`) at each animation
 frame while the browser lists one, and sends each standard-mapped one's
 index, mapping, axes and buttons (`pads(list)` among the `display` calls)
 when they differ from what it sent last; the display reads them
-(internal/stdcanvas package doc, "Controllers"). A browser lists a
+(nomi-page crate doc, "A picture"). A browser lists a
 controller only once a button on it is pressed, and with no Gamepad API
 the page reads none. An edit, or another block's pictures starting, ends
 the run, leaving its last frame.
@@ -301,7 +275,7 @@ lets it go on (`resume()`). The slider sets the program's time
 (`seek(tick)`): the display runs the program again from its start when
 the tick is earlier, passes the ticks up to it at once with the input
 this run saw at each, draws that tick's frame alone and holds the program
-there (internal/stdcanvas package doc, "Seeking"); before the program has
+there (nomi-page crate doc, "A picture"); before the program has
 started, the slider starts it held at that tick. One seek is out at a
 time: while it waits for its frame the control shows the newest tick the
 slider asked for, and only that one is sent next. The slider spans
@@ -364,7 +338,7 @@ picture with the Run button whose run draws a frame past tick 0 (`{ kind:
 time control at that frame, during the run: the same canvas and the same
 run, the control playing and at the tick shown. The reader can then pause,
 play and seek that run, since every drawing run keeps the input it answers
-(`Record` in cmd/nomi-draw's `draw`), and the next start is the control's
+(`src/lib/engine/display.mjs`), and the next start is the control's
 Play. A picture with the time control whose run ends on its own, with no
 error, having drawn tick 0 alone gets the Run button back. A stopped run,
 a failed one, or one that drew nothing, changes nothing. This is how a reader who edits a still
@@ -375,8 +349,8 @@ the client to this.
 
 An animation's output panel shows what its program wrote at the tick on
 screen: from the answer of that tick's input up to its frame, and for tick
-0 everything before the first frame. The Go side keeps the run's output a
-tick at a time (`pageScreen.NextInput` in `cmd/nomi-draw/draw.go`) and hands
+0 everything before the first frame. `display.mjs` keeps the run's output a
+tick at a time and hands
 each frame drawn its tick's output, so the frame of a tick a seek asked for
 comes with that tick's output alone, not the replayed ticks'. The worker
 adds it to the frame's message only when it is not the output it sent last
@@ -403,19 +377,19 @@ code still hidden, as a second picture of the same `draw` message. The
 two programs pass their ticks together, and the control holds and seeks
 both. Input goes only to the reader's picture, and a click on "Goal"
 gives the keys to "Yours". The solution gets the reader's input at each
-tick too (`stdcanvas.Browser.Follow`), so a game's goal follows the
+tick too, so a game's goal follows the
 reader's steering.
 The reader's drawing run carries the goal (`{ goal, later }` in its
 picture), and the runner's `draw` posts how the run compares with it
 (`{ kind: "compared" }`) as soon as that is known. Beside a goal that
 stands still it compares the run's first frame with the goal's
-(`stdcanvas.CompareSeen`), at that frame. Beside a goal that moves it
+(`src/lib/engine/frame.mjs`), at that frame. Beside a goal that moves it
 compares the frame each program draws at a tick with the other's at that
-tick (`stdcanvas.InStep`): it posts a difference at the first tick whose
+tick: it posts a difference at the first tick whose
 frames differ, or a match once they have been the same through the
 recording screen's last tick, and after a match it goes on and posts the
 first difference too. A run that ends with nothing posted is compared as
-it ended with the goal's recorded frames (`stdcanvas.Watch`, an empty
+it ended with the goal's recorded frames (an empty
 frame when it showed none). `drawOnStage` hands each answer to the lesson
 bar: done, or "Not yet: your picture is not the same as the goal." and a
 sentence naming the first difference, which for a picture that starts
@@ -428,7 +402,7 @@ a Run button, which runs the tests, or for a
 goal lesson runs main on the recording screen (`nomiRun`'s mode
 `frame`), which compares the run's first frame, and its frame at the
 last tick when the goal moves, with the goal's recorded ones
-(`stdcanvas.CompareSeen`) and answers with the run's end. A block of several files gets the same picture (`drawOnStage` runs
+and answers with the run's end. A block of several files gets the same picture (`drawOnStage` runs
 either kind), so a block that draws can show its `nomi.toml`.
 
 A `build` block is the program a chapter's steps change, and each line
@@ -518,8 +492,8 @@ plays and pauses.
 The sound comes from the build while the block reads as written
 (`builtSem`'s `sound`). Under `astro dev`, and once the reader has changed
 the program, Play reads "Starting…" and runs the program in the worker
-as a picture runs (`{ op: "draw" }` with no canvas): the compiler builds
-it, and the runner posts the sound it hands over (`{ id, kind: "sound",
+as a picture runs (`{ op: "draw" }` with no canvas), and the worker posts
+the sound it hands over (`{ id, kind: "sound",
 voices, seconds }`), which the player draws and plays. A run that fails
 shows its error where a picture's does, and one that hands over no sound
 says so in the player's heading. `test/sound-player.test.mjs` holds the
@@ -539,25 +513,26 @@ client to this.
 **Packages.** A block that imports a package the tour links (`play`,
 `sqlite`) names it in its `nomi.toml` tab with a `dir` entry,
 `play = { dir = "tour_packages/play" }`, and the wasm puts the package's
-files there (`internal/tourpackages`). A block that imports one with no
+files there (`rust/nomi-web/src/packages.rs`). A block that imports one with no
 entry does not compile, on any page, and the message gives the lines to
 add. That tab has a table besides `[package]`, so `readOnlyReason` leaves
 it editable.
 
-**The worker.** `src/lib/run-worker.js` runs the Nomi wasm. It lowers the
-standard library (`nomiWarm`, `vmhost.Warm`) before its first run, inside the
-page's load allowance (`LOAD_BUDGET_MS`) and outside the run's budget; tokens,
-hovers and the formatter need only the analysis, so a page that is only read
-never lowers it. The wasm reaches nothing outside the worker: std/fs goes to
-an in-memory file system (`src/lib/go-memfs.js`), and the stdlib has no
-networking module there. A std::wasm module, such as the SQLite driver's
-engine, runs on the browser's own WebAssembly engine, which the worker
-allows to compile a module of any size synchronously (internal/stdwasm
-package doc, "Engines"); `'wasm-unsafe-eval'` covers it. Memory is capped
-at 1 GiB and call depth at 1,000.
-The worker starts the wasm with `GODEBUG=gcstoptheworld=1`, for the reason its
-comment gives: js/wasm has one thread and no preemption, so without it a busy
-machine lets the heap grow without bound.
+**The worker.** `src/lib/run-worker.js` runs the Nomi wasm, one instance of
+`rust/nomi-web`, which it loads with `src/lib/engine/page.mjs`. That is the
+WASI host the module runs on (`wasi.mjs`), the display its pictures draw on
+(`display.mjs`), and the functions the worker calls (`page.mjs`). The module's
+crate doc says how a request reaches it. The worker is a module worker. It has
+the standard library ready (`nomiWarm`) before its first run, inside the
+page's load allowance (`LOAD_BUDGET_MS`) and outside the run's budget. The
+wasm reaches nothing outside the worker: std::fs goes to files in memory, and
+a program that opens a socket, sends a request or starts a process gets an
+`Err`. A std::wasm module, such as the SQLite driver's engine, runs on the
+browser's own WebAssembly engine (`webassembly.mjs`); `'wasm-unsafe-eval'`
+covers it. Memory is capped at 1 GiB. A program that runs out of it, or
+overflows the module's stack, stops the module: the worker answers with the
+failure and then `exited`, and the page starts another worker for the next
+message.
 
 **The live editor.** A block of up to four files, none under a directory,
 picks files from a tab strip; a larger one, or one with a file under a
@@ -574,7 +549,7 @@ file is a `// FILE: <path> (base64)` section: its tab shows one line with
 its size, the run sends the section's base64 as the block holds it, and
 the static rendering keeps the base64 in the page, hidden, since the
 editor reads its source from there. Highlighting, hovers, completion and
-runs use the same grammar, queries, analyzer and VM the editors use,
+runs use the same grammar, queries, compiler and engine the editors use,
 compiled to wasm. Completion (`attachCompletion`) asks after the reader
 types a `.` or a name's character and pauses, or on Ctrl+Space, and its
 list takes Up, Down, Enter, Tab and Esc only while it is open, so with it
@@ -620,8 +595,8 @@ box is larger and its button always shows.
 **Tab groups.** `docs/install.md`, `docs/tooling.md` and `docs/style.md`
 may hold a tab group: `<!-- tabs: <key> -->` on a line of its own, a
 `**Label**` paragraph opening each tab, and `<!-- end tabs -->`. GitHub
-shows the tabs one after another, each under its label. `cmd/nomi-docgen`
-(`tabs.go`, which states the rules and refuses a malformed group) writes
+shows the tabs one after another, each under its label. `nomi-docgen`
+(`rust/nomi-docgen/src/tabs.rs`, which states the rules and refuses a malformed group) writes
 each group as a `div.nomi-tabgroup` with its key in `data-tabs` and a
 `div.nomi-tabpanel` per tab with its label in `data-tab`; the home page
 writes the same markup by hand for its install box. Without JavaScript
@@ -650,21 +625,23 @@ Framework preset: None
 Build command: make deploy-tour
 Build output directory: tour/dist
 Root directory: /
+Production branch: release
 ```
+
+`scripts/publish-main.sh` moves `release` to each tagged commit, so the
+site documents the newest release. Pushes to `main` build as previews.
 
 Environment variables:
 
 ```text
 NODE_VERSION=22
-GO_VERSION=1.27.0
 ```
 
-`GO_VERSION` should match the `go` line of `go.mod`. An older Go
-still builds, because Go downloads the toolchain `go.mod` names
-(`GOTOOLCHAIN=auto`), but that adds a download to every deploy.
+The image has no Rust, so `make deploy-tour` installs it with rustup when there is
+no `cargo`, with the target `wasm32-wasip1` that `rust/nomi-web` is built for.
 
-The build command intentionally runs from the repository root because it needs
-both the Go module at the root and the Astro site under `tour/`.
+The build command runs from the repository root because it needs the Cargo
+workspace in `rust/` and the Astro site under `tour/`.
 
 ### Site origin
 

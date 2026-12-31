@@ -1,0 +1,258 @@
+# Programs that tests of the Go compiler and engine ran, and what each prints.
+# rust/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 11
+declared-cases 0
+failing 0
+C TestParseAppFieldReadIsAFieldAccess@bc7cb585
+A check main.nomi
+E 1
+N 0
+H 438ca81204ea59d9f8f9e12e565d7ebd7fbc9f92ef30b138ffe34b14452d6db4
+S -- main.nomi 45 --
+S fn main()
+S   io.print(MyApp.config.logger)
+S end
+S
+T --- stderr ---
+T error: undefined variable 'io'
+T  --> main.nomi:2:3
+T   |
+T 2 |   io.print(MyApp.config.logger)
+T   |   ^^
+T   = help: import `std::io`
+T
+T error: undefined type or variant 'MyApp'
+T  --> main.nomi:2:12
+T   |
+T 2 |   io.print(MyApp.config.logger)
+T   |            ^^^^^
+T
+C TestParseDollarIsIllegal@0f16ff97
+A check main.nomi
+E 1
+N 0
+H 2f7ee0c40bdebceb3b70b6d3e51c0d8c5cb03da52851a4ffc71011391bc5b8c9
+S -- main.nomi 27 --
+S fn main()
+S   _ = $config
+S end
+S
+T --- stderr ---
+T error: unexpected `$`
+T  --> main.nomi:2:7
+T   |
+T 2 |   _ = $config
+T   |       ^
+T
+C TestParseWithIsNotAnExpression@4cc7b0f7
+A check main.nomi
+E 1
+N 0
+H 2b459f2051ee40752a1407960a1706d8bae1db45db8f7006591bcadaff3fd1cd
+S -- main.nomi 40 --
+S fn f() -> Int
+S   n = with A.x = 1
+S   n
+S end
+S
+T --- stderr ---
+T error: unexpected `with`
+T  --> main.nomi:2:7
+T   |
+T 2 |   n = with A.x = 1
+T   |       ^^^^
+T
+C TestParseWithRejects@20511f04
+A check main.nomi
+E 1
+N 0
+H 9f2143d4ff333e3b9d9f3df714a0dca3bf781597e4b766dd009116a094023ada
+S -- main.nomi 26 --
+S fn main()
+S   with 1 = 2
+S end
+S
+T --- stderr ---
+T error: expected an application field such as `MyApp.logger` after `with`
+T  --> main.nomi:2:8
+T   |
+T 2 |   with 1 = 2
+T   |        ^
+T
+C TestParseWithRejects@856a17f4
+A check main.nomi
+E 1
+N 0
+H 838c13f905c47506f70ad9894a65204410e219aa6a895199a5c42959de154377
+S -- main.nomi 20 --
+S fn main()
+S   with
+S end
+S
+T --- stderr ---
+T error: expected an application field override after `with`, such as `with MyApp.logger = Silent`
+T  --> main.nomi:2:3
+T   |
+T 2 |   with
+T   |   ^^^^
+T
+C TestParseWithRejects@b2fb0c19
+A check main.nomi
+E 1
+N 0
+H f52a598615b6c3754d47d5fab43ada620189aadf46148fc4d927f93a1b23f1a8
+S -- main.nomi 30 --
+S fn main()
+S   with MyApp = 1
+S end
+S
+T --- stderr ---
+T error: expected an application field such as `MyApp.logger` after `with`
+T  --> main.nomi:2:8
+T   |
+T 2 |   with MyApp = 1
+T   |        ^^^^^
+T
+C TestParseWithRejects@f413dafd
+A check main.nomi
+E 1
+N 0
+H c5cbe59347e5a42e195228d6da26eec977e7bef38192c0f5a53bac24f26fb681
+S -- main.nomi 45 --
+S fn main()
+S   with MyApp.x = 1, MyApp.y = 2
+S end
+S
+T --- stderr ---
+T error: a `with` statement replaces one field; write one `with` line per field
+T  --> main.nomi:2:19
+T   |
+T 2 |   with MyApp.x = 1, MyApp.y = 2
+T   |                   ^
+T
+C TestParseWithRejects@fdc00004
+A check main.nomi
+E 1
+N 0
+H 81884fab6113a9748d24bcb1464c0e4626d9a47a50f57f9f73d5ff534277425a
+S -- main.nomi 28 --
+S fn main()
+S   with MyApp.x
+S end
+S
+T --- stderr ---
+T error: expected '=' after the application field in `with`
+T  --> main.nomi:2:8
+T   |
+T 2 |   with MyApp.x
+T   |        ^^^^^
+T
+C TestParseWithSeveralStatements@a4de4e9f
+A check main.nomi
+E 1
+N 0
+H 0ebf27ffad1c8e3ffa08fc61b175100506def46467079bbe5e6aedabd3df9e9a
+S -- main.nomi 68 --
+S fn main()
+S   with A.store = Fake{n: 1}
+S   with app.A.x = 2
+S   run()
+S end
+S
+T --- stderr ---
+T error: `with` replaces an application field, such as `MyApp.logger`; `A.store` is not one
+T  --> main.nomi:2:10
+T   |
+T 2 |   with A.store = Fake{n: 1}
+T   |          ^^^^^
+T
+T error: unknown type "Fake"
+T  --> main.nomi:2:18
+T   |
+T 2 |   with A.store = Fake{n: 1}
+T   |                  ^^^^
+T   = help: import `std::sql::testing.Fake`
+T
+T error: `with` replaces an application field, such as `MyApp.logger`; `app.A.x` is not one
+T  --> main.nomi:3:14
+T   |
+T 3 |   with app.A.x = 2
+T   |              ^
+T
+T error: undefined variable 'run'
+T  --> main.nomi:4:3
+T   |
+T 4 |   run()
+T   |   ^^^
+T
+C TestParseWithStatement@a65ba57d
+A check main.nomi
+E 1
+N 0
+H 219dcb4ac6c2b02096812516e64869bf2506243ca6f73e79c983851362cadc4d
+S -- main.nomi 50 --
+S fn main()
+S   with MyApp.logger = Silent
+S   run()
+S end
+S
+T --- stderr ---
+T error: `with` replaces an application field, such as `MyApp.logger`; `MyApp.logger` is not one
+T  --> main.nomi:2:14
+T   |
+T 2 |   with MyApp.logger = Silent
+T   |              ^^^^^^
+T
+T error: undefined type or variant 'Silent'
+T  --> main.nomi:2:23
+T   |
+T 2 |   with MyApp.logger = Silent
+T   |                       ^^^^^^
+T
+T error: undefined variable 'run'
+T  --> main.nomi:3:3
+T   |
+T 3 |   run()
+T   |   ^^^
+T
+C TestParseWithValueOnTheNextLine@23a4d6b2
+A check main.nomi
+E 1
+N 0
+H a26c22b7257980ff82759a691c2e3b5cb821cb4f44c54c95122e68d0c6ce86d1
+S -- main.nomi 64 --
+S fn main()
+S   with A.timeout =
+S     Duration.seconds(d)
+S   run()
+S end
+S
+T --- stderr ---
+T error: `with` replaces an application field, such as `MyApp.logger`; `A.timeout` is not one
+T  --> main.nomi:2:10
+T   |
+T 2 |   with A.timeout =
+T   |          ^^^^^^^
+T
+T error: undefined type or variant 'Duration'
+T  --> main.nomi:3:5
+T   |
+T 3 |     Duration.seconds(d)
+T   |     ^^^^^^^^
+T   = help: import `std::duration.Duration`
+T
+T error: undefined variable 'd'
+T  --> main.nomi:3:22
+T   |
+T 3 |     Duration.seconds(d)
+T   |                      ^
+T
+T error: undefined variable 'run'
+T  --> main.nomi:4:3
+T   |
+T 4 |   run()
+T   |   ^^^
+T

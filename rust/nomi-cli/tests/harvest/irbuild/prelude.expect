@@ -1,0 +1,32 @@
+# Programs that tests of the Go compiler and engine ran, and what each prints.
+# rust/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 1
+declared-cases 0
+failing 0
+C TestPreludeIdentityIsNotAName@c51448f8
+A run shadow_probe.nomi
+E 1
+N 0
+H 7a4088c71e27a48ea4487e3f93684aa5232ab3020bfd304a2eba62c30578d303
+S -- shadow_probe.nomi 80 --
+S enum Option<T>
+S   Some T
+S   None
+S end
+S
+S fn main() -> Unit
+S   if True then 
+S   end
+S end
+S
+S
+T --- stderr ---
+T error: type name 'Option' is reserved by the language and cannot be redeclared as an enum; pick a different name (e.g. `enum MyOption`)
+T  --> shadow_probe.nomi:1:6
+T   |
+T 1 | enum Option<T>
+T   |      ^^^^^^
+T

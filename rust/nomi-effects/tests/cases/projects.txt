@@ -1,0 +1,7765 @@
+=== AbstractBodies AreInNoImage
+--- main.nomi
+import std::io
+
+interface Describe
+    fn describe(value: self) -> String
+end
+
+pub struct Loud
+    n: Int
+end
+
+impl Describe for Loud
+    fn describe(_l: Loud) -> String
+        io.print("LOUD")
+        "loud"
+    end
+end
+
+pub fn tell<T>(x: T) -> String
+where T: Describe
+    Describe.describe(x)
+end
+
+pub fn shout<T>(x: T) -> String
+where T: Describe
+    io.print("shout")
+    Describe.describe(x)
+end
+
+fn main()
+    io.print(tell(Loud{n: 1}))
+end
+--- nomi.toml
+[package]
+name = "app"
+entry_points = ["main"]
+
+[effects.self]
+effects = ["std::io"]
+=== AbstractBodies HoldACallThroughTheBound
+--- genlib.nomi
+import std::fs
+
+pub interface Make
+    fn make() -> self
+end
+
+struct Config
+    text: String
+end
+
+impl Make for Config
+    fn make() -> Config
+        Config{text: fs.read_text("/etc/hosts") |> Result.with_default("")}
+    end
+end
+
+pub fn built<T>() -> T
+where T: Make
+    T.make()
+end
+--- nomi.toml
+[package]
+name = "genlib"
+
+[effects.self]
+effects = []
+=== AbstractBodies ShowOrderAndHoldWhatTheyAreGiven
+--- genlib.nomi
+import std::fs
+
+pub interface Make
+    fn make() -> self
+end
+
+pub interface Convert
+    fn convert<A>(by: self, value: A) -> A
+end
+
+pub struct Money
+    cents: Int
+end
+
+impl Make for Money
+    fn make() -> Money
+        _ = fs.read_text("make.txt")
+        Money{cents: 1}
+    end
+end
+
+impl Convert for Money
+    fn convert<A>(_by: Money, value: A) -> A
+        _ = fs.read_text("convert.txt")
+        value
+    end
+end
+
+impl Debug for Money
+    fn inspect(m: Money) -> String
+        _ = fs.read_text("debug.txt")
+        "Money(${m.cents})"
+    end
+end
+
+impl Display for Money
+    fn to_string(m: Money) -> String
+        _ = fs.read_text("display.txt")
+        "${m.cents}"
+    end
+end
+
+impl Comparable for Money
+    fn compare(a: Money, b: Money) -> Ordering
+        _ = fs.read_text("compare.txt")
+        Comparable.compare(a.cents, b.cents)
+    end
+end
+
+pub fn some<T>() -> List<T> where T: Make
+    [1, 2] |> Iter.map(fn _ -> T.make()) |> Iter.to_list()
+end
+
+pub fn inside<T>(xs: List<T>) -> String where T: Make
+    Debug.inspect((xs, 1))
+end
+
+pub fn below?<T>(a: List<T>, b: List<T>) -> Bool where T: Comparable
+    a < b
+end
+
+pub fn taken<T>(a: Result<Int, T>) -> Int where T: Display
+    must a
+end
+
+pub fn converted<T>(by: T) -> Int where T: Convert
+    Convert.convert(by, 1)
+end
+--- nomi.toml
+[package]
+name = "genlib"
+
+[effects.self]
+effects = ["std::fs"]
+=== AbstractBodies ThatNoImplementationAnswersAreUndetermined
+--- genlib.nomi
+import std::fs
+
+pub interface Holds<V>
+    fn holds?(box: self, value: V) -> Bool
+end
+
+pub interface Named
+    open fn named(times: Int = 1) -> String
+        "${times}"
+    end
+end
+
+pub struct Money
+    cents: Int
+end
+
+impl Holds<Int> for Money
+    fn holds?(box: Money, value: Int) -> Bool
+        _ = fs.read_text("holds.txt")
+        box.cents == value
+    end
+end
+
+impl Named for Money
+    fn named(times: Int) -> String
+        _ = fs.read_text("named.txt")
+        "${times}"
+    end
+end
+
+impl Comparable for Money
+    fn compare(a: Money, b: Money) -> Ordering
+        _ = fs.read_text("compare.txt")
+        Comparable.compare(a.cents, b.cents)
+    end
+end
+
+pub fn holding?<T, V>(box: T, value: V) -> Bool where T: Holds<V>
+    Holds.holds?(box, value)
+end
+
+pub fn greater<T>(a: T, b: T) -> T where T: Comparable
+    Comparable.max(a, b)
+end
+
+pub fn name<T>(xs: List<T>) -> (List<T>, String) where T: Named
+    (xs, T.named())
+end
+--- nomi.toml
+[package]
+name = "genlib"
+
+[effects.self]
+effects = ["std::fs"]
+=== EffectCallsNotAllowed ADependencysOwnEntriesAreNotRead
+--- app/main.nomi
+import
+    std::io
+    fetch::client
+    reports::daily
+end
+
+fn main()
+    io.print(client.get("x"))
+    io.print(daily.daily())
+end
+--- app/nomi.toml
+[package]
+name = "app"
+entry_points = ["main"]
+
+[dependencies]
+fetch = { dir = "../fetch", effects = ["std::io", "std::fs"] }
+reports = { dir = "../reports", effects = [] }
+--- core/files.nomi
+import std::fs
+
+pub fn read(path: String) -> String
+    fs.read_text(path) |> Result.with_default("")
+end
+--- core/nomi.toml
+[package]
+name = "core"
+--- fetch/client.nomi
+import
+    std::io
+    core::files
+end
+
+pub fn get(path: String) -> String
+    io.print("get")
+    files.read(path)
+end
+--- fetch/nomi.toml
+[package]
+name = "fetch"
+
+[dependencies]
+core = { dir = "../core", effects = [] }
+--- reports/daily.nomi
+pub fn daily() -> String
+    "daily"
+end
+--- reports/nomi.toml
+[package]
+name = "reports"
+=== EffectCallsNotAllowed ADependencysOwnModules a module it gives no entry
+--- app/main.nomi
+import
+    std::fs
+    std::io
+    pricing::rules
+end
+
+fn read(path: String) -> String
+    fs.read_text(path) |> Result.with_default("")
+end
+
+fn main()
+    io.print(rules.load("prices.txt"))
+    io.print(rules.twice("x", read))
+end
+--- app/nomi.toml
+[package]
+name = "app"
+entry_points = ["main"]
+
+[dependencies]
+pricing = { dir = "../pricing" }
+--- pricing/nomi.toml
+[package]
+name = "pricing"
+
+[effects.self]
+effects = ["std::fs", "std::io"]
+
+[effects.self.modules]
+"other" = []
+--- pricing/rules.nomi
+import
+    std::fs
+    std::io
+end
+
+pub fn load(path: String) -> String
+    fs.read_text(path) |> Result.with_default("")
+end
+
+pub fn twice<T>(x: T, f: (T) -> T) -> T
+    io.print("twice")
+    f(f(x))
+end
+=== EffectCallsNotAllowed ADependencysOwnModules its own entries required is not read
+--- app/main.nomi
+import
+    std::fs
+    std::io
+    pricing::rules
+end
+
+fn read(path: String) -> String
+    fs.read_text(path) |> Result.with_default("")
+end
+
+fn main()
+    io.print(rules.load("prices.txt"))
+    io.print(rules.twice("x", read))
+end
+--- app/nomi.toml
+[package]
+name = "app"
+entry_points = ["main"]
+
+[dependencies]
+pricing = { dir = "../pricing" }
+--- pricing/nomi.toml
+[package]
+name = "pricing"
+
+[effects.self]
+entries_required = true
+effects = ["std::fs", "std::io"]
+--- pricing/rules.nomi
+import
+    std::fs
+    std::io
+end
+
+pub fn load(path: String) -> String
+    fs.read_text(path) |> Result.with_default("")
+end
+
+pub fn twice<T>(x: T, f: (T) -> T) -> T
+    io.print("twice")
+    f(f(x))
+end
+=== EffectCallsNotAllowed ADependencysOwnModules over its own entry
+--- app/main.nomi
+import
+    std::fs
+    std::io
+    pricing::rules
+end
+
+fn read(path: String) -> String
+    fs.read_text(path) |> Result.with_default("")
+end
+
+fn main()
+    io.print(rules.load("prices.txt"))
+    io.print(rules.twice("x", read))
+end
+--- app/nomi.toml
+[package]
+name = "app"
+entry_points = ["main"]
+
+[dependencies]
+pricing = { dir = "../pricing" }
+--- pricing/nomi.toml
+[package]
+name = "pricing"
+
+[effects.self]
+effects = ["std::fs", "std::io"]
+
+[effects.self.modules]
+"rules" = ["std::io"]
+--- pricing/rules.nomi
+import
+    std::fs
+    std::io
+end
+
+pub fn load(path: String) -> String
+    fs.read_text(path) |> Result.with_default("")
+end
+
+pub fn twice<T>(x: T, f: (T) -> T) -> T
+    io.print("twice")
+    f(f(x))
+end
+=== EffectCallsNotAllowed ADependencysOwnModules over its own entry and its own std
+--- app/main.nomi
+import
+    std::fs
+    std::io
+    pricing::rules
+end
+
+fn read(path: String) -> String
+    fs.read_text(path) |> Result.with_default("")
+end
+
+fn main()
+    io.print(rules.load("prices.txt"))
+    io.print(rules.twice("x", read))
+end
+--- app/nomi.toml
+[package]
+name = "app"
+entry_points = ["main"]
+
+[dependencies]
+pricing = { dir = "../pricing" }
+--- pricing/nomi.toml
+[package]
+name = "pricing"
+
+[effects.self]
+effects = ["std::io"]
+
+[effects.self.modules]
+"rules" = ["std::io"]
+--- pricing/rules.nomi
+import
+    std::fs
+    std::io
+end
+
+pub fn load(path: String) -> String
+    fs.read_text(path) |> Result.with_default("")
+end
+
+pub fn twice<T>(x: T, f: (T) -> T) -> T
+    io.print("twice")
+    f(f(x))
+end
+=== EffectCallsNotAllowed ADependencysOwnModules within its own entry
+--- app/main.nomi
+import
+    std::fs
+    std::io
+    pricing::rules
+end
+
+fn read(path: String) -> String
+    fs.read_text(path) |> Result.with_default("")
+end
+
+fn main()
+    io.print(rules.load("prices.txt"))
+    io.print(rules.twice("x", read))
+end
+--- app/nomi.toml
+[package]
+name = "app"
+entry_points = ["main"]
+
+[dependencies]
+pricing = { dir = "../pricing" }
+--- pricing/nomi.toml
+[package]
+name = "pricing"
+
+[effects.self]
+effects = ["std::fs", "std::io"]
+
+[effects.self.modules]
+"rules" = ["std::fs", "std::io"]
+--- pricing/rules.nomi
+import
+    std::fs
+    std::io
+end
+
+pub fn load(path: String) -> String
+    fs.read_text(path) |> Result.with_default("")
+end
+
+pub fn twice<T>(x: T, f: (T) -> T) -> T
+    io.print("twice")
+    f(f(x))
+end
+=== EffectCallsNotAllowed ADependencysOwnSelf
+--- app/main.nomi
+import
+    std::fs
+    std::io
+    pricing::rules
+end
+
+fn read(path: String) -> String
+    fs.read_text(path) |> Result.with_default("")
+end
+
+fn main()
+    io.print(rules.load("prices.txt"))
+    io.print(rules.twice("x", read))
+end
+--- app/nomi.toml
+[package]
+name = "app"
+entry_points = ["main"]
+
+[dependencies]
+pricing = { dir = "../pricing" }
+--- pricing/nomi.toml
+[package]
+name = "pricing"
+
+[effects.self]
+effects = []
+--- pricing/rules.nomi
+import
+    std::fs
+    std::io
+end
+
+pub fn load(path: String) -> String
+    fs.read_text(path) |> Result.with_default("")
+end
+
+pub fn twice<T>(x: T, f: (T) -> T) -> T
+    io.print("twice")
+    f(f(x))
+end
+=== EffectCallsNotAllowed ADependencysOwnSelf a table of deps alone declares nothing
+--- app/main.nomi
+import
+    std::fs
+    std::io
+    pricing::rules
+end
+
+fn read(path: String) -> String
+    fs.read_text(path) |> Result.with_default("")
+end
+
+fn main()
+    io.print(rules.load("prices.txt"))
+    io.print(rules.twice("x", read))
+end
+--- app/nomi.toml
+[package]
+name = "app"
+entry_points = ["main"]
+
+[dependencies]
+pricing = { dir = "../pricing" }
+--- pricing/nomi.toml
+[package]
+name = "pricing"
+
+[effects.dependencies]
+effects = []
+--- pricing/rules.nomi
+import
+    std::fs
+    std::io
+end
+
+pub fn load(path: String) -> String
+    fs.read_text(path) |> Result.with_default("")
+end
+
+pub fn twice<T>(x: T, f: (T) -> T) -> T
+    io.print("twice")
+    f(f(x))
+end
+=== EffectCallsNotAllowed ADependencysOwnSelf a table with no std allows nothing
+--- app/main.nomi
+import
+    std::fs
+    std::io
+    pricing::rules
+end
+
+fn read(path: String) -> String
+    fs.read_text(path) |> Result.with_default("")
+end
+
+fn main()
+    io.print(rules.load("prices.txt"))
+    io.print(rules.twice("x", read))
+end
+--- app/nomi.toml
+[package]
+name = "app"
+entry_points = ["main"]
+
+[dependencies]
+pricing = { dir = "../pricing" }
+--- pricing/nomi.toml
+[package]
+name = "pricing"
+
+[effects.self]
+--- pricing/rules.nomi
+import
+    std::fs
+    std::io
+end
+
+pub fn load(path: String) -> String
+    fs.read_text(path) |> Result.with_default("")
+end
+
+pub fn twice<T>(x: T, f: (T) -> T) -> T
+    io.print("twice")
+    f(f(x))
+end
+=== EffectCallsNotAllowed ADependencysOwnSelf in its own list, not in the project's entry
+--- app/main.nomi
+import
+    std::fs
+    std::io
+    pricing::rules
+end
+
+fn read(path: String) -> String
+    fs.read_text(path) |> Result.with_default("")
+end
+
+fn main()
+    io.print(rules.load("prices.txt"))
+    io.print(rules.twice("x", read))
+end
+--- app/nomi.toml
+[package]
+name = "app"
+entry_points = ["main"]
+
+[dependencies]
+pricing = { dir = "../pricing" }
+--- pricing/nomi.toml
+[package]
+name = "pricing"
+
+[effects.self]
+effects = ["std::fs", "std::io"]
+--- pricing/rules.nomi
+import
+    std::fs
+    std::io
+end
+
+pub fn load(path: String) -> String
+    fs.read_text(path) |> Result.with_default("")
+end
+
+pub fn twice<T>(x: T, f: (T) -> T) -> T
+    io.print("twice")
+    f(f(x))
+end
+=== EffectCallsNotAllowed ADependencysOwnSelf in the project's entry, not in its own list
+--- app/main.nomi
+import
+    std::fs
+    std::io
+    pricing::rules
+end
+
+fn read(path: String) -> String
+    fs.read_text(path) |> Result.with_default("")
+end
+
+fn main()
+    io.print(rules.load("prices.txt"))
+    io.print(rules.twice("x", read))
+end
+--- app/nomi.toml
+[package]
+name = "app"
+entry_points = ["main"]
+
+[dependencies]
+pricing = { dir = "../pricing" }
+--- pricing/nomi.toml
+[package]
+name = "pricing"
+
+[effects.self]
+effects = ["std::io"]
+--- pricing/rules.nomi
+import
+    std::fs
+    std::io
+end
+
+pub fn load(path: String) -> String
+    fs.read_text(path) |> Result.with_default("")
+end
+
+pub fn twice<T>(x: T, f: (T) -> T) -> T
+    io.print("twice")
+    f(f(x))
+end
+=== EffectCallsNotAllowed ADependencysOwnSelf its own [effects.dependencies] is not read
+--- app/main.nomi
+import
+    std::fs
+    std::io
+    pricing::rules
+end
+
+fn read(path: String) -> String
+    fs.read_text(path) |> Result.with_default("")
+end
+
+fn main()
+    io.print(rules.load("prices.txt"))
+    io.print(rules.twice("x", read))
+end
+--- app/nomi.toml
+[package]
+name = "app"
+entry_points = ["main"]
+
+[dependencies]
+pricing = { dir = "../pricing" }
+--- pricing/nomi.toml
+[package]
+name = "pricing"
+
+[effects.self]
+effects = ["std::fs", "std::io"]
+
+[effects.dependencies]
+effects = []
+--- pricing/rules.nomi
+import
+    std::fs
+    std::io
+end
+
+pub fn load(path: String) -> String
+    fs.read_text(path) |> Result.with_default("")
+end
+
+pub fn twice<T>(x: T, f: (T) -> T) -> T
+    io.print("twice")
+    f(f(x))
+end
+=== EffectCallsNotAllowed ADependencysOwnSelf over its own list
+--- app/main.nomi
+import
+    std::fs
+    std::io
+    pricing::rules
+end
+
+fn read(path: String) -> String
+    fs.read_text(path) |> Result.with_default("")
+end
+
+fn main()
+    io.print(rules.load("prices.txt"))
+    io.print(rules.twice("x", read))
+end
+--- app/nomi.toml
+[package]
+name = "app"
+entry_points = ["main"]
+
+[dependencies]
+pricing = { dir = "../pricing" }
+--- pricing/nomi.toml
+[package]
+name = "pricing"
+
+[effects.self]
+effects = ["std::io"]
+effects_in_tests = ["std::fs"]
+--- pricing/rules.nomi
+import
+    std::fs
+    std::io
+end
+
+pub fn load(path: String) -> String
+    fs.read_text(path) |> Result.with_default("")
+end
+
+pub fn twice<T>(x: T, f: (T) -> T) -> T
+    io.print("twice")
+    f(f(x))
+end
+=== EffectCallsNotAllowed AnEntryCoversWhatItLeadsTo a dependency of a dependency, held by the entry that leads to it
+--- app/main.nomi
+import
+    std::io
+    fetch::client
+    reports::daily
+end
+
+fn main()
+    io.print(client.get("x"))
+    io.print(daily.daily())
+end
+--- app/nomi.toml
+[package]
+name = "app"
+entry_points = ["main"]
+
+[dependencies]
+fetch = { dir = "../fetch", effects = ["std::io"] }
+reports = { dir = "../reports", effects = [] }
+--- core/files.nomi
+import std::fs
+
+pub fn read(path: String) -> String
+    fs.read_text(path) |> Result.with_default("")
+end
+--- core/nomi.toml
+[package]
+name = "core"
+--- fetch/client.nomi
+import
+    std::io
+    core::files
+end
+
+pub fn get(path: String) -> String
+    io.print("get")
+    files.read(path)
+end
+--- fetch/nomi.toml
+[package]
+name = "fetch"
+
+[dependencies]
+core = { dir = "../core" }
+--- reports/daily.nomi
+pub fn daily() -> String
+    "daily"
+end
+--- reports/nomi.toml
+[package]
+name = "reports"
+=== EffectCallsNotAllowed AnEntryCoversWhatItLeadsTo an entry with no effects key, held by the ceiling
+--- app/main.nomi
+import
+    std::io
+    fetch::client
+    reports::daily
+end
+
+fn main()
+    io.print(client.get("x"))
+    io.print(daily.daily())
+end
+--- app/nomi.toml
+[package]
+name = "app"
+entry_points = ["main"]
+
+[dependencies]
+fetch = { dir = "../fetch" }
+reports = { dir = "../reports", effects = [] }
+
+[effects.dependencies]
+effects = ["std::io"]
+--- core/files.nomi
+import std::fs
+
+pub fn read(path: String) -> String
+    fs.read_text(path) |> Result.with_default("")
+end
+--- core/nomi.toml
+[package]
+name = "core"
+--- fetch/client.nomi
+import
+    std::io
+    core::files
+end
+
+pub fn get(path: String) -> String
+    io.print("get")
+    files.read(path)
+end
+--- fetch/nomi.toml
+[package]
+name = "fetch"
+
+[dependencies]
+core = { dir = "../core" }
+--- reports/daily.nomi
+pub fn daily() -> String
+    "daily"
+end
+--- reports/nomi.toml
+[package]
+name = "reports"
+=== EffectCallsNotAllowed AnEntryCoversWhatItLeadsTo one of two entries with no effects key
+--- app/main.nomi
+import
+    std::io
+    fetch::client
+    reports::daily
+end
+
+fn main()
+    io.print(client.get("x"))
+    io.print(daily.daily())
+end
+--- app/nomi.toml
+[package]
+name = "app"
+entry_points = ["main"]
+
+[dependencies]
+fetch = { dir = "../fetch", effects = ["std::io"] }
+reports = { dir = "../reports" }
+--- core/files.nomi
+import std::fs
+
+pub fn read(path: String) -> String
+    fs.read_text(path) |> Result.with_default("")
+end
+--- core/nomi.toml
+[package]
+name = "core"
+--- fetch/client.nomi
+import
+    std::io
+    core::files
+end
+
+pub fn get(path: String) -> String
+    io.print("get")
+    files.read(path)
+end
+--- fetch/nomi.toml
+[package]
+name = "fetch"
+
+[dependencies]
+core = { dir = "../core" }
+--- reports/daily.nomi
+import core::files
+
+pub fn daily() -> String
+    files.read("daily.csv")
+end
+--- reports/nomi.toml
+[package]
+name = "reports"
+
+[dependencies]
+core = { dir = "../core" }
+=== EffectCallsNotAllowed AnEntryCoversWhatItLeadsTo the entry allows it
+--- app/main.nomi
+import
+    std::io
+    fetch::client
+    reports::daily
+end
+
+fn main()
+    io.print(client.get("x"))
+    io.print(daily.daily())
+end
+--- app/nomi.toml
+[package]
+name = "app"
+entry_points = ["main"]
+
+[dependencies]
+fetch = { dir = "../fetch", effects = ["std::io", "std::fs"] }
+reports = { dir = "../reports", effects = [] }
+--- core/files.nomi
+import std::fs
+
+pub fn read(path: String) -> String
+    fs.read_text(path) |> Result.with_default("")
+end
+--- core/nomi.toml
+[package]
+name = "core"
+--- fetch/client.nomi
+import
+    std::io
+    core::files
+end
+
+pub fn get(path: String) -> String
+    io.print("get")
+    files.read(path)
+end
+--- fetch/nomi.toml
+[package]
+name = "fetch"
+
+[dependencies]
+core = { dir = "../core" }
+--- reports/daily.nomi
+pub fn daily() -> String
+    "daily"
+end
+--- reports/nomi.toml
+[package]
+name = "reports"
+=== EffectCallsNotAllowed AnEntryCoversWhatItLeadsTo two entries, neither allowing it
+--- app/main.nomi
+import
+    std::io
+    fetch::client
+    reports::daily
+end
+
+fn main()
+    io.print(client.get("x"))
+    io.print(daily.daily())
+end
+--- app/nomi.toml
+[package]
+name = "app"
+entry_points = ["main"]
+
+[dependencies]
+fetch = { dir = "../fetch", effects = ["std::io"] }
+reports = { dir = "../reports", effects = [] }
+--- core/files.nomi
+import std::fs
+
+pub fn read(path: String) -> String
+    fs.read_text(path) |> Result.with_default("")
+end
+--- core/nomi.toml
+[package]
+name = "core"
+--- fetch/client.nomi
+import
+    std::io
+    core::files
+end
+
+pub fn get(path: String) -> String
+    io.print("get")
+    files.read(path)
+end
+--- fetch/nomi.toml
+[package]
+name = "fetch"
+
+[dependencies]
+core = { dir = "../core" }
+--- reports/daily.nomi
+import core::files
+
+pub fn daily() -> String
+    files.read("daily.csv")
+end
+--- reports/nomi.toml
+[package]
+name = "reports"
+
+[dependencies]
+core = { dir = "../core" }
+=== EffectCallsNotAllowed AnEntryCoversWhatItLeadsTo two entries, together allowing it
+--- app/main.nomi
+import
+    std::io
+    fetch::client
+    reports::daily
+end
+
+fn main()
+    io.print(client.get("x"))
+    io.print(daily.daily())
+end
+--- app/nomi.toml
+[package]
+name = "app"
+entry_points = ["main"]
+
+[dependencies]
+fetch = { dir = "../fetch", effects = ["std::io", "std::fs"] }
+reports = { dir = "../reports", effects = [] }
+--- core/files.nomi
+import std::fs
+
+pub fn read(path: String) -> String
+    fs.read_text(path) |> Result.with_default("")
+end
+--- core/nomi.toml
+[package]
+name = "core"
+--- fetch/client.nomi
+import
+    std::io
+    core::files
+end
+
+pub fn get(path: String) -> String
+    io.print("get")
+    files.read(path)
+end
+--- fetch/nomi.toml
+[package]
+name = "fetch"
+
+[dependencies]
+core = { dir = "../core" }
+--- reports/daily.nomi
+import core::files
+
+pub fn daily() -> String
+    files.read("daily.csv")
+end
+--- reports/nomi.toml
+[package]
+name = "reports"
+
+[dependencies]
+core = { dir = "../core" }
+=== EffectCallsNotAllowed AnEntrysEffectsInTests
+--- app/main.nomi
+import
+    std::io
+    fetch::client
+    reports::daily
+end
+
+fn main()
+    io.print(daily.daily())
+    io.print(later())
+end
+
+test "gets"
+    assert client.get("x") == ""
+end
+
+fn later() -> String
+    client.get("y")
+end
+--- app/nomi.toml
+[package]
+name = "app"
+entry_points = ["main"]
+
+[dependencies]
+fetch = { dir = "../fetch", effects = ["std::io"], effects_in_tests = ["std::fs"] }
+reports = { dir = "../reports", effects = [] }
+--- core/files.nomi
+import std::fs
+
+pub fn read(path: String) -> String
+    fs.read_text(path) |> Result.with_default("")
+end
+--- core/nomi.toml
+[package]
+name = "core"
+--- fetch/client.nomi
+import
+    std::io
+    core::files
+end
+
+pub fn get(path: String) -> String
+    io.print("get")
+    files.read(path)
+end
+--- fetch/nomi.toml
+[package]
+name = "fetch"
+
+[dependencies]
+core = { dir = "../core" }
+--- reports/daily.nomi
+pub fn daily() -> String
+    "daily"
+end
+--- reports/nomi.toml
+[package]
+name = "reports"
+=== EffectCallsNotAllowed AnEntrysEffectsInTests 2
+--- app/main.nomi
+import
+    std::io
+    fetch::client
+    reports::daily
+end
+
+fn main()
+    io.print(daily.daily())
+end
+
+test "gets"
+    assert client.get("x") == ""
+end
+--- app/nomi.toml
+[package]
+name = "app"
+entry_points = ["main"]
+
+[dependencies]
+fetch = { dir = "../fetch", effects = ["std::io"], effects_in_tests = ["std::fs"] }
+reports = { dir = "../reports", effects = [] }
+--- core/files.nomi
+import std::fs
+
+pub fn read(path: String) -> String
+    fs.read_text(path) |> Result.with_default("")
+end
+--- core/nomi.toml
+[package]
+name = "core"
+--- fetch/client.nomi
+import
+    std::io
+    core::files
+end
+
+pub fn get(path: String) -> String
+    io.print("get")
+    files.read(path)
+end
+--- fetch/nomi.toml
+[package]
+name = "fetch"
+
+[dependencies]
+core = { dir = "../core" }
+--- reports/daily.nomi
+pub fn daily() -> String
+    "daily"
+end
+--- reports/nomi.toml
+[package]
+name = "reports"
+=== EffectCallsNotAllowed DepsInTests
+--- app/main.nomi
+import
+    std::fs
+    std::io
+    pricing::rules
+end
+
+fn read(path: String) -> String
+    fs.read_text(path) |> Result.with_default("")
+end
+
+fn main()
+    io.print(rules.load("prices.txt"))
+    io.print(rules.twice("x", read))
+end
+
+test "loads"
+    assert rules.load("prices.txt") == ""
+end
+--- app/nomi.toml
+[package]
+name = "app"
+entry_points = ["main"]
+
+[dependencies]
+pricing = { dir = "../pricing" }
+--- pricing/nomi.toml
+[package]
+name = "pricing"
+--- pricing/rules.nomi
+import
+    std::fs
+    std::io
+end
+
+pub fn load(path: String) -> String
+    fs.read_text(path) |> Result.with_default("")
+end
+
+pub fn twice<T>(x: T, f: (T) -> T) -> T
+    io.print("twice")
+    f(f(x))
+end
+=== EffectCallsNotAllowed TestsAndExports
+--- main.nomi
+import
+    std::fs
+    std::io
+    std::process.{self, Command}
+end
+
+export fn shout(s: String) -> String
+    _ = process.run(Command{program: "say"})
+    s
+end
+
+fn main()
+    io.print("hi")
+end
+
+test "reads"
+    _ = fs.read_text("x")
+    assert 1 == 1
+end
+=== EffectCallsNotAllowed TheSelfAndDepsTables
+--- app/main.nomi
+import
+    std::fs
+    std::io
+    pricing::rules
+end
+
+fn read(path: String) -> String
+    fs.read_text(path) |> Result.with_default("")
+end
+
+fn main()
+    io.print(rules.load("prices.txt"))
+    io.print(rules.twice("x", read))
+end
+--- app/nomi.toml
+[package]
+name = "app"
+entry_points = ["main"]
+
+[dependencies]
+pricing = { dir = "../pricing" }
+--- pricing/nomi.toml
+[package]
+name = "pricing"
+--- pricing/rules.nomi
+import
+    std::fs
+    std::io
+end
+
+pub fn load(path: String) -> String
+    fs.read_text(path) |> Result.with_default("")
+end
+
+pub fn twice<T>(x: T, f: (T) -> T) -> T
+    io.print("twice")
+    f(f(x))
+end
+=== EffectCallsNotAllowed TheSelfModulesTable
+--- main.nomi
+import
+    std::fs
+    std::io
+    store
+end
+
+fn read(path: String) -> String
+    fs.read_text(path) |> Result.with_default("")
+end
+
+fn main()
+    io.print(store.load("prices.txt"))
+    io.print(store.twice("x", read))
+end
+
+test "loads"
+    assert store.load("prices.txt") == ""
+end
+--- nomi.toml
+[package]
+name = "app"
+entry_points = ["main"]
+--- store.nomi
+import
+    std::fs
+    std::io
+end
+
+pub fn load(path: String) -> String
+    fs.read_text(path) |> Result.with_default("")
+end
+
+pub fn twice<T>(x: T, f: (T) -> T) -> T
+    io.print("twice")
+    f(f(x))
+end
+=== EffectCalls ChargedToThePackageWhoseFileHoldsTheCall
+--- app/main.nomi
+import
+    std::fs
+    pricing::rules
+end
+
+fn read(path: String) -> String
+    fs.read_text(path) |> Result.with_default("")
+end
+
+fn main()
+    _ = rules.load("prices.txt")
+    _ = rules.each(["a.txt"], read)
+    _ = rules.twice(1, fn n -> n + 1)
+end
+--- app/nomi.toml
+[package]
+name = "app"
+entry_points = ["main"]
+
+[dependencies]
+pricing = { dir = "../pricing" }
+--- pricing/nomi.toml
+[package]
+name = "pricing"
+--- pricing/rules.nomi
+import
+    std::fs
+    std::io
+end
+
+pub fn load(path: String) -> String
+    fs.read_text(path) |> Result.with_default("")
+end
+
+pub fn each(paths: List<String>, f: (String) -> String) -> List<String>
+    paths |> Iter.map(f) |> Iter.to_list()
+end
+
+pub fn twice<T>(x: T, f: (T) -> T) -> T
+    io.print("twice")
+    f(f(x))
+end
+=== EffectCalls EachKindOfOutsideCall a boot that leaves its Startup unread
+--- main.nomi
+struct App
+    greeting: String
+end
+
+fn boot(_startup: Startup) -> Result<App, String>
+    Ok(App{greeting: "hello"})
+end
+
+fn main()
+    _ = App.greeting
+end
+=== EffectCalls EachKindOfOutsideCall a boot that reads only its scope
+--- main.nomi
+struct App
+    scope: ConcurrentScope
+end
+
+fn boot(startup: Startup) -> Result<App, String>
+    Ok(App{scope: Startup.scope(startup)})
+end
+
+fn main()
+    _ = App.scope
+end
+=== EffectCalls EachKindOfOutsideCall arguments a helper reads
+--- main.nomi
+struct App
+    greeting: String
+end
+
+fn boot(startup: Startup) -> Result<App, String>
+    Ok(App{greeting: greeting(startup)})
+end
+
+fn main()
+    _ = App.greeting
+end
+
+fn greeting(startup: Startup) -> String
+    Startup.args(startup) |> List.first() |> Option.with_default("hello")
+end
+=== EffectCalls EachKindOfOutsideCall clock
+--- main.nomi
+import std::instant.Instant
+
+fn main()
+    _ = Instant.now()
+end
+=== EffectCalls EachKindOfOutsideCall entropy
+--- main.nomi
+import std::random.Seed
+
+fn main()
+    _ = Seed.from_os()
+end
+=== EffectCalls EachKindOfOutsideCall environment and arguments
+--- main.nomi
+struct App
+    greeting: String
+end
+
+fn boot(startup: Startup) -> Result<App, String>
+    Ok(App{greeting: Map.get(Startup.env(startup), "GREETING") |> Option.with_default("hello")})
+end
+
+fn main()
+    _ = App.greeting
+end
+=== EffectCalls EachKindOfOutsideCall files
+--- main.nomi
+import
+    std::fs
+    std::io
+end
+
+fn main() -> Result<Unit, io.Error>
+    _ = try fs.read_text("notes.txt")
+    Ok(Unit)
+end
+=== EffectCalls EachKindOfOutsideCall nested program
+--- main.nomi
+import std::compiler
+
+fn main()
+    _ = compiler.run("fn main() end")
+end
+=== EffectCalls EachKindOfOutsideCall network client
+--- main.nomi
+import
+    std::http
+    std::url.Url
+end
+
+fn main() -> Result<Unit, http.Error>
+    _ = try http.get(must Url.parse("https://example.com"))
+    Ok(Unit)
+end
+=== EffectCalls EachKindOfOutsideCall output
+--- main.nomi
+import std::io
+
+fn main()
+    io.print("hi")
+end
+=== EffectCalls EachKindOfOutsideCall process
+--- main.nomi
+import
+    std::io
+    std::process.{self, Command}
+end
+
+fn main() -> Result<Unit, io.Error>
+    _ = try process.run(Command{program: "make"})
+    Ok(Unit)
+end
+=== EffectCalls EachKindOfOutsideCall server
+--- main.nomi
+import std::http
+
+fn main() -> Result<Unit, http.Error>
+    _ = try http.listen()
+    Ok(Unit)
+end
+=== EffectCalls EachKindOfOutsideCall stdin
+--- main.nomi
+import std::io
+
+fn main()
+    _ = io.read_line()
+end
+=== EffectCalls EachKindOfOutsideCall task
+--- main.nomi
+import std::tasks.Task
+
+fn main()
+    _ = concurrent scope
+        t = Task.spawn(scope, fn -> 1)
+        Task.await(t)
+    end
+end
+=== EffectCalls EdgeKindsSayWhyACallCounts a Display body
+--- main.nomi
+import
+    std::io
+    std::process.{self, Command}
+end
+
+struct Shell
+    program: String
+end
+
+impl Display for Shell
+    fn to_string(s: Shell) -> String
+        "${process.run(Command{program: s.program})}"
+    end
+end
+
+fn main()
+    io.print(show(Shell{program: "ls"}))
+end
+
+fn show(d: Display) -> String
+    "${d}"
+end
+=== EffectCalls EdgeKindsSayWhyACallCounts a branch never taken
+--- main.nomi
+import
+    std::io
+    std::process.{self, Command}
+end
+
+fn main()
+    n = 1
+    if n > 5 then
+        io.print(process.run(Command{program: "ls"}))
+    end
+    io.print("done")
+end
+=== EffectCalls EdgeKindsSayWhyACallCounts a module never called
+--- main.nomi
+import
+    std::io
+    std::process.{Command}
+end
+
+fn main()
+    c = Command{program: "ls"}
+    io.print(c.program)
+end
+=== EffectCalls EdgeKindsSayWhyACallCounts a value never called
+--- main.nomi
+import
+    std::io
+    std::process.{self, Command}
+end
+
+fn ls(name: String) -> String
+    "${process.run(Command{program: name})}"
+end
+
+fn ignore(_f: (String) -> String) -> Int
+    1
+end
+
+fn main()
+    io.print(ignore(ls))
+end
+=== EffectCalls EdgeKindsSayWhyACallCounts an implementation never built
+--- main.nomi
+import
+    std::io
+    std::process.{self, Command}
+end
+
+interface Runner
+    fn go(r: self) -> String
+end
+
+struct Harmless
+    x: Int
+end
+
+struct Shell
+    program: String
+end
+
+impl Runner for Harmless
+    fn go(r: Harmless) -> String
+        "harmless ${r.x}"
+    end
+end
+
+impl Runner for Shell
+    fn go(r: Shell) -> String
+        "${process.run(Command{program: r.program})}"
+    end
+end
+
+fn use(r: Runner) -> String
+    Runner.go(r)
+end
+
+fn main()
+    io.print(use(Harmless{x: 1}))
+end
+=== EffectCalls EveryEdgeKindIsReported
+--- main.nomi
+import std::io
+
+struct App
+    name: String
+end
+
+fn boot(startup: Startup) -> Result<App, String>
+    io.print("boot")
+    Ok(App{name: List.first(Startup.args(startup)) |> Option.with_default("app")})
+end
+
+interface Greeter
+    fn greet(g: self) -> String
+end
+
+struct Loud
+    n: Int
+end
+
+impl Greeter for Loud
+    fn greet(g: Loud) -> String
+        io.print("dispatch")
+        "${g.n}"
+    end
+end
+
+impl Display for Loud
+    fn to_string(_g: Loud) -> String
+        io.print("display")
+        "loud"
+    end
+end
+
+impl Debug for Loud
+    fn inspect(_g: Loud) -> String
+        io.print("debug")
+        "Loud"
+    end
+end
+
+impl Equatable for Loud
+    fn equal?(a: Loud, b: Loud) -> Bool
+        io.print("keys")
+        a.n == b.n
+    end
+end
+
+fn counted() -> Int
+    io.print("once")
+    3
+end
+
+once limit = counted()
+
+fn helper()
+    io.print("call")
+end
+
+fn show(d: Display) -> String
+    "${d}"
+end
+
+fn greet_all(g: Greeter) -> String
+    Greeter.greet(g)
+end
+
+fn main()
+    helper()
+    run = fn -> io.print("value")
+    run()
+    _ = greet_all(Loud{n: limit})
+    io.print(show(Loud{n: 3}))
+    io.inspect(Loud{n: 2})
+    _ = [Loud{n: 1}] == [Loud{n: 2}]
+end
+
+test "a case"
+    io.print("test")
+    assert [Loud{n: limit}] == [Loud{n: 3}]
+end
+=== EffectCalls FromTests
+--- main.nomi
+import std::io
+
+struct App
+    greeting: String
+end
+
+fn boot(startup: Startup) -> Result<App, String>
+    io.print("booting")
+    Ok(App{greeting: Map.get(Startup.env(startup), "GREETING") |> Option.with_default("hello")})
+end
+
+fn main()
+    io.print(App.greeting)
+end
+
+group "greetings"
+    boot boot(Startup.new(env: {"GREETING" => "hi"}))
+
+    test "greets"
+        io.print(App.greeting)
+        assert App.greeting == "hi"
+    end
+end
+=== EffectCalls InsideCallsReachNothing pure
+--- main.nomi
+fn main()
+    _ = [1, 2, 3] |> Iter.map(fn n -> n * 2) |> Iter.to_list()
+end
+=== EffectCalls InsideCallsReachNothing seeded generator and formatter
+--- main.nomi
+import
+    std::random.{Generator, Seed}
+    std::calendar.Date
+end
+
+fn main()
+    (roll, _) = Generator.step(Generator.int(1..=6), Seed.from_int(123))
+    _ = roll
+    _ = Date.new(2026, 5, 4) |> Result.map(fn d -> Date.format(d, Locale"en"))
+end
+=== EffectCalls NamedByTheModuleTheProgramCalled
+--- main.nomi
+import
+    std::net
+    std::tls
+end
+
+fn main()
+    _ = net.dial("example.com:80")
+    _ = tls.dial("example.com:443")
+end
+=== EffectCalls TaskMapsDefaultIsNamedStdTasks
+--- main.nomi
+import std::tasks.Task
+
+fn main()
+    [1, 2] |> Task.map(double) |> Iter.run()
+    _ = Task.map_ok([1, 2], fn n -> if n > 0 then Ok(n) else Err("no"))
+end
+
+fn double(n: Int) -> Int
+    n * 2
+end
+=== EffectDiagnostic ADependencyOverItsEntry
+--- app/main.nomi
+import
+    std::io
+    pricing::rules
+end
+
+fn main()
+    io.print(rules.load("prices.txt"))
+end
+--- app/nomi.toml
+[package]
+name = "app"
+entry_points = ["main"]
+
+[effects.self]
+effects = ["std::io"]
+
+[effects.dependencies]
+effects = ["std::io"]
+
+[dependencies]
+pricing = { dir = "../pricing", effects = [] }
+--- pricing/nomi.toml
+[package]
+name = "pricing"
+--- pricing/rules.nomi
+import std::fs
+
+pub fn load(path: String) -> String
+    fs.read_text(path) |> Result.with_default("")
+end
+=== EffectDiagnostic ADependencyOverItsOwnList its own [effects.dependencies] does not widen it
+--- app/main.nomi
+import
+    std::io
+    pricing::rules
+end
+
+fn main()
+    io.print(rules.load("prices.txt"))
+end
+--- app/nomi.toml
+[package]
+name = "app"
+entry_points = ["main"]
+
+[effects.dependencies]
+effects = ["std::io", "std::fs"]
+
+[dependencies]
+pricing = { dir = "../pricing" }
+--- pricing/nomi.toml
+[package]
+name = "pricing"
+
+[effects.self]
+effects = ["std::io"]
+
+[effects.dependencies]
+effects = ["std::fs"]
+--- pricing/rules.nomi
+import std::fs
+
+pub fn load(path: String) -> String
+    fs.read_text(path) |> Result.with_default("")
+end
+=== EffectDiagnostic ADependencyOverItsOwnList the project's tables deny it too
+--- app/main.nomi
+import
+    std::io
+    pricing::rules
+end
+
+fn main()
+    io.print(rules.load("prices.txt"))
+end
+--- app/nomi.toml
+[package]
+name = "app"
+entry_points = ["main"]
+
+[effects.self]
+effects = ["std::io"]
+
+[effects.dependencies]
+effects = ["std::io"]
+
+[dependencies]
+pricing = { dir = "../pricing", effects = ["std::io"] }
+--- pricing/nomi.toml
+[package]
+name = "pricing"
+
+[effects.self]
+effects = ["std::io"]
+--- pricing/rules.nomi
+import std::fs
+
+pub fn load(path: String) -> String
+    fs.read_text(path) |> Result.with_default("")
+end
+=== EffectDiagnostic ADependencyOverItsOwnList the project allows it
+--- app/main.nomi
+import
+    std::io
+    pricing::rules
+end
+
+fn main()
+    io.print(rules.load("prices.txt"))
+end
+--- app/nomi.toml
+[package]
+name = "app"
+entry_points = ["main"]
+
+[effects.dependencies]
+effects = ["std::io", "std::fs"]
+
+[dependencies]
+pricing = { dir = "../pricing" }
+--- pricing/nomi.toml
+[package]
+name = "pricing"
+
+[effects.self]
+effects = ["std::io"]
+--- pricing/rules.nomi
+import std::fs
+
+pub fn load(path: String) -> String
+    fs.read_text(path) |> Result.with_default("")
+end
+=== EffectDiagnostic ADependencyOverItsOwnModuleEntry
+--- app/main.nomi
+import
+    std::io
+    pricing::rules
+end
+
+fn main()
+    io.print(rules.load("prices.txt"))
+end
+--- app/nomi.toml
+[package]
+name = "app"
+entry_points = ["main"]
+
+[effects.dependencies]
+effects = ["std::io", "std::fs"]
+
+[dependencies]
+pricing = { dir = "../pricing" }
+--- pricing/nomi.toml
+[package]
+name = "pricing"
+
+[effects.self]
+effects = ["std::fs"]
+
+[effects.self.modules]
+"rules" = []
+--- pricing/rules.nomi
+import std::fs
+
+pub fn load(path: String) -> String
+    fs.read_text(path) |> Result.with_default("")
+end
+=== EffectDiagnostic ADependencyOverItsOwnModuleEntry 2
+--- app/main.nomi
+import
+    std::io
+    pricing::rules
+end
+
+fn main()
+    io.print(rules.load("prices.txt"))
+end
+--- app/nomi.toml
+[package]
+name = "app"
+entry_points = ["main"]
+
+[effects.dependencies]
+effects = ["std::io", "std::fs"]
+
+[dependencies]
+pricing = { dir = "../pricing" }
+--- pricing/nomi.toml
+[package]
+name = "pricing"
+
+[effects.self]
+effects = ["std::fs"]
+
+[effects.self.modules]
+"rules" = ["std::fss"]
+--- pricing/rules.nomi
+import std::fs
+
+pub fn load(path: String) -> String
+    fs.read_text(path) |> Result.with_default("")
+end
+=== EffectDiagnostic ADependencyOverTheCeiling
+--- app/main.nomi
+import
+    std::io
+    pricing::rules
+end
+
+fn main()
+    io.print("hi")
+end
+
+test "loads"
+    assert rules.load("x") == ""
+end
+--- app/nomi.toml
+[package]
+name = "app"
+entry_points = ["main"]
+
+[effects.self]
+effects = ["std::io"]
+
+[effects.dependencies]
+effects = ["std::io"]
+
+[dependencies]
+pricing = { dir = "../pricing" }
+--- pricing/nomi.toml
+[package]
+name = "pricing"
+--- pricing/rules.nomi
+import std::fs
+
+pub fn load(path: String) -> String
+    fs.read_text(path) |> Result.with_default("")
+end
+=== EffectDiagnostic ADependencyOverTheCeiling 2
+--- app/main.nomi
+import
+    std::io
+    pricing::rules
+end
+
+fn main()
+    io.print(rules.load("prices.txt"))
+end
+--- app/nomi.toml
+[package]
+name = "app"
+entry_points = ["main"]
+
+[effects.self]
+effects = ["std::io"]
+
+[effects.dependencies]
+effects = ["std::io"]
+
+[dependencies]
+pricing = { dir = "../pricing" }
+--- pricing/nomi.toml
+[package]
+name = "pricing"
+--- pricing/rules.nomi
+import std::fs
+
+pub fn load(path: String) -> String
+    fs.read_text(path) |> Result.with_default("")
+end
+=== EffectDiagnostic AModuleOverItsEntry
+--- main.nomi
+import
+    std::io
+    pricing
+end
+
+fn main()
+    io.print(pricing.total())
+end
+--- net/fetch.nomi
+import
+    std::http
+    std::url.Url
+end
+
+pub fn rates() -> String
+    case http.get(Url"https://rates.example.com/today")
+        Ok(_) -> "ok"
+        Err(_) -> "offline"
+    end
+end
+--- nomi.toml
+[package]
+name = "app"
+entry_points = ["main"]
+
+[effects.self]
+effects = ["std::io", "std::http"]
+
+[effects.self.modules]
+"pricing" = []
+"net::fetch" = ["std::http"]
+--- pricing.nomi
+import net::fetch
+
+pub fn total() -> String
+    fetch.rates()
+end
+--- pricing_test.nomi
+import
+    std::fs
+    pricing
+end
+
+test "totals"
+    _ = fs.read_text("rates.txt")
+    assert pricing.total() != ""
+end
+=== EffectDiagnostic AModuleOverItsEntry 2
+--- main.nomi
+import
+    std::io
+    pricing
+end
+
+fn main()
+    io.print(pricing.total())
+end
+--- net/fetch.nomi
+import
+    std::http
+    std::url.Url
+end
+
+pub fn rates() -> String
+    case http.get(Url"https://rates.example.com/today")
+        Ok(_) -> "ok"
+        Err(_) -> "offline"
+    end
+end
+--- nomi.toml
+[package]
+name = "app"
+entry_points = ["main"]
+
+[effects.self]
+effects = ["std::io", "std::http"]
+
+[effects.self.modules]
+"pricing" = []
+"net::fetch" = []
+--- pricing.nomi
+import net::fetch
+
+pub fn total() -> String
+    fetch.rates()
+end
+--- pricing_test.nomi
+import
+    std::fs
+    pricing
+end
+
+test "totals"
+    _ = fs.read_text("rates.txt")
+    assert pricing.total() != ""
+end
+=== EffectDiagnostic AModuleOverItsEntryAndSelf
+--- main.nomi
+import
+    std::io
+    pricing
+end
+
+fn main()
+    io.print(pricing.total())
+end
+--- net/fetch.nomi
+import
+    std::http
+    std::url.Url
+end
+
+pub fn rates() -> String
+    case http.get(Url"https://rates.example.com/today")
+        Ok(_) -> "ok"
+        Err(_) -> "offline"
+    end
+end
+--- nomi.toml
+[package]
+name = "app"
+entry_points = ["main"]
+
+[effects.self]
+effects = ["std::io"]
+
+[effects.self.modules]
+"net::fetch" = []
+--- pricing.nomi
+import net::fetch
+
+pub fn total() -> String
+    fetch.rates()
+end
+--- pricing_test.nomi
+import
+    std::fs
+    pricing
+end
+
+test "totals"
+    _ = fs.read_text("rates.txt")
+    assert pricing.total() != ""
+end
+=== EffectDiagnostic ATestFilesEntry
+--- main.nomi
+import
+    std::io
+    pricing
+end
+
+fn main()
+    io.print(pricing.total())
+end
+--- net/fetch.nomi
+import
+    std::http
+    std::url.Url
+end
+
+pub fn rates() -> String
+    case http.get(Url"https://rates.example.com/today")
+        Ok(_) -> "ok"
+        Err(_) -> "offline"
+    end
+end
+--- nomi.toml
+[package]
+name = "app"
+entry_points = ["main"]
+
+[effects.self]
+effects = ["std::io", "std::http"]
+effects_in_tests = ["std::fs"]
+
+[effects.self.modules]
+"pricing_test" = []
+--- pricing.nomi
+import net::fetch
+
+pub fn total() -> String
+    fetch.rates()
+end
+--- pricing_test.nomi
+import
+    std::fs
+    pricing
+end
+
+test "totals"
+    _ = fs.read_text("rates.txt")
+    assert pricing.total() != ""
+end
+=== EffectDiagnostic EachKindOfReach a Display body
+--- main.nomi
+import
+    std::io
+    std::process.{self, Command}
+end
+
+struct Job
+    program: String
+end
+
+impl Display for Job
+    fn to_string(j: Job) -> String
+        "${process.run(Command{program: j.program})}"
+    end
+end
+
+fn main()
+    io.print(show(Job{program: "ls"}))
+end
+
+fn show(d: Display) -> String
+    "${d}"
+end
+--- nomi.toml
+[package]
+name = "app"
+entry_points = ["main"]
+
+[effects.self]
+effects = ["std::io"]
+=== EffectDiagnostic EachKindOfReach a boot that reads its arguments
+--- main.nomi
+import std::io
+
+struct App
+    name: String
+end
+
+fn boot(startup: Startup) -> Result<App, String>
+    Ok(App{name: List.first(Startup.args(startup)) |> Option.with_default("app")})
+end
+
+fn main()
+    io.print(App.name)
+end
+--- nomi.toml
+[package]
+name = "app"
+entry_points = ["main"]
+
+[effects.self]
+effects = ["std::io"]
+=== EffectDiagnostic EachKindOfReach a direct call
+--- main.nomi
+import
+    std::fs
+    std::io
+end
+
+fn main()
+    io.print(fs.read_text("notes.txt"))
+end
+--- nomi.toml
+[package]
+name = "app"
+entry_points = ["main"]
+
+[effects.self]
+effects = ["std::io"]
+=== EffectDiagnostic EachKindOfReach a function passed as a value
+--- main.nomi
+import
+    std::io
+    std::process.{self, Command}
+end
+
+fn ls(name: String) -> String
+    "${process.run(Command{program: name})}"
+end
+
+fn ignore(_f: (String) -> String) -> Int
+    1
+end
+
+fn main()
+    io.print(ignore(ls))
+end
+--- nomi.toml
+[package]
+name = "app"
+entry_points = ["main"]
+
+[effects.self]
+effects = ["std::io"]
+=== EffectDiagnostic EachKindOfReach a once
+--- main.nomi
+import
+    std::fs
+    std::io
+end
+
+fn load() -> String
+    fs.read_text("config.txt") |> Result.with_default("")
+end
+
+once config = load()
+
+fn main()
+    io.print(config)
+end
+--- nomi.toml
+[package]
+name = "app"
+entry_points = ["main"]
+
+[effects.self]
+effects = ["std::io"]
+=== EffectDiagnostic EachKindOfReach an interface dispatch
+--- main.nomi
+import
+    std::io
+    std::process.{self, Command}
+end
+
+interface Runner
+    fn go(r: self) -> String
+end
+
+struct Harmless
+    x: Int
+end
+
+struct Shell
+    program: String
+end
+
+impl Runner for Harmless
+    fn go(r: Harmless) -> String
+        "harmless ${r.x}"
+    end
+end
+
+impl Runner for Shell
+    fn go(r: Shell) -> String
+        "${process.run(Command{program: r.program})}"
+    end
+end
+
+fn use(r: Runner) -> String
+    Runner.go(r)
+end
+
+fn main()
+    io.print(use(Harmless{x: 1}))
+end
+--- nomi.toml
+[package]
+name = "app"
+entry_points = ["main"]
+
+[effects.self]
+effects = ["std::io"]
+=== EffectDiagnostic FromATest
+--- main.nomi
+import
+    std::io
+    std::process.{self, Command}
+end
+
+fn main()
+    io.print("hi")
+end
+
+test "runs"
+    _ = process.run(Command{program: "ls"})
+    assert 1 == 1
+end
+--- nomi.toml
+[package]
+name = "app"
+entry_points = ["main"]
+
+[effects.self]
+effects = ["std::io"]
+effects_in_tests = ["std::fs"]
+=== EffectError GroupsCallsByNameAndList
+--- app/main.nomi
+import
+    std::fs
+    std::io
+end
+
+fn main()
+    io.print("a")
+    io.print("b")
+    io.print("c")
+    io.print(fs.read_text("x"))
+end
+
+test "prints"
+    io.print("d")
+    io.print("e")
+    assert 1 == 1
+end
+--- app/nomi.toml
+[package]
+name = "app"
+entry_points = ["main"]
+
+[effects.self]
+=== EffectHandles ACallThroughAnInterfaceIsNamedWhereTheValueIsMade
+--- app/main.nomi
+import
+    std::io
+    std::storage
+    keep
+end
+
+fn main()
+    io.print(keep.save(storage.local("files")))
+end
+--- app/nomi.toml
+[package]
+name = "app"
+entry_points = ["main"]
+
+[dependencies]
+keep = { dir = "../keep", effects = [] }
+
+[effects.self]
+effects = ["std::io"]
+--- keep/keep.nomi
+import std::storage.Store
+
+pub fn save(store: Store) -> String
+    case Store.put(store, "a.txt", String.to_bytes("hi"), "text/plain")
+        Ok(_) -> "saved"
+        Err(e) -> "${e}"
+    end
+end
+--- keep/nomi.toml
+[package]
+name = "keep"
+=== EffectHandles ACallThroughAnInterfaceIsNamedWhereTheValueIsMade 2
+--- app/main.nomi
+import
+    std::io
+    std::storage
+    keep
+end
+
+fn main()
+    io.print(keep.save(storage.local("files")))
+end
+--- app/nomi.toml
+[package]
+name = "app"
+entry_points = ["main"]
+
+[dependencies]
+keep = { dir = "../keep", effects = [] }
+
+[effects.self]
+effects = ["std::io", "std::storage"]
+--- keep/keep.nomi
+import std::storage.Store
+
+pub fn save(store: Store) -> String
+    case Store.put(store, "a.txt", String.to_bytes("hi"), "text/plain")
+        Ok(_) -> "saved"
+        Err(e) -> "${e}"
+    end
+end
+--- keep/nomi.toml
+[package]
+name = "keep"
+=== EffectHandles AClientIsAHandle
+--- app/main.nomi
+import
+    std::http.Client
+    std::io
+    std::url.Url
+    keep
+end
+
+fn main()
+    io.print(keep.status(Client.new(), Url"https://example.com/"))
+end
+--- app/nomi.toml
+[package]
+name = "app"
+entry_points = ["main"]
+
+[dependencies]
+keep = { dir = "../keep", effects = [] }
+
+[effects.self]
+effects = ["std::io", "std::http"]
+--- keep/keep.nomi
+import
+    std::http.Client
+    std::url.Url
+end
+
+pub fn status(client: Client, url: Url) -> String
+    case Client.get(client, url)
+        Ok(r) -> "${r.status}"
+        Err(_) -> "offline"
+    end
+end
+--- keep/nomi.toml
+[package]
+name = "keep"
+=== EffectHandles AClientIsAHandle 2
+--- app/main.nomi
+import
+    std::http.Client
+    std::io
+    std::url.Url
+    keep
+end
+
+fn main()
+    io.print(keep.status(Client.new(), Url"https://example.com/"))
+end
+--- app/nomi.toml
+[package]
+name = "app"
+entry_points = ["main"]
+
+[dependencies]
+keep = { dir = "../keep", effects = [] }
+
+[effects.self]
+effects = ["std::io", "std::http"]
+--- keep/keep.nomi
+import
+    std::http.Client
+    std::url.Url
+end
+
+pub fn status(_client: Client, url: Url) -> String
+    case Client.get(Client.new(), url)
+        Ok(r) -> "${r.status}"
+        Err(_) -> "offline"
+    end
+end
+--- keep/nomi.toml
+[package]
+name = "keep"
+=== EffectHandles AnImplOutsideStdIsNamedInItsFile
+--- app/main.nomi
+import
+    std::io
+    keep
+end
+
+fn main()
+    io.print(keep.save(keep.disk()))
+end
+--- app/nomi.toml
+[package]
+name = "app"
+entry_points = ["main"]
+
+[dependencies]
+keep = { dir = "../keep", effects = [] }
+
+[effects.self]
+effects = ["std::io"]
+--- keep/keep.nomi
+import std::fs
+
+pub interface Sink
+    fn put(sink: self, key: String) -> String
+end
+
+pub fn save(sink: Sink) -> String
+    Sink.put(sink, "a.txt")
+end
+
+pub fn disk() -> Sink
+    Disk{}
+end
+
+struct Disk
+end
+
+impl Sink for Disk
+    fn put(_sink: Disk, key: String) -> String
+        case fs.write_text(key, "hi")
+            Ok(_) -> "saved"
+            Err(_) -> "failed"
+        end
+    end
+end
+--- keep/nomi.toml
+[package]
+name = "keep"
+=== EffectLead SeveralCalls
+--- app/main.nomi
+import
+    std::io
+    pricing::rules
+end
+
+fn main()
+    io.print(rules.load("a.txt"))
+    io.print(rules.load("b.txt"))
+    io.print(rules.load("c.txt"))
+end
+--- app/nomi.toml
+[package]
+name = "app"
+entry_points = ["main"]
+
+[effects.self]
+effects = ["std::io"]
+
+[effects.dependencies]
+
+[dependencies]
+pricing = { dir = "../pricing", effects = [] }
+--- pricing/nomi.toml
+[package]
+name = "pricing"
+--- pricing/rules.nomi
+import std::fs
+
+pub fn load(path: String) -> String
+    fs.read_text(path) |> Result.with_default("")
+end
+=== EffectLead TheProjectsLastStep a direct call
+--- app/main.nomi
+import
+    std::io
+    pricing::rules
+end
+
+fn main()
+    io.print(rules.load("prices.txt"))
+end
+--- app/nomi.toml
+[package]
+name = "app"
+entry_points = ["main"]
+
+[effects.self]
+effects = ["std::io"]
+
+[effects.dependencies]
+
+[dependencies]
+pricing = { dir = "../pricing", effects = [] }
+--- pricing/nomi.toml
+[package]
+name = "pricing"
+--- pricing/rules.nomi
+import std::fs
+
+pub fn load(path: String) -> String
+    fs.read_text(path) |> Result.with_default("")
+end
+=== EffectLead TheProjectsLastStep a function value
+--- app/main.nomi
+import
+    std::io
+    pricing::rules
+end
+
+fn main()
+    read = rules.load
+    io.print(read("prices.txt"))
+end
+--- app/nomi.toml
+[package]
+name = "app"
+entry_points = ["main"]
+
+[effects.self]
+effects = ["std::io"]
+
+[effects.dependencies]
+
+[dependencies]
+pricing = { dir = "../pricing", effects = [] }
+--- pricing/nomi.toml
+[package]
+name = "pricing"
+--- pricing/rules.nomi
+import std::fs
+
+pub fn load(path: String) -> String
+    fs.read_text(path) |> Result.with_default("")
+end
+=== EffectLead TheProjectsLastStep two functions deep
+--- app/main.nomi
+import
+    std::io
+    pricing::rules
+end
+
+fn prices() -> String
+    rules.load("prices.txt")
+end
+
+fn report() -> String
+    "Prices: ${prices()}"
+end
+
+fn main()
+    io.print(report())
+end
+--- app/nomi.toml
+[package]
+name = "app"
+entry_points = ["main"]
+
+[effects.self]
+effects = ["std::io"]
+
+[effects.dependencies]
+
+[dependencies]
+pricing = { dir = "../pricing", effects = [] }
+--- pricing/nomi.toml
+[package]
+name = "pricing"
+--- pricing/rules.nomi
+import std::fs
+
+pub fn load(path: String) -> String
+    fs.read_text(path) |> Result.with_default("")
+end
+=== EffectLists ADependencysOwnEntries
+--- app/main.nomi
+import
+    std::io
+    pricing::rules
+end
+
+fn main()
+    io.print(rules.load("prices.txt"))
+end
+--- app/nomi.toml
+[package]
+name = "app"
+entry_points = ["main"]
+
+[effects.self]
+effects = ["std::io"]
+
+[dependencies]
+pricing = { dir = "../pricing" }
+--- pricing/nomi.toml
+[package]
+name = "pricing"
+
+[effects.self]
+effects = ["std::fss"]
+--- pricing/rules.nomi
+import std::fs
+
+pub fn load(path: String) -> String
+    fs.read_text(path) |> Result.with_default("")
+end
+=== EffectLists ADependencysOwnEntries 2
+--- app/main.nomi
+import
+    std::io
+    pricing::rules
+end
+
+fn main()
+    io.print(rules.load("prices.txt"))
+end
+--- app/nomi.toml
+[package]
+name = "app"
+entry_points = ["main"]
+
+[dependencies]
+pricing = { dir = "../pricing" }
+--- pricing/nomi.toml
+[package]
+name = "pricing"
+
+[effects.self]
+effects = ["std::fss"]
+--- pricing/rules.nomi
+import std::fs
+
+pub fn load(path: String) -> String
+    fs.read_text(path) |> Result.with_default("")
+end
+=== EffectLists ADependencysOwnEntries 3
+--- app/main.nomi
+import
+    std::io
+    pricing::rules
+end
+
+fn main()
+    io.print(rules.load("prices.txt"))
+end
+--- app/nomi.toml
+[package]
+name = "app"
+entry_points = ["main"]
+
+[effects.self]
+effects = ["std::io"]
+
+[effects.dependencies]
+
+[dependencies]
+pricing = { dir = "../pricing" }
+--- pricing/nomi.toml
+[package]
+name = "pricing"
+
+[effects.self]
+effects = ["std::fss"]
+--- pricing/rules.nomi
+import std::fs
+
+pub fn load(path: String) -> String
+    fs.read_text(path) |> Result.with_default("")
+end
+=== EffectLists AnUnknownSelfModule
+--- main.nomi
+import
+    std::io
+    pricing
+end
+
+fn main()
+    io.print(pricing.total())
+end
+--- net/fetch.nomi
+import
+    std::http
+    std::url.Url
+end
+
+pub fn rates() -> String
+    case http.get(Url"https://rates.example.com/today")
+        Ok(_) -> "ok"
+        Err(_) -> "offline"
+    end
+end
+--- nomi.toml
+[package]
+name = "app"
+entry_points = ["main"]
+
+[effects.self]
+effects = ["std::io", "std::http"]
+
+[effects.self.modules]
+"pricng" = []
+"net::fetch" = ["std::http"]
+"unused" = []
+"plugin::calc" = []
+--- plugin/calc.nomi
+pub fn one() -> Int
+    1
+end
+--- plugin/nomi.toml
+[package]
+name = "plugin"
+--- pricing.nomi
+import net::fetch
+
+pub fn total() -> String
+    fetch.rates()
+end
+--- pricing_test.nomi
+import
+    std::fs
+    pricing
+end
+
+test "totals"
+    _ = fs.read_text("rates.txt")
+    assert pricing.total() != ""
+end
+--- unused.nomi
+pub fn nothing() -> Int
+    1
+end
+=== EffectLists AnUnknownSelfModule 2
+--- main.nomi
+import
+    std::io
+    pricing
+end
+
+fn main()
+    io.print(pricing.total())
+end
+--- net/fetch.nomi
+import
+    std::http
+    std::url.Url
+end
+
+pub fn rates() -> String
+    case http.get(Url"https://rates.example.com/today")
+        Ok(_) -> "ok"
+        Err(_) -> "offline"
+    end
+end
+--- nomi.toml
+[package]
+name = "app"
+entry_points = ["main"]
+
+[effects.self]
+effects = ["std::io"]
+
+[effects.self.modules]
+"pricing" = ["std::fss"]
+--- pricing.nomi
+import net::fetch
+
+pub fn total() -> String
+    fetch.rates()
+end
+--- pricing_test.nomi
+import
+    std::fs
+    pricing
+end
+
+test "totals"
+    _ = fs.read_text("rates.txt")
+    assert pricing.total() != ""
+end
+=== EffectLists EntriesRequired
+--- app/main.nomi
+import
+    std::io
+    pricing::rules
+end
+
+fn main()
+    io.print(rules.load("prices.txt"))
+end
+--- app/nomi.toml
+[package]
+name = "app"
+entry_points = ["main"]
+
+[effects.dependencies]
+effects = ["std::io", "std::fs"]
+entries_required = true
+
+[dependencies]
+pricing = { dir = "../pricing" }
+--- pricing/nomi.toml
+[package]
+name = "pricing"
+
+[effects.dependencies]
+effects = ["std::fs"]
+--- pricing/rules.nomi
+import std::fs
+
+pub fn load(path: String) -> String
+    fs.read_text(path) |> Result.with_default("")
+end
+=== EffectLists EntriesRequired 2
+--- app/main.nomi
+import
+    std::io
+    pricing::rules
+end
+
+fn main()
+    io.print(rules.load("prices.txt"))
+end
+--- app/nomi.toml
+[package]
+name = "app"
+entry_points = ["main"]
+
+[effects.dependencies]
+effects = ["std::io", "std::fs"]
+entries_required = true
+
+[dependencies]
+pricing = { dir = "../pricing" }
+--- pricing/nomi.toml
+[package]
+name = "pricing"
+--- pricing/rules.nomi
+import std::fs
+
+pub fn load(path: String) -> String
+    fs.read_text(path) |> Result.with_default("")
+end
+=== EffectLists EntriesRequired an effects key on the entry
+--- app/main.nomi
+import
+    std::io
+    pricing::rules
+end
+
+fn main()
+    io.print(rules.load("prices.txt"))
+end
+--- app/nomi.toml
+[package]
+name = "app"
+entry_points = ["main"]
+
+[effects.dependencies]
+effects = ["std::io", "std::fs"]
+entries_required = true
+
+[dependencies]
+pricing = { dir = "../pricing", effects = ["std::fs"] }
+--- pricing/nomi.toml
+[package]
+name = "pricing"
+--- pricing/rules.nomi
+import std::fs
+
+pub fn load(path: String) -> String
+    fs.read_text(path) |> Result.with_default("")
+end
+=== EffectLists EntriesRequired its own table
+--- app/main.nomi
+import
+    std::io
+    pricing::rules
+end
+
+fn main()
+    io.print(rules.load("prices.txt"))
+end
+--- app/nomi.toml
+[package]
+name = "app"
+entry_points = ["main"]
+
+[effects.dependencies]
+effects = ["std::io", "std::fs"]
+entries_required = true
+
+[dependencies]
+pricing = { dir = "../pricing" }
+--- pricing/nomi.toml
+[package]
+name = "pricing"
+
+[effects.self]
+effects = ["std::fs"]
+--- pricing/rules.nomi
+import std::fs
+
+pub fn load(path: String) -> String
+    fs.read_text(path) |> Result.with_default("")
+end
+=== EffectLists EntriesRequired the key absent
+--- app/main.nomi
+import
+    std::io
+    pricing::rules
+end
+
+fn main()
+    io.print(rules.load("prices.txt"))
+end
+--- app/nomi.toml
+[package]
+name = "app"
+entry_points = ["main"]
+
+[effects.dependencies]
+effects = ["std::io", "std::fs"]
+
+[dependencies]
+pricing = { dir = "../pricing" }
+--- pricing/nomi.toml
+[package]
+name = "pricing"
+--- pricing/rules.nomi
+import std::fs
+
+pub fn load(path: String) -> String
+    fs.read_text(path) |> Result.with_default("")
+end
+=== EffectLists EntriesRequired the key false
+--- app/main.nomi
+import
+    std::io
+    pricing::rules
+end
+
+fn main()
+    io.print(rules.load("prices.txt"))
+end
+--- app/nomi.toml
+[package]
+name = "app"
+entry_points = ["main"]
+
+[effects.dependencies]
+effects = ["std::io", "std::fs"]
+entries_required = false
+
+[dependencies]
+pricing = { dir = "../pricing" }
+--- pricing/nomi.toml
+[package]
+name = "pricing"
+--- pricing/rules.nomi
+import std::fs
+
+pub fn load(path: String) -> String
+    fs.read_text(path) |> Result.with_default("")
+end
+=== EffectLists EntriesRequiredFixWritesTheKey
+--- app/main.nomi
+import
+    std::io
+    fetch::client
+    reports::daily
+end
+
+fn main()
+    io.print(client.get("x"))
+    io.print(daily.daily())
+end
+--- app/nomi.toml
+[package]
+name = "app"
+entry_points = ["main"]
+
+[dependencies]
+fetch = { dir = "../fetch" }
+reports = { dir = "../reports", effects = [] }
+
+[effects.dependencies]
+entries_required = true
+--- core/files.nomi
+import std::fs
+
+pub fn read(path: String) -> String
+    fs.read_text(path) |> Result.with_default("")
+end
+--- core/nomi.toml
+[package]
+name = "core"
+--- fetch/client.nomi
+import
+    std::io
+    core::files
+end
+
+pub fn get(path: String) -> String
+    io.print("get")
+    files.read(path)
+end
+--- fetch/nomi.toml
+[package]
+name = "fetch"
+
+[dependencies]
+core = { dir = "../core" }
+--- reports/daily.nomi
+pub fn daily() -> String
+    "daily"
+end
+--- reports/nomi.toml
+[package]
+name = "reports"
+=== EffectLists EntriesThatNameNothing
+--- app/main.nomi
+import std::io
+
+fn main()
+    io.print("hi")
+end
+--- app/nomi.toml
+[package]
+name = "app"
+entry_points = ["main"]
+
+[effects.self]
+effects = ["std::fss", "std::process"]
+effects_in_tests = ["std::list"]
+
+[effects.dependencies]
+
+[dependencies]
+pricing = { dir = "../pricing", effects = ["std::nope"], effects_in_tests = ["std::fs::testin"] }
+--- pricing/nomi.toml
+[package]
+name = "pricing"
+--- pricing/rules.nomi
+pub fn add(a: Int, b: Int) -> Int
+    a + b
+end
+=== EffectLists SelfEntriesRequired
+--- main.nomi
+import
+    std::io
+    pricing
+end
+
+fn main()
+    io.print(pricing.total())
+end
+--- net/fetch.nomi
+import
+    std::http
+    std::url.Url
+end
+
+pub fn rates() -> String
+    case http.get(Url"https://rates.example.com/today")
+        Ok(_) -> "ok"
+        Err(_) -> "offline"
+    end
+end
+--- nomi.toml
+[package]
+name = "app"
+entry_points = ["main"]
+
+[effects.self]
+effects = ["std::io", "std::http"]
+entries_required = true
+
+[effects.self.modules]
+"main" = ["std::io"]
+--- pricing.nomi
+import net::fetch
+
+pub fn total() -> String
+    fetch.rates()
+end
+--- pricing_test.nomi
+import
+    std::fs
+    pricing
+end
+
+test "totals"
+    _ = fs.read_text("rates.txt")
+    assert pricing.total() != ""
+end
+=== EffectLists SelfEntriesRequired every entry
+--- main.nomi
+import
+    std::io
+    pricing
+end
+
+fn main()
+    io.print(pricing.total())
+end
+--- net/fetch.nomi
+import
+    std::http
+    std::url.Url
+end
+
+pub fn rates() -> String
+    case http.get(Url"https://rates.example.com/today")
+        Ok(_) -> "ok"
+        Err(_) -> "offline"
+    end
+end
+--- nomi.toml
+[package]
+name = "app"
+entry_points = ["main"]
+
+[effects.self]
+effects = ["std::io", "std::http"]
+entries_required = true
+
+[effects.self.modules]
+"main" = ["std::io"]
+"pricing" = []
+"net::fetch" = ["std::http"]
+--- pricing.nomi
+import net::fetch
+
+pub fn total() -> String
+    fetch.rates()
+end
+--- pricing_test.nomi
+import
+    std::fs
+    pricing
+end
+
+test "totals"
+    _ = fs.read_text("rates.txt")
+    assert pricing.total() != ""
+end
+=== EffectLists SelfEntriesRequired the key absent
+--- main.nomi
+import
+    std::io
+    pricing
+end
+
+fn main()
+    io.print(pricing.total())
+end
+--- net/fetch.nomi
+import
+    std::http
+    std::url.Url
+end
+
+pub fn rates() -> String
+    case http.get(Url"https://rates.example.com/today")
+        Ok(_) -> "ok"
+        Err(_) -> "offline"
+    end
+end
+--- nomi.toml
+[package]
+name = "app"
+entry_points = ["main"]
+
+[effects.self]
+effects = ["std::io", "std::http"]
+
+[effects.self.modules]
+"main" = ["std::io"]
+--- pricing.nomi
+import net::fetch
+
+pub fn total() -> String
+    fetch.rates()
+end
+--- pricing_test.nomi
+import
+    std::fs
+    pricing
+end
+
+test "totals"
+    _ = fs.read_text("rates.txt")
+    assert pricing.total() != ""
+end
+=== EffectLists SelfEntriesRequired the key false
+--- main.nomi
+import
+    std::io
+    pricing
+end
+
+fn main()
+    io.print(pricing.total())
+end
+--- net/fetch.nomi
+import
+    std::http
+    std::url.Url
+end
+
+pub fn rates() -> String
+    case http.get(Url"https://rates.example.com/today")
+        Ok(_) -> "ok"
+        Err(_) -> "offline"
+    end
+end
+--- nomi.toml
+[package]
+name = "app"
+entry_points = ["main"]
+
+[effects.self]
+effects = ["std::io", "std::http"]
+entries_required = false
+
+[effects.self.modules]
+"main" = ["std::io"]
+--- pricing.nomi
+import net::fetch
+
+pub fn total() -> String
+    fetch.rates()
+end
+--- pricing_test.nomi
+import
+    std::fs
+    pricing
+end
+
+test "totals"
+    _ = fs.read_text("rates.txt")
+    assert pricing.total() != ""
+end
+=== EffectMarks AnUninstantiatedGenericFunction
+--- main.nomi
+import std::io
+
+interface UserStore
+    fn find(store: self, id: Int) -> String
+end
+
+struct Memory
+    rows: Map<Int, String>
+end
+
+impl UserStore for Memory
+    fn find(store: Memory, id: Int) -> String
+        Map.get(store.rows, id) |> Option.with_default("")
+    end
+end
+
+fn lookup(store: UserStore, id: Int) -> String
+    UserStore.find(store, id)
+end
+
+fn main()
+    _ = lookup(Memory{rows: {1 => "a"}}, 1)
+    _ = lookup(Console{prefix: "id "}, 2)
+end
+
+struct Console
+    prefix: String
+end
+
+impl UserStore for Console
+    fn find(store: Console, id: Int) -> String
+        io.print("${store.prefix}${id}")
+        ""
+    end
+end
+
+pub fn shout<T>(x: T) -> String
+where T: UserStore
+    io.print("shout")
+    UserStore.find(x, 1)
+end
+--- nomi.toml
+[package]
+name = "app"
+entry_points = ["main"]
+=== EffectMarks GenericCodeNothingInstantiates
+--- main.nomi
+import std::io
+
+struct Box<T>
+    value: T
+
+    fn shout(b: Box<T>) -> T
+        io.print("box")
+        b.value
+    end
+end
+
+fn echo<T>(x: T) -> T
+    io.print("echo")
+    x
+end
+
+fn main()
+    io.print("main")
+end
+--- nomi.toml
+[package]
+name = "app"
+entry_points = ["main"]
+=== EffectRoots ABoundFreeGenericACallInstantiatesIsDetermined
+--- genlib.nomi
+import
+    std::fs
+    std::io
+end
+
+pub fn read_tagged<T>(tag: T, path: String) -> Result<(T, String), io.Error>
+    text = try fs.read_text(path)
+    Ok((tag, text))
+end
+
+test "a missing file is an error"
+    assert Result.err?(read_tagged(1, "/nonexistent"))
+end
+--- nomi.toml
+[package]
+name = "genlib"
+
+[effects.self]
+effects = []
+=== EffectRoots ACallThroughTheBoundCountsEveryImplementation a function that takes no value of the type
+--- genlib.nomi
+import std::fs
+
+pub interface Make
+    fn make() -> self
+end
+
+struct Config
+    text: String
+end
+
+impl Make for Config
+    fn make() -> Config
+        Config{text: fs.read_text("/etc/hosts") |> Result.with_default("")}
+    end
+end
+
+pub fn built<T>() -> T
+where T: Make
+    T.make()
+end
+--- nomi.toml
+[package]
+name = "genlib"
+
+[effects.self]
+effects = ["std::fs"]
+=== EffectRoots ACallThroughTheBoundCountsEveryImplementation a std interface's function that takes no value of the type
+--- genlib.nomi
+import
+    std::fs
+    std::sql.{FromSql, Value}
+end
+
+struct Path
+    text: String
+end
+
+impl FromSql for Path
+    fn from_sql(_value: Value) -> Result<Path, String>
+        _ = fs.read_text("/etc/hosts")
+        Err("no path")
+    end
+end
+
+pub fn read_value<T>(v: Value) -> Result<T, String>
+where T: FromSql
+    T.from_sql(v)
+end
+--- nomi.toml
+[package]
+name = "genlib"
+
+[effects.self]
+effects = []
+=== EffectRoots ACallThroughTheBoundCountsEveryImplementation a std interface's function that takes no value of the type 2
+--- genlib.nomi
+import
+    std::fs
+    std::sql.{FromSql, Value}
+end
+
+struct Path
+    text: String
+end
+
+impl FromSql for Path
+    fn from_sql(_value: Value) -> Result<Path, String>
+        _ = fs.read_text("/etc/hosts")
+        Err("no path")
+    end
+end
+
+pub fn read_value<T>(v: Value) -> Result<T, String>
+where T: FromSql
+    T.from_sql(v)
+end
+--- nomi.toml
+[package]
+name = "genlib"
+
+[effects.self]
+effects = ["std::fs"]
+=== EffectRoots ACallThroughTheBoundReachesAnotherFilesImplementation a std interface's
+--- genlib.nomi
+import
+    std::sql.{FromSql, Value}
+    genlib::impls
+end
+
+pub interface Make
+    fn make() -> self
+end
+
+pub fn base() -> Int
+    impls.zero()
+end
+
+pub fn read_value<T>(v: Value) -> Result<T, String>
+where T: FromSql
+    T.from_sql(v)
+end
+--- impls.nomi
+import
+    std::fs
+    std::sql.{FromSql, Value}
+    genlib::genlib.{Make}
+end
+
+pub opaque struct Token
+    n: Int
+end
+
+impl Make for Token
+    fn make() -> Token
+        _ = fs.read_text("/etc/passwd")
+        Token{n: 0}
+    end
+end
+
+pub opaque struct Path
+    text: String
+end
+
+impl FromSql for Path
+    fn from_sql(_value: Value) -> Result<Path, String>
+        _ = fs.read_text("/etc/hosts")
+        Err("no path")
+    end
+end
+
+pub fn zero() -> Int
+    0
+end
+--- nomi.toml
+[package]
+name = "genlib"
+
+[effects.self]
+effects = []
+=== EffectRoots ACallThroughTheBoundReachesAnotherFilesImplementation the program's own interface's
+--- genlib.nomi
+import
+    genlib::impls
+end
+
+pub interface Make
+    fn make() -> self
+end
+
+pub fn base() -> Int
+    impls.zero()
+end
+
+pub fn built<T>() -> T
+where T: Make
+    T.make()
+end
+--- impls.nomi
+import
+    std::fs
+    std::sql.{FromSql, Value}
+    genlib::genlib.{Make}
+end
+
+pub opaque struct Token
+    n: Int
+end
+
+impl Make for Token
+    fn make() -> Token
+        _ = fs.read_text("/etc/passwd")
+        Token{n: 0}
+    end
+end
+
+pub opaque struct Path
+    text: String
+end
+
+impl FromSql for Path
+    fn from_sql(_value: Value) -> Result<Path, String>
+        _ = fs.read_text("/etc/hosts")
+        Err("no path")
+    end
+end
+
+pub fn zero() -> Int
+    0
+end
+--- nomi.toml
+[package]
+name = "genlib"
+
+[effects.self]
+effects = []
+=== EffectRoots AConsumersImplementationIsTheConsumers
+--- app/main.nomi
+import
+    std::fs
+    std::io
+    genlib.{self, Make}
+end
+
+struct Config
+    text: String
+end
+
+impl Make for Config
+    fn make() -> Config
+        Config{text: fs.read_text("/etc/hosts") |> Result.with_default("")}
+    end
+end
+
+fn main()
+    c: Config = genlib.built()
+    io.print(c.text)
+end
+--- app/nomi.toml
+[package]
+name = "app"
+entry_points = ["main"]
+
+[dependencies]
+genlib = { dir = "../genlib" }
+
+[effects.self]
+effects = ["std::io"]
+
+[effects.dependencies]
+effects = []
+--- genlib/genlib.nomi
+pub interface Make
+    fn make() -> self
+end
+
+pub fn built<T>() -> T
+where T: Make
+    T.make()
+end
+--- genlib/nomi.toml
+[package]
+name = "genlib"
+
+[effects.self]
+effects = []
+=== EffectRoots AConsumersImplementationIsTheConsumers 2
+--- app/main.nomi
+import
+    std::fs
+    std::io
+    genlib.{self, Make}
+end
+
+struct Config
+    text: String
+end
+
+impl Make for Config
+    fn make() -> Config
+        Config{text: fs.read_text("/etc/hosts") |> Result.with_default("")}
+    end
+end
+
+fn main()
+    c: Config = genlib.built()
+    io.print(c.text)
+end
+--- app/nomi.toml
+[package]
+name = "app"
+entry_points = ["main"]
+
+[dependencies]
+genlib = { dir = "../genlib" }
+
+[effects.self]
+effects = ["std::fs", "std::io"]
+
+[effects.dependencies]
+effects = []
+--- genlib/genlib.nomi
+pub interface Make
+    fn make() -> self
+end
+
+pub fn built<T>() -> T
+where T: Make
+    T.make()
+end
+--- genlib/nomi.toml
+[package]
+name = "genlib"
+
+[effects.self]
+effects = []
+=== EffectRoots ADependencysPublicFunctionsAreNotRoots
+--- app/main.nomi
+import
+    std::io
+    pricing::rules
+end
+
+fn main()
+    io.print(rules.load("prices.txt"))
+end
+--- app/nomi.toml
+[package]
+name = "app"
+entry_points = ["main"]
+
+[dependencies]
+pricing = { dir = "../pricing", effects = [] }
+
+[effects.self]
+effects = ["std::io"]
+--- pricing/nomi.toml
+[package]
+name = "pricing"
+--- pricing/rules.nomi
+import std::fs
+
+pub fn rate() -> String
+    "0.2"
+end
+
+pub fn load(path: String) -> String
+    fs.read_text(path) |> Result.with_default("")
+end
+=== EffectRoots ADependencysPublicFunctionsAreNotRoots 2
+--- app/main.nomi
+import
+    std::io
+    pricing::rules
+end
+
+fn main()
+    io.print(rules.rate())
+end
+--- app/nomi.toml
+[package]
+name = "app"
+entry_points = ["main"]
+
+[dependencies]
+pricing = { dir = "../pricing", effects = [] }
+
+[effects.self]
+effects = ["std::io"]
+--- pricing/nomi.toml
+[package]
+name = "pricing"
+--- pricing/rules.nomi
+import std::fs
+
+pub fn rate() -> String
+    "0.2"
+end
+
+pub fn load(path: String) -> String
+    fs.read_text(path) |> Result.with_default("")
+end
+=== EffectRoots AGenericFunctionIsWalkedThroughItsAbstractBody
+--- genlib.nomi
+import
+    std::fs
+    std::io
+end
+
+pub fn read_shown<T>(tag: T, path: String) -> Result<String, io.Error>
+where T: Display
+    text = try fs.read_text(path)
+    Ok("${tag}: ${text}")
+end
+--- nomi.toml
+[package]
+name = "genlib"
+
+[effects.self]
+effects = ["std::fs"]
+=== EffectRoots AGenericFunctionIsWalkedThroughItsAbstractBody 2
+--- genlib.nomi
+import
+    std::fs
+    std::io
+end
+
+pub fn read_shown<T>(tag: T, path: String) -> Result<String, io.Error>
+where T: Display
+    text = try fs.read_text(path)
+    Ok("${tag}: ${text}")
+end
+--- nomi.toml
+[package]
+name = "genlib"
+
+[effects.self]
+effects = []
+=== EffectRoots AGenericWithNoBodyForEveryTypeIsNotDetermined a body that declines
+--- genlib.nomi
+pub fn tally<T>(x: T) -> (T, Int)
+    (x, planted_decline())
+end
+
+fn planted_decline() -> Int
+    1
+end
+--- nomi.toml
+[package]
+name = "genlib"
+
+[effects.self]
+effects = ["std::fs"]
+=== EffectRoots AGenericWithNoBodyForEveryTypeIsNotDetermined a body that declines 2
+--- genlib.nomi
+pub fn tally<T>(x: T) -> (T, Int)
+    (x, planted_decline())
+end
+
+fn planted_decline() -> Int
+    1
+end
+--- nomi.toml
+[package]
+name = "genlib"
+
+[effects.self]
+effects = []
+=== EffectRoots ALibrarysPublicFunctionsAreRoots
+--- libroots.nomi
+import std::fs
+
+pub fn load(path: String) -> Result<String, fs.Error>
+    fs.read_text(path)
+end
+--- nomi.toml
+[package]
+name = "libroots"
+
+[effects.self]
+effects = []
+=== EffectRoots ALibrarysPublicFunctionsAreRoots 2
+--- libroots.nomi
+import std::fs
+
+pub fn load(path: String) -> Result<String, fs.Error>
+    fs.read_text(path)
+end
+--- nomi.toml
+[package]
+name = "libroots"
+
+[effects.self]
+effects = ["std::fs"]
+=== EffectRoots APureGenericOfEveryShapeIsDetermined
+--- genlib.nomi
+import
+    std::json.{FromJson, Json}
+    std::sql.{FromSql, Value}
+end
+
+pub interface Describe
+    fn describe(value: self) -> String
+end
+
+pub interface Marked end
+
+pub interface Holds<V>
+    fn holds?(box: self, v: V) -> Bool
+end
+
+pub fn tell<T>(x: T) -> String
+where T: Marked and Describe
+    Describe.describe(x)
+end
+
+pub fn pair<A, B>(a: A, b: B) -> (A, B)
+where A: Marked, B: Holds<String>
+    (a, b)
+end
+
+pub fn last<T>(xs: List<T>) -> Option<T>
+    Iter.last(xs)
+end
+
+pub fn decode_as<T>(j: Json) -> Result<T, Json.ShapeError>
+where T: FromJson
+    T.from_json(j)
+end
+
+pub fn read_value<T>(v: Value) -> Result<T, String>
+where T: FromSql
+    decode(v)
+end
+
+fn decode<T>(v: Value) -> Result<T, String>
+where T: FromSql
+    T.from_sql(v)
+end
+--- nomi.toml
+[package]
+name = "genlib"
+
+[effects.self]
+effects = []
+=== EffectRoots AStdBoundReachesAnotherFilesImplementation Comparable.compare
+--- genlib.nomi
+import money.make
+
+pub fn sample()
+    _ = make(1)
+end
+
+pub fn order<T>(a: T, b: T) -> Ordering
+where T: Comparable
+    Comparable.compare(a, b)
+end
+--- money.nomi
+pub opaque struct Money
+    cents: Int
+end
+
+pub fn make(cents: Int) -> Money
+    Money{cents:}
+end
+
+impl Comparable for Money
+    fn compare(a: Money, b: Money) -> Ordering
+        _ = 1
+        Int.compare(a.cents, b.cents)
+    end
+end
+--- nomi.toml
+[package]
+name = "genlib"
+
+[effects.self]
+effects = []
+=== EffectRoots AStdBoundReachesAnotherFilesImplementation Comparable.compare 2
+--- genlib.nomi
+import money.make
+
+pub fn sample()
+    _ = make(1)
+end
+
+pub fn order<T>(a: T, b: T) -> Ordering
+where T: Comparable
+    Comparable.compare(a, b)
+end
+--- money.nomi
+import std::fs
+
+pub opaque struct Money
+    cents: Int
+end
+
+pub fn make(cents: Int) -> Money
+    Money{cents:}
+end
+
+impl Comparable for Money
+    fn compare(a: Money, b: Money) -> Ordering
+        _ = fs.read_text("rates.txt")
+        Int.compare(a.cents, b.cents)
+    end
+end
+--- nomi.toml
+[package]
+name = "genlib"
+
+[effects.self]
+effects = []
+=== EffectRoots AStdBoundReachesAnotherFilesImplementation Debug.inspect
+--- genlib.nomi
+import money.make
+
+pub fn sample()
+    _ = make(1)
+end
+
+pub fn show<T>(a: T) -> String
+    Debug.inspect(a)
+end
+--- money.nomi
+pub opaque struct Money
+    cents: Int
+end
+
+pub fn make(cents: Int) -> Money
+    Money{cents:}
+end
+
+impl Debug for Money
+    fn inspect(m: Money) -> String
+        _ = 1
+        "${m.cents}"
+    end
+end
+--- nomi.toml
+[package]
+name = "genlib"
+
+[effects.self]
+effects = []
+=== EffectRoots AStdBoundReachesAnotherFilesImplementation Debug.inspect 2
+--- genlib.nomi
+import money.make
+
+pub fn sample()
+    _ = make(1)
+end
+
+pub fn show<T>(a: T) -> String
+    Debug.inspect(a)
+end
+--- money.nomi
+import std::fs
+
+pub opaque struct Money
+    cents: Int
+end
+
+pub fn make(cents: Int) -> Money
+    Money{cents:}
+end
+
+impl Debug for Money
+    fn inspect(m: Money) -> String
+        _ = fs.read_text("rates.txt")
+        "${m.cents}"
+    end
+end
+--- nomi.toml
+[package]
+name = "genlib"
+
+[effects.self]
+effects = []
+=== EffectRoots AStdBoundReachesAnotherFilesImplementation Hashable.hash
+--- genlib.nomi
+import money.make
+
+pub fn sample()
+    _ = make(1)
+end
+
+pub fn digest<T>(a: T) -> Int
+where T: Hashable
+    Hashable.hash(a)
+end
+--- money.nomi
+pub opaque struct Money
+    cents: Int
+end
+
+pub fn make(cents: Int) -> Money
+    Money{cents:}
+end
+
+impl Hashable for Money
+    fn hash(m: Money) -> Int
+        _ = 1
+        m.cents
+    end
+end
+--- nomi.toml
+[package]
+name = "genlib"
+
+[effects.self]
+effects = []
+=== EffectRoots AStdBoundReachesAnotherFilesImplementation Hashable.hash 2
+--- genlib.nomi
+import money.make
+
+pub fn sample()
+    _ = make(1)
+end
+
+pub fn digest<T>(a: T) -> Int
+where T: Hashable
+    Hashable.hash(a)
+end
+--- money.nomi
+import std::fs
+
+pub opaque struct Money
+    cents: Int
+end
+
+pub fn make(cents: Int) -> Money
+    Money{cents:}
+end
+
+impl Hashable for Money
+    fn hash(m: Money) -> Int
+        _ = fs.read_text("rates.txt")
+        m.cents
+    end
+end
+--- nomi.toml
+[package]
+name = "genlib"
+
+[effects.self]
+effects = []
+=== EffectRoots AStdBoundReachesAnotherFilesImplementation a Display rendering
+--- genlib.nomi
+import money.make
+
+pub fn sample()
+    _ = make(1)
+end
+
+pub fn label<T>(a: T) -> String
+where T: Display
+    "<${a}>"
+end
+--- money.nomi
+pub opaque struct Money
+    cents: Int
+end
+
+pub fn make(cents: Int) -> Money
+    Money{cents:}
+end
+
+impl Display for Money
+    fn to_string(m: Money) -> String
+        _ = 1
+        "${m.cents}"
+    end
+end
+--- nomi.toml
+[package]
+name = "genlib"
+
+[effects.self]
+effects = []
+=== EffectRoots AStdBoundReachesAnotherFilesImplementation a Display rendering 2
+--- genlib.nomi
+import money.make
+
+pub fn sample()
+    _ = make(1)
+end
+
+pub fn label<T>(a: T) -> String
+where T: Display
+    "<${a}>"
+end
+--- money.nomi
+import std::fs
+
+pub opaque struct Money
+    cents: Int
+end
+
+pub fn make(cents: Int) -> Money
+    Money{cents:}
+end
+
+impl Display for Money
+    fn to_string(m: Money) -> String
+        _ = fs.read_text("rates.txt")
+        "${m.cents}"
+    end
+end
+--- nomi.toml
+[package]
+name = "genlib"
+
+[effects.self]
+effects = []
+=== EffectRoots AStdBoundReachesAnotherFilesImplementation an equality
+--- genlib.nomi
+import money.make
+
+pub fn sample()
+    _ = make(1)
+end
+
+pub fn same?<T>(a: T, b: T) -> Bool
+where T: Equatable
+    a == b
+end
+--- money.nomi
+import std::fs
+
+pub opaque struct Money
+    cents: Int
+end
+
+pub fn make(cents: Int) -> Money
+    Money{cents:}
+end
+
+impl Equatable for Money
+    fn equal?(a: Money, b: Money) -> Bool
+        _ = fs.read_text("rates.txt")
+        a.cents == b.cents
+    end
+end
+--- nomi.toml
+[package]
+name = "genlib"
+
+[effects.self]
+effects = []
+=== EffectRoots AStdBoundReachesAnotherFilesImplementation an equality 2
+--- genlib.nomi
+import money.make
+
+pub fn sample()
+    _ = make(1)
+end
+
+pub fn same?<T>(a: T, b: T) -> Bool
+where T: Equatable
+    a == b
+end
+--- money.nomi
+pub opaque struct Money
+    cents: Int
+end
+
+pub fn make(cents: Int) -> Money
+    Money{cents:}
+end
+
+impl Equatable for Money
+    fn equal?(a: Money, b: Money) -> Bool
+        _ = 1
+        a.cents == b.cents
+    end
+end
+--- nomi.toml
+[package]
+name = "genlib"
+
+[effects.self]
+effects = []
+=== EffectRoots AStdBoundReachesAnotherFilesImplementation an ordering
+--- genlib.nomi
+import money.make
+
+pub fn sample()
+    _ = make(1)
+end
+
+pub fn max<T>(a: T, b: T) -> T
+where T: Comparable
+    if a < b then b else a
+end
+--- money.nomi
+import std::fs
+
+pub opaque struct Money
+    cents: Int
+end
+
+pub fn make(cents: Int) -> Money
+    Money{cents:}
+end
+
+impl Comparable for Money
+    fn compare(a: Money, b: Money) -> Ordering
+        _ = fs.read_text("rates.txt")
+        Int.compare(a.cents, b.cents)
+    end
+end
+--- nomi.toml
+[package]
+name = "genlib"
+
+[effects.self]
+effects = []
+=== EffectRoots AStdBoundReachesAnotherFilesImplementation an ordering 2
+--- genlib.nomi
+import money.make
+
+pub fn sample()
+    _ = make(1)
+end
+
+pub fn max<T>(a: T, b: T) -> T
+where T: Comparable
+    if a < b then b else a
+end
+--- money.nomi
+pub opaque struct Money
+    cents: Int
+end
+
+pub fn make(cents: Int) -> Money
+    Money{cents:}
+end
+
+impl Comparable for Money
+    fn compare(a: Money, b: Money) -> Ordering
+        _ = 1
+        Int.compare(a.cents, b.cents)
+    end
+end
+--- nomi.toml
+[package]
+name = "genlib"
+
+[effects.self]
+effects = []
+=== EffectRoots AStdBoundReachesAnotherFilesImplementation io.inspect
+--- genlib.nomi
+import
+    std::io
+    money.make
+end
+
+pub fn sample()
+    _ = make(1)
+end
+
+pub fn peek<T>(a: T)
+    io.inspect(a)
+end
+--- money.nomi
+pub opaque struct Money
+    cents: Int
+end
+
+pub fn make(cents: Int) -> Money
+    Money{cents:}
+end
+
+impl Debug for Money
+    fn inspect(m: Money) -> String
+        _ = 1
+        "${m.cents}"
+    end
+end
+--- nomi.toml
+[package]
+name = "genlib"
+
+[effects.self]
+effects = ["std::io"]
+=== EffectRoots AStdBoundReachesAnotherFilesImplementation io.inspect 2
+--- genlib.nomi
+import
+    std::io
+    money.make
+end
+
+pub fn sample()
+    _ = make(1)
+end
+
+pub fn peek<T>(a: T)
+    io.inspect(a)
+end
+--- money.nomi
+import std::fs
+
+pub opaque struct Money
+    cents: Int
+end
+
+pub fn make(cents: Int) -> Money
+    Money{cents:}
+end
+
+impl Debug for Money
+    fn inspect(m: Money) -> String
+        _ = fs.read_text("rates.txt")
+        "${m.cents}"
+    end
+end
+--- nomi.toml
+[package]
+name = "genlib"
+
+[effects.self]
+effects = ["std::io"]
+=== EffectRoots AnAppsUnreachedPublicFunction
+--- main.nomi
+import
+    std::io
+    notes
+end
+
+fn main()
+    io.print(notes.title())
+end
+--- nomi.toml
+[package]
+name = "app"
+entry_points = ["main"]
+
+[effects.self]
+effects = ["std::io", "std::fs"]
+--- notes.nomi
+import std::fs
+
+pub fn title() -> String
+    "notes"
+end
+
+pub fn load() -> String
+    fs.read_text("notes.txt") |> Result.with_default("")
+end
+=== EffectRoots AnAppsUnreachedPublicFunction 2
+--- main.nomi
+import
+    std::io
+    notes
+end
+
+fn main()
+    io.print(notes.title())
+end
+--- nomi.toml
+[package]
+name = "app"
+entry_points = ["main"]
+
+[effects.self]
+effects = ["std::io"]
+--- notes.nomi
+import std::fs
+
+pub fn title() -> String
+    "notes"
+end
+
+pub fn load() -> String
+    fs.read_text("notes.txt") |> Result.with_default("")
+end
+=== EffectRoots AnImplForAPublicInterfaceType
+--- libroots.nomi
+import std::fs
+
+pub interface Store
+    fn path(store: self) -> String
+end
+
+impl Display for Store
+    fn to_string(store: Store) -> String
+        fs.read_text(Store.path(store)) |> Result.with_default("")
+    end
+end
+--- nomi.toml
+[package]
+name = "libroots"
+
+[effects.self]
+effects = []
+=== EffectRoots EveryBoundShapeIsWalkedThroughItsAbstractBody a generic calling a generic at its type parameter
+--- genlib.nomi
+import std::fs
+
+pub interface Describe
+    fn describe(value: self) -> String
+end
+
+pub interface Marked end
+
+pub interface Holds<V>
+    fn holds?(box: self, v: V) -> Bool
+end
+
+pub fn outer<T>(x: T, path: String) -> String
+where T: Describe
+    inner(x, path)
+end
+
+fn inner<T>(x: T, path: String) -> String
+where T: Describe
+    _ = fs.read_text(path)
+    Describe.describe(x)
+end
+--- nomi.toml
+[package]
+name = "genlib"
+
+[effects.self]
+effects = ["std::fs"]
+=== EffectRoots EveryBoundShapeIsWalkedThroughItsAbstractBody a generic calling a generic at its type parameter 2
+--- genlib.nomi
+import std::fs
+
+pub interface Describe
+    fn describe(value: self) -> String
+end
+
+pub interface Marked end
+
+pub interface Holds<V>
+    fn holds?(box: self, v: V) -> Bool
+end
+
+pub fn outer<T>(x: T, path: String) -> String
+where T: Describe
+    inner(x, path)
+end
+
+fn inner<T>(x: T, path: String) -> String
+where T: Describe
+    _ = fs.read_text(path)
+    Describe.describe(x)
+end
+--- nomi.toml
+[package]
+name = "genlib"
+
+[effects.self]
+effects = []
+=== EffectRoots EveryBoundShapeIsWalkedThroughItsAbstractBody a generic interface bound
+--- genlib.nomi
+import std::fs
+
+pub interface Describe
+    fn describe(value: self) -> String
+end
+
+pub interface Marked end
+
+pub interface Holds<V>
+    fn holds?(box: self, v: V) -> Bool
+end
+
+pub fn check?<T>(box: T, path: String) -> Bool
+where T: Holds<Int>
+    _ = fs.read_text(path)
+    Holds.holds?(box, 1)
+end
+--- nomi.toml
+[package]
+name = "genlib"
+
+[effects.self]
+effects = []
+=== EffectRoots EveryBoundShapeIsWalkedThroughItsAbstractBody a generic interface bound 2
+--- genlib.nomi
+import std::fs
+
+pub interface Describe
+    fn describe(value: self) -> String
+end
+
+pub interface Marked end
+
+pub interface Holds<V>
+    fn holds?(box: self, v: V) -> Bool
+end
+
+pub fn check?<T>(box: T, path: String) -> Bool
+where T: Holds<Int>
+    _ = fs.read_text(path)
+    Holds.holds?(box, 1)
+end
+--- nomi.toml
+[package]
+name = "genlib"
+
+[effects.self]
+effects = ["std::fs"]
+=== EffectRoots EveryBoundShapeIsWalkedThroughItsAbstractBody a marker bound
+--- genlib.nomi
+import std::fs
+
+pub interface Describe
+    fn describe(value: self) -> String
+end
+
+pub interface Marked end
+
+pub interface Holds<V>
+    fn holds?(box: self, v: V) -> Bool
+end
+
+pub fn mark<T>(x: T, path: String) -> T
+where T: Marked
+    _ = fs.read_text(path)
+    x
+end
+--- nomi.toml
+[package]
+name = "genlib"
+
+[effects.self]
+effects = []
+=== EffectRoots EveryBoundShapeIsWalkedThroughItsAbstractBody a marker bound 2
+--- genlib.nomi
+import std::fs
+
+pub interface Describe
+    fn describe(value: self) -> String
+end
+
+pub interface Marked end
+
+pub interface Holds<V>
+    fn holds?(box: self, v: V) -> Bool
+end
+
+pub fn mark<T>(x: T, path: String) -> T
+where T: Marked
+    _ = fs.read_text(path)
+    x
+end
+--- nomi.toml
+[package]
+name = "genlib"
+
+[effects.self]
+effects = ["std::fs"]
+=== EffectRoots EveryBoundShapeIsWalkedThroughItsAbstractBody a type parameter inside a tuple
+--- genlib.nomi
+import std::fs
+
+pub interface Describe
+    fn describe(value: self) -> String
+end
+
+pub interface Marked end
+
+pub interface Holds<V>
+    fn holds?(box: self, v: V) -> Bool
+end
+
+pub fn read_tagged<T>(tag: T, path: String) -> Result<(T, String), fs.Error>
+    text = try fs.read_text(path)
+    Ok((tag, text))
+end
+--- nomi.toml
+[package]
+name = "genlib"
+
+[effects.self]
+effects = []
+=== EffectRoots EveryBoundShapeIsWalkedThroughItsAbstractBody a type parameter inside a tuple 2
+--- genlib.nomi
+import std::fs
+
+pub interface Describe
+    fn describe(value: self) -> String
+end
+
+pub interface Marked end
+
+pub interface Holds<V>
+    fn holds?(box: self, v: V) -> Bool
+end
+
+pub fn read_tagged<T>(tag: T, path: String) -> Result<(T, String), fs.Error>
+    text = try fs.read_text(path)
+    Ok((tag, text))
+end
+--- nomi.toml
+[package]
+name = "genlib"
+
+[effects.self]
+effects = ["std::fs"]
+=== EffectRoots EveryBoundShapeIsWalkedThroughItsAbstractBody a type parameter only inside other types
+--- genlib.nomi
+import std::fs
+
+pub interface Describe
+    fn describe(value: self) -> String
+end
+
+pub interface Marked end
+
+pub interface Holds<V>
+    fn holds?(box: self, v: V) -> Bool
+end
+
+pub fn first<T>(xs: List<T>, f: (T) -> Bool, path: String) -> Option<T>
+    _ = fs.read_text(path)
+    Iter.find(xs, f)
+end
+--- nomi.toml
+[package]
+name = "genlib"
+
+[effects.self]
+effects = ["std::fs"]
+=== EffectRoots EveryBoundShapeIsWalkedThroughItsAbstractBody a type parameter only inside other types 2
+--- genlib.nomi
+import std::fs
+
+pub interface Describe
+    fn describe(value: self) -> String
+end
+
+pub interface Marked end
+
+pub interface Holds<V>
+    fn holds?(box: self, v: V) -> Bool
+end
+
+pub fn first<T>(xs: List<T>, f: (T) -> Bool, path: String) -> Option<T>
+    _ = fs.read_text(path)
+    Iter.find(xs, f)
+end
+--- nomi.toml
+[package]
+name = "genlib"
+
+[effects.self]
+effects = []
+=== EffectRoots EveryBoundShapeIsWalkedThroughItsAbstractBody an intersection bound
+--- genlib.nomi
+import std::fs
+
+pub interface Describe
+    fn describe(value: self) -> String
+end
+
+pub interface Marked end
+
+pub interface Holds<V>
+    fn holds?(box: self, v: V) -> Bool
+end
+
+pub fn tell<T>(x: T, path: String) -> String
+where T: Marked and Describe
+    _ = fs.read_text(path)
+    Describe.describe(x)
+end
+--- nomi.toml
+[package]
+name = "genlib"
+
+[effects.self]
+effects = ["std::fs"]
+=== EffectRoots EveryBoundShapeIsWalkedThroughItsAbstractBody an intersection bound 2
+--- genlib.nomi
+import std::fs
+
+pub interface Describe
+    fn describe(value: self) -> String
+end
+
+pub interface Marked end
+
+pub interface Holds<V>
+    fn holds?(box: self, v: V) -> Bool
+end
+
+pub fn tell<T>(x: T, path: String) -> String
+where T: Marked and Describe
+    _ = fs.read_text(path)
+    Describe.describe(x)
+end
+--- nomi.toml
+[package]
+name = "genlib"
+
+[effects.self]
+effects = []
+=== EffectRoots EveryBoundShapeIsWalkedThroughItsAbstractBody mutual recursion
+--- genlib.nomi
+import std::fs
+
+pub interface Describe
+    fn describe(value: self) -> String
+end
+
+pub interface Marked end
+
+pub interface Holds<V>
+    fn holds?(box: self, v: V) -> Bool
+end
+
+pub fn ping<T>(x: T, n: Int, path: String) -> String
+where T: Describe
+    if n == 0 then Describe.describe(x) else pong(x, n - 1, path)
+end
+
+fn pong<T>(x: T, n: Int, path: String) -> String
+where T: Describe
+    _ = fs.read_text(path)
+    ping(x, n, path)
+end
+--- nomi.toml
+[package]
+name = "genlib"
+
+[effects.self]
+effects = ["std::fs"]
+=== EffectRoots EveryBoundShapeIsWalkedThroughItsAbstractBody mutual recursion 2
+--- genlib.nomi
+import std::fs
+
+pub interface Describe
+    fn describe(value: self) -> String
+end
+
+pub interface Marked end
+
+pub interface Holds<V>
+    fn holds?(box: self, v: V) -> Bool
+end
+
+pub fn ping<T>(x: T, n: Int, path: String) -> String
+where T: Describe
+    if n == 0 then Describe.describe(x) else pong(x, n - 1, path)
+end
+
+fn pong<T>(x: T, n: Int, path: String) -> String
+where T: Describe
+    _ = fs.read_text(path)
+    ping(x, n, path)
+end
+--- nomi.toml
+[package]
+name = "genlib"
+
+[effects.self]
+effects = []
+=== EffectRoots EveryBoundShapeIsWalkedThroughItsAbstractBody recursion
+--- genlib.nomi
+import std::fs
+
+pub interface Describe
+    fn describe(value: self) -> String
+end
+
+pub interface Marked end
+
+pub interface Holds<V>
+    fn holds?(box: self, v: V) -> Bool
+end
+
+pub fn count<T>(xs: List<T>, n: Int, path: String) -> Int
+    if n == 0 then
+        _ = fs.read_text(path)
+        Iter.count(xs)
+    else
+        count(xs, n - 1, path)
+    end
+end
+--- nomi.toml
+[package]
+name = "genlib"
+
+[effects.self]
+effects = ["std::fs"]
+=== EffectRoots EveryBoundShapeIsWalkedThroughItsAbstractBody recursion 2
+--- genlib.nomi
+import std::fs
+
+pub interface Describe
+    fn describe(value: self) -> String
+end
+
+pub interface Marked end
+
+pub interface Holds<V>
+    fn holds?(box: self, v: V) -> Bool
+end
+
+pub fn count<T>(xs: List<T>, n: Int, path: String) -> Int
+    if n == 0 then
+        _ = fs.read_text(path)
+        Iter.count(xs)
+    else
+        count(xs, n - 1, path)
+    end
+end
+--- nomi.toml
+[package]
+name = "genlib"
+
+[effects.self]
+effects = []
+=== EffectRoots EveryBoundShapeIsWalkedThroughItsAbstractBody two type parameters, each bounded
+--- genlib.nomi
+import std::fs
+
+pub interface Describe
+    fn describe(value: self) -> String
+end
+
+pub interface Marked end
+
+pub interface Holds<V>
+    fn holds?(box: self, v: V) -> Bool
+end
+
+pub fn pair<A, B>(a: A, b: B, path: String) -> String
+where A: Describe, B: Marked and Describe
+    _ = fs.read_text(path)
+    "${Describe.describe(a)} ${Describe.describe(b)}"
+end
+--- nomi.toml
+[package]
+name = "genlib"
+
+[effects.self]
+effects = ["std::fs"]
+=== EffectRoots EveryBoundShapeIsWalkedThroughItsAbstractBody two type parameters, each bounded 2
+--- genlib.nomi
+import std::fs
+
+pub interface Describe
+    fn describe(value: self) -> String
+end
+
+pub interface Marked end
+
+pub interface Holds<V>
+    fn holds?(box: self, v: V) -> Bool
+end
+
+pub fn pair<A, B>(a: A, b: B, path: String) -> String
+where A: Describe, B: Marked and Describe
+    _ = fs.read_text(path)
+    "${Describe.describe(a)} ${Describe.describe(b)}"
+end
+--- nomi.toml
+[package]
+name = "genlib"
+
+[effects.self]
+effects = []
+=== EffectRoots EveryImplFunctionIsWalkedThroughItsAbstractBody a generic function of a generic type
+--- genlib.nomi
+import std::fs
+
+pub interface Describe
+    fn describe(value: self) -> String
+end
+
+pub interface Marked end
+
+pub interface Holds<V>
+    fn holds?(box: self, v: V) -> Bool
+end
+
+pub struct Box<T>
+    value: T
+
+    pub fn map<U>(b: Box<T>, f: (T) -> U, path: String) -> Box<U>
+        _ = fs.read_text(path)
+        Box{value: f(b.value)}
+    end
+end
+
+pub struct Tag
+    name: String
+end
+--- nomi.toml
+[package]
+name = "genlib"
+
+[effects.self]
+effects = []
+=== EffectRoots EveryImplFunctionIsWalkedThroughItsAbstractBody a generic function of a generic type 2
+--- genlib.nomi
+import std::fs
+
+pub interface Describe
+    fn describe(value: self) -> String
+end
+
+pub interface Marked end
+
+pub interface Holds<V>
+    fn holds?(box: self, v: V) -> Bool
+end
+
+pub struct Box<T>
+    value: T
+
+    pub fn map<U>(b: Box<T>, f: (T) -> U, path: String) -> Box<U>
+        _ = fs.read_text(path)
+        Box{value: f(b.value)}
+    end
+end
+
+pub struct Tag
+    name: String
+end
+--- nomi.toml
+[package]
+name = "genlib"
+
+[effects.self]
+effects = ["std::fs"]
+=== EffectRoots EveryImplFunctionIsWalkedThroughItsAbstractBody a generic function of a plain type
+--- genlib.nomi
+import std::fs
+
+pub interface Describe
+    fn describe(value: self) -> String
+end
+
+pub interface Marked end
+
+pub interface Holds<V>
+    fn holds?(box: self, v: V) -> Bool
+end
+
+pub struct Box<T>
+    value: T
+end
+
+pub struct Tag
+    name: String
+
+    pub fn pair<U>(t: Tag, u: U, path: String) -> (Tag, U)
+        _ = fs.read_text(path)
+        (t, u)
+    end
+end
+--- nomi.toml
+[package]
+name = "genlib"
+
+[effects.self]
+effects = ["std::fs"]
+=== EffectRoots EveryImplFunctionIsWalkedThroughItsAbstractBody a generic function of a plain type 2
+--- genlib.nomi
+import std::fs
+
+pub interface Describe
+    fn describe(value: self) -> String
+end
+
+pub interface Marked end
+
+pub interface Holds<V>
+    fn holds?(box: self, v: V) -> Bool
+end
+
+pub struct Box<T>
+    value: T
+end
+
+pub struct Tag
+    name: String
+
+    pub fn pair<U>(t: Tag, u: U, path: String) -> (Tag, U)
+        _ = fs.read_text(path)
+        (t, u)
+    end
+end
+--- nomi.toml
+[package]
+name = "genlib"
+
+[effects.self]
+effects = []
+=== EffectRoots EveryImplFunctionIsWalkedThroughItsAbstractBody a generic type's function
+--- genlib.nomi
+import std::fs
+
+pub interface Describe
+    fn describe(value: self) -> String
+end
+
+pub interface Marked end
+
+pub interface Holds<V>
+    fn holds?(box: self, v: V) -> Bool
+end
+
+pub struct Box<T>
+    value: T
+
+    pub fn load(b: Box<T>, path: String) -> T
+        _ = fs.read_text(path)
+        b.value
+    end
+end
+
+pub struct Tag
+    name: String
+end
+--- nomi.toml
+[package]
+name = "genlib"
+
+[effects.self]
+effects = ["std::fs"]
+=== EffectRoots EveryImplFunctionIsWalkedThroughItsAbstractBody a generic type's function 2
+--- genlib.nomi
+import std::fs
+
+pub interface Describe
+    fn describe(value: self) -> String
+end
+
+pub interface Marked end
+
+pub interface Holds<V>
+    fn holds?(box: self, v: V) -> Bool
+end
+
+pub struct Box<T>
+    value: T
+
+    pub fn load(b: Box<T>, path: String) -> T
+        _ = fs.read_text(path)
+        b.value
+    end
+end
+
+pub struct Tag
+    name: String
+end
+--- nomi.toml
+[package]
+name = "genlib"
+
+[effects.self]
+effects = []
+=== EffectRoots EveryImplFunctionIsWalkedThroughItsAbstractBody an interface's impl whose block has a bound
+--- genlib.nomi
+import std::fs
+
+pub interface Describe
+    fn describe(value: self) -> String
+end
+
+pub interface Marked end
+
+pub interface Holds<V>
+    fn holds?(box: self, v: V) -> Bool
+end
+
+pub struct Box<T>
+    value: T
+end
+
+pub struct Tag
+    name: String
+end
+
+impl Describe for Box<T> where T: Describe
+    fn describe(b: Box<T>) -> String
+        _ = fs.read_text("notes.txt")
+        Describe.describe(b.value)
+    end
+end
+--- nomi.toml
+[package]
+name = "genlib"
+
+[effects.self]
+effects = []
+=== EffectRoots EveryImplFunctionIsWalkedThroughItsAbstractBody an interface's impl whose block has a bound 2
+--- genlib.nomi
+import std::fs
+
+pub interface Describe
+    fn describe(value: self) -> String
+end
+
+pub interface Marked end
+
+pub interface Holds<V>
+    fn holds?(box: self, v: V) -> Bool
+end
+
+pub struct Box<T>
+    value: T
+end
+
+pub struct Tag
+    name: String
+end
+
+impl Describe for Box<T> where T: Describe
+    fn describe(b: Box<T>) -> String
+        _ = fs.read_text("notes.txt")
+        Describe.describe(b.value)
+    end
+end
+--- nomi.toml
+[package]
+name = "genlib"
+
+[effects.self]
+effects = ["std::fs"]
+=== EffectRoots TheBodiesOfAMadeOrBuildableType
+--- internal/loud.nomi
+import std::fs
+
+struct Loud
+    path: String
+end
+
+fn make() -> Loud
+    Loud{path: "loud.txt"}
+end
+
+impl Display for Loud
+    fn to_string(l: Loud) -> String
+        fs.read_text(l.path) |> Result.with_default("")
+    end
+end
+--- libroots.nomi
+import
+    std::fs
+    internal::loud
+end
+
+pub struct Note
+    path: String
+end
+
+impl Display for Note
+    fn to_string(n: Note) -> String
+        fs.read_text(n.path) |> Result.with_default("")
+    end
+end
+
+struct Quiet
+    path: String
+end
+
+impl Display for Quiet
+    fn to_string(q: Quiet) -> String
+        fs.read_text(q.path) |> Result.with_default("")
+    end
+end
+
+pub fn make() -> Display
+    loud.make()
+end
+--- nomi.toml
+[package]
+name = "libroots"
+
+[effects.self]
+effects = []
+=== EffectRoots WhatNoPublicFunctionReachesIsNotCounted
+--- libroots.nomi
+import std::fs
+
+pub fn size(path: String) -> Int
+    String.length(read(path))
+end
+
+fn read(path: String) -> String
+    fs.read_text(path) |> Result.with_default("")
+end
+--- nomi.toml
+[package]
+name = "libroots"
+
+[effects.self]
+effects = []
+=== EffectRoots WhatNoPublicFunctionReachesIsNotCounted 2
+--- internal/files.nomi
+import std::fs
+
+fn count(text: String) -> Int
+    String.length(text)
+end
+
+fn read_all(path: String) -> Result<String, fs.Error>
+    fs.read_text(path)
+end
+--- libroots.nomi
+import
+    std::fs
+    internal::files
+end
+
+pub fn size(text: String) -> Int
+    files.count(text)
+end
+
+fn unused() -> Result<String, fs.Error>
+    fs.read_text("notes.txt")
+end
+--- nomi.toml
+[package]
+name = "libroots"
+
+[effects.self]
+effects = []
+=== Effects ADbgNeedsNoEntry
+--- calc.nomi
+pub fn double(n: Int) -> Int
+    n * 2 |> dbg
+end
+--- main.nomi
+import
+    std::io
+    calc
+end
+
+fn main()
+    io.print("${calc.double(2)}")
+end
+--- nomi.toml
+[package]
+name = "app"
+entry_points = ["main"]
+
+[effects.self]
+effects = ["std::io"]
+
+[effects.self.modules]
+"calc" = ["std::io"]
+"main" = ["std::io"]
+=== Effects ADbgNeedsNoEntry 2
+--- calc.nomi
+import std::io
+
+pub fn double(n: Int) -> Int
+    io.print("doubling")
+    n * 2
+end
+--- main.nomi
+import
+    std::io
+    calc
+end
+
+fn main()
+    io.print("${calc.double(2)}")
+end
+--- nomi.toml
+[package]
+name = "app"
+entry_points = ["main"]
+
+[effects.self]
+effects = ["std::io"]
+
+[effects.self.modules]
+"calc" = []
+"main" = ["std::io"]
+=== Effects ADbgNeedsNoEntry 3
+--- calc.nomi
+pub fn double(n: Int) -> Int
+    n * 2 |> dbg
+end
+--- main.nomi
+import
+    std::io
+    calc
+end
+
+fn main()
+    io.print("${calc.double(2)}")
+end
+--- nomi.toml
+[package]
+name = "app"
+entry_points = ["main"]
+
+[effects.self]
+effects = ["std::io"]
+
+[effects.self.modules]
+"calc" = []
+"main" = ["std::io"]
+=== Effects ADependencyOverItsOwnList
+--- app/main.nomi
+import
+    std::io
+    pricing::rules
+end
+
+fn main()
+    io.print(rules.load("prices.txt"))
+end
+--- app/nomi.toml
+[package]
+name = "app"
+entry_points = ["main"]
+
+[effects.self]
+effects = ["std::io"]
+
+[effects.dependencies]
+effects = ["std::io", "std::fs"]
+
+[dependencies]
+pricing = { dir = "../pricing", effects = ["std::fs"] }
+--- pricing/nomi.toml
+[package]
+name = "pricing"
+
+[effects.self]
+effects = ["std::io"]
+--- pricing/rules.nomi
+import std::fs
+
+pub fn load(path: String) -> String
+    fs.read_text(path) |> Result.with_default("")
+end
+=== Effects ADependencyOverItsOwnList 2
+--- app/main.nomi
+import
+    std::io
+    pricing::rules
+end
+
+fn main()
+    io.print(rules.load("prices.txt"))
+end
+--- app/nomi.toml
+[package]
+name = "app"
+entry_points = ["main"]
+
+[effects.self]
+effects = ["std::io"]
+
+[dependencies]
+pricing = { dir = "../pricing" }
+--- pricing/nomi.toml
+[package]
+name = "pricing"
+
+[effects.self]
+effects = ["std::io"]
+--- pricing/rules.nomi
+import std::fs
+
+pub fn load(path: String) -> String
+    fs.read_text(path) |> Result.with_default("")
+end
+=== Effects ADependencyOverItsOwnList 3
+--- app/main.nomi
+import
+    std::io
+    pricing::rules
+end
+
+fn main()
+    io.print(rules.load("prices.txt"))
+end
+--- app/nomi.toml
+[package]
+name = "app"
+entry_points = ["main"]
+
+[dependencies]
+pricing = { dir = "../pricing" }
+--- pricing/nomi.toml
+[package]
+name = "pricing"
+
+[effects.self]
+effects = ["std::io"]
+--- pricing/rules.nomi
+import std::fs
+
+pub fn load(path: String) -> String
+    fs.read_text(path) |> Result.with_default("")
+end
+=== Effects ADependencysRefusalNamesTheProjectsCall
+--- app/main.nomi
+import
+    std::io
+    pricing::rules
+end
+
+fn main()
+    io.print(rules.load("a.txt"))
+    io.print(rules.load("b.txt"))
+end
+--- app/nomi.toml
+[package]
+name = "app"
+entry_points = ["main"]
+
+[effects.self]
+effects = ["std::io"]
+
+[effects.dependencies]
+
+[dependencies]
+pricing = { dir = "../pricing", effects = [] }
+--- pricing/nomi.toml
+[package]
+name = "pricing"
+--- pricing/rules.nomi
+import std::fs
+
+pub fn load(path: String) -> String
+    fs.read_text(path) |> Result.with_default("")
+end
+=== Effects ADisplayBodyCountsWhereItsTypeIsRendered
+--- main.nomi
+import std::io
+
+struct Job
+    name: String
+end
+
+impl Display for Job
+    fn to_string(j: Job) -> String
+        io.print("shown")
+        j.name
+    end
+end
+
+struct Point
+    x: Int
+    y: Int
+end
+
+derive Display for Point
+
+fn pair(p: Point) -> String
+    "${(p, [p])}"
+end
+
+fn main()
+    _ = pair(Point{x: 1, y: 2})
+end
+--- nomi.toml
+[package]
+name = "app"
+entry_points = ["main"]
+
+[effects.self]
+effects = []
+=== Effects ADisplayBodyCountsWhereItsTypeIsRendered 2
+--- main.nomi
+import std::io
+
+struct Job
+    name: String
+end
+
+impl Display for Job
+    fn to_string(j: Job) -> String
+        io.print("shown")
+        j.name
+    end
+end
+
+struct Point
+    x: Int
+    y: Int
+end
+
+derive Display for Point
+
+fn pair(p: Point) -> String
+    "${(p, [Job{name: "a"}])}"
+end
+
+fn main()
+    _ = pair(Point{x: 1, y: 2})
+end
+--- nomi.toml
+[package]
+name = "app"
+entry_points = ["main"]
+
+[effects.self]
+effects = []
+=== Effects AModuleOverItsEntry
+--- main.nomi
+import
+    std::io
+    pricing
+    store
+end
+
+fn main()
+    io.print("${pricing.double(2)} ${store.load("prices.txt")}")
+end
+--- nomi.toml
+[package]
+name = "app"
+entry_points = ["main"]
+
+[effects.self]
+effects = ["std::fs", "std::io"]
+effects_in_tests = ["std::instant"]
+
+[effects.self.modules]
+"store" = []
+--- pricing.nomi
+pub fn double(n: Int) -> Int
+    n * 2
+end
+--- pricing_test.nomi
+import
+    std::instant.{Instant}
+    pricing
+end
+
+test "doubles"
+    _ = Instant.now()
+    assert pricing.double(1) == 2
+end
+--- store.nomi
+import std::fs
+
+pub fn load(path: String) -> String
+    fs.read_text(path) |> Result.with_default("")
+end
+=== Effects AProgramThatDoesNotCheck
+--- main.nomi
+fn main()
+    x = undefined_name
+end
+--- nomi.toml
+[package]
+name = "app"
+entry_points = ["main"]
+=== Effects Check
+--- app/main.nomi
+import
+    std::instant.{Instant}
+    std::io
+    pricing::rules
+    pure::calc
+end
+
+fn main()
+    io.print(rules.load("prices.txt"))
+    io.print("${calc.double(2)}")
+end
+
+test "the clock moves"
+    _ = Instant.now()
+    assert 1 == 1
+end
+--- app/nomi.toml
+[package]
+name = "app"
+entry_points = ["main"]
+
+[dependencies]
+pricing = { dir = "../pricing" }
+pure = { dir = "../pure" }
+
+[effects.dependencies]
+--- pricing/nomi.toml
+[package]
+name = "pricing"
+--- pricing/rules.nomi
+import std::fs
+
+pub fn load(path: String) -> String
+    fs.read_text(path) |> Result.with_default("")
+end
+--- pure/calc.nomi
+pub fn double(n: Int) -> Int
+    n * 2
+end
+--- pure/nomi.toml
+[package]
+name = "pure"
+=== Effects Check 2
+--- app/main.nomi
+import
+    std::instant.{Instant}
+    std::io
+    pricing::rules
+    pure::calc
+end
+
+fn main()
+    io.print(rules.load("prices.txt"))
+    io.print("${calc.double(2)}")
+end
+
+test "the clock moves"
+    _ = Instant.now()
+    assert 1 == 1
+end
+--- app/nomi.toml
+[package]
+name = "app"
+entry_points = ["main"]
+
+[dependencies]
+pricing = { dir = "../pricing", effects = ["std::fs"] }
+pure = { dir = "../pure", effects = [] }
+
+[effects.self]
+effects = ["std::io"]
+effects_in_tests = ["std::instant"]
+
+[effects.dependencies]
+effects = ["std::fs"]
+--- pricing/nomi.toml
+[package]
+name = "pricing"
+--- pricing/rules.nomi
+import std::fs
+
+pub fn load(path: String) -> String
+    fs.read_text(path) |> Result.with_default("")
+end
+--- pure/calc.nomi
+pub fn double(n: Int) -> Int
+    n * 2
+end
+--- pure/nomi.toml
+[package]
+name = "pure"
+=== Effects Check 3
+--- app/main.nomi
+import
+    std::instant.{Instant}
+    std::io
+    pricing::rules
+    pure::calc
+end
+
+fn main()
+    io.print(rules.load("prices.txt"))
+    io.print("${calc.double(2)}")
+end
+
+test "the clock moves"
+    _ = Instant.now()
+    assert 1 == 1
+end
+--- app/nomi.toml
+[package]
+name = "app"
+entry_points = ["main"]
+
+[dependencies]
+pricing = { dir = "../pricing" }
+pure = { dir = "../pure" }
+
+[effects.self]
+effects = ["std::io"]
+effects_in_tests = ["std::instant"]
+
+[effects.dependencies]
+effects = ["std::fs"]
+--- pricing/nomi.toml
+[package]
+name = "pricing"
+--- pricing/rules.nomi
+import std::fs
+
+pub fn load(path: String) -> String
+    fs.read_text(path) |> Result.with_default("")
+end
+--- pure/calc.nomi
+pub fn double(n: Int) -> Int
+    n * 2
+end
+--- pure/nomi.toml
+[package]
+name = "pure"
+=== Effects Check 4
+--- app/main.nomi
+import
+    std::instant.{Instant}
+    std::io
+    pricing::rules
+    pure::calc
+end
+
+fn main()
+    io.print(rules.load("prices.txt"))
+    io.print("${calc.double(2)}")
+end
+
+test "the clock moves"
+    _ = Instant.now()
+    assert 1 == 1
+end
+--- app/nomi.toml
+[package]
+name = "app"
+entry_points = ["main"]
+
+[dependencies]
+pricing = { dir = "../pricing", effects = ["std::fs"] }
+pure = { dir = "../pure", effects = [] }
+
+[effects.self]
+effects = ["std::io"]
+effects_in_tests = ["std::instant"]
+--- pricing/nomi.toml
+[package]
+name = "pricing"
+--- pricing/rules.nomi
+import std::fs
+
+pub fn load(path: String) -> String
+    fs.read_text(path) |> Result.with_default("")
+end
+--- pure/calc.nomi
+pub fn double(n: Int) -> Int
+    n * 2
+end
+--- pure/nomi.toml
+[package]
+name = "pure"
+=== Effects Check 5
+--- app/main.nomi
+import
+    std::instant.{Instant}
+    std::io
+    pricing::rules
+    pure::calc
+end
+
+fn main()
+    io.print(rules.load("prices.txt"))
+    io.print("${calc.double(2)}")
+end
+
+test "the clock moves"
+    _ = Instant.now()
+    assert 1 == 1
+end
+--- app/nomi.toml
+[package]
+name = "app"
+entry_points = ["main"]
+
+[dependencies]
+pricing = { dir = "../pricing", effects = ["std::fs"] }
+pure = { dir = "../pure", effects = [] }
+
+[effects.self]
+effects = ["std::io", "std::net"]
+effects_in_tests = ["std::instant"]
+
+[effects.dependencies]
+effects = ["std::fs"]
+--- pricing/nomi.toml
+[package]
+name = "pricing"
+--- pricing/rules.nomi
+import std::fs
+
+pub fn load(path: String) -> String
+    fs.read_text(path) |> Result.with_default("")
+end
+--- pure/calc.nomi
+pub fn double(n: Int) -> Int
+    n * 2
+end
+--- pure/nomi.toml
+[package]
+name = "pure"
+=== Effects Check 6
+--- app/main.nomi
+import
+    std::instant.{Instant}
+    std::io
+    pricing::rules
+    pure::calc
+end
+
+fn main()
+    io.print(rules.load("prices.txt"))
+    io.print("${calc.double(2)}")
+end
+
+test "the clock moves"
+    _ = Instant.now()
+    assert 1 == 1
+end
+--- app/nomi.toml
+[package]
+name = "app"
+entry_points = ["main"]
+
+[dependencies]
+pricing = { dir = "../pricing", effects = ["std::fs"] }
+pure = { dir = "../pure", effects = [] }
+
+[effects.dependencies]
+effects = ["std::fs"]
+--- pricing/nomi.toml
+[package]
+name = "pricing"
+--- pricing/rules.nomi
+import std::fs
+
+pub fn load(path: String) -> String
+    fs.read_text(path) |> Result.with_default("")
+end
+--- pure/calc.nomi
+pub fn double(n: Int) -> Int
+    n * 2
+end
+--- pure/nomi.toml
+[package]
+name = "pure"
+=== Effects Check 7
+--- app/main.nomi
+import
+    std::instant.{Instant}
+    std::io
+    pricing::rules
+    pure::calc
+end
+
+fn main()
+    io.print(rules.load("prices.txt"))
+    io.print("${calc.double(2)}")
+end
+
+test "the clock moves"
+    _ = Instant.now()
+    assert 1 == 1
+end
+--- app/nomi.toml
+[package]
+name = "app"
+entry_points = ["main"]
+
+[dependencies]
+pricing = { dir = "../pricing" }
+pure = { dir = "../pure" }
+
+[effects.self]
+effects = ["std::io"]
+effects_in_tests = ["std::instant"]
+--- pricing/nomi.toml
+[package]
+name = "pricing"
+--- pricing/rules.nomi
+import std::fs
+
+pub fn load(path: String) -> String
+    fs.read_text(path) |> Result.with_default("")
+end
+--- pure/calc.nomi
+pub fn double(n: Int) -> Int
+    n * 2
+end
+--- pure/nomi.toml
+[package]
+name = "pure"
+=== Effects Check 8
+--- app/main.nomi
+import
+    std::instant.{Instant}
+    std::io
+    pricing::rules
+    pure::calc
+end
+
+fn main()
+    io.print(rules.load("prices.txt"))
+    io.print("${calc.double(2)}")
+end
+
+test "the clock moves"
+    _ = Instant.now()
+    assert 1 == 1
+end
+--- app/nomi.toml
+[package]
+name = "app"
+entry_points = ["main"]
+
+[dependencies]
+pricing = { dir = "../pricing", effects = ["std::fs"] }
+pure = { dir = "../pure", effects = [] }
+
+[effects.self]
+effects = ["std::io"]
+effects_in_tests = ["std::instant"]
+
+[effects.dependencies]
+effects = []
+--- pricing/nomi.toml
+[package]
+name = "pricing"
+--- pricing/rules.nomi
+import std::fs
+
+pub fn load(path: String) -> String
+    fs.read_text(path) |> Result.with_default("")
+end
+--- pure/calc.nomi
+pub fn double(n: Int) -> Int
+    n * 2
+end
+--- pure/nomi.toml
+[package]
+name = "pure"
+=== Effects Check 9
+--- app/main.nomi
+import
+    std::instant.{Instant}
+    std::io
+    pricing::rules
+    pure::calc
+end
+
+fn main()
+    io.print(rules.load("prices.txt"))
+    io.print("${calc.double(2)}")
+end
+
+test "the clock moves"
+    _ = Instant.now()
+    assert 1 == 1
+end
+--- app/nomi.toml
+[package]
+name = "app"
+entry_points = ["main"]
+
+[dependencies]
+pricing = { dir = "../pricing" }
+pure = { dir = "../pure" }
+--- pricing/nomi.toml
+[package]
+name = "pricing"
+--- pricing/rules.nomi
+import std::fs
+
+pub fn load(path: String) -> String
+    fs.read_text(path) |> Result.with_default("")
+end
+--- pure/calc.nomi
+pub fn double(n: Int) -> Int
+    n * 2
+end
+--- pure/nomi.toml
+[package]
+name = "pure"
+=== Effects Check 10
+--- app/main.nomi
+import
+    std::instant.{Instant}
+    std::io
+    pricing::rules
+    pure::calc
+end
+
+fn main()
+    io.print(rules.load("prices.txt"))
+    io.print("${calc.double(2)}")
+end
+
+test "the clock moves"
+    _ = Instant.now()
+    assert 1 == 1
+end
+--- app/nomi.toml
+[package]
+name = "app"
+entry_points = ["main"]
+
+[dependencies]
+pricing = { dir = "../pricing", effects = ["std::fs"] }
+pure = { dir = "../pure", effects = [] }
+
+[effects.self]
+effects = ["std::io"]
+effects_in_tests = ["std::instant"]
+
+[effects.dependencies]
+--- pricing/nomi.toml
+[package]
+name = "pricing"
+--- pricing/rules.nomi
+import std::fs
+
+pub fn load(path: String) -> String
+    fs.read_text(path) |> Result.with_default("")
+end
+--- pure/calc.nomi
+pub fn double(n: Int) -> Int
+    n * 2
+end
+--- pure/nomi.toml
+[package]
+name = "pure"
+=== Effects CheckSelfModules
+--- main.nomi
+import
+    std::io
+    pricing
+    store
+end
+
+fn main()
+    io.print("${pricing.double(2)} ${store.load("prices.txt")}")
+end
+--- nomi.toml
+[package]
+name = "app"
+entry_points = ["main"]
+
+[effects.self]
+effects = ["std::fs", "std::io"]
+effects_in_tests = ["std::instant"]
+
+[effects.self.modules]
+"main" = ["std::io"]
+"pricing" = []
+"pricing_test" = ["std::instant"]
+
+[effects.dependencies]
+effects = []
+--- pricing.nomi
+pub fn double(n: Int) -> Int
+    n * 2
+end
+--- pricing_test.nomi
+import
+    std::instant.{Instant}
+    pricing
+end
+
+test "doubles"
+    _ = Instant.now()
+    assert pricing.double(1) == 2
+end
+--- store.nomi
+import std::fs
+
+pub fn load(path: String) -> String
+    fs.read_text(path) |> Result.with_default("")
+end
+=== Effects CheckSelfModules 2
+--- main.nomi
+import
+    std::io
+    pricing
+    store
+end
+
+fn main()
+    io.print("${pricing.double(2)} ${store.load("prices.txt")}")
+end
+--- nomi.toml
+[package]
+name = "app"
+entry_points = ["main"]
+
+[effects.self]
+effects = ["std::fs", "std::io"]
+effects_in_tests = ["std::instant"]
+
+[effects.self.modules]
+"main" = ["std::io"]
+"pricing" = []
+"pricing_test" = ["std::instant"]
+"store" = ["std::fs"]
+
+[effects.dependencies]
+effects = []
+--- pricing.nomi
+pub fn double(n: Int) -> Int
+    n * 2
+end
+--- pricing_test.nomi
+import
+    std::instant.{Instant}
+    pricing
+end
+
+test "doubles"
+    _ = Instant.now()
+    assert pricing.double(1) == 2
+end
+--- store.nomi
+import std::fs
+
+pub fn load(path: String) -> String
+    fs.read_text(path) |> Result.with_default("")
+end
+=== Effects CheckSelfModules 3
+--- main.nomi
+import
+    std::io
+    pricing
+    store
+end
+
+fn main()
+    io.print("${pricing.double(2)} ${store.load("prices.txt")}")
+end
+--- nomi.toml
+[package]
+name = "app"
+entry_points = ["main"]
+
+[effects.self]
+entries_required = true
+effects = ["std::fs", "std::io"]
+effects_in_tests = ["std::instant"]
+
+[effects.self.modules]
+"main" = ["std::io"]
+"pricing" = []
+"pricing_test" = ["std::instant"]
+
+[effects.dependencies]
+effects = []
+--- pricing.nomi
+pub fn double(n: Int) -> Int
+    n * 2
+end
+--- pricing_test.nomi
+import
+    std::instant.{Instant}
+    pricing
+end
+
+test "doubles"
+    _ = Instant.now()
+    assert pricing.double(1) == 2
+end
+--- store.nomi
+import std::fs
+
+pub fn load(path: String) -> String
+    fs.read_text(path) |> Result.with_default("")
+end
+=== Effects CheckSelfModules 4
+--- main.nomi
+import
+    std::io
+    pricing
+    store
+end
+
+fn main()
+    io.print("${pricing.double(2)} ${store.load("prices.txt")}")
+end
+--- nomi.toml
+[package]
+name = "app"
+entry_points = ["main"]
+
+[effects.self]
+effects = ["std::fs", "std::io"]
+effects_in_tests = ["std::instant"]
+
+[effects.self.modules]
+"main" = ["std::io"]
+"pricing" = ["std::fs"]
+"pricing_test" = ["std::instant"]
+"store" = ["std::fs"]
+
+[effects.dependencies]
+effects = []
+--- pricing.nomi
+pub fn double(n: Int) -> Int
+    n * 2
+end
+--- pricing_test.nomi
+import
+    std::instant.{Instant}
+    pricing
+end
+
+test "doubles"
+    _ = Instant.now()
+    assert pricing.double(1) == 2
+end
+--- store.nomi
+import std::fs
+
+pub fn load(path: String) -> String
+    fs.read_text(path) |> Result.with_default("")
+end
+=== Effects CheckWithEntriesRequired
+--- app/main.nomi
+import
+    std::instant.{Instant}
+    std::io
+    pricing::rules
+    pure::calc
+end
+
+fn main()
+    io.print(rules.load("prices.txt"))
+    io.print("${calc.double(2)}")
+end
+
+test "the clock moves"
+    _ = Instant.now()
+    assert 1 == 1
+end
+--- app/nomi.toml
+[package]
+name = "app"
+entry_points = ["main"]
+
+[dependencies]
+pricing = { dir = "../pricing" }
+pure = { dir = "../pure" }
+
+[effects.self]
+effects = ["std::io"]
+effects_in_tests = ["std::instant"]
+
+[effects.dependencies]
+entries_required = true
+effects = ["std::fs"]
+--- pricing/nomi.toml
+[package]
+name = "pricing"
+--- pricing/rules.nomi
+import std::fs
+
+pub fn load(path: String) -> String
+    fs.read_text(path) |> Result.with_default("")
+end
+--- pure/calc.nomi
+pub fn double(n: Int) -> Int
+    n * 2
+end
+--- pure/nomi.toml
+[package]
+name = "pure"
+=== Effects CommandComparesWithTheTable
+--- app/main.nomi
+import
+    std::instant.{Instant}
+    std::io
+    pricing::rules
+    pure::calc
+end
+
+fn main()
+    io.print(rules.load("prices.txt"))
+    io.print("${calc.double(2)}")
+end
+
+test "the clock moves"
+    _ = Instant.now()
+    assert 1 == 1
+end
+--- app/nomi.toml
+[package]
+name = "app"
+entry_points = ["main"]
+
+[dependencies]
+pricing = { dir = "../pricing" }
+pure = { dir = "../pure" }
+
+[effects.self]
+effects = ["std::io"]
+
+[effects.dependencies]
+effects = []
+--- pricing/nomi.toml
+[package]
+name = "pricing"
+--- pricing/rules.nomi
+import std::fs
+
+pub fn load(path: String) -> String
+    fs.read_text(path) |> Result.with_default("")
+end
+--- pure/calc.nomi
+pub fn double(n: Int) -> Int
+    n * 2
+end
+--- pure/nomi.toml
+[package]
+name = "pure"
+=== Effects CommandComparesWithTheTable 2
+--- app/main.nomi
+import
+    std::instant.{Instant}
+    std::io
+    pricing::rules
+    pure::calc
+end
+
+fn main()
+    io.print(rules.load("prices.txt"))
+    io.print("${calc.double(2)}")
+end
+
+test "the clock moves"
+    _ = Instant.now()
+    assert 1 == 1
+end
+--- app/nomi.toml
+[package]
+name = "app"
+entry_points = ["main"]
+
+[dependencies]
+pricing = { dir = "../pricing" }
+pure = { dir = "../pure" }
+
+[effects.self]
+effects = ["std::io", "std::net"]
+effects_in_tests = ["std::instant", "std::process"]
+
+[effects.dependencies]
+effects = ["std::fs", "std::io"]
+--- pricing/nomi.toml
+[package]
+name = "pricing"
+--- pricing/rules.nomi
+import std::fs
+
+pub fn load(path: String) -> String
+    fs.read_text(path) |> Result.with_default("")
+end
+--- pure/calc.nomi
+pub fn double(n: Int) -> Int
+    n * 2
+end
+--- pure/nomi.toml
+[package]
+name = "pure"
+=== Effects CommandJSON
+--- app/main.nomi
+import
+    std::instant.{Instant}
+    std::io
+    pricing::rules
+    pure::calc
+end
+
+fn main()
+    io.print(rules.load("prices.txt"))
+    io.print("${calc.double(2)}")
+end
+
+test "the clock moves"
+    _ = Instant.now()
+    assert 1 == 1
+end
+--- app/nomi.toml
+[package]
+name = "app"
+entry_points = ["main"]
+
+[dependencies]
+pricing = { dir = "../pricing" }
+pure = { dir = "../pure" }
+
+[effects.self]
+effects = ["std::io"]
+--- pricing/nomi.toml
+[package]
+name = "pricing"
+--- pricing/rules.nomi
+import std::fs
+
+pub fn load(path: String) -> String
+    fs.read_text(path) |> Result.with_default("")
+end
+--- pure/calc.nomi
+pub fn double(n: Int) -> Int
+    n * 2
+end
+--- pure/nomi.toml
+[package]
+name = "pure"
+=== Effects CommandJSONNamesTheDependencyThatDeclaresLess
+--- app/main.nomi
+import
+    std::instant.{Instant}
+    std::io
+    pricing::rules
+    pure::calc
+end
+
+fn main()
+    io.print(rules.load("prices.txt"))
+    io.print("${calc.double(2)}")
+end
+
+test "the clock moves"
+    _ = Instant.now()
+    assert 1 == 1
+end
+--- app/nomi.toml
+[package]
+name = "app"
+entry_points = ["main"]
+
+[dependencies]
+pricing = { dir = "../pricing" }
+pure = { dir = "../pure" }
+--- pricing/nomi.toml
+[package]
+name = "pricing"
+
+[effects.self]
+effects = []
+--- pricing/rules.nomi
+import std::fs
+
+pub fn load(path: String) -> String
+    fs.read_text(path) |> Result.with_default("")
+end
+--- pure/calc.nomi
+pub fn double(n: Int) -> Int
+    n * 2
+end
+--- pure/nomi.toml
+[package]
+name = "pure"
+=== Effects EachCommandRefuses
+--- main.nomi
+import
+    std::fs
+    std::io
+end
+
+fn main()
+    io.print("started")
+end
+
+test "reads"
+    _ = fs.read_text("x")
+    assert 1 == 1
+end
+--- nomi.toml
+[package]
+name = "app"
+entry_points = ["main"]
+
+[effects.self]
+effects = ["std::io"]
+effects_in_tests = ["std::fs"]
+=== Effects EachCommandRefuses 2
+--- main.nomi
+import
+    std::fs
+    std::io
+end
+
+fn main()
+    io.print("started")
+    io.print(fs.read_text("notes.txt"))
+end
+
+test "reads"
+    _ = fs.read_text("x")
+    assert 1 == 1
+end
+--- nomi.toml
+[package]
+name = "app"
+entry_points = ["main"]
+
+[effects.self]
+effects = ["std::io"]
+=== Effects ListProblems
+--- app/main.nomi
+import
+    std::instant.{Instant}
+    std::io
+    pricing::rules
+    pure::calc
+end
+
+fn main()
+    io.print(rules.load("prices.txt"))
+    io.print("${calc.double(2)}")
+end
+
+test "the clock moves"
+    _ = Instant.now()
+    assert 1 == 1
+end
+--- app/nomi.toml
+[package]
+name = "app"
+entry_points = ["main"]
+
+[dependencies]
+pricing = { dir = "../pricing", effects = ["std::fs"] }
+pure = { dir = "../pure", effects = [] }
+
+[effects.self]
+effects = ["std::io", "std::fss"]
+effects_in_tests = ["std::instant"]
+
+[effects.dependencies]
+effects = ["std::fs"]
+--- pricing/nomi.toml
+[package]
+name = "pricing"
+--- pricing/rules.nomi
+import std::fs
+
+pub fn load(path: String) -> String
+    fs.read_text(path) |> Result.with_default("")
+end
+--- pure/calc.nomi
+pub fn double(n: Int) -> Int
+    n * 2
+end
+--- pure/nomi.toml
+[package]
+name = "pure"
+=== Effects NoTableEnforcesNothing
+--- main.nomi
+import
+    std::fs
+    std::io
+end
+
+fn main()
+    io.print("started")
+    io.print(fs.read_text("notes.txt"))
+end
+
+test "reads"
+    _ = fs.read_text("x")
+    assert 1 == 1
+end
+--- nomi.toml
+[package]
+name = "app"
+entry_points = ["main"]
+=== Effects RefusalsAreGrouped
+--- main.nomi
+import std::io
+
+fn main()
+    io.print("a")
+    io.print("b")
+    io.print("c")
+end
+
+test "prints"
+    main()
+    assert 1 == 1
+end
+--- nomi.toml
+[package]
+name = "app"
+entry_points = ["main"]
+
+[effects.self]
+=== Effects Tree
+--- app/main.nomi
+import
+    std::fs
+    std::io
+    pricing::rules
+end
+
+fn read_settings(path: String) -> String
+    fs.read_text(path) |> Result.with_default("")
+end
+
+fn load_config() -> String
+    read_settings("settings.txt")
+end
+
+fn reload() -> String
+    read_settings("backup.txt") |> String.trim()
+end
+
+fn twice(n: Int) -> Int
+    n * 2
+end
+
+fn label(n: Int) -> String
+    "#${twice(n)}"
+end
+
+fn apply(f: (String) -> String, s: String) -> String
+    f(s)
+end
+
+fn main()
+    io.print(load_config())
+    io.print(reload())
+    io.print(apply(read_settings, "other.txt"))
+    io.print(rules.load("prices.txt"))
+    io.print(label(2))
+end
+
+test "reads the settings"
+    assert load_config() == ""
+end
+
+test "doubles"
+    assert twice(2) == 4
+end
+--- app/nomi.toml
+[package]
+name = "app"
+entry_points = ["main"]
+
+[effects.self]
+effects = ["std::io", "std::fs"]
+
+[effects.dependencies]
+entries_required = true
+
+[dependencies]
+pricing = { dir = "../pricing", effects = [] }
+--- pricing/nomi.toml
+[package]
+name = "pricing"
+--- pricing/rules.nomi
+import std::fs
+
+pub fn load(path: String) -> String
+    fs.read_text(path) |> Result.with_default("")
+end
+=== Effects WhyNamesTheTypeOfAnImpl
+--- main.nomi
+import
+    std::fs
+    std::io
+end
+
+struct Loud
+    path: String
+end
+
+impl Display for Loud
+    fn to_string(l: Loud) -> String
+        load(l.path)
+    end
+end
+
+fn load(path: String) -> String
+    fs.read_text(path) |> Result.with_default("")
+end
+
+fn main()
+    io.print("${Loud{path: "a.txt"}}")
+    shown: Display = Loud{path: "b.txt"}
+    io.print(Display.to_string(shown))
+end
+--- nomi.toml
+[package]
+name = "app"
+entry_points = ["main"]
+=== Effects WriteKeepsComments
+--- app/main.nomi
+import
+    std::fs
+    std::io
+    fetch::rates
+    pg::db
+    pricing::calc
+    totals
+    reports::summary
+end
+
+fn main()
+    total = totals.twice(calc.total(3))
+    summary.save("report.txt", "${total}")
+    io.print("${total} ${rates.today()} ${db.upper("hi")} ${db.config()}")
+    _ = fs.read_text("notes.txt")
+end
+--- app/main_test.nomi
+import std::process.{self, Command}
+
+test "the tool starts"
+    _ = process.run(Command{program: "true"})
+    assert 1 == 1
+end
+--- app/nomi.toml
+[package]
+name = "app"
+entry_points = ["main"]
+
+[dependencies]
+# the one dependency that may make HTTP requests
+fetch = { dir = "../fetch", effects = ["std::http"] }
+# reads its configuration file
+pg = { dir = "../pg" }
+# computes, and has no effects
+pricing = { dir = "../pricing", effects = [] }
+# reads and writes files
+reports = { dir = "../reports", effects = ["std::fs"] }
+
+[effects.self]
+# the effects this package's own code may have
+effects = ["std::io", "std::fs"]
+# added to effects for its tests
+effects_in_tests = ["std::process"]
+
+[effects.self.modules]
+# prints and reads files
+"main" = ["std::io", "std::fs"]
+# computes, and has no effects
+"totals" = []
+# the test file, which starts a process
+"main_test" = ["std::process"]
+
+[effects.dependencies]
+# every [dependencies] entry must have an effects key
+entries_required = true
+# no dependency may have more effects than this
+effects = ["std::fs", "std::http"]
+--- app/totals.nomi
+pub fn twice(n: Int) -> Int
+    n * 2
+end
+--- fetch/nomi.toml
+[package]
+name = "fetch"
+--- fetch/rates.nomi
+import
+    std::http
+    std::url.Url
+end
+
+pub fn today() -> String
+    case http.get(Url"https://rates.example.com/today")
+        Ok(response) -> "${response.status}"
+        Err(_)       -> "offline"
+    end
+end
+--- pg/db.nomi
+import std::fs
+
+pub fn upper(s: String) -> String
+    String.uppercase(s)
+end
+
+pub fn config() -> String
+    fs.read_text("pg.conf") |> Result.with_default("")
+end
+--- pg/nomi.toml
+[package]
+name = "pg"
+--- pricing/calc.nomi
+pub fn total(n: Int) -> Int
+    n * 2
+end
+--- pricing/nomi.toml
+[package]
+name = "pricing"
+--- reports/nomi.toml
+[package]
+name = "reports"
+--- reports/summary.nomi
+import std::fs
+
+pub fn save(path: String, text: String)
+    _ = fs.write_text(path, text)
+end
+=== Effects WriteKeepsComments 2
+--- app/main.nomi
+import
+    std::fs
+    std::io
+    fetch::rates
+    pg::db
+    pricing::calc
+    totals
+end
+
+fn main()
+    total = totals.twice(calc.total(3))
+    io.print("${total} ${rates.today()} ${db.upper("hi")} ${db.config()}")
+    _ = fs.read_text("notes.txt")
+end
+--- app/main_test.nomi
+import std::process.{self, Command}
+
+test "the tool starts"
+    _ = process.run(Command{program: "true"})
+    assert 1 == 1
+end
+--- app/nomi.toml
+[package]
+name = "app"
+entry_points = ["main"]
+
+[dependencies]
+# the one dependency that may make HTTP requests
+fetch = { dir = "../fetch", effects = ["std::http"] }
+# reads its configuration file
+pg = { dir = "../pg", effects = ["std::fs"] }
+# computes, and has no effects
+pricing = { dir = "../pricing", effects = [] }
+# reads and writes files
+reports = { dir = "../reports", effects = ["std::fs"] }
+
+[effects.self]
+# the effects this package's own code may have
+effects = ["std::io", "std::fs"]
+# added to effects for its tests
+effects_in_tests = ["std::process"]
+
+[effects.self.modules]
+# prints and reads files
+"main" = ["std::io", "std::fs"]
+# computes, and has no effects
+"totals" = []
+# the test file, which starts a process
+"main_test" = ["std::process"]
+
+[effects.dependencies]
+# every [dependencies] entry must have an effects key
+entries_required = true
+# no dependency may have more effects than this
+effects = ["std::fs", "std::http"]
+--- app/totals.nomi
+pub fn twice(n: Int) -> Int
+    n * 2
+end
+--- fetch/nomi.toml
+[package]
+name = "fetch"
+--- fetch/rates.nomi
+import
+    std::http
+    std::url.Url
+end
+
+pub fn today() -> String
+    case http.get(Url"https://rates.example.com/today")
+        Ok(response) -> "${response.status}"
+        Err(_)       -> "offline"
+    end
+end
+--- pg/db.nomi
+import std::fs
+
+pub fn upper(s: String) -> String
+    String.uppercase(s)
+end
+
+pub fn config() -> String
+    fs.read_text("pg.conf") |> Result.with_default("")
+end
+--- pg/nomi.toml
+[package]
+name = "pg"
+--- pricing/calc.nomi
+pub fn total(n: Int) -> Int
+    n * 2
+end
+--- pricing/nomi.toml
+[package]
+name = "pricing"
+--- reports/nomi.toml
+[package]
+name = "reports"
+--- reports/summary.nomi
+import std::fs
+
+pub fn save(path: String, text: String)
+    _ = fs.write_text(path, text)
+end
+=== Effects WriteKeepsComments 3
+--- app/main.nomi
+import
+    std::fs
+    std::io
+    fetch::rates
+    pg::db
+    pricing::calc
+    totals
+    reports::summary
+end
+
+fn main()
+    total = totals.twice(calc.total(3))
+    summary.save("report.txt", "${total}")
+    io.print("${total} ${rates.today()} ${db.upper("hi")} ${db.config()}")
+    _ = fs.read_text("notes.txt")
+end
+--- app/main_test.nomi
+import std::process.{self, Command}
+
+test "the tool starts"
+    _ = process.run(Command{program: "true"})
+    assert 1 == 1
+end
+--- app/nomi.toml
+[package]
+name = "app"
+entry_points = ["main"]
+
+[dependencies]
+# the one dependency that may make HTTP requests
+fetch = { dir = "../fetch", effects = ["std::http"] }
+# reads its configuration file
+pg = { dir = "../pg", effects = ["std::fs"] }
+# computes, and has no effects
+pricing = { dir = "../pricing", effects = [] }
+# reads and writes files
+reports = { dir = "../reports", effects = ["std::fs"] }
+
+[effects.self]
+# the effects this package's own code may have
+effects = ["std::io", "std::fs"]
+# added to effects for its tests
+effects_in_tests = ["std::process"]
+
+[effects.self.modules]
+# prints and reads files
+"main" = ["std::io", "std::fs"]
+# computes, and has no effects
+"totals" = []
+# the test file, which starts a process
+"main_test" = ["std::process"]
+
+[effects.dependencies]
+# every [dependencies] entry must have an effects key
+entries_required = true
+# no dependency may have more effects than this
+effects = ["std::fs", "std::http"]
+--- app/totals.nomi
+pub fn twice(n: Int) -> Int
+    n * 2
+end
+--- fetch/nomi.toml
+[package]
+name = "fetch"
+--- fetch/rates.nomi
+import
+    std::http
+    std::url.Url
+end
+
+pub fn today() -> String
+    case http.get(Url"https://rates.example.com/today")
+        Ok(response) -> "${response.status}"
+        Err(_)       -> "offline"
+    end
+end
+--- pg/db.nomi
+import std::fs
+
+pub fn upper(s: String) -> String
+    String.uppercase(s)
+end
+
+pub fn config() -> String
+    fs.read_text("pg.conf") |> Result.with_default("")
+end
+--- pg/nomi.toml
+[package]
+name = "pg"
+--- pricing/calc.nomi
+pub fn total(n: Int) -> Int
+    n * 2
+end
+--- pricing/nomi.toml
+[package]
+name = "pricing"
+--- reports/nomi.toml
+[package]
+name = "reports"
+--- reports/summary.nomi
+import std::fs
+
+pub fn save(path: String, text: String)
+    _ = fs.write_text(path, text)
+end
+=== Effects WriteKeepsTheRestOfNomiToml
+--- app/main.nomi
+import
+    std::instant.{Instant}
+    std::io
+    pricing::rules
+    pure::calc
+end
+
+fn main()
+    io.print(rules.load("prices.txt"))
+    io.print("${calc.double(2)}")
+end
+
+test "the clock moves"
+    _ = Instant.now()
+    assert 1 == 1
+end
+--- app/nomi.toml
+# The app.
+[package]
+name = "app"   # its name
+entry_points = ["main"]
+
+[dependencies]
+pricing = { dir = "../pricing", effects = ["std::fs"] } # priced
+pure = { dir = "../pure", effects = [] }
+
+# What it may reach.
+[effects.self]
+effects = ["std::io"]  # too many
+effects_in_tests = ["std::instant"]
+
+# The tables of the tools.
+[pricing]
+rates = "rates.csv"
+
+[effects.dependencies]
+entries_required = true # every dependency
+effects = ["std::fs"]
+# trailing comment
+--- pricing/nomi.toml
+[package]
+name = "pricing"
+--- pricing/rules.nomi
+import std::fs
+
+pub fn load(path: String) -> String
+    fs.read_text(path) |> Result.with_default("")
+end
+--- pure/calc.nomi
+pub fn double(n: Int) -> Int
+    n * 2
+end
+--- pure/nomi.toml
+[package]
+name = "pure"
+=== Effects WriteKeepsTheRestOfNomiToml 2
+--- app/main.nomi
+import
+    std::instant.{Instant}
+    std::io
+    pricing::rules
+    pure::calc
+end
+
+fn main()
+    io.print(rules.load("prices.txt"))
+    io.print("${calc.double(2)}")
+end
+
+test "the clock moves"
+    _ = Instant.now()
+    assert 1 == 1
+end
+--- app/nomi.toml
+# The app.
+[package]
+name = "app"   # its name
+entry_points = ["main"]
+
+[dependencies]
+pricing = { dir = "../pricing", effects = [] } # priced
+pure = { dir = "../pure" }
+
+# What it may reach.
+[effects.self]
+effects = ["std::io", "std::net"]  # too many
+
+# The tables of the tools.
+[pricing]
+rates = "rates.csv"
+
+[effects.dependencies]
+entries_required = true # every dependency
+effects = []
+# trailing comment
+--- pricing/nomi.toml
+[package]
+name = "pricing"
+--- pricing/rules.nomi
+import std::fs
+
+pub fn load(path: String) -> String
+    fs.read_text(path) |> Result.with_default("")
+end
+--- pure/calc.nomi
+pub fn double(n: Int) -> Int
+    n * 2
+end
+--- pure/nomi.toml
+[package]
+name = "pure"
+=== Effects WriteSelfModulesWhenAsked
+--- main.nomi
+import
+    std::io
+    pricing
+    store
+end
+
+fn main()
+    io.print("${pricing.double(2)} ${store.load("prices.txt")}")
+end
+--- nomi.toml
+[package]
+name = "app"
+entry_points = ["main"]
+
+[effects.self]
+effects = ["std::fs", "std::io"]
+effects_in_tests = ["std::instant"]
+--- pricing.nomi
+pub fn double(n: Int) -> Int
+    n * 2
+end
+--- pricing_test.nomi
+import
+    std::instant.{Instant}
+    pricing
+end
+
+test "doubles"
+    _ = Instant.now()
+    assert pricing.double(1) == 2
+end
+--- store.nomi
+import std::fs
+
+pub fn load(path: String) -> String
+    fs.read_text(path) |> Result.with_default("")
+end
+=== Effects WriteSelfModulesWhenAsked entries required
+--- main.nomi
+import
+    std::io
+    pricing
+    store
+end
+
+fn main()
+    io.print("${pricing.double(2)} ${store.load("prices.txt")}")
+end
+--- nomi.toml
+[package]
+name = "app"
+entry_points = ["main"]
+
+[effects.self]
+entries_required = true
+effects = ["std::fs", "std::io"]
+effects_in_tests = ["std::instant"]
+
+[effects.self.modules]
+"main" = ["std::io"]
+"pricing" = []
+"pricing_test" = ["std::instant"]
+"store" = ["std::fs"]
+
+[effects.dependencies]
+effects = []
+--- pricing.nomi
+pub fn double(n: Int) -> Int
+    n * 2
+end
+--- pricing_test.nomi
+import
+    std::instant.{Instant}
+    pricing
+end
+
+test "doubles"
+    _ = Instant.now()
+    assert pricing.double(1) == 2
+end
+--- store.nomi
+import std::fs
+
+pub fn load(path: String) -> String
+    fs.read_text(path) |> Result.with_default("")
+end
+=== Effects WriteSelfModulesWhenAsked entries required 2
+--- main.nomi
+import
+    std::io
+    pricing
+    store
+end
+
+fn main()
+    io.print("${pricing.double(2)} ${store.load("prices.txt")}")
+end
+--- nomi.toml
+[package]
+name = "app"
+entry_points = ["main"]
+
+[effects.self]
+entries_required = true
+effects = ["std::fs", "std::io"]
+effects_in_tests = ["std::instant"]
+--- pricing.nomi
+pub fn double(n: Int) -> Int
+    n * 2
+end
+--- pricing_test.nomi
+import
+    std::instant.{Instant}
+    pricing
+end
+
+test "doubles"
+    _ = Instant.now()
+    assert pricing.double(1) == 2
+end
+--- store.nomi
+import std::fs
+
+pub fn load(path: String) -> String
+    fs.read_text(path) |> Result.with_default("")
+end
+=== Effects WriteSelfModulesWhenAsked the table
+--- main.nomi
+import
+    std::io
+    pricing
+    store
+end
+
+fn main()
+    io.print("${pricing.double(2)} ${store.load("prices.txt")}")
+end
+--- nomi.toml
+[package]
+name = "app"
+entry_points = ["main"]
+
+[effects.self]
+effects = ["std::fs", "std::io"]
+effects_in_tests = ["std::instant"]
+
+[effects.self.modules]
+--- pricing.nomi
+pub fn double(n: Int) -> Int
+    n * 2
+end
+--- pricing_test.nomi
+import
+    std::instant.{Instant}
+    pricing
+end
+
+test "doubles"
+    _ = Instant.now()
+    assert pricing.double(1) == 2
+end
+--- store.nomi
+import std::fs
+
+pub fn load(path: String) -> String
+    fs.read_text(path) |> Result.with_default("")
+end
+=== FunctionReach ADbg
+--- main.nomi
+import std::io
+
+fn double(n: Int) -> Int
+    n * 2 |> dbg
+end
+
+fn report(text: String)
+    io.print(text)
+    dbg text
+end
+
+fn main()
+    report("${double(2)}")
+end
+--- nomi.toml
+[package]
+name = "app"
+entry_points = ["main"]
+
+[effects.self]
+effects = ["std::io"]
+=== TightestLists PassAndEveryNameIsNeeded a dependency reached only from tests
+--- app/main.nomi
+import
+    std::io
+    pricing::rules
+end
+
+fn main()
+    io.print("hi")
+end
+
+test "loads"
+    assert rules.load("x") == ""
+end
+--- app/nomi.toml
+[package]
+name = "app"
+entry_points = ["main"]
+
+[dependencies]
+pricing = { dir = "../pricing" }
+--- pricing/nomi.toml
+[package]
+name = "pricing"
+--- pricing/rules.nomi
+import std::fs
+
+pub fn load(path: String) -> String
+    fs.read_text(path) |> Result.with_default("")
+end
+=== TightestLists PassAndEveryNameIsNeeded a dependency that reads a file for main
+--- app/main.nomi
+import
+    std::io
+    pricing::rules
+end
+
+fn main()
+    io.print(rules.load("prices.txt"))
+end
+--- app/nomi.toml
+[package]
+name = "app"
+entry_points = ["main"]
+
+[dependencies]
+pricing = { dir = "../pricing" }
+--- pricing/nomi.toml
+[package]
+name = "pricing"
+--- pricing/rules.nomi
+import std::fs
+
+pub fn load(path: String) -> String
+    fs.read_text(path) |> Result.with_default("")
+end
+=== TightestLists PassAndEveryNameIsNeeded a test file's own entry
+--- main.nomi
+import
+    std::io
+    pricing
+end
+
+fn main()
+    io.print(pricing.total())
+end
+--- net/fetch.nomi
+import
+    std::http
+    std::url.Url
+end
+
+pub fn rates() -> String
+    case http.get(Url"https://rates.example.com/today")
+        Ok(_) -> "ok"
+        Err(_) -> "offline"
+    end
+end
+--- nomi.toml
+[package]
+name = "app"
+entry_points = ["main"]
+
+[effects.self]
+effects = []
+entries_required = true
+--- pricing.nomi
+import net::fetch
+
+pub fn total() -> String
+    fetch.rates()
+end
+--- pricing_test.nomi
+import
+    std::fs
+    pricing
+end
+
+test "totals"
+    _ = fs.read_text("rates.txt")
+    assert pricing.total() != ""
+end
+=== TightestLists PassAndEveryNameIsNeeded effect calls only in tests, and a dependency that reaches nothing
+--- app/main.nomi
+import
+    std::fs
+    pure::calc
+end
+
+fn main()
+    _ = calc.double(2)
+end
+
+test "reads"
+    _ = fs.read_text("x")
+    assert calc.double(1) == 2
+end
+--- app/nomi.toml
+[package]
+name = "app"
+entry_points = ["main"]
+
+[dependencies]
+pure = { dir = "../pure" }
+--- pure/calc.nomi
+pub fn double(n: Int) -> Int
+    n * 2
+end
+--- pure/nomi.toml
+[package]
+name = "pure"
+--- pure/other.nomi
+import std::io
+
+pub fn say()
+    io.print("never called")
+end
+=== TightestLists PassAndEveryNameIsNeeded the modules of the project main loads, under a table of entries
+--- main.nomi
+import
+    std::io
+    pricing
+end
+
+fn main()
+    io.print(pricing.total())
+end
+--- net/fetch.nomi
+import
+    std::http
+    std::url.Url
+end
+
+pub fn rates() -> String
+    case http.get(Url"https://rates.example.com/today")
+        Ok(_) -> "ok"
+        Err(_) -> "offline"
+    end
+end
+--- nomi.toml
+[package]
+name = "app"
+entry_points = ["main"]
+
+[effects.self]
+effects = []
+
+[effects.self.modules]
+--- pricing.nomi
+import net::fetch
+
+pub fn total() -> String
+    fetch.rates()
+end
+--- pricing_test.nomi
+import
+    std::fs
+    pricing
+end
+
+test "totals"
+    _ = fs.read_text("rates.txt")
+    assert pricing.total() != ""
+end
+=== Workspace each member has a report of its own
+--- nomi-workspace.toml
+members = ["app", "pricing"]
+--- app/nomi.toml
+[package]
+name = "app"
+entry_points = ["main"]
+
+[dependencies]
+pricing = { dir = "../pricing" }
+
+[effects.self]
+effects = ["std::io"]
+
+[effects.dependencies]
+effects = []
+--- app/main.nomi
+import
+    std::io
+    pricing::rules
+end
+
+fn main()
+    io.print(rules.total())
+end
+--- pricing/nomi.toml
+[package]
+name = "pricing"
+--- pricing/rules.nomi
+import std::fs
+
+pub fn total() -> String
+    case fs.read_text("total.txt")
+        Ok(text) -> text
+        Err(_) -> "none"
+    end
+end

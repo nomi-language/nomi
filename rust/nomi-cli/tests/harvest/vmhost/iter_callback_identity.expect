@@ -1,0 +1,191 @@
+# Programs that tests of the Go compiler and engine ran, and what each prints.
+# rust/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 5
+declared-cases 0
+failing 0
+C TestIterCallback_AnotherTypeNamedIterIsNotStds@9e26a428
+A run main.nomi
+E 1
+N 0
+H 691524076ef7e9231123bbe91da7d5545a8189816edb451d7f76a238b8725ea3
+S -- bag.nomi 185 --
+S pub struct Bag
+S     n: Int
+S
+S     pub fn map(xs: List<Int>, f: (Int) -> Int) -> List<Int>
+S         [f(0), ..xs]
+S     end
+S
+S     pub fn empty?(_xs: List<Int>) -> Bool
+S         False
+S     end
+S end
+S
+S -- main.nomi 193 --
+S import std::io
+S import bag.{Bag as Iter}
+S
+S fn first_or_zero(xs: List<Int>) -> Int
+S     if not Iter.empty?(xs) then NonEmptyList.first(xs) else 0
+S end
+S
+S fn main()
+S     io.print(first_or_zero([]))
+S end
+S
+S -- nomi.toml 47 --
+S [package]
+S name = "app"
+S entry_points = ["main"]
+S
+S
+T --- stderr ---
+T error: argument 1: expected NonEmptyList<T>, got List<Int>
+T  --> main.nomi:5:52
+T   |
+T 5 |     if not Iter.empty?(xs) then NonEmptyList.first(xs) else 0
+T   |                                                    ^^
+T   = help: NonEmptyList is a subtype of List<T>; check the value with `NonEmptyList.option_from(...)`, which is `Some` when it satisfies `fn list -> not Iter.empty?(list)` and `None` when not
+T
+C TestIterCallback_AnotherTypeNamedIterIsNotStds@baea7a0e
+A run main.nomi
+E 1
+N 0
+H 7bd3cfa176ee3fb46d87cb7f783d9c22a43f0e495b7ea7687c0d9a70877fd50b
+S -- bag.nomi 185 --
+S pub struct Bag
+S     n: Int
+S
+S     pub fn map(xs: List<Int>, f: (Int) -> Int) -> List<Int>
+S         [f(0), ..xs]
+S     end
+S
+S     pub fn empty?(_xs: List<Int>) -> Bool
+S         False
+S     end
+S end
+S
+S -- main.nomi 119 --
+S import std::io
+S import bag.{Bag as Iter}
+S
+S fn main()
+S     io.print(Iter.map([1, 2, 3], fn d -> Int.remainder(10, d)))
+S end
+S
+S -- nomi.toml 47 --
+S [package]
+S name = "app"
+S entry_points = ["main"]
+S
+S
+T --- stderr ---
+T error: `Int.remainder` divides by a NonZeroInt; `d` is an Int
+T  --> main.nomi:5:60
+T   |
+T 5 |     io.print(Iter.map([1, 2, 3], fn d -> Int.remainder(10, d)))
+T   |                                                            ^
+T   = help: check it first (`if d == 0 then ...`) or take a NonZeroInt
+T
+C TestIterCallback_AnotherTypeNamedIterIsNotStds@c5d355fe
+A run main.nomi
+E 1
+N 0
+H 6833d1e33cee103aa7677e687482ed70fcddbb047b76f81546f6c17c526f298a
+S -- bag.nomi 185 --
+S pub struct Bag
+S     n: Int
+S
+S     pub fn map(xs: List<Int>, f: (Int) -> Int) -> List<Int>
+S         [f(0), ..xs]
+S     end
+S
+S     pub fn empty?(_xs: List<Int>) -> Bool
+S         False
+S     end
+S end
+S
+S -- main.nomi 125 --
+S import std::io
+S import bag.{Bag as Iter}
+S
+S fn main()
+S     io.print(Iter.map([1, 2, 3], fn x -> if x > 2 then break else x))
+S end
+S
+S -- nomi.toml 47 --
+S [package]
+S name = "app"
+S entry_points = ["main"]
+S
+S
+T --- stderr ---
+T error: 'break' can only be used inside an iter-callback (e.g. a lambda passed to Iter.map/Iter.filter/Iter.loop/etc.)
+T  --> main.nomi:5:56
+T   |
+T 5 |     io.print(Iter.map([1, 2, 3], fn x -> if x > 2 then break else x))
+T   |                                                        ^^^^^
+T
+C TestIterCallback_AnotherTypeNamedIterIsNotStds@fdaa23ea
+A run main.nomi
+E 1
+N 0
+H 7cd7f7cf34e6c7771979a1474e07a4d7aab781c8ebe919ac465f1f0791ddee25
+S -- main.nomi 209 --
+S import std::io
+S import std::random.{Generator as Iter, Seed}
+S
+S fn main()
+S     gen = Iter.map(Iter.int(1..=6), fn x -> if x > 2 then break else x)
+S     (n, _) = Iter.step(gen, Seed.from_int(1))
+S     io.print(n)
+S end
+S
+S -- nomi.toml 47 --
+S [package]
+S name = "app"
+S entry_points = ["main"]
+S
+S
+T --- stderr ---
+T error: 'break' can only be used inside an iter-callback (e.g. a lambda passed to Iter.map/Iter.filter/Iter.loop/etc.)
+T  --> main.nomi:5:59
+T   |
+T 5 |     gen = Iter.map(Iter.int(1..=6), fn x -> if x > 2 then break else x)
+T   |                                                           ^^^^^
+T
+C TestIterCallback_IterUnderAnotherNameRuns@2472452b
+A run main.nomi
+E 0
+N 0
+H b854a32d3805dc7ac7d183ebf58e2ff889123e035fe715d406e8fb9e18ecf8a4
+S -- main.nomi 541 --
+S import std::io
+S import std::iter.{Iter as Seq}
+S
+S fn first_or_zero(xs: List<Int>) -> Int
+S     if not Seq.empty?(xs) then NonEmptyList.first(xs) else 0
+S end
+S
+S fn main()
+S     xs = [1, 2, 3, 4]
+S     io.print(Seq.map(xs, fn x -> if x > 2 then break else x * 10) |> Seq.to_list())
+S     io.print(xs |> Seq.reduce(0, fn acc, x -> if x > 2 then break acc else acc + x))
+S     Seq.loop(fn ->
+S         io.print("once")
+S         break
+S     end)
+S     io.print(1..=5 |> Seq.filter(fn d -> Int.remainder(60, d) == 0) |> Seq.count())
+S     io.print(first_or_zero([7]))
+S end
+S
+S
+T [10, 20]
+T 3
+T once
+T 5
+T 7
+T

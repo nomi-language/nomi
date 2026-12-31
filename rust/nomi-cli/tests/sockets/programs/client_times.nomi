@@ -1,0 +1,21 @@
+import
+    std::duration.Duration
+    std::http.{Client, ClientOptions, Error, Request, StreamedResponse}
+    std::io.{self, Reader}
+    std::url.Url
+end
+
+fn streamed(client: Client, path: String) -> Result<String, Error>
+    url = Url.join_path(must Url.parse("BASE"), [path])
+    response = try Client.stream(client, Request{url:})
+    defer StreamedResponse.close(response)
+    Reader.read_all_text(response.body) |> Result.map_err(fn e -> Error.Body{error: e})
+end
+
+fn main()
+    quick = Client.new(ClientOptions{timeout: Some(Duration.milliseconds(300))})
+    io.print("stream: ${streamed(quick, "body")}")
+    io.print("no headers: ${Result.map_err(streamed(quick, "headers"), Error.timeout?)}")
+    whole = Client.get(quick, Url.join_path(must Url.parse("BASE"), ["body"]))
+    io.print("fetch: ${Result.map_err(whole, Error.timeout?) |> Result.map(fn _ -> "read")}")
+end

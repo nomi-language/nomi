@@ -1,0 +1,497 @@
+# Programs that tests of the Go compiler and engine ran, and what each prints.
+# rust/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 9
+declared-cases 0
+failing 0
+C TestWrittenImplBound_IsAllTheImplAsksOfItsTypeArguments@0c7dd608
+A run main.nomi
+E 0
+N 0
+H a604731178cfcc36b31b7646b2f6e41ec576ad54ee6ac4d2870be92a4b70b490
+S -- main.nomi 493 --
+S import std::io
+S
+S interface Unit2
+S     fn symbol(unit: self) -> String
+S end
+S
+S struct Feet
+S     n: Int
+S end
+S
+S impl Unit2 for Feet
+S     fn symbol(_unit: Feet) -> String
+S         "ft"
+S     end
+S end
+S
+S struct Bare
+S     n: Int
+S end
+S
+S type Tagged<P> P end
+S
+S impl Display for Tagged<P> where P: Unit2
+S     fn to_string(t: Tagged<P>) -> String
+S         Tagged(u) = t
+S         "tagged ${Unit2.symbol(u)}"
+S     end
+S end
+S
+S fn main()
+S     t = Tagged(Feet{n: 0})
+S     io.print("${t}")
+S     io.print(Display.to_string([Some(t)]))
+S end
+S
+S
+T tagged ft
+T [Some(tagged ft)]
+T
+C TestWrittenImplBound_IsAllTheImplAsksOfItsTypeArguments@28796320
+A run main.nomi
+E 0
+N 0
+H 6340ef70d2acdb349ca3c175928a2b80fcc13f3ff2e904eb1cc111f668f8f69b
+S -- main.nomi 764 --
+S import std::io
+S
+S interface Unit2
+S     fn symbol(unit: self) -> String
+S end
+S
+S struct Feet
+S     n: Int
+S end
+S
+S impl Unit2 for Feet
+S     fn symbol(_unit: Feet) -> String
+S         "ft"
+S     end
+S end
+S
+S struct Bare
+S     n: Int
+S end
+S
+S struct Measure<P>
+S     amount: Int
+S     unit: P
+S end
+S
+S impl Display for Measure<P> where P: Unit2
+S     fn to_string(m: Measure<P>) -> String
+S         "${m.amount} ${Unit2.symbol(m.unit)}"
+S     end
+S end
+S
+S fn shown<T>(x: T) -> String where T: Display
+S     Display.to_string(x)
+S end
+S
+S fn main()
+S     m = Measure{amount: 3, unit: Feet{n: 0}}
+S     io.print(Display.to_string(m))
+S     io.print("${m}")
+S     io.print(shown(m))
+S     d: Display = m
+S     io.print(Display.to_string(d))
+S     io.print(Display.to_string(Some(m)))
+S     io.print("${[m]}")
+S     io.print("${(m, 1)}")
+S end
+S
+S
+T 3 ft
+T 3 ft
+T 3 ft
+T 3 ft
+T Some(3 ft)
+T [3 ft]
+T (3 ft, 1)
+T
+C TestWrittenImplBound_IsAllTheImplAsksOfItsTypeArguments@7eb2c7b0
+A run main.nomi
+E 0
+N 0
+H 9e793f474688759c99add6b3fc193936ee5560e59cef8a60aef0669aa20cdb72
+S -- main.nomi 415 --
+S import std::io
+S
+S interface Unit2
+S     fn symbol(unit: self) -> String
+S end
+S
+S struct Feet
+S     n: Int
+S end
+S
+S impl Unit2 for Feet
+S     fn symbol(_unit: Feet) -> String
+S         "ft"
+S     end
+S end
+S
+S struct Bare
+S     n: Int
+S end
+S
+S derive Equatable for Bare
+S
+S impl Comparable for Bare
+S     fn compare(a: Bare, b: Bare) -> Ordering
+S         Comparable.compare(a.n, b.n)
+S     end
+S end
+S
+S fn main()
+S     io.print("${Bare{n: 1}..Bare{n: 3}}")
+S end
+S
+S
+T Bare{n: 1}..Bare{n: 3}
+T
+C TestWrittenImplBound_IsAllTheImplAsksOfItsTypeArguments@ab4c2da7
+A run main.nomi
+E 0
+N 0
+H dc28c4c65ba43fb9b166222fe2c9b540cd94def2341b0d616ff46529bb6adfa7
+S -- main.nomi 963 --
+S import std::io
+S
+S interface Unit2
+S     fn symbol(unit: self) -> String
+S end
+S
+S struct Feet
+S     n: Int
+S end
+S
+S impl Unit2 for Feet
+S     fn symbol(_unit: Feet) -> String
+S         "ft"
+S     end
+S end
+S
+S struct Bare
+S     n: Int
+S end
+S
+S struct Measure<P>
+S     amount: Int
+S     unit: P
+S end
+S
+S impl Equatable for Measure<P> where P: Unit2
+S     fn equal?(a: Measure<P>, b: Measure<P>) -> Bool
+S         a.amount == b.amount
+S     end
+S end
+S
+S impl Comparable for Measure<P> where P: Unit2
+S     fn compare(a: Measure<P>, b: Measure<P>) -> Ordering
+S         Comparable.compare(a.amount, b.amount)
+S     end
+S end
+S
+S fn least<T>(a: T, b: T) -> T where T: Comparable
+S     if T.compare(a, b) == .Less then a else b
+S end
+S
+S fn main()
+S     a = Measure{amount: 3, unit: Feet{n: 0}}
+S     b = Measure{amount: 5, unit: Feet{n: 0}}
+S     io.inspect(Comparable.compare(a, b))
+S     io.inspect(a < b)
+S     io.inspect(least(b, a).amount)
+S     io.inspect(Comparable.compare([a], [b]))
+S     io.inspect(Comparable.compare((b, 1), (a, 1)))
+S end
+S
+S
+T Less
+T True
+T 3
+T Less
+T Greater
+T
+C TestWrittenImplBound_IsAllTheImplAsksOfItsTypeArguments@de3954d8
+A run main.nomi
+E 0
+N 0
+H 452049e17e556f545f3fe69ad9f73860e1293672e9045338749302b4efa7a4b7
+S -- main.nomi 593 --
+S import std::io
+S
+S interface Unit2
+S     fn symbol(unit: self) -> String
+S end
+S
+S struct Feet
+S     n: Int
+S end
+S
+S impl Unit2 for Feet
+S     fn symbol(_unit: Feet) -> String
+S         "ft"
+S     end
+S end
+S
+S struct Bare
+S     n: Int
+S end
+S
+S enum Reading<P>
+S     Seen {unit: P}
+S     Unseen
+S end
+S
+S impl Display for Reading<P> where P: Unit2
+S     fn to_string(r: Reading<P>) -> String
+S         case r
+S             .Seen{unit:} -> Unit2.symbol(unit)
+S             .Unseen -> "none"
+S         end
+S     end
+S end
+S
+S fn main()
+S     r: Reading<Feet> = Reading.Seen{unit: Feet{n: 0}}
+S     io.print("${r}")
+S     io.print("${[r, Reading.Unseen]}")
+S end
+S
+S
+T ft
+T [ft, none]
+T
+C TestWrittenImplBound_StillAsksItsWhereClause@317c591e
+A run main.nomi
+E 1
+N 0
+H bd431730848b317efc9e3d122f7b268f85323dfb425ac9ab4660b0ef8fbda903
+S -- main.nomi 511 --
+S import std::io
+S
+S interface Unit2
+S     fn symbol(unit: self) -> String
+S end
+S
+S struct Feet
+S     n: Int
+S end
+S
+S impl Unit2 for Feet
+S     fn symbol(_unit: Feet) -> String
+S         "ft"
+S     end
+S end
+S
+S struct Bare
+S     n: Int
+S end
+S
+S struct Measure<P>
+S     amount: Int
+S     unit: P
+S end
+S
+S impl Display for Measure<P> where P: Unit2
+S     fn to_string(m: Measure<P>) -> String
+S         "${m.amount} ${Unit2.symbol(m.unit)}"
+S     end
+S end
+S
+S struct Box<T>
+S     value: T
+S end
+S
+S fn main()
+S     io.print("${[Measure{amount: 3, unit: Bare{n: 0}}]}")
+S end
+S
+S
+T --- stderr ---
+T error: no impl of `Unit2` for `Bare` (required to interpolate it)
+T   --> main.nomi:37:17
+T    |
+T 37 |     io.print("${[Measure{amount: 3, unit: Bare{n: 0}}]}")
+T    |                 ^
+T    = help: `Measure<P>`'s `Display` impl requires `P: Unit2`
+T    = help: write an `impl Unit2 for Bare` block
+T
+C TestWrittenImplBound_StillAsksItsWhereClause@a6a5c1fb
+A run main.nomi
+E 1
+N 0
+H 07452adafb96c52bef51a6a9617416696e3fdb6d9ec074039cc4cd719ccdba84
+S -- main.nomi 523 --
+S import std::io
+S
+S interface Unit2
+S     fn symbol(unit: self) -> String
+S end
+S
+S struct Feet
+S     n: Int
+S end
+S
+S impl Unit2 for Feet
+S     fn symbol(_unit: Feet) -> String
+S         "ft"
+S     end
+S end
+S
+S struct Bare
+S     n: Int
+S end
+S
+S struct Measure<P>
+S     amount: Int
+S     unit: P
+S end
+S
+S impl Display for Measure<P> where P: Unit2
+S     fn to_string(m: Measure<P>) -> String
+S         "${m.amount} ${Unit2.symbol(m.unit)}"
+S     end
+S end
+S
+S struct Box<T>
+S     value: T
+S end
+S
+S fn main()
+S     io.print(Display.to_string(Measure{amount: 3, unit: Bare{n: 0}}))
+S end
+S
+S
+T --- stderr ---
+T error: no impl of `Unit2` for `Bare` (required by the call `Display.to_string`)
+T   --> main.nomi:37:31
+T    |
+T 37 |     io.print(Display.to_string(Measure{amount: 3, unit: Bare{n: 0}}))
+T    |                               ^
+T    = help: `Measure<P>`'s `Display` impl requires `P: Unit2`
+T    = help: write an `impl Unit2 for Bare` block
+T
+C TestWrittenImplBound_StillAsksItsWhereClause@c3df6718
+A run main.nomi
+E 1
+N 0
+H 60e367833ef462d374e0fd5fd5076aa1e563206fedde58c9211c179a847a36aa
+S -- main.nomi 509 --
+S import std::io
+S
+S interface Unit2
+S     fn symbol(unit: self) -> String
+S end
+S
+S struct Feet
+S     n: Int
+S end
+S
+S impl Unit2 for Feet
+S     fn symbol(_unit: Feet) -> String
+S         "ft"
+S     end
+S end
+S
+S struct Bare
+S     n: Int
+S end
+S
+S struct Measure<P>
+S     amount: Int
+S     unit: P
+S end
+S
+S impl Display for Measure<P> where P: Unit2
+S     fn to_string(m: Measure<P>) -> String
+S         "${m.amount} ${Unit2.symbol(m.unit)}"
+S     end
+S end
+S
+S struct Box<T>
+S     value: T
+S end
+S
+S fn main()
+S     io.print(Display.to_string(Box{value: Feet{n: 0}}))
+S end
+S
+S
+T --- stderr ---
+T error: no impl of `Display` for `Box` (required by the call `Display.to_string`)
+T   --> main.nomi:37:31
+T    |
+T 37 |     io.print(Display.to_string(Box{value: Feet{n: 0}}))
+T    |                               ^
+T    = help: add `derive Display` to `Box` or write an `impl Display for Box` block
+T
+T error: no impl of `Display` for `Feet` (required by the call `Display.to_string`)
+T   --> main.nomi:37:31
+T    |
+T 37 |     io.print(Display.to_string(Box{value: Feet{n: 0}}))
+T    |                               ^
+T    = help: add `derive Display` to `Feet` or write an `impl Display for Feet` block
+T
+C TestWrittenImplBound_StillAsksItsWhereClause@f95659c9
+A run main.nomi
+E 1
+N 0
+H c6b76f22682ad9406b6b35b20f5ed71dbc4ab46c44b6752712eb92613fe03bfd
+S -- main.nomi 522 --
+S import std::io
+S
+S interface Unit2
+S     fn symbol(unit: self) -> String
+S end
+S
+S struct Feet
+S     n: Int
+S end
+S
+S impl Unit2 for Feet
+S     fn symbol(_unit: Feet) -> String
+S         "ft"
+S     end
+S end
+S
+S struct Bare
+S     n: Int
+S end
+S
+S struct Measure<P>
+S     amount: Int
+S     unit: P
+S end
+S
+S impl Display for Measure<P> where P: Unit2
+S     fn to_string(m: Measure<P>) -> String
+S         "${m.amount} ${Unit2.symbol(m.unit)}"
+S     end
+S end
+S
+S struct Box<T>
+S     value: T
+S end
+S
+S derive Display for Box<T>
+S
+S fn main()
+S     io.print("${Box{value: Feet{n: 0}}}")
+S end
+S
+S
+T --- stderr ---
+T error: no impl of `Display` for `Feet` (required to interpolate it)
+T   --> main.nomi:39:17
+T    |
+T 39 |     io.print("${Box{value: Feet{n: 0}}}")
+T    |                 ^^^
+T    = help: add `derive Display` to `Feet` or write an `impl Display for Feet` block
+T

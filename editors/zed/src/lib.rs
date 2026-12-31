@@ -22,7 +22,7 @@ impl zed::Extension for NomiExtension {
         worktree: &zed::Worktree,
     ) -> Result<zed::Command, String> {
         let path = worktree.which("nomi").ok_or_else(|| {
-            "nomi not found on PATH. Install with: go install ./cmd/nomi/".to_string()
+            "nomi not found on PATH. Install it: https://nomi-lang.org/tooling/install/".to_string()
         })?;
 
         Ok(zed::Command {
@@ -46,7 +46,7 @@ impl zed::Extension for NomiExtension {
         let command = match user_provided_debug_adapter_path {
             Some(path) => path,
             None => worktree.which("nomi").ok_or_else(|| {
-                "nomi not found on PATH. Install with: go install ./cmd/nomi/".to_string()
+                "nomi not found on PATH. Install it: https://nomi-lang.org/tooling/install/".to_string()
             })?,
         };
         let request = self.dap_request_kind(

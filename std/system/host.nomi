@@ -1,8 +1,8 @@
-//# The Go-backed half of std::system: each crossing that reads a fact
-//# about the machine or the process (internal/stdsystem). It is internal;
-//# a program imports std::system, which builds its values from these and
-//# gives them their documentation. A failure is the parts of
-//# std::system's `Error`.
+//# The host functions of std::system: each crossing that reads a fact
+//# about the machine or the process. It is internal; a program imports
+//# std::system, which builds its values from these and gives them
+//# their documentation. A failure is the parts of std::system's
+//# `Error`.
 
 import
     int.{NonNegativeInt, PositiveInt}
@@ -12,10 +12,10 @@ import
     strings.String
 end
 
-/// Go's name for the operating system.
+/// The name of the operating system.
 host fn os() -> String
 
-/// Go's name for the processor architecture.
+/// The name of the processor architecture.
 host fn arch() -> String
 
 /// The logical CPUs the process may use.
@@ -42,9 +42,8 @@ host fn data_dir() -> Result<String, List<String>>
 /// The user's name and id.
 host fn user() -> Result<List<String>, List<String>>
 
-/// The bytes the heap's values occupy, and the bytes the runtime obtained
-/// from the operating system.
-host fn memory() -> (NonNegativeInt, NonNegativeInt)
+/// The process's resident memory, in bytes.
+host fn memory() -> NonNegativeInt
 
 /// The release the binary was built as, None for a build from source.
 host fn nomi_release() -> Option<String>

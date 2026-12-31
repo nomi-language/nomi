@@ -413,7 +413,11 @@ fn main()
 end
 ```
 
-<!-- OPEN: a leading zero reads the literal as octal: `077` is 63, though octal is written `0o77` and the old text called the C-style form not Nomi's. Decide whether `077` is decimal 77, an error, or octal. -->
+A number does not start with a zero and another digit, with or without a `_`
+between them. `077` is an error, not octal:
+`` a number has no leading zeros: write `77`, or `0o77` for octal ``. The same
+holds for a float, a decimal and a percent literal (`007.5`, `010d`, `05%`).
+`0` and `0.5` are numbers.
 
 `1__0` and `10_` are errors (`invalid integer "1__0"`).
 
@@ -875,7 +879,8 @@ An empty literal takes its element types from the expected type. With none,
 its binding needs an annotation (§5 *Locally-determined bindings and
 turbofish*).
 
-A literal evaluates its parts from left to right, each once.
+A literal evaluates its parts, spreads and elements alike, from left to
+right as written, each once. A map entry's key is evaluated before its value.
 
 ### Spreads
 
@@ -903,9 +908,9 @@ end
 ```
 
 A spread in a list, vector or set literal is any `Iter` of the literal's
-elements: a collection, an `Option` (zero or one element), a `Range`, a lazy
-`Iter` chain, or a type with an `impl Iter`. Its elements join in the order
-it hands them out. A spread that is no `Iter` is
+elements: a collection, a `Range`, a lazy `Iter` chain, or a type with an
+`impl Iter`. Its elements join in the order it hands them out. A spread that
+is no `Iter`, as an `Option` is not, is
 ``list spread `..` requires an Iter of the list's elements, got Int`` (or
 `vector`, `set`). An error about a spread is reported at its `..`, in every
 kind of literal.
@@ -963,8 +968,9 @@ lone spread whose elements convert to the expected element type,
 `ns: List<Int> = [..ps]` with `ps: List<PositiveInt>`, and one of a
 distinct type's inner type, which builds the distinct type.
 
-The spreads are evaluated first, from left to right, then the elements from
-left to right. Each expression runs once.
+The parts are evaluated from left to right as written, each once: in
+`[f(), ..g(), h()]`, `f` runs, then `g`, then `h`. A spread of a lazy `Iter`
+is read where it is written, before the next part is evaluated.
 
 A named literal takes spreads where its name is a collection or a type
 over one. The std collections' names fix the collection where a spread of
@@ -1281,16 +1287,18 @@ Bytes` concatenates.
 Taught in [Scalars & Strings](/scalars-and-strings/#text-model).
 
 A `String` is UTF-8 text, always. It is a sequence of graphemes, the
-characters a reader sees: `String.length` counts graphemes, and a `String`
-iterates by grapheme. Its bytes and codepoints are reached through
-`String.to_bytes` and `String.to_codepoints`.
+characters a reader sees, and `String.length` counts them. A `String` is not
+an `Iter` (§13 *The Iter protocol*): a walk over one names its unit.
+`String.graphemes` is an `Iter<String>` of its graphemes,
+`String.to_codepoints` a list of its codepoints and `String.to_bytes` its
+bytes.
 
 ```nomi
 fn main()
-    dbg String.length("café")               // 4
-    dbg Iter.to_list("café")                // ["c", "a", "f", "é"]
-    dbg String.length("👨‍👩‍👧")                 // 1
-    dbg Iter.count(String.to_bytes("café")) // 5
+    dbg String.length("café")                  // 4
+    dbg Iter.to_list(String.graphemes("café")) // ["c", "a", "f", "é"]
+    dbg String.length("👨‍👩‍👧")                    // 1
+    dbg Iter.count(String.to_bytes("café"))    // 5
 end
 ```
 
@@ -3434,7 +3442,7 @@ The elements of some iterables have a range, and a lambda
 that a std `Iter` function calls with them takes it for the parameter
 that receives one: the element of `Iter.map`, `filter`, `reject`,
 `each`, `find`, `find_map`, `find_index`, `any_match?`, `all_match?`,
-`flat_map`, `take_while`, `drop_while`, `partition`, `group_by`,
+`flat_map`, `filter_map`, `take_while`, `drop_while`, `partition`, `group_by`,
 `count_by`, `min_by`, `max_by`, `sum_by`, `mean_by`, `product_by`,
 `chunk_by`, `sort_by` and `sort_with`, and the item of `reduce`, `scan`,
 `reduce_ok` and `map_reduce`. The parameter keeps its type, an `Int`
@@ -3584,8 +3592,8 @@ end
   whose type is that parent already, by its declaration or by a check
   that guards the call: with `subtype EvenPositive PositiveInt` whose rule is
   `even?`, `even?(n)` proves it of a `PositiveInt`, and of an `Int`
-  inside `if n > 0`. A check in the same condition, `n > 0 and
-  even?(n)`, does not count.
+  inside `if n > 0`. A check guards the ones made after it (below), so
+  `n > 0 and even?(n)` proves it too, and `even?(n) and n > 0` does not.
 - The call is the function's own, whatever it is written as:
   `email?(x)`, `x |> email?()`, `mail.email?(x)`, or a name the file
   imports the function under. A function that calls the rule, the rule
@@ -3644,9 +3652,12 @@ alternative matched, and is not narrowed.
 that is false what `P` proves where it did not: in `if n is Even(_) then
 half(n) else 0`, `n` is an `Even` in the first branch, and after `if xs is
 [] then return 0`, `xs` is a `NonEmptyList`. `not c` proves what `c`
-proves when it has the other value; `a and b` that
-is true proves what each proves true, and `a or b` that is false what each
-proves false. So `n is Even(_) and n is Port(_)` proves `n` is an `Even
+proves when it has the other value; `a and b` that is true proves what
+each proves true, and `a or b` that is false what each proves false. A check made after others is read with what they prove in
+force, and the checks together prove what an `if` inside an `if` does:
+the right operand of `and` and `or` after the left one, an arm of a `case`
+after the arms before it, and a test of an `else if` chain after the tests
+before it. So `n is Even(_) and n is Port(_)` proves `n` is an `Even
 and Port`. Two facts about one binding meet: two ranges as the values
 in both, and two subtypes as their intersection. A binding that is a std
 subtype already narrows further the same way, so a `NonNegativeInt`
@@ -3662,7 +3673,10 @@ narrows:
   `case` with no subject its condition is true, and where no earlier arm
   without a guard did: after an arm `[]` the subject is not empty in every
   later arm, after `0` it is not zero, and after `""` it is a
-  `NonEmptyString`. An earlier arm with a `when` guard proves nothing
+  `NonEmptyString`. The condition itself is narrowed by the earlier arms:
+  with `subtype Port PositiveInt` whose rule `in_range?` takes a
+  `PositiveInt`, an arm `in_range?(n)` after an arm `n <= 0` is no error
+  and proves `n` is a `Port`. An earlier arm with a `when` guard proves nothing
   there, since its guard may have failed. The arm's body is also where
   its own guard is true;
 - the `else` of a binding where its pattern did not match: in
@@ -3677,7 +3691,8 @@ narrows:
   passed, after `assert c` where `c` is true and `refute c` where it is
   false, and after a binding with `else` and `assert Pattern = value`
   where the pattern matched: past `[first, ..] = words else return ""`,
-  `words` is a `NonEmptyList`.
+  `words` is a `NonEmptyList`. Past a chain that returns on `n <= 0` and
+  then on `not in_range?(n)`, `n` is a `Port`.
 
 Bindings are immutable, so a narrowed binding holds its value everywhere
 in that code, a lambda's body included, and a name rebound there is a new
@@ -4196,16 +4211,17 @@ operators*, §3 *Spreads*). With
 `argument 3: expected (Display) -> String, got (Float) -> String`; pass a
 lambda of the one type instead: `pick(c, float_str, fn x -> shown(x))`.
 
-In a call of a generic function or of an interface's function, a parameter
-whose function type returns `Unit` takes a function of any result but a
-`Result`, and each call drops that result: `Iter.each(xs, fn x -> x + 1)`
-runs. A function that returns a
-`Result` is refused there, since dropping it would lose an `Err`:
+A parameter whose function type returns `Unit` takes only a function that
+returns `Unit`, whichever function is called. Passing any other, a lambda or
+a function by name, is an error: `Iter.each(xs, fn x -> x + 1)` is
+`this function returns Int, but a function returning Unit is expected here`.
+To drop a value, discard it in the function's body:
+`fn row -> _ = save(row)`. A lambda there may end in a `dbg`:
+`Iter.each(xs, fn x -> dbg x)` prints each element (§9 *Statements and the
+Unit rule*). The error for a function that returns a `Result`, or a value
+that holds one in a part this file can see, also says what the drop would
+lose:
 ``this function returns Result<Unit, String>, but a function returning Unit is expected here, so an `Err` would be lost``.
-Handle the error in the function's body, or discard it there:
-`fn -> _ = save(row)`. In a call of any other function, such a parameter
-takes only a function that returns `Unit`:
-`argument 1: expected () -> Unit, got () -> Int`.
 
 ### Covariant conversion
 
@@ -4680,7 +4696,7 @@ end
 
 `==` on `Float` is reflexive: `nan == nan` is `True`, so pattern matching,
 `Option` equality and container equality agree. This differs from IEEE 754 in
-`==` only. `==` compares every bit otherwise, and
+`==` only. Otherwise `==` is exact, with `-0.0 == 0.0` as in IEEE 754, and
 `Float.equal_within?(a, b, tolerance)` compares within a tolerance.
 
 Two `Regex` values are equal when their patterns are, and hash alike, at
@@ -4714,7 +4730,8 @@ compares through it instead, whatever its fields and type arguments hold: it ask
 them only what the impl's `where` clause says. A derived `Equatable`, and
 std's `List`, `Map`, `Set` and `Vector`, compare every part, so `[f] == [f]`,
 `Some(f) == Some(f)` and a `derive Equatable` over a function field stay
-errors. `Hashable` follows the same rule.
+errors. `Hashable` follows the same rule, and asks a hash that agrees with
+the equality besides (*Hashing and keys*).
 
 #### Equality bounds
 
@@ -4750,9 +4767,9 @@ end
 
 So `p in [q]`, `List.contains?`, `Iter.contains?`, `List.starts_with?` and
 the other std functions bounded by `Equatable` take `Point` with no
-`derive Equatable`. A `where T: Hashable` bound follows the same rule
-(*Hashing and keys*). `Comparable` does not: ordering needs a declared
-impl (*Ordering requires a declared `Comparable`*).
+`derive Equatable`. A `where T: Hashable` bound follows the same rule, save
+for a type with its own `Equatable` and no `Hashable` (*Hashing and keys*).
+`Comparable` does not: ordering needs a declared impl (*Ordering requires a declared `Comparable`*).
 
 #### Custom equality via `impl Equatable`
 
@@ -4764,22 +4781,51 @@ that type through its impl, so `[a] == [b]`, `Some(a) == Some(b)` and
 
 #### Hashing and keys
 
-A `Map` finds its keys and a `Set` its elements by `==`. So any value with
-equality may be a key, at any depth: a tuple, a list, a struct, a distinct
-value. A value with no equality may not: building a `Set` or `Map` over one
-is an error at the expression that builds it
+A `Map` finds its keys and a `Set` its elements by hash and then by `==`. So
+any value with equality may be a key, at any depth: a tuple, a list, a
+struct, a distinct value, except one whose type writes its own `Equatable`
+and no `Hashable` (below). A value with no equality may not: building a `Set`
+or `Map` over one is an error at the expression that builds it
 (`` `Iter<Int>` cannot be a Set element: an Iter has no equality or hashing; collect it into a list with `Iter.to_list` first ``).
 
 Keys match by `==`, so a NaN key is found again, and `-0.0` and `0.0` are
 one key. A key of a type with a hand-written `impl Equatable` matches
-through it at any depth. The bucket comes from the type's hand-written
-`impl Hashable` when it has one; a type whose `Equatable` is hand-written and
-whose `Hashable` is not hashes by its type alone, so all its keys share a
-bucket. Every other value hashes structurally, by its shape and each part's
-hash, as a derived `Hashable` does (§12 *Derive*). An anonymous record
-hashes alike whatever order its fields are written in, and Map equality and
-hashing ignore order. An `impl Hashable` must give equal values equal
-hashes.
+through it at any depth, and hashes through its hand-written `impl Hashable`,
+as a type with a hand-written `Hashable` alone does. Every other value hashes
+structurally, by its shape and each part's hash, as a derived `Hashable` does
+(§12 *Derive*). An anonymous record hashes alike whatever order its fields
+are written in, and Map equality and hashing ignore order. An `impl Hashable`
+must give equal values equal hashes.
+
+A type with a hand-written `impl Equatable` and no `impl Hashable`
+is not `Hashable`, and may not be a key or an element: two of its
+values that `equal?` calls equal may differ in shape, so nothing says what
+they hash to. Neither may a value that holds one. It is an error at the
+expression that builds the collection:
+
+```nomi
+struct K
+    id:   Int
+    note: String
+end
+
+impl Equatable for K
+    fn equal?(a: K, b: K) -> Bool
+        a.id == b.id
+    end
+end
+```
+
+For `Set[K{id: 1, note: "a"}]` the error is
+`` `K` cannot be a Set element: it has its own `Equatable` and no `Hashable`, so equal elements could not be found by hash ``,
+with the help
+``write `impl Hashable for K` whose `hash` reads only what `equal?` compares``:
+here, `Hashable.hash(k.id)`. A derived `Hashable` reads every field, so
+`derive Hashable for K` beside this `impl Equatable` is an error (§12
+*Derive*). The type still compares with `==`, and may be a Map's value
+or a List's element. A key held as a value of another interface is accepted
+whatever type it holds (§12 *Interface values*); the values of such a type
+then all hash alike, so looking one up compares it with each of the others.
 
 `Hashable.hash` promises only that: equal values hash equal, and a value
 hashes the same each time within one run. Which Int it gives for a value
@@ -4805,12 +4851,12 @@ only. Neither is the hash of an
 Int, a Float, a Byte or `Unit`, which no seed keys: `Hashable.hash(n)` of
 an Int is `n`, for an Int past 64 bits too.
 
-A key or element needs equality, not an impl: `{p => 1}`, `Set[p]`,
-`Iter.to_set` and `Iter.group_by` take a struct `P` with no `Equatable` or
-`Hashable` of its own, as `p == p` does. A `where T: Hashable` bound accepts
-what a key accepts: a type with an `impl Hashable` hashes through it, and any
-other type with equality meets the bound and hashes in the body as its keys
-do, so `Hashable.hash(a) == Hashable.hash(b)` whenever `a == b`. A derive
+A key or element whose type writes no `Equatable` needs no impl: `{p => 1}`,
+`Set[p]`, `Iter.to_set` and `Iter.group_by` take a struct `P` with no
+`Equatable` or `Hashable` of its own, as `p == p` does. A `where T: Hashable`
+bound accepts what a key accepts: a type with an `impl Hashable` hashes
+through it, and any other type that may be a key meets the bound and hashes
+in the body as its keys do, so `Hashable.hash(a) == Hashable.hash(b)` whenever `a == b`. A derive
 asks the same of each field: `derive Hashable for W` over a field of type
 `P`, `List<P>` or `(Int, P)` is accepted, and over a `P` that holds a
 function is ``no impl of `Hashable` for `P` (required via `derive Hashable
@@ -4818,10 +4864,12 @@ for W`, field `f`)`` (§12 *Derive*).
 
 #### Ordering requires a declared `Comparable`
 
-`<`, `>`, `<=` and `>=` call `Comparable.compare`, and a type has no
-ordering unless it declares one. Structural equality has one meaning; a
-structural order would depend on field order, so a reordering refactor would
-change it silently. On a struct with no `Comparable`:
+`<`, `>`, `<=` and `>=` call `Comparable.compare`, except on two `Float`s,
+which they compare as IEEE 754 does (*NaN and the three comparison
+behaviors*). A type has no ordering unless it declares one. Structural
+equality has one meaning; a structural order would depend on field order, so a
+reordering refactor would change it silently. On a struct with no
+`Comparable`:
 
 ```nomi
 Point{x: 1, y: 2} < Point{x: 3, y: 4}
@@ -4870,6 +4918,10 @@ Its equality is unaffected.
 `Hashable` for `Float` treats every NaN, and both zeros, as one value.
 `compare` agrees with `==`, so a sort is deterministic and gathers NaNs at
 one end. So `a == b` does not imply `a <= b` when both are NaN.
+
+A tuple, a list and a vector compare their elements with `compare`, and a
+derived `Comparable` its fields, so a NaN inside one follows the total order
+under `<` too: `(nan, 1) <= (nan, 2)` and `[nan] <= [nan]` are `True`.
 
 ## 6. Declarations and scope
 
@@ -5399,9 +5451,12 @@ between `fn` and `->`. The first `->` that is not inside a parameter's
 annotation ends the parameters, so `fn f: (Int) -> Int -> f(1)` takes `f`.
 An annotation in parentheses is a function type when what follows its result
 type ends a parameter (`,`, `->` or `=`); otherwise the `->` ends the
-parameters, so `fn p: (Int, Int) -> p.first` takes a tuple `p`. A lambda that
-takes one tuple apart writes the tuple pattern as its parameter,
-`fn (name, score) -> ...`. There is no implicit parameter.
+parameters, so `fn p: (Int, Int) -> p.first` takes a tuple `p`. Before a `,`
+the result type's names must also start uppercase, as a type's do, past any
+module name: `fn f: (Int) -> http.Request, x -> ...` takes a function, and in
+`apply(fn p: (Int, Int) -> p.first, 3)` the lambda takes a tuple and its body
+is `p.first`. A lambda that takes one tuple apart writes the tuple pattern as
+its parameter, `fn (name, score) -> ...`. There is no implicit parameter.
 
 ```nomi
 fn main()
@@ -5619,10 +5674,11 @@ is:
   operands. Nor is an `unreachable` that is an operand: code after
   `x: Int = unreachable "..."` stays legal.
 
-A `todo` is `Unit` and does not exit, so code after a stub stays legal, and
-no other call counts as an exit. When the branches of an `if` or `case` all
-exit and one of them traps, the message says it `exits` in every branch; when
-all of them trap, it says it `traps`.
+A `todo` has the type its position expects (§11 *Unwritten code: `todo`*) and
+is exempt from this rule, so code after a stub stays legal, and no other call
+counts as an exit. When the branches of an `if` or `case` all exit and one of
+them traps, the message says it `exits` in every branch; when all of them trap,
+it says it `traps`.
 
 ### Tail-call optimization
 
@@ -5984,7 +6040,7 @@ Where a value must fit a machine integer, the boundary says so:
   at least six digits (`+010000-01-01`, `-000001-12-31`), and every `parse`
   reads it back.
   [std::json](/reference/json/) reads and writes an `Int` of any size, and an
-  `export fn` result past ±2⁵³ fails the call (§7 *Exported Functions*).
+  `export fn` takes and returns one exactly (§7 *Exported Functions*).
 
 #### Integer division and remainder
 
@@ -6079,7 +6135,9 @@ enough for any amount of money and any rate applied to it.
   with `e` a `Decimal` is ``` `/` divides by a NonZeroDecimal; `e` is a Decimal ```
   until a check (`if e == 0d then ...`) or a type says it is not zero.
 - `Divide.divide(a, b)` and `Decimal.divide(a, b)` are the same operation,
-  and `Decimal` meets a `Divide<NonZeroDecimal, Decimal>` bound.
+  and `Decimal` meets a `Divide<NonZeroDecimal, Decimal>` bound. `Decimal`'s
+  own `divide` takes four arguments, so a call with two is the impl's (§12
+  *Function Name Collisions*).
 - `/` takes two `Decimal`s, as `*` does: with `n` an `Int`, `1d / n` is
   `` `/` needs two values of one type, and these are Decimal and Int ``,
   whose help names `Int.to_decimal`. A literal divisor is a `Decimal`:
@@ -6651,8 +6709,8 @@ This prints `got 3 words`, then `GO NORTH NOW`, then `12`.
   a bare body ends at the next `|>`.
 - The lambda returns `Unit`. A body of another type is `` `tap` passes its
   input on unchanged, so its lambda must return Unit; got Int ``, whose help
-  says to use `then`. A body may end in a `dbg` observation, as a `Unit`
-  function body may (§9).
+  says to use `then`. A body may end in a `dbg` observation of any value, as
+  a `Unit` function body may (§9).
 - A function by name is a plain name (`log_it`), a qualified one
   (`io.print`, `Log.info`) or a local binding that holds a function,
   perhaps in parentheses: `tap (log_it)` is `tap log_it`. Only a name may
@@ -6747,10 +6805,20 @@ follows `then` on its line:
   expression on that line, with no `end`: `sign = if n < 0 then "-" else "+"`.
   Each branch is one expression, or `break`, `continue` or `return`. The
   `else` stands on the same line, and its branch extends as far right as an
-  expression does, as a lambda's body does: `if c then a else b |> f` pipes
-  `b` alone, and `(if c then a else b) |> f` pipes the `if`. A `,`, `)`, `]`
-  or the end of the line ends it. `else if` chains work inline, and an `if`
-  with no `else` is inline too: `if verbose then log("x")`.
+  expression does, as a lambda's body does: `if c then 1 else 2 + n` adds in
+  the `else` branch. A `,`, `)`, `]` or the end of the line ends it. `else if`
+  chains work inline, and an `if` with no `else` is inline too:
+  `if verbose then log("x")`.
+
+An inline `if` does not end with a bare pipeline, since a reader could take
+the `|>` for the `if`'s. `if c then a else b |> f()` is the error ``a `|>`
+after an inline `else` pipes only the `else` branch``. Parentheses say which
+is meant: `(if c then a else b) |> f()` pipes the `if`, and
+`if c then a else (b |> f())` pipes the branch. The rule covers the last
+branch of an inline `else if` chain and the `then` branch of an inline `if`
+with no `else`. A `then` branch that an `else` follows needs no parentheses,
+as in `if c then a |> f() else b`, and neither does a branch of the block
+form.
 
 An inline `if` is single-line only: an `else` on the next line is an error,
 and `nomi fmt` writes an inline `if` too wide for its line in block form.
@@ -6882,7 +6950,8 @@ Taught in [Pattern Matching](/pattern-matching/#binding-patterns-and-guards).
 `case value`, its arms on the lines below and `end`, matches the value
 against each arm's pattern in order and has the value of the first arm that
 matches. An arm is `Pattern -> body` or `Pattern when guard -> body` (§10
-*Guards*). The arms must be exhaustive (§10 *Exhaustiveness checking*).
+*Guards*). The arms must be exhaustive (§10 *Exhaustiveness checking*), and
+each must match some value the arms above it leave (§10 *Unreachable arms*).
 When the value is a parameter or local binding, an arm's pattern narrows
 it in the arm, and so does each earlier arm without a guard, which did
 not match (§4 *Narrowing*): after an arm `[]`, a List is a `NonEmptyList`
@@ -6892,9 +6961,9 @@ in the arms below.
 body`, and the first arm whose condition is `True` runs. A condition is a
 `Bool`: `x + 1 -> ...` is `case condition must be Bool, got Int`. The arms must
 end with `_ -> body`, since conditions cannot be shown exhaustive: without one
-the error is ``non-exhaustive case: add a `_` arm``. An arm's body runs where
-its condition is true and every earlier one false, which narrows the
-bindings they check (§4 *Narrowing*): after `n < 0` and `n == 0`, the `_`
+the error is ``non-exhaustive case: add a `_` arm``. An arm's condition
+is read where every earlier one is false, and its body where its own is also
+true, which narrows the bindings they check (§4 *Narrowing*): after `n < 0` and `n == 0`, the `_`
 arm's `n` is a `PositiveInt`.
 
 ```nomi
@@ -6982,8 +7051,10 @@ end
   1)` is the error `` a parenthesized `dbg expr` is not a pipe stage: it is
   the value of `expr`, and the pipe has nothing to call ``, whose help names
   `|> dbg`.
-- A `dbg` may be a non-final statement, and may end a `Unit` body (§9
-  *Statements and the Unit rule*).
+- A `dbg` shows its value, so the value may be dropped whatever it is, a
+  `Result` included. A `dbg` may be a non-final statement, and may end a
+  `Unit` body, a function's or a callback's (§9 *Statements and the Unit
+  rule*).
 - `dbg` is for development: `nomi build` refuses a program that holds one
   ([tooling reference](/tooling/building/#executables)).
 
@@ -7005,6 +7076,10 @@ Statements end at a newline (§2).
   omitted, may be a `dbg` observation: `dbg expr`, or a pipe whose last stage
   is `|> dbg`. The body returns `Unit`. Any other last statement whose type is
   not `Unit` is the error `return type mismatch: expected Unit, got Int`.
+- A lambda's body may end in a `dbg` observation too where the function type
+  expected of it returns `Unit`, as in `Iter.each(xs, fn x -> dbg save(x))`.
+  The lambda then returns `Unit`. Without the `dbg`, that lambda is an error
+  (§5 *Assignability*).
 - A body whose last statement is no expression (a binding, a destructure,
   `defer`, `with` or a nested declaration) has type `Unit`.
 - A statement after one that always exits is unreachable code and an error
@@ -7046,13 +7121,15 @@ Taught in [Defer](/defer/).
   before the next starts.
 - **Every way out of the block runs it:** reaching its end, `return`, a
   callback's `break` or `continue`, a `try` that propagates a failure, and a
-  trap.
-  A task stopped by cancellation runs its pending deferred calls as it unwinds
-  (§16), and that stop does not stop them: their waits run to their end
-  unless time runs out (§16 *Safe points*). However a deferred call ends, by
-  returning, by a trap or cut short by a cancellation, the ones registered
-  before it still run, and its failure does not hide the failure that ended
-  the block.
+  trap. A task stopped by cancellation runs its pending deferred calls as it
+  unwinds (§16).
+- **A deferred call runs whole.** A cancellation does not cut it short,
+  whichever way the block ended, and whether the cancellation came before the
+  call started or while it runs. The call's waits run to their end unless time
+  runs out, and the cancellation takes effect after the block's last deferred
+  call (§16 *Safe points*). However a deferred call ends, by returning or by a
+  trap, the ones registered before it still run, and its failure does not hide
+  the failure that ended the block.
 - **It is a statement.** `x = defer f()` is a parse error (``unexpected
   `defer` ``). At file level it is the error `this statement cannot be written
   at file level: a file holds declarations, and code runs inside a function`.
@@ -7234,9 +7311,8 @@ end
 An acquisition whose value is dropped is the error `` the `Reader` this
 acquires is never released; bind it and write `defer
 Reader.close_quietly(reader)` after it ``: one bound to `_`
-(`_ = try fs.open(path)`), and one that is the last expression of a body whose
-value nothing takes, a test's or a callback's whose result is `Unit` (the
-function `Iter.each` calls). Any other statement whose value is not `Unit`
+(`_ = try fs.open(path)`), and one that is the last expression of a test's
+body, whose value nothing takes. Any other statement whose value is not `Unit`
 is already an error.
 
 Passing it to a call is a use, not a hand-on: the check reads one body and
@@ -7463,10 +7539,12 @@ name may hide a `once` as it may any other name.
 ### Literal patterns
 
 A literal pattern (`3`, `-1`, `2.5`, `1.50d`, `"a"`, `'a'`, `True`) matches a
-value equal to the literal. The value must have the literal's type, at any
-depth. A literal never converts: an arm `"a" -> ...` over an `Int` is the
-error `pattern "a" is a String, but the value is an Int`, and `3` does not
-match a `Float` (write `3.0`).
+value equal to the literal. A number literal takes the number type of the
+value it is matched against, at any depth (§3 *Number literals by position*):
+`3` matches the `Float` `3.0`, and `2.5` the `Decimal` `2.5d`. A literal that
+cannot take the value's type is an error: an arm `"a" -> ...` over an `Int` is
+`pattern "a" is a String, but the value is an Int`, and `3.0` over an `Int` is
+`pattern 3.0 is a Float, but the value is an Int`.
 
 The constants are patterns too. `True`, `False` and `None` are variant
 patterns (*Variant patterns*), and `Unit` matches the one value of type
@@ -7865,7 +7943,8 @@ pattern's names are in scope in the condition.
   be Bool, got Int ``.
 - In a guard, `or` is the Boolean operator: `.Circle{r:} when r < 1.0 or r >
   9.0`.
-- An arm with a guard never counts toward exhaustiveness.
+- An arm with a guard never counts toward exhaustiveness, and makes no later
+  arm unreachable (*Unreachable arms*).
 - A guard narrows what it checks in the arm's body, as an `if` condition
   does its branch (§4 *Narrowing*): in `n when n > 0 -> ...`, `n` is a
   `PositiveInt`.
@@ -7915,7 +7994,8 @@ end
   `(A or B) or C` is `A or B or C`.
 - A guard applies to the whole arm. When it is `False`, matching continues
   with the next arm, not the next alternative.
-- Coverage is the union of the alternatives.
+- Coverage is the union of the alternatives. An alternative that matches
+  nothing the ones before it leave is an error (*Unreachable arms*).
 - `or` stands wherever a pattern does. Where the pattern must match every
   value, the alternatives must together cover the type: `fn value(.L(n) or
   .R(n): Side)` over a two-variant `Side` is accepted, and `fn f(.Red or
@@ -8016,6 +8096,36 @@ missing (None, None)`, `non-exhaustive case on List<Int>: missing [_, _,
 value no list of literals can cover is missing, as in a `case (n, n)` whose
 only arm is `(0, 0) -> "zero"`, the error is ``non-exhaustive case: add a
 `_` arm``.
+
+### Unreachable arms
+
+An arm whose pattern matches only values that the unguarded arms above it
+already match can never run. It is the error `this arm never runs: the
+patterns above already match every value it matches`, at the arm's pattern.
+When one pattern above matches them all, the error points at it too.
+
+- `1 -> ...` after `_ -> ...`, `Some(1) -> ...` after `Some(_) -> ...`, a
+  second `1 -> ...`, and `_ -> ...` after `True -> ...` and `False -> ...` are
+  each the error. Write the specific arm first, or remove the dead one.
+- The check is the one *Exhaustiveness checking* describes, asked of the
+  values the arm matches. An arm with a `when` guard covers nothing, so no arm
+  is dead because of it. A guarded arm is dead when the unguarded arms above
+  it cover its pattern.
+- Two literals are compared by value: over a `Float`, `1.0` after `1` is dead.
+  A string prefix covers the strings and the longer prefixes that begin with
+  it: `"/users/me"` after `"/users/" + id` is dead.
+- An arm is refused only when it is shown to be dead. A subtype's pattern that
+  tests its rule, a map pattern and a set pattern are not known to cover any
+  value, so a second `Even(_)` or `{"k" => v}` is accepted.
+- An alternative of an `or` pattern is held to the arms above and to the
+  alternatives before it, at any depth and wherever the pattern stands:
+  `Some(1 or 1)`, and the `1` of `1 or 2` after an arm `1`, are `this
+  alternative never matches: the patterns before it already match every value
+  it matches`, at the alternative.
+- An arm of a binding's `else` (*Bindings with `else`*) is held to the
+  binding's own pattern too: after `Some(n) = o else`, an arm `Some(0) -> ...`
+  is dead.
+- The arms of a subject-less `case` are conditions and are not checked.
 
 ### Type Narrowing
 
@@ -8442,9 +8552,12 @@ Beyond those, a run stops when it:
 
 Any other program that never finishes runs until something outside stops it.
 
-- **A trap is never caught inside the program.** It ends the task it happens
-  in: a program's main task ends the program with status 1, and a spawned
-  task's trap is its `Failed` outcome (§16).
+- **A trap ends the task it happens in.** No code in that task catches it. A
+  program's main task ends the program with status 1. Code that holds a
+  spawned task can read its trap as a value: `Task.outcome` returns
+  `Failed(Trapped(message))`. An actor goes on after a function that traps,
+  and a call whose function trapped returns `Err(Trapped(message))` to its
+  caller (§16 *Errors and cancellation*).
 
 A function named `get` returns an `Option` (`Map.get`, `Vector.get`, `Bytes.get`,
 `Iter.get`). A caller that knows the value is there writes `must Map.get(m, k)`. A
@@ -9052,6 +9165,22 @@ end
   `` `Ord2`'s `least` is final and cannot be overridden, so give this function
   another name ``, and for a derived impl it says to rename the function or
   replace the derive with a written impl.
+- A program's impl for a standard library type may write a function that has
+  the name of one the type declares itself. `Type.name(...)` is then the
+  type's own function, in every file, the impl's included. Beside `impl
+  Shouty for String` with a `fn uppercase`, `String.uppercase("abc")` is
+  `"ABC"`, and so are the pipe stage `"abc" |> String.uppercase()` and the
+  function value `String.uppercase`. The impl's function is called through
+  the interface, `Shouty.uppercase("abc")`, and code bounded by `T: Shouty`
+  reaches it. Several impls with that name do not make the type-qualified
+  call ambiguous. In the standard library, `Bytes.to_string(b)` is `Bytes`'s
+  own function, which decodes UTF-8 and returns a `Result`, and
+  `Display.to_string(b)` is its `Display` impl's.
+- An operator interface's function (`add`, `divide`, `remainder`) called with
+  two arguments through a type whose own function of that name does not take
+  two is the impl's: `Decimal.divide(a, b)` is `Divide.divide(a, b)`, and
+  `Decimal.divide(a, b, scale, mode)` is `Decimal`'s own function. The count
+  of arguments decides, never their types.
 - `Display` and `Debug` name their functions `to_string` and `inspect`, so a
   type implements both without a collision.
 
@@ -9084,7 +9213,8 @@ Taught in [Interfaces and Dispatch](/interfaces-and-dispatch/#interface-bounded-
 `where T: Iface` requires every type argument for `T` to implement `Iface`.
 For `Equatable` and `Hashable` that means having equality: a declared type
 with no impl of its own meets either bound when `==` accepts it (§5
-*Equality bounds*). Several
+*Equality bounds*), and `Hashable` when it holds no type that writes its own
+`Equatable` and no `Hashable` (§5 *Hashing and keys*). Several
 bounds join with `and`: `where T: Showable and Tagged`. There is no `or`: a
 `T` bounded by one interface or another could call neither's functions, so
 `where T: Priced or Costed` is ``` `where` bounds combine with `and`: a type parameter bounded by one interface or another could call neither's functions; declare an interface both implement, or bound on one ```
@@ -9860,7 +9990,13 @@ Variants ``.
   `json.ToJson`), is the error `` `derive Equatable for P` conflicts with a
   hand-written `impl Equatable for P` block — a derived impl is
   synthesized whole, so it cannot coexist with a manual impl; drop one ``,
-  reported at the hand-written impl.
+  reported at the hand-written impl. `derive Hashable` beside a hand-written
+  `impl Equatable` for the type, in any file and at any type arguments, is an
+  error too, since the shape a derived `Hashable` reads need not agree with
+  what `equal?` compares: `` `K` has its own `Equatable`, so it cannot derive
+  `Hashable` ``, reported at the derive, with the help to write `impl
+  Hashable for K` whose `hash` reads only what `equal?` compares. `derive
+  Equatable` beside a hand-written `impl Hashable` is accepted.
 - **Options.** Only the per-declaration `with` options. There is no per-field
   exclude or rename, and no user-defined derive.
 - **Visibility.** A derived impl's functions have the interface's visibility,
@@ -9928,10 +10064,9 @@ Variants ``.
 write an impl with no function. A derived Equatable compares by shape, as
 `==` compares a type with no impl (§5 *Equality*), each part through its own
 impl. A derived Hashable hashes by shape, as a `Map` key of the type hashes
-(§5 *Hashing and keys*), each part through its own impl, so it agrees with
-the type's equality: beside a hand-written `impl Equatable`, it hashes every
-value of the type alike. Debug and Display render the type by its shape, the
-literal that builds it, each part through its own impl. `derive Debug` on a type that is neither opaque nor a host type is
+(§5 *Hashing and keys*), each part through its own impl. Debug and Display
+render the type by its shape, the literal that builds it, each part through
+its own impl. `derive Debug` on a type that is neither opaque nor a host type is
 redundant, since the type renders so with no derive, and it is accepted.
 `derive Display` is what gives a type Display. Each is an impl all the same: a
 hand-written impl of the interface beside it is the conflict above, and `T:
@@ -10006,9 +10141,13 @@ end
   ran out and `False` when a consumer stopped it. This is the whole
   early-termination mechanism: `Iter.take(3)` stops an infinite source by
   refusing a fourth element.
+- An `each_while?` should return as soon as `yield` returns `False`. One that
+  keeps going is cut off: its later calls of `yield` deliver nothing and return
+  `False`, and `each_while?` returns `False` to its caller whatever its body
+  returns. This holds however the function is called.
 - `known_count` is `Some(n)` when the source knows its length without being
   walked, and `None` otherwise. `Iter.count` consults it. `List`, `Vector`,
-  `Map`, `Set`, `Option` and bounded ranges whose element type can count steps
+  `Map`, `Set` and bounded ranges whose element type can count steps
   override it.
 - `infinite?` is `True` when the source never ends on its own (*Infinite
   iterators*).
@@ -10020,13 +10159,30 @@ end
   field, a tuple or record part, a payload, a list element and a closure can
   hold one. Holding it runs nothing, and each consumer runs it from its start.
 - Any source stands where an `Iter<T>` is expected (a `List`, `Vector`, `Set`,
-  `Map`, `String`, `Bytes`, `Option`, range, or a type with an `impl Iter`) and
-  keeps its own `known_count` there.
+  `Map`, `Bytes`, range, or a type with an `impl Iter`) and keeps its own
+  `known_count` there.
 
-`Map<K, V>` is an `Iter<(K, V)>`, `String` an `Iter<String>` of grapheme
-clusters, and `Option<T>` an `Iter<T>` of zero or one element. A range is an
-`Iter` when its element type is `Discrete` (§3 *Range literals*). What each std
-source yields is in [std::iter](/reference/iter/).
+`Map<K, V>` is an `Iter<(K, V)>`. A range is an `Iter` when its element type is
+`Discrete` (§3 *Range literals*). What each std source yields is in
+[std::iter](/reference/iter/).
+
+A `String` is not an `Iter`, so `Iter.count("abc")` and a `String` passed for
+an `Iter<String>` are type errors, whose help is ``a String is walked by
+`String.graphemes(s)`, `String.to_codepoints(s)` or `String.to_bytes(s)` ``.
+
+An `Option` is not an `Iter`, so an `Option<List<T>>` nobody unwrapped is never
+walked as a collection of one: `Iter.count(Some([1, 2, 3]))` is a type error.
+`Option.to_list(x)` is the value as a List of zero or one elements, and
+`Iter.filter_map(xs, f)` keeps the `Some` values of an `f` that returns an
+`Option`.
+
+```nomi
+fn main()
+    note = Some("b")
+    Iter.concat(["a"], Option.to_list(note)) |> Iter.to_list() |> dbg          // ["a", "b"]
+    ["1", "x", "3"] |> Iter.filter_map(String.to_int) |> Iter.to_list() |> dbg // [1, 3]
+end
+```
 
 **A collection is an `Iter`; an `Iter` is not a collection.** An `Iter<T>`
 where a collection is expected (an annotation, an argument, a field, an
@@ -10116,8 +10272,9 @@ dispatched defaults.
 ### Custom Iters
 
 A type implements `Iter<T>` by writing `each_while?`: walk the structure, pass
-each element to `yield`, and stop as soon as `yield` returns `False`. Every
-`Iter` owner function then works on it.
+each element to `yield`, and stop as soon as `yield` returns `False`. Elements
+yielded after that are not delivered (*The Iter protocol*). Every `Iter` owner
+function then works on it.
 
 ```nomi
 struct Countdown
@@ -10492,6 +10649,7 @@ An imported item that nothing in the file uses is an error, not a warning. Nomi 
 - `self` in a brace list is its own item, used when the name it binds is used.
 - Any reference that resolves to the imported name is a use: an expression, a pattern, a type annotation, an `impl` header, a `where` bound, a `derive` declaration, and a typed literal's prefix (`Date"..."` uses `Date`).
 - An item re-exported with `pub import` is used.
+- A subtype imported by name is used where a call of its rule's function proves it through the import (§4 *Narrowing*): `mail.{self, Email}` in a file that writes `if checks.email?(text) then mail.send(text) else ""`, with `Email`'s rule `checks.email?`. A call that proves nothing does not use it.
 - A name in a comment or a doc-comment example is not a use.
 - A dot-shorthand pattern (`.Some(v)`) resolves through the scrutinee's type, so it does not use a variant import.
 
@@ -10721,7 +10879,7 @@ An entry boot is called in two places: a `group`'s `boot` line, which publishes 
 
 #### Reading a field
 
-`App.field` reads one top-level field of the application value in force. `T.field` is a field read only when `T` is an application type, which the checker learns from the project's entry boots: the entry file's own and those of the entry files it imports. A file that reads a field imports the type as it imports any name. On an application type, `App.field` always names the field, so the type may not declare an inherent function or `once` with a field's name: `` `App` is an application type, so `App.n` reads its field `n`; rename this member ``. On any other type, `Type.member` keeps its owner-qualified meaning.
+`App.field` reads one top-level field of the application value in force. `T.field` is a field read only when `T` is an application type, which the checker learns from the project's entry boots: the entry file's own and those of the entry files it imports. A file that reads a field imports the type as it imports any name. On an application type, `App.field` always names the field, so the type's body may not declare a function or `once` with a field's name: `` `App` is an application type, so `App.n` reads its field `n`; rename this member ``. On any other type, `Type.member` keeps its owner-qualified meaning.
 
 #### `with`
 
@@ -10739,12 +10897,13 @@ fn in_region()
 end
 ```
 
-`with` works in any block: a function body, an `if` or `case` arm, a `begin` block, a lambda body, a test body, a group's `setup`. It has no value and takes no block. To limit an override to part of a function, put the line in a `begin` block or a helper function. There is no override of the whole application value or of a nested field; replace a structured field with an update, `with App.database = {..App.database, host: "localhost"}`.
+`with` works in any block: a function body, an `if` or `case` arm, a `begin` block, a lambda body, a test body, a group's `setup`. It has no value and takes no block. To limit an override to part of a function, put the line in a `begin` block or a helper function. A `with` that no statement follows in its block replaces the field for no code, and is an error; a comment is not a statement, and of several `with` lines that end a block the last is the error. A group's `setup` may end in a `with`, since its replacements hold for the body of the test it serves (§17 *Groups*). There is no override of the whole application value or of a nested field; replace a structured field with an update, `with App.database = {..App.database, host: "localhost"}`.
 
 | Violation | Error |
 |---|---|
 | A comma after the value | ``a `with` statement replaces one field; write one `with` line per field`` |
 | A `{` after the value on its line | `` `with` is a statement and takes no block: the override lasts to the end of the enclosing block `` |
+| Nothing after it in its block | ``this `with` has nothing after it in its block to apply to`` |
 | A target that is not an application field | `` `with` replaces an application field, such as `MyApp.logger`; `Point.x` is not one `` |
 | A value of the wrong type | `` `App.port` replacement expects Int, got String `` |
 
@@ -10851,7 +11010,7 @@ end
 
 `Task<T>`, from `std::tasks`, is the handle of a running task; `T` is its body's result. `Task.spawn(scope, body)` starts `body`, a function of no parameters, as a task of `scope`, here the block's, and returns its `Task<T>` at once. The body runs alongside the code that started it, and the values it captures are shared, immutably. `Task.await(task)` waits for the task and returns its `T`. `Task.outcome` and `Task.cancel` are in [std::tasks](/reference/tasks/).
 
-`Task.map(source, f, max_running: n)` runs `f` on each element of any `Iter`, each call a task, at most `n` at once. Without `max_running`, `n` is the number of CPUs the program may use, read at each call of `Task.map`. It takes no scope: it answers a lazy `Iter` of the results, and each walk of that runs its tasks in a block of its own, which ends with the walk. The results come in the source's order, or with `ordered: False` as the calls finish. The source is read in a task of its own, and only when there is room to start the element's call. A reader that stops early cancels the calls still running. Since nothing runs until the results are read, and `Iter.run()` reads them for a walk run only for what its calls do, `_ = Task.map(...)` is an error, and so is one that ends a lambda passed where the function's result is `Unit`. `Task.map_ok` reads every result of an `f` that answers a `Result`, and answers `Ok` with the values in order or the first `Err` to arrive, after canceling the rest. [`Task.with_timeout`](/reference/tasks/#taskwith_timeout), which runs one function with a time limit, also takes no scope and runs it in a block of its own.
+`Task.map(source, f, max_running: n)` runs `f` on each element of any `Iter`, each call a task, at most `n` at once. Without `max_running`, `n` is the number of CPUs the program may use, read at each call of `Task.map`. It takes no scope: it answers a lazy `Iter` of the results, and each walk of that runs its tasks in a block of its own, which ends with the walk. The results come in the source's order, or with `ordered: False` as the calls finish. The source is read in a task of its own, and only when there is room to start the element's call. A reader that stops early cancels the calls still running. Since nothing runs until the results are read, and `Iter.run()` reads them for a walk run only for what its calls do, `_ = Task.map(...)` is an error. `Task.map_ok` reads every result of an `f` that answers a `Result`, and answers `Ok` with the values in order or the first `Err` to arrive, after canceling the rest. [`Task.with_timeout`](/reference/tasks/#taskwith_timeout), which runs one function with a time limit, also takes no scope and runs it in a block of its own.
 
 A task belongs to the block whose scope started it, wherever the call is written: in the block's body, in a function the scope is passed to (`fn fetch_all(scope: ConcurrentScope, ...)`), in a task's body, or in a block nested inside. The block waits for it or cancels it, and its failure and cancellation are those of any task of that block. Canceling the task whose body started it does not cancel it.
 
@@ -11012,7 +11171,7 @@ An actor survives a function that traps, and keeps the state it had before that 
 Cancellation has two sources. Both stop the work at its next safe point (*Safe points* below), and the stop unwinds the task, running its deferred calls on the way out.
 
 - **The block exits early.** When a `concurrent` block exits by `try`, `return`, `break` or `continue`, it cancels every task still running in it but those it waits for. User code does not see this: the canceled body stops and unwinds.
-- **A time limit or the embedder.** `Task.with_timeout(timeout, body)` runs `body` as a task of a block of its own and cancels it when `timeout` runs out first. The task settles `Canceled`, and the call answers `Err(TimedOut)`. An embedder that ends a run or a call stops the work under it, and its call answers its own context's error.
+- **A time limit or the embedder.** `Task.with_timeout(timeout, body)` runs `body` as a task of a block of its own and cancels it when `timeout` runs out first. The task settles `Canceled`, and the call answers `Err(TimedOut)`. A host that gave a call a time limit (the tooling reference's *Embedding*) stops the work under it when that runs out, and its call answers an error.
 
 A time limit is a value: the code after `Task.with_timeout` runs whether the body finished or not, and a `case` on the result says what a timeout means.
 
@@ -11032,11 +11191,11 @@ end
 
 ### Safe points
 
-A **safe point** is every function call, tail calls included; every loop iteration (an `Iter.loop` step, and each element an iteration passes along, including one with no callback); and every operation that waits (`timer.sleep`, `Task.await`, an actor's call, `Emitter.emit`, `Stream.next`, a read of standard input). Waiting operations also wait for a cancellation, so one reaches a task blocked in a wait.
+A **safe point** is every function call, tail calls included; every loop iteration (an `Iter.loop` step, and each element an iteration passes along, including one with no callback); every operation that waits (`timer.sleep`, `Task.await`, an actor's call, `Emitter.emit`, `Stream.next`, a read of standard input); and the end of a block that ran a deferred call, once its last one has run. Waiting operations also wait for a cancellation, so one reaches a task blocked in a wait.
 
 A task that was canceled stops at the first safe point it reaches, so pure computation stops too. A single call to a host function is not interrupted; the work stops at the next safe point after it returns. A program must not depend on which safe point a stop lands on.
 
-The deferred calls a stopped task runs as it unwinds have no safe point, and their waits do not wake for the cancellation or withdrawn call that is unwinding the task, so a cleanup that calls an actor or sleeps finishes. Time running out still ends them: the end of the program's drain (*Flushing and shutdown*), the embedder ending the run, a test's time limit, the process exiting on a signal, and a deadlock (*Deadlock*).
+A deferred call has no safe point, however its block ended, and its waits do not wake for a cancellation or a withdrawn call. So a cleanup that calls an actor or sleeps finishes, and so do the block's other deferred calls, before a cancellation that is pending stops the task. When the time limit of a `Task.with_timeout` runs out during a deferred call of its body, the call answers `Err(TimedOut)` once the deferred calls have finished. A deferred call that waits forever therefore cannot be canceled. The wait of a `concurrent` block for its tasks is not a deferred call: a cancellation ends it. Time running out still ends them: the end of the program's drain (*Flushing and shutdown*), the embedder ending the run, a test's time limit, the process exiting on a signal, and a deadlock (*Deadlock*).
 
 ### Streams
 
@@ -11187,7 +11346,7 @@ end
 
 - A `test` is declared at the top level of a file or in a `group`. One inside a body (a function's, a lambda's, a test's or a `once` initializer's) is the error `` a `test` is declared at the top level of a file or in a `group`; it cannot be nested inside a body ``.
 - A test must be able to fail, so its body holds at least one `assert`, `refute` or `subtests` statement. One without is the error `test block must contain at least one assert or refute`.
-- A test's name is not empty or only whitespace: `` a test name must not be empty; name the test for what it checks, such as `test "parses a date"` ``. Names are unique within a file by their full path, group included. `nomi check` accepts a duplicate; `nomi test` reports it as a failed case, `duplicate test name "x" at line 5; first declared at line 1`.
+- A test's name is not empty or only whitespace: `` a test name must not be empty; name the test for what it checks, such as `test "parses a date"` ``. Names are unique within a file by their full path, group included. A second test of one name is the error `` duplicate test name "math / adds"; first declared at line 2 ``. In a group with a `subtests` block the path holds the row (*Subtests in a group*), so two rows of one name are the same error.
 - `return` in a test body ends the test: its pending deferred calls run and it passes. `return value` makes `value` the body's final value (*Assertions* below).
 - A `with App.field = value` line in a test body replaces an application field for the rest of the body (§15 *Scoped application fields*).
 
@@ -11454,7 +11613,7 @@ A case is named with its row after the group's name, in brackets: `todo api [mem
 The rows are read when the tests are collected, before anything runs, because each row's cases are named and counted then. So:
 
 - The rows are a list literal: `` the rows of a `subtests` block in a `group` are a list literal, such as `["memory", "sqlite"]`: each row's tests are named and counted when the tests are collected, before anything runs ``. A test that needs computed rows runs a `subtests` statement in its body.
-- Each row is a literal value, a String without interpolation, an Int or Float with or without a `-`, `True` or `False`, or a tuple of them: `` a row of a `subtests` block in a `group` is a literal value, read when the tests are collected: a String, a number, True or False, or a tuple of them ``. A `?` in a row is `` `?` cannot be used in a row of a `subtests` block in a `group`: the rows are literal values, read when the tests are collected ``.
+- Each row is a literal value, a String without interpolation, an Int or Float with or without a `-`, `True` or `False`, or a tuple of them: `` a row of a `subtests` block in a `group` is a literal value, read when the tests are collected: a String, a number, True or False, or a tuple of them ``. A `try` in a row is `` `try` cannot be used in a row of a `subtests` block in a `group`: the rows are literal values, read when the tests are collected ``.
 - The pattern must match every row, as a statement's must: `` a `subtests` pattern must match every row; bind it with a name or an irrefutable pattern and match it in the body ``.
 - A name is a String column of the pattern: `` the name of a row of a `subtests` block in a `group` is a String column its pattern binds, such as `subtests [("memory", 1)], (store, workers), store` ``, and a column of another type is `` the name of a `subtests` row must be a String, got Int ``.
 - The block is the group's only item, so every item runs once per row and none runs without one: `` a `group` with a `subtests` block holds nothing else: its clock, boot, setup and tests go inside the block, which runs them once per row ``.
@@ -11523,7 +11682,7 @@ Neither `Literal`, `Fragment` nor `Fragment`'s variants are in the prelude. Only
 The prefix is a type, found by ordinary name lookup, and its `Literal` or `CheckedLiteral` impl supplies the handler. Importing the type brings its impl, as it brings a `Display` impl. A domain type makes the literal read as a constructor (`Date"2026-05-04"`), and a zero-sized type gives a DSL a stateless prefix (`type Sql end`, then `Sql"SELECT ..."`).
 
 - A prefix that is not a type in scope is the error ``tag 'Nope' is not in scope — a typed literal `Nope"..."` requires `Nope` to be a type with an `impl Literal for Nope` block``.
-- A type with no `Literal` impl is ``type 'Plain' has no typed-literal handler — write `impl Literal for Plain { fn from_fragments(fragments: List<Fragment<I>>) -> R }` ``.
+- A type with no `Literal` impl is ``type 'Plain' has no typed-literal handler — write `impl Literal for Plain` with `fn from_fragments(fragments: List<Fragment<I>>) -> R` ``.
 - A slot whose type does not implement `I`, or is not `I`, is an error at the slot: `slot expression of type 'Int' does not match required type 'String' (required by tag 'Joiner')`.
 
 **`Html` is a prefix the compiler knows.** std::html's `Html` has no `Literal` handler: the compiler reads an `Html` literal's text as an HTML template (§18 *HTML templates*), and the literal is an `Html`, never a `Result`. A type named `Html` declared anywhere else is an ordinary prefix, since a type's identity is its declaring file and name.
@@ -11751,7 +11910,7 @@ The URL attributes are `action`, `background`, `cite`, `formaction`, `href`, `ic
 
 A value of the wrong type is an error at the slot that says what the slot takes: `<title>${page}</title>` with an `Html` is ``this slot takes a `Display`, and an `Html` is not one``, with help for the context.
 
-In element content, a type that implements `ToHtml` renders itself, even when it is also `Display`. Std's `Option`, `Result`, collections and tuples are `Display`, but their text is not the value's, `Some(x)` or `[a, b]`, so element content refuses one that is not `ToHtml`: `<p>${names}</p>` with a `List<String>` is ``element content does not show a `List<String>` ``, with help to render the elements with `Html.each`. A value of a type parameter is taken as a `ToHtml`.
+In element content, a type that implements `ToHtml` renders itself, even when it is also `Display`. Std's `Option`, `Result`, collections and tuples are `Display`, but their text is not the value's, `Some(x)` or `[a, b]`, so element content refuses one that is not `ToHtml`: `<p>${names}</p>` with a `List<String>` is ``element content does not show a `List<String>` ``, with help to render the elements with `Html.each`. A value whose type is an interface or a type parameter is shown only as a `ToHtml`: `<p>${x}</p>` needs `x: ToHtml`, or `x: T` with `where T: ToHtml`. With `x: Display`, or `where T: Display`, `x` may hold an `Option`, a list or a tuple, so it is an error at the slot, ``element content does not show a `Display` ``, with help to take a `ToHtml` or to write the value as text first, `"${x}"`.
 
 A slot shows a part of the page only when a condition holds by holding an `Option`: `${if active then Some("active") else None}` is `None` when `active` is false (§8 *`if`/`else`*). A fragment over several lines is wrapped by a `|> Some()` on the line after its closing `"""`, with `else None` below it. In a whole unquoted value an `Option` writes the attribute or leaves it out. In every other context it writes its value as that context writes one, or nothing for `None`, so an `Option`'s text, `Some(...)`, is never written:
 
@@ -11785,7 +11944,7 @@ end
 <span class='badge ' data-count=''>old</span>
 ```
 
-The rule goes by the slot's type when the program is checked: a value whose type is a type parameter or `Display` writes its `Display` text, `Some(...)` included, when it holds an `Option`. In a context that takes a `Display`, an `Option` of an `Option` is an error at the slot, ``this slot does not show an `Option<Option<Int>>` ``, with help to flatten it with `Option.flatten`. `None` in a URL attribute's value writes an empty value, `href=''`, which is a link to the page itself.
+The rule goes by the slot's type when the program is checked. In a context that takes a `Display`, a value whose type is a type parameter or `Display` writes its `Display` text, `Some(...)` included, when it holds an `Option`. In element content such a value is a `ToHtml`, written by its `to_html`, so an `Option` it holds writes its value or nothing. In a context that takes a `Display`, an `Option` of an `Option` is an error at the slot, ``this slot does not show an `Option<Option<Int>>` ``, with help to flatten it with `Option.flatten`. `None` in a URL attribute's value writes an empty value, `href=''`, which is a link to the page itself.
 
 A slot anywhere else is an error at the slot:
 
@@ -11941,7 +12100,7 @@ An `embed` declaration names files a program carries inside itself:
 
 The compiler finds the files the patterns match when it compiles the program, and records each one's size and SHA-256, and `name` is a value of std::embed's `Files`, a read-only tree of them ([std::embed](/reference/embed/)). It is read like a `once` value (`site`, `web.site` from another file). A program reaches an embedded file only through the declaration that names it, and a built image holds the files of the declarations the program reaches.
 
-**When a file is read.** The tree, each file's path, size and SHA-256, is in the program from the start: `paths`, `list`, `walk`, `metadata`, `exists`, `sum` and `sub` read no file, and `metadata` reports the Unix epoch as every file's modification time. A file's contents are read when the program reads that file (`read`, `read_text`), each time it does, and are kept only as long as the program keeps the `Bytes`. A built program holds the contents in its image, after the code it starts from, so `nomi build`'s executable, its WebAssembly modules and a `.nomic` read no file but their own, and starting one costs the same however much it embeds. `nomi run`, `nomi test` and the REPL read a file's contents from the file, and a file whose size or SHA-256 is not what the program was compiled with stops the program with an error naming the file (`static/a.css changed after the program was compiled`); the next run compiles the new contents. A build checks each file the same way when it writes it into the image.
+**When a file is read.** The tree, each file's path, size and SHA-256, is in the program from the start: `paths`, `list`, `walk`, `metadata`, `exists?`, `sum` and `sub` read no file, and `metadata` reports the Unix epoch as every file's modification time. A file's contents are read when the program reads that file (`read`, `read_text`), each time it does, and are kept only as long as the program keeps the `Bytes`. A built program holds the contents in its image, after the code it starts from, so `nomi build`'s executable, its WebAssembly modules and a `.nomic` read no file but their own, and starting one costs the same however much it embeds. `nomi run`, `nomi test` and the REPL read a file's contents from the file, and a file whose size or SHA-256 is not what the program was compiled with stops the program with an error naming the file (`static/a.css changed after the program was compiled`); the next run compiles the new contents. A build checks each file the same way when it writes it into the image.
 
 ```nomi
 import std::embed.Files
@@ -11984,7 +12143,7 @@ What a pattern embeds:
 | Another package's directory | ``cannot embed `tools`: it is another package, with its own nomi.toml`` |
 | No body, parameters or a result type | ``an `embed` names the files it holds`` |
 
-**Literal paths are checked.** A call to `Files.read`, `read_text`, `metadata`, `list`, `walk` or `sub` whose path is a string literal, and whose tree is an `embed` declaration (`site`, `web.site`) or a `Files.sub` of one with a literal directory, unwrapped with `!` or `?` (`Files.sub(site, "static")!`, nested or piped), is checked against the files the declaration holds. `read` and `read_text` name a file, `list`, `walk` and `sub` a directory, and `metadata` either. The path is cleaned as the run time cleans it, so `./static//a.css` is `static/a.css`. A path built at run time (an interpolation, a variable, a parameter) is not checked and stays a run-time `Result`, and neither `exists` nor `paths` is checked. A literal at or under the base of a pattern whose base does not exist is not checked either, since its files are not there to check it against; the build refuses the pattern itself.
+**Literal paths are checked.** A call to `Files.read`, `read_text`, `metadata`, `list`, `walk` or `sub` whose path is a string literal, and whose tree is an `embed` declaration (`site`, `web.site`) or a `Files.sub` of one with a literal directory, unwrapped with `try` or `must` (`must Files.sub(site, "static")`, nested or piped), is checked against the files the declaration holds. `read` and `read_text` name a file, `list`, `walk` and `sub` a directory, and `metadata` either. The path is cleaned as the run time cleans it, so `./static//a.css` is `static/a.css`. A path built at run time (an interpolation, a variable, a parameter) is not checked and stays a run-time `Result`, and neither `exists?` nor `paths` is checked. A literal at or under the base of a pattern whose base does not exist is not checked either, since its files are not there to check it against; the build refuses the pattern itself.
 
 | Violation | Error, at the literal |
 |---|---|
@@ -12010,18 +12169,17 @@ host type Int end
 host fn abs(n: Int) -> Int
 ```
 
-- `host type Name end` declares a type with no visible fields or body. Its operations are `host fn` declarations or functions in `impl` blocks, and its derives and impls are sibling `derive` and `impl` declarations.
+- `host type Name ... end` declares a type whose values the host makes. It has no fields. Its body may be empty (`host type Int end`) or hold the type's functions, each a `host fn` or a `fn`, and its `once` values, as any type's body does (§4): std::regex's `Regex` declares `pub host fn compile` in its body. Its derives and impls are sibling `derive` and `impl` declarations.
 - `host fn name(params) -> R` declares a function with no body. It may also be an item of a type's body or an `impl` block, where its host key is `module.Type.function`.
 - Host declarations take doc comments like any declaration.
 
-**`host` for the standard library and for embedders.** Every std declaration the runtime implements is a `host fn` or `host type`. Code outside Nomi is reached through the standard library, through a WebAssembly module std::wasm runs, or from a program that embeds Nomi and implements its `host fn` declarations (below).
+**`host` for the standard library and for embedders.** Every std declaration the runtime implements is a `host fn` or `host type`. Code outside Nomi is reached through the standard library, through a WebAssembly module std::wasm runs, or from a program that loads a Nomi program and answers its `host fn` declarations (below).
 
 #### `host` declarations and embedders
 
-A Go program that embeds Nomi implements the `host fn`s its Nomi program declares from a host table it passes in ([the `vmhost` package doc](../vmhost/doc.go) covers the Go API). A program built as a WASI reactor has its `host fn`s answered by the program that loads the reactor, in any language, through the reactor's one import, `nomi.host_call` (the tooling reference's *Embedding*). There each argument crosses as JSON by its type's `ToJson` and the answer by the result's `FromJson`, as an `export fn`'s do the other way, so a `host fn` whose parameter is a function value, an opaque `host type` or another type with no JSON form has no JSON host and is answered only from Go.
+Another program runs a Nomi program by loading it as a WASI reactor, which `nomi build --target wasip1/wasm` writes of a program with an `export fn`. In any language that runs WebAssembly, it calls the exported functions with JSON arguments, and answers the program's own `host fn`s through the module's one import besides WASI's, `nomi.host_call` (the tooling reference's *Embedding*). Each argument of a `host fn` crosses as JSON by its type's `ToJson` and the answer by the result's `FromJson`, as an `export fn`'s do the other way, so a `host fn` whose parameter is a function value, an opaque `host type` or another type with no JSON form has nothing to answer it, and the load refuses the program.
 
-- A plain `host type` in such a program is an opaque handle. The table's functions create and read its values; Nomi code passes them around and stores them. The type needs no registration.
-- A table implements each function by its declaration's key: its name in the entry file, and in another file the file's path within its package, `/`-separated and without `.nomi`, then `.` and the name. `helpers/util.nomi`'s `host fn greet` is `helpers/util.greet`, a file at the package's root gives `util.greet`, and a dependency's file is under the dependency's name in the program: `lib/sub/thing.nomi` of the dependency `lib` gives `lib/sub/thing.ping`. Two files with one base name never share a key.
+- The host answers each function by its declaration's key: its name in the entry file, and in another file the file's path within its package, `/`-separated and without `.nomi`, then `.` and the name. `helpers/util.nomi`'s `host fn greet` is `helpers/util.greet`, a file at the package's root gives `util.greet`, and a dependency's file is under the dependency's name in the program: `lib/sub/thing.nomi` of the dependency `lib` gives `lib/sub/thing.ping`. Two files with one base name never share a key.
 - A program's own host functions never implement a std call, nor the reverse, even when a file of the program has a std module's name: a project's `regex.nomi` may declare a `host fn` named `compile` beside `std::regex`'s.
 - A `host fn`'s default is Nomi code like a `fn`'s, evaluated before the call leaves Nomi.
 
@@ -12031,12 +12189,12 @@ A function is pure when its result depends only on its inputs and nothing else h
 
 Some code must be pure: a subtype's or validated type's rule (§4 *Subtypes*, §4 *Validated types*), a typed literal's handler run at compile time and a checked literal's `check` (§18 *Typed literals*), and an expression a debugger evaluates. The compiler runs the first three with no app: it calls a rule with the value it checks and a handler with the literal's parts, and has no other value to pass. So they may read no app field, as they may use no other value that exists only while the program runs: ``the rule of Bounded reads `App.limit`: a rule is checked with the value alone, and an app field exists only while the program runs``. A debugger's expression runs in a running program and reads the app fields in force where it stopped.
 
-The standard library marks a std `host fn` pure when it computes its answer from its operands alone and acts on nothing outside the program. `String.uppercase`, `Map.get` and `Date.to_string` are pure. A function whose one call costs more as an operand's value grows, rather than its size, is pure and also marked unbounded, and is refused where evaluation must be bounded, as in all four places above, since a host function's call cannot be stopped partway: `String.repeat` and `Decimal.divide` are unbounded. A function whose answer is a hash keyed by the run's seed (§5 *Hashing and keys*) is pure and also marked seeded: `String.hash`, `Bytes.hash`, `Decimal.hash`, `Dynamic.hash`, and `Hashable.hash` of a value hashed by its shape. A call to one is no effect, and a debugger's expression may make one, but the first three places above refuse it, since the compiler runs them once and their answer must hold in every run. A function an embedder's host table implements is always an effect. Code reaches an effect when its body, or any function it may call, has one; a call through an interface counts every implementation of the method.
+The standard library marks a std `host fn` pure when it computes its answer from its operands alone and acts on nothing outside the program. `String.uppercase`, `Map.get` and `Date.to_string` are pure. A function whose one call costs more as an operand's value grows, rather than its size, is pure and also marked unbounded, and is refused where evaluation must be bounded, as in all four places above, since a host function's call cannot be stopped partway: `String.repeat` and `Decimal.divide` are unbounded. A function whose answer is a hash keyed by the run's seed (§5 *Hashing and keys*) is pure and also marked seeded: `String.hash`, `Bytes.hash`, `Decimal.hash`, `Dynamic.hash`, and `Hashable.hash` of a value hashed by its shape. A call to one is no effect, and a debugger's expression may make one, but the first three places above refuse it, since the compiler runs them once and their answer must hold in every run. A program's own `host fn` is always an effect. Code reaches an effect when its body, or any function it may call, has one; a call through an interface counts every implementation of the method.
 
 An effects list in `nomi.toml` names a program's effects, by the std module the program's code called (`std::fs`), and an empty list allows none. A `dbg` (§8 *`dbg`*) prints and is an effect, but no list names it, since `nomi build` refuses a program that holds one. Using a value already made, such as reading from a reader, casting to an actor or awaiting a task, is named where the value was made: opening the file, starting the actor, starting the task. A std::fs `Dir` is such a value: `fs.open_dir` is the call a list names `std::fs`, and a call through the `Dir`, which reaches only what is under its directory, is named by none. A call through an interface value is one such use when the implementation it reaches is std's and only std code makes values of its type: `Store.put` on a store from `storage.local` is named `std::storage` at the `storage.local` call, and names nothing where the store is used. What a call costs is not an effect, and neither is failing.
 
-Reading the program's own embedded files (§18 *Embedded files*) is not an effect, since an `embed` declaration is no call. A call is named by the std module the code called, not by a module that does the work underneath: `net.dial` is `std::net` though std::net dials through std::http's functions. A function an embedder's host table implements is named `host:` and its key (§19 *`host` declarations and embedders*), which only that embedder's own list can allow.
+Reading the program's own embedded files (§18 *Embedded files*) is not an effect, since an `embed` declaration is no call. A call is named by the std module the code called, not by a module that does the work underneath: `net.dial` is `std::net` though std::net dials through std::http's functions. A program's own `host fn` is named `host:` and its key (§19 *`host` declarations and embedders*), which only the list its host loads it with can allow.
 
-A program has an effect when code it can reach has one, whether or not a run takes that path. The check walks the program as `nomi build` walks it to choose what a build keeps, from its roots: `main`, the boot, the exported functions, the test cases, and each public function of the project's own files, with the `impl` bodies of each type a public function's code makes a value of, since the value can leave through the function. A public function is one another package can call: a `pub fn` at the top of a file or in an inherent `impl`, outside a test file, and each function of an interface's `impl` for a `pub` type that is not `opaque`. A dependency's public functions are not roots, so a dependency's code is held where the program reaches it. The walk counts a call in a branch that never runs; a function used as a value, whether or not anything calls it; every implementation of an interface function the program calls through the interface, std's included for a type whose values code outside std makes; the `Display`, `Debug`, `Equatable` and `Hashable` bodies of each type a value the program displays, inspects, compares or hashes may be or hold, at any depth, and every such body where the value's type does not say what it holds, as an interface value's does not; every hand-written `Debug` body a test's assertion may show; and a `once`'s initializer when the program reads it.
+A program has an effect when code it can reach has one, whether or not a run takes that path. The check walks the program as `nomi build` walks it to choose what a build keeps, from its roots: `main`, the boot, the exported functions, the test cases, and each public function of the project's own files, with the `impl` bodies of each type a public function's code makes a value of, since the value can leave through the function. A public function is one another package can call: a `pub fn` at the top of a file or in a type's body, outside a test file, and each function of an interface's `impl` for a `pub` type that is not `opaque`. A dependency's public functions are not roots, so a dependency's code is held where the program reaches it. The walk counts a call in a branch that never runs; a function used as a value, whether or not anything calls it; every implementation of an interface function the program calls through the interface, std's included for a type whose values code outside std makes; the `Display`, `Debug`, `Equatable` and `Hashable` bodies of each type a value the program displays, inspects, compares or hashes may be or hold, at any depth, and every such body where the value's type does not say what it holds, as an interface value's does not; every hand-written `Debug` body a test's assertion may show; and a `once`'s initializer when the program reads it.
 
 A public generic function runs at whatever types its callers give it, so it is read with each type parameter held as its bounds, whether or not anything instantiates it. A call through a bound counts every implementation in the program, as a call through an interface value does, including a function of the bound that takes no value of the type (`T.from_sql(v)`); a use of `Comparable`, `Debug` or `Display` through a bound counts every implementation, whatever file declares it. A type parameter with no bound is held as any value. A generic function it calls at its type parameters, or at a type made of them (`Option<T>`), is read the same way, and so is each function of an `impl` over a generic type and each generic function of any `impl`. Under a project's `[effects.self]`, a public generic function whose body cannot be read this way is an error at its name with the code `effects-not-determined` and the reason as its help.

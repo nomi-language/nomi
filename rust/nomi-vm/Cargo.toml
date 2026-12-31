@@ -1,0 +1,29 @@
+[package]
+name = "nomi-vm"
+version = "0.0.0"
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+build = "../link-wasm.rs"
+
+[dependencies]
+nomi-cache = { path = "../nomi-cache" }
+nomi-crypto = { path = "../nomi-crypto" }
+nomi-host = { path = "../nomi-host" }
+nomi-image = { path = "../nomi-image" }
+nomi-num = { path = "../nomi-num" }
+nomi-report = { path = "../nomi-report" }
+nomi-rt = { path = "../nomi-rt" }
+
+# The debugger's scripts and the fuzz target are over programs that the tests
+# compile.
+[dev-dependencies]
+nomi-check = { path = "../nomi-check" }
+nomi-compile = { path = "../nomi-compile" }
+nomi-effects = { path = "../nomi-effects" }
+nomi-syntax = { path = "../nomi-syntax" }
+
+# The one thread that hears a process's signals. A browser and a WASI host send
+# none.
+[target.'cfg(unix)'.dependencies]
+signal-hook = { version = "0.4", default-features = false, features = ["iterator"] }

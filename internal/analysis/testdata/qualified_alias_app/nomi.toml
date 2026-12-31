@@ -1,7 +1,0 @@
-[package]
-name = "qualified_alias_app"
-entry_points = ["main"]
-
-[dependencies]
-qualified_alias_dep = { dir = "../qualified_alias_dep" }
-qualified_alias_src = { dir = "../qualified_alias_src" }

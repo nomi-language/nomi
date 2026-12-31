@@ -605,15 +605,14 @@ pre.nomi-tour {
   font-size: var(--sl-text-xs);
 }
 /* Under a stdlib reference example the page does not run, since it
-   reaches something a browser cannot do (cmd/nomi-docgen browserNote). */
+   reaches something a browser cannot do (rust/nomi-docgen). */
 .sl-markdown-content .nomi-ref-note {
   margin-top: 0.4rem;
   color: var(--sl-color-gray-3);
   font-size: var(--sl-text-sm);
 }
 /* Under the signature of a stdlib function a call to which has an
-   effect, naming what an effects list must allow (cmd/nomi-docgen
-   effectHTML). */
+   effect, naming what an effects list must allow (rust/nomi-docgen). */
 .sl-markdown-content .nomi-ref-reach {
   margin-top: 0.4rem;
   color: var(--sl-color-gray-2);
@@ -1290,7 +1289,7 @@ button.nomi-copy > svg + svg {
   }
 }
 
-/* A page's tab groups (tabGroup in tour-client.mjs; cmd/nomi-docgen/tabs.go
+/* A page's tab groups (tabGroup in tour-client.mjs; rust/nomi-docgen
    writes them). Without the script every panel shows under its label. With
    it the strip takes the editor's tabs (tabsNav) in the page's own type, the
    chosen tab underlined. The panels share one grid cell, so the group is as
@@ -1403,7 +1402,7 @@ button.nomi-copy > svg + svg {
   height: 16px;
 }
 
-/* The install page's numbered steps (installPage in cmd/nomi-docgen):
+/* The install page's numbered steps (rust/nomi-docgen writes them):
    an ordered list whose items each start with a heading, the step's number
    in a circle beside it and a line down to the next. On a narrow screen
    the number sits in the heading's line and the step's content takes the

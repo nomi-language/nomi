@@ -3,8 +3,8 @@
 Each directory here is one editor's support for Nomi: `zed/`, `helix/`,
 `nvim/`, `vscode/` and `bat/`. Each has its own README for users, except Zed,
 whose setup is below. A user sets up Helix, Neovim, VS Code or Zed with
-`nomi editor install <editor>` (internal/editors), which writes these
-directories' files from the ones `nomi` carries; from a checkout, `make
+`nomi editor install <editor>` (`rust/nomi-cli/src/editor.rs`), which writes
+these directories' files from the ones `nomi` carries; from a checkout, `make
 install-helix`, `install-nvim`, `install-vscode` and `install-zed` run it
 from the checkout, building the VS Code and Zed extensions first. This file
 is the setup for running each editor against this checkout while working
@@ -25,11 +25,7 @@ one.
 release and the build from this checkout, one `nomi` at a time:
 
 - `make use-release` (`VERSION=v0.0.1` names a release) runs
-  `make clean-legacy`, then `scripts/install.sh` from this checkout in
-  replace mode. `make clean-legacy` removes the binaries older install
-  instructions left in Go's bin directory (`nomi-lsp`, `nomi-vm`,
-  `nomi-runner`, `nomi-docgen`), so `git pull && make use-release` in an
-  old clone moves that machine onto the release. It installs the
+  `scripts/install.sh` from this checkout in replace mode. It installs the
   release in `~/.nomi/bin`, removes each `nomi` on `PATH` built from
   source, and has the release write the support of every editor that has
   any, over Zed's dev extension too.
@@ -43,8 +39,8 @@ release and the build from this checkout, one `nomi` at a time:
   names the step inside Zed as the fallback.
 
 Every editor starts the language server as `nomi lsp`, from the `nomi` on
-PATH, and sends a package's `nomi.toml` to it beside the `.nomi` files, and keeps its own TOML highlighting for it: Zed sends every TOML
-buffer, VS Code's client and Neovim's `root_dir` select `nomi.toml` by name,
+PATH, and sends a package's `nomi.toml` to it beside the `.nomi` files, and
+keeps its own TOML highlighting for it: Zed sends every TOML buffer, VS Code's client and Neovim's `root_dir` select `nomi.toml` by name,
 and Helix's `nomi-catalog` language, over Helix's TOML grammar, globs it.
 The server answers only a `nomi.toml` and a package's phrase catalogs.
 
@@ -81,7 +77,7 @@ Helix's and Neovim's highlights are generated from Zed's, so `make
 build-helix` and `make build-nvim` run this first.
 
 Then run "zed: install dev extension" and select the `editors/zed/` directory
-itself. Install `nomi` with `go install ./cmd/nomi`; Zed launches
+itself. Install `nomi` with `make build-cli`; Zed launches
 `nomi lsp` from PATH. `cargo test --manifest-path
 editors/zed/Cargo.toml` tests the extension's task locator. Zed compiles
 `extension.wasm` only on "install dev extension", so `make dev-zed` says to

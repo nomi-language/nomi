@@ -1,9 +1,9 @@
-//# The Go-backed half of std::signatures: keys and signatures over Go's
-//# crypto/ed25519, crypto/ecdsa, crypto/rsa and crypto/x509
-//# (internal/stdhttp/signatures.go). A private key crosses as PKCS #8 DER
-//# and a public key as PKIX DER. A key kind is its `KeyKind` variant's
-//# position and a scheme its `Scheme` variant's, the positions of
-//# internal/stdhttp's two tables. It is internal; a program imports
+//# The host functions of std::signatures: keys and
+//# signatures of Ed25519, ECDSA and RSA. A private
+//# key crosses as PKCS #8 DER and a public key as
+//# PKIX DER. A key kind is its `KeyKind` variant's
+//# position and a scheme its `Scheme` variant's.
+//# It is internal; a program imports
 //# std::signatures.
 
 import

@@ -1,0 +1,90 @@
+# Programs that tests of the Go compiler and engine ran, and what each prints.
+# rust/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 2
+declared-cases 1
+failing 0
+C TestIRDestructureStatement_RunsInATestBody@2c47bb99
+A test --all --timeout 0 shapes_test.nomi
+E 0
+N 1
+H b0a61daa8ead209f756d0ff2066a87778297098257c36444a08ce6ee525ab72a
+S -- shapes_test.nomi 255 --
+S struct Pair
+S     left: Int
+S     right: String
+S end
+S
+S test "destructures in a test body"
+S     (n, _) = (3, "x")
+S     {left:, right: name} = Pair{left: n * 2, right: "r"}
+S     (n, left) = (left, n)
+S     assert n == 6
+S     assert left == 3
+S     assert name == "r"
+S end
+S
+S
+T ok shapes_test.nomi :: destructures in a test body
+T test result: ok. 1 passed, 0 failed
+T
+C TestIRDestructureStatement_RunsInEveryPosition@432aa861
+A run main.nomi
+E 0
+N 0
+H dc02668c966b194f79df1c84c70508f6692bc2288b4a8aa3f35b7b121f42ceb5
+S -- main.nomi 727 --
+S import std::io
+S
+S struct Box<T>
+S     item: T
+S     label: String
+S end
+S
+S fn body(b: Box<Int>) -> Int
+S     (n, _) = (b.item, "x")
+S     {item: m, label:} = b
+S     (n, k) = (n + m, label)
+S     io.print(k)
+S     n
+S end
+S
+S fn arm(flag: Bool) -> Int
+S     if flag then
+S         (a, _, c) = (1, 2, 3)
+S         {x:, y: z} = {x: a, y: c}
+S         x + z
+S     else
+S         0
+S     end
+S end
+S
+S fn block() -> Int
+S     total = begin
+S         {item:, ..} = Box{item: 4, label: "four"}
+S         (p, q) = (item, item)
+S         p + q
+S     end
+S     total
+S end
+S
+S fn main()
+S     io.print(body(Box{item: 5, label: "five"}))
+S     io.print(arm(True))
+S     io.print(arm(False))
+S     io.print(block())
+S     f = fn x: Int -> x + 1
+S     (f, g) = (fn x: Int -> x * 10, f)
+S     io.print(f(g(1)))
+S end
+S
+S
+T five
+T 10
+T 4
+T 0
+T 8
+T 20
+T

@@ -29,7 +29,7 @@ test "strings expose bytes, graphemes, and codepoints"
     |> Iter.map(Byte.to_int)
     |> Iter.to_list() == [99, 97, 102, 195, 169]
 
-    assert Iter.to_list("abc") == ["a", "b", "c"]
+    assert Iter.to_list(String.graphemes("abc")) == ["a", "b", "c"]
 
     assert "abc"
         |> String.to_codepoints()
@@ -60,12 +60,12 @@ test "strings parse signed integers or return none"
 end
 
 test "grapheme transforms materialize back to strings"
-    assert "abc"
+    assert String.graphemes("abc")
         |> Iter.map(fn g -> g + g)
         |> String.join()
         |> String.equal?("aabbcc")
 
-    assert "a1b2c3"
+    assert String.graphemes("a1b2c3")
         |> Iter.filter(fn g -> g == "1" or g == "2" or g == "3")
         |> String.join()
         |> String.equal?("123")
@@ -88,8 +88,8 @@ test "join reads any iterator of strings and defaults to no separator"
     assert String.join(["he", "llo"]) == "hello"
     assert Set["solo"] |> String.join(", ") == "solo"
     assert Vector["x", "y", "z"] |> String.join("+") == "x+y+z"
-    assert "héllo" |> String.join(".") == "h.é.l.l.o"
-    assert "héllo" |> Iter.map(String.uppercase) |> String.join() == "HÉLLO"
+    assert String.graphemes("héllo") |> String.join(".") == "h.é.l.l.o"
+    assert String.graphemes("héllo") |> Iter.map(String.uppercase) |> String.join() == "HÉLLO"
     assert 1..=3 |> Iter.map(Int.to_string) |> String.join("-") == "1-2-3"
 
     assert Iter.from(1)
@@ -150,7 +150,7 @@ test "a regex compiled while the program runs lists its groups"
 end
 
 fn first_groups<C>(re: Regex<C>, texts: List<String>) -> List<C>
-    texts |> Iter.flat_map(fn text -> String.captures(text, re)) |> Iter.to_list()
+    texts |> Iter.filter_map(fn text -> String.captures(text, re)) |> Iter.to_list()
 end
 
 fn match_count<C>(re: Regex<C>, text: String) -> Int

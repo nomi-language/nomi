@@ -1,0 +1,325 @@
+# Programs that tests of the Go compiler and engine ran, and what each prints.
+# rust/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 8
+declared-cases 2
+failing 1
+C TestIRLoopEndless_BlockEndingInALoop@0e259397
+A run main.nomi
+E 1
+N 0
+H f9c40ad58d091d241787ee2a1b1db98ca06064349be5d210fbba277956b2a49b
+S -- main.nomi 644 --
+S import std::io
+S
+S fn pick(flag: Int) -> Int
+S     y = case flag
+S         0 ->
+S             io.print("arm 0")
+S             begin
+S                 Iter.loop(0, fn n ->
+S                     if n == 1 then io.print(1 / must NonZeroInt.option_from(n - 1))
+S                     n + 1
+S                 end)
+S             end
+S         _ -> flag * 10
+S     end
+S     io.inspect(y)
+S     if y > 15 then
+S         begin
+S             io.print("if branch")
+S             Iter.loop(fn ->
+S                 io.print(1 / must NonZeroInt.option_from(y - y))
+S             end)
+S         end
+S     else
+S         io.print("else")
+S     end
+S     y
+S end
+S
+S fn main()
+S     io.inspect(pick(1) + pick(2))
+S end
+S
+S
+T 10
+T else
+T 20
+T if branch
+T --- stderr ---
+T line 20: `NonZeroInt.option_from(y - y)` found nothing
+T
+C TestIRLoopEndless_BlockEndingInALoop@842cc597
+A run main.nomi
+E 1
+N 0
+H 9f8444b53c80d5de729afe5ba2e01ca20e235352ecbb2968ad8c883605f79186
+S -- main.nomi 814 --
+S import std::io
+S
+S fn pick(flag: Int) -> Int
+S     y = case flag
+S         0 ->
+S             io.print("arm 0")
+S             begin
+S                 Iter.loop(0, fn n ->
+S                     if n == 1 then io.print(1 / must NonZeroInt.option_from(n - 1))
+S                     n + 1
+S                 end)
+S             end
+S         _ -> flag * 10
+S     end
+S     io.inspect(y)
+S     if y > 15 then
+S         begin
+S             io.print("if branch")
+S             Iter.loop(fn ->
+S                 io.print(1 / must NonZeroInt.option_from(y - y))
+S             end)
+S         end
+S     else
+S         io.print("else")
+S     end
+S     y
+S end
+S
+S fn main()
+S     io.inspect(pick(1) + begin
+S         io.print("operand")
+S         Iter.loop(0, fn n ->
+S             if n == 1 then io.print(1 / must NonZeroInt.option_from(n - 1))
+S             n + 1
+S         end)
+S     end)
+S end
+S
+S
+T 10
+T else
+T operand
+T --- stderr ---
+T line 33: `NonZeroInt.option_from(n - 1)` found nothing
+T
+C TestIRLoopEndless_BlockEndingInALoop@889ac508
+A run main.nomi
+E 1
+N 0
+H 5abd116782afb0e44a6f5874fa9fcf46c9a8e9c3a16ec8997d77677ea8624284
+S -- main.nomi 307 --
+S import std::io
+S
+S fn main()
+S     zero = 0
+S     io.print("main")
+S     begin
+S         io.print("start")
+S         begin
+S             io.print("inner")
+S             Iter.loop(fn ->
+S                 io.print("again")
+S                 io.print(1 / must NonZeroInt.option_from(zero))
+S             end)
+S         end
+S     end
+S end
+S
+S
+T main
+T start
+T inner
+T again
+T --- stderr ---
+T line 12: `NonZeroInt.option_from(zero)` found nothing
+T
+C TestIRLoopEndless_BlockEndingInALoop@a575a540
+A run main.nomi
+E 1
+N 0
+H 8c08f88a655ee1da8c4fb3211df17cf542f51f62f9ac38f5dc912b500756241d
+S -- main.nomi 644 --
+S import std::io
+S
+S fn pick(flag: Int) -> Int
+S     y = case flag
+S         0 ->
+S             io.print("arm 0")
+S             begin
+S                 Iter.loop(0, fn n ->
+S                     if n == 1 then io.print(1 / must NonZeroInt.option_from(n - 1))
+S                     n + 1
+S                 end)
+S             end
+S         _ -> flag * 10
+S     end
+S     io.inspect(y)
+S     if y > 15 then
+S         begin
+S             io.print("if branch")
+S             Iter.loop(fn ->
+S                 io.print(1 / must NonZeroInt.option_from(y - y))
+S             end)
+S         end
+S     else
+S         io.print("else")
+S     end
+S     y
+S end
+S
+S fn main()
+S     io.inspect(pick(1) + pick(0))
+S end
+S
+S
+T 10
+T else
+T arm 0
+T --- stderr ---
+T line 9: `NonZeroInt.option_from(n - 1)` found nothing
+T
+C TestIRLoopEndless_BlockEndingInALoop@a87dba50
+A run main.nomi
+E 1
+N 0
+H 5fbf1724b1fddaedee45a849d121d604ac6045d20fc9f6cbb7555acd127371bf
+S -- main.nomi 529 --
+S import std::io
+S
+S fn main()
+S     zero = 0
+S     f = fn label: String ->
+S         io.print(label)
+S         begin
+S             Iter.loop(fn ->
+S                 io.print("lambda loop")
+S                 io.print(1 / must NonZeroInt.option_from(zero))
+S             end)
+S         end
+S     end
+S     total = Iter.loop(0, fn i ->
+S         if i == 2 then break i
+S         io.print("outer ${i}")
+S         i + 1
+S     end)
+S     io.inspect(total)
+S     concurrent _scope
+S         io.print("concurrent")
+S         begin
+S             f("lambda")
+S         end
+S     end
+S end
+S
+S
+T outer 0
+T outer 1
+T 2
+T concurrent
+T lambda
+T lambda loop
+T --- stderr ---
+T line 10: `NonZeroInt.option_from(zero)` found nothing
+T
+C TestIRLoopEndless_BlockEndingInALoop@e9fde74c
+A run main.nomi
+E 1
+N 0
+H 419f287936cec36fb1af9619e7656e03e895448b79c5be6ff9460a178749c021
+S -- main.nomi 313 --
+S import std::io
+S
+S fn main()
+S     _ = Iter.loop(0, fn i ->
+S         io.print("outer ${i}")
+S         begin
+S             io.print("inner block")
+S             Iter.loop(0, fn n ->
+S                 if n == 1 then io.print(1 / must NonZeroInt.option_from(n - 1))
+S                 n + 1
+S             end)
+S         end
+S     end)
+S end
+S
+S
+T outer 0
+T inner block
+T --- stderr ---
+T line 9: `NonZeroInt.option_from(n - 1)` found nothing
+T
+C TestIRLoopEndless_BlockEndingInALoop@ff5a939b
+A run main.nomi
+E 1
+N 0
+H 2db27c1098e39beaad78ec7dde5e8307719e413eb497ecd4f7153c19ac662982
+S -- main.nomi 390 --
+S import std::io
+S
+S fn tail_block() -> Int
+S     begin
+S         io.print("tail block")
+S         Iter.loop(0, fn n ->
+S             if n == 1 then io.print(1 / must NonZeroInt.option_from(n - 1))
+S             n + 1
+S         end)
+S     end
+S end
+S
+S fn main()
+S     _x = begin
+S         io.print("value block")
+S         _ = tail_block()
+S         Iter.loop(fn ->
+S             io.print("never")
+S         end)
+S     end
+S end
+S
+S
+T value block
+T tail block
+T --- stderr ---
+T line 7: `NonZeroInt.option_from(n - 1)` found nothing
+T
+C TestIRLoopEndless_TestBodyBlocks@cb36162f
+A test --all --timeout 0 endless_block_test.nomi
+E 1
+N 2
+H 455a355620100866c703a441a7d1ded1973ead59e6f22b5875f8123fa10bfac8
+S -- endless_block_test.nomi 482 --
+S import std::io
+S
+S test "a block statement"
+S     assert 1 == 1
+S     begin
+S         io.print("block")
+S         Iter.loop(fn ->
+S             io.print(1 / must NonZeroInt.option_from(1 - 1))
+S         end)
+S     end
+S end
+S
+S test "a bound block"
+S     assert 2 == 2
+S     _x = begin
+S         io.print("bound block")
+S         begin
+S             Iter.loop(0, fn n ->
+S                 if n == 1 then io.print(1 / must NonZeroInt.option_from(n - 1))
+S                 n + 1
+S             end)
+S         end
+S     end
+S end
+S
+S
+T FAIL endless_block_test.nomi :: a block statement
+T   block
+T   line 8: `NonZeroInt.option_from(1 - 1)` found nothing
+T FAIL endless_block_test.nomi :: a bound block
+T   bound block
+T   line 19: `NonZeroInt.option_from(n - 1)` found nothing
+T test result: FAILED. 0 passed, 2 failed
+T

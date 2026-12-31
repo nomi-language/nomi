@@ -1,0 +1,102 @@
+# Programs that tests of the Go compiler and engine ran, and what each prints.
+# rust/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 3
+declared-cases 0
+failing 0
+C TestIRPreludeEquality_CompletePrograms@863b6736
+A run main.nomi
+E 0
+N 0
+H 652d420888c4fa6a7cb5ea4b63c09435a55810af669f74e9963a2e4cf89c2927
+S -- main.nomi 699 --
+S import
+S     std::io std::literals.Fragment
+S end
+S fn same?(a: Option<String>, b: Option<String>) -> Bool
+S     a == b
+S end
+S fn different?(a: Result<Int, String>, b: Result<Int, String>) -> Bool
+S     a != b
+S end
+S fn main()
+S   io.print(same?(Some("Ada"), Some("Ada")))
+S   io.print(same?(Some("Ada"), Some("Grace")))
+S   io.print(same?(Some("Ada"), None))
+S   io.print(same?(None, None))
+S   io.print(different?(Ok(42), Ok(42)))
+S   io.print(different?(Ok(42), Ok(43)))
+S   io.print(different?(Ok(42), Err("bad")))
+S   io.print(different?(Err("bad"), Err("bad")))
+S   io.print(Fragment.Dynamic(7) == Fragment.Static<Int>("seven"))
+S   io.print(Some(0.0 / 0.0) == Some(0.0 / 0.0))
+S   io.print(Some(0.0 / 0.0) != Some(0.0 / 0.0))
+S end
+S
+S
+T True
+T False
+T False
+T True
+T False
+T True
+T True
+T False
+T False
+T True
+T False
+T
+C TestIRPreludeEquality_LambdaPipelineEffects@5fb6c189
+A run main.nomi
+E 0
+N 0
+H 434202e4a42e8c2b468c8791a88909a12485da69c7e5083713e01ecda697542e
+S -- main.nomi 288 --
+S import std::io
+S fn mark(s: String) -> Option<String>
+S     io.print(s)
+S     Some(s)
+S end
+S fn main()
+S   expected = Some("left")
+S   answer = mark("left")
+S     |> then fn name -> name == expected
+S   io.print(answer)
+S   io.print(mark("first") != mark("second"))
+S   io.print(40 |> then fn n -> n + 2)
+S end
+S
+S
+T left
+T True
+T first
+T second
+T True
+T 42
+T
+C TestIRPreludeEquality_NominalDispatchCallsTheImpl@2251b94d
+A run main.nomi
+E 0
+N 0
+H 7ae15ce3109ab5e210cd4686faef828330a0a1511e789b4ac7b806570071c791
+S -- main.nomi 242 --
+S import std::io
+S enum Answer
+S   Value Int
+S end
+S impl Equatable for Answer
+S   fn equal?(_a: Answer, _b: Answer) -> Bool
+S       True
+S   end
+S end
+S fn main()
+S   io.print(Answer.Value(1) == Answer.Value(2))
+S   io.print(Answer.Value(1) != Answer.Value(2))
+S end
+S
+S
+T True
+T False
+T

@@ -1,7 +1,8 @@
 // Command runner runs Nomi's benchmark suite and writes benchmarks/RESULTS.md.
 //
-// `benchmarks/run` starts it. It builds `nomi` from this checkout and the
-// Go baselines in benchmarks/game/go, then for each benchmark:
+// `benchmarks/run` starts it. It builds `nomi` and its engine from this
+// checkout with cargo and the Go baselines in benchmarks/game/go with Go, then
+// for each benchmark:
 //
 //  1. checks the Nomi program's output at the benchmark's check size: a
 //     Benchmarks Game program against the published output file in
@@ -24,7 +25,9 @@
 // the benchmark names.
 //
 // Flags: -runs, -warmup, -only (a regexp over benchmark names), -out (the
-// results file; "-" prints it), -check (output checks only, no timing).
+// results file; "-" prints it), -check (output checks only, no timing),
+// -nomi (a nomi binary to time in place of one built from this checkout). A
+// relative path is from the repository's root.
 package main
 
 import (
@@ -111,6 +114,7 @@ func main() {
 	only := flag.String("only", "", "run only the benchmarks whose name matches this regexp")
 	out := flag.String("out", "benchmarks/RESULTS.md", `the results file, "-" for stdout`)
 	checkOnly := flag.Bool("check", false, "check each program's output and time nothing")
+	nomiBin := flag.String("nomi", "", "time this nomi binary instead of one built from this checkout")
 	flag.Parse()
 	if *warmup < 1 {
 		*warmup = 1 // the first warm-up run is the output check
@@ -139,7 +143,7 @@ func main() {
 		fail(err)
 	}
 
-	r := &runner{root: root, work: work, runs: *runs, warmup: *warmup, loadBefore: loadAverage()}
+	r := &runner{root: root, work: work, runs: *runs, warmup: *warmup, nomi: *nomiBin, loadBefore: loadAverage()}
 	if err := r.setup(); err != nil {
 		failAfterWork(err)
 	}
@@ -167,8 +171,14 @@ func main() {
 		report := r.report(results)
 		if *out == "-" {
 			fmt.Print(report)
-		} else if err := os.WriteFile(filepath.Join(root, *out), []byte(report), 0o644); err != nil {
-			failAfterWork(err)
+		} else {
+			path := *out
+			if !filepath.IsAbs(path) {
+				path = filepath.Join(root, path)
+			}
+			if err := os.WriteFile(path, []byte(report), 0o644); err != nil {
+				failAfterWork(err)
+			}
 		}
 	}
 	if failed {
@@ -188,12 +198,21 @@ type runner struct {
 	loadBefore, loadAfter string
 }
 
-// setup builds nomi from this checkout and the Go baselines.
+// setup builds nomi from this checkout, unless -nomi names one, and the Go
+// baselines.
 func (r *runner) setup() error {
-	r.nomi = filepath.Join(r.work, "nomi")
-	fmt.Fprintln(os.Stderr, "building nomi and the Go baselines ...")
-	if err := run(r.root, nil, "go", "build", "-o", r.nomi, "./cmd/nomi"); err != nil {
-		return err
+	if r.nomi != "" {
+		if !filepath.IsAbs(r.nomi) {
+			r.nomi = filepath.Join(r.root, r.nomi)
+		}
+		fmt.Fprintf(os.Stderr, "timing %s; building the Go baselines ...\n", r.nomi)
+	} else {
+		fmt.Fprintln(os.Stderr, "building nomi and the Go baselines ...")
+		if err := run(r.root, nil, "cargo", "build", "--release", "--manifest-path", "rust/Cargo.toml", "-p", "nomi-cli", "-p", "nomi-vm", "-p", "nomi-compile"); err != nil {
+			return err
+		}
+		// The engine that it runs programs on is beside it.
+		r.nomi = filepath.Join(r.root, "rust/target/release/nomi-rs")
 	}
 	r.goBin = filepath.Join(r.work, "go")
 	if err := os.MkdirAll(r.goBin, 0o755); err != nil {
@@ -393,6 +412,9 @@ func (r *runner) report(results []result) string {
 	b.WriteString("The ratios are Nomi's time over Go's. Sizes are fixed so a Nomi run takes seconds; they are far below the Benchmarks Game's published sizes, so the Go times include more of Go's process start than at full size. ")
 	b.WriteString("How each program is written, and where the time goes, are in benchmarks/README.md and benchmarks/FINDINGS.md.\n\n")
 	fmt.Fprintf(&b, "- Commit: `%s`\n", strings.TrimSpace(string(commit)))
+	if version, err := capture(r.root, nil, "", r.nomi, "version"); err == nil {
+		fmt.Fprintf(&b, "- nomi: `%s`\n", strings.TrimSpace(string(version)))
+	}
 	fmt.Fprintf(&b, "- Machine: %s\n", machine())
 	fmt.Fprintf(&b, "- Go: `%s`\n", strings.TrimSpace(string(goVersion)))
 	if r.loadBefore != "" {
@@ -492,7 +514,7 @@ func repoRoot() (string, error) {
 		return "", err
 	}
 	for {
-		if data, err := os.ReadFile(filepath.Join(dir, "go.mod")); err == nil && bytes.HasPrefix(data, []byte("module github.com/nomi-language/nomi\n")) {
+		if _, err := os.Stat(filepath.Join(dir, "rust/nomi-cli/Cargo.toml")); err == nil {
 			return dir, nil
 		}
 		parent := filepath.Dir(dir)

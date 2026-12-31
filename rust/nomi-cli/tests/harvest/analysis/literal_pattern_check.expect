@@ -1,0 +1,390 @@
+# Programs that tests of the Go compiler and engine ran, and what each prints.
+# rust/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 17
+declared-cases 0
+failing 0
+C TestLiteralPatternMustMatchTheValuesType@08d97d63
+A check main.nomi
+E 1
+N 0
+H ca4886e43c43c2aecfbfdd11f108c7faa981b7c0d9c071136c67ca54aa0aafb5
+S -- main.nomi 77 --
+S fn f(m: Option<Int>) -> Int
+S   case m
+S     Some("z") -> 1
+S     _ -> 2
+S   end
+S end
+S
+S
+T --- stderr ---
+T error: pattern "z" is a String, but the value is an Int
+T  --> main.nomi:3:10
+T   |
+T 3 |     Some("z") -> 1
+T   |          ^^^
+T
+C TestLiteralPatternMustMatchTheValuesType@0a1cc791
+A check main.nomi
+E 1
+N 0
+H ed4f707a03166f1e094b10a039bc2d20c8e36446693243e5b68bd07169cd42e7
+S -- main.nomi 62 --
+S fn f(b: Bool) -> Int
+S   case b
+S     1 -> 1
+S     _ -> 2
+S   end
+S end
+S
+S
+T --- stderr ---
+T error: pattern 1 is an Int, but the value is a Bool
+T  --> main.nomi:3:5
+T   |
+T 3 |     1 -> 1
+T   |     ^
+T
+C TestLiteralPatternMustMatchTheValuesType@12eb5801
+A check main.nomi
+E 1
+N 0
+H 58d5847beaaafd9a61ec11eedc23948e44778e48863cb99e7a24c3f7b98e60d8
+S -- main.nomi 77 --
+S fn f(xs: List<Int>) -> Int
+S   case xs
+S     ["q", ..] -> 1
+S     _ -> 2
+S   end
+S end
+S
+S
+T --- stderr ---
+T error: pattern "q" is a String, but the value is an Int
+T  --> main.nomi:3:6
+T   |
+T 3 |     ["q", ..] -> 1
+T   |      ^^^
+T
+C TestLiteralPatternMustMatchTheValuesType@1a1086a6
+A check main.nomi
+E 1
+N 0
+H d209d4fdcfa8a28c3147cd7ddd1a0787d36d5a9e72ec2efc0329ed27457a1c75
+S -- main.nomi 93 --
+S struct P
+S   x: Int
+S end
+S
+S fn f(p: P) -> Int
+S   case p
+S     P{ x: "no" } -> 1
+S     _ -> 2
+S   end
+S end
+S
+S
+T --- stderr ---
+T error: pattern "no" is a String, but the value is an Int
+T  --> main.nomi:7:11
+T   |
+T 7 |     P{ x: "no" } -> 1
+T   |           ^^^^
+T
+C TestLiteralPatternMustMatchTheValuesType@2f6da9ac
+A check main.nomi
+E 1
+N 0
+H 7c3b651b8f7680f78d0ec5e2cb06fbd4d367c24dac8fcd8a7cdc5d56e43a1842
+S -- main.nomi 74 --
+S fn f() -> Int
+S   g: ((Int, Int)) -> Int = fn (a, "x") -> a
+S   g((1, 2))
+S end
+S
+S
+T --- stderr ---
+T error: refutable pattern in parameter; bind the parameter and use a `case` in the body
+T  --> main.nomi:2
+T   |
+T 2 |   g: ((Int, Int)) -> Int = fn (a, "x") -> a
+T   | ^
+T
+T error: pattern "x" is a String, but the value is an Int
+T  --> main.nomi:2:35
+T   |
+T 2 |   g: ((Int, Int)) -> Int = fn (a, "x") -> a
+T   |                                   ^^^
+T
+C TestLiteralPatternMustMatchTheValuesType@44152328
+A check main.nomi
+E 1
+N 0
+H 1cc67755305020061a12206375183687bf092cf1035cbfb4d022ba87af149bff
+S -- main.nomi 66 --
+S fn f(x: Float) -> Int
+S   case x
+S     1.5d -> 1
+S     _ -> 2
+S   end
+S end
+S
+S
+T --- stderr ---
+T error: pattern 1.5d is a Decimal, but the value is a Float
+T  --> main.nomi:3:5
+T   |
+T 3 |     1.5d -> 1
+T   |     ^^^^
+T
+C TestLiteralPatternMustMatchTheValuesType@4a7da49a
+A check main.nomi
+E 1
+N 0
+H 9c75b9341097227575f81b2ec5c661e07b68ecba80e6b170e0382dba8ad9032d
+S -- main.nomi 76 --
+S fn f(p: (Int, String)) -> Int
+S   case p
+S     (1, 2) -> 1
+S     _ -> 2
+S   end
+S end
+S
+S
+T --- stderr ---
+T error: pattern 2 is an Int, but the value is a String
+T  --> main.nomi:3:9
+T   |
+T 3 |     (1, 2) -> 1
+T   |         ^
+T
+C TestLiteralPatternMustMatchTheValuesType@51336969
+A check main.nomi
+E 1
+N 0
+H a1e4fedd1d08d602e896dfddabb7bae2776213d39ec0d6aef86c0efe7b73653b
+S -- main.nomi 63 --
+S fn f(n: Int) -> Int
+S   case n
+S     "a" -> 1
+S     _ -> 2
+S   end
+S end
+S
+S
+T --- stderr ---
+T error: pattern "a" is a String, but the value is an Int
+T  --> main.nomi:3:5
+T   |
+T 3 |     "a" -> 1
+T   |     ^^^
+T
+C TestLiteralPatternMustMatchTheValuesType@5e9123d0
+A check main.nomi
+E 1
+N 0
+H 138b46a9b9a9fbe2b46e6ff432ce31d24da9986fe59716e09426946cbc0bb1a4
+S -- main.nomi 63 --
+S fn f(n: Int) -> Int
+S   case n
+S     `a` -> 1
+S     _ -> 2
+S   end
+S end
+S
+S
+T --- stderr ---
+T error: pattern `a` is a String, but the value is an Int
+T  --> main.nomi:3:5
+T   |
+T 3 |     `a` -> 1
+T   |     ^^^
+T
+C TestLiteralPatternMustMatchTheValuesType@6a8df1d6
+A check main.nomi
+E 1
+N 0
+H ed1160da5ae300b8cc47df25e432fabe710b28d24d9cac96460418b7b7acc005
+S -- main.nomi 64 --
+S fn f(s: String) -> Int
+S   case s
+S     3 -> 1
+S     _ -> 2
+S   end
+S end
+S
+S
+T --- stderr ---
+T error: pattern 3 is an Int, but the value is a String
+T  --> main.nomi:3:5
+T   |
+T 3 |     3 -> 1
+T   |     ^
+T
+C TestLiteralPatternMustMatchTheValuesType@7c4748f0
+A check main.nomi
+E 1
+N 0
+H 305ed1a7c3486ef424d749b7f6a3ea386dad9be4753c1c856297b5baddf53a5a
+S -- main.nomi 87 --
+S fn f(m: Map<String, Int>) -> Int
+S   case m
+S     { "k" => "v" } -> 1
+S     _ -> 2
+S   end
+S end
+S
+S
+T --- stderr ---
+T error: pattern "v" is a String, but the value is an Int
+T  --> main.nomi:3:14
+T   |
+T 3 |     { "k" => "v" } -> 1
+T   |              ^^^
+T
+C TestLiteralPatternMustMatchTheValuesType@7c88a93a
+A check main.nomi
+E 1
+N 0
+H a0b597fda1d94c845543a739637ed4c4ea50be29388eaa1b4531f3e18314ff61
+S -- main.nomi 62 --
+S fn f<T>(x: T) -> Int
+S   case x
+S     1 -> 1
+S     _ -> 2
+S   end
+S end
+S
+S
+T --- stderr ---
+T error: pattern 1 is an Int, but the value is a T
+T  --> main.nomi:3:5
+T   |
+T 3 |     1 -> 1
+T   |     ^
+T
+C TestLiteralPatternMustMatchTheValuesType@8a30e493
+A check main.nomi
+E 1
+N 0
+H b31ee304eef0185c73cee5d788488d0a459bcdc361bdf53b81345007f49a5588
+S -- main.nomi 76 --
+S fn f(m: Option<Int>) -> Int
+S   Some("q") = m else
+S     return 0
+S   end
+S   1
+S end
+S
+S
+T --- stderr ---
+T error: pattern "q" is a String, but the value is an Int
+T  --> main.nomi:2:8
+T   |
+T 2 |   Some("q") = m else
+T   |        ^^^
+T
+C TestLiteralPatternMustMatchTheValuesType@9a2f6f5a
+A check main.nomi
+E 1
+N 0
+H 4baaa5b08ee6721c0dd6bf3427fe4eebf6ceb2869dc978cf29bbe088ec26deaa
+S -- main.nomi 42 --
+S test "t"
+S   assert Some("w") = Some(3)
+S end
+S
+S
+T --- stderr ---
+T error: pattern "w" is a String, but the value is an Int
+T  --> main.nomi:2:15
+T   |
+T 2 |   assert Some("w") = Some(3)
+T   |               ^^^
+T
+C TestLiteralPatternMustMatchTheValuesType@9bbcfa35
+A check main.nomi
+E 1
+N 0
+H 26351996341d5aa974903f5fcb09e80374af3e87a62baeee2f10aaf8475ac610
+S -- main.nomi 65 --
+S fn f(x: String) -> Int
+S   case x
+S     -3 -> 1
+S     _ -> 2
+S   end
+S end
+S
+S
+T --- stderr ---
+T error: pattern -3 is an Int, but the value is a String
+T  --> main.nomi:3:5
+T   |
+T 3 |     -3 -> 1
+T   |     ^
+T
+C TestLiteralPatternMustMatchTheValuesType@e8da117e
+A check main.nomi
+E 1
+N 0
+H 37e5b8ece13416eda616c46bb6a01d69bb42359fbaf5c64420fed6b8fadb16d3
+S -- main.nomi 63 --
+S fn f(n: Int) -> Int
+S   case n
+S     2.5 -> 1
+S     _ -> 2
+S   end
+S end
+S
+S
+T --- stderr ---
+T error: pattern 2.5 is a Float, but the value is an Int
+T  --> main.nomi:3:5
+T   |
+T 3 |     2.5 -> 1
+T   |     ^^^
+T
+C TestLiteralPatternsOfTheValuesTypeCheck@676aabfe
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 445 --
+S fn f(n: Int, s: String, x: Float, d: Decimal, p: (Int, String), m: Option<String>) -> Int
+S   a = case n
+S     -1 -> 1
+S     0x10 -> 2
+S     _ -> 3
+S   end
+S   b = case s
+S     "x" -> 1
+S     `y` -> 2
+S     """z""" -> 3
+S     _ -> 4
+S   end
+S   c = case x
+S     1.5 -> 1
+S     -2.0 -> 2
+S     _ -> 3
+S   end
+S   e = case d
+S     1.5d -> 1
+S     _ -> 2
+S   end
+S   g = case p
+S     (1, "a") -> 1
+S     _ -> 2
+S   end
+S   h = case m
+S     Some("a") -> 1
+S     _ -> 2
+S   end
+S   a + b + c + e + g + h
+S end
+S
+S
+T ok main.nomi
+T

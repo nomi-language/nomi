@@ -1,0 +1,129 @@
+# Programs that tests of the Go compiler and engine ran, and what each prints.
+# rust/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 4
+declared-cases 0
+failing 0
+C TestIREmptyMap_ASetValueRuns@5e1ee6ff
+A run main.nomi
+E 0
+N 0
+H f771674559ce8a42e299f3f27dff5a84caed95f7eaec0d724e264aebfdc314eb
+S -- main.nomi 165 --
+S import std::io
+S fn main()
+S   m: Map<String, Set<Int>> = {}
+S   io.print(Map.size(m))
+S   n = Map.put(m, "k", Set[1, 2])
+S   io.print(Map.get(n, "k") == Some(Set[2, 1]))
+S end
+S
+S
+T 0
+T True
+T
+C TestIREmptyMap_AnnotationsAndReturnTypes@6056eb55
+A run main.nomi
+E 0
+N 0
+H 4f5ddebe38d56ae02dbf17fa575c16c4a0e5cdbbd0882164f49e8c457ede3056
+S -- main.nomi 260 --
+S import std::io
+S fn empty() -> Map<String, Int>
+S     {}
+S end
+S fn main()
+S   scores: Map<String, Int> = {}
+S   io.print(Map.size(scores))
+S   empty() |> Map.size() |> io.print()
+S   io.print(Map.size(empty()))
+S   one = Map.put({}, "a", 1)
+S   io.inspect(Map.get(one, "a"))
+S end
+S
+S
+T 0
+T 0
+T 0
+T Some(1)
+T
+C TestIREmptyMap_EffectfulUntypedProducer@9592db33
+A run main.nomi
+E 0
+N 0
+H 9a07fe2e78355f21fbf8c14e5603fb14ad1d57ab67e202ddbd7412fac304c69f
+S -- main.nomi 464 --
+S import std::io
+S fn size(m: Map<String, Int>) -> Int
+S     Map.size(m)
+S end
+S fn take(m: Map<String, Int>, n: Int) -> Int
+S     Map.size(m) + n
+S end
+S fn mark() -> Int
+S     io.print("mark")
+S     1
+S end
+S fn main()
+S   empty = fn ->
+S       io.print("empty")
+S       {}
+S   end
+S   io.print(size(empty()))
+S   io.print(take(empty(), mark()))
+S   bound: Map<String, Int> = empty()
+S   io.print(Map.size(bound))
+S   supplied = fn m: Map<String, Int> = empty() -> Map.size(m)
+S   io.print(supplied())
+S end
+S
+S
+T empty
+T 0
+T empty
+T mark
+T 1
+T empty
+T 0
+T empty
+T 0
+T
+C TestIREmptyMap_EffectsAndContext@ea307658
+A run main.nomi
+E 0
+N 0
+H 5353e2d71c894293d26155f4ca9f92b2f007d527125cbe504a20fb242861e09a
+S -- main.nomi 467 --
+S import std::io
+S fn empty() -> Map<String, Int>
+S     io.print("empty")
+S     {}
+S end
+S fn size(m: Map<String, Int> = {}) -> Int
+S     Map.size(m)
+S end
+S fn choose(b: Bool) -> Map<String, Int>
+S   if b then {} else {"a" => 1}
+S end
+S fn main()
+S   m: Map<String, Int> = empty()
+S   io.print(Map.size(m))
+S   io.print(size())
+S   io.print(size({}))
+S   io.print(Map.size(choose(True)))
+S   io.print(Map.size(choose(False)))
+S   get = fn m: Map<String, Int> -> Map.get(m, "a")
+S   io.inspect(get({}))
+S end
+S
+S
+T empty
+T 0
+T 0
+T 0
+T 0
+T 1
+T None
+T

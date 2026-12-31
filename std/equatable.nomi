@@ -10,7 +10,8 @@ import bool.Bool
 /// structurally: field by field, or variant and then payload. A
 /// hand-written `impl Equatable` replaces that comparison for its type
 /// wherever a value of it sits, so `[a] == [b]`, `Some(a) == Some(b)` and a
-/// `Map` lookup by key all agree with `a == b`.
+/// `Map` lookup by key all agree with `a == b`. A type that writes one needs
+/// a written `Hashable` too to be a `Map` key or a `Set` element.
 ///
 /// The primitive types `Int`, `Float`, `Bool` and `String` compare
 /// directly, and so does `Unit`, whose one value equals itself. To

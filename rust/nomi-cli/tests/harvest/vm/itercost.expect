@@ -1,0 +1,204 @@
+# Programs that tests of the Go compiler and engine ran, and what each prints.
+# rust/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 12
+declared-cases 0
+failing 0
+C TestCodepointRangeElementsAllocateOneRecord@82d54f6c
+A run main.nomi
+E 0
+N 0
+H 9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa
+S -- main.nomi 160 --
+S import std::io
+S
+S fn main()
+S   last = must Int.to_codepoint(32 + 50)
+S   Iter.reduce(' '..last, 0, fn acc, c -> if c == 'a' then acc + 1 else acc) |> io.print()
+S end
+S
+S
+T 0
+T
+C TestCodepointRangeElementsAllocateOneRecord@e327446d
+A run main.nomi
+E 0
+N 0
+H 4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865
+S -- main.nomi 161 --
+S import std::io
+S
+S fn main()
+S   last = must Int.to_codepoint(32 + 200)
+S   Iter.reduce(' '..last, 0, fn acc, c -> if c == 'a' then acc + 1 else acc) |> io.print()
+S end
+S
+S
+T 1
+T
+C TestIntRangeElementsAllocateNothing@dbac770e
+A run main.nomi
+E 0
+N 0
+H 4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865
+S -- main.nomi 115 --
+S import std::io
+S
+S fn main()
+S   Iter.reduce(0..200, 0, fn acc, i -> if i == 3 then acc + 1 else acc) |> io.print()
+S end
+S
+S
+T 1
+T
+C TestIntRangeElementsAllocateNothing@f4a593d6
+A run main.nomi
+E 0
+N 0
+H 4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865
+S -- main.nomi 114 --
+S import std::io
+S
+S fn main()
+S   Iter.reduce(0..50, 0, fn acc, i -> if i == 3 then acc + 1 else acc) |> io.print()
+S end
+S
+S
+T 1
+T
+C TestLentPairsAllocateNothingPerElement@0ec2f1d0
+A run main.nomi
+E 0
+N 0
+H 4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865
+S -- main.nomi 183 --
+S import std::io
+S
+S fn main()
+S   xs = Iter.to_vector(Iter.map(0..50, fn _ -> 1))
+S   Iter.reduce(Iter.with_index(xs), 0, fn acc, (i, x) -> if i == 3 then acc + x else acc) |> io.print()
+S end
+S
+S
+T 1
+T
+C TestLentPairsAllocateNothingPerElement@0fc88c4d
+A run main.nomi
+E 0
+N 0
+H a9ac0c3ac83c40e1b4c3416066d63d324ee9f8c144641dfeed72d140b6557245
+S -- main.nomi 177 --
+S import std::io
+S
+S fn main()
+S   xs = Iter.to_vector(Iter.map(0..200, fn _ -> 1))
+S   Iter.zip(xs, xs) |> Iter.map(fn (a, b) -> a == b) |> Iter.all_match?(fn b -> b) |> io.print()
+S end
+S
+S
+T True
+T
+C TestLentPairsAllocateNothingPerElement@17785ad0
+A run main.nomi
+E 0
+N 0
+H a9ac0c3ac83c40e1b4c3416066d63d324ee9f8c144641dfeed72d140b6557245
+S -- main.nomi 176 --
+S import std::io
+S
+S fn main()
+S   xs = Iter.to_vector(Iter.map(0..50, fn _ -> 1))
+S   Iter.zip(xs, xs) |> Iter.map(fn (a, b) -> a == b) |> Iter.all_match?(fn b -> b) |> io.print()
+S end
+S
+S
+T True
+T
+C TestLentPairsAllocateNothingPerElement@f49e5066
+A run main.nomi
+E 0
+N 0
+H 4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865
+S -- main.nomi 184 --
+S import std::io
+S
+S fn main()
+S   xs = Iter.to_vector(Iter.map(0..200, fn _ -> 1))
+S   Iter.reduce(Iter.with_index(xs), 0, fn acc, (i, x) -> if i == 3 then acc + x else acc) |> io.print()
+S end
+S
+S
+T 1
+T
+C TestTinyPipelineAllocations@2820cad9
+A run main.nomi
+E 0
+N 0
+H ab8e9a58c47abe1aeff8ae620a0ed614ee77d507ef52799d4c103d69ff35d85c
+S -- main.nomi 197 --
+S import std::io
+S
+S fn walk(i: Int, n: Int, sum: Int) -> Int
+S   if i == n then sum else walk(i + 1, n, sum + Iter.reduce([1, 2], 0, fn a, x -> a + x))
+S end
+S
+S fn main()
+S   walk(0, 200, 0) |> io.print()
+S end
+S
+S
+T 600
+T
+C TestTinyPipelineAllocations@e1090d42
+A run main.nomi
+E 0
+N 0
+H 9a7f91a861f59c0cb27f0af9323d158fdab7740d5e3c8016a60f4b04c0fc41e0
+S -- main.nomi 196 --
+S import std::io
+S
+S fn walk(i: Int, n: Int, sum: Int) -> Int
+S   if i == n then sum else walk(i + 1, n, sum + Iter.reduce([1, 2], 0, fn a, x -> a + x))
+S end
+S
+S fn main()
+S   walk(0, 50, 0) |> io.print()
+S end
+S
+S
+T 150
+T
+C TestWindowsAllocateOneCellPerWindowElement@c5b440e1
+A run main.nomi
+E 0
+N 0
+H 654ee9da442fa353f59f11beb688fc7f76c8de62a6c18b2a181fdde2a27cc3ef
+S -- main.nomi 132 --
+S import std::io
+S
+S fn main()
+S   xs = Iter.to_vector(Iter.map(0..50, fn _ -> 1))
+S   Iter.windows(xs, 3) |> Iter.count() |> io.print()
+S end
+S
+S
+T 48
+T
+C TestWindowsAllocateOneCellPerWindowElement@d17995e0
+A run main.nomi
+E 0
+N 0
+H 5ba22c28ca5e198f96731dda13761ed0853d04cfe4e0399867caf9cea15c272e
+S -- main.nomi 133 --
+S import std::io
+S
+S fn main()
+S   xs = Iter.to_vector(Iter.map(0..200, fn _ -> 1))
+S   Iter.windows(xs, 3) |> Iter.count() |> io.print()
+S end
+S
+S
+T 198
+T

@@ -1,6 +1,6 @@
-//# The rt-backed half of std::signals: the feed from the process's signals
-//# into a stream's queue (rt/signals.go). It is internal; a program imports
-//# std::signals, which builds its `Signal` values and errors over it.
+//# The host functions of std::signals: the feed from the process's signals into
+//# a stream's queue. It is internal; a program imports std::signals, which
+//# builds its `Signal` values and errors over it.
 
 import
     lists.List

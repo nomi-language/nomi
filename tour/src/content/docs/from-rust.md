@@ -34,7 +34,7 @@ The [cheat sheet](/cheat-sheet/) lists the rules in one place.
 
 | Rust | Nomi |
 |---|---|
-| `v.iter().map(f).collect()` | `xs \|> Iter.map(f) \|> Iter.to_list()` |
+| `v.iter().map(f).collect()`, `.filter_map(f)` | `xs \|> Iter.map(f) \|> Iter.to_list()`, `Iter.filter_map(f)`. An `Option` is not an iterator: where Rust chains or extends with one, write `Option.to_list(x)`. |
 | `match x { A => .. }` | `case x`, arms such as `A -> ..` one per line, then `end`; guards are written `when` |
 | `Point { x: 1 }` | `Point{x: 1}` |
 | `Point { x, .. }` in a pattern | `Point{x:, ..}`: as in Rust, a struct pattern names every field or ends in `..` |

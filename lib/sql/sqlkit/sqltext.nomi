@@ -59,7 +59,7 @@ derive Equatable for Token
 //! ]
 //
 pub fn tokens(text: String) -> List<Token>
-    chars = Iter.to_vector(text)
+    chars = Iter.to_vector(String.graphemes(text))
     scan(text, chars, 0, [])
 end
 
@@ -649,7 +649,7 @@ pub fn name?(word: String) -> Bool
 
     word != ""
         and not first in "0123456789"
-        and Iter.all_match?(word, fn c ->
+        and Iter.all_match?(String.graphemes(word), fn c ->
             c in "abcdefghijklmnopqrstuvwxyz0123456789_"
         end)
 end

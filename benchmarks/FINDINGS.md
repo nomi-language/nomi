@@ -1,12 +1,12 @@
 # Where the time goes
 
-Findings from CPU profiles of the slowest benchmarks, taken on `next` at
-503e0bfeb on an Apple M2 Max, before the persistent vector landed; the
-sections on vectors and on small lookups say what changed with it. The
-ratios quoted here are from that first run. `RESULTS.md` holds the latest
-run. Every
-profile was taken with `NOMI_CPUPROFILE` and read with `go tool pprof`; the
-frames are the VM's (`internal/vm`) and the runtime library's (`rt`).
+Findings from CPU profiles of the slowest benchmarks under an earlier engine,
+written in Go. They were taken at 503e0bfeb on an Apple M2 Max, before the
+persistent vector landed; the sections on vectors and on small lookups say what
+changed with it. The ratios quoted here are of that engine, and the frames are
+its functions. What it says of a program and of std's own code holds for any
+engine. `RESULTS.md` has the current engine's times, and
+[`rust/SPEED.md`](../rust/SPEED.md) where they go.
 
 The five slowest Benchmarks Game programs by ratio to Go are fannkuch-redux
 (250×), mandelbrot (214×), n-body (134×), reverse-complement (84×) and
@@ -58,7 +58,7 @@ flat; the GC mark workers are 9%.
 - `crossInto` (14%) is `List.concat` (`vm.listHost`, `rt.ListCellConcat`,
   7%) and `Vector.get`/`Vector.set` (`vm.vectorHost`, 4%), and 13% of it is
   `runtime.mapaccess1_faststr`: `crossInto` finds the host function with
-  `m.hosts[name]` on every call (`internal/vm/vm.go:1040`), and the
+  `m.hosts[name]` on every call, and the
   arguments travel as a fresh `[]any`.
 - `moveTailArgs` is 4%: the recursive helpers are tail calls.
 
@@ -158,7 +158,7 @@ runs beside the program. `runtime.gcBgMarkWorker` is 29% and `mallocgc`
 ## Havlak, Sieve, CD and DeltaBlue: `Vector.set` copies
 
 The persistent vector on `next` (2346db27c) fixed this. At the same sizes,
-in the second run of `RESULTS.md`:
+in a second run:
 
 | Benchmark | Copying vector | Persistent vector |
 |---|---:|---:|
@@ -317,7 +317,7 @@ three are fixed on `next`, and the ports no longer work around them.
 ## A profiler for Nomi users
 
 `nomi run --profile` is built (`docs/tooling.md`, "Where the time goes:
-`--profile`"; `internal/vm/profile.go`). It reports time by Nomi function
+`--profile`"). It reports time by Nomi function
 and by line, marks std functions and host functions such as `Map.get`, and
 with `--profile=<file>` writes a pprof file for `go tool pprof`'s graph and
 flame graph. A built executable takes `NOMI_PROFILE`.

@@ -1,0 +1,81 @@
+//! Holds the explanations to the codes that the checker and the parser give
+//! their diagnostics. No list of the codes is there to read, so they are read
+//! from the source: each text in the body of a `fn code`, each given to a field
+//! `code`, and each constant whose name ends in `CODE`.
+
+use std::collections::BTreeSet;
+use std::path::{Path, PathBuf};
+
+use nomi_mcp::explain::explain;
+
+/// The crates whose diagnostics have codes.
+const CRATES: [&str; 3] = ["nomi-check", "nomi-effects", "nomi-syntax"];
+
+/// The codes with no explanation. They are of hints, which `nomi check` says
+/// only with `--hints` and no tool asks for.
+const HINTS: [&str; 3] = [
+    "plain-counterpart",
+    "redundant-ascription",
+    "restated-current-value",
+];
+
+fn own_codes() -> BTreeSet<String> {
+    let mut codes = BTreeSet::new();
+    for name in CRATES {
+        let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("..").join(name);
+        read(&dir.join("src"), &mut codes);
+    }
+    codes
+}
+
+#[test]
+fn every_code_is_explained() {
+    let codes = own_codes();
+    // One of each way that a code is written.
+    let ways = [
+        "undefined-variable",
+        "ampersand",
+        "effects-not-determined",
+        "effect-not-declared",
+    ];
+    for code in ways {
+        assert!(codes.contains(code), "{code} is not found in {codes:?}");
+    }
+    let unexplained: Vec<&String> = codes.iter().filter(|x| explain(x).is_err()).collect();
+    assert_eq!(unexplained, HINTS, "the codes with no explanation");
+    println!("{} codes", codes.len());
+}
+
+/// The Rust files below `dir`.
+fn files(dir: &Path) -> Vec<PathBuf> {
+    let mut out = Vec::new();
+    for entry in std::fs::read_dir(dir).unwrap() {
+        let path = entry.unwrap().path();
+        if path.is_dir() {
+            out.extend(files(&path));
+        } else if path.extension().is_some_and(|x| x == "rs") {
+            out.push(path);
+        }
+    }
+    out
+}
+
+/// Adds the codes that the Rust files below `dir` write.
+fn read(dir: &Path, codes: &mut BTreeSet<String>) {
+    for path in files(dir) {
+        let text = std::fs::read_to_string(&path).unwrap();
+        let bodies = text.split("fn code(&self) -> &'static str {").skip(1);
+        // The brace that ends the function is the first at its own column.
+        let bodies = bodies.map(|x| x.split("\n    }\n").next().unwrap_or(x));
+        // A field that one of several codes is given to.
+        let chosen = text.split(" code: match ").skip(1);
+        let bodies = bodies.chain(chosen.map(|x| x.split("},\n").next().unwrap_or(x)));
+        let is_code = |x: &&str| x.contains("_CODE: &str = \"") || x.contains(" code: \"");
+        // A text that is compared is not a code.
+        let bodies = bodies.flat_map(str::lines).filter(|x| !x.contains("== \""));
+        for source in bodies.chain(text.lines().filter(is_code)) {
+            let quoted = source.split('"').skip(1).step_by(2);
+            codes.extend(quoted.filter(|x| !x.is_empty()).map(String::from));
+        }
+    }
+}

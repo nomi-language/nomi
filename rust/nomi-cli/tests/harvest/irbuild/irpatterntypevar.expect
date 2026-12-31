@@ -1,0 +1,88 @@
+# Programs that tests of the Go compiler and engine ran, and what each prints.
+# rust/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 1
+declared-cases 0
+failing 0
+C TestIRPattern_EveryShapeThroughATypeVariable@9ae4983c
+A run main.nomi
+E 0
+N 0
+H 65b1f1a0933bfea7ed3aa34b6b2060ddd1ea576c055b2cd42320727fc1d15778
+S -- main.nomi 1606 --
+S import std::io
+S
+S enum Opt<T>
+S   Nothing
+S   Has(T)
+S end
+S
+S struct Pt
+S   x: Int
+S   y: Int
+S end
+S
+S enum Shape
+S   Circle(Int)
+S   Rect{w: Int, h: Int}
+S end
+S
+S type Id Int end
+S type Kvs Map<String, Int> end
+S
+S fn pick<T>(c: Bool, a: T, b: T) -> T
+S   if c then b else a
+S end
+S
+S fn main()
+S   case pick(True, Opt.Nothing, Opt.Has((1, "x")))
+S     .Has((s, t)) -> io.print("tuple ${s} ${t}")
+S     .Nothing -> io.print("none")
+S   end
+S   case pick(True, Opt.Nothing, Opt.Has(Pt{x: 3, y: 4}))
+S     .Has(Pt{x:, y:}) -> io.print("struct ${x} ${y}")
+S     .Nothing -> io.print("none")
+S   end
+S   case pick(True, Opt.Nothing, Opt.Has([1, 2, 3]))
+S     .Has([a, ..rest]) -> io.print("list ${a} ${rest}")
+S     .Has([]) -> io.print("empty")
+S     .Nothing -> io.print("none")
+S   end
+S   case pick(True, Opt.Nothing, Opt.Has(Shape.Rect{w: 5, h: 6}))
+S     .Has(.Rect{w:, h:}) -> io.print("struct variant ${w} ${h}")
+S     .Has(.Circle(r)) -> io.print("circle ${r}")
+S     .Nothing -> io.print("none")
+S   end
+S   case pick(True, Opt.Nothing, Opt.Has(Opt.Has(7)))
+S     .Has(.Has(n)) -> io.print("variant ${n}")
+S     .Has(.Nothing) -> io.print("inner none")
+S     .Nothing -> io.print("none")
+S   end
+S   case pick(True, Opt.Nothing, Opt.Has({"k" => 8}))
+S     .Has({"k" => v}) -> io.print("map ${v}")
+S     .Has(_) -> io.print("no k")
+S     .Nothing -> io.print("none")
+S   end
+S   case pick(True, Opt.Nothing, Opt.Has(Id(9)))
+S     .Has(Id(i)) -> io.print("distinct ${i}")
+S     .Nothing -> io.print("none")
+S   end
+S   case pick(True, Opt.Nothing, Opt.Has(Kvs{"a" => 10}))
+S     .Has(Kvs{"a" => v}) -> io.print("map distinct ${v}")
+S     .Has(_) -> io.print("no a")
+S     .Nothing -> io.print("none")
+S   end
+S end
+S
+S
+T tuple 1 x
+T struct 3 4
+T list 1 [2, 3]
+T struct variant 5 6
+T variant 7
+T map 8
+T distinct 9
+T map distinct 10
+T

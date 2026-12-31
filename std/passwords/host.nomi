@@ -1,6 +1,6 @@
-//# The Go-backed half of std::passwords: the Argon2id and scrypt key
-//# derivations and bcrypt (internal/stdpasswords, over golang.org/x/crypto).
-//# It is internal; a program imports std::passwords.
+//# The host functions of std::passwords: the Argon2id and scrypt key
+//# derivations and bcrypt. It is internal; a program imports
+//# std::passwords.
 
 import
     bool.Bool

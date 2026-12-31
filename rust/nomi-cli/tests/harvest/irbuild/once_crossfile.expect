@@ -1,0 +1,107 @@
+# Programs that tests of the Go compiler and engine ran, and what each prints.
+# rust/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 1
+declared-cases 0
+failing 0
+C TestOnceCrossFile_InferredTypesReachEveryRead@04bcd202
+A run main.nomi
+E 0
+N 0
+H a317fa03b17ceaaf836eee36e5b5038283049455c2081cf864ae0681da470fda
+S -- lib.nomi 340 --
+S pub enum Direction
+S     North
+S     South
+S end
+S
+S pub once help = ["a", "b"]
+S
+S pub once directions = [Direction.North, Direction.South]
+S
+S pub once doubled = help |> Iter.map(fn s -> s + s) |> Iter.to_list()
+S
+S pub once table = [("a", 1)] |> Iter.to_map()
+S
+S pub struct Limits
+S     low: Int
+S
+S     pub once top = 10
+S
+S     pub once next = Limits.top + 1
+S end
+S
+S -- main.nomi 1036 --
+S import
+S     std::io
+S     lib
+S     lib.{Direction, Limits, directions, doubled, help, table}
+S end
+S
+S struct Box
+S     items: List<String>
+S end
+S
+S fn pair(n: Int) -> (Int, List<String>)
+S     (n, help)
+S end
+S
+S fn listed() -> List<List<String>>
+S     [help]
+S end
+S
+S fn boxed() -> Box
+S     Box{items: help}
+S end
+S
+S fn count(xs: List<String>) -> Int
+S     Iter.count(xs)
+S end
+S
+S fn arm(b: Bool) -> (Int, List<String>)
+S     case b
+S         True  -> (1, help)
+S         False -> (0, lib.help)
+S     end
+S end
+S
+S fn keyed() -> Map<String, List<String>>
+S     [("k", help)] |> Iter.to_map()
+S end
+S
+S fn name(d: Direction) -> String
+S     case d
+S         Direction.North -> "n"
+S         Direction.South -> "s"
+S     end
+S end
+S
+S fn names() -> List<String>
+S     directions |> Iter.map(name) |> Iter.to_list()
+S end
+S
+S fn main()
+S     io.inspect(pair(1))
+S     io.inspect(listed())
+S     io.inspect(boxed())
+S     io.inspect(count(help))
+S     io.inspect(arm(False))
+S     io.inspect(keyed())
+S     io.inspect(names())
+S     io.inspect((doubled, Map.get(table, "a"), Limits.next, local))
+S end
+S
+S once local = (help, Limits.top)
+S
+S
+T (1, ["a", "b"])
+T [["a", "b"]]
+T Box{items: ["a", "b"]}
+T 2
+T (0, ["a", "b"])
+T {"k" => ["a", "b"]}
+T ["n", "s"]
+T (["aa", "bb"], Some(1), 11, (["a", "b"], 10))
+T

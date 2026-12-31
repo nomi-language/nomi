@@ -1,0 +1,1330 @@
+# Programs that tests of the Go compiler and engine ran, and what each prints.
+# rust/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 27
+declared-cases 0
+failing 0
+C TestDistinctStructLiteral_IsAccepted@2b76526e
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 335 --
+S struct User
+S     name: String
+S     age: Int = 30
+S end
+S
+S struct Settings
+S     theme: String = "dark"
+S end
+S
+S struct Box<T>
+S     v: T
+S end
+S
+S type Admin User end
+S
+S type Prefs Settings end
+S
+S type Wrap<T> Box<T> end
+S
+S type Grown User
+S     when fn u -> u.age > 0
+S end
+S
+S type Super Admin end
+S
+S fn main()
+S     a: Grown = Grown{name: "Ada", age: 3}
+S     _ = a
+S end
+S
+S
+T ok main.nomi
+T
+C TestDistinctStructLiteral_IsAccepted@4842d51c
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 338 --
+S struct User
+S     name: String
+S     age: Int = 30
+S end
+S
+S struct Settings
+S     theme: String = "dark"
+S end
+S
+S struct Box<T>
+S     v: T
+S end
+S
+S type Admin User end
+S
+S type Prefs Settings end
+S
+S type Wrap<T> Box<T> end
+S
+S type Grown User
+S     when fn u -> u.age > 0
+S end
+S
+S type Super Admin end
+S
+S fn main()
+S     name = "Ada"
+S     a: Admin = Admin{name:}
+S     _ = a
+S end
+S
+S
+T ok main.nomi
+T
+C TestDistinctStructLiteral_IsAccepted@5525f7b2
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 327 --
+S struct User
+S     name: String
+S     age: Int = 30
+S end
+S
+S struct Settings
+S     theme: String = "dark"
+S end
+S
+S struct Box<T>
+S     v: T
+S end
+S
+S type Admin User end
+S
+S type Prefs Settings end
+S
+S type Wrap<T> Box<T> end
+S
+S type Grown User
+S     when fn u -> u.age > 0
+S end
+S
+S type Super Admin end
+S
+S fn main()
+S     a: Admin = Admin{name: "Ada"}
+S     _ = a
+S end
+S
+S
+T ok main.nomi
+T
+C TestDistinctStructLiteral_IsAccepted@5cf8810a
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 353 --
+S struct User
+S     name: String
+S     age: Int = 30
+S end
+S
+S struct Settings
+S     theme: String = "dark"
+S end
+S
+S struct Box<T>
+S     v: T
+S end
+S
+S type Admin User end
+S
+S type Prefs Settings end
+S
+S type Wrap<T> Box<T> end
+S
+S type Grown User
+S     when fn u -> u.age > 0
+S end
+S
+S type Super Admin end
+S
+S fn main()
+S     p: Prefs = Prefs{}
+S     a: Prefs = {..p, theme: "light"}
+S     _ = a
+S end
+S
+S
+T ok main.nomi
+T
+C TestDistinctStructLiteral_IsAccepted@6d8375d8
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 356 --
+S struct User
+S     name: String
+S     age: Int = 30
+S end
+S
+S struct Settings
+S     theme: String = "dark"
+S end
+S
+S struct Box<T>
+S     v: T
+S end
+S
+S type Admin User end
+S
+S type Prefs Settings end
+S
+S type Wrap<T> Box<T> end
+S
+S type Grown User
+S     when fn u -> u.age > 0
+S end
+S
+S type Super Admin end
+S
+S fn main()
+S     Admin{name:, ..} = Admin{name: "Ada"}
+S     a: String = name
+S     _ = a
+S end
+S
+S
+T ok main.nomi
+T
+C TestDistinctStructLiteral_IsAccepted@a4330ca3
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 400 --
+S struct User
+S     name: String
+S     age: Int = 30
+S end
+S
+S struct Settings
+S     theme: String = "dark"
+S end
+S
+S struct Box<T>
+S     v: T
+S end
+S
+S type Admin User end
+S
+S type Prefs Settings end
+S
+S type Wrap<T> Box<T> end
+S
+S type Grown User
+S     when fn u -> u.age > 0
+S end
+S
+S type Super Admin end
+S
+S fn main()
+S     a = case Admin{name: "Ada"}
+S         Admin{name: "Ada", ..} -> 1
+S         Admin{age:, ..} -> age
+S     end
+S     _ = a
+S end
+S
+S
+T ok main.nomi
+T
+C TestDistinctStructLiteral_IsAccepted@b67e0d90
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 316 --
+S struct User
+S     name: String
+S     age: Int = 30
+S end
+S
+S struct Settings
+S     theme: String = "dark"
+S end
+S
+S struct Box<T>
+S     v: T
+S end
+S
+S type Admin User end
+S
+S type Prefs Settings end
+S
+S type Wrap<T> Box<T> end
+S
+S type Grown User
+S     when fn u -> u.age > 0
+S end
+S
+S type Super Admin end
+S
+S fn main()
+S     a: Prefs = Prefs{}
+S     _ = a
+S end
+S
+S
+T ok main.nomi
+T
+C TestDistinctStructLiteral_IsAccepted@bd91e831
+A check main.nomi
+E 1
+N 0
+H 40123c65cd5936a8108c6deb8db286af66f47be252dd62a621d065df16df7921
+S -- main.nomi 375 --
+S struct User
+S     name: String
+S     age: Int = 30
+S end
+S
+S struct Settings
+S     theme: String = "dark"
+S end
+S
+S struct Box<T>
+S     v: T
+S end
+S
+S type Admin User end
+S
+S type Prefs Settings end
+S
+S type Wrap<T> Box<T> end
+S
+S type Grown User
+S     when fn u -> u.age > 0
+S end
+S
+S type Super Admin end
+S
+S fn main()
+S     Admin{name:, age:} = Admin{name: "Ada"}
+S     a: String = name
+S     b: Int = age
+S     _ = a
+S end
+S
+S
+T --- stderr ---
+T error: binding 'b' is never read
+T   --> main.nomi:29:5
+T    |
+T 29 |     b: Int = age
+T    |     ^
+T    = help: prefix it with '_' if the value is intentionally ignored
+T
+C TestDistinctStructLiteral_IsAccepted@c87344f7
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 336 --
+S struct User
+S     name: String
+S     age: Int = 30
+S end
+S
+S struct Settings
+S     theme: String = "dark"
+S end
+S
+S struct Box<T>
+S     v: T
+S end
+S
+S type Admin User end
+S
+S type Prefs Settings end
+S
+S type Wrap<T> Box<T> end
+S
+S type Grown User
+S     when fn u -> u.age > 0
+S end
+S
+S type Super Admin end
+S
+S fn main()
+S     a: Admin = Admin{name: "Ada", age: 36}
+S     _ = a
+S end
+S
+S
+T ok main.nomi
+T
+C TestDistinctStructLiteral_IsAccepted@d1a513dd
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 333 --
+S struct User
+S     name: String
+S     age: Int = 30
+S end
+S
+S struct Settings
+S     theme: String = "dark"
+S end
+S
+S struct Box<T>
+S     v: T
+S end
+S
+S type Admin User end
+S
+S type Prefs Settings end
+S
+S type Wrap<T> Box<T> end
+S
+S type Grown User
+S     when fn u -> u.age > 0
+S end
+S
+S type Super Admin end
+S
+S fn main()
+S     a: Admin = Admin(User{name: "Ada"})
+S     _ = a
+S end
+S
+S
+T ok main.nomi
+T
+C TestDistinctStructLiteral_IsAccepted@e3677f5d
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 344 --
+S struct User
+S     name: String
+S     age: Int = 30
+S end
+S
+S struct Settings
+S     theme: String = "dark"
+S end
+S
+S struct Box<T>
+S     v: T
+S end
+S
+S type Admin User end
+S
+S type Prefs Settings end
+S
+S type Wrap<T> Box<T> end
+S
+S type Grown User
+S     when fn u -> u.age > 0
+S end
+S
+S type Super Admin end
+S
+S fn main()
+S     a: Admin = {..Admin{name: "Ada"}, name: "Bea"}
+S     _ = a
+S end
+S
+S
+T ok main.nomi
+T
+C TestDistinctStructLiteral_IsAccepted@f1ec1039
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 323 --
+S struct User
+S     name: String
+S     age: Int = 30
+S end
+S
+S struct Settings
+S     theme: String = "dark"
+S end
+S
+S struct Box<T>
+S     v: T
+S end
+S
+S type Admin User end
+S
+S type Prefs Settings end
+S
+S type Wrap<T> Box<T> end
+S
+S type Grown User
+S     when fn u -> u.age > 0
+S end
+S
+S type Super Admin end
+S
+S fn main()
+S     a: Wrap<Int> = Wrap{v: 1}
+S     _ = a
+S end
+S
+S
+T ok main.nomi
+T
+C TestDistinctStructLiteral_IsRejected@01ec55ce
+A check main.nomi
+E 1
+N 0
+H 84d723f46a11aec9e7a1614140668b71ffec5fea4f7aed8219cbd09dc92f161d
+S -- main.nomi 326 --
+S struct User
+S     name: String
+S     age: Int = 30
+S end
+S
+S struct Settings
+S     theme: String = "dark"
+S end
+S
+S struct Box<T>
+S     v: T
+S end
+S
+S type Admin User end
+S
+S type Prefs Settings end
+S
+S type Wrap<T> Box<T> end
+S
+S type Grown User
+S     when fn u -> u.age > 0
+S end
+S
+S type Super Admin end
+S
+S fn f(a: Admin, g: Grown, n: String)
+S     _a = Admin{}
+S end
+S
+S
+T --- stderr ---
+T error: parameter 'a' is never read
+T   --> main.nomi:26:6
+T    |
+T 26 | fn f(a: Admin, g: Grown, n: String)
+T    |      ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'g' is never read
+T   --> main.nomi:26:16
+T    |
+T 26 | fn f(a: Admin, g: Grown, n: String)
+T    |                ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'n' is never read
+T   --> main.nomi:26:26
+T    |
+T 26 | fn f(a: Admin, g: Grown, n: String)
+T    |                          ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: missing field 'name' of Admin
+T   --> main.nomi:27:10
+T    |
+T 27 |     _a = Admin{}
+T    |          ^^^^^
+T
+C TestDistinctStructLiteral_IsRejected@36e60fa8
+A check main.nomi
+E 1
+N 0
+H 6ec927abbb90ccc0634a62169fbecac56767ae287421a55eb07c3b4bfed2d24f
+S -- main.nomi 343 --
+S struct User
+S     name: String
+S     age: Int = 30
+S end
+S
+S struct Settings
+S     theme: String = "dark"
+S end
+S
+S struct Box<T>
+S     v: T
+S end
+S
+S type Admin User end
+S
+S type Prefs Settings end
+S
+S type Wrap<T> Box<T> end
+S
+S type Grown User
+S     when fn u -> u.age > 0
+S end
+S
+S type Super Admin end
+S
+S fn f(a: Admin, g: Grown, n: String)
+S     Admin{name:} = a
+S     _ = name
+S end
+S
+S
+T --- stderr ---
+T error: parameter 'g' is never read
+T   --> main.nomi:26:16
+T    |
+T 26 | fn f(a: Admin, g: Grown, n: String)
+T    |                ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'n' is never read
+T   --> main.nomi:26:26
+T    |
+T 26 | fn f(a: Admin, g: Grown, n: String)
+T    |                          ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: this Admin pattern leaves out the field 'age'
+T   --> main.nomi:27:5
+T    |
+T 27 |     Admin{name:} = a
+T    |     ^^^^^^^^^^^^
+T    = help: name each field it leaves out (`age: _` matches one without binding it), or end the pattern with `..` to leave the rest unmatched
+T
+C TestDistinctStructLiteral_IsRejected@42d35c88
+A check main.nomi
+E 1
+N 0
+H 0c3b0c2c7e91728fe2d7aac02d7236b2937e9847b90b87c189b1b91584e08b10
+S -- main.nomi 369 --
+S struct User
+S     name: String
+S     age: Int = 30
+S end
+S
+S struct Settings
+S     theme: String = "dark"
+S end
+S
+S struct Box<T>
+S     v: T
+S end
+S
+S type Admin User end
+S
+S type Prefs Settings end
+S
+S type Wrap<T> Box<T> end
+S
+S type Grown User
+S     when fn u -> u.age > 0
+S end
+S
+S type Super Admin end
+S
+S fn f(a: Admin, g: Grown, n: String)
+S     _a = case a
+S         Admin{name: "Ada", ..} -> 1
+S     end
+S end
+S
+S
+T --- stderr ---
+T error: parameter 'g' is never read
+T   --> main.nomi:26:16
+T    |
+T 26 | fn f(a: Admin, g: Grown, n: String)
+T    |                ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'n' is never read
+T   --> main.nomi:26:26
+T    |
+T 26 | fn f(a: Admin, g: Grown, n: String)
+T    |                          ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: non-exhaustive case: add a `_` arm
+T   --> main.nomi:27:10
+T    |
+T 27 |     _a = case a
+T    |          ^^^^^^
+T
+C TestDistinctStructLiteral_IsRejected@557911ae
+A check main.nomi
+E 1
+N 0
+H 7ca3049b33f65025f0d09aef34d7e59347c92e420380d8047dd2f532953ea244
+S -- main.nomi 333 --
+S struct User
+S     name: String
+S     age: Int = 30
+S end
+S
+S struct Settings
+S     theme: String = "dark"
+S end
+S
+S struct Box<T>
+S     v: T
+S end
+S
+S type Admin User end
+S
+S type Prefs Settings end
+S
+S type Wrap<T> Box<T> end
+S
+S type Grown User
+S     when fn u -> u.age > 0
+S end
+S
+S type Super Admin end
+S
+S fn f(a: Admin, g: Grown, n: String)
+S     _a = Grown{name: n}
+S end
+S
+S
+T --- stderr ---
+T error: parameter 'a' is never read
+T   --> main.nomi:26:6
+T    |
+T 26 | fn f(a: Admin, g: Grown, n: String)
+T    |      ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'g' is never read
+T   --> main.nomi:26:16
+T    |
+T 26 | fn f(a: Admin, g: Grown, n: String)
+T    |                ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: Grown is a validated type: a literal of it is checked when the program is compiled, so each of its fields is a literal, and `name` is not
+T   --> main.nomi:27:22
+T    |
+T 27 |     _a = Grown{name: n}
+T    |                      ^
+T    = help: build a Grown from values known only when the program runs with `Grown.option_from(...)`, an `Option<Grown>`, which checks `fn u -> u.age > 0`
+T
+C TestDistinctStructLiteral_IsRejected@5d0a86a7
+A check main.nomi
+E 1
+N 0
+H 20eb7999dd185a5bf020037235e39ebab5fe2b83b5c892d9445f29f6216ffe50
+S -- main.nomi 333 --
+S struct User
+S     name: String
+S     age: Int = 30
+S end
+S
+S struct Settings
+S     theme: String = "dark"
+S end
+S
+S struct Box<T>
+S     v: T
+S end
+S
+S type Admin User end
+S
+S type Prefs Settings end
+S
+S type Wrap<T> Box<T> end
+S
+S type Grown User
+S     when fn u -> u.age > 0
+S end
+S
+S type Super Admin end
+S
+S fn f(a: Admin, g: Grown, n: String)
+S     _a = Admin{name: 3}
+S end
+S
+S
+T --- stderr ---
+T error: parameter 'a' is never read
+T   --> main.nomi:26:6
+T    |
+T 26 | fn f(a: Admin, g: Grown, n: String)
+T    |      ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'g' is never read
+T   --> main.nomi:26:16
+T    |
+T 26 | fn f(a: Admin, g: Grown, n: String)
+T    |                ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'n' is never read
+T   --> main.nomi:26:26
+T    |
+T 26 | fn f(a: Admin, g: Grown, n: String)
+T    |                          ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: field 'name' of Admin: expected String, got Int
+T   --> main.nomi:27:22
+T    |
+T 27 |     _a = Admin{name: 3}
+T    |                      ^
+T
+C TestDistinctStructLiteral_IsRejected@71ae146d
+A check main.nomi
+E 1
+N 0
+H 454ad414873772a2e9781c045b83ba2e32765965706c0c6561ee7f504e0bc622
+S -- main.nomi 332 --
+S struct User
+S     name: String
+S     age: Int = 30
+S end
+S
+S struct Settings
+S     theme: String = "dark"
+S end
+S
+S struct Box<T>
+S     v: T
+S end
+S
+S type Admin User end
+S
+S type Prefs Settings end
+S
+S type Wrap<T> Box<T> end
+S
+S type Grown User
+S     when fn u -> u.age > 0
+S end
+S
+S type Super Admin end
+S
+S fn f(a: Admin, g: Grown, n: String)
+S     _a = Admin{age: 3}
+S end
+S
+S
+T --- stderr ---
+T error: parameter 'a' is never read
+T   --> main.nomi:26:6
+T    |
+T 26 | fn f(a: Admin, g: Grown, n: String)
+T    |      ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'g' is never read
+T   --> main.nomi:26:16
+T    |
+T 26 | fn f(a: Admin, g: Grown, n: String)
+T    |                ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'n' is never read
+T   --> main.nomi:26:26
+T    |
+T 26 | fn f(a: Admin, g: Grown, n: String)
+T    |                          ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: missing field 'name' of Admin
+T   --> main.nomi:27:10
+T    |
+T 27 |     _a = Admin{age: 3}
+T    |          ^^^^^
+T
+C TestDistinctStructLiteral_IsRejected@7568c003
+A check main.nomi
+E 1
+N 0
+H 2110c50480c91c09209312585d60e3f350897ffd668ade01a5125fb7ab389329
+S -- main.nomi 336 --
+S struct User
+S     name: String
+S     age: Int = 30
+S end
+S
+S struct Settings
+S     theme: String = "dark"
+S end
+S
+S struct Box<T>
+S     v: T
+S end
+S
+S type Admin User end
+S
+S type Prefs Settings end
+S
+S type Wrap<T> Box<T> end
+S
+S type Grown User
+S     when fn u -> u.age > 0
+S end
+S
+S type Super Admin end
+S
+S fn f(a: Admin, g: Grown, n: String)
+S     _a = Admin{nme: "Ada"}
+S end
+S
+S
+T --- stderr ---
+T error: parameter 'a' is never read
+T   --> main.nomi:26:6
+T    |
+T 26 | fn f(a: Admin, g: Grown, n: String)
+T    |      ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'g' is never read
+T   --> main.nomi:26:16
+T    |
+T 26 | fn f(a: Admin, g: Grown, n: String)
+T    |                ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'n' is never read
+T   --> main.nomi:26:26
+T    |
+T 26 | fn f(a: Admin, g: Grown, n: String)
+T    |                          ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: Admin has no field 'nme'
+T   --> main.nomi:27:16
+T    |
+T 27 |     _a = Admin{nme: "Ada"}
+T    |                ^^^
+T
+T error: missing field 'name' of Admin
+T   --> main.nomi:27:10
+T    |
+T 27 |     _a = Admin{nme: "Ada"}
+T    |          ^^^^^
+T
+C TestDistinctStructLiteral_IsRejected@c171f596
+A check main.nomi
+E 1
+N 0
+H 6120919bf775525ddde8f5ab9711f74b495fcd5c68b95a12c5699c128375b139
+S -- main.nomi 343 --
+S struct User
+S     name: String
+S     age: Int = 30
+S end
+S
+S struct Settings
+S     theme: String = "dark"
+S end
+S
+S struct Box<T>
+S     v: T
+S end
+S
+S type Admin User end
+S
+S type Prefs Settings end
+S
+S type Wrap<T> Box<T> end
+S
+S type Grown User
+S     when fn u -> u.age > 0
+S end
+S
+S type Super Admin end
+S
+S fn f(a: Admin, g: Grown, n: String)
+S     _a: User = Admin{name: "Ada"}
+S end
+S
+S
+T --- stderr ---
+T error: parameter 'a' is never read
+T   --> main.nomi:26:6
+T    |
+T 26 | fn f(a: Admin, g: Grown, n: String)
+T    |      ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'g' is never read
+T   --> main.nomi:26:16
+T    |
+T 26 | fn f(a: Admin, g: Grown, n: String)
+T    |                ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'n' is never read
+T   --> main.nomi:26:26
+T    |
+T 26 | fn f(a: Admin, g: Grown, n: String)
+T    |                          ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: type mismatch: expected User, got Admin
+T   --> main.nomi:27:16
+T    |
+T 27 |     _a: User = Admin{name: "Ada"}
+T    |                ^^^^^^^^^^^^^^^^^^
+T
+C TestDistinctStructLiteral_IsRejected@ce026ca8
+A check main.nomi
+E 1
+N 0
+H 6e03a946ef9732f1110226e02035774bd3cf4f242f58a6414d6ee1eb19ac33ca
+S -- main.nomi 346 --
+S struct User
+S     name: String
+S     age: Int = 30
+S end
+S
+S struct Settings
+S     theme: String = "dark"
+S end
+S
+S struct Box<T>
+S     v: T
+S end
+S
+S type Admin User end
+S
+S type Prefs Settings end
+S
+S type Wrap<T> Box<T> end
+S
+S type Grown User
+S     when fn u -> u.age > 0
+S end
+S
+S type Super Admin end
+S
+S fn f(a: Admin, g: Grown, n: String)
+S     _a = Admin{name: "a", name: "b"}
+S end
+S
+S
+T --- stderr ---
+T error: parameter 'a' is never read
+T   --> main.nomi:26:6
+T    |
+T 26 | fn f(a: Admin, g: Grown, n: String)
+T    |      ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'g' is never read
+T   --> main.nomi:26:16
+T    |
+T 26 | fn f(a: Admin, g: Grown, n: String)
+T    |                ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'n' is never read
+T   --> main.nomi:26:26
+T    |
+T 26 | fn f(a: Admin, g: Grown, n: String)
+T    |                          ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: field 'name' is given twice in this Admin literal
+T   --> main.nomi:27:27
+T    |
+T 27 |     _a = Admin{name: "a", name: "b"}
+T    |                           ^^^^
+T
+C TestDistinctStructLiteral_IsRejected@da397a82
+A check main.nomi
+E 1
+N 0
+H 04759bf6946f29b4190bd1e20fbcc815faea5370e53163758aa6bf0097b0e989
+S -- main.nomi 337 --
+S struct User
+S     name: String
+S     age: Int = 30
+S end
+S
+S struct Settings
+S     theme: String = "dark"
+S end
+S
+S struct Box<T>
+S     v: T
+S end
+S
+S type Admin User end
+S
+S type Prefs Settings end
+S
+S type Wrap<T> Box<T> end
+S
+S type Grown User
+S     when fn u -> u.age > 0
+S end
+S
+S type Super Admin end
+S
+S fn f(a: Admin, g: Grown, n: String)
+S     _a = Super{name: "Ada"}
+S end
+S
+S
+T --- stderr ---
+T error: parameter 'a' is never read
+T   --> main.nomi:26:6
+T    |
+T 26 | fn f(a: Admin, g: Grown, n: String)
+T    |      ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'g' is never read
+T   --> main.nomi:26:16
+T    |
+T 26 | fn f(a: Admin, g: Grown, n: String)
+T    |                ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'n' is never read
+T   --> main.nomi:26:26
+T    |
+T 26 | fn f(a: Admin, g: Grown, n: String)
+T    |                          ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: `Super` is a distinct type, not a struct, so a struct literal cannot build it
+T   --> main.nomi:27:10
+T    |
+T 27 |     _a = Super{name: "Ada"}
+T    |          ^^^^^
+T    = help: build one with `Super(...)`
+T
+C TestDistinctStructLiteral_IsRejected@e4aadbd1
+A check main.nomi
+E 1
+N 0
+H ef5df0e7e1ef963cc557dc6588017a4f2de01a28ef6653d37c4befc513b151f1
+S -- main.nomi 325 --
+S struct User
+S     name: String
+S     age: Int = 30
+S end
+S
+S struct Settings
+S     theme: String = "dark"
+S end
+S
+S struct Box<T>
+S     v: T
+S end
+S
+S type Admin User end
+S
+S type Prefs Settings end
+S
+S type Wrap<T> Box<T> end
+S
+S type Grown User
+S     when fn u -> u.age > 0
+S end
+S
+S type Super Admin end
+S
+S fn f(a: Admin, g: Grown, n: String)
+S     _a = a.name
+S end
+S
+S
+T --- stderr ---
+T error: parameter 'g' is never read
+T   --> main.nomi:26:16
+T    |
+T 26 | fn f(a: Admin, g: Grown, n: String)
+T    |                ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'n' is never read
+T   --> main.nomi:26:26
+T    |
+T 26 | fn f(a: Admin, g: Grown, n: String)
+T    |                          ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: 'Admin' has no field 'name'
+T   --> main.nomi:27:12
+T    |
+T 27 |     _a = a.name
+T    |            ^^^^
+T
+C TestDistinctStructLiteral_IsRejected@f344c13c
+A check main.nomi
+E 1
+N 0
+H f1ce39c0aa4ef8268214c759f0655c5bfab907a7ce1a83920bf8a3872f2d8a28
+S -- main.nomi 335 --
+S struct User
+S     name: String
+S     age: Int = 30
+S end
+S
+S struct Settings
+S     theme: String = "dark"
+S end
+S
+S struct Box<T>
+S     v: T
+S end
+S
+S type Admin User end
+S
+S type Prefs Settings end
+S
+S type Wrap<T> Box<T> end
+S
+S type Grown User
+S     when fn u -> u.age > 0
+S end
+S
+S type Super Admin end
+S
+S fn f(a: Admin, g: Grown, n: String)
+S     _a = {..g, name: "x"}
+S end
+S
+S
+T --- stderr ---
+T error: parameter 'a' is never read
+T   --> main.nomi:26:6
+T    |
+T 26 | fn f(a: Admin, g: Grown, n: String)
+T    |      ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'n' is never read
+T   --> main.nomi:26:26
+T    |
+T 26 | fn f(a: Admin, g: Grown, n: String)
+T    |                          ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: an update cannot build a Grown, which is built only through a check of its rule
+T   --> main.nomi:27:16
+T    |
+T 27 |     _a = {..g, name: "x"}
+T    |                ^^^^
+T    = help: check the updated value with `Grown.option_from(...)`
+T
+C TestDistinctStructLiteral_OpaqueOutsideItsFile@25a2faed
+A check main.nomi
+E 1
+N 0
+H d27ca1a1114b05189349ae422e14a544d1d42b840aee00eef5110640a7d92aa4
+S -- lib.nomi 121 --
+S pub struct User
+S     name: String
+S end
+S
+S pub opaque type Admin User end
+S
+S pub fn admin() -> Admin
+S     Admin{name: "Ada"}
+S end
+S
+S -- main.nomi 58 --
+S import lib
+S
+S fn main()
+S     _a = lib.Admin{name: "Ada"}
+S end
+S
+S
+T --- stderr ---
+T error: constructor of opaque type 'Admin' is private to `lib.nomi` — use an exported constructor function
+T  --> main.nomi:4:14
+T   |
+T 4 |     _a = lib.Admin{name: "Ada"}
+T   |              ^^^^^
+T
+C TestDistinctStructLiteral_OpaqueOutsideItsFile@31039efb
+A check main.nomi
+E 1
+N 0
+H 5e279006a96a8bc441d1d50b4d744fce6e5c3e85a8bbda9d0a0e2976cef9e2bb
+S -- lib.nomi 121 --
+S pub struct User
+S     name: String
+S end
+S
+S pub opaque type Admin User end
+S
+S pub fn admin() -> Admin
+S     Admin{name: "Ada"}
+S end
+S
+S -- main.nomi 62 --
+S import lib
+S
+S fn main()
+S     _a = {..lib.admin(), name: "x"}
+S end
+S
+S
+T --- stderr ---
+T error: cannot update field 'name' of opaque type 'Admin' outside `lib.nomi` — use an exported constructor function
+T  --> main.nomi:4:26
+T   |
+T 4 |     _a = {..lib.admin(), name: "x"}
+T   |                          ^^^^
+T
+C TestDistinctStructLiteral_OpaqueOutsideItsFile@7a2a1a04
+A check main.nomi
+E 1
+N 0
+H 99b35e0c300444c76b90eec9e90b342d86916d6eb5f94479c55f864e17ec67e1
+S -- lib.nomi 121 --
+S pub struct User
+S     name: String
+S end
+S
+S pub opaque type Admin User end
+S
+S pub fn admin() -> Admin
+S     Admin{name: "Ada"}
+S end
+S
+S -- main.nomi 74 --
+S import lib
+S
+S fn main()
+S     lib.Admin{name:} = lib.admin()
+S     _ = name
+S end
+S
+S
+T --- stderr ---
+T error: cannot destructure opaque type 'Admin' outside `lib.nomi`
+T  --> main.nomi:4:5
+T   |
+T 4 |     lib.Admin{name:} = lib.admin()
+T   |     ^^^
+T

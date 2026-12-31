@@ -1,9 +1,9 @@
-//# The Go-backed half of std::terminal: the size of the terminal a
-//# standard stream is, the color rule, a password read with echo off, raw
-//# mode, and standard input a byte at a time (internal/stdterminal). A
-//# stream is its descriptor: 0 for standard input, 1 for output and 2 for
-//# error. std::terminal answers NotATerminal before it crosses where
-//# standard input is no terminal. It is internal; a program imports
+//# The host functions of std::terminal: the size of the terminal a
+//# standard stream is, the color rule, a password read with echo off,
+//# raw mode, and standard input a byte at a time. A stream is its
+//# descriptor: 0 for standard input, 1 for output and 2 for error.
+//# std::terminal answers NotATerminal before it crosses where standard
+//# input is no terminal. It is internal; a program imports
 //# std::terminal.
 
 import

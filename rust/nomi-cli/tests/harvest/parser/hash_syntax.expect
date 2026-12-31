@@ -1,0 +1,743 @@
+# Programs that tests of the Go compiler and engine ran, and what each prints.
+# rust/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 47
+declared-cases 0
+failing 0
+C TestBracketPatterns@4421f9f5
+A check main.nomi
+E 1
+N 0
+H e52e176a17d400beed221d9bf11e09d4a493a42e15448dececba145e444589c3
+S -- main.nomi 49 --
+S x = case v
+S     [a, .., b, ..] -> 0
+S     _ -> 1
+S end
+S
+T --- stderr ---
+T error: a list pattern takes one `..`
+T  --> main.nomi:2:16
+T   |
+T 2 |     [a, .., b, ..] -> 0
+T   |                ^^
+T
+C TestCollectionLiterals@6746a4b7
+A check main.nomi
+E 1
+N 0
+H 3881bc06292ac332aa50823a6af39b6780f3b25f402799c96077cc7545cedc64
+S -- main.nomi 20 --
+S m = {"a" => 1, b: 2}
+S
+T --- stderr ---
+T error: expected '=>' in map literal
+T  --> main.nomi:1:17
+T   |
+T 1 | m = {"a" => 1, b: 2}
+T   |                 ^
+T
+C TestCollectionLiterals@9f3c52cd
+A check main.nomi
+E 1
+N 0
+H fdc2b6f0ea26eb91d8075470eaea6e953ad6ed9d4a145f62da618cc9ba6b42cd
+S -- main.nomi 20 --
+S p = {a: 1, "b" => 2}
+S
+T --- stderr ---
+T error: expected field name in struct literal
+T  --> main.nomi:1:12
+T   |
+T 1 | p = {a: 1, "b" => 2}
+T   |            ^^^
+T
+C TestDeclarationOrLambda@0186ffc5
+A check main.nomi
+E 1
+N 0
+H a350594f8420a355ef5437efb085c9587d0b68f9f1c8c479ebd1ae0aa081b79b
+S -- main.nomi 103 --
+S fn main()
+S     fn helper(n: Int) -> Int
+S         n * 2
+S     end
+S     g = fn n -> helper(n)
+S     _ = g(1)
+S end
+S
+T --- stderr ---
+T error: cannot infer type for parameter n
+T  --> main.nomi:5:12
+T   |
+T 5 |     g = fn n -> helper(n)
+T   |            ^
+T   = help: annotate the parameter with its type, as in `fn n: T -> ...`; a later use of the lambda does not give it one
+T
+C TestDeclarationOrLambda@0550b002
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 29 --
+S fn f(x: Int) -> Int
+S     x
+S end
+S
+T ok main.nomi
+T
+C TestDeclarationOrLambda@292b7d63
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 29 --
+S fn id<T>(x: T) -> T
+S     x
+S end
+S
+T ok main.nomi
+T
+C TestDeclarationOrLambda@c79e6198
+A check main.nomi
+E 1
+N 0
+H 642b5a108e2abeb6a04fda6e5fc10cf422d3e584b5a061f307e5d8c9de8878bc
+S -- main.nomi 25 --
+S fn main()
+S     fn -> 1
+S end
+S
+T --- stderr ---
+T error: return type mismatch: expected Unit, got () -> Int
+T  --> main.nomi:2:5
+T   |
+T 2 |     fn -> 1
+T   |     ^^^^^^^
+T
+C TestDeclarationOrLambda@edb72f0c
+A check main.nomi
+E 1
+N 0
+H e7cc8b6a617c6ab3b3fbe0aab810bf8210159d1a639f4db588368ea123f613a9
+S -- main.nomi 27 --
+S fn main()
+S     fn x -> x
+S end
+S
+T --- stderr ---
+T error: return type mismatch: expected Unit, got (_) -> Unit
+T  --> main.nomi:2:5
+T   |
+T 2 |     fn x -> x
+T   |     ^^^^^^^^^
+T
+C TestHashTupleNamesTheParenthesizedForm@679da512
+A check main.nomi
+E 1
+N 0
+H bac133fbbf37caf5c450ac4b904add78168de1d2901686e52037cf0ee4362f00
+S -- main.nomi 19 --
+S f = fn #(a, b) -> a
+S
+T --- stderr ---
+T error: a tuple is written without `#`: `(a, b)`
+T  --> main.nomi:1:8
+T   |
+T 1 | f = fn #(a, b) -> a
+T   |        ^
+T   = help: a tuple is its parentheses alone
+T
+C TestHashTupleNamesTheParenthesizedForm@87d76448
+A check main.nomi
+E 1
+N 0
+H f7ed41ab2229da2535d5103ce91c9a6ba8c7a2da383f399c280ad7628f34c791
+S -- main.nomi 31 --
+S x = case p
+S     #(a, _) -> a
+S end
+S
+T --- stderr ---
+T error: a tuple is written without `#`: `(a, b)`
+T  --> main.nomi:2:5
+T   |
+T 2 |     #(a, _) -> a
+T   |     ^
+T   = help: a tuple is its parentheses alone
+T
+C TestHashTupleNamesTheParenthesizedForm@cc7d705e
+A check main.nomi
+E 1
+N 0
+H 4504df7d2fcc949359e17b332139484dd47b0adf5630ab951f6942414e499d94
+S -- main.nomi 11 --
+S x = #(1, 2)
+S
+T --- stderr ---
+T error: a tuple is written without `#`: `(a, b)`
+T  --> main.nomi:1:5
+T   |
+T 1 | x = #(1, 2)
+T   |     ^
+T   = help: a tuple is its parentheses alone
+T
+C TestHashTupleNamesTheParenthesizedForm@e3eca1dc
+A check main.nomi
+E 1
+N 0
+H 1c970a3c769d0a8a9b4a39fe47ac45bfa35522c9e7cbb36095717d6c8d8eb57f
+S -- main.nomi 30 --
+S fn f() -> #(Int, String) { x }
+S
+T --- stderr ---
+T error: a tuple is written without `#`: `(a, b)`
+T  --> main.nomi:1:11
+T   |
+T 1 | fn f() -> #(Int, String) { x }
+T   |           ^
+T   = help: a tuple is its parentheses alone
+T
+C TestHashTupleNamesTheParenthesizedForm@fbfef299
+A check main.nomi
+E 1
+N 0
+H d5f5b5fd441af79a7617f2c0124f6dc663aa18c4cfb4b459c2192d80e69ba8b0
+S -- main.nomi 14 --
+S #(a, b) = pair
+S
+T --- stderr ---
+T error: a tuple is written without `#`: `(a, b)`
+T  --> main.nomi:1:1
+T   |
+T 1 | #(a, b) = pair
+T   | ^
+T   = help: a tuple is its parentheses alone
+T
+C TestHashTupleType@4b4efcdd
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 40 --
+S fn f() -> (Int, String)
+S     (1, "a")
+S end
+S
+T ok main.nomi
+T
+C TestHashTuples@be6b703e
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 45 --
+S fn f((a, b): (Int, Int)) -> Int
+S     a + b
+S end
+S
+T ok main.nomi
+T
+C TestNamedShapeLiterals@7a798c65
+A check main.nomi
+E 1
+N 0
+H 04eb5c5fe3210425d2b7095da410752dd502c1761be3dc9177988df67454b3db
+S -- main.nomi 20 --
+S p = Point{..q, x: 1}
+S
+T --- stderr ---
+T error: struct spread `..` has no named form; write `{..base, field: value}` — the spread head carries the type
+T  --> main.nomi:1:11
+T   |
+T 1 | p = Point{..q, x: 1}
+T   |           ^^
+T
+C TestOldSpellingsAreErrors@1777acda
+A check main.nomi
+E 1
+N 0
+H a6c1fb5a2c073d44866343c42bdf116e64f8070e901f13fb6ebc71ebada754b1
+S -- main.nomi 8 --
+S p = P{x}
+S
+T --- stderr ---
+T error: a field is written `x: value`, or `x:` for `x: x`
+T  --> main.nomi:1:7
+T   |
+T 1 | p = P{x}
+T   |       ^
+T   = help: write `P{x:}`
+T
+C TestOldSpellingsAreErrors@253f0710
+A check main.nomi
+E 1
+N 0
+H 5ab91dd07ff0db2a11c821837f83f45462b0a494f0529ece6571a50586598bf9
+S -- main.nomi 33 --
+S fn f(p: .{x: Int}) -> Int { p.x }
+S
+T --- stderr ---
+T error: an anonymous struct is written with its brace alone, `{x: 1}`, with no `.`
+T  --> main.nomi:1:9
+T   |
+T 1 | fn f(p: .{x: Int}) -> Int { p.x }
+T   |         ^
+T
+C TestOldSpellingsAreErrors@6af960c5
+A check main.nomi
+E 1
+N 0
+H adcd04f5fca0c4e4c8e64ffb75d3f2d76495fde9f513fb06e4207fff9e2b6965
+S -- main.nomi 24 --
+S fn f(p: {}) -> Int { 1 }
+S
+T --- stderr ---
+T error: an anonymous struct has at least one field
+T  --> main.nomi:1:9
+T   |
+T 1 | fn f(p: {}) -> Int { 1 }
+T   |         ^
+T
+C TestOldSpellingsAreErrors@762aee6a
+A check main.nomi
+E 1
+N 0
+H 0f67802d3d0c18eff905dfd0ef3a4c6a7b125b205b2c32be8f399796372ad8f1
+S -- main.nomi 48 --
+S interface I
+S     fn name(value: self): String
+S end
+S
+T --- stderr ---
+T error: interface functions are newline- or semicolon-separated
+T  --> main.nomi:2:25
+T   |
+T 2 |     fn name(value: self): String
+T   |                         ^
+T
+C TestOldSpellingsAreErrors@7d0a9c76
+A check main.nomi
+E 1
+N 0
+H 3d5ff138b8f0464417b7ea645257f943b6ce6c81c459fe719b389767620ea2c9
+S -- main.nomi 10 --
+S s = {1, 2}
+S
+T --- stderr ---
+T error: a `{` opens a struct, whose fields are `name: value`, or a map, whose entries are `key => value`: a tuple is `(a, b)`, and a set is `[a, b]` where one is expected, else `Set[a, b]`
+T  --> main.nomi:1:5
+T   |
+T 1 | s = {1, 2}
+T   |     ^
+T   = help: a list is `[a, b]`
+T
+C TestOldSpellingsAreErrors@9d822fc7
+A check main.nomi
+E 1
+N 0
+H af5d18394415f71e0ed5932ceb7f9aaf2a4a6f5a90f2ffe058ab3168382a39ea
+S -- main.nomi 11 --
+S p = .{x: 1}
+S
+T --- stderr ---
+T error: an anonymous struct is written with its brace alone, `{x: 1}`, with no `.`
+T  --> main.nomi:1:5
+T   |
+T 1 | p = .{x: 1}
+T   |     ^
+T
+C TestOldSpellingsAreErrors@bf8adb42
+A check main.nomi
+E 1
+N 0
+H 56c72ee335ebbfe223ebd755c8e662bb8668002b43d3b29c1a347f09ec3092a9
+S -- main.nomi 13 --
+S f = |x| x + 1
+S
+T --- stderr ---
+T error: unexpected `|`
+T  --> main.nomi:1:5
+T   |
+T 1 | f = |x| x + 1
+T   |     ^
+T
+C TestOldSpellingsAreErrors@e2f78776
+A check main.nomi
+E 1
+N 0
+H cef06ac01f7202d25fe7cf61bd4529df31a9df6534b20dfcb970236f6c91225a
+S -- main.nomi 23 --
+S fn f(x: Int): Int { x }
+S
+T --- stderr ---
+T error: unexpected `:`: a function's body starts on the line after its header and ends at `end`
+T  --> main.nomi:1:13
+T   |
+T 1 | fn f(x: Int): Int { x }
+T   |             ^
+T
+C TestOldSpellingsAreErrors@f77db693
+A check main.nomi
+E 1
+N 0
+H de80407e0fbda8f074f490565fc6c572dc1ad09ff8d2a8e05a36d0df30288d35
+S -- main.nomi 13 --
+S p = {x, y: 1}
+S
+T --- stderr ---
+T error: a field is written `x: value`, or `x:` for `x: x`
+T  --> main.nomi:1:6
+T   |
+T 1 | p = {x, y: 1}
+T   |      ^
+T   = help: write `{x:}`
+T
+C TestReturnArrow@77c74e68
+A check main.nomi
+E 1
+N 0
+H f30dd8ad01030a98d79c31e94406eb600f9e3f4dc9b7739c1739f18bb04e1ee0
+S -- main.nomi 24 --
+S pub host fn now() -> Int
+S
+T --- stderr ---
+T nomi check: nomi: no host table answers 1 `host` declaration:
+T   - now	(entry:1:13)
+T `nomi` answers only the standard library's `host` declarations; a program with an `export fn` that is built with --no-vm or --target wasip1/wasm has its own answered by the host that loads it.
+T
+C TestReturnArrow@aea7b89d
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 54 --
+S interface Named
+S     fn name(value: self) -> String
+S end
+S
+T ok main.nomi
+T
+C TestReturnArrow@d869b917
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 50 --
+S export fn add(a: Int, b: Int) -> Int
+S     a + b
+S end
+S
+T ok main.nomi
+T
+C TestReturnArrow@da6a59dd
+A check main.nomi
+E 0
+N 0
+H a8c9d8753c0edd1b1d0d30d728d071aff76d3d4f0993eb17386ba4d345d7fc82
+S -- main.nomi 73 --
+S fn shown<T>(x: T) -> String where T: Display
+S     Display.to_string(x)
+S end
+S
+T ok main.nomi
+T --- stderr ---
+T warning: `T` is used only as the type of `x`, under one bound: write `x: Display`
+T  --> main.nomi:1:10
+T   |
+T 1 | fn shown<T>(x: T) -> String where T: Display
+T   |          ^
+T   = help: a parameter of type Display takes a value of any implementor, as `T` does; keep `T` when the caller's type matters past the call
+T
+C TestReturnArrow@f22e277b
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 43 --
+S fn make() -> (Int) -> Int
+S     fn x -> x
+S end
+S
+T ok main.nomi
+T
+C TestShapePatternsAndTypes@2265858e
+A check main.nomi
+E 1
+N 0
+H 4e008923133073be1200b82277af014e34c59a60fd54c8caaa5b98f0ee87175f
+S -- main.nomi 38 --
+S fn f({x:, y:}: Point) -> Int
+S     x
+S end
+S
+T --- stderr ---
+T error: parameter 'y' is never read
+T  --> main.nomi:1:11
+T   |
+T 1 | fn f({x:, y:}: Point) -> Int
+T   |           ^
+T   = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: unknown type "Point"
+T  --> main.nomi:1:16
+T   |
+T 1 | fn f({x:, y:}: Point) -> Int
+T   |                ^^^^^
+T
+C TestShapePatternsAndTypes@3914b58e
+A check main.nomi
+E 1
+N 0
+H 1e079bff4a86574de3ab799dc51e689ca901ff3b77888335457e9e23c840c904
+S -- main.nomi 36 --
+S fn f(Point{x:, y:}) -> Int
+S     x
+S end
+S
+T --- stderr ---
+T error: parameter 'y' is never read
+T  --> main.nomi:1:16
+T   |
+T 1 | fn f(Point{x:, y:}) -> Int
+T   |                ^
+T   = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: unknown type "Point"
+T  --> main.nomi:1:6
+T   |
+T 1 | fn f(Point{x:, y:}) -> Int
+T   |      ^^^^^
+T
+C TestShapePatternsAndTypes@f66b1ced
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 55 --
+S fn f(p: {x: Int, y: List<{z: Int}>}) -> Int
+S     p.x
+S end
+S
+T ok main.nomi
+T
+C TestShapeSymbolRefusals@0594cbd3
+A check main.nomi
+E 1
+N 0
+H 054565073e3ee14e6265a486ebc1700f5989add87cdfad1adafc89d364ebb8be
+S -- main.nomi 18 --
+S type Wrap {x: Int}
+S
+T --- stderr ---
+T error: a type over an anonymous struct is a struct: write `struct Wrap` with one field per line and `end`
+T  --> main.nomi:1:11
+T   |
+T 1 | type Wrap {x: Int}
+T   |           ^
+T
+C TestSigilsAreErrors@179df619
+A check main.nomi
+E 1
+N 0
+H 29e78fee4a68ab09cbed2c952167c962ddff9a7ede70dbc1254a6a24954f0309
+S -- main.nomi 35 --
+S x = case m
+S     %{"k" => v} -> v
+S end
+S
+T --- stderr ---
+T error: a map pattern is written without `%`: `{key => pattern}`
+T  --> main.nomi:2:5
+T   |
+T 2 |     %{"k" => v} -> v
+T   |     ^
+T
+C TestSigilsAreErrors@2c430d78
+A check main.nomi
+E 1
+N 0
+H 4abfe5185255f122b6e45f5dc4d127e6328c8400d04851d1ef66d3591306c5f5
+S -- main.nomi 15 --
+S m = %{"a" => 1}
+S
+T --- stderr ---
+T error: a map is written without `%`: `{key => value}`
+T  --> main.nomi:1:5
+T   |
+T 1 | m = %{"a" => 1}
+T   |     ^
+T
+C TestSigilsAreErrors@2e6e8674
+A check main.nomi
+E 1
+N 0
+H 05d15df7e1be4651a5f97ad9494a7a4dc7da09513d6f78094f2f2f0d127ba4c8
+S -- main.nomi 11 --
+S v = #[1, 2]
+S
+T --- stderr ---
+T error: a vector is written without `#`: `[1, 2]` where a Vector is expected, else `Vector[1, 2]`
+T  --> main.nomi:1:5
+T   |
+T 1 | v = #[1, 2]
+T   |     ^
+T
+C TestSigilsAreErrors@34750b94
+A check main.nomi
+E 1
+N 0
+H 6a28f7b4014d8e08d033e5031ec082a38723a0a04aa1c14951d850c14faae304
+S -- main.nomi 34 --
+S x = case s
+S     %["a", ..] -> 1
+S end
+S
+T --- stderr ---
+T error: a pattern is written without `%`: `[...]` takes apart the list, vector or set it matches
+T  --> main.nomi:2:5
+T   |
+T 2 |     %["a", ..] -> 1
+T   |     ^
+T
+C TestSigilsAreErrors@5ae400e0
+A check main.nomi
+E 1
+N 0
+H 0df530a5040b4c1eaa6efd2a70e7f63305eddbc75823fb5c75cf9548683a2e40
+S -- main.nomi 18 --
+S k = %Kvs{"a" => 1}
+S
+T --- stderr ---
+T error: a literal or pattern naming its type is written without `%`: `Name[...]`, `Name{...}`
+T  --> main.nomi:1:5
+T   |
+T 1 | k = %Kvs{"a" => 1}
+T   |     ^
+T
+C TestSigilsAreErrors@71c2ece3
+A check main.nomi
+E 1
+N 0
+H 4f621b63592cfde85d58e50b1394f6acbd74d06c1b23b923e4701338e143ceab
+S -- main.nomi 25 --
+S j: Json = %.Obj{"a" => 1}
+S
+T --- stderr ---
+T error: a literal or pattern naming its type is written without `%`: `Name[...]`, `Name{...}`
+T  --> main.nomi:1:11
+T   |
+T 1 | j: Json = %.Obj{"a" => 1}
+T   |           ^
+T
+C TestSigilsAreErrors@95cd85f6
+A check main.nomi
+E 1
+N 0
+H b2a40b0d77f5025915a3e4700c559d80374d3a05d18d5b85c42e6284ac2188a8
+S -- main.nomi 12 --
+S p = #Path[1]
+S
+T --- stderr ---
+T error: a literal or pattern naming its type is written without `#`: `Name[...]`, `Name{...}`
+T  --> main.nomi:1:5
+T   |
+T 1 | p = #Path[1]
+T   |     ^
+T
+C TestSigilsAreErrors@b406b179
+A check main.nomi
+E 1
+N 0
+H 1bff7c80585f0c360264e07eb04e1abcc289342613d21216bb55ac52565ccc6e
+S -- main.nomi 32 --
+S x = case v
+S     #[a, ..] -> a
+S end
+S
+T --- stderr ---
+T error: a pattern is written without `#`: `[...]` takes apart the list, vector or set it matches
+T  --> main.nomi:2:5
+T   |
+T 2 |     #[a, ..] -> a
+T   |     ^
+T
+C TestSigilsAreErrors@e45e88a6
+A check main.nomi
+E 1
+N 0
+H 3a6c006a15f62315fa7e012a1b45ec61fc61765698d83235aaf1f578cecb181e
+S -- main.nomi 11 --
+S s = %[1, 2]
+S
+T --- stderr ---
+T error: a set is written without `%`: `[1, 2]` where a Set is expected, else `Set[1, 2]`
+T  --> main.nomi:1:5
+T   |
+T 1 | s = %[1, 2]
+T   |     ^
+T
+C TestTupleNeedsTwoItems@b5fb6226
+A check main.nomi
+E 1
+N 0
+H b3ea7f00c446100199b095560d265e8e0f9476fc0612fa3606201e0f246e3736
+S -- main.nomi 8 --
+S x = (1,)
+S
+T --- stderr ---
+T error: a tuple has at least two elements; `(x)` is grouping. Use a struct or distinct type if you need a wrapper
+T  --> main.nomi:1:5
+T   |
+T 1 | x = (1,)
+T   |     ^
+T
+C TestTupleNeedsTwoItems@b9dfdef1
+A check main.nomi
+E 1
+N 0
+H d70e86e2383a6e16c9328e967d0e948b461a99e7118b353422eced50b928f098
+S -- main.nomi 13 --
+S x: (Int,) = y
+S
+T --- stderr ---
+T error: a tuple type has at least two elements; `(T)` is grouping. Use a struct or distinct type if you need a wrapper
+T  --> main.nomi:1:4
+T   |
+T 1 | x: (Int,) = y
+T   |    ^
+T
+C TestTupleNeedsTwoItems@d03e9b3b
+A check main.nomi
+E 1
+N 0
+H 43e2bde23155cd7ee8c253bc67dadd7348d579caee1fbf71f97d4a2108f26c2e
+S -- main.nomi 28 --
+S x = case y
+S     (a,) -> a
+S end
+S
+T --- stderr ---
+T error: unexpected `)` in pattern
+T  --> main.nomi:2:8
+T   |
+T 2 |     (a,) -> a
+T   |        ^
+T
+C TestTupleNeedsTwoItems@e4be2761
+A check main.nomi
+E 1
+N 0
+H 242d37b8de6016a0610e1c41d7fc406a1344d6b074f05b1b2159c33b42899cb4
+S -- main.nomi 6 --
+S x = ()
+S
+T --- stderr ---
+T error: `()` is no value: a tuple has at least two elements, and the empty value is `Unit`
+T  --> main.nomi:1:5
+T   |
+T 1 | x = ()
+T   |     ^
+T

@@ -1,0 +1,442 @@
+//! std's `terminal/host` and what `io.terminal?` asks: whether a standard
+//! stream is a terminal, its size, and the mode that standard input's is in.
+//!
+//! The terminal is the process's, so the modes it was found in are kept in one
+//! place, the last first. The engine puts the first back when its program
+//! begins to shut down ([`restore`]). The mode and the size are those of a
+//! Unix system.
+
+use std::io::IsTerminal;
+use std::sync::Mutex;
+use std::time::{Duration, Instant};
+
+use nomi_num::Int;
+use nomi_rt::{Halt, Value};
+
+use crate::ask::{begin, Operation, Turn, Wants};
+use crate::io_error::{reply, settle, text, Did, IoError};
+use crate::streams::{locked, STANDARD};
+use crate::system::variable;
+use crate::value::Answer;
+use crate::{argument, Acting, Context, Got, Pure, Reply, Standard};
+
+/// Whether this process's standard input (0), output (1) or error (2) is a
+/// terminal.
+pub fn is_terminal(stream: i64) -> bool {
+    match stream {
+        0 => std::io::stdin().is_terminal(),
+        1 => std::io::stdout().is_terminal(),
+        _ => std::io::stderr().is_terminal(),
+    }
+}
+
+/// What a terminal does with what is typed at it.
+#[derive(Clone, Copy)]
+enum Mode {
+    /// It gives each byte as it comes and shows none.
+    Raw { signals: bool, output: bool },
+    /// It gives lines and does not show them.
+    Hidden,
+}
+
+/// A mode that the program holds, and the one before it.
+struct Change {
+    token: i64,
+    before: machine::Settings,
+}
+
+struct Modes {
+    last: i64,
+    changes: Vec<Change>,
+}
+
+static MODES: Mutex<Modes> = Mutex::new(Modes {
+    last: 0,
+    changes: Vec::new(),
+});
+
+/// Puts standard input's terminal in a mode. Answers what [`leave`] takes.
+fn enter(mode: Mode, operation: &'static str) -> Result<Did<i64>, Halt> {
+    let mut modes = locked(&MODES);
+    let before = match machine::change(mode)? {
+        Ok(before) => before,
+        Err(error) => return Ok(Err(IoError::of(operation, STANDARD, &error))),
+    };
+    modes.last += 1;
+    let token = modes.last;
+    modes.changes.push(Change { token, before });
+    Ok(Ok(token))
+}
+
+/// Ends the hold on a mode. One held since then stays, and ends in the mode
+/// from before this one.
+fn leave(token: i64) {
+    let changes = &mut locked(&MODES).changes;
+    let Some(at) = changes.iter().position(|c| c.token == token) else {
+        return;
+    };
+    let Change { before, .. } = changes.remove(at);
+    match changes.get_mut(at) {
+        Some(newer) => newer.before = before,
+        // One that is gone needs no mode.
+        None => _ = machine::set(&before),
+    }
+}
+
+/// Puts back the mode the program found, if it holds another.
+pub fn restore() {
+    if let Some(first) = locked(&MODES).changes.drain(..).next() {
+        let _ = machine::set(&first.before);
+    }
+}
+
+/// A mode that ends with what holds it.
+pub struct Held(i64);
+
+/// Has the terminal give each key as it is typed, Ctrl-C and Ctrl-Z too, and
+/// show none, for the command to edit a line. Answers None when standard input
+/// cannot be put in that mode.
+pub fn raw_mode() -> Option<Held> {
+    let mode = Mode::Raw {
+        signals: false,
+        output: true,
+    };
+    enter(mode, "raw_mode").ok()?.ok().map(Held)
+}
+
+/// How many columns the terminal has that standard output or standard error is,
+/// or 0 when neither is one.
+pub fn columns() -> usize {
+    let of = |stream| machine::size(stream).map_or(0, |(columns, _)| columns.into());
+    [1, 2].into_iter().map(of).find(|&x| x > 0).unwrap_or(0)
+}
+
+/// Stops this process as Ctrl-Z does, until its shell has it go on.
+pub fn suspend() {
+    machine::suspend();
+}
+
+impl Drop for Held {
+    fn drop(&mut self) {
+        leave(self.0);
+    }
+}
+
+#[cfg(unix)]
+mod machine {
+    use std::io::{stdin, Error};
+    use std::time::Duration;
+
+    use nomi_rt::Halt;
+    use rustix::event::{poll, PollFd, PollFlags, Timespec};
+    use rustix::process::{getpid, kill_process, Signal};
+    use rustix::termios::{
+        tcgetattr, tcgetwinsize, tcsetattr, ControlModes, InputModes, LocalModes, OptionalActions,
+        OutputModes, SpecialCodeIndex, Termios,
+    };
+
+    use super::Mode;
+
+    pub(super) type Settings = Termios;
+
+    /// Puts the terminal in a mode, and answers the one it was in.
+    pub(super) fn change(mode: Mode) -> Result<Result<Settings, Error>, Halt> {
+        let changed = || -> Result<Settings, Error> {
+            let before = tcgetattr(stdin())?;
+            set(&of(mode, before.clone()))?;
+            Ok(before)
+        };
+        Ok(changed())
+    }
+
+    pub(super) fn set(to: &Settings) -> Result<(), Error> {
+        Ok(tcsetattr(stdin(), OptionalActions::Now, to)?)
+    }
+
+    fn of(mode: Mode, mut set: Settings) -> Settings {
+        let local = &mut set.local_modes;
+        let Mode::Raw { signals, output } = mode else {
+            local.remove(LocalModes::ECHO);
+            local.insert(LocalModes::ICANON | LocalModes::ISIG);
+            set.input_modes.insert(InputModes::ICRNL);
+            return set;
+        };
+        local.remove(
+            LocalModes::ECHO | LocalModes::ECHONL | LocalModes::ICANON | LocalModes::IEXTEN,
+        );
+        if !signals {
+            local.remove(LocalModes::ISIG);
+        }
+        if !output {
+            set.output_modes.remove(OutputModes::OPOST);
+        }
+        set.input_modes.remove(
+            InputModes::IGNBRK
+                | InputModes::BRKINT
+                | InputModes::PARMRK
+                | InputModes::ISTRIP
+                | InputModes::INLCR
+                | InputModes::IGNCR
+                | InputModes::ICRNL
+                | InputModes::IXON,
+        );
+        set.control_modes
+            .remove(ControlModes::CSIZE | ControlModes::PARENB);
+        set.control_modes.insert(ControlModes::CS8);
+        set.special_codes[SpecialCodeIndex::VMIN] = 1;
+        set.special_codes[SpecialCodeIndex::VTIME] = 0;
+        set
+    }
+
+    /// The columns and rows, or none when they cannot be read.
+    pub(super) fn size(stream: i64) -> Result<(u16, u16), Halt> {
+        let size = match stream {
+            0 => tcgetwinsize(stdin()),
+            1 => tcgetwinsize(std::io::stdout()),
+            _ => tcgetwinsize(std::io::stderr()),
+        };
+        Ok(size.map_or((0, 0), |size| (size.ws_col, size.ws_row)))
+    }
+
+    pub(super) fn suspend() {
+        let _ = kill_process(getpid(), Signal::TSTP);
+    }
+
+    /// Whether a read of standard input would answer at once, or does within
+    /// this time.
+    pub(super) fn is_ready(within: Duration) -> bool {
+        let input = stdin();
+        let mut polled = [PollFd::new(&input, PollFlags::IN)];
+        let within = Timespec::try_from(within).ok();
+        // An error is the read's to tell. One that was interrupted asks again.
+        match poll(&mut polled, within.as_ref()) {
+            Ok(count) => count > 0,
+            Err(error) => error != rustix::io::Errno::INTR,
+        }
+    }
+}
+
+#[cfg(not(unix))]
+mod machine {
+    use std::io::Error;
+    use std::time::Duration;
+
+    use nomi_rt::Halt;
+
+    use super::Mode;
+
+    pub(super) type Settings = ();
+
+    pub(super) fn change(_: Mode) -> Result<Result<Settings, Error>, Halt> {
+        let what = "the mode of a terminal on this operating system";
+        Err(Halt::unsupported(what))
+    }
+
+    pub(super) fn set(_: &Settings) -> Result<(), Error> {
+        Ok(())
+    }
+
+    pub(super) fn size(_: i64) -> Result<(u16, u16), Halt> {
+        let what = "the size of a terminal on this operating system";
+        Err(Halt::unsupported(what))
+    }
+
+    pub(super) fn suspend() {}
+
+    /// A read waits as long as it takes.
+    pub(super) fn is_ready(_: Duration) -> bool {
+        true
+    }
+}
+
+/// Whether a read of this process's standard input would answer at once, or
+/// does within this time.
+pub fn input_is_ready(within: Duration) -> bool {
+    machine::is_ready(within)
+}
+
+/// Whether what this process writes to `on` is colored: as its environment says,
+/// and else when that is a terminal.
+pub fn is_colored(on: Standard) -> bool {
+    let is_shown = is_terminal(match on {
+        Standard::Output => 1,
+        Standard::Error => 2,
+    });
+    color().ok().flatten().unwrap_or(is_shown)
+}
+
+/// Whether the environment wants color, unless it does not say.
+fn color() -> Result<Option<bool>, Halt> {
+    let lower = |name| Ok::<_, Halt>(variable(name)?.unwrap_or_default().to_lowercase());
+    Ok(match &lower("NOMI_COLOR")?[..] {
+        "always" | "1" | "true" | "yes" | "force" => Some(true),
+        "never" | "0" | "false" | "no" => Some(false),
+        _ if variable("NO_COLOR")?.is_some() || lower("TERM")? == "dumb" => Some(false),
+        _ if variable("CLICOLOR_FORCE")?.is_some() => Some(true),
+        _ => None,
+    })
+}
+
+/// Waits for standard input to have something, at most until `until`. The
+/// wait takes the thread for a moment at a time, so that a byte is seen as it
+/// comes and the program's other tasks go on.
+fn wait(cx: &mut dyn Context, until: Option<Instant>) -> Option<Turn<()>> {
+    const MOMENT: Duration = Duration::from_millis(2);
+    let left = until.map(|until| until.saturating_duration_since(Instant::now()));
+    if cx.input_is_ready(left.unwrap_or(MOMENT).min(MOMENT)) {
+        return Some(Turn::Done(()));
+    }
+    let is_late = until.is_some_and(|until| until <= Instant::now());
+    (!is_late).then_some(Turn::Wait(Wants::Time(0)))
+}
+
+/// `terminal/host.read_byte`: the next byte of standard input, -1 when none
+/// came in time, or -2 at its end.
+struct ReadByte {
+    until: Option<Instant>,
+}
+
+impl Operation for ReadByte {
+    fn go(&mut self, cx: &mut dyn Context, _: Option<&Value>) -> Result<Turn<Value>, Halt> {
+        let byte: Did<i64> = match wait(cx, self.until) {
+            Some(Turn::Wait(wants)) => return Ok(Turn::Wait(wants)),
+            None => Ok(-1),
+            Some(Turn::Done(())) => match cx.read_chunk(1)? {
+                Got::Octets(octets) => Ok(octets.first().map_or(-2, |&b| b.into())),
+                Got::End => Ok(-2),
+                Got::Failed(error) => Err(IoError::Made(error)),
+                Got::Ask | Got::Later => return Err(Halt::malformed("a byte yet to come")),
+            },
+        };
+        settle(byte).map(Turn::Done)
+    }
+}
+
+fn read_byte(cx: &mut dyn Context, a: &[Value]) -> Result<Reply, Halt> {
+    // Input that a capture or a test gives has none.
+    if cx.terminal(0).is_none() {
+        return reply(Ok(-2i64));
+    }
+    let within: &Int = argument(a, 0)?;
+    let within = u64::try_from(within.saturated()).ok();
+    let until = within.and_then(|within| Instant::now().checked_add(Duration::from_nanos(within)));
+    begin(cx, ReadByte { until })
+}
+
+/// `terminal/host.read_password`: a line that the terminal does not show.
+struct ReadPassword {
+    hidden: Option<Held>,
+}
+
+impl Operation for ReadPassword {
+    fn go(&mut self, cx: &mut dyn Context, _: Option<&Value>) -> Result<Turn<Value>, Halt> {
+        // A terminal has something when it has a whole line.
+        if let Some(Turn::Wait(wants)) = wait(cx, None) {
+            return Ok(Turn::Wait(wants));
+        }
+        let line = cx.read_line();
+        self.hidden = None;
+        cx.write(Standard::Error, b"\n");
+        let line = match line? {
+            Got::Octets(line) => text(STANDARD, line).map(Some),
+            Got::End => Ok(None),
+            Got::Failed(error) => Err(IoError::Made(error)),
+            Got::Ask | Got::Later => return Err(Halt::malformed("a line yet to come")),
+        };
+        settle(line).map(Turn::Done)
+    }
+}
+
+fn read_password(cx: &mut dyn Context, a: &[Value]) -> Result<Reply, Halt> {
+    if cx.terminal(0) != Some(true) {
+        return reply(Err::<(), _>(no_terminal("read_password")));
+    }
+    let prompt: &str = argument(a, 0)?;
+    cx.write(Standard::Error, prompt.as_bytes());
+    match enter(Mode::Hidden, "read_password")? {
+        Ok(token) => {
+            let hidden = Some(Held(token));
+            begin(cx, ReadPassword { hidden })
+        }
+        Err(error) => reply(Err::<(), _>(error)),
+    }
+}
+
+fn enter_raw(cx: &mut dyn Context, a: &[Value]) -> Result<Reply, Halt> {
+    if cx.terminal(0) != Some(true) {
+        return reply(Err::<(), _>(no_terminal("raw_mode")));
+    }
+    let (signals, output) = (argument(a, 0)?, argument(a, 1)?);
+    reply(enter(Mode::Raw { signals, output }, "raw_mode")?)
+}
+
+fn no_terminal(operation: &'static str) -> IoError {
+    IoError::other(operation, STANDARD, "ENOTTY")
+}
+
+pub(crate) fn pure(name: &str) -> Option<Pure> {
+    Some(match name {
+        "terminal/host.leave_raw" => |a| {
+            leave(argument::<&Int>(a, 0)?.saturated());
+            Ok(Value::Unit)
+        },
+        _ => return None,
+    })
+}
+
+pub(crate) fn acting(name: &str) -> Option<Acting> {
+    Some(match name {
+        "io.stream_is_terminal?" => |cx, a| {
+            let terminal = cx.terminal(argument(a, 0)?) == Some(true);
+            Ok(Reply::Value(terminal.answer()))
+        },
+        "terminal/host.size" => |cx, a| {
+            let stream = argument(a, 0)?;
+            let (columns, rows) = match cx.terminal(stream) {
+                Some(true) => machine::size(stream)?,
+                _ => (0, 0),
+            };
+            let cells = |count: u16| Int::from(i64::from(count));
+            Ok(Reply::Value((cells(columns), cells(rows)).answer()))
+        },
+        "terminal/host.supports_color?" => |cx, a| {
+            let color = match cx.terminal(argument(a, 0)?) {
+                None => false,
+                Some(terminal) => color()?.unwrap_or(terminal),
+            };
+            Ok(Reply::Value(color.answer()))
+        },
+        "terminal/host.read_password" => read_password,
+        "terminal/host.enter_raw" => enter_raw,
+        "terminal/host.read_byte" => read_byte,
+        _ => return None,
+    })
+}
+
+#[cfg(test)]
+mod tests {
+    use crate::testing::{shown, Caller};
+    use crate::value::Answer;
+
+    /// The tests' streams are no files of the process's, as a capture's are
+    /// not. The modes themselves are the terminal's that runs the tests.
+    #[test]
+    fn a_stream_that_is_no_terminal_has_no_size_key_or_password() {
+        let mut caller = Caller::default();
+        let size = caller.call("terminal/host.size", &[1i64.answer()]);
+        assert_eq!(shown(&size), "(0, 0)");
+        let color = caller.call("terminal/host.supports_color?", &[1i64.answer()]);
+        assert_eq!(shown(&color), "false");
+        let byte = caller.must("terminal/host.read_byte", &[(-1i64).answer()]);
+        assert_eq!(shown(&byte), "-2");
+        let password = caller.call("terminal/host.read_password", &["word: ".answer()]);
+        let raw = caller.call("terminal/host.enter_raw", &[false.answer(), true.answer()]);
+        for failed in [password, raw] {
+            let failed = shown(&failed);
+            assert!(failed.contains("ENOTTY"), "{failed}");
+        }
+        assert_eq!(caller.printed, b"");
+        // One that is not held is left as it is.
+        caller.call("terminal/host.leave_raw", &[7i64.answer()]);
+    }
+}

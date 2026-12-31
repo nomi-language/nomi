@@ -1,0 +1,19 @@
+[package]
+name = "nomi-effects"
+version = "0.0.0"
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+nomi-crypto = { path = "../nomi-crypto" }
+nomi-image = { path = "../nomi-image" }
+nomi-project = { path = "../nomi-project" }
+nomi-text = { path = "../nomi-text" }
+
+# The programs of the cases start from sources, and the crate that makes images
+# of those has this one. That is no cycle: only the tests do.
+[dev-dependencies]
+nomi-check = { path = "../nomi-check" }
+nomi-compile = { path = "../nomi-compile" }
+nomi-vm = { path = "../nomi-vm" }

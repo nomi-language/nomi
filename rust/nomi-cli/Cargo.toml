@@ -1,0 +1,38 @@
+[package]
+name = "nomi-cli"
+version = "0.0.0"
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[[bin]]
+name = "nomi-rs"
+path = "src/main.rs"
+
+[dependencies]
+nomi-build = { path = "../nomi-build" }
+nomi-cache = { path = "../nomi-cache" }
+nomi-check = { path = "../nomi-check" }
+nomi-compile = { path = "../nomi-compile" }
+nomi-dap = { path = "../nomi-dap" }
+nomi-host = { path = "../nomi-host" }
+nomi-lsp = { path = "../nomi-lsp" }
+nomi-mcp = { path = "../nomi-mcp" }
+nomi-phrase = { path = "../nomi-phrase" }
+nomi-project = { path = "../nomi-project" }
+nomi-syntax = { path = "../nomi-syntax" }
+nomi-text = { path = "../nomi-text" }
+nomi-vm = { path = "../nomi-vm" }
+
+[dev-dependencies]
+nomi-crypto = { path = "../nomi-crypto" }
+nomi-docgen = { path = "../nomi-docgen" }
+nomi-regex = { path = "../nomi-regex" }
+nomi-report = { path = "../nomi-report" }
+nomi-web = { path = "../nomi-web" }
+serde_json = "1"
+# The answer to the key of a WebSocket's handshake, whose peer is a test.
+sha1 = "0.11"
+
+[target.'cfg(unix)'.dev-dependencies]
+rustix = { version = "1.1", default-features = false, features = ["std", "process", "pty", "termios"] }

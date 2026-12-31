@@ -21,7 +21,7 @@ once directions = [(0, 1), (0, -1), (1, 0), (-1, 0), (1, 1), (-1, -1), (1, -1), 
 pub fn search(grid: List<String>, words: List<String>) -> Map<String, Option<Span>>
     letters =
         grid
-        |> Iter.map(Iter.to_vector)
+        |> Iter.map(fn row -> Iter.to_vector(String.graphemes(row)))
         |> Iter.to_vector()
 
     words
@@ -32,7 +32,7 @@ end
 /// Where `word` lies in `letters`: the first cell and direction from which
 /// its letters read in order.
 fn find(letters: Vector<Vector<String>>, word: String) -> Option<Span>
-    spelling = Iter.to_list(word)
+    spelling = Iter.to_list(String.graphemes(word))
     last = Iter.count(spelling) - 1
 
     ((row, column), (down, across)) =

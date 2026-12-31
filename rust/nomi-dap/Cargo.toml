@@ -1,0 +1,19 @@
+[package]
+name = "nomi-dap"
+version = "0.0.0"
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+nomi-compile = { path = "../nomi-compile" }
+nomi-check = { path = "../nomi-check" }
+nomi-effects = { path = "../nomi-effects" }
+nomi-host = { path = "../nomi-host" }
+nomi-lsp = { path = "../nomi-lsp" }
+nomi-project = { path = "../nomi-project" }
+nomi-report = { path = "../nomi-report" }
+nomi-syntax = { path = "../nomi-syntax" }
+nomi-text = { path = "../nomi-text" }
+nomi-vm = { path = "../nomi-vm" }
+serde_json = "1"

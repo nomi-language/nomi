@@ -1,0 +1,135 @@
+# Programs that tests of the Go compiler and engine ran, and what each prints.
+# rust/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 1
+declared-cases 0
+failing 0
+C TestIRShortCircuitLeavingOperand_Runs@382f93bf
+A run entry.nomi
+E 0
+N 0
+H 16a8d1120a7db80c7ef59016a58014c2dd90ca386cf090484da36981b4180ee6
+S -- entry.nomi 1928 --
+S import std::io
+S
+S fn check(is_ready: Bool) -> Result<Int, String>
+S     ok = is_ready or begin
+S         return Err("x")
+S     end
+S     Ok(if ok then 1 else 0)
+S end
+S
+S fn early(x: Bool) -> Int
+S     y = x and begin
+S         return 1
+S     end
+S     if y then 3 else 2
+S end
+S
+S fn both?(x: Int) -> Bool
+S     x > 0 and case x
+S         1 -> return True
+S         _ -> return False
+S     end
+S end
+S
+S fn id?(b: Bool) -> Bool
+S     b
+S end
+S
+S fn wrapped?(x: Int) -> Bool
+S     x > 0 and id?(case x
+S         1 -> return True
+S         _ -> return False
+S     end)
+S end
+S
+S fn grouped?(x: Int) -> Bool
+S     x > 0 and (case x
+S         1 -> return True
+S         _ -> return False
+S     end)
+S end
+S
+S fn negated?(x: Int) -> Bool
+S     x > 0 and not case x
+S         1 -> return True
+S         _ -> return False
+S     end
+S end
+S
+S fn either(x: Int) -> Int
+S     b = x > 0 or (if x == 0 then return 7 else return 8)
+S     if b then 1 else 2
+S end
+S
+S fn chain(a: Bool, b: Bool) -> String
+S     some = a or b or begin
+S         return "neither"
+S     end
+S     "some ${some}"
+S end
+S
+S fn half(n: Int) -> Result<Int, String>
+S     if Int.remainder(n, 2) == 0 then Ok(n / 2) else Err("odd ${n}")
+S end
+S
+S fn halves(n: Int) -> Result<Bool, String>
+S     ok = n > 0 and try half(n) > 0
+S     Ok(ok)
+S end
+S
+S fn main()
+S     io.inspect(check(True))
+S     io.inspect(check(False))
+S     io.inspect(early(True))
+S     io.inspect(early(False))
+S     io.inspect(both?(1))
+S     io.inspect(both?(2))
+S     io.inspect(both?(0))
+S     io.inspect(wrapped?(1))
+S     io.inspect(wrapped?(0))
+S     io.inspect(grouped?(1))
+S     io.inspect(negated?(2))
+S     io.inspect(either(0))
+S     io.inspect(either(-1))
+S     io.inspect(either(3))
+S     io.inspect(chain(False, True))
+S     io.inspect(chain(False, False))
+S     io.inspect(halves(0))
+S     io.inspect(halves(3))
+S     kept = Iter.map([1, 2, 3, 4, 5], fn n ->
+S         _ = n != 2 or begin
+S             continue
+S         end
+S         _ = n < 4 or begin
+S             break
+S         end
+S         n * 10
+S     end) |> Iter.to_list()
+S     io.inspect(kept)
+S end
+S
+S
+T Ok(1)
+T Err("x")
+T 1
+T 2
+T True
+T False
+T False
+T True
+T False
+T True
+T False
+T 7
+T 8
+T 1
+T "some True"
+T "neither"
+T Ok(False)
+T Err("odd 3")
+T [10, 30]
+T

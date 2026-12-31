@@ -1,0 +1,5 @@
+import std::io
+
+fn main()
+    io.print(Int.format(1234567, Locale"de"))
+end

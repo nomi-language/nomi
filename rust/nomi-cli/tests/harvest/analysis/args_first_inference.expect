@@ -1,0 +1,233 @@
+# Programs that tests of the Go compiler and engine ran, and what each prints.
+# rust/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 7
+declared-cases 0
+failing 0
+C TestArgsFirst_ALambdaWaitsForALaterArgumentThatTypesIt@a16a6a7a
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 486 --
+S enum Tick
+S     Tick
+S     Stop
+S end
+S
+S fn emit<M>(seed: Option<M>, _m: M) -> Int
+S     if seed is Some(_) then 1 else 0
+S end
+S
+S fn step(n: Int, t: Tick) -> Int
+S     case t
+S         .Tick -> n + 1
+S         .Stop -> n
+S     end
+S end
+S
+S fn drive<S, M>(start: (Option<M>) -> S, handle: (S, M) -> S, first: M) -> S
+S     handle(start(None), first)
+S end
+S
+S fn demo() -> Int
+S     a = drive(fn none -> emit(none, .Tick), step, .Tick)
+S     b = drive(fn none -> emit(none, .Stop), handle: step, first: .Stop)
+S     a + b
+S end
+S
+T ok main.nomi
+T
+C TestArgsFirst_ArgumentsTypeThatDoesNotConvertIsAnError@20010cd8
+A check main.nomi
+E 1
+N 0
+H 95e6774222353f95c1f4eed5dc1d63ac2c48f9ab5e65cae4df77cd2726c4f969
+S -- main.nomi 94 --
+S fn demo() -> Int
+S     n: Int = Iter.loop("a", fn s -> if s == "" then s else break s)
+S     n
+S end
+S
+T --- stderr ---
+T error: type mismatch: expected Int, got String
+T  --> main.nomi:2:14
+T   |
+T 2 |     n: Int = Iter.loop("a", fn s -> if s == "" then s else break s)
+T   |              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+T
+C TestArgsFirst_DirectCallAndAccumulator@c636e998
+A check main.nomi
+E 1
+N 0
+H 596aa04c5e4279bef6e314d3f25e877dda5c2a8416b314ad740605cddeecf992
+S -- main.nomi 161 --
+S fn demo() -> Int
+S     x: Iter<Display> = Iter.filter([1, 2], fn n -> n > 1)
+S     s: Display = Iter.reduce([1, 2, 3], 0, fn acc, n -> acc + n)
+S     Iter.count(x)
+S end
+S
+T --- stderr ---
+T error: binding 's' is never read
+T  --> main.nomi:3:5
+T   |
+T 3 |     s: Display = Iter.reduce([1, 2, 3], 0, fn acc, n -> acc + n)
+T   |     ^
+T   = help: prefix it with '_' if the value is intentionally ignored
+T
+C TestArgsFirst_ExpectedTypeFillsWhatTheArgumentsLeaveOpen@8aed9585
+A check main.nomi
+E 1
+N 0
+H b183d94889229ca026bb877d81b60905071139af025bcde99156050af02f3718
+S -- main.nomi 418 --
+S enum Color
+S     Red
+S     Blue
+S end
+S struct Cell<T>
+S     get: () -> T
+S     put: (T) -> Unit
+S end
+S fn ident<T>(x: T) -> T
+S     x
+S end
+S fn cell<T>(v: T) -> Cell<T>
+S     Cell{get: fn -> v, put: fn _ -> Unit}
+S end
+S fn demo() -> Int
+S     xs: List<Int> = Iter.to_list([])
+S     k: Cell<Display> = cell(1)
+S     f: (Int) -> Int = ident(fn x -> x + 1)
+S     c: Option<Color> = Some(.Red)
+S     m: Option<Display> = Some([1])
+S     f(Iter.count(xs))
+S end
+S
+T --- stderr ---
+T error: binding 'k' is never read
+T   --> main.nomi:17:5
+T    |
+T 17 |     k: Cell<Display> = cell(1)
+T    |     ^
+T    = help: prefix it with '_' if the value is intentionally ignored
+T
+T error: binding 'c' is never read
+T   --> main.nomi:19:5
+T    |
+T 19 |     c: Option<Color> = Some(.Red)
+T    |     ^
+T    = help: prefix it with '_' if the value is intentionally ignored
+T
+T error: binding 'm' is never read
+T   --> main.nomi:20:5
+T    |
+T 20 |     m: Option<Display> = Some([1])
+T    |     ^
+T    = help: prefix it with '_' if the value is intentionally ignored
+T
+C TestArgsFirst_LambdaParameterIsTheArgumentsType@5263bb63
+A check main.nomi
+E 1
+N 0
+H d7033b7cfd98b81a881c6096ca470e90ba4c6b81682db407318a2a2ec0a151c3
+S -- main.nomi 170 --
+S fn demo() -> Int
+S     x: Iter<Display> = [1, 2] |> Iter.filter(fn n -> n > 1)
+S     d: Display = Iter.loop(0, fn i -> if i > 2 then break i else i + 1)
+S     Iter.count(x)
+S end
+S
+T --- stderr ---
+T error: binding 'd' is never read
+T  --> main.nomi:3:5
+T   |
+T 3 |     d: Display = Iter.loop(0, fn i -> if i > 2 then break i else i + 1)
+T   |     ^
+T   = help: prefix it with '_' if the value is intentionally ignored
+T
+C TestArgsFirst_NestedParameterComesFromTheArguments@b4ff7261
+A check main.nomi
+E 1
+N 0
+H e127a03de5ecac863d948916a002cb1ca4c4f2d9225f90e797c7c59dd7c4c88f
+S -- main.nomi 708 --
+S interface Store
+S     fn size(s: self) -> Int
+S end
+S struct Mem
+S     n: Int
+S end
+S impl Store for Mem
+S     fn size(m: Mem) -> Int
+S         m.n
+S     end
+S end
+S struct Box<T>
+S     v: T
+S end
+S fn boxed<T>(v: T) -> Box<T>
+S     Box{v:}
+S end
+S fn checked<T>(v: T, f: (T) -> Int) -> Option<T>
+S     if f(v) > 0 then Some(v) else None
+S end
+S fn open_with(open: () -> Result<Store, String>) -> Int
+S     case open()
+S         Ok(s) -> Store.size(s)
+S         Err(_) -> 0
+S     end
+S end
+S fn demo() -> Int
+S     m: Option<Display> = Option.map(Some(1), fn x -> x + 1)
+S     xs: List<Display> = Iter.map([1], fn x -> x * 2) |> Iter.to_list()
+S     b: Box<Display> = boxed(1)
+S     c: Option<Display> = checked(1, fn n -> n + 1)
+S     open_with(fn -> Ok(Mem{n: 1}))
+S end
+S
+T --- stderr ---
+T error: binding 'm' is never read
+T   --> main.nomi:28:5
+T    |
+T 28 |     m: Option<Display> = Option.map(Some(1), fn x -> x + 1)
+T    |     ^
+T    = help: prefix it with '_' if the value is intentionally ignored
+T
+T error: binding 'xs' is never read
+T   --> main.nomi:29:5
+T    |
+T 29 |     xs: List<Display> = Iter.map([1], fn x -> x * 2) |> Iter.to_list()
+T    |     ^^
+T    = help: prefix it with '_' if the value is intentionally ignored
+T
+T error: binding 'b' is never read
+T   --> main.nomi:30:5
+T    |
+T 30 |     b: Box<Display> = boxed(1)
+T    |     ^
+T    = help: prefix it with '_' if the value is intentionally ignored
+T
+T error: binding 'c' is never read
+T   --> main.nomi:31:5
+T    |
+T 31 |     c: Option<Display> = checked(1, fn n -> n + 1)
+T    |     ^
+T    = help: prefix it with '_' if the value is intentionally ignored
+T
+C TestArgsFirst_RangeEndpointsTakeTheExpectedElement@f4ea9dbc
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 83 --
+S fn demo?() -> Bool
+S     c: Range<List<Int>> = []..[]
+S     Range.contains?(c, [1])
+S end
+S
+T ok main.nomi
+T

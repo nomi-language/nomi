@@ -1,0 +1,183 @@
+# Programs that tests of the Go compiler and engine ran, and what each prints.
+# rust/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 6
+declared-cases 0
+failing 0
+C TestIRFieldDefault_DerivedStructDebug@a7d73b56
+A run main.nomi
+E 0
+N 0
+H 81dfa377d247f6166634503aed6003f8efe1ffa36d05c0b5d403752dbf05067c
+S -- main.nomi 154 --
+S struct Point
+S   x: Int
+S   label: String = "origin \"0\""
+S   ok: Bool = True
+S end
+S fn main()
+S   dbg Point{x: 3}
+S   dbg Point{x: -1, label: "a\nb", ok: False}
+S end
+S
+S
+T dbg line 7: Point{x: 3} = Point{x: 3, label: "origin \"0\"", ok: True}
+T dbg line 8: Point{x: -1, label: "a\nb", ok: False} = Point{x: -1, label: "a\nb", ok: False}
+T
+C TestIRFieldDefault_OrderAndScope@37a6c125
+A run main.nomi
+E 0
+N 0
+H 3c14a63f86b943cff72bfc8eb79cbab3b9f0b5d0e6d9807bdfb4474245cf4b4a
+S -- main.nomi 320 --
+S import std::io
+S fn mark(label: String, n: Int) -> Int
+S   io.print(label)
+S   n
+S end
+S fn base() -> Int
+S     7
+S end
+S struct Cfg
+S   a: Int = mark("a", 1)
+S   b: Int
+S   c: Int = mark("c", base() * 2)
+S end
+S fn main()
+S   base = 100
+S   x = Cfg{b: mark("b", base)}
+S   io.inspect(x.a + x.b + x.c)
+S   y = Cfg{c: 5, b: 1}
+S   io.inspect(y.a + y.c)
+S end
+S
+S
+T b
+T a
+T c
+T 115
+T a
+T 6
+T
+C TestIRFieldDefault_TourUserDefaults@f4025d99
+A run main.nomi
+E 0
+N 0
+H cafc7fa47dba626ee5ebf2208b8e6687ae5cde5705b0e5849d9bec936cd5960f
+S -- main.nomi 427 --
+S struct User
+S   name: String
+S   age: Int = 0
+S end
+S
+S fn main()
+S   alice = User{name: "Alice", age: 30}
+S   dbg alice.name
+S   dbg alice.age
+S
+S   // The default lets the caller omit `age`.
+S   bob = User{name: "Bob"}
+S   dbg bob.age
+S
+S   // Field-name punning: `User{name:, age:}` is shorthand for
+S   // `User{name: name, age: age}` when bindings of those names are in scope.
+S   name = "Carol"
+S   age = 28
+S   carol = User{name:, age:}
+S   dbg carol
+S end
+S
+S
+T dbg line 8: alice.name = "Alice"
+T dbg line 9: alice.age = 30
+T dbg line 13: bob.age = 0
+T dbg line 20: carol = User{name: "Carol", age: 28}
+T
+C TestIRNominalDebug_TourDbgKinds@c51a74b0
+A run main.nomi
+E 0
+N 0
+H c55a9a0f58ad08e6e6f115951dd8920fbd89e5cd3af659c42a17daceaed75064
+S -- main.nomi 184 --
+S struct Point
+S   x: Int
+S   y: Int
+S end
+S
+S enum Status
+S   Active
+S   Pending Int
+S end
+S
+S type Email String end
+S
+S fn main()
+S   dbg Point{x: 3, y: 4}
+S   dbg Status.Pending(7)
+S   dbg Email("a@b.com")
+S end
+S
+S
+T dbg line 14: Point{x: 3, y: 4} = Point{x: 3, y: 4}
+T dbg line 15: Status.Pending(7) = Pending(7)
+T dbg line 16: Email("a@b.com") = Email("a@b.com")
+T
+C TestIRNominalDisplay_InspectNamed@1994cf37
+A run main.nomi
+E 0
+N 0
+H 6fda175c96cdc31333af3a413f12c14e2fcdb97d0becc870c4489fa61d0eb162
+S -- main.nomi 212 --
+S import std::io
+S struct P
+S   x: Int
+S   s: String
+S end
+S enum E
+S   A
+S   B Int
+S end
+S fn make(n: Int) -> P
+S   io.print("made")
+S   P{x: n, s: "q\"q"}
+S end
+S fn main()
+S   io.inspect(make(2))
+S   io.inspect(E.B(3))
+S   io.inspect(E.A)
+S end
+S
+S
+T made
+T P{x: 2, s: "q\"q"}
+T B(3)
+T A
+T
+C TestIRNominalDisplay_TourPrintUser@719613d4
+A run main.nomi
+E 0
+N 0
+H b7c07a37968384ab9150b8d18ca406fd3d66c61f67e7cbe9947b8e5c238d551c
+S -- main.nomi 208 --
+S import std::io
+S
+S struct User
+S   name: String
+S   age: Int
+S end
+S
+S impl Display for User
+S   fn to_string(u: User) -> String
+S     "${u.name} (${u.age})"
+S   end
+S end
+S
+S fn main()
+S   io.print(User{name: "Alice", age: 30})
+S end
+S
+S
+T Alice (30)
+T

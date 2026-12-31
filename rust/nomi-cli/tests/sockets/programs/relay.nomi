@@ -1,0 +1,21 @@
+// Values that change hands as fast as they go, between four tasks and an actor.
+import
+    std::actors.Actor
+    std::io
+    std::tasks.Task
+end
+
+fn main()
+    concurrent scope
+        counter = Actor.new(scope, 0)
+
+        answers =
+            0..20_000
+            |> Task.map(max_running: 4, fn _ ->
+                must Actor.get_and_update(counter, fn n -> {reply: n, new_state: n + 1})
+            end)
+
+        io.print("${Iter.sum(answers)}")
+        io.print("${Actor.get(counter, fn n -> n)}")
+    end
+end

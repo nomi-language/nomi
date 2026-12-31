@@ -1,0 +1,150 @@
+# Programs that tests of the Go compiler and engine ran, and what each prints.
+# rust/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 3
+declared-cases 1
+failing 0
+C TestIRAppFuncField_ANamedArgumentIsRejected@e906fa98
+A run main.nomi
+E 1
+N 0
+H f8fbdb47d0e48fe64a3d282691cc7e632436a2066b079aa7a883fe6648ba2582
+S -- main.nomi 220 --
+S import std::io
+S
+S struct App
+S   steps: (Int) -> Int
+S end
+S
+S fn double(x: Int) -> Int
+S   x * 2
+S end
+S
+S fn boot(_startup: Startup) -> Result<App, String>
+S   Ok(App{steps: double})
+S end
+S
+S fn main()
+S   io.print("${App.steps(x: 10)}")
+S end
+S
+S
+T --- stderr ---
+T error: no parameter named 'x'
+T   --> main.nomi:16:25
+T    |
+T 16 |   io.print("${App.steps(x: 10)}")
+T    |                         ^
+T    = help: a function type's parameters have no names; pass the arguments by position
+T
+C TestIRAppFuncField_ATestGroupCallsIt@f2f97f96
+A test --all --timeout 0 steps_test.nomi
+E 0
+N 1
+H 393390d3deba561bc8618f54df08efdda214fb307efb6a3d3641280761100b96
+S -- steps_test.nomi 418 --
+S import std::io
+S
+S pub struct App
+S   steps: (Int) -> Int
+S end
+S
+S pub fn boot(_startup: Startup) -> Result<App, String>
+S   Ok(App{steps: fn x -> x * 2})
+S end
+S
+S fn main() end
+S
+S group "app steps"
+S   boot boot(Startup.new())
+S
+S   test "calls the field"
+S     io.print("${App.steps(10)}")
+S     f = App.steps
+S     assert f(4) == 8
+S     with App.steps = fn x -> x * 3
+S     assert App.steps(10) == 30
+S     assert 10 |> App.steps() == 30
+S   end
+S end
+S
+S
+T ok steps_test.nomi :: app steps / calls the field
+T   20
+T test result: ok. 1 passed, 0 failed
+T
+C TestIRAppFuncField_EveryFormRuns@cde32bbd
+A run main.nomi
+E 0
+N 0
+H 18b8a7659e04fe68248df97f534625a2c050abd38ce417bebc5d4fc93c4fd7b6
+S -- main.nomi 1067 --
+S import std::io
+S
+S struct Cfg
+S   f: (Int) -> Int
+S end
+S
+S struct App
+S   steps: (Int) -> Int
+S   add: (Int) -> Int
+S   scale: (Int) -> Int
+S   cfg: Cfg
+S   hook: Option<(Int) -> Int>
+S end
+S
+S fn double(x: Int) -> Int
+S   x * 2
+S end
+S
+S fn plus(a: Int, b: Int) -> Int
+S   a + b
+S end
+S
+S fn boot(_startup: Startup) -> Result<App, String>
+S   k = 7
+S   Ok(App{
+S     steps: double,
+S     add: fn x -> plus(100, x),
+S     scale: fn x -> x * k,
+S     cfg: Cfg{f: fn x -> x + 1},
+S     hook: Some(fn x -> x - 1),
+S   })
+S end
+S
+S fn tripled(n: Int) -> Int
+S   with App.steps = fn x -> x * 3
+S   App.steps(n) + (n |> App.steps())
+S end
+S
+S fn main()
+S   io.print("call ${App.steps(10)}")
+S   f = App.steps
+S   io.print("value ${f(10)}")
+S   io.print("argument ${[1, 2, 3] |> Iter.map(App.steps) |> Iter.to_list()}")
+S   io.print("pipe ${10 |> App.steps()}")
+S   io.print("partial ${App.add(1)}")
+S   io.print("closure ${App.scale(2)}")
+S   io.print("struct field ${App.cfg.f(1)}")
+S   io.print("with ${tripled(10)}")
+S   io.print("after with ${App.steps(10)}")
+S   case App.hook
+S     Some(h) -> io.print("option ${h(5)}")
+S     None -> io.print("none")
+S   end
+S end
+S
+S
+T call 20
+T value 20
+T argument [2, 4, 6]
+T pipe 20
+T partial 101
+T closure 14
+T struct field 2
+T with 60
+T after with 20
+T option 4
+T

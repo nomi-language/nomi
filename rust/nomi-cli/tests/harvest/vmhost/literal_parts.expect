@@ -1,0 +1,1428 @@
+# Programs that tests of the Go compiler and engine ran, and what each prints.
+# rust/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 21
+declared-cases 0
+failing 0
+C TestLiteralParts_ALiteralOfCallFormsIsCheckedOnce@1322901a
+A run main.nomi
+E 1
+N 0
+H bd0442c8c19f4909de990aea2d93dd6f4590c5eb0617022d04580aaa429f6e3d
+S -- main.nomi 1040 --
+S type UserId Int end
+S
+S type Pair (Int, String) end
+S
+S type Small Int
+S     when fn n -> n < 100
+S end
+S
+S type Ids List<Int> end
+S
+S subtype Team List<UserId>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S type Squad List<UserId>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S subtype Row Vector<UserId>
+S     when fn v -> Vector.length(v) < 3
+S end
+S
+S subtype Crowd Set<UserId>
+S     when fn s -> Set.size(s) < 3
+S end
+S
+S subtype Book Map<UserId, Pair>
+S     when fn m -> Map.size(m) < 2
+S end
+S
+S subtype Duo (UserId, Small)
+S     when fn p -> p.second != Small(0)
+S end
+S
+S subtype Grid List<List<UserId>>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S subtype Pairs List<(UserId, Pair)>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S subtype Lists List<Ids>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S type Wide (UserId, UserId)
+S     when fn p -> p.first != p.second
+S end
+S
+S type Outer Squad
+S     when fn Squad(xs) -> List.length(xs) > 0
+S end
+S
+S struct Span
+S     low:  UserId
+S     high: UserId
+S     tags: List<Small>
+S     when fn s -> s.low != s.high
+S end
+S
+S fn main()
+S     dbg Duo(UserId(1), Small(500))
+S end
+S
+S
+T --- stderr ---
+T error: 500 is not a Small: `fn n -> n < 100` is false
+T   --> main.nomi:63:30
+T    |
+T 63 |     dbg Duo(UserId(1), Small(500))
+T    |                              ^^^
+T    = help: a literal is checked when the program is compiled; a value known only when it runs goes through `Small.option_from(...)`, an `Option<Small>`
+T
+C TestLiteralParts_ALiteralOfCallFormsIsCheckedOnce@7bdcb542
+A run main.nomi
+E 1
+N 0
+H 191a3e34795f152ee6ebdacc575497a31fd1a3605d481c2497972cc263dabe80
+S -- main.nomi 1061 --
+S type UserId Int end
+S
+S type Pair (Int, String) end
+S
+S type Small Int
+S     when fn n -> n < 100
+S end
+S
+S type Ids List<Int> end
+S
+S subtype Team List<UserId>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S type Squad List<UserId>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S subtype Row Vector<UserId>
+S     when fn v -> Vector.length(v) < 3
+S end
+S
+S subtype Crowd Set<UserId>
+S     when fn s -> Set.size(s) < 3
+S end
+S
+S subtype Book Map<UserId, Pair>
+S     when fn m -> Map.size(m) < 2
+S end
+S
+S subtype Duo (UserId, Small)
+S     when fn p -> p.second != Small(0)
+S end
+S
+S subtype Grid List<List<UserId>>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S subtype Pairs List<(UserId, Pair)>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S subtype Lists List<Ids>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S type Wide (UserId, UserId)
+S     when fn p -> p.first != p.second
+S end
+S
+S type Outer Squad
+S     when fn Squad(xs) -> List.length(xs) > 0
+S end
+S
+S struct Span
+S     low:  UserId
+S     high: UserId
+S     tags: List<Small>
+S     when fn s -> s.low != s.high
+S end
+S
+S fn main()
+S     dbg Outer(Squad([UserId(1), UserId(2), UserId(3)]))
+S end
+S
+S
+T --- stderr ---
+T error: this Outer literal breaks the rule of Squad: Outer wraps Squad, and its rule `fn xs -> List.length(xs) < 3` is false
+T   --> main.nomi:63:15
+T    |
+T 63 |     dbg Outer(Squad([UserId(1), UserId(2), UserId(3)]))
+T    |               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+T    = help: a literal is checked when the program is compiled; a value known only when it runs goes through `Outer.option_from(...)`, an `Option<Outer>`
+T
+C TestLiteralParts_ALiteralOfCallFormsIsCheckedOnce@8197d75f
+A run main.nomi
+E 1
+N 0
+H dbcb3f6c92fa825ae7e7cca77b004e3fd515ea85927c004cdb4b9bdc4ac716c6
+S -- main.nomi 1084 --
+S type UserId Int end
+S
+S type Pair (Int, String) end
+S
+S type Small Int
+S     when fn n -> n < 100
+S end
+S
+S type Ids List<Int> end
+S
+S subtype Team List<UserId>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S type Squad List<UserId>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S subtype Row Vector<UserId>
+S     when fn v -> Vector.length(v) < 3
+S end
+S
+S subtype Crowd Set<UserId>
+S     when fn s -> Set.size(s) < 3
+S end
+S
+S subtype Book Map<UserId, Pair>
+S     when fn m -> Map.size(m) < 2
+S end
+S
+S subtype Duo (UserId, Small)
+S     when fn p -> p.second != Small(0)
+S end
+S
+S subtype Grid List<List<UserId>>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S subtype Pairs List<(UserId, Pair)>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S subtype Lists List<Ids>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S type Wide (UserId, UserId)
+S     when fn p -> p.first != p.second
+S end
+S
+S type Outer Squad
+S     when fn Squad(xs) -> List.length(xs) > 0
+S end
+S
+S struct Span
+S     low:  UserId
+S     high: UserId
+S     tags: List<Small>
+S     when fn s -> s.low != s.high
+S end
+S
+S fn main()
+S     b: Book = {UserId(1) => Pair(1, "x"), UserId(2) => Pair(2, "y")}
+S     dbg b
+S end
+S
+S
+T --- stderr ---
+T error: this Book literal breaks its rule: `fn m -> Map.size(m) < 2` is false
+T   --> main.nomi:63:15
+T    |
+T 63 |     b: Book = {UserId(1) => Pair(1, "x"), UserId(2) => Pair(2, "y")}
+T    |               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+T    = help: a literal is checked when the program is compiled; a value known only when it runs goes through `Book.option_from(...)`, an `Option<Book>`
+T
+C TestLiteralParts_ALiteralOfCallFormsIsCheckedOnce@988e421b
+A run main.nomi
+E 1
+N 0
+H 2ce0dc60501a4aaea19a8ca3895222a92c1081e0531dd862cb102a7408275209
+S -- main.nomi 1040 --
+S type UserId Int end
+S
+S type Pair (Int, String) end
+S
+S type Small Int
+S     when fn n -> n < 100
+S end
+S
+S type Ids List<Int> end
+S
+S subtype Team List<UserId>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S type Squad List<UserId>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S subtype Row Vector<UserId>
+S     when fn v -> Vector.length(v) < 3
+S end
+S
+S subtype Crowd Set<UserId>
+S     when fn s -> Set.size(s) < 3
+S end
+S
+S subtype Book Map<UserId, Pair>
+S     when fn m -> Map.size(m) < 2
+S end
+S
+S subtype Duo (UserId, Small)
+S     when fn p -> p.second != Small(0)
+S end
+S
+S subtype Grid List<List<UserId>>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S subtype Pairs List<(UserId, Pair)>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S subtype Lists List<Ids>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S type Wide (UserId, UserId)
+S     when fn p -> p.first != p.second
+S end
+S
+S type Outer Squad
+S     when fn Squad(xs) -> List.length(xs) > 0
+S end
+S
+S struct Span
+S     low:  UserId
+S     high: UserId
+S     tags: List<Small>
+S     when fn s -> s.low != s.high
+S end
+S
+S fn main()
+S     dbg Wide(UserId(1), UserId(1))
+S end
+S
+S
+T --- stderr ---
+T error: this Wide literal breaks its rule: `fn p -> p.first != p.second` is false
+T   --> main.nomi:63:9
+T    |
+T 63 |     dbg Wide(UserId(1), UserId(1))
+T    |         ^^^^^^^^^^^^^^^^^^^^^^^^^^
+T    = help: a literal is checked when the program is compiled; a value known only when it runs goes through `Wide.option_from(...)`, an `Option<Wide>`
+T
+C TestLiteralParts_ALiteralOfCallFormsIsCheckedOnce@b2be4128
+A run main.nomi
+E 1
+N 0
+H 9207f7a092fb0c5575445eab06885659e78a72ddd13424ef07e4a2f1c4154171
+S -- main.nomi 1071 --
+S type UserId Int end
+S
+S type Pair (Int, String) end
+S
+S type Small Int
+S     when fn n -> n < 100
+S end
+S
+S type Ids List<Int> end
+S
+S subtype Team List<UserId>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S type Squad List<UserId>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S subtype Row Vector<UserId>
+S     when fn v -> Vector.length(v) < 3
+S end
+S
+S subtype Crowd Set<UserId>
+S     when fn s -> Set.size(s) < 3
+S end
+S
+S subtype Book Map<UserId, Pair>
+S     when fn m -> Map.size(m) < 2
+S end
+S
+S subtype Duo (UserId, Small)
+S     when fn p -> p.second != Small(0)
+S end
+S
+S subtype Grid List<List<UserId>>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S subtype Pairs List<(UserId, Pair)>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S subtype Lists List<Ids>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S type Wide (UserId, UserId)
+S     when fn p -> p.first != p.second
+S end
+S
+S type Outer Squad
+S     when fn Squad(xs) -> List.length(xs) > 0
+S end
+S
+S struct Span
+S     low:  UserId
+S     high: UserId
+S     tags: List<Small>
+S     when fn s -> s.low != s.high
+S end
+S
+S fn main()
+S     dbg Span{low: UserId(1), high: UserId(2), tags: [Small(500)]}
+S end
+S
+S
+T --- stderr ---
+T error: 500 is not a Small: `fn n -> n < 100` is false
+T   --> main.nomi:63:60
+T    |
+T 63 |     dbg Span{low: UserId(1), high: UserId(2), tags: [Small(500)]}
+T    |                                                            ^^^
+T    = help: a literal is checked when the program is compiled; a value known only when it runs goes through `Small.option_from(...)`, an `Option<Small>`
+T
+C TestLiteralParts_ALiteralOfCallFormsIsCheckedOnce@b578430e
+A run main.nomi
+E 1
+N 0
+H d88608928ebf4b917ba7bb6f1fa8a73b606f7863b5c89f5c7d29f4b1f3b92028
+S -- main.nomi 1063 --
+S type UserId Int end
+S
+S type Pair (Int, String) end
+S
+S type Small Int
+S     when fn n -> n < 100
+S end
+S
+S type Ids List<Int> end
+S
+S subtype Team List<UserId>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S type Squad List<UserId>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S subtype Row Vector<UserId>
+S     when fn v -> Vector.length(v) < 3
+S end
+S
+S subtype Crowd Set<UserId>
+S     when fn s -> Set.size(s) < 3
+S end
+S
+S subtype Book Map<UserId, Pair>
+S     when fn m -> Map.size(m) < 2
+S end
+S
+S subtype Duo (UserId, Small)
+S     when fn p -> p.second != Small(0)
+S end
+S
+S subtype Grid List<List<UserId>>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S subtype Pairs List<(UserId, Pair)>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S subtype Lists List<Ids>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S type Wide (UserId, UserId)
+S     when fn p -> p.first != p.second
+S end
+S
+S type Outer Squad
+S     when fn Squad(xs) -> List.length(xs) > 0
+S end
+S
+S struct Span
+S     low:  UserId
+S     high: UserId
+S     tags: List<Small>
+S     when fn s -> s.low != s.high
+S end
+S
+S fn main()
+S     t: Team = [UserId(1), UserId(2), UserId(3)]
+S     dbg t
+S end
+S
+S
+T --- stderr ---
+T error: this Team literal breaks its rule: `fn xs -> List.length(xs) < 3` is false
+T   --> main.nomi:63:15
+T    |
+T 63 |     t: Team = [UserId(1), UserId(2), UserId(3)]
+T    |               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+T    = help: a literal is checked when the program is compiled; a value known only when it runs goes through `Team.option_from(...)`, an `Option<Team>`
+T
+C TestLiteralParts_ALiteralOfCallFormsIsCheckedOnce@b848d2db
+A run main.nomi
+E 1
+N 0
+H 83ab48932ea1c9a7dc6e64ed07773af114fd0fb409bf293374fae4b48d13098f
+S -- main.nomi 1061 --
+S type UserId Int end
+S
+S type Pair (Int, String) end
+S
+S type Small Int
+S     when fn n -> n < 100
+S end
+S
+S type Ids List<Int> end
+S
+S subtype Team List<UserId>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S type Squad List<UserId>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S subtype Row Vector<UserId>
+S     when fn v -> Vector.length(v) < 3
+S end
+S
+S subtype Crowd Set<UserId>
+S     when fn s -> Set.size(s) < 3
+S end
+S
+S subtype Book Map<UserId, Pair>
+S     when fn m -> Map.size(m) < 2
+S end
+S
+S subtype Duo (UserId, Small)
+S     when fn p -> p.second != Small(0)
+S end
+S
+S subtype Grid List<List<UserId>>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S subtype Pairs List<(UserId, Pair)>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S subtype Lists List<Ids>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S type Wide (UserId, UserId)
+S     when fn p -> p.first != p.second
+S end
+S
+S type Outer Squad
+S     when fn Squad(xs) -> List.length(xs) > 0
+S end
+S
+S struct Span
+S     low:  UserId
+S     high: UserId
+S     tags: List<Small>
+S     when fn s -> s.low != s.high
+S end
+S
+S fn main()
+S     dbg Span{low: UserId(1), high: UserId(1), tags: []}
+S end
+S
+S
+T --- stderr ---
+T error: this Span literal breaks its rule: `fn s -> s.low != s.high` is false
+T   --> main.nomi:63:9
+T    |
+T 63 |     dbg Span{low: UserId(1), high: UserId(1), tags: []}
+T    |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+T    = help: a literal is checked when the program is compiled; a value known only when it runs goes through `Span.option_from(...)`, an `Option<Span>`
+T
+C TestLiteralParts_ALiteralOfCallFormsIsCheckedOnce@cefe4d46
+A run main.nomi
+E 1
+N 0
+H 1f2df940327b9cbb7bb5d2178ffaa1dcd72ae06c8a04f1ba120dd7a38716b599
+S -- main.nomi 1050 --
+S type UserId Int end
+S
+S type Pair (Int, String) end
+S
+S type Small Int
+S     when fn n -> n < 100
+S end
+S
+S type Ids List<Int> end
+S
+S subtype Team List<UserId>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S type Squad List<UserId>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S subtype Row Vector<UserId>
+S     when fn v -> Vector.length(v) < 3
+S end
+S
+S subtype Crowd Set<UserId>
+S     when fn s -> Set.size(s) < 3
+S end
+S
+S subtype Book Map<UserId, Pair>
+S     when fn m -> Map.size(m) < 2
+S end
+S
+S subtype Duo (UserId, Small)
+S     when fn p -> p.second != Small(0)
+S end
+S
+S subtype Grid List<List<UserId>>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S subtype Pairs List<(UserId, Pair)>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S subtype Lists List<Ids>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S type Wide (UserId, UserId)
+S     when fn p -> p.first != p.second
+S end
+S
+S type Outer Squad
+S     when fn Squad(xs) -> List.length(xs) > 0
+S end
+S
+S struct Span
+S     low:  UserId
+S     high: UserId
+S     tags: List<Small>
+S     when fn s -> s.low != s.high
+S end
+S
+S fn main()
+S     d: Duo = (UserId(1), Small(0))
+S     dbg d
+S end
+S
+S
+T --- stderr ---
+T error: this Duo literal breaks its rule: `fn p -> p.second != Small(0)` is false
+T   --> main.nomi:63:14
+T    |
+T 63 |     d: Duo = (UserId(1), Small(0))
+T    |              ^^^^^^^^^^^^^^^^^^^^^
+T    = help: a literal is checked when the program is compiled; a value known only when it runs goes through `Duo.option_from(...)`, an `Option<Duo>`
+T
+C TestLiteralParts_ALiteralOfCallFormsIsCheckedOnce@e8b3d943
+A run main.nomi
+E 1
+N 0
+H c826cf23738bb3622d422c46167aadfce3673832b2a4df5171fb86d086526bda
+S -- main.nomi 1057 --
+S type UserId Int end
+S
+S type Pair (Int, String) end
+S
+S type Small Int
+S     when fn n -> n < 100
+S end
+S
+S type Ids List<Int> end
+S
+S subtype Team List<UserId>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S type Squad List<UserId>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S subtype Row Vector<UserId>
+S     when fn v -> Vector.length(v) < 3
+S end
+S
+S subtype Crowd Set<UserId>
+S     when fn s -> Set.size(s) < 3
+S end
+S
+S subtype Book Map<UserId, Pair>
+S     when fn m -> Map.size(m) < 2
+S end
+S
+S subtype Duo (UserId, Small)
+S     when fn p -> p.second != Small(0)
+S end
+S
+S subtype Grid List<List<UserId>>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S subtype Pairs List<(UserId, Pair)>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S subtype Lists List<Ids>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S type Wide (UserId, UserId)
+S     when fn p -> p.first != p.second
+S end
+S
+S type Outer Squad
+S     when fn Squad(xs) -> List.length(xs) > 0
+S end
+S
+S struct Span
+S     low:  UserId
+S     high: UserId
+S     tags: List<Small>
+S     when fn s -> s.low != s.high
+S end
+S
+S fn main()
+S     l: Lists = [Ids[1, 2], Ids([3]), [4]]
+S     dbg l
+S end
+S
+S
+T --- stderr ---
+T error: this Lists literal breaks its rule: `fn xs -> List.length(xs) < 3` is false
+T   --> main.nomi:63:16
+T    |
+T 63 |     l: Lists = [Ids[1, 2], Ids([3]), [4]]
+T    |                ^^^^^^^^^^^^^^^^^^^^^^^^^^
+T    = help: a literal is checked when the program is compiled; a value known only when it runs goes through `Lists.option_from(...)`, an `Option<Lists>`
+T
+C TestLiteralParts_ALiteralOfCallFormsIsCheckedOnce@eada737c
+A run main.nomi
+E 1
+N 0
+H 6ecbaeef57bdf25af5a25da5420d69f822932e6ad9fa4d16be8959a1d7b483c4
+S -- main.nomi 1052 --
+S type UserId Int end
+S
+S type Pair (Int, String) end
+S
+S type Small Int
+S     when fn n -> n < 100
+S end
+S
+S type Ids List<Int> end
+S
+S subtype Team List<UserId>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S type Squad List<UserId>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S subtype Row Vector<UserId>
+S     when fn v -> Vector.length(v) < 3
+S end
+S
+S subtype Crowd Set<UserId>
+S     when fn s -> Set.size(s) < 3
+S end
+S
+S subtype Book Map<UserId, Pair>
+S     when fn m -> Map.size(m) < 2
+S end
+S
+S subtype Duo (UserId, Small)
+S     when fn p -> p.second != Small(0)
+S end
+S
+S subtype Grid List<List<UserId>>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S subtype Pairs List<(UserId, Pair)>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S subtype Lists List<Ids>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S type Wide (UserId, UserId)
+S     when fn p -> p.first != p.second
+S end
+S
+S type Outer Squad
+S     when fn Squad(xs) -> List.length(xs) > 0
+S end
+S
+S struct Span
+S     low:  UserId
+S     high: UserId
+S     tags: List<Small>
+S     when fn s -> s.low != s.high
+S end
+S
+S fn main()
+S     dbg Squad[UserId(1), UserId(2), UserId(3)]
+S end
+S
+S
+T --- stderr ---
+T error: this Squad literal breaks its rule: `fn xs -> List.length(xs) < 3` is false
+T   --> main.nomi:63:9
+T    |
+T 63 |     dbg Squad[UserId(1), UserId(2), UserId(3)]
+T    |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+T    = help: a literal is checked when the program is compiled; a value known only when it runs goes through `Squad.option_from(...)`, an `Option<Squad>`
+T
+C TestLiteralParts_ARefusedCallFormIsOneDiagnostic@1b5538e7
+A run main.nomi
+E 1
+N 0
+H 4b5e0c068b416749fb25bc410e8492076bbd7a821d8eb8246f93b234cdaa02af
+S -- main.nomi 339 --
+S type Few List<Int>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S subtype One Few
+S     when fn Few(xs) -> List.length(xs) == 1
+S end
+S
+S type Small Int
+S     when fn n -> n < 100
+S end
+S
+S subtype Smalls List<Small>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S fn f(n: Int, xs: List<Int>)
+S     o: One = Few(xs)
+S     dbg (o, n)
+S end
+S
+S fn main()
+S     f(1, [1])
+S end
+S
+S
+T --- stderr ---
+T error: Few(...) takes a literal: Few is a validated type, and a List<Int> computed when the program runs may not satisfy its rule `fn xs -> List.length(xs) < 3`
+T   --> main.nomi:18:18
+T    |
+T 18 |     o: One = Few(xs)
+T    |                  ^^
+T    = help: check the value with `Few.option_from(xs)`, an `Option<Few>`
+T
+C TestLiteralParts_ARefusedCallFormIsOneDiagnostic@4ffafb98
+A run main.nomi
+E 1
+N 0
+H 08c03577ef3d3f57b2d84238f602597f693e4c292a9595acc5a2162750511228
+S -- main.nomi 329 --
+S type Few List<Int>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S subtype One Few
+S     when fn Few(xs) -> List.length(xs) == 1
+S end
+S
+S type Small Int
+S     when fn n -> n < 100
+S end
+S
+S subtype Smalls List<Small>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S fn f(n: Int, xs: List<Int>)
+S     dbg (One(Few(xs)), n)
+S end
+S
+S fn main()
+S     f(1, [1])
+S end
+S
+S
+T --- stderr ---
+T error: Few(...) takes a literal: Few is a validated type, and a List<Int> computed when the program runs may not satisfy its rule `fn xs -> List.length(xs) < 3`
+T   --> main.nomi:18:18
+T    |
+T 18 |     dbg (One(Few(xs)), n)
+T    |                  ^^
+T    = help: check the value with `Few.option_from(xs)`, an `Option<Few>`
+T
+C TestLiteralParts_ARefusedCallFormIsOneDiagnostic@7363d1c4
+A run main.nomi
+E 1
+N 0
+H f46b808348275a28d385401461e418eebbf290cfc5324d8fed0362308a57c547
+S -- main.nomi 346 --
+S type Few List<Int>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S subtype One Few
+S     when fn Few(xs) -> List.length(xs) == 1
+S end
+S
+S type Small Int
+S     when fn n -> n < 100
+S end
+S
+S subtype Smalls List<Small>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S fn f(n: Int, xs: List<Int>)
+S     s: Smalls = [Small(n)]
+S     dbg (s, xs)
+S end
+S
+S fn main()
+S     f(1, [1])
+S end
+S
+S
+T --- stderr ---
+T error: Small(...) takes a literal: Small is a validated type, and an Int computed when the program runs may not satisfy its rule `fn n -> n < 100`
+T   --> main.nomi:18:24
+T    |
+T 18 |     s: Smalls = [Small(n)]
+T    |                        ^
+T    = help: check the value with `Small.option_from(n)`, an `Option<Small>`
+T
+C TestLiteralParts_ATypesCallFormRunsInEveryPosition@0a436bb4
+A run main.nomi
+E 0
+N 0
+H 0a9c74ba147f6bf9b1aa629234e01c642f0cc45544e7bcff5fc8dbbdedaa2e95
+S -- main.nomi 1827 --
+S type UserId Int end
+S
+S type Pair (Int, String) end
+S
+S type Small Int
+S     when fn n -> n < 100
+S end
+S
+S type Ids List<Int> end
+S
+S subtype Team List<UserId>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S type Squad List<UserId>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S subtype Row Vector<UserId>
+S     when fn v -> Vector.length(v) < 3
+S end
+S
+S subtype Crowd Set<UserId>
+S     when fn s -> Set.size(s) < 3
+S end
+S
+S subtype Book Map<UserId, Pair>
+S     when fn m -> Map.size(m) < 2
+S end
+S
+S subtype Duo (UserId, Small)
+S     when fn p -> p.second != Small(0)
+S end
+S
+S subtype Grid List<List<UserId>>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S subtype Pairs List<(UserId, Pair)>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S subtype Lists List<Ids>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S type Wide (UserId, UserId)
+S     when fn p -> p.first != p.second
+S end
+S
+S type Outer Squad
+S     when fn Squad(xs) -> List.length(xs) > 0
+S end
+S
+S struct Span
+S     low:  UserId
+S     high: UserId
+S     tags: List<Small>
+S     when fn s -> s.low != s.high
+S end
+S
+S fn main()
+S     t: Team = [UserId(1)]
+S     s: Squad = [UserId(1), (UserId(-2))]
+S     dbg (t, s, Squad[UserId(1)], Team[UserId(2)])
+S     dbg (Squad([UserId(3)]), Team([UserId(4)]), Outer(Squad([UserId(5)])))
+S     r: Row = [UserId(1)]
+S     dbg (r, Row[UserId(2)], Row(Vector[UserId(3)]))
+S     c: Crowd = Set[UserId(1)]
+S     dbg (c, Crowd[UserId(2)])
+S     b: Book = {UserId(1) => Pair(1, "x")}
+S     dbg (b, Book{UserId(2) => Pair((2, "y"))})
+S     d: Duo = (UserId(1), Small(5))
+S     dbg (d, Duo(UserId(2), Small(6)), Duo((UserId(3), Small(7))))
+S     g: Grid = [[UserId(1)], [UserId(2), UserId(3)]]
+S     dbg g
+S     p: Pairs = [(UserId(1), Pair(1, "x"))]
+S     dbg p
+S     l: Lists = [Ids[1, 2], Ids([3])]
+S     dbg l
+S     dbg (Wide(UserId(1), UserId(2)), Wide((UserId(3), UserId(4))))
+S     dbg Span{low: UserId(1), high: UserId(2), tags: [Small(1), Small(2)]}
+S end
+S
+S
+T dbg line 65: (t, s, Squad[UserId(1)], Team[UserId(2)]) = ([UserId(1)], Squad([UserId(1), UserId(-2)]), Squad([UserId(1)]), [UserId(2)])
+T dbg line 66: (Squad([UserId(3)]), Team([UserId(4)]), Outer(Squad([UserId(5)]))) = (Squad([UserId(3)]), [UserId(4)], Outer(Squad([UserId(5)])))
+T dbg line 68: (r, Row[UserId(2)], Row(Vector[UserId(3)])) = (Vector[UserId(1)], Vector[UserId(2)], Vector[UserId(3)])
+T dbg line 70: (c, Crowd[UserId(2)]) = (Set[UserId(1)], Set[UserId(2)])
+T dbg line 72: (b, Book{UserId(2) => Pair((2, "y"))}) = ({UserId(1) => Pair(1, "x")}, {UserId(2) => Pair(2, "y")})
+T dbg line 74: (d, Duo(UserId(2), Small(6)), Duo((UserId(3), Small(7)))) = ((UserId(1), Small(5)), (UserId(2), Small(6)), (UserId(3), Small(7)))
+T dbg line 76: g = [[UserId(1)], [UserId(2), UserId(3)]]
+T dbg line 78: p = [(UserId(1), Pair(1, "x"))]
+T dbg line 80: l = [Ids([1, 2]), Ids([3])]
+T dbg line 81: (Wide(UserId(1), UserId(2)), Wide((UserId(3), UserId(4)))) = (Wide(UserId(1), UserId(2)), Wide(UserId(3), UserId(4)))
+T dbg line 82: Span{low: UserId(1), high: UserId(2), tags: [Small(1), Small(2)]} = Span{low: UserId(1), high: UserId(2), tags: [Small(1), Small(2)]}
+T
+C TestLiteralParts_OneMistakeIsOneDiagnostic@067bfd95
+A run main.nomi
+E 0
+N 0
+H c141b809a42d79653e2012a61a3ab8a6ceda2311c93e32c5ceb2b5ca4747d340
+S -- main.nomi 600 --
+S type Small Int
+S     when fn n -> n < 100
+S end
+S
+S struct Span
+S     low:  Int
+S     high: Int
+S     when fn s -> s.low <= s.high
+S end
+S
+S subtype Tight Span
+S     when fn s -> s.high - s.low < 10
+S end
+S
+S enum Held
+S     embeds Small
+S     Plain(Int)
+S end
+S
+S subtype Low Held
+S     when fn _ -> True
+S end
+S
+S struct Point
+S     x: Int
+S     y: Int
+S end
+S
+S struct Other
+S     x: Int
+S     y: Int
+S end
+S
+S fn f(n: Int, p: Point) -> Int
+S     held = Held.Small(5)
+S     piped = 7 |> Held.Small()
+S     tight = Tight{low: 1, high: 2}
+S     dbg (held, piped, tight)
+S     if Point{x: 1, y:} = p then y + n else 0
+S end
+S
+S fn main()
+S     dbg f(1, Point{x: 1, y: 2})
+S end
+S
+S
+T dbg line 38: (held, piped, tight) = (Small(5), Small(7), Span{low: 1, high: 2})
+T dbg line 43: f(1, Point{x: 1, y: 2}) = 3
+T
+C TestLiteralParts_OneMistakeIsOneDiagnostic@820b7265
+A run main.nomi
+E 1
+N 0
+H f39f4f3321777586d5eb68ac6a7f4bb6071bea23c9c9425a32c1b9c1ebfa2cd9
+S -- main.nomi 483 --
+S type Small Int
+S     when fn n -> n < 100
+S end
+S
+S struct Span
+S     low:  Int
+S     high: Int
+S     when fn s -> s.low <= s.high
+S end
+S
+S subtype Tight Span
+S     when fn s -> s.high - s.low < 10
+S end
+S
+S enum Held
+S     embeds Small
+S     Plain(Int)
+S end
+S
+S subtype Low Held
+S     when fn _ -> True
+S end
+S
+S struct Point
+S     x: Int
+S     y: Int
+S end
+S
+S struct Other
+S     x: Int
+S     y: Int
+S end
+S
+S fn f(n: Int, p: Point) -> Int
+S     if Other{x:, y:} = p then x + y + n else 0
+S end
+S
+S fn main()
+S     dbg f(1, Point{x: 1, y: 2})
+S end
+S
+S
+T --- stderr ---
+T error: struct pattern names Other, but the value is a Point
+T   --> main.nomi:35:8
+T    |
+T 35 |     if Other{x:, y:} = p then x + y + n else 0
+T    |        ^^^^^
+T
+C TestLiteralParts_OneMistakeIsOneDiagnostic@923f48fd
+A run main.nomi
+E 1
+N 0
+H 2cc43a66c01ce1e9fcafe6d299eedcf4cac9ea3c1ef6e42b0e688cfb1a3bd2af
+S -- main.nomi 471 --
+S type Small Int
+S     when fn n -> n < 100
+S end
+S
+S struct Span
+S     low:  Int
+S     high: Int
+S     when fn s -> s.low <= s.high
+S end
+S
+S subtype Tight Span
+S     when fn s -> s.high - s.low < 10
+S end
+S
+S enum Held
+S     embeds Small
+S     Plain(Int)
+S end
+S
+S subtype Low Held
+S     when fn _ -> True
+S end
+S
+S struct Point
+S     x: Int
+S     y: Int
+S end
+S
+S struct Other
+S     x: Int
+S     y: Int
+S end
+S
+S fn f(n: Int, p: Point) -> Int
+S     dbg (Span{low: 1}, n, p)
+S     1
+S end
+S
+S fn main()
+S     dbg f(1, Point{x: 1, y: 2})
+S end
+S
+S
+T --- stderr ---
+T error: missing field 'high' of Span
+T   --> main.nomi:35:10
+T    |
+T 35 |     dbg (Span{low: 1}, n, p)
+T    |          ^^^^
+T
+C TestLiteralParts_OneMistakeIsOneDiagnostic@aaf1eee2
+A run main.nomi
+E 1
+N 0
+H c24a2d1279bcb8da821aec83dc4c681a58d72f8d8cc525930c1608a5a5d11c73
+S -- main.nomi 472 --
+S type Small Int
+S     when fn n -> n < 100
+S end
+S
+S struct Span
+S     low:  Int
+S     high: Int
+S     when fn s -> s.low <= s.high
+S end
+S
+S subtype Tight Span
+S     when fn s -> s.high - s.low < 10
+S end
+S
+S enum Held
+S     embeds Small
+S     Plain(Int)
+S end
+S
+S subtype Low Held
+S     when fn _ -> True
+S end
+S
+S struct Point
+S     x: Int
+S     y: Int
+S end
+S
+S struct Other
+S     x: Int
+S     y: Int
+S end
+S
+S fn f(n: Int, p: Point) -> Int
+S     dbg (Tight{low: 1}, n, p)
+S     1
+S end
+S
+S fn main()
+S     dbg f(1, Point{x: 1, y: 2})
+S end
+S
+S
+T --- stderr ---
+T error: missing field 'high' of Span
+T   --> main.nomi:35:10
+T    |
+T 35 |     dbg (Tight{low: 1}, n, p)
+T    |          ^^^^^
+T
+C TestLiteralParts_OneMistakeIsOneDiagnostic@c0da1bf4
+A run main.nomi
+E 1
+N 0
+H 89ebf4f1c58933998d5caaeb3e31a4381d685642d19969f3ede061e11e379259
+S -- main.nomi 482 --
+S type Small Int
+S     when fn n -> n < 100
+S end
+S
+S struct Span
+S     low:  Int
+S     high: Int
+S     when fn s -> s.low <= s.high
+S end
+S
+S subtype Tight Span
+S     when fn s -> s.high - s.low < 10
+S end
+S
+S enum Held
+S     embeds Small
+S     Plain(Int)
+S end
+S
+S subtype Low Held
+S     when fn _ -> True
+S end
+S
+S struct Point
+S     x: Int
+S     y: Int
+S end
+S
+S struct Other
+S     x: Int
+S     y: Int
+S end
+S
+S fn f(n: Int, p: Point) -> Int
+S     Other{x:, y:} = p else return n
+S     x + y
+S end
+S
+S fn main()
+S     dbg f(1, Point{x: 1, y: 2})
+S end
+S
+S
+T --- stderr ---
+T error: struct pattern names Other, but the value is a Point
+T   --> main.nomi:35:5
+T    |
+T 35 |     Other{x:, y:} = p else return n
+T    |     ^^^^^
+T
+C TestLiteralParts_OneMistakeIsOneDiagnostic@d010f457
+A run main.nomi
+E 1
+N 0
+H 1b392123ff2c381b9a5c92da78bc0862a79a76d4f3b93d1ad77a70eab98cd2e7
+S -- main.nomi 488 --
+S type Small Int
+S     when fn n -> n < 100
+S end
+S
+S struct Span
+S     low:  Int
+S     high: Int
+S     when fn s -> s.low <= s.high
+S end
+S
+S subtype Tight Span
+S     when fn s -> s.high - s.low < 10
+S end
+S
+S enum Held
+S     embeds Small
+S     Plain(Int)
+S end
+S
+S subtype Low Held
+S     when fn _ -> True
+S end
+S
+S struct Point
+S     x: Int
+S     y: Int
+S end
+S
+S struct Other
+S     x: Int
+S     y: Int
+S end
+S
+S fn f(n: Int, p: Point) -> Int
+S     l: Low = n |> Held.Small()
+S     dbg (l, p)
+S     1
+S end
+S
+S fn main()
+S     dbg f(1, Point{x: 1, y: 2})
+S end
+S
+S
+T --- stderr ---
+T error: Held.Small(...) takes a literal: Small is a validated type, and an Int computed when the program runs may not satisfy its rule `fn n -> n < 100`
+T   --> main.nomi:35:14
+T    |
+T 35 |     l: Low = n |> Held.Small()
+T    |              ^
+T    = help: check the value with `Small.option_from(n)`, an `Option<Small>`
+T
+C TestLiteralParts_OneMistakeIsOneDiagnostic@e2f76290
+A run main.nomi
+E 1
+N 0
+H 7df23b914a5d4d8a340fb8b67ce74772e03da9b6e85f049254147e87e2d3ba10
+S -- main.nomi 484 --
+S type Small Int
+S     when fn n -> n < 100
+S end
+S
+S struct Span
+S     low:  Int
+S     high: Int
+S     when fn s -> s.low <= s.high
+S end
+S
+S subtype Tight Span
+S     when fn s -> s.high - s.low < 10
+S end
+S
+S enum Held
+S     embeds Small
+S     Plain(Int)
+S end
+S
+S subtype Low Held
+S     when fn _ -> True
+S end
+S
+S struct Point
+S     x: Int
+S     y: Int
+S end
+S
+S struct Other
+S     x: Int
+S     y: Int
+S end
+S
+S fn f(n: Int, p: Point) -> Int
+S     l: Low = Held.Small(n)
+S     dbg (l, p)
+S     1
+S end
+S
+S fn main()
+S     dbg f(1, Point{x: 1, y: 2})
+S end
+S
+S
+T --- stderr ---
+T error: Held.Small(...) takes a literal: Small is a validated type, and an Int computed when the program runs may not satisfy its rule `fn n -> n < 100`
+T   --> main.nomi:35:25
+T    |
+T 35 |     l: Low = Held.Small(n)
+T    |                         ^
+T    = help: check the value with `Small.option_from(n)`, an `Option<Small>`
+T

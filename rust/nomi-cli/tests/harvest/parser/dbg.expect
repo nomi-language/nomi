@@ -1,0 +1,411 @@
+# Programs that tests of the Go compiler and engine ran, and what each prints.
+# rust/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 20
+declared-cases 0
+failing 0
+C TestDbg_InFrontOfAStageIsAnError@3b85a2bf
+A check main.nomi
+E 1
+N 0
+H 1f749ad6b89cddfb04b739a53d1ee98b96a566b88c004ea2af86c284bc0cb536
+S -- main.nomi 19 --
+S x |> assert dbg f()
+S
+T --- stderr ---
+T error: a `dbg` in a pipeline is a stage of its own: write it after the stage whose value you want to see, as in `|> f() |> dbg`
+T  --> main.nomi:1:13
+T   |
+T 1 | x |> assert dbg f()
+T   |             ^^^
+T
+C TestDbg_InFrontOfAStageIsAnError@46a7d0bf
+A check main.nomi
+E 1
+N 0
+H a12cd10eb3ddf4552397730f0a6c14f8351444f196f74b97945e1628ed89a2b4
+S -- main.nomi 12 --
+S x |> dbg f()
+S
+T --- stderr ---
+T error: a `dbg` in a pipeline is a stage of its own: write it after the stage whose value you want to see, as in `|> f() |> dbg`
+T  --> main.nomi:1:6
+T   |
+T 1 | x |> dbg f()
+T   |      ^^^
+T
+C TestDbg_InFrontOfAStageIsAnError@53e851ec
+A check main.nomi
+E 1
+N 0
+H 5d34db8a351135fafebcbfce617a728c19205f91a9016a87889d266b24c8ff79
+S -- main.nomi 23 --
+S x |> dbg then fn v -> v
+S
+T --- stderr ---
+T error: a `dbg` in a pipeline is a stage of its own: write it after the stage whose value you want to see, as in `|> f() |> dbg`
+T  --> main.nomi:1:6
+T   |
+T 1 | x |> dbg then fn v -> v
+T   |      ^^^
+T
+C TestDbg_InFrontOfAStageIsAnError@60f379b6
+A check main.nomi
+E 1
+N 0
+H 1b0306e4695739d7d654d5272110706aa189704a0f0ad97310a2301fd3c24ba6
+S -- main.nomi 19 --
+S x |> dbg f() |> g()
+S
+T --- stderr ---
+T error: a `dbg` in a pipeline is a stage of its own: write it after the stage whose value you want to see, as in `|> f() |> dbg`
+T  --> main.nomi:1:6
+T   |
+T 1 | x |> dbg f() |> g()
+T   |      ^^^
+T
+C TestDbg_InFrontOfAStageIsAnError@b2ff2e63
+A check main.nomi
+E 1
+N 0
+H 039e9b0c4fbd126895abc798774ccb763c50321681c77449edb3818c0f4ecf3d
+S -- main.nomi 16 --
+S x |> dbg try f()
+S
+T --- stderr ---
+T error: a `dbg` in a pipeline is a stage of its own: write it after the stage whose value you want to see, as in `|> f() |> dbg`
+T  --> main.nomi:1:6
+T   |
+T 1 | x |> dbg try f()
+T   |      ^^^
+T
+C TestDbg_InFrontOfAStageIsAnError@c8b3cf5b
+A check main.nomi
+E 1
+N 0
+H 16181064f311f8e7b95cd3b13e7b7576fddc290b3daa54d7b461f1745805726b
+S -- main.nomi 22 --
+S x |> dbg tap fn v -> v
+S
+T --- stderr ---
+T error: a `dbg` in a pipeline is a stage of its own: write it after the stage whose value you want to see, as in `|> f() |> dbg`
+T  --> main.nomi:1:6
+T   |
+T 1 | x |> dbg tap fn v -> v
+T   |      ^^^
+T
+C TestDbg_OverAPipeIsAnError@0da363cf
+A check main.nomi
+E 1
+N 0
+H 8bda6f440c3147c019e9f27041b0ba55c11da9a5c60a71e41938a3dedeefc847
+S -- main.nomi 53 --
+S fn main()
+S     dbg not xs |> List.first() is None
+S end
+S
+S
+T --- stderr ---
+T error: a `dbg` in a pipeline is a stage of its own: write `|> dbg` after the stage whose value you want to see
+T  --> main.nomi:2:5
+T   |
+T 2 |     dbg not xs |> List.first() is None
+T   |     ^^^
+T   = help: to see the head's value, put the `dbg` and the head in parentheses: `(dbg x) |> f()`
+T
+C TestDbg_OverAPipeIsAnError@188d22fb
+A check main.nomi
+E 1
+N 0
+H 466c28ba9d55e4bf22009fe4c9d65bdfbf1b0e67d592eabddefc1417581b0f9c
+S -- main.nomi 55 --
+S fn main()
+S     dbg (not xs |> List.first() is None)
+S end
+S
+S
+T --- stderr ---
+T error: undefined variable 'xs'
+T  --> main.nomi:2:14
+T   |
+T 2 |     dbg (not xs |> List.first() is None)
+T   |              ^^
+T
+C TestDbg_OverAPipeIsAnError@23897513
+A check main.nomi
+E 1
+N 0
+H d3e2022b81b2c92ef4aba2d708332a6b9c6deef5d9bc0a2eaff38c74de41a078
+S -- main.nomi 39 --
+S fn main()
+S     n = 1 + dbg x |> f()
+S end
+S
+S
+T --- stderr ---
+T error: a `dbg` in a pipeline is a stage of its own: write `|> dbg` after the stage whose value you want to see
+T  --> main.nomi:2:13
+T   |
+T 2 |     n = 1 + dbg x |> f()
+T   |             ^^^
+T   = help: to see the head's value, put the `dbg` and the head in parentheses: `(dbg x) |> f()`
+T
+C TestDbg_OverAPipeIsAnError@296064fd
+A check main.nomi
+E 1
+N 0
+H d17d1bbe18a40d1afd193d2929d6d9116e9389d44b079b908f7c3b7941748912
+S -- main.nomi 56 --
+S fn main()
+S     dbg xs |> Iter.to_list() as List<Int>
+S end
+S
+S
+T --- stderr ---
+T error: a `dbg` in a pipeline is a stage of its own: write `|> dbg` after the stage whose value you want to see
+T  --> main.nomi:2:5
+T   |
+T 2 |     dbg xs |> Iter.to_list() as List<Int>
+T   |     ^^^
+T   = help: to see the head's value, put the `dbg` and the head in parentheses: `(dbg x) |> f()`
+T
+C TestDbg_OverAPipeIsAnError@34d60810
+A check main.nomi
+E 1
+N 0
+H 3869f9fdc1d1774bcf09bd124cb84159f1d9db2be84d28cdb84815b415e36423
+S -- main.nomi 52 --
+S fn main()
+S     n = if c then 1 else dbg x |> f()
+S end
+S
+S
+T --- stderr ---
+T error: a `dbg` in a pipeline is a stage of its own: write `|> dbg` after the stage whose value you want to see
+T  --> main.nomi:2:26
+T   |
+T 2 |     n = if c then 1 else dbg x |> f()
+T   |                          ^^^
+T   = help: to see the head's value, put the `dbg` and the head in parentheses: `(dbg x) |> f()`
+T
+C TestDbg_OverAPipeIsAnError@4b1de2d3
+A check main.nomi
+E 1
+N 0
+H 919edb6be0c796e58aceacfdb9514e58f6167ea44a912f3901ecf16194585db3
+S -- main.nomi 44 --
+S fn main()
+S     n = 1 + (x |> f() |> dbg)
+S end
+S
+S
+T --- stderr ---
+T error: binding 'n' is never read
+T  --> main.nomi:2:5
+T   |
+T 2 |     n = 1 + (x |> f() |> dbg)
+T   |     ^
+T   = help: prefix it with '_' if the value is intentionally ignored
+T
+T error: undefined variable 'f'
+T  --> main.nomi:2:19
+T   |
+T 2 |     n = 1 + (x |> f() |> dbg)
+T   |                   ^
+T
+T error: undefined variable 'x'
+T  --> main.nomi:2:14
+T   |
+T 2 |     n = 1 + (x |> f() |> dbg)
+T   |              ^
+T
+C TestDbg_OverAPipeIsAnError@4cf887ef
+A check main.nomi
+E 1
+N 0
+H 31c811cd9ba2b0c01fdddced3ecda8a59a0a523b9e0ce71d6ba0349c05573523
+S -- main.nomi 44 --
+S fn main()
+S     xs |> Iter.count() |> dbg
+S end
+S
+S
+T --- stderr ---
+T error: undefined variable 'xs'
+T  --> main.nomi:2:5
+T   |
+T 2 |     xs |> Iter.count() |> dbg
+T   |     ^^
+T
+C TestDbg_OverAPipeIsAnError@51a8f9da
+A check main.nomi
+E 1
+N 0
+H 8ae8c52cd59c4b987edc463b1475446a1376fd0098ceef28b88967662f7d8675
+S -- main.nomi 41 --
+S fn main()
+S     dbg xs |> Iter.count()
+S end
+S
+S
+T --- stderr ---
+T error: a `dbg` in a pipeline is a stage of its own: write `|> dbg` after the stage whose value you want to see
+T  --> main.nomi:2:5
+T   |
+T 2 |     dbg xs |> Iter.count()
+T   |     ^^^
+T   = help: to see the head's value, put the `dbg` and the head in parentheses: `(dbg x) |> f()`
+T
+C TestDbg_OverAPipeIsAnError@a76ef296
+A check main.nomi
+E 1
+N 0
+H 36e8ff8e696e742498b87f4cf8e9b8965caf38fe0b7df661f4813d54fd644770
+S -- main.nomi 48 --
+S fn main()
+S     n = dbg xs |> f() |> g() // 3
+S end
+S
+S
+T --- stderr ---
+T error: a `dbg` in a pipeline is a stage of its own: write `|> dbg` after the stage whose value you want to see
+T  --> main.nomi:2:9
+T   |
+T 2 |     n = dbg xs |> f() |> g() // 3
+T   |         ^^^
+T   = help: to see the head's value, put the `dbg` and the head in parentheses: `(dbg x) |> f()`
+T
+C TestDbg_OverAPipeIsAnError@a7a39155
+A check main.nomi
+E 1
+N 0
+H 95d799d0c79c554c36d5ce887ae7f95ce9b20dce565ced29415ca32e0e2d4d36
+S -- main.nomi 57 --
+S fn main()
+S     n = if c then 1 else (x |> f() |> dbg)
+S end
+S
+S
+T --- stderr ---
+T error: binding 'n' is never read
+T  --> main.nomi:2:5
+T   |
+T 2 |     n = if c then 1 else (x |> f() |> dbg)
+T   |     ^
+T   = help: prefix it with '_' if the value is intentionally ignored
+T
+T error: undefined variable 'c'
+T  --> main.nomi:2:12
+T   |
+T 2 |     n = if c then 1 else (x |> f() |> dbg)
+T   |            ^
+T
+T error: undefined variable 'f'
+T  --> main.nomi:2:32
+T   |
+T 2 |     n = if c then 1 else (x |> f() |> dbg)
+T   |                                ^
+T
+T error: undefined variable 'x'
+T  --> main.nomi:2:27
+T   |
+T 2 |     n = if c then 1 else (x |> f() |> dbg)
+T   |                           ^
+T
+C TestDbg_OverAPipeIsAnError@b07f310c
+A check main.nomi
+E 1
+N 0
+H de9bd7704404908aa36a036f02ec53274d0e1c9886b631dd0d9b262afe894631
+S -- main.nomi 82 --
+S fn main()
+S     dbg [1, 2]
+S     |> Iter.map(fn n -> n * 2)
+S     |> Iter.to_list()
+S end
+S
+S
+T --- stderr ---
+T error: a `dbg` in a pipeline is a stage of its own: write `|> dbg` after the stage whose value you want to see
+T  --> main.nomi:2:5
+T   |
+T 2 |     dbg [1, 2]
+T   |     ^^^
+T   = help: to see the head's value, put the `dbg` and the head in parentheses: `(dbg x) |> f()`
+T
+C TestDbg_OverAPipeIsAnError@da429257
+A check main.nomi
+E 1
+N 0
+H 901622c37edc5ac8bce9cfa5fbb59f19daa95237cfbe8723b0b386688978a92d
+S -- main.nomi 59 --
+S fn main()
+S     xs |> Iter.to_list() as List<Int> |> dbg
+S end
+S
+S
+T --- stderr ---
+T error: undefined variable 'xs'
+T  --> main.nomi:2:5
+T   |
+T 2 |     xs |> Iter.to_list() as List<Int> |> dbg
+T   |     ^^
+T
+C TestDbg_OverAPipeIsAnError@ddaf3531
+A check main.nomi
+E 1
+N 0
+H a5de88cb9b2cea96fe66fcd2ca1ec891f56277da0e33c431afc93f501bd45a88
+S -- main.nomi 51 --
+S fn main()
+S     n = xs |> f() |> g() |> dbg // 3
+S end
+S
+S
+T --- stderr ---
+T error: binding 'n' is never read
+T  --> main.nomi:2:5
+T   |
+T 2 |     n = xs |> f() |> g() |> dbg // 3
+T   |     ^
+T   = help: prefix it with '_' if the value is intentionally ignored
+T
+T error: undefined variable 'g'
+T  --> main.nomi:2:22
+T   |
+T 2 |     n = xs |> f() |> g() |> dbg // 3
+T   |                      ^
+T
+T error: undefined variable 'f'
+T  --> main.nomi:2:15
+T   |
+T 2 |     n = xs |> f() |> g() |> dbg // 3
+T   |               ^
+T
+T error: undefined variable 'xs'
+T  --> main.nomi:2:9
+T   |
+T 2 |     n = xs |> f() |> g() |> dbg // 3
+T   |         ^^
+T
+C TestDbg_TheFixKeepsWhatItShows@f0443113
+A check main.nomi
+E 1
+N 0
+H 2cb21f2f22ff6dce931509409c85cb8de09aa0c7e101ee5360c8c6bc1da2396d
+S -- main.nomi 39 --
+S fn main()
+S     dbg xs |> f() |> g()
+S end
+S
+S
+T --- stderr ---
+T error: a `dbg` in a pipeline is a stage of its own: write `|> dbg` after the stage whose value you want to see
+T  --> main.nomi:2:5
+T   |
+T 2 |     dbg xs |> f() |> g()
+T   |     ^^^
+T   = help: to see the head's value, put the `dbg` and the head in parentheses: `(dbg x) |> f()`
+T

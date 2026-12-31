@@ -1,0 +1,264 @@
+# Programs that tests of the Go compiler and engine ran, and what each prints.
+# rust/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 8
+declared-cases 0
+failing 0
+C TestImports_AfterDecl_RejectedEvenForBlockForm@87ad458c
+A check main.nomi
+E 1
+N 0
+H 23423ae88e24a07c9d216ea21faf35ba2737c3e6dd22a73746603442cbe12944
+S -- main.nomi 81 --
+S import std::lists: List
+S
+S struct Foo
+S     a: Int
+S end
+S
+S import
+S     std::maps: Map
+S end
+S
+T --- stderr ---
+T error: imported name 'List' is unused — remove it from the import
+T  --> main.nomi:1:20
+T   |
+T 1 | import std::lists: List
+T   |                    ^^^^
+T
+T error: imported name 'Map' is unused — remove it from the import
+T  --> main.nomi:8:16
+T   |
+T 8 |     std::maps: Map
+T   |                ^^^
+T
+T error: imported name 'List' is already in scope from the prelude — remove it from the import
+T  --> main.nomi:1:20
+T   |
+T 1 | import std::lists: List
+T   |                    ^^^^
+T
+T error: imported name 'Map' is already in scope from the prelude — remove it from the import
+T  --> main.nomi:8:16
+T   |
+T 8 |     std::maps: Map
+T   |                ^^^
+T
+T error: imports must appear at the top of the file — 'std::maps' came after another statement
+T  --> main.nomi:8:5
+T   |
+T 8 |     std::maps: Map
+T   |     ^^^
+T
+C TestImports_BlockFormCountsAsImport@b3cdabd8
+A check main.nomi
+E 1
+N 0
+H c130e510f0d20a810aae3397031261ab8e8ff72b8254fb659ae06ceb2970f71d
+S -- main.nomi 101 --
+S import std::lists: List
+S import
+S   std::maps: Map
+S end
+S import std::strings: String
+S
+S fn main()
+S   Unit
+S end
+S
+T --- stderr ---
+T error: imported name 'List' is unused — remove it from the import
+T  --> main.nomi:1:20
+T   |
+T 1 | import std::lists: List
+T   |                    ^^^^
+T
+T error: imported name 'Map' is unused — remove it from the import
+T  --> main.nomi:3:14
+T   |
+T 3 |   std::maps: Map
+T   |              ^^^
+T
+T error: imported name 'String' is unused — remove it from the import
+T  --> main.nomi:5:22
+T   |
+T 5 | import std::strings: String
+T   |                      ^^^^^^
+T
+T error: imported name 'List' is already in scope from the prelude — remove it from the import
+T  --> main.nomi:1:20
+T   |
+T 1 | import std::lists: List
+T   |                    ^^^^
+T
+T error: imported name 'Map' is already in scope from the prelude — remove it from the import
+T  --> main.nomi:3:14
+T   |
+T 3 |   std::maps: Map
+T   |              ^^^
+T
+T error: imported name 'String' is already in scope from the prelude — remove it from the import
+T  --> main.nomi:5:22
+T   |
+T 5 | import std::strings: String
+T   |                      ^^^^^^
+T
+C TestImports_FunctionBody_RejectsImportAfterStatement@6cc9dba6
+A check main.nomi
+E 1
+N 0
+H a0f037fe565950a6b3596b75f35c2c898da940659108cc11bc4e6440e3e87421
+S -- main.nomi 63 --
+S fn main()
+S   x = 1
+S   import std::lists: List
+S   io.inspect(x)
+S end
+S
+T --- stderr ---
+T error: undefined variable 'io'
+T  --> main.nomi:4:3
+T   |
+T 4 |   io.inspect(x)
+T   |   ^^
+T   = help: import `std::io`
+T
+T error: imports must appear at the top of this block — 'std::lists' came after another statement
+T  --> main.nomi:3:10
+T   |
+T 3 |   import std::lists: List
+T   |          ^^^
+T
+C TestImports_FunctionBody_TopAllowed@a4cf439d
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 46 --
+S fn main()
+S   import std::lists: List
+S   Unit
+S end
+S
+T ok main.nomi
+T
+C TestImports_NestedFunctionBody_RejectsImportAfterStatement@0f06c913
+A check main.nomi
+E 1
+N 0
+H f5b7cca30ab986f414c8b197758851aca1999eb9f5962747d38f39d0c57d5aa8
+S -- main.nomi 107 --
+S fn main()
+S   fn helper() -> Int
+S     x = 1
+S     import std::lists: List
+S     x
+S   end
+S   io.inspect(helper())
+S end
+S
+T --- stderr ---
+T error: undefined variable 'io'
+T  --> main.nomi:7:3
+T   |
+T 7 |   io.inspect(helper())
+T   |   ^^
+T   = help: import `std::io`
+T
+T error: imports must appear at the top of this block — 'std::lists' came after another statement
+T  --> main.nomi:4:12
+T   |
+T 4 |     import std::lists: List
+T   |            ^^^
+T
+C TestImports_NestedFunctionBody_TopAllowed@aa476968
+A check main.nomi
+E 1
+N 0
+H 5a6dce534a0cc495cc21060b523c199d23290862f1138a3267d290d1a60705b7
+S -- main.nomi 97 --
+S fn main()
+S   fn helper() -> Int
+S     import std::lists: List
+S     3
+S   end
+S   io.inspect(helper())
+S end
+S
+T --- stderr ---
+T error: undefined variable 'io'
+T  --> main.nomi:6:3
+T   |
+T 6 |   io.inspect(helper())
+T   |   ^^
+T   = help: import `std::io`
+T
+C TestImports_TopOfFile_AllImportsFirst@862159ef
+A check main.nomi
+E 1
+N 0
+H 0b647bf11589e7a9a371738023602c97ac45501b39445b34a5ca8e76d41422c5
+S -- main.nomi 67 --
+S import std::lists: List
+S import std::maps: Map
+S
+S fn main()
+S   Unit
+S end
+S
+T --- stderr ---
+T error: imported name 'List' is unused — remove it from the import
+T  --> main.nomi:1:20
+T   |
+T 1 | import std::lists: List
+T   |                    ^^^^
+T
+T error: imported name 'Map' is unused — remove it from the import
+T  --> main.nomi:2:19
+T   |
+T 2 | import std::maps: Map
+T   |                   ^^^
+T
+T error: imported name 'List' is already in scope from the prelude — remove it from the import
+T  --> main.nomi:1:20
+T   |
+T 1 | import std::lists: List
+T   |                    ^^^^
+T
+T error: imported name 'Map' is already in scope from the prelude — remove it from the import
+T  --> main.nomi:2:19
+T   |
+T 2 | import std::maps: Map
+T   |                   ^^^
+T
+C TestImports_TopOfFile_RejectsImportAfterDecl@4e06bd89
+A check main.nomi
+E 1
+N 0
+H 41775cc686f48c13441c57efa3495566174487065418bb69d52a107a7de62420
+S -- main.nomi 37 --
+S fn main() end
+S import std::lists: List
+S
+T --- stderr ---
+T error: imported name 'List' is unused — remove it from the import
+T  --> main.nomi:2:20
+T   |
+T 2 | import std::lists: List
+T   |                    ^^^^
+T
+T error: imported name 'List' is already in scope from the prelude — remove it from the import
+T  --> main.nomi:2:20
+T   |
+T 2 | import std::lists: List
+T   |                    ^^^^
+T
+T error: imports must appear at the top of the file — 'std::lists' came after another statement
+T  --> main.nomi:2:8
+T   |
+T 2 | import std::lists: List
+T   |        ^^^
+T

@@ -1,0 +1,27 @@
+[package]
+name = "nomi-compile"
+version = "0.0.0"
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+nomi-build = { path = "../nomi-build" }
+nomi-cache = { path = "../nomi-cache" }
+nomi-check = { path = "../nomi-check" }
+nomi-crypto = { path = "../nomi-crypto" }
+nomi-effects = { path = "../nomi-effects" }
+nomi-format = { path = "../nomi-format" }
+nomi-host = { path = "../nomi-host" }
+nomi-hover = { path = "../nomi-hover" }
+nomi-image = { path = "../nomi-image" }
+nomi-locale = { path = "../nomi-locale" }
+nomi-num = { path = "../nomi-num" }
+nomi-phrase = { path = "../nomi-phrase" }
+nomi-project = { path = "../nomi-project" }
+nomi-regex = { path = "../nomi-regex" }
+nomi-report = { path = "../nomi-report" }
+nomi-rt = { path = "../nomi-rt" }
+nomi-syntax = { path = "../nomi-syntax" }
+nomi-text = { path = "../nomi-text" }
+nomi-vm = { path = "../nomi-vm" }

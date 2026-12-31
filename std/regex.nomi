@@ -77,7 +77,7 @@
 //# literal that interpolates, has groups no one knows before it runs, and is
 //# a `Regex<List<Option<String>>>`: one entry per group, `Some` of the text
 //# for a group that took part, even an empty one, and `None` for one that
-//# did not, so `String.captures("b", Regex.compile("(a)|(b)")?)` is
+//# did not, so `String.captures("b", try Regex.compile("(a)|(b)"))` is
 //# `Some([None, Some("b")])`.
 //#
 //# `C` is phantom: every `Regex` holds a compiled pattern and nothing of

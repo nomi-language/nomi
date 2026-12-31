@@ -14,8 +14,8 @@ Adapted from Exercism problem-specifications (MIT), exercises/hamming.
   message is the useful part; an enum with a single variant would be a name
   for the same string.
 - The length check is an early `return Err(...)`, and the count is a
-  `zip` piped into `Iter.count_by`, ending in `|> Ok()`. Strings iterate by
-  grapheme, so `Iter.zip(strand1, strand2)` pairs the letters directly.
+  `zip` piped into `Iter.count_by`, ending in `|> Ok()`. The zip
+  is over each strand's `String.graphemes`, so it pairs the letters.
 - Every reimplemented error case uses its newest version, all with the
   message "strands must be of equal length". That leaves nine cases: five
   distances and four errors.

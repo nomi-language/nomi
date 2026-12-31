@@ -1,0 +1,199 @@
+# Programs that tests of the Go compiler and engine ran, and what each prints.
+# rust/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 3
+declared-cases 0
+failing 0
+C TestBindingElse_ATrapEndsALeavingElse@eda66f25
+A run main.nomi
+E 0
+N 0
+H b644d8f4131da5b9a4375250a16aa2d514647dec094921fb822d44de7dbaf374
+S -- main.nomi 1256 --
+S import std::io
+S
+S fn pair(xs: List<Int>) -> Int
+S     [a, b, ..] = xs else
+S         io.print("short list")
+S         unreachable "callers pass two or more"
+S     end
+S
+S     a * b
+S end
+S
+S fn vec(xs: Vector<Int>) -> Int
+S     [a, b, ..] = xs else
+S         todo
+S     end
+S
+S     a + b
+S end
+S
+S fn arms(r: Result<(Int, Int), String>) -> Int
+S     Ok((a, b)) = r else
+S         Err("skip") -> return 0
+S         Err(_) -> unreachable "only skip fails"
+S     end
+S
+S     a - b
+S end
+S
+S fn looped(rows: List<List<Int>>) -> Int
+S     (_, sum) = Iter.loop(
+S         (rows, 0),
+S         fn (left, total) ->
+S             [row, ..rest] = left else
+S                 break (left, total)
+S             end
+S
+S             [a, b] = row else
+S                 unreachable "rows have two cells"
+S             end
+S
+S             return (rest, total + a + b)
+S         end,
+S     )
+S
+S     sum
+S end
+S
+S fn sums(rows: List<List<Int>>) -> List<Int>
+S     rows
+S     |> Iter.map(fn row ->
+S         [a, b] = row else
+S             unreachable "rows have two cells"
+S         end
+S
+S         a + b
+S     end)
+S     |> Iter.to_list()
+S end
+S
+S fn main()
+S     io.inspect(pair([3, 4, 5]))
+S     io.inspect(vec(Vector[1, 2]))
+S     io.inspect(arms(Ok((9, 2))))
+S     io.inspect(arms(Err("skip")))
+S     io.inspect(looped([[1, 2], [3, 4]]))
+S     io.inspect(sums([[1, 2], [3, 4]]))
+S end
+S
+S
+T 12
+T 3
+T 7
+T 0
+T 10
+T [3, 7]
+T
+C TestBindingElse_BareReturnLeavesALambda@db70ed6b
+A run main.nomi
+E 0
+N 0
+H 3cd641a057a824f103298e70b153810f040df6a1eb4b9e6249e77e25e4289a66
+S -- main.nomi 1053 --
+S import std::io
+S
+S fn block(xs: List<Option<Int>>)
+S     Iter.each(xs, fn m ->
+S         Some(v) = m else
+S             return
+S         end
+S         io.inspect(v)
+S     end)
+S end
+S
+S fn statements(xs: List<Option<Int>>)
+S     Iter.each(xs, fn m ->
+S         Some(v) = m else
+S             io.print("none")
+S             return
+S         end
+S         io.inspect(v)
+S     end)
+S end
+S
+S fn arms(xs: List<Result<Int, String>>)
+S     Iter.each(xs, fn r ->
+S         Ok(v) = r else
+S             Err(e) ->
+S                 io.print(e)
+S                 return
+S         end
+S         io.inspect(v)
+S     end)
+S end
+S
+S fn named()
+S     show = fn m: Option<String> ->
+S         Some(s) = m else
+S             return
+S         end
+S         io.print(s)
+S     end
+S     show(None)
+S end
+S
+S fn nested(rows: List<List<Option<Int>>>)
+S     Iter.each(rows, fn row ->
+S         Iter.each(row, fn m ->
+S             Some(v) = m else
+S                 return
+S             end
+S             io.inspect(v)
+S         end)
+S     end)
+S end
+S
+S fn main()
+S     block([Some(1), None])
+S     statements([None])
+S     arms([Err("e")])
+S     named()
+S     nested([[Some(2)]])
+S end
+S
+S
+T 1
+T none
+T e
+T 2
+T
+C TestBindingElse_EveryFunctionIsRetained@a670b4d0
+A run main.nomi
+E 0
+N 0
+H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+S -- main.nomi 435 --
+S fn shown(email: Option<String>) -> String
+S     Some(e) = email else
+S         "none"
+S     end
+S     e
+S end
+S
+S fn first_or(xs: List<Int>) -> Int
+S     [first, .._rest] = xs else
+S         return -1
+S     end
+S     first
+S end
+S
+S fn port(r: Result<Int, String>) -> Result<Int, String>
+S     Ok(p) = r else
+S         Err("") -> 8080
+S         Err(e) -> return Err(e)
+S     end
+S     Ok(p)
+S end
+S
+S fn main()
+S     _ = shown(None)
+S     _ = first_or([])
+S     _ = port(Ok(1))
+S end
+S
+S
+T

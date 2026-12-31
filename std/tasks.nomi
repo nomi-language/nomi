@@ -303,9 +303,9 @@ pub host type Task<T>
     /// timeout it is canceled, and `with_timeout` waits for it to stop. A
     /// body that returns before its cancel stops it answers its value, even
     /// when the time ran out first. A body that traps before then ends the
-    /// call with its fault. A Go host function the body calls sees the
-    /// moment the time runs out as its context's deadline, or an earlier
-    /// deadline it already had.
+    /// call with its fault. A host function the body calls sees the moment
+    /// the time runs out as its deadline, or an earlier deadline that it
+    /// already had.
     //! assert Task.with_timeout(Duration.seconds(5), fn -> 42) == Ok(42)
     //!
     //! late = Task.with_timeout(Duration.seconds(0), fn -> timer.sleep(Duration.hours(1)))
@@ -376,10 +376,10 @@ pub host type Task<T>
     host fn ended_within?<T>(task: Task<T>, wait: Duration) -> Bool
 
     // Starts `body` as a task of `scope`, as `Task.spawn` does, for
-    // `Task.with_timeout`: the task's Go context answers a deadline `wait`
-    // from now, or the earlier one it already had, so a host function under
-    // the body learns when the wait runs out. The deadline cancels nothing;
-    // `Task.with_timeout` cancels the task.
+    // `Task.with_timeout`: the task has a deadline `wait` from now, or the
+    // earlier one it already had, so a host function under the body learns when
+    // the wait runs out. The deadline cancels nothing; `Task.with_timeout`
+    // cancels the task.
     host fn spawn_with_timeout<T>(scope: ConcurrentScope, wait: Duration, body: () -> T) -> Task<T>
 end
 

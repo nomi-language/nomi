@@ -1,7 +1,7 @@
 //# A `std::storage` backend for any server that speaks the S3 protocol:
 //# DigitalOcean Spaces, MinIO, Cloudflare R2, Backblaze B2 and AWS. It is
-//# Nomi over std::http, with SigV4 signing over std::hash, and needs no Go
-//# code or AWS SDK.
+//# Nomi over std::http, with SigV4 signing over std::hash, and needs no
+//# AWS SDK.
 //#
 //# ```nomi
 //# store = try s3.store(s3.Config{
@@ -787,6 +787,7 @@ fn uri_encode(text: String, keep_slash: Bool = False) -> String
     unreserved = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_.~"
 
     text
+    |> String.graphemes()
     |> Iter.map(fn c ->
         if String.length(c) == 1 and String.contains?(unreserved, c) or keep_slash and c == "/" then
             c

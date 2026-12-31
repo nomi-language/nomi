@@ -1,0 +1,473 @@
+# Programs that tests of the Go compiler and engine ran, and what each prints.
+# rust/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 7
+declared-cases 27
+failing 5
+C TestIRTestBody_AssertionOperandLeavesAFunction@eec0d65f
+A run main.nomi
+E 0
+N 0
+H 561f78c6e14ed96597bb9bf11f9aa4c6f16114f472ad17403aebf480a944a158
+S -- main.nomi 205 --
+S import
+S   std::assertions.AssertionFailure
+S   std::io
+S end
+S fn f(n: Int) -> Result<Int, AssertionFailure>
+S   assert n == begin
+S     io.print("leaving")
+S     return Ok(7)
+S   end
+S end
+S fn main()
+S   io.inspect(f(1))
+S end
+S
+T leaving
+T Ok(7)
+T
+C TestIRTestBody_ControlFlowAndConstructorsAgree@e2d3a2c6
+A test --all --timeout 0 control_test.nomi
+E 1
+N 10
+H 031e76f5c11756c725a3dfe22f3f10e8d6addf501b169d3ca7ac5469801a079c
+S -- control_test.nomi 2301 --
+S import std::io
+S
+S enum Code
+S   Num(Int)
+S   Word(String)
+S   Blank
+S end
+S
+S fn parse(s: String) -> Result<Int, String>
+S   case s
+S     "one" -> Ok(1)
+S     _ -> Err("not a number: " + s)
+S   end
+S end
+S
+S fn found(n: Int) -> Option<Int>
+S   if n > 0 then Some(n) else None
+S end
+S
+S fn three() -> Code
+S   Code.Num(3)
+S end
+S
+S test "an if statement asserts in its taken arm"
+S   n = 4
+S   if n > 3 then
+S     assert n * 2 == 8
+S     io.print("then")
+S   else
+S     assert n == 0
+S     io.print("else")
+S   end
+S   io.print("after if")
+S end
+S
+S test "a failing assertion inside an else arm"
+S   n = 1
+S   if n > 3 then
+S     assert n == 4
+S   else
+S     doubled = n * 2
+S     matches = doubled == 3
+S     assert matches
+S   end
+S end
+S
+S test "an if without else and an else-if chain"
+S   n = 7
+S   if n == 7 then
+S     io.print("seven")
+S   end
+S   if n < 5 then
+S     io.print("small")
+S   else if n < 10 then
+S     io.print("medium")
+S     assert n < 9
+S     io.print("checked")
+S   else
+S     io.print("large")
+S   end
+S end
+S
+S test "a case statement over an Int"
+S   n = 2
+S   case n
+S     1 -> False
+S     2 ->
+S       label = "two"
+S       assert label == "three"
+S     _ -> True
+S   end
+S end
+S
+S test "a case statement over a user enum"
+S   c = Code.Word("hi")
+S   case c
+S     Code.Num(n) ->
+S       assert n == 3
+S       io.print("num")
+S     Code.Word(w) ->
+S       io.print(w)
+S       assert String.length(w) == 2
+S       io.print("word")
+S     Code.Blank -> io.print("blank")
+S   end
+S   io.print("after case")
+S end
+S
+S test "a case statement over Option and Result constructors"
+S   case found(5)
+S     Some(v) ->
+S       assert v == 5
+S       io.print("some")
+S     None -> io.print("none")
+S   end
+S   case parse("x")
+S     Ok(v) -> assert v == 1
+S     Err(e) -> assert e == "not a number: y"
+S   end
+S end
+S
+S test "constructors compared in assertions"
+S   assert found(2) == Some(2)
+S   assert parse("one") == Ok(1)
+S   assert Code.Word(_) = three()
+S end
+S
+S test "a pattern if statement and a pattern if value"
+S   c = three()
+S   if Code.Num(n) = c then
+S     io.print(n)
+S   end
+S   got = if Code.Num(n) = c then
+S     n
+S   else
+S     0
+S   end
+S   assert got == 4
+S end
+S
+S test "a case statement over a list"
+S   xs = [1, 2, 3]
+S   case xs
+S     [] -> io.print("empty")
+S     [h, ..t] ->
+S       assert h == 1
+S       assert t == [3]
+S       io.print("unreached")
+S   end
+S end
+S
+S test "a case value binding"
+S   n = 3
+S   word = case n
+S     1 -> "one"
+S     3 -> "three"
+S     _ -> "many"
+S   end
+S   assert word == "tree"
+S end
+S
+S
+T ok control_test.nomi :: an if statement asserts in its taken arm
+T   then
+T   after if
+T FAIL control_test.nomi :: a failing assertion inside an else arm
+T   line 43: assertion failed
+T     assert matches
+T     defined as:
+T       doubled == 3
+T ok control_test.nomi :: an if without else and an else-if chain
+T   seven
+T   medium
+T   checked
+T FAIL control_test.nomi :: a case statement over an Int
+T   line 69: assertion failed
+T     assert label == "three"
+T     values:
+T       label
+T         = "two"
+T ok control_test.nomi :: a case statement over a user enum
+T   hi
+T   word
+T   after case
+T FAIL control_test.nomi :: a case statement over Option and Result constructors
+T   some
+T   line 98: assertion failed
+T     assert e == "not a number: y"
+T     values:
+T       e
+T         = "not a number: x"
+T FAIL control_test.nomi :: constructors compared in assertions
+T   line 105: pattern did not match
+T     assert Code.Word(_) = three()
+T     actual: Num(3)
+T FAIL control_test.nomi :: a pattern if statement and a pattern if value
+T   3
+T   line 118: assertion failed
+T     assert got == 4
+T     values:
+T       got
+T         = 3
+T FAIL control_test.nomi :: a case statement over a list
+T   line 127: assertion failed
+T     assert t == [3]
+T     values:
+T       t
+T         = [2, 3]
+T FAIL control_test.nomi :: a case value binding
+T   line 139: assertion failed
+T     assert word == "tree"
+T     values:
+T       word
+T         = "three"
+T test result: FAILED. 3 passed, 7 failed
+T
+C TestIRTestBody_RangeRowsAreStructural@0fd13290
+A test --all --timeout 0 control_test.nomi
+E 1
+N 2
+H 0ba9d15f18c4b4a89fdc784470cae49f77b1ad57c4426d34099fd828e92c4e9c
+S -- control_test.nomi 133 --
+S test "a range literal argument"
+S   assert Iter.count(1..4) == 4
+S end
+S
+S test "a bound range"
+S   r = 1..=5
+S   assert Iter.count(r) == 4
+S end
+S
+S
+T FAIL control_test.nomi :: a range literal argument
+T   line 2: assertion failed
+T     assert Iter.count(1..4) == 4
+T     values:
+T       1..4
+T         = Range{inclusive: False, start: 1, stop: Some(4)}
+T       Iter.count(1..4)
+T         = 3
+T FAIL control_test.nomi :: a bound range
+T   line 7: assertion failed
+T     assert Iter.count(r) == 4
+T     values:
+T       r
+T         = Range{inclusive: True, start: 1, stop: Some(5)}
+T       Iter.count(r)
+T         = 5
+T test result: FAILED. 0 passed, 2 failed
+T
+C TestIRTestBody_RangeRowsAreStructural@bfae7776
+A test --all --timeout 0 control_test.nomi
+E 1
+N 4
+H 2a129be69683bf5ba6bdfda428e5861c29ff56fc8609ec919a41a74c7225e3e8
+S -- control_test.nomi 350 --
+S import std::io
+S
+S test "two ranges compared"
+S   assert 1..4 == 1..5
+S end
+S
+S test "an unbounded range"
+S   assert Iter.known_count(Range.from(3)) == Some(1)
+S end
+S
+S test "a float interval"
+S   assert Range.contains?(0.5..1.5, 2.0)
+S end
+S
+S test "debug keeps the range syntax"
+S   io.inspect(1..4)
+S   io.inspect([1..=2, 3..4])
+S   assert Debug.inspect(1..=3) == "1..=3"
+S end
+S
+S
+T FAIL control_test.nomi :: two ranges compared
+T   line 4: assertion failed
+T     assert 1..4 == 1..5
+T     values:
+T       1..4
+T         = Range{inclusive: False, start: 1, stop: Some(4)}
+T       1..5
+T         = Range{inclusive: False, start: 1, stop: Some(5)}
+T FAIL control_test.nomi :: an unbounded range
+T   line 8: assertion failed
+T     assert Iter.known_count(Range.from(3)) == Some(1)
+T     values:
+T       Range.from(3)
+T         = Range{inclusive: False, start: 3, stop: None}
+T       Iter.known_count(Range.from(3))
+T         = None
+T FAIL control_test.nomi :: a float interval
+T   line 12: assertion failed
+T     assert Range.contains?(0.5..1.5, 2.0)
+T     values:
+T       0.5..1.5
+T         = Range{inclusive: False, start: 0.5, stop: Some(1.5)}
+T       2.0
+T         = 2.0
+T ok control_test.nomi :: debug keeps the range syntax
+T   1..4
+T   [1..=2, 3..4]
+T test result: FAILED. 1 passed, 3 failed
+T
+C TestIRTestBody_ReturnArmInAssertionSubject@c50a430e
+A test --all --timeout 0 control_test.nomi
+E 1
+N 4
+H f690a683233cf8a0c541fc99d129fd25507418f95276af5fa5ef0bb65251b32b
+S -- control_test.nomi 709 --
+S import std::io
+S
+S fn get(ok: Bool) -> Result<String, String>
+S   if ok then
+S     Ok("x")
+S   else
+S     Err("no")
+S   end
+S end
+S
+S fn bye()
+S   io.print("deferred")
+S end
+S
+S test "a return arm ends the case"
+S   defer bye()
+S   assert case get(False)
+S     Ok(d) -> d
+S     Err(_) -> return
+S   end == "y"
+S   io.print("not reached")
+S end
+S
+S test "the other arm is the subject"
+S   assert case get(True)
+S     Ok(d) -> d
+S     Err(_) -> return
+S   end == "y"
+S end
+S
+S test "an arm's block that leaves"
+S   assert case get(False)
+S     Ok(d) -> d
+S     Err(e) ->
+S       begin
+S         io.print("left with ${e}")
+S         return
+S       end
+S   end == "y"
+S end
+S
+S test "a subject's operand that leaves"
+S   assert "x" == begin
+S     io.print("operand left")
+S     return
+S   end
+S end
+S
+S
+T ok control_test.nomi :: a return arm ends the case
+T   deferred
+T FAIL control_test.nomi :: the other arm is the subject
+T   line 25: assertion failed
+T     assert case get(True)
+T         Ok(d)  -> d
+T         Err(_) -> return
+T     end == "y"
+T     values:
+T       get(True)
+T         = Ok("x")
+T       case get(True)
+T           Ok(d)  -> d
+T           Err(_) -> return
+T       end
+T         = "x"
+T ok control_test.nomi :: an arm's block that leaves
+T   left with no
+T ok control_test.nomi :: a subject's operand that leaves
+T   operand left
+T test result: FAILED. 3 passed, 1 failed
+T
+C TestIRTestBody_WalkOnlyBoundaries@d9cd47ad
+A test --all --timeout 0 boundary_test.nomi
+E 0
+N 2
+H 62e9270b306b3464a6f828895fd328bc9950c29a06a77f33033ac771cee28b96
+S -- boundary_test.nomi 176 --
+S type Id Int end
+S
+S test "two vectors compared with =="
+S   assert Vector[1, 2] == Vector[1, 2]
+S end
+S
+S test "two lists of a distinct compared with =="
+S   assert [Id(1)] == [Id(1)]
+S end
+S
+S
+T ok boundary_test.nomi :: two vectors compared with ==
+T ok boundary_test.nomi :: two lists of a distinct compared with ==
+T test result: ok. 2 passed, 0 failed
+T
+C TestIRTestBody_WalkOnlyCasesKeepDeclarationOrder@bb7139c3
+A test --all --timeout 0 control_test.nomi
+E 1
+N 5
+H 4c25020306aab8d7a23590df9b506fde187887d54c020685e8b70cdb39a68b8d
+S -- control_test.nomi 412 --
+S test "first, read back"
+S   assert 1 + 1 == 2
+S end
+S
+S test "second, walk-only"
+S   x = 3
+S   if x > 2 then
+S       assert x == 3
+S   else
+S       assert x == 0
+S   end
+S end
+S
+S group "grouped"
+S   setup {n: 5}
+S
+S   test "third, grouped", {n:}
+S     assert n == 5
+S   end
+S end
+S
+S test "fourth, read back"
+S   assert "a" + "b" == "ab"
+S end
+S
+S test "fifth, walk-only and failing"
+S   y = 1
+S   case y
+S     1 -> assert y == 2
+S     _ -> assert False
+S   end
+S end
+S
+S
+T ok control_test.nomi :: first, read back
+T ok control_test.nomi :: second, walk-only
+T ok control_test.nomi :: grouped / third, grouped
+T ok control_test.nomi :: fourth, read back
+T FAIL control_test.nomi :: fifth, walk-only and failing
+T   line 29: assertion failed
+T     assert y == 2
+T     values:
+T       y
+T         = 1
+T test result: FAILED. 4 passed, 1 failed
+T

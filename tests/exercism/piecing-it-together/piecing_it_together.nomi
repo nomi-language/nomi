@@ -92,7 +92,7 @@ fn fits?(clues: Clues, jigsaw: Jigsaw) -> Bool
         ]
         |> Iter.all_match?(fn (known, actual) -> agrees?(known, actual))
 
-    ratio_agrees = Iter.all_match?(clues.aspect_ratio, fn ratio ->
+    ratio_agrees = Iter.all_match?(Option.to_list(clues.aspect_ratio), fn ratio ->
         Float.equal_within?(ratio, jigsaw.aspect_ratio, 1e-9)
     end)
 
@@ -101,7 +101,7 @@ end
 
 /// Whether `actual` is the `known` value, when there is one.
 fn agrees?<T>(known: Option<T>, actual: T) -> Bool where T: Equatable
-    Iter.all_match?(known, fn item -> item == actual)
+    Option.with_default(known, actual) == actual
 end
 
 /// The row counts worth trying: the known one, or every count up to a bound
@@ -149,7 +149,7 @@ fn column_rule(clues: Clues) -> Option<(Int) -> List<Int>>
             end)
 
         {aspect_ratio: Some(ratio), ..} ->
-            Some(fn rows -> Iter.to_list(nearest(Int.to_float(rows) * ratio)))
+            Some(fn rows -> Option.to_list(nearest(Int.to_float(rows) * ratio)))
 
         {format: Some(.Square), ..} ->
             Some(fn rows -> [rows])

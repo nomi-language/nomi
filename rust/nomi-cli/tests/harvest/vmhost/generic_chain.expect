@@ -1,0 +1,487 @@
+# Programs that tests of the Go compiler and engine ran, and what each prints.
+# rust/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 10
+declared-cases 0
+failing 0
+C TestSubtype_AGenericChainRunsAtItsOwnArguments@b8746c25
+A run main.nomi
+E 0
+N 0
+H 9f50247f15426a6d10ee43a708a348a354b50a5868088fc12c5152b8cd4efd88
+S -- main.nomi 683 --
+S type Short<T> List<T>
+S     when fn xs -> List.length(xs) < 4
+S end
+S
+S type Tiny<T> Short<T>
+S     when fn Short(xs) -> List.length(xs) < 2
+S end
+S
+S subtype S<T> List<T>
+S     when fn xs -> List.length(xs) < 4
+S end
+S
+S subtype S2<T> S<T>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S subtype S3<T> S2<T>
+S     when fn xs -> List.length(xs) < 2
+S end
+S
+S type Pair<A, B> (A, B) end
+S
+S type Flip<A, B> Pair<B, A>
+S     when fn Pair(_, _) -> True
+S end
+S
+S type Held<T> S<T> end
+S
+S fn held(xs: S<String>) -> Held<String>
+S     xs |> Held()
+S end
+S
+S fn main()
+S     dbg Tiny(["a"])
+S     dbg Tiny(Short["b"])
+S     dbg S3(["c"])
+S     dbg S3["d"]
+S     dbg Flip(Pair("e", 1))
+S     dbg held(["f"])
+S     dbg Held(S["g"])
+S     dbg Held(S([1]))
+S end
+S
+S
+T dbg line 34: Tiny(["a"]) = Tiny(Short(["a"]))
+T dbg line 35: Tiny(Short["b"]) = Tiny(Short(["b"]))
+T dbg line 36: S3(["c"]) = ["c"]
+T dbg line 37: S3["d"] = ["d"]
+T dbg line 38: Flip(Pair("e", 1)) = Flip(Pair("e", 1))
+T dbg line 39: held(["f"]) = Held(["f"])
+T dbg line 40: Held(S["g"]) = Held(["g"])
+T dbg line 41: Held(S([1])) = Held([1])
+T
+C TestSubtype_AGenericChainRunsAtItsOwnArguments@c7bea333
+A run main.nomi
+E 1
+N 0
+H 266aed31b58db33e1cd2b4a6968dec56534e90a2197b8a3c70886dd8dad293e9
+S -- main.nomi 688 --
+S type Short<T> List<T>
+S     when fn xs -> List.length(xs) < 4
+S end
+S
+S type Tiny<T> Short<T>
+S     when fn Short(xs) -> List.length(xs) < 2
+S end
+S
+S subtype S<T> List<T>
+S     when fn xs -> List.length(xs) < 4
+S end
+S
+S subtype S2<T> S<T>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S subtype S3<T> S2<T>
+S     when fn xs -> List.length(xs) < 2
+S end
+S
+S type Pair<A, B> (A, B) end
+S
+S type Flip<A, B> Pair<B, A>
+S     when fn Pair(_, _) -> True
+S end
+S
+S type Held<T> S<T> end
+S
+S fn held(xs: S<String>) -> Held<String>
+S     xs |> Held()
+S end
+S
+S fn main()
+S     dbg Tiny(["a", "b"])
+S     dbg Tiny(Short["b"])
+S     dbg S3(["c"])
+S     dbg S3["d"]
+S     dbg Flip(Pair("e", 1))
+S     dbg held(["f"])
+S     dbg Held(S["g"])
+S     dbg Held(S([1]))
+S end
+S
+S
+T --- stderr ---
+T error: this Tiny<String> literal breaks its rule: `fn Short(xs) -> List.length(xs) < 2` is false
+T   --> main.nomi:34:14
+T    |
+T 34 |     dbg Tiny(["a", "b"])
+T    |              ^^^^^^^^^^
+T    = help: a literal is checked when the program is compiled; a value known only when it runs goes through `Tiny.option_from(...)`, an `Option<Tiny<String>>`
+T
+C TestSubtype_AGenericChainRunsInEveryArrangement@0287c814
+A run main.nomi
+E 0
+N 0
+H 175d6e37c178055b73c1fc756acd31dfa695366b3558d4b83011fd90070a42af
+S -- main.nomi 491 --
+S type Tiny<T> Short<T>
+S     when fn Short(xs) -> List.length(xs) < 2
+S end
+S
+S type Short<T> List<T>
+S     when fn xs -> List.length(xs) < 4
+S end
+S
+S type Over<T> S<T>
+S     when fn xs -> List.length(xs) < 2
+S end
+S
+S subtype S<T> List<T>
+S     when fn xs -> List.length(xs) < 4
+S end
+S
+S fn main()
+S     dbg Tiny(["a"])
+S     dbg Tiny(Short["b"])
+S     dbg Tiny(Short(["c"]))
+S     t: Tiny<Int> = Tiny([1])
+S     dbg t
+S     dbg Over(["d"])
+S     dbg Over(S["e"])
+S     o: Over<Int> = Over(S[2])
+S     dbg o
+S     dbg Over(S(["f"]))
+S end
+S
+S
+T dbg line 18: Tiny(["a"]) = Tiny(Short(["a"]))
+T dbg line 19: Tiny(Short["b"]) = Tiny(Short(["b"]))
+T dbg line 20: Tiny(Short(["c"])) = Tiny(Short(["c"]))
+T dbg line 22: t = Tiny(Short([1]))
+T dbg line 23: Over(["d"]) = Over(["d"])
+T dbg line 24: Over(S["e"]) = Over(["e"])
+T dbg line 26: o = Over([2])
+T dbg line 27: Over(S(["f"])) = Over(["f"])
+T
+C TestSubtype_AGenericChainRunsInEveryArrangement@0318e2bb
+A run main.nomi
+E 0
+N 0
+H b7700427262b456ebb5f3712ef246b8da37d4f01cdb1998b89a45cb0901f6f1e
+S -- main.nomi 281 --
+S import shorts.{S, Short}
+S import tinys.{Over, Tiny}
+S
+S fn main()
+S     dbg Tiny(["a"])
+S     dbg Tiny(Short["b"])
+S     dbg Tiny(Short(["c"]))
+S     t: Tiny<Int> = Tiny([1])
+S     dbg t
+S     dbg Over(["d"])
+S     dbg Over(S["e"])
+S     o: Over<Int> = Over(S[2])
+S     dbg o
+S     dbg Over(S(["f"]))
+S end
+S
+S -- shorts.nomi 137 --
+S pub type Short<T> List<T>
+S     when fn xs -> List.length(xs) < 4
+S end
+S
+S pub subtype S<T> List<T>
+S     when fn xs -> List.length(xs) < 4
+S end
+S
+S
+S -- tinys.nomi 167 --
+S import shorts.{S, Short}
+S
+S pub type Tiny<T> Short<T>
+S     when fn Short(xs) -> List.length(xs) < 2
+S end
+S
+S pub type Over<T> S<T>
+S     when fn xs -> List.length(xs) < 2
+S end
+S
+S
+S
+T dbg line 5: Tiny(["a"]) = Tiny(Short(["a"]))
+T dbg line 6: Tiny(Short["b"]) = Tiny(Short(["b"]))
+T dbg line 7: Tiny(Short(["c"])) = Tiny(Short(["c"]))
+T dbg line 9: t = Tiny(Short([1]))
+T dbg line 10: Over(["d"]) = Over(["d"])
+T dbg line 11: Over(S["e"]) = Over(["e"])
+T dbg line 13: o = Over([2])
+T dbg line 14: Over(S(["f"])) = Over(["f"])
+T
+C TestSubtype_AGenericChainRunsInEveryArrangement@0e2bb510
+A run main.nomi
+E 0
+N 0
+H 5a5b68e97c75ea32c917514983b3369a19f3f5e8ba189067112880a66544b564
+S -- main.nomi 492 --
+S fn main()
+S     dbg Tiny(["a"])
+S     dbg Tiny(Short["b"])
+S     dbg Tiny(Short(["c"]))
+S     t: Tiny<Int> = Tiny([1])
+S     dbg t
+S     dbg Over(["d"])
+S     dbg Over(S["e"])
+S     o: Over<Int> = Over(S[2])
+S     dbg o
+S     dbg Over(S(["f"]))
+S end
+S
+S type Over<T> S<T>
+S     when fn xs -> List.length(xs) < 2
+S end
+S
+S type Tiny<T> Short<T>
+S     when fn Short(xs) -> List.length(xs) < 2
+S end
+S
+S subtype S<T> List<T>
+S     when fn xs -> List.length(xs) < 4
+S end
+S
+S type Short<T> List<T>
+S     when fn xs -> List.length(xs) < 4
+S end
+S
+S
+S
+T dbg line 2: Tiny(["a"]) = Tiny(Short(["a"]))
+T dbg line 3: Tiny(Short["b"]) = Tiny(Short(["b"]))
+T dbg line 4: Tiny(Short(["c"])) = Tiny(Short(["c"]))
+T dbg line 6: t = Tiny(Short([1]))
+T dbg line 7: Over(["d"]) = Over(["d"])
+T dbg line 8: Over(S["e"]) = Over(["e"])
+T dbg line 10: o = Over([2])
+T dbg line 11: Over(S(["f"])) = Over(["f"])
+T
+C TestSubtype_AGenericChainRunsInEveryArrangement@27678125
+A run main.nomi
+E 0
+N 0
+H aa7fc09962889b8165c5d500c2723c8b4b2403b51950300fce4780fa84c5e3e3
+S -- main.nomi 388 --
+S import shorts.{S, Short}
+S
+S type Tiny<T> Short<T>
+S     when fn Short(xs) -> List.length(xs) < 2
+S end
+S
+S type Over<T> S<T>
+S     when fn xs -> List.length(xs) < 2
+S end
+S
+S fn main()
+S     dbg Tiny(["a"])
+S     dbg Tiny(Short["b"])
+S     dbg Tiny(Short(["c"]))
+S     t: Tiny<Int> = Tiny([1])
+S     dbg t
+S     dbg Over(["d"])
+S     dbg Over(S["e"])
+S     o: Over<Int> = Over(S[2])
+S     dbg o
+S     dbg Over(S(["f"]))
+S end
+S
+S -- shorts.nomi 137 --
+S pub type Short<T> List<T>
+S     when fn xs -> List.length(xs) < 4
+S end
+S
+S pub subtype S<T> List<T>
+S     when fn xs -> List.length(xs) < 4
+S end
+S
+S
+S
+T dbg line 12: Tiny(["a"]) = Tiny(Short(["a"]))
+T dbg line 13: Tiny(Short["b"]) = Tiny(Short(["b"]))
+T dbg line 14: Tiny(Short(["c"])) = Tiny(Short(["c"]))
+T dbg line 16: t = Tiny(Short([1]))
+T dbg line 17: Over(["d"]) = Over(["d"])
+T dbg line 18: Over(S["e"]) = Over(["e"])
+T dbg line 20: o = Over([2])
+T dbg line 21: Over(S(["f"])) = Over(["f"])
+T
+C TestSubtype_AGenericChainRunsInEveryArrangement@76770b0e
+A run main.nomi
+E 0
+N 0
+H 28e93c529e015723d43b7bfbfcea452368816d235372cdb7c4ac1fdffd662a5d
+S -- main.nomi 331 --
+S import shorts
+S import shorts.{S, Short}
+S import tinys.{Over, Tiny}
+S
+S fn main()
+S     dbg shorts.one() == Tiny(["k"])
+S     dbg Tiny(["a"])
+S     dbg Tiny(Short["b"])
+S     dbg Tiny(Short(["c"]))
+S     t: Tiny<Int> = Tiny([1])
+S     dbg t
+S     dbg Over(["d"])
+S     dbg Over(S["e"])
+S     o: Over<Int> = Over(S[2])
+S     dbg o
+S     dbg Over(S(["f"]))
+S end
+S
+S -- shorts.nomi 207 --
+S import tinys.{Tiny}
+S
+S pub type Short<T> List<T>
+S     when fn xs -> List.length(xs) < 4
+S end
+S
+S pub subtype S<T> List<T>
+S     when fn xs -> List.length(xs) < 4
+S end
+S
+S pub fn one() -> Tiny<String>
+S     Tiny(["k"])
+S end
+S
+S -- tinys.nomi 167 --
+S import shorts.{S, Short}
+S
+S pub type Tiny<T> Short<T>
+S     when fn Short(xs) -> List.length(xs) < 2
+S end
+S
+S pub type Over<T> S<T>
+S     when fn xs -> List.length(xs) < 2
+S end
+S
+S
+S
+T dbg line 6: shorts.one() == Tiny(["k"]) = True
+T dbg line 7: Tiny(["a"]) = Tiny(Short(["a"]))
+T dbg line 8: Tiny(Short["b"]) = Tiny(Short(["b"]))
+T dbg line 9: Tiny(Short(["c"])) = Tiny(Short(["c"]))
+T dbg line 11: t = Tiny(Short([1]))
+T dbg line 12: Over(["d"]) = Over(["d"])
+T dbg line 13: Over(S["e"]) = Over(["e"])
+T dbg line 15: o = Over([2])
+T dbg line 16: Over(S(["f"])) = Over(["f"])
+T
+C TestSubtype_AGenericChainRunsInEveryArrangement@a6810047
+A run main.nomi
+E 0
+N 0
+H 175d6e37c178055b73c1fc756acd31dfa695366b3558d4b83011fd90070a42af
+S -- main.nomi 491 --
+S type Short<T> List<T>
+S     when fn xs -> List.length(xs) < 4
+S end
+S
+S type Tiny<T> Short<T>
+S     when fn Short(xs) -> List.length(xs) < 2
+S end
+S
+S subtype S<T> List<T>
+S     when fn xs -> List.length(xs) < 4
+S end
+S
+S type Over<T> S<T>
+S     when fn xs -> List.length(xs) < 2
+S end
+S
+S fn main()
+S     dbg Tiny(["a"])
+S     dbg Tiny(Short["b"])
+S     dbg Tiny(Short(["c"]))
+S     t: Tiny<Int> = Tiny([1])
+S     dbg t
+S     dbg Over(["d"])
+S     dbg Over(S["e"])
+S     o: Over<Int> = Over(S[2])
+S     dbg o
+S     dbg Over(S(["f"]))
+S end
+S
+S
+T dbg line 18: Tiny(["a"]) = Tiny(Short(["a"]))
+T dbg line 19: Tiny(Short["b"]) = Tiny(Short(["b"]))
+T dbg line 20: Tiny(Short(["c"])) = Tiny(Short(["c"]))
+T dbg line 22: t = Tiny(Short([1]))
+T dbg line 23: Over(["d"]) = Over(["d"])
+T dbg line 24: Over(S["e"]) = Over(["e"])
+T dbg line 26: o = Over([2])
+T dbg line 27: Over(S(["f"])) = Over(["f"])
+T
+C TestSubtype_AGenericRefusalNamesTheInstance@700c8235
+A run main.nomi
+E 1
+N 0
+H 254970275e17bd59b8df0cd9f3deec688dc8ee9ad7c01d3f3caac9986b57ccdf
+S -- main.nomi 242 --
+S subtype Short<T> List<T>
+S     when fn xs -> List.length(xs) < 4
+S end
+S
+S subtype Tiny<T> Short<T>
+S     when fn xs -> List.length(xs) < 2
+S end
+S
+S type Held<T> Short<T>
+S     when fn xs -> List.length(xs) < 2
+S end
+S
+S fn main()
+S     dbg Tiny(Short(["a"]))
+S end
+S
+S
+T --- stderr ---
+T error: Tiny(...) takes a literal of List<String>, and `Short(["a"])` is a literal of Short<String>
+T   --> main.nomi:14:14
+T    |
+T 14 |     dbg Tiny(Short(["a"]))
+T    |              ^^^^^^^^^^^^
+T    = help: Tiny is a subtype of Short<String>; check the value with `Tiny.option_from(...)`, which is `Some` when it satisfies `fn xs -> List.length(xs) < 2` and `None` when not
+T
+C TestSubtype_AGenericRefusalNamesTheInstance@dcdcedaf
+A run main.nomi
+E 1
+N 0
+H d94bc5981dbb50c22646478614d385090751d4b97892b443f396cad0342d9f7d
+S -- main.nomi 231 --
+S subtype Short<T> List<T>
+S     when fn xs -> List.length(xs) < 4
+S end
+S
+S subtype Tiny<T> Short<T>
+S     when fn xs -> List.length(xs) < 2
+S end
+S
+S type Held<T> Short<T>
+S     when fn xs -> List.length(xs) < 2
+S end
+S
+S fn main()
+S     dbg Held(5)
+S end
+S
+S
+T --- stderr ---
+T error: type mismatch: expected Held<_>, got Int
+T   --> main.nomi:14:14
+T    |
+T 14 |     dbg Held(5)
+T    |              ^
+T

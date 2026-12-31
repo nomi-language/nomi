@@ -21,7 +21,7 @@
 #                                SQLite's local time is shim.c's, over the
 #                                module's local_offset import: WASI's C
 #                                library reads every zone as UTC
-# and, as the Go build of SQLite this module used before enabled them:
+# and what a program finds in a full build of SQLite:
 #   SQLITE_ENABLE_COLUMN_METADATA  sqlite/describe reads each column's table
 #   SQLITE_ENABLE_FTS5, SQLITE_ENABLE_RTREE, SQLITE_ENABLE_GEOPOLY,
 #   SQLITE_ENABLE_DBSTAT_VTAB, SQLITE_ENABLE_MATH_FUNCTIONS,

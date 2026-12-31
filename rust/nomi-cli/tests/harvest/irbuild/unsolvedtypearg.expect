@@ -1,0 +1,204 @@
+# Programs that tests of the Go compiler and engine ran, and what each prints.
+# rust/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 3
+declared-cases 0
+failing 0
+C TestUnsolvedTypeArg_AGenericLiteralWithAnOpenArgumentRuns@f05d4f01
+A run main.nomi
+E 0
+N 0
+H 778bde544caf2a06c05dd9af762e9c40a81cd0fe548974505bf1f4b410846e73
+S -- main.nomi 800 --
+S import
+S     std::io
+S     shapes.Holder.{Empty}
+S     shapes
+S end
+S
+S enum E<A, B>
+S     X(A)
+S     Y(B)
+S     Z
+S end
+S
+S enum Either2<A, B>
+S     L {
+S         a: A
+S     }
+S     R {
+S         b: B
+S     }
+S end
+S
+S struct Tag<T>
+S     n: Int
+S end
+S
+S fn left?<A, B>(e: Either2<A, B>) -> Bool
+S     case e
+S         .L{a: _} -> True
+S         .R{b: _} -> False
+S     end
+S end
+S
+S fn tag<T>(e: E<T, String>) -> String
+S     case e
+S         .X(_) -> "x"
+S         .Y(s) -> s
+S         .Z -> "z"
+S     end
+S end
+S
+S fn main()
+S     l = Either2.L{a: 1}
+S     io.inspect(l)
+S     io.print(left?(l))
+S     io.print(left?(Either2.R{b: "s"}))
+S     io.inspect([Either2.L{a: 1}, Either2.R{b: "s"}])
+S     io.print(tag(E.Y("y")))
+S     io.print(tag(E.Z))
+S     io.inspect(E.X(1))
+S     io.inspect((E.Z, 1))
+S     io.inspect(Empty)
+S     io.inspect(shapes.Holder.Empty)
+S     io.inspect(Tag{n: 3})
+S end
+S
+S -- shapes.nomi 42 --
+S pub enum Holder<T>
+S     Of T
+S     Empty
+S end
+S
+S
+T L{a: 1}
+T True
+T False
+T [L{a: 1}, R{b: "s"}]
+T y
+T z
+T X(1)
+T (Z, 1)
+T Empty
+T Empty
+T Tag{n: 3}
+T
+C TestUnsolvedTypeArg_ASiblingGenericCallRuns@be47ff09
+A run main.nomi
+E 0
+N 0
+H 10d53326074afbaf6c94d3a514121b0ff1f9833bee452d0988c183062e806cca
+S -- lib.nomi 309 --
+S pub fn cnt<T>(xs: List<T>) -> Int
+S     Iter.count(xs)
+S end
+S
+S pub fn some?<T>(m: Option<T>) -> Bool
+S     case m
+S         Some(_) -> True
+S         None -> False
+S     end
+S end
+S
+S pub fn shown<T>(m: Option<T>, d: String) -> String where T: Display
+S     case m
+S         Some(x) -> T.to_string(x)
+S         None -> d
+S     end
+S end
+S
+S -- main.nomi 217 --
+S import
+S     std::io
+S     lib.{cnt}
+S     lib
+S end
+S
+S fn main()
+S     io.print(cnt([]))
+S     io.print(cnt([1, 2]))
+S     io.print(lib.some?(None))
+S     io.print(lib.shown(None, "none"))
+S     io.print(lib.shown(Some(4), "none"))
+S end
+S
+S
+T 0
+T 2
+T False
+T none
+T 4
+T
+C TestUnsolvedTypeArg_AnInstanceAtUnitRuns@73090e28
+A run main.nomi
+E 0
+N 0
+H 48ef28927b1e269ead33c4f8018b75981ea13e74bff67db8be5e7742f9d09921
+S -- lib.nomi 183 --
+S fn some?<T>(m: Option<T>) -> Bool
+S     case m
+S         Some(_) -> True
+S         None -> False
+S     end
+S end
+S
+S pub fn show(x: Int, flag: Bool = some?(None)) -> String
+S     "${x} ${flag}"
+S end
+S
+S -- main.nomi 650 --
+S import
+S     std::io
+S     lib
+S end
+S
+S fn some?<T>(m: Option<T>) -> Bool
+S     case m
+S         Some(_) -> True
+S         None -> False
+S     end
+S end
+S
+S fn ident<T>(x: T) -> T
+S     x
+S end
+S
+S fn twice<T>(x: T) -> List<T>
+S     [x, x]
+S end
+S
+S fn shown<T>(m: Option<T>, d: String) -> String where T: Display
+S     case m
+S         Some(x) -> T.to_string(x)
+S         None -> d
+S     end
+S end
+S
+S fn u() end
+S
+S fn main()
+S     io.print(some?(None))
+S     io.print(some?(Some(u())))
+S     ident(u())
+S     io.inspect(twice(u()))
+S     io.inspect(ident(Ok(1)))
+S     io.print(shown(None, "none"))
+S     io.print(lib.show(1))
+S     f: (Unit) -> Unit = ident
+S     f(u())
+S     [u(), u()] |> Iter.each(io.inspect)
+S end
+S
+S
+T False
+T True
+T [Unit, Unit]
+T Ok(1)
+T none
+T 1 False
+T Unit
+T Unit
+T

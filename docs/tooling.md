@@ -308,11 +308,12 @@ prefixed with their file's name (`ModelsUser`, `OrdersUser`).
 
 ### Caches: `nomi cache`
 
-`nomi run`, `nomi check`, `nomi test` and `nomi build` keep each program
-they check and compile, and the next command over the same files reads it
-instead: an unchanged program of 50,000 lines runs in about 0.06 s
-instead of 2 s. `nomi` keeps four caches, and `nomi cache` prints where
-each is and its size:
+`nomi check` and `nomi test` keep what they found of each program, so a
+program with nothing wrong in it is not checked again while its files are the
+same, and a test that would pass again is skipped ([Unchanged
+tests](#unchanged-tests)). A command that runs a program compiles it each
+time. `nomi` keeps four caches, and `nomi cache` prints where each is and its
+size:
 
 ```console
 $ nomi cache
@@ -325,8 +326,8 @@ std        /Users/me/.cache/nomi/std                1.2 MiB
 | Cache | What it holds | Moved by |
 |---|---|---|
 | `packages` | Each repository fetched for a project's dependencies ([Dependencies](#dependencies)). | `NOMI_PACKAGE_CACHE` |
-| `artifacts` | Kept programs, compiled WebAssembly modules and the standard library's artifacts. | `NOMI_ARTIFACT_CACHE`, and `NOMI_ARTIFACT_CACHE=off` keeps nothing |
-| `runners` | The `nomi-vm` runners `nomi build` builds, unpacks or downloads ([Executables](#executables)). | `NOMI_RUNNER_CACHE_ROOT` |
+| `artifacts` | What was found of each program and the tests that passed, and compiled WebAssembly modules. | `NOMI_ARTIFACT_CACHE`, and `NOMI_ARTIFACT_CACHE=off` keeps nothing |
+| `runners` | The engines `nomi build` downloads for other platforms ([The engine](#the-engine-a-program-is-written-into)). | `NOMI_RUNNER_CACHE_ROOT` |
 | `std` | The standard library's source, for go-to-definition ([The language server](#the-language-server)). | `NOMI_STD_CACHE_ROOT` |
 
 The user cache directory is `~/Library/Caches` on macOS, `~/.cache` on
@@ -339,8 +340,8 @@ used for a while on its own.
 - `nomi cache prune [name]` removes now what nothing has used for long
   enough, and keeps what recent commands use.
 
-`NOMI_DEBUG_ARTIFACT_CACHE=1` says on standard error why a command read
-or kept no program.
+`NOMI_DEBUG_ARTIFACT_CACHE=1` says on standard error what came of each
+record of the artifact cache.
 
 ## Projects
 
@@ -1043,6 +1044,7 @@ github.com/owner/strutil  v1.1.0   v1.1.0              v2.0.0  through greet
 
 `--offline` on `run`, `test`, `check`, `build`, `effects`, `types`,
 `add` and `fetch` fetches nothing, and names any package the cache lacks.
+`nomi build --offline` downloads no engine either.
 
 #### The effects of an added dependency
 
@@ -1272,9 +1274,8 @@ the root.
 - **Only files and directories install.** A link in a package's own
   directory is an error.
 
-A `nomi` is a release when it was installed from a release archive, with
-`go install github.com/nomi-language/nomi/cmd/nomi@<tag>`, or built in a
-clean checkout at a release tag. `nomi version` names its tag. Any other
+A `nomi` is a release when it was installed from a release archive, or built
+in a clean checkout at a release tag. `nomi version` names its tag. Any other
 build is a `nomi` built from source.
 
 ## Running tests
@@ -1374,10 +1375,8 @@ FAIL coins_test.nomi :: flips forever
 ```
 
 A `subtests` table is one test, so its rows share the limit. A test under
-the debugger has no limit. A test under `Clock.Virtual` that is waiting on
-a socket or a process at its limit cannot be stopped: it fails, and no
-later test of the run starts. A test whose every task waits for another of
-its tasks fails at once (spec §16 *Deadlock*).
+the debugger has no limit. A test whose every task waits for another of its
+tasks fails at once (spec §16 *Deadlock*).
 
 ### Output
 
@@ -1592,7 +1591,8 @@ An empty one is `end` on the header's line.
   `None`, `0`, `""` or `[]`.
 - An `else if` chain is always in block form. So is a binding `else`
   whose statement holds an `if` or a `case`.
-- An inline `if` that something follows on its line goes in parentheses.
+- An inline `if` that something follows on its line goes in parentheses,
+  and so does a pipeline that ends one: `if c then a else (b |> f())`.
   An `if` stage that another stage follows is written in block form.
 - A single-expression lambda whose body is an `if` holding `break`,
   `continue` or `return` goes below the header, closed by `end`, as does a
@@ -1703,10 +1703,10 @@ $ ./app
 ```
 
 `nomi build <file> [-o <out>] [--target <os>/<arch>]` writes one
-executable: the `nomi-vm` binary with the compiled program appended to
-it. It runs `main` exactly as `nomi run` does, with the same arguments,
+executable: the engine that runs Nomi, with the compiled program appended
+to it. It runs `main` exactly as `nomi run` does, with the same arguments,
 input, output and exit status, but starts in a few milliseconds since it
-skips the compiler. It runs on the same VM at `nomi run` speed, and is
+skips the compiler. It runs on the same engine at `nomi run` speed, and is
 not native code.
 
 The executable goes in the working directory, named after the file
@@ -1723,45 +1723,50 @@ directory's.
 - a call its target cannot make ([Effect classes](#effect-classes));
 - a test file.
 
-**Targets.** `--target <os>/<arch>` picks the platform, such as
-`linux/amd64`, `windows/amd64`, `js/wasm` or `wasip1/wasm`. Without it
-the executable is for the platform `nomi` runs on. A built executable
-needs nothing else installed.
+**Targets.** `--target` picks the platform: `darwin/arm64`,
+`darwin/amd64`, `linux/amd64`, `linux/arm64`, `windows/amd64` or
+`wasip1/wasm`. Without it the executable is for the platform `nomi` runs
+on. A built executable needs nothing else installed. No release has an engine for
+`windows/amd64` yet, so that target needs one that you built (below).
 
-#### Where `nomi-vm` comes from
+#### The engine a program is written into
 
-A `nomi` from a release archive carries `nomi-vm` for its own platform.
-For another target, `nomi build` downloads that platform's runners
-archive from the same release, checks it against the release's checksum
-file, and caches it ([Caches](#caches-nomi-cache)); it prints the URL it
-downloads. A `nomi` built from source builds `nomi-vm` from its checkout
-with `go build`.
+`nomi build` writes a program into `nomi-engine`, or into
+`nomi-engine-compiler` when the program imports `std::compiler`. Each platform
+has its own. `nomi` looks for one in this order:
 
-`nomi-vm` comes in a full build and a lean one without the network and
-WebAssembly modules, which a program that reaches neither gets. A program
-that imports `std::compiler` needs `nomi-vm-compiler`, which a release
-ships in an archive of its own per target,
-`nomi_<version>_<os>_<arch>_compiler.tar.gz`, that `nomi build`
-downloads.
+1. for this machine alone, the file that `NOMI_ENGINE_BIN` names;
+2. `<os>_<arch>/nomi-engine` in the directory that `NOMI_ENGINE_DIR` names,
+   with `.exe` after the name for Windows;
+3. for this machine, beside `nomi`, then `engines/<os>_<arch>/` beside it for
+   any platform;
+4. for this machine alone, on `PATH`;
+5. in the runner cache ([Caches](#caches-nomi-cache));
+6. in the release that `nomi` is, whose archive
+   `nomi_<version>_<os>_<arch>_engines.tar.gz` it downloads, checks against the
+   release's checksum file and keeps in that cache. It prints the URL.
+
+A `nomi` built from source is no release and downloads nothing, and
+`--offline` forbids the download. When there is no engine, the message lists
+where it looked and says how to build one. An engine that is built for
+another platform than the target is refused.
 
 #### WebAssembly targets
 
-A WebAssembly target writes `<name>.wasm`, with the program inside the
-module.
+`--target wasip1/wasm` writes `<name>.wasm`, with the program inside the
+module. It needs no file access to start: `wasmtime run hello.wasm` runs it,
+and so does a browser's WASI shim with no file system. Its memory is 1 GiB at
+most, the program included. A program that uses `std::compiler` is refused. A
+program with an `export fn` is written as a WASI reactor instead
+([Embedding](#from-a-wasi-host)). For a browser, `--web` writes a folder with
+the module and what runs it ([A program in the
+browser](#a-program-in-the-browser)).
 
-- **`wasip1/wasm`** needs no file access to start: `wasmtime run
-  hello.wasm` runs it, and so does a browser's WASI shim with no file
-  system. The compiled program, embedded files included, may be at most
-  4 MiB. A program with an `export fn` is written as a WASI reactor
-  instead ([Embedding](#from-a-wasi-host)).
-- **`js/wasm`** is written with `wasm_exec.js`, its support file, and
-  `nomi-node.mjs`, which runs it under Node 22 or later. Its file system
-  is in memory, and a call nests at most 1,000 deep, so a command-line
-  program that reads real files belongs on `wasip1/wasm`.
-
-```console
-$ node nomi-node.mjs hello.wasm [args...]
-```
+The engine is `nomi-engine.wasm`, or for a program with an `export fn`
+`nomi_engine_reactor.wasm`. It is looked for as this machine's is, with
+`wasip1_wasm` as the directory of its platform and `NOMI_ENGINE_WASI` or
+`NOMI_ENGINE_REACTOR` to name the file. A release has both beside `nomi`, and
+`make build-cli` installs both when Rust has the target `wasm32-wasip1`.
 
 ### Effect classes
 
@@ -1780,7 +1785,7 @@ cannot has an effect class:
 | Target | Has |
 |---|---|
 | your platform's executables | every class but `display` |
-| `js/wasm` | `files` (in memory), `network` (through the browser's `fetch`) and `display` (the page's canvas) |
+| `--web` | `files` (in memory), `network` (through the browser's `fetch`) and `display` (the page's canvas) |
 | `wasip1/wasm` | `files` |
 
 `nomi build` refuses a program whose `main`, boot or exported functions
@@ -1822,14 +1827,11 @@ and under `nomi run`:
 
 ```console
 $ nomi-vm app.nomic [args...]
-$ cat app.nomic input.txt | nomi-vm   # the .nomic file framed on stdin
 $ nomi run app.nomic [args...]
 ```
 
-On standard input, `nomi-vm` reads one `.nomic` file and leaves the rest
-as the program's own input, which suits a host with no file system. A
-`nomi-vm` refuses a program written in another program format, and says
-which `nomi` wrote it.
+A `nomi-vm` refuses a program written
+in another program format, and says which `nomi` wrote it.
 
 #### `nomi build-vm`
 
@@ -1838,11 +1840,11 @@ which `nomi` wrote it.
 
 | Command | Writes |
 |---|---|
-| `nomi build-vm [--target <os>/<arch>] [-o <out>]` | `nomi-vm`, with `.exe` or `.wasm` as the target needs, and for `js/wasm` its two support files beside it. |
+| `nomi build-vm [--target <os>/<arch>] [-o <out>]` | `nomi-vm`, with `.exe` or `.wasm` as the target needs. The targets are `nomi build`'s. |
 | `nomi build-vm --reactor [-o <out>]` | `nomi-vm-reactor.wasm`, the WASI reactor, which takes its program through `nomi_load`, with `nomi-wasi.js` and `nomi-wasi.d.ts` beside it ([`nomi-wasi.js`](#nomi-wasijs)). |
 
-`--no-network` writes the lean build, and `--compiler` the one that runs
-a program importing `std::compiler`.
+`--compiler` writes the one that runs a program importing `std::compiler`.
+There is none for WebAssembly.
 
 ### A program in the browser
 
@@ -1852,15 +1854,16 @@ browser. The default folder is `<name>-web`:
 
 | File | What it is |
 |---|---|
-| `app.wasm` | The `js/wasm` module, with its memory capped at 1 GiB. |
+| `app.wasm` | The engine and the program, with its memory capped at 1 GiB. |
+| `engine/` | The scripts that `nomi.js` runs the program with. |
 | `nomi.js` | An ES module: the loader, with its `run` and `load` functions. |
 | `nomi.d.ts` | TypeScript declarations for `nomi.js` ([From a page](#from-a-page)). |
 | `index.html` | A page that runs `main`, with an output pane and an input line. A program that draws (std::canvas) also gets a canvas above the output and a Stop button. |
 | `locales/<tag>.nomil` | For a program that lists its locales, one file per listed locale that `[i18n].web_embedded` leaves out ([Locales in the browser](#locales-in-the-browser)). |
 
 The page needs a server: `python3 -m http.server -d hello-web` serves one
-locally. Serve `app.wasm` as `Content-Type: application/wasm`, compressed
-with brotli or gzip (a hello world is 11 MB, 2 MB with brotli), as
+locally. A program that uses `std::compiler` is refused. Serve `app.wasm` as `Content-Type: application/wasm`, compressed
+with brotli or gzip (a hello world is 8.2 MB, 1.9 MB with brotli), as
 Cloudflare Pages, Netlify and Vercel do. The page has no inline script,
 so it works under a strict `script-src`.
 
@@ -1873,6 +1876,9 @@ page loads `nomi.js` and calls `run` itself, or holds an element with
 `data-nomi-program="app.wasm"`, on which `nomi.js` mounts the generated
 page's terminal. To show a program that draws, the page passes a
 `<canvas>` as `run`'s `canvas` option, or puts one inside that element.
+
+The engine is `nomi-engine-web.wasm`, which `NOMI_ENGINE_WEB` names or which
+is where [the modules of `wasip1/wasm`](#webassembly-targets) are.
 
 #### Running it from a page
 
@@ -2009,17 +2015,23 @@ every locale.
 #### Locales in the browser
 
 A site may offer many locales while each reader reads one, so `nomi build
---web` compiles into `app.wasm` only the locales `[i18n].web_embedded`
-names (the source locale unless it says otherwise), and writes each other
-listed locale to `locales/<tag>.nomil` beside it. A program shows a page
-in such a locale only after [`Locale.load`](/reference/locale/#localeload)
-has fetched its file. Anywhere but a browser build, `Locale.load` returns
-at once.
+--web` puts in `app.wasm` only the locales `[i18n].web_embedded` names (the
+source locale unless it says otherwise), and writes each other listed
+locale to `locales/<tag>.nomil` beside it. The file holds the parts of the
+locale's data that the program reads, and the program's translations.
+
+A program shows a page in such a locale only after
+[`Locale.load`](/reference/locale/#localeload) has fetched its file, once
+for each run. Anywhere but a browser build, `Locale.load` returns at once.
+A program that formats no number, list or phrase has every listed locale
+in `app.wasm` and no `locales/` folder. A build removes the locale files
+an earlier build left in the folder.
 
 ## Embedding
 
 A program with exported functions (spec §7 *Exported Functions*) is
-called by a host: a web page, a WASI runner or a Go program. It needs no
+called by a host: a web page, or a program in any language that runs
+WebAssembly. It needs no
 `fn main`. `nomi build --web` and `nomi build --target wasip1/wasm` build
 it, and `nomi check` and `nomi test` treat it as any program, its
 exported functions included. This page covers each kind of host.
@@ -2038,8 +2050,8 @@ game = await nomi.call("guess", game, "e");
 ```
 
 - `load(url, options)` starts the program in its own worker and runs its
-  `main` first when it has one. It takes `stdout` and `stderr` as `run`
-  does ([Running it from a page](#running-it-from-a-page)).
+  `main` first when it has one. It takes `args`, `env`, `stdout`, `stderr` and
+  `locales` as `run` does ([Running it from a page](#running-it-from-a-page)).
 - `call(name, ...args)` encodes the arguments as JSON, runs the function,
   and resolves with its decoded result. Calls run one at a time, on the
   one program, so a `once` value an earlier call forced is not computed
@@ -2080,7 +2092,8 @@ host.
 The reactor imports one function besides WASI's, which the runner must
 supply: `nomi.host_call(key_ptr, key_len, args_ptr, args_len: i32) ->
 i64` ([Host functions](#host-functions-the-runner-answers)). A runner
-with none to answer passes `{ nomi: { host_call: () => 0n } }`.
+with none to answer passes `{ nomi: { host_call: () => 0n } }`. The memory
+that a runner passes the reactor must come from `nomi_alloc`.
 
 A result is UTF-8 JSON: `{"ok": value}`, with `null` for a `Unit`, or
 `{"error": "diagnostic"}`. The module stays usable after an error. The
@@ -2140,7 +2153,7 @@ A runner that loads scripts it did not write passes options to
 | Option | Export | What it holds |
 |---|---|---|
 | `"std"` | `nomi_load_with` | The effects the program may have, named as an [effects list](#effects-lists) names them. An empty array allows none. Without the key, std calls are not held. |
-| `"host"` | `nomi_load_with` | The keys of the host functions linked into the runner that the program may call (`["lookup"]`). |
+| `"host"` | `nomi_load_with` | The keys of the program's own `host fn`s that it may call (`["lookup"]`). With `"std"` and without this key, it may call none. |
 | `"host_calls"` | `nomi_load_with` | The keys of the program's own `host fn`s that the runner answers through `nomi.host_call`. |
 | `"timeout_ms"` | both | How long the boot and each call may run, in milliseconds. On `nomi_call_with` it bounds that call alone. |
 
@@ -2186,9 +2199,9 @@ const instance = await WebAssembly.instantiate(module, { ...wasi.getImportObject
 x = instance.exports;
 ```
 
-A `host fn` whose parameters or result cannot cross as JSON, such as a
-function value, can be answered only from Go. A host function runs to
-its end inside the Nomi call, and `"timeout_ms"` cannot stop it partway.
+The load refuses a `host fn` whose parameters or result cannot cross as
+JSON, such as a function value. A host function runs to its end inside the
+Nomi call, and `"timeout_ms"` cannot stop it partway.
 
 ### `nomi-wasi.js`
 
@@ -2208,25 +2221,6 @@ Both take `std`, `host` and `timeoutMs`, passed as the options above, and
 `runtime.load(nomic, {hosts: {greet: (name) => "hi, " + name}})`. Without
 `nomic`, they use the program built into the module.
 
-### From Go
-
-A Go program loads Nomi with the `vmhost` package, and runs `.nomic`
-files with `vmrunner`, which links no compiler. Either holds a program it
-did not write to a list with `WithEffects`: the names an effects list
-uses, plus `host:<key>` for a function the Go program's own host tables
-answer. With no names the program may have no effects:
-
-```go
-p, err := vmhost.LoadSource("rule", src, vmhost.WithEffects())
-rate, err := p.Call(ctx, "discount", vmhost.Fields{"items": 12, "loyal": true})
-```
-
-The load refuses a program over its list before anything runs. The list
-does not confine the files the host gives the program, nor its time and
-memory, which `WithStop` and the contexts passed to each call bound. The
-[vmhost](../vmhost/doc.go) and [vmrunner](../vmrunner/doc.go) package
-docs cover the Go API.
-
 ## Environment variables
 
 These environment variables change how `nomi` and the programs it builds
@@ -2238,7 +2232,7 @@ behave.
 | `NOMI_DIAGNOSTICS` | `short` prints each diagnostic as one `path:line:col: message` line, for every command. |
 | `NOMI_ALL_CALLS` | Any value prints every call the effects lists refuse, as `--all-calls` does ([When it is checked](#when-it-is-checked)). |
 | `NOMI_DEBUG_LOWERING` | `1` adds the compiler's own reason to each "not supported yet" error, for a bug report ([When code cannot run yet](#when-code-cannot-run-yet)). |
-| `NOMI_DEBUG_ARTIFACT_CACHE` | `1` says on standard error why a command read or kept no program, and why each test ran ([Caches](#caches-nomi-cache)). |
+| `NOMI_DEBUG_ARTIFACT_CACHE` | `1` says on standard error what came of each record of the artifact cache, and why each test ran ([Caches](#caches-nomi-cache)). |
 | `NOMI_ENV` | `nomi test` sets it to `test` unless it is set ([The test environment](#the-test-environment)). |
 | `NOMI_PROFILE` | `1` profiles a run, of `nomi run` or of an executable `nomi build` wrote, as `--profile` does. A file name also writes the profile there ([`--profile`](#where-the-time-goes---profile)). |
 | `NOMI_HASH_SEED` | Fixes the seed a run keys its hashes by, which it otherwise draws at random, to reproduce a run that printed a hash. Whoever knows a fixed seed can choose keys that collide. |
@@ -2251,8 +2245,10 @@ behave.
 | `NOMI_RUNNER_CACHE_MAX_ENTRIES` | How many runner directories that cache keeps, 256 unless set; zero or less keeps every one. |
 | `NOMI_STD_CACHE_ROOT` | The directory, in place of `~/.cache/nomi`, under whose `std` the language server writes the standard library's source. |
 | `NOMI_BROWSER` | The command `nomi run --web --open` opens the page with, given its URL, in place of the system's; `none` opens nothing. |
-| `NOMI_GO` | For a `nomi` built from source, the `go` command or Go root to build `nomi-vm` with ([Installing Nomi](install.md)). |
-| `NOMI_COMPILER_SOURCE` | For a `nomi` built from source, a checkout of the compiler to build `nomi-vm` from ([Installing Nomi](install.md)). |
+| `NOMI_ENGINE_BIN` | The engine that a build for this machine writes a program into. `nomi-engine-compiler` is taken from beside it ([The engine](#the-engine-a-program-is-written-into)). |
+| `NOMI_ENGINE_DIR` | A directory with the engines of each platform, such as `linux_amd64/nomi-engine` ([The engine](#the-engine-a-program-is-written-into)). |
+| `NOMI_ENGINE_WASI`, `NOMI_ENGINE_REACTOR` | The engine's WebAssembly modules that `--target wasip1/wasm` writes a program into, the second for a program with an `export fn` ([WebAssembly targets](#webassembly-targets)). |
+| `NOMI_ENGINE_WEB` | The engine's WebAssembly module that `--web` writes a program into ([A program in the browser](#a-program-in-the-browser)). |
 
 ## Editors and debugger
 
@@ -2309,8 +2305,9 @@ $ nomi upgrade
 ```
 
 `nomi upgrade` downloads the latest release for this platform, checks it
-against the release's checksums, and renames it over the running `nomi`.
-The new `nomi` then rewrites the support of each editor that `nomi editor
+against the release's checksums, and replaces the running `nomi` and the
+engines beside it. It writes them all before it replaces the first, and when
+one cannot be replaced it puts back those before it. The new `nomi` then rewrites the support of each editor that `nomi editor
 install` set up from another version; restart the editor afterward.
 `nomi upgrade v0.0.1` installs that release, an older one too. `--check`
 prints this version, the latest release and the editors it would rewrite,
@@ -2318,7 +2315,7 @@ and changes nothing.
 
 A `nomi` installed by Homebrew, or built from source, is not replaced:
 `nomi upgrade` prints the command that updates it (`brew upgrade nomi`,
-`git pull` and `go install`, or `go install ...@latest`) and rewrites the
+or `git pull` and `make build-cli`) and rewrites the
 editors' support from the running `nomi`. A dev extension, and any other
 support `nomi` did not write, is left alone. VS Code's extension records no
 version, so it is rewritten only when `nomi` was replaced.

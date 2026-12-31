@@ -1,0 +1,740 @@
+# Programs that tests of the Go compiler and engine ran, and what each prints.
+# rust/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 16
+declared-cases 0
+failing 0
+C TestOpaque_ARefusedConstructionIsOneDiagnostic@3085a4a5
+A run main.nomi
+E 1
+N 0
+H 46511caad6032f2a296cc2ce638a4ecb3bd6b4183fe5dd4737c1fde5e3429cf9
+S -- lib.nomi 349 --
+S pub opaque type Meters Int end
+S
+S pub opaque type Date (Int, Int) end
+S
+S pub opaque enum Status
+S     Active
+S     Boxed(Int)
+S end
+S
+S pub opaque struct Span
+S     low: Int
+S     high: Int
+S end
+S
+S pub fn meters(n: Int) -> Meters
+S     Meters(n)
+S end
+S
+S pub fn span(low: Int, high: Int) -> Span
+S     Span{low:, high:}
+S end
+S
+S pub fn width(s: Span) -> Int
+S     s.high - s.low
+S end
+S
+S -- main.nomi 56 --
+S import lib
+S
+S fn main()
+S     dbg lib.Status.Boxed("x")
+S end
+S
+S
+T --- stderr ---
+T error: constructor of opaque type 'Status' is private to `lib.nomi` — use an exported constructor function
+T  --> main.nomi:4:20
+T   |
+T 4 |     dbg lib.Status.Boxed("x")
+T   |                    ^^^^^
+T
+C TestOpaque_ARefusedConstructionIsOneDiagnostic@52cd47c3
+A run main.nomi
+E 1
+N 0
+H 0dbe8f42bbcc4ce9a434151e0fa51e46e6d0c0c8aa566e5fc4d64dec9936630c
+S -- lib.nomi 349 --
+S pub opaque type Meters Int end
+S
+S pub opaque type Date (Int, Int) end
+S
+S pub opaque enum Status
+S     Active
+S     Boxed(Int)
+S end
+S
+S pub opaque struct Span
+S     low: Int
+S     high: Int
+S end
+S
+S pub fn meters(n: Int) -> Meters
+S     Meters(n)
+S end
+S
+S pub fn span(low: Int, high: Int) -> Span
+S     Span{low:, high:}
+S end
+S
+S pub fn width(s: Span) -> Int
+S     s.high - s.low
+S end
+S
+S -- main.nomi 57 --
+S import lib
+S
+S fn main()
+S     "x" |> lib.Meters() |> dbg
+S end
+S
+S
+T --- stderr ---
+T error: constructor of opaque type 'Meters' is private to `lib.nomi` — use an exported constructor function
+T  --> main.nomi:4:16
+T   |
+T 4 |     "x" |> lib.Meters() |> dbg
+T   |                ^^^^^^
+T
+C TestOpaque_ARefusedConstructionIsOneDiagnostic@775ba983
+A run main.nomi
+E 0
+N 0
+H 10d35d2b322ce3c284d24ec2be2611dda3a23fc4994e1ca20bc26487d57a7c7b
+S -- lib.nomi 349 --
+S pub opaque type Meters Int end
+S
+S pub opaque type Date (Int, Int) end
+S
+S pub opaque enum Status
+S     Active
+S     Boxed(Int)
+S end
+S
+S pub opaque struct Span
+S     low: Int
+S     high: Int
+S end
+S
+S pub fn meters(n: Int) -> Meters
+S     Meters(n)
+S end
+S
+S pub fn span(low: Int, high: Int) -> Span
+S     Span{low:, high:}
+S end
+S
+S pub fn width(s: Span) -> Int
+S     s.high - s.low
+S end
+S
+S -- main.nomi 92 --
+S import lib
+S
+S fn main()
+S     m = lib.meters(5)
+S     dbg m
+S     dbg lib.width(lib.span(1, 4))
+S end
+S
+S
+T dbg line 5: m = <opaque Meters>
+T dbg line 6: lib.width(lib.span(1, 4)) = 3
+T
+C TestOpaque_ARefusedConstructionIsOneDiagnostic@7f257c4a
+A run main.nomi
+E 1
+N 0
+H 241d458d33e20751c787c772ee2129429195a5cd7f9030a9f166830b2c77a5aa
+S -- lib.nomi 349 --
+S pub opaque type Meters Int end
+S
+S pub opaque type Date (Int, Int) end
+S
+S pub opaque enum Status
+S     Active
+S     Boxed(Int)
+S end
+S
+S pub opaque struct Span
+S     low: Int
+S     high: Int
+S end
+S
+S pub fn meters(n: Int) -> Meters
+S     Meters(n)
+S end
+S
+S pub fn span(low: Int, high: Int) -> Span
+S     Span{low:, high:}
+S end
+S
+S pub fn width(s: Span) -> Int
+S     s.high - s.low
+S end
+S
+S -- main.nomi 51 --
+S import lib
+S
+S fn main()
+S     dbg lib.Span{low: 1}
+S end
+S
+S
+T --- stderr ---
+T error: constructor of opaque type 'Span' is private to `lib.nomi` — use an exported constructor function
+T  --> main.nomi:4:13
+T   |
+T 4 |     dbg lib.Span{low: 1}
+T   |             ^^^^
+T
+C TestOpaque_ARefusedConstructionIsOneDiagnostic@a90dce8d
+A run main.nomi
+E 1
+N 0
+H 7d9e7f50c2762155813d7c292ad5da124394575dc3f156e87d270bcb4f7fdfd9
+S -- lib.nomi 349 --
+S pub opaque type Meters Int end
+S
+S pub opaque type Date (Int, Int) end
+S
+S pub opaque enum Status
+S     Active
+S     Boxed(Int)
+S end
+S
+S pub opaque struct Span
+S     low: Int
+S     high: Int
+S end
+S
+S pub fn meters(n: Int) -> Meters
+S     Meters(n)
+S end
+S
+S pub fn span(low: Int, high: Int) -> Span
+S     Span{low:, high:}
+S end
+S
+S pub fn width(s: Span) -> Int
+S     s.high - s.low
+S end
+S
+S -- main.nomi 63 --
+S import lib
+S
+S fn main()
+S     n: Int = lib.Meters(1)
+S     dbg n
+S end
+S
+S
+T --- stderr ---
+T error: constructor of opaque type 'Meters' is private to `lib.nomi` — use an exported constructor function
+T  --> main.nomi:4:18
+T   |
+T 4 |     n: Int = lib.Meters(1)
+T   |                  ^^^^^^
+T
+C TestOpaque_ARefusedConstructionIsOneDiagnostic@df86a460
+A run main.nomi
+E 1
+N 0
+H 8f991891367ef3ddf634fa9e4718c21dc116587883bcc1ea6d1678d6d2a35c52
+S -- lib.nomi 349 --
+S pub opaque type Meters Int end
+S
+S pub opaque type Date (Int, Int) end
+S
+S pub opaque enum Status
+S     Active
+S     Boxed(Int)
+S end
+S
+S pub opaque struct Span
+S     low: Int
+S     high: Int
+S end
+S
+S pub fn meters(n: Int) -> Meters
+S     Meters(n)
+S end
+S
+S pub fn span(low: Int, high: Int) -> Span
+S     Span{low:, high:}
+S end
+S
+S pub fn width(s: Span) -> Int
+S     s.high - s.low
+S end
+S
+S -- main.nomi 51 --
+S import lib
+S
+S fn main()
+S     dbg lib.Meters(1, 2)
+S end
+S
+S
+T --- stderr ---
+T error: constructor of opaque type 'Meters' is private to `lib.nomi` — use an exported constructor function
+T  --> main.nomi:4:13
+T   |
+T 4 |     dbg lib.Meters(1, 2)
+T   |             ^^^^^^
+T
+C TestOpaque_ARefusedConstructionIsOneDiagnostic@e2318915
+A run main.nomi
+E 1
+N 0
+H 2abb8e32da2adc1cb287b9e7ab7538e108f60558560ecaf7ec739660a3766077
+S -- lib.nomi 349 --
+S pub opaque type Meters Int end
+S
+S pub opaque type Date (Int, Int) end
+S
+S pub opaque enum Status
+S     Active
+S     Boxed(Int)
+S end
+S
+S pub opaque struct Span
+S     low: Int
+S     high: Int
+S end
+S
+S pub fn meters(n: Int) -> Meters
+S     Meters(n)
+S end
+S
+S pub fn span(low: Int, high: Int) -> Span
+S     Span{low:, high:}
+S end
+S
+S pub fn width(s: Span) -> Int
+S     s.high - s.low
+S end
+S
+S -- main.nomi 46 --
+S import lib
+S
+S fn main()
+S     dbg lib.Date(1)
+S end
+S
+S
+T --- stderr ---
+T error: constructor of opaque type 'Date' is private to `lib.nomi` — use an exported constructor function
+T  --> main.nomi:4:13
+T   |
+T 4 |     dbg lib.Date(1)
+T   |             ^^^^
+T
+C TestOpaque_ARefusedConstructionIsOneDiagnostic@f30c3af8
+A run main.nomi
+E 1
+N 0
+H e89caa9b5cc6252b0438248c1e7590f662cfc8a15872421c617e83727536d887
+S -- lib.nomi 349 --
+S pub opaque type Meters Int end
+S
+S pub opaque type Date (Int, Int) end
+S
+S pub opaque enum Status
+S     Active
+S     Boxed(Int)
+S end
+S
+S pub opaque struct Span
+S     low: Int
+S     high: Int
+S end
+S
+S pub fn meters(n: Int) -> Meters
+S     Meters(n)
+S end
+S
+S pub fn span(low: Int, high: Int) -> Span
+S     Span{low:, high:}
+S end
+S
+S pub fn width(s: Span) -> Int
+S     s.high - s.low
+S end
+S
+S -- main.nomi 47 --
+S import lib
+S
+S fn main()
+S     dbg lib.Meters()
+S end
+S
+S
+T --- stderr ---
+T error: constructor of opaque type 'Meters' is private to `lib.nomi` — use an exported constructor function
+T  --> main.nomi:4:13
+T   |
+T 4 |     dbg lib.Meters()
+T   |             ^^^^^^
+T
+C TestOpaque_ARefusedConstructionOfATypeWithARuleIsOneDiagnostic@1bceeb74
+A run main.nomi
+E 1
+N 0
+H e0a11d707d65e23922638a0913dab78398baf84dab90afc8170550a0a7f2c307
+S -- lib.nomi 340 --
+S pub opaque type Percent Int
+S     when fn n -> n <= 100
+S end
+S
+S pub opaque type Meters Int end
+S
+S pub opaque struct Span
+S     low:  Int
+S     high: Int
+S     when fn span -> span.low <= span.high
+S end
+S
+S pub fn half() -> Percent
+S     Percent(50)
+S end
+S
+S pub fn unit() -> Span
+S     Span{low: 0, high: 1}
+S end
+S
+S pub fn width(s: Span) -> Int
+S     s.high - s.low
+S end
+S
+S -- main.nomi 49 --
+S import lib
+S
+S fn main()
+S     dbg lib.Percent(5)
+S end
+S
+S
+T --- stderr ---
+T error: constructor of opaque type 'Percent' is private to `lib.nomi` — use an exported constructor function
+T  --> main.nomi:4:13
+T   |
+T 4 |     dbg lib.Percent(5)
+T   |             ^^^^^^^
+T
+C TestOpaque_ARefusedConstructionOfATypeWithARuleIsOneDiagnostic@48cdb4cb
+A run main.nomi
+E 1
+N 0
+H 3ffa259e9bd2ecdef64a9e5f26f4869bc234285b9393a3607dae850d7de816b4
+S -- lib.nomi 340 --
+S pub opaque type Percent Int
+S     when fn n -> n <= 100
+S end
+S
+S pub opaque type Meters Int end
+S
+S pub opaque struct Span
+S     low:  Int
+S     high: Int
+S     when fn span -> span.low <= span.high
+S end
+S
+S pub fn half() -> Percent
+S     Percent(50)
+S end
+S
+S pub fn unit() -> Span
+S     Span{low: 0, high: 1}
+S end
+S
+S pub fn width(s: Span) -> Int
+S     s.high - s.low
+S end
+S
+S -- main.nomi 51 --
+S import lib
+S
+S fn main()
+S     dbg lib.Percent(150)
+S end
+S
+S
+T --- stderr ---
+T error: constructor of opaque type 'Percent' is private to `lib.nomi` — use an exported constructor function
+T  --> main.nomi:4:13
+T   |
+T 4 |     dbg lib.Percent(150)
+T   |             ^^^^^^^
+T
+C TestOpaque_ARefusedConstructionOfATypeWithARuleIsOneDiagnostic@496d68fc
+A run main.nomi
+E 0
+N 0
+H b60a7eeb9f8b48134396df884579621ab7cde3174bb5cebd93141cf328c79020
+S -- lib.nomi 340 --
+S pub opaque type Percent Int
+S     when fn n -> n <= 100
+S end
+S
+S pub opaque type Meters Int end
+S
+S pub opaque struct Span
+S     low:  Int
+S     high: Int
+S     when fn span -> span.low <= span.high
+S end
+S
+S pub fn half() -> Percent
+S     Percent(50)
+S end
+S
+S pub fn unit() -> Span
+S     Span{low: 0, high: 1}
+S end
+S
+S pub fn width(s: Span) -> Int
+S     s.high - s.low
+S end
+S
+S -- main.nomi 75 --
+S import lib
+S
+S fn main()
+S     dbg lib.half()
+S     dbg lib.width(lib.unit())
+S end
+S
+S
+T dbg line 4: lib.half() = <opaque Percent>
+T dbg line 5: lib.width(lib.unit()) = 1
+T
+C TestOpaque_ARefusedConstructionOfATypeWithARuleIsOneDiagnostic@588eca1d
+A run main.nomi
+E 1
+N 0
+H 9ba316f4f23b0ba8bfda79448a7097d9f965abc9b95d40ec8ac2d1f439debb99
+S -- lib.nomi 340 --
+S pub opaque type Percent Int
+S     when fn n -> n <= 100
+S end
+S
+S pub opaque type Meters Int end
+S
+S pub opaque struct Span
+S     low:  Int
+S     high: Int
+S     when fn span -> span.low <= span.high
+S end
+S
+S pub fn half() -> Percent
+S     Percent(50)
+S end
+S
+S pub fn unit() -> Span
+S     Span{low: 0, high: 1}
+S end
+S
+S pub fn width(s: Span) -> Int
+S     s.high - s.low
+S end
+S
+S -- main.nomi 58 --
+S import lib
+S
+S fn main()
+S     150 |> lib.Percent() |> dbg
+S end
+S
+S
+T --- stderr ---
+T error: constructor of opaque type 'Percent' is private to `lib.nomi` — use an exported constructor function
+T  --> main.nomi:4:16
+T   |
+T 4 |     150 |> lib.Percent() |> dbg
+T   |                ^^^^^^^
+T
+C TestOpaque_ARefusedConstructionOfATypeWithARuleIsOneDiagnostic@82a0878e
+A run main.nomi
+E 1
+N 0
+H 2729115c44c93474ee50704bcb5a43d28e7bf0c8107b7677e8f26f5aacbe0426
+S -- lib.nomi 340 --
+S pub opaque type Percent Int
+S     when fn n -> n <= 100
+S end
+S
+S pub opaque type Meters Int end
+S
+S pub opaque struct Span
+S     low:  Int
+S     high: Int
+S     when fn span -> span.low <= span.high
+S end
+S
+S pub fn half() -> Percent
+S     Percent(50)
+S end
+S
+S pub fn unit() -> Span
+S     Span{low: 0, high: 1}
+S end
+S
+S pub fn width(s: Span) -> Int
+S     s.high - s.low
+S end
+S
+S -- main.nomi 81 --
+S import lib
+S
+S fn main()
+S     Iter.map([1], lib.Meters) |> Iter.to_list() |> dbg
+S end
+S
+S
+T --- stderr ---
+T error: constructor of opaque type 'Meters' is private to `lib.nomi` — use an exported constructor function
+T  --> main.nomi:4:23
+T   |
+T 4 |     Iter.map([1], lib.Meters) |> Iter.to_list() |> dbg
+T   |                       ^^^^^^
+T
+C TestOpaque_ARefusedConstructionOfATypeWithARuleIsOneDiagnostic@9e7677e1
+A run main.nomi
+E 1
+N 0
+H 14d834f73f4197b9dbe1cdd256f972e9dfde818a5a563a1abc72d4b691adfaf6
+S -- lib.nomi 340 --
+S pub opaque type Percent Int
+S     when fn n -> n <= 100
+S end
+S
+S pub opaque type Meters Int end
+S
+S pub opaque struct Span
+S     low:  Int
+S     high: Int
+S     when fn span -> span.low <= span.high
+S end
+S
+S pub fn half() -> Percent
+S     Percent(50)
+S end
+S
+S pub fn unit() -> Span
+S     Span{low: 0, high: 1}
+S end
+S
+S pub fn width(s: Span) -> Int
+S     s.high - s.low
+S end
+S
+S -- main.nomi 82 --
+S import lib
+S
+S fn main()
+S     Iter.map([1], lib.Percent) |> Iter.to_list() |> dbg
+S end
+S
+S
+T --- stderr ---
+T error: constructor of opaque type 'Percent' is private to `lib.nomi` — use an exported constructor function
+T  --> main.nomi:4:23
+T   |
+T 4 |     Iter.map([1], lib.Percent) |> Iter.to_list() |> dbg
+T   |                       ^^^^^^^
+T
+C TestOpaque_ARefusedConstructionOfATypeWithARuleIsOneDiagnostic@e5c67b98
+A run main.nomi
+E 1
+N 0
+H 4e9e055f15310deafd62320377a3f3af7e2071ed80c06aeb72b211beaa706ef1
+S -- lib.nomi 340 --
+S pub opaque type Percent Int
+S     when fn n -> n <= 100
+S end
+S
+S pub opaque type Meters Int end
+S
+S pub opaque struct Span
+S     low:  Int
+S     high: Int
+S     when fn span -> span.low <= span.high
+S end
+S
+S pub fn half() -> Percent
+S     Percent(50)
+S end
+S
+S pub fn unit() -> Span
+S     Span{low: 0, high: 1}
+S end
+S
+S pub fn width(s: Span) -> Int
+S     s.high - s.low
+S end
+S
+S -- main.nomi 62 --
+S import lib
+S
+S fn main()
+S     dbg lib.Span({low: 3, high: 1})
+S end
+S
+S
+T --- stderr ---
+T error: constructor of opaque type 'Span' is private to `lib.nomi` — use an exported constructor function
+T  --> main.nomi:4:13
+T   |
+T 4 |     dbg lib.Span({low: 3, high: 1})
+T   |             ^^^^
+T
+C TestOpaque_ARefusedConstructionOfATypeWithARuleIsOneDiagnostic@ec488836
+A run main.nomi
+E 1
+N 0
+H 2144723521f9703457b92fc1dc78d37140e5190def66d06647394ccebb1b70cb
+S -- lib.nomi 340 --
+S pub opaque type Percent Int
+S     when fn n -> n <= 100
+S end
+S
+S pub opaque type Meters Int end
+S
+S pub opaque struct Span
+S     low:  Int
+S     high: Int
+S     when fn span -> span.low <= span.high
+S end
+S
+S pub fn half() -> Percent
+S     Percent(50)
+S end
+S
+S pub fn unit() -> Span
+S     Span{low: 0, high: 1}
+S end
+S
+S pub fn width(s: Span) -> Int
+S     s.high - s.low
+S end
+S
+S -- main.nomi 60 --
+S import lib
+S
+S fn main()
+S     dbg lib.Span{low: 3, high: 1}
+S end
+S
+S
+T --- stderr ---
+T error: constructor of opaque type 'Span' is private to `lib.nomi` — use an exported constructor function
+T  --> main.nomi:4:13
+T   |
+T 4 |     dbg lib.Span{low: 3, high: 1}
+T   |             ^^^^
+T

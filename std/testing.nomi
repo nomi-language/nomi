@@ -44,9 +44,9 @@ end
 pub host fn check<T>(subject: T) -> Result<T, AssertionFailure>
 
 // The last of `items`, or `fallback` when there are none: a generic host
-// function, whose type parameter crosses to Go as the machine holds the
-// value (internal/hostgen package doc, "Type parameters"). The test below
-// holds that crossing at an Int, a String, a Float, a record and a List.
+// function, whose type parameter crosses to the host function as the machine
+// holds the value. The test below holds that crossing at an Int, a String, a
+// Float, a record and a List.
 host fn last_or<T>(items: List<T>, fallback: T) -> T
 
 test "a generic host function's type parameter crosses as the machine holds it"

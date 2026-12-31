@@ -2,17 +2,19 @@
 # Build every WASM/asset the language-tour runtime needs into
 # tour/.wasm-build/ (gitignored), then stages them into tour/public/nomi/:
 #
-#   nomi.wasm            VM + analyzer (GOOS=js GOARCH=wasm) — nomiRun + nomiSemTokens
-#                        (staged for the site as nomi.wasm.gz; see below)
-#   nomi-draw.wasm       the drawing runner (cmd/nomi-draw): VM, no front end, which
-#                        runs a block's pictures (staged as nomi-draw.wasm.gz)
-#   wasm_exec.js         Go's wasm glue
+#   nomi-web.wasm        the compiler and the engine (rust/nomi-web, a program of
+#                        wasm32-wasip1), staged for the site as nomi-web.wasm.gz;
+#                        src/lib/engine/ is what loads it
 #   tree-sitter-nomi.wasm  the grammar (parser + scanner), via the tree-sitter CLI
 #   highlights.scm       the grammar's highlight queries (same file Zed uses)
 #   web-tree-sitter.{js,wasm}  the web-tree-sitter runtime, vendored from npm
 #
 # So the tour examples highlight from the exact grammar + queries Zed uses,
 # with the analyzer's semantic tokens overlaid — no separate highlight definition.
+#
+# It needs Rust's wasm32-wasip1 target (rustup target add wasm32-wasip1), and it
+# builds rust/nomi-docgen for this machine, which generates pages of the site.
+# With --module it builds and stages the module alone.
 set -euo pipefail
 
 ROOT="$(git -C "$(dirname "${BASH_SOURCE[0]}")" rev-parse --show-toplevel)"
@@ -22,63 +24,35 @@ WTS_VERSION="0.26.9"
 MARKED_VERSION="12.0.2"
 DOMPURIFY_VERSION="3.2.4"
 
-# The stdlib binding registry used to be generated here by
-# cmd/nomi-stdlibbindings. That generator is gone: `std/` declares `host fn`
-# and its Go lives in sibling packages, so internal/stdlibbindings is
-# hand-written and committed. Nothing to generate before the wasm build.
-echo "==> nomi wasm"
-# -buildvcs=false, and runtime/tour_bundle_test.go's rebuild MUST pass the same
-# flag. Without it Go stamps vcs.revision and vcs.modified into the binary, so
-# the artifact's bytes move on every commit and on every clean<->dirty
-# transition even when no source the build reads has changed. MEASURED on one
-# tree, only the working-tree state differing: plain gave 1846d0a3... then
-# 18f1ccf5..., -buildvcs=false gave d236b169... both times. The gate compares
-# the staged file against a rebuild, so with the stamp in place it went red
-# after every commit. Nothing reads a VCS stamp out of an 80 MB browser
-# asset, and it need not publish the commit hash.
-#
-# -trimpath too, also matched by the rebuild. Without it the binary embeds
-# the absolute path of every Go source file it links, from this checkout and
-# from the module cache, so the published bundle carries the build machine's
-# directory layout and home directory. With it those paths are module-relative
-# (github.com/nomi-language/nomi/...), and the bytes no longer depend on where
-# the checkout lives.
-#
-# The std bundle too, also matched by the rebuild: the wasm embeds the
-# stdlib's lowering (internal/irbuild/stdbundle.go), its interfaces and
-# facts (std/shared.go) and its base modules' state (std/state.go), so a
-# page never analyzes or lowers std and does not build the base modules.
-# stdbundlegen makes all three natively from this tree in a temporary
-# directory with a `go build -overlay` file that supplies them under the
-# nomi_stdbundle tag; nothing is written into the source tree. The state's
-# encoding differs from run to run, so the rebuild takes it from the staged
-# wasm (vmhost/tour_bundle_test.go says why that is still exact).
-BUNDLE_DIR="$(mktemp -d)"
-trap 'rm -rf "$BUNDLE_DIR"' EXIT
-go run -C "$ROOT" ./internal/irbuild/stdbundlegen "$BUNDLE_DIR"
-GOOS=js GOARCH=wasm go build -C "$ROOT" -trimpath -buildvcs=false \
-  -tags nomi_stdbundle -overlay "$BUNDLE_DIR/overlay.json" -o "$OUT/nomi.wasm" ./cmd/nomi-wasm
-# Declare a 1 GiB maximum on the module's memory (Go's linker declares none),
-# so a visitor's program that allocates without bound fails with Go's "out of
-# memory" instead of taking the tab to 4 GiB. See internal/wasmmem;
-# vmhost/tour_bundle_test.go applies the same cap to its rebuild.
-go run -C "$ROOT" ./internal/wasmmem/capwasm "$OUT/nomi.wasm"
+SITE_NOMI="$ROOT/tour/public/nomi"
+SITE_LIB="$ROOT/tour/src/lib"
+mkdir -p "$OUT" "$SITE_NOMI"
 
-# The drawing runner, built with the same flags and capped the same way,
-# which vmhost/tour_bundle_test.go's rebuild matches. It links no front end
-# and embeds no std bundle: the compiler hands it each program's image.
-echo "==> drawing runner wasm"
-GOOS=js GOARCH=wasm go build -C "$ROOT" -trimpath -buildvcs=false -o "$OUT/nomi-draw.wasm" ./cmd/nomi-draw
-go run -C "$ROOT" ./internal/wasmmem/capwasm "$OUT/nomi-draw.wasm"
-# The glue must come from the toolchain that built nomi.wasm, which is the one
-# go.mod selects, not whatever `go` resolves to in the caller's cwd.
-GOROOT_WASM="$(go env -C "$ROOT" GOROOT)"
-WASM_EXEC="$GOROOT_WASM/lib/wasm/wasm_exec.js"
-[ -f "$WASM_EXEC" ] || WASM_EXEC="$GOROOT_WASM/misc/wasm/wasm_exec.js"
-# install, not cp: a toolchain from the module cache ships the file read-only,
-# and cp would carry that mode into $OUT and public/nomi/, so the next build's
-# cp over it fails.
-install -m 0644 "$WASM_EXEC" "$OUT/wasm_exec.js"
+echo "==> nomi-web wasm"
+# An expression of any depth is read by calls of that depth, so the module has
+# 16 MiB of stack, where the linker gives 1. Its memory has a 1 GiB maximum, so
+# a visitor's program that allocates without bound stops with "memory
+# allocation failed" instead of taking the tab to 4 GiB. The paths of this
+# machine are left out of it.
+FLAGS="-C link-arg=-zstack-size=16777216 -C link-arg=--max-memory=1073741824"
+FLAGS="$FLAGS --remap-path-prefix=$ROOT=nomi --remap-path-prefix=${CARGO_HOME:-$HOME/.cargo}=cargo"
+FLAGS="$FLAGS --remap-path-prefix=$(rustc --print sysroot)=rust"
+CARGO_PROFILE_RELEASE_STRIP=symbols RUSTFLAGS="${RUSTFLAGS:-} $FLAGS" cargo build \
+  --release --manifest-path "$ROOT/rust/Cargo.toml" --target wasm32-wasip1 --package nomi-web
+cp "${CARGO_TARGET_DIR:-$ROOT/rust/target}/wasm32-wasip1/release/nomi-web.wasm" "$OUT/"
+# It ships gzipped, a third of its size, under the 25 MiB that Cloudflare Pages
+# takes of one file. The browser decompresses it itself (run-worker.js), so
+# nothing depends on the host setting Content-Encoding. -n drops the name and
+# mtime from the header, so the same wasm always gives the same .gz. `npm run
+# build` (check-dist.mjs) fails on any file over 25 MiB and on an uncompressed
+# nomi-web.wasm in dist/.
+rm -f "$SITE_NOMI"/{nomi.wasm,nomi-draw.wasm,nomi-web.wasm}{,.gz} "$SITE_NOMI"/{wasm_exec,go-memfs}.js
+gzip -9 -n -c "$OUT/nomi-web.wasm" > "$SITE_NOMI/nomi-web.wasm.gz"
+rm -rf "$SITE_NOMI/engine"
+cp -R "$SITE_LIB/engine" "$SITE_NOMI/engine"
+size() { wc -c < "$1" | tr -d ' '; }
+echo "nomi-web.wasm: $(size "$OUT/nomi-web.wasm") bytes, $(size "$SITE_NOMI/nomi-web.wasm.gz") gzipped"
+[ "${1-}" = "--module" ] && exit 0
 
 echo "==> grammar wasm + highlight queries"
 # Use the committed grammar WASM instead of building it during deployment:
@@ -101,44 +75,53 @@ cp "$VENDOR/node_modules/web-tree-sitter/web-tree-sitter.wasm" "$OUT/"
 cp "$VENDOR/node_modules/marked/lib/marked.esm.js" "$OUT/marked.esm.js"
 cp "$VENDOR/node_modules/dompurify/dist/purify.es.mjs" "$OUT/purify.es.mjs"
 
+# docgen ARG...: run rust/nomi-docgen. It is linked without the whole-program
+# optimization of a release, which takes longer than the pages do.
+docgen() {
+  CARGO_PROFILE_RELEASE_LTO=off cargo run --quiet --release \
+    --manifest-path "$ROOT/rust/Cargo.toml" -p nomi-docgen -- "$@"
+}
+
 # Generate the stdlib API reference (tour/src/content/docs/reference/) from
-# the stdlib's /// doc comments — Nomi's godoc. Gitignored; regenerated here.
-echo "==> generate stdlib reference (cmd/nomi-docgen)"
+# the stdlib's /// doc comments. Gitignored; regenerated here.
+echo "==> generate stdlib reference (nomi-docgen)"
 REF_DIR="$ROOT/tour/src/content/docs/reference"
 mkdir -p "$REF_DIR"
 rm -f "$REF_DIR"/*.md
-go run -C "$ROOT" ./cmd/nomi-docgen "$REF_DIR"
+docgen "$REF_DIR"
 
 # The Specification pages (tour/src/content/docs/spec/), one per numbered
 # section of docs/spec.md, which stays the one source. Gitignored; the
 # spec's examples are tested from docs/spec.md itself.
-echo "==> generate specification pages (cmd/nomi-docgen -spec)"
-go run -C "$ROOT" ./cmd/nomi-docgen -spec "$ROOT/docs/spec.md" "$ROOT/tour/src/content/docs/spec"
+echo "==> generate specification pages (nomi-docgen -spec)"
+docgen -spec "$ROOT/docs/spec.md" "$ROOT/tour/src/content/docs/spec"
 
 # The Writing Nomi pages (tour/src/content/docs/writing/), one per topic of
 # docs/style.md, which stays the one source. Gitignored; the guide's
 # examples are tested from docs/style.md itself.
-echo "==> generate Writing Nomi pages (cmd/nomi-docgen -style)"
-go run -C "$ROOT" ./cmd/nomi-docgen -style "$ROOT/docs/style.md" "$ROOT/tour/src/content/docs/writing"
+echo "==> generate Writing Nomi pages (nomi-docgen -style)"
+docgen -style "$ROOT/docs/style.md" "$ROOT/tour/src/content/docs/writing"
 
 # The Tooling pages (tour/src/content/docs/tooling/), one per `##` section of
 # docs/tooling.md, which stays the one source. Gitignored.
-echo "==> generate Tooling pages (cmd/nomi-docgen -tooling)"
-go run -C "$ROOT" ./cmd/nomi-docgen -tooling "$ROOT/docs/tooling.md" "$ROOT/tour/src/content/docs/tooling"
+echo "==> generate Tooling pages (nomi-docgen -tooling)"
+docgen -tooling "$ROOT/docs/tooling.md" "$ROOT/tour/src/content/docs/tooling"
 
 # The Examples pages (tour/src/content/docs/examples/), from the Exercism
 # solutions in tests/exercism. They are committed, since the doctests and
 # tour.expect read them; this keeps a build current with the exercises, and
-# TestExamplePagesAreCurrent fails while the committed pages are stale.
-echo "==> generate examples (cmd/nomi-docgen -examples)"
-go run -C "$ROOT" ./cmd/nomi-docgen -examples "$ROOT/tests/exercism" "$ROOT/tour/src/content/docs/examples"
+# the_examples_are_those_in_the_repository (rust/nomi-docgen/tests/pages.rs)
+# fails while the committed pages are stale.
+echo "==> generate examples (nomi-docgen -examples)"
+docgen -examples "$ROOT/tests/exercism" "$ROOT/tour/src/content/docs/examples"
 
 # The files for models: the cheat sheet's page (tour/src/content/docs/
-# cheat-sheet.md, committed; TestCheatSheetPageIsCurrent fails while it is
-# stale) from docs/cheatsheet.md, its one source, and llms.txt,
-# llms-full.txt and cheatsheet.md at the site root (gitignored).
-echo "==> generate the cheat sheet and llms.txt (cmd/nomi-docgen -llms)"
-go run -C "$ROOT" ./cmd/nomi-docgen -llms "$ROOT" "$ROOT/tour"
+# cheat-sheet.md, committed; the_cheat_sheet_is_the_one_in_the_repository, in
+# the same file, fails while it is stale) from docs/cheatsheet.md, its one
+# source, and llms.txt, llms-full.txt and cheatsheet.md at the site root
+# (gitignored).
+echo "==> generate the cheat sheet and llms.txt (nomi-docgen -llms)"
+docgen -llms "$ROOT" "$ROOT/tour"
 
 # The install scripts behind `curl -fsSL https://nomi-lang.org/install.sh | sh`
 # and `irm https://nomi-lang.org/install.ps1 | iex`, from scripts/install.sh
@@ -152,25 +135,9 @@ install -m 0644 "$ROOT/scripts/install.ps1" "$ROOT/tour/public/install.ps1"
 # serves these statically from public/nomi/ (gitignored) — the editable,
 # run-on-type examples load from there (see tour/src/lib/tour-client.mjs).
 echo "==> stage assets for the Starlight tour (tour)"
-SITE_NOMI="$ROOT/tour/public/nomi"
-SITE_LIB="$ROOT/tour/src/lib"
-mkdir -p "$SITE_NOMI"
-# nomi.wasm ships GZIPPED as nomi.wasm.gz, and the uncompressed file is never
-# staged. Cloudflare Pages refuses any file over 25 MiB; the wasm is about
-# 77 MiB (80,558,905 bytes) and about 18.5 MiB gzipped (19,356,871 bytes),
-# measured 2026-11-23. The browser decompresses it itself (run-worker.js), so nothing
-# depends on the host setting Content-Encoding. -n drops the name and mtime
-# from the header, so the same wasm always gives the same .gz. The
-# uncompressed build stays in $OUT. `npm run build` (check-dist.mjs) fails on
-# any file over 25 MiB and on an uncompressed nomi.wasm in dist/.
-rm -f "$SITE_NOMI/nomi.wasm" "$SITE_NOMI/nomi-draw.wasm"
-gzip -9 -n -c "$OUT/nomi.wasm" > "$SITE_NOMI/nomi.wasm.gz"
-# The drawing runner is staged gzipped too, for the same reader in
-# run-worker.js (fetchStaged), though it is far under the limit.
-gzip -9 -n -c "$OUT/nomi-draw.wasm" > "$SITE_NOMI/nomi-draw.wasm.gz"
-cp "$OUT/wasm_exec.js" "$OUT/tree-sitter-nomi.wasm" \
+cp "$OUT/tree-sitter-nomi.wasm" \
    "$OUT/web-tree-sitter.wasm" "$OUT/web-tree-sitter.js" "$OUT/highlights.scm" \
    "$OUT/marked.esm.js" "$OUT/purify.es.mjs" "$SITE_NOMI/"
-cp "$SITE_LIB/highlight.mjs" "$SITE_LIB/run-worker.js" "$SITE_LIB/go-memfs.js" "$SITE_LIB/tour-client.mjs" "$SITE_LIB/sound.mjs" "$SITE_LIB/sound-player.mjs" "$SITE_NOMI/"
+cp "$SITE_LIB/highlight.mjs" "$SITE_LIB/run-worker.js" "$SITE_LIB/tour-client.mjs" "$SITE_LIB/sound.mjs" "$SITE_LIB/sound-player.mjs" "$SITE_NOMI/"
 
 echo "done → $OUT (+ $SITE_NOMI)"

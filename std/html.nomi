@@ -198,7 +198,7 @@ end
 /// numbers as escaped text, an `Html` as it is, a `List<Html>` joined, and
 /// an `Option` of any of them as its value, or nothing for `None`, so
 /// `if shown then Some(part) else None` shows the part or nothing. Element
-/// content writes a `Display` value that is not a `ToHtml` as escaped text;
+/// content writes a value of a `Display` type with no `ToHtml` as escaped text;
 /// a program's own type implements `ToHtml` to render as markup instead.
 //! parts = [Html"<i>a</i>", Html"<i>b</i>"]
 //! assert Html.to_string(Html"<p>${"a < b"} ${2} ${parts}</p>") == "<p>a &lt; b 2 <i>a</i><i>b</i></p>"
@@ -380,9 +380,9 @@ impl OptionalAttribute for Option<String>
     end
 end
 
-// The functions an `Html` literal expands into (the compiler's
-// internal/analysis/html_template.go). Each slot is a call of the one its
-// context chose, so its parameter's interface is the slot's type rule.
+// The functions an `Html` literal expands into (nomi-check's `template`). Each
+// slot is a call of the one its context chose, so its parameter's interface is
+// the slot's type rule.
 fn assemble(parts: List<String>) -> Html
     Html{text: String.join(parts)}
 end

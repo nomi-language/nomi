@@ -1,0 +1,18 @@
+[package]
+name = "nomi-check"
+version = "0.0.0"
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+nomi-syntax = { path = "../nomi-syntax" }
+nomi-locale = { path = "../nomi-locale" }
+nomi-num = { path = "../nomi-num" }
+nomi-phrase = { path = "../nomi-phrase" }
+nomi-text = { path = "../nomi-text" }
+rustc-hash = "2.1"
+
+# The tests ask what an editor asks of texts that are cut short.
+[dev-dependencies]
+nomi-query = { path = "../nomi-query" }

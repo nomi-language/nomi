@@ -1,7 +1,7 @@
-//# The Go-backed half of std::process and std::process::testing: each
-//# crossing that starts a program, reads and writes its streams and waits
-//# for it (internal/stdprocess). It is internal; a program imports
-//# std::process, which builds its values from these and gives them their
+//# The host functions of std::process and std::process::testing: each
+//# crossing that starts a program, reads and writes its streams and
+//# waits for it. It is internal; a program imports std::process,
+//# which builds its values from these and gives them their
 //# documentation.
 
 import

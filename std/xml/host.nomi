@@ -1,7 +1,7 @@
-//# The Go-backed half of std::xml: a reader of XML tokens over a
-//# `Reader` or over text held whole, and the escaping and name check its
-//# writer uses (internal/stdxml, over Go's encoding/xml). It is internal; a
-//# program imports std::xml.
+//# The host functions of std::xml: a reader of XML tokens over a `Reader`
+//# or over text held whole, and the escaping and name check its writer
+//# uses as the machine writes it. It is internal; a program imports
+//# std::xml.
 
 import
     bool.Bool

@@ -1,0 +1,1447 @@
+# Programs that tests of the Go compiler and engine ran, and what each prints.
+# rust/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 43
+declared-cases 0
+failing 0
+C TestHandleEquality_AReaderIsNoKey@335f3ddc
+A check main.nomi
+E 1
+N 0
+H a903b0dfc1645caf6d473d7e334239b24f0dc6202ef136126c2adcb86e54e28d
+S -- main.nomi 98 --
+S import std::io.Reader
+S
+S fn main()
+S     r = Reader.from_text("x")
+S     _ = Hashable.hash(Some(r))
+S end
+S
+S
+T --- stderr ---
+T error: Option<Reader> does not implement Hashable (required by `Hashable.hash`)
+T  --> main.nomi:5:22
+T   |
+T 5 |     _ = Hashable.hash(Some(r))
+T   |                      ^
+T   = help: `Option<Reader>` holds `Reader`, and a handle to running state has no equality
+T
+C TestHandleEquality_AReaderIsNoKey@3e5dfc02
+A check main.nomi
+E 1
+N 0
+H 17f2e6dfb5e5aefaf6a8fc4aad0d46f7e586d418acc3181d6e0a331325e757bc
+S -- main.nomi 92 --
+S import std::io.Reader
+S
+S fn main()
+S     r = Reader.from_text("x")
+S     _ = (1, r) == (1, r)
+S end
+S
+S
+T --- stderr ---
+T error: `==` cannot compare `(Int, Reader)`: it holds `Reader`, and a handle to running state has no equality
+T  --> main.nomi:5:16
+T   |
+T 5 |     _ = (1, r) == (1, r)
+T   |                ^^
+T
+C TestHandleEquality_AReaderIsNoKey@b6674f61
+A check main.nomi
+E 1
+N 0
+H ddff15d92e1e27e1eeea3df7adcfff40e3a7ee9b12fb187a635e7b48eea0f333
+S -- main.nomi 84 --
+S import std::io.Reader
+S
+S fn main()
+S     r = Reader.from_text("x")
+S     _ = {r => 1}
+S end
+S
+S
+T --- stderr ---
+T error: `Reader` cannot be a Map key: a handle to running state has no equality or hashing
+T  --> main.nomi:5:9
+T   |
+T 5 |     _ = {r => 1}
+T   |         ^
+T
+C TestHandleEquality_AReaderIsNoKey@f880ba09
+A check main.nomi
+E 1
+N 0
+H 48d5bc18920aa8db2a7dbdc60c45489312d1e249a9157cad4562de23c1fe62d9
+S -- main.nomi 82 --
+S import std::io.Reader
+S
+S fn main()
+S     r = Reader.from_text("x")
+S     _ = Set[r]
+S end
+S
+S
+T --- stderr ---
+T error: `Reader` cannot be a Set element: a handle to running state has no equality or hashing
+T  --> main.nomi:5:9
+T   |
+T 5 |     _ = Set[r]
+T   |         ^^^
+T
+C TestHandleEquality_AdmitsATypeWithItsOwnImpl@87f301a0
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 242 --
+S import std::io.Reader
+S
+S struct Job
+S     id: Int
+S     input: Reader
+S end
+S
+S impl Equatable for Job
+S     fn equal?(a: Job, b: Job) -> Bool
+S         a.id == b.id
+S     end
+S end
+S
+S fn main()
+S     j = Job{id: 1, input: Reader.from_text("x")}
+S     _ = j == j
+S end
+S
+S
+T ok main.nomi
+T
+C TestHandleEquality_EveryStdHandleIsRejected@0497ba3b
+A check main.nomi
+E 1
+N 0
+H ea1c7d449415e127ccb699840bdbc9a585d087815a1aafcec171ee6abf6fd085
+S -- main.nomi 155 --
+S import std::http::host.Certificate
+S
+S fn same?(a: Certificate, b: Certificate) -> Bool
+S     a == b
+S end
+S
+S fn both?(a: List<Certificate>) -> Bool
+S     a == a
+S end
+S
+S
+T --- stderr ---
+T error: `Certificate` is internal to package `std`
+T  --> main.nomi:1:24
+T   |
+T 1 | import std::http::host.Certificate
+T   |                        ^^^^^^^^^^^
+T   = help: `Certificate` is not part of std's public surface; the public `Certificate` is in `std::tls`, https://nomi-lang.org/reference/tls/
+T
+T error: `==` cannot compare `Certificate`: a handle to running state has no equality
+T  --> main.nomi:4:7
+T   |
+T 4 |     a == b
+T   |       ^^
+T
+T error: `==` cannot compare `List<Certificate>`: it holds `Certificate`, and a handle to running state has no equality
+T  --> main.nomi:8:7
+T   |
+T 8 |     a == a
+T   |       ^^
+T
+C TestHandleEquality_EveryStdHandleIsRejected@0cb1e48d
+A check main.nomi
+E 1
+N 0
+H 3afd29920864d730530bb12fb23f66d5676db0c239ced7c4f67c62b332a8714f
+S -- main.nomi 147 --
+S import std::http::host.TlsConfig
+S
+S fn same?(a: TlsConfig, b: TlsConfig) -> Bool
+S     a == b
+S end
+S
+S fn both?(a: List<TlsConfig>) -> Bool
+S     a == a
+S end
+S
+S
+T --- stderr ---
+T error: `TlsConfig` is internal to package `std`
+T  --> main.nomi:1:24
+T   |
+T 1 | import std::http::host.TlsConfig
+T   |                        ^^^^^^^^^
+T   = help: `TlsConfig` is not part of std's public surface
+T
+T error: `==` cannot compare `TlsConfig`: a handle to running state has no equality
+T  --> main.nomi:4:7
+T   |
+T 4 |     a == b
+T   |       ^^
+T
+T error: `==` cannot compare `List<TlsConfig>`: it holds `TlsConfig`, and a handle to running state has no equality
+T  --> main.nomi:8:7
+T   |
+T 8 |     a == a
+T   |       ^^
+T
+C TestHandleEquality_EveryStdHandleIsRejected@1c50c8db
+A check main.nomi
+E 1
+N 0
+H 574b458d170c05b2471099463b2c2b3a6d42bde29cd5f910cfa8e46d9939a7cb
+S -- main.nomi 134 --
+S import std::bytes.Builder
+S
+S fn same?(a: Builder, b: Builder) -> Bool
+S     a == b
+S end
+S
+S fn both?(a: List<Builder>) -> Bool
+S     a == a
+S end
+S
+S
+T --- stderr ---
+T error: `==` cannot compare `Builder`: a handle to running state has no equality
+T  --> main.nomi:4:7
+T   |
+T 4 |     a == b
+T   |       ^^
+T
+T error: `==` cannot compare `List<Builder>`: it holds `Builder`, and a handle to running state has no equality
+T  --> main.nomi:8:7
+T   |
+T 8 |     a == a
+T   |       ^^
+T
+C TestHandleEquality_EveryStdHandleIsRejected@20a7a47f
+A check main.nomi
+E 1
+N 0
+H b5e8f5ceaef6a3e30eb285973e1e0182156df63730059b997a5ce93d3f772698
+S -- main.nomi 134 --
+S import std::xml::host.Tokens
+S
+S fn same?(a: Tokens, b: Tokens) -> Bool
+S     a == b
+S end
+S
+S fn both?(a: List<Tokens>) -> Bool
+S     a == a
+S end
+S
+S
+T --- stderr ---
+T error: `Tokens` is internal to package `std`
+T  --> main.nomi:1:23
+T   |
+T 1 | import std::xml::host.Tokens
+T   |                       ^^^^^^
+T   = help: `Tokens` is not part of std's public surface
+T
+T error: `==` cannot compare `Tokens`: a handle to running state has no equality
+T  --> main.nomi:4:7
+T   |
+T 4 |     a == b
+T   |       ^^
+T
+T error: `==` cannot compare `List<Tokens>`: it holds `Tokens`, and a handle to running state has no equality
+T  --> main.nomi:8:7
+T   |
+T 8 |     a == a
+T   |       ^^
+T
+C TestHandleEquality_EveryStdHandleIsRejected@3337d981
+A check main.nomi
+E 1
+N 0
+H 8541e71b0b7bb9c935e7279b3a73185d9ddbbcb012c8467a7e8e1ebb8bfb3376
+S -- main.nomi 143 --
+S import std::http::host.Incoming
+S
+S fn same?(a: Incoming, b: Incoming) -> Bool
+S     a == b
+S end
+S
+S fn both?(a: List<Incoming>) -> Bool
+S     a == a
+S end
+S
+S
+T --- stderr ---
+T error: `Incoming` is internal to package `std`
+T  --> main.nomi:1:24
+T   |
+T 1 | import std::http::host.Incoming
+T   |                        ^^^^^^^^
+T   = help: `Incoming` is not part of std's public surface
+T
+T error: `==` cannot compare `Incoming`: a handle to running state has no equality
+T  --> main.nomi:4:7
+T   |
+T 4 |     a == b
+T   |       ^^
+T
+T error: `==` cannot compare `List<Incoming>`: it holds `Incoming`, and a handle to running state has no equality
+T  --> main.nomi:8:7
+T   |
+T 8 |     a == a
+T   |       ^^
+T
+C TestHandleEquality_EveryStdHandleIsRejected@366e4937
+A check main.nomi
+E 1
+N 0
+H b3b3ef539ae822fb3fdfb6e3e1f0ab57b72dfc517ad17ad8140fdf6cda4761cf
+S -- main.nomi 149 --
+S import std::streams::host.Queue
+S
+S fn same?(a: Queue<Int>, b: Queue<Int>) -> Bool
+S     a == b
+S end
+S
+S fn both?(a: List<Queue<Int>>) -> Bool
+S     a == a
+S end
+S
+S
+T --- stderr ---
+T error: `Queue` is internal to package `std`
+T  --> main.nomi:1:27
+T   |
+T 1 | import std::streams::host.Queue
+T   |                           ^^^^^
+T   = help: `Queue` is not part of std's public surface
+T
+T error: `==` cannot compare `Queue<Int>`: a handle to running state has no equality
+T  --> main.nomi:4:7
+T   |
+T 4 |     a == b
+T   |       ^^
+T
+T error: `==` cannot compare `List<Queue<Int>>`: it holds `Queue<Int>`, and a handle to running state has no equality
+T  --> main.nomi:8:7
+T   |
+T 8 |     a == a
+T   |       ^^
+T
+C TestHandleEquality_EveryStdHandleIsRejected@3d954a12
+A check main.nomi
+E 1
+N 0
+H 5be8a4e25cf61096960906d7d17c01eddafb2964c1e7a0952dd1eb21ce4e8ebb
+S -- main.nomi 138 --
+S import std::csv::host.Records
+S
+S fn same?(a: Records, b: Records) -> Bool
+S     a == b
+S end
+S
+S fn both?(a: List<Records>) -> Bool
+S     a == a
+S end
+S
+S
+T --- stderr ---
+T error: `Records` is internal to package `std`
+T  --> main.nomi:1:23
+T   |
+T 1 | import std::csv::host.Records
+T   |                       ^^^^^^^
+T   = help: `Records` is not part of std's public surface
+T
+T error: `==` cannot compare `Records`: a handle to running state has no equality
+T  --> main.nomi:4:7
+T   |
+T 4 |     a == b
+T   |       ^^
+T
+T error: `==` cannot compare `List<Records>`: it holds `Records`, and a handle to running state has no equality
+T  --> main.nomi:8:7
+T   |
+T 8 |     a == a
+T   |       ^^
+T
+C TestHandleEquality_EveryStdHandleIsRejected@4445b735
+A check main.nomi
+E 1
+N 0
+H daaf0ef050887684e1d459c1eb07355fae24f5db174158cd744b0a6440e06239
+S -- main.nomi 129 --
+S import std::actors::host.Slot
+S
+S fn same?(a: Slot, b: Slot) -> Bool
+S     a == b
+S end
+S
+S fn both?(a: List<Slot>) -> Bool
+S     a == a
+S end
+S
+S
+T --- stderr ---
+T error: `Slot` is internal to package `std`
+T  --> main.nomi:1:26
+T   |
+T 1 | import std::actors::host.Slot
+T   |                          ^^^^
+T   = help: `Slot` is not part of std's public surface
+T
+T error: `==` cannot compare `Slot`: a handle to running state has no equality
+T  --> main.nomi:4:7
+T   |
+T 4 |     a == b
+T   |       ^^
+T
+T error: `==` cannot compare `List<Slot>`: it holds `Slot`, and a handle to running state has no equality
+T  --> main.nomi:8:7
+T   |
+T 8 |     a == a
+T   |       ^^
+T
+C TestHandleEquality_EveryStdHandleIsRejected@4fae52b6
+A check main.nomi
+E 1
+N 0
+H 4ae360398e9ac85c0f6f9d934154ccffe54c1584e81063e588159de0911b9b66
+S -- main.nomi 135 --
+S import std::http::host.Client
+S
+S fn same?(a: Client, b: Client) -> Bool
+S     a == b
+S end
+S
+S fn both?(a: List<Client>) -> Bool
+S     a == a
+S end
+S
+S
+T --- stderr ---
+T error: `Client` is internal to package `std`
+T  --> main.nomi:1:24
+T   |
+T 1 | import std::http::host.Client
+T   |                        ^^^^^^
+T   = help: `Client` is not part of std's public surface; the public `Client` is in `std::http`, https://nomi-lang.org/reference/http/
+T
+T error: `==` cannot compare `Client`: a handle to running state has no equality
+T  --> main.nomi:4:7
+T   |
+T 4 |     a == b
+T   |       ^^
+T
+T error: `==` cannot compare `List<Client>`: it holds `Client`, and a handle to running state has no equality
+T  --> main.nomi:8:7
+T   |
+T 8 |     a == a
+T   |       ^^
+T
+C TestHandleEquality_EveryStdHandleIsRejected@4fedac58
+A check main.nomi
+E 1
+N 0
+H ed196c70d66f7e9ef4331ef2e1f9faae2cf3ff7218e27b9bbb3d1298ae731f5c
+S -- main.nomi 127 --
+S import std::http::host.Conn
+S
+S fn same?(a: Conn, b: Conn) -> Bool
+S     a == b
+S end
+S
+S fn both?(a: List<Conn>) -> Bool
+S     a == a
+S end
+S
+S
+T --- stderr ---
+T error: `Conn` is internal to package `std`
+T  --> main.nomi:1:24
+T   |
+T 1 | import std::http::host.Conn
+T   |                        ^^^^
+T   = help: `Conn` is not part of std's public surface; the public `Conn` is in `std::sql`, https://nomi-lang.org/reference/sql/
+T
+T error: `==` cannot compare `Conn`: a handle to running state has no equality
+T  --> main.nomi:4:7
+T   |
+T 4 |     a == b
+T   |       ^^
+T
+T error: `==` cannot compare `List<Conn>`: it holds `Conn`, and a handle to running state has no equality
+T  --> main.nomi:8:7
+T   |
+T 8 |     a == a
+T   |       ^^
+T
+C TestHandleEquality_EveryStdHandleIsRejected@57e62a96
+A check main.nomi
+E 1
+N 0
+H b7b70e03ebec654dc3f5116c4e46f18d25b1934d88ae083a156f94f74bfee192
+S -- main.nomi 137 --
+S import std::tasks.Task
+S
+S fn same?(a: Task<Int>, b: Task<Int>) -> Bool
+S     a == b
+S end
+S
+S fn both?(a: List<Task<Int>>) -> Bool
+S     a == a
+S end
+S
+S
+T --- stderr ---
+T error: `==` cannot compare `Task<Int>`: a handle to running state has no equality
+T  --> main.nomi:4:7
+T   |
+T 4 |     a == b
+T   |       ^^
+T
+T error: `==` cannot compare `List<Task<Int>>`: it holds `Task<Int>`, and a handle to running state has no equality
+T  --> main.nomi:8:7
+T   |
+T 8 |     a == a
+T   |       ^^
+T
+C TestHandleEquality_EveryStdHandleIsRejected@58b8212e
+A check main.nomi
+E 1
+N 0
+H 1ae8caa8296ff81e019ad5058c8a4a585f8c87e1c1a46f7bca7babe60e0e4611
+S -- main.nomi 130 --
+S import std::process::host.Fake
+S
+S fn same?(a: Fake, b: Fake) -> Bool
+S     a == b
+S end
+S
+S fn both?(a: List<Fake>) -> Bool
+S     a == a
+S end
+S
+S
+T --- stderr ---
+T error: `Fake` is internal to package `std`
+T  --> main.nomi:1:27
+T   |
+T 1 | import std::process::host.Fake
+T   |                           ^^^^
+T   = help: `Fake` is not part of std's public surface; the public `Fake` is in `std::sql::testing`, https://nomi-lang.org/reference/sql/testing/
+T
+T error: `==` cannot compare `Fake`: a handle to running state has no equality
+T  --> main.nomi:4:7
+T   |
+T 4 |     a == b
+T   |       ^^
+T
+T error: `==` cannot compare `List<Fake>`: it holds `Fake`, and a handle to running state has no equality
+T  --> main.nomi:8:7
+T   |
+T 8 |     a == a
+T   |       ^^
+T
+C TestHandleEquality_EveryStdHandleIsRejected@58ec9809
+A check main.nomi
+E 1
+N 0
+H ce680cb711fe9821b653c6ceede761c84b868faa0f154c8f2c140f252903496c
+S -- main.nomi 131 --
+S fn same?(a: ConcurrentScope, b: ConcurrentScope) -> Bool
+S     a == b
+S end
+S
+S fn both?(a: List<ConcurrentScope>) -> Bool
+S     a == a
+S end
+S
+S
+T --- stderr ---
+T error: `==` cannot compare `ConcurrentScope`: a handle to running state has no equality
+T  --> main.nomi:2:7
+T   |
+T 2 |     a == b
+T   |       ^^
+T
+T error: `==` cannot compare `List<ConcurrentScope>`: it holds `ConcurrentScope`, and a handle to running state has no equality
+T  --> main.nomi:6:7
+T   |
+T 6 |     a == a
+T   |       ^^
+T
+C TestHandleEquality_EveryStdHandleIsRejected@5e91c60d
+A check main.nomi
+E 1
+N 0
+H 928c12c2bf16180ac5fb2dd66a93b9877cdeb78666dfad951c91fe40b591e429
+S -- main.nomi 127 --
+S import std::io.Reader
+S
+S fn same?(a: Reader, b: Reader) -> Bool
+S     a == b
+S end
+S
+S fn both?(a: List<Reader>) -> Bool
+S     a == a
+S end
+S
+S
+T --- stderr ---
+T error: `==` cannot compare `Reader`: a handle to running state has no equality
+T  --> main.nomi:4:7
+T   |
+T 4 |     a == b
+T   |       ^^
+T
+T error: `==` cannot compare `List<Reader>`: it holds `Reader`, and a handle to running state has no equality
+T  --> main.nomi:8:7
+T   |
+T 8 |     a == a
+T   |       ^^
+T
+C TestHandleEquality_EveryStdHandleIsRejected@6507d4dc
+A check main.nomi
+E 1
+N 0
+H e9155f120dda6c9579e1b32347dee416aa074f289ecc109979b4c796fd7176ed
+S -- main.nomi 148 --
+S import std::actors::host.Inbox
+S
+S fn same?(a: Inbox<Int>, b: Inbox<Int>) -> Bool
+S     a == b
+S end
+S
+S fn both?(a: List<Inbox<Int>>) -> Bool
+S     a == a
+S end
+S
+S
+T --- stderr ---
+T error: `Inbox` is internal to package `std`
+T  --> main.nomi:1:26
+T   |
+T 1 | import std::actors::host.Inbox
+T   |                          ^^^^^
+T   = help: `Inbox` is not part of std's public surface
+T
+T error: `==` cannot compare `Inbox<Int>`: a handle to running state has no equality
+T  --> main.nomi:4:7
+T   |
+T 4 |     a == b
+T   |       ^^
+T
+T error: `==` cannot compare `List<Inbox<Int>>`: it holds `Inbox<Int>`, and a handle to running state has no equality
+T  --> main.nomi:8:7
+T   |
+T 8 |     a == a
+T   |       ^^
+T
+C TestHandleEquality_EveryStdHandleIsRejected@7259c085
+A check main.nomi
+E 1
+N 0
+H d603380ac952169db975b8b9cd13885318843d6dbf6e756716bb6939419db0f2
+S -- main.nomi 123 --
+S import std::http::host.Jar
+S
+S fn same?(a: Jar, b: Jar) -> Bool
+S     a == b
+S end
+S
+S fn both?(a: List<Jar>) -> Bool
+S     a == a
+S end
+S
+S
+T --- stderr ---
+T error: `Jar` is internal to package `std`
+T  --> main.nomi:1:24
+T   |
+T 1 | import std::http::host.Jar
+T   |                        ^^^
+T   = help: `Jar` is not part of std's public surface
+T
+T error: `==` cannot compare `Jar`: a handle to running state has no equality
+T  --> main.nomi:4:7
+T   |
+T 4 |     a == b
+T   |       ^^
+T
+T error: `==` cannot compare `List<Jar>`: it holds `Jar`, and a handle to running state has no equality
+T  --> main.nomi:8:7
+T   |
+T 8 |     a == a
+T   |       ^^
+T
+C TestHandleEquality_EveryStdHandleIsRejected@7306e0ef
+A check main.nomi
+E 1
+N 0
+H 2c0fd25510dc0c1602ec9b8e24618b15c0258da11b37dc36152416bc9d3a6b1c
+S -- main.nomi 172 --
+S import std::concurrency.ConcurrentScope
+S
+S fn same?(a: ConcurrentScope, b: ConcurrentScope) -> Bool
+S     a == b
+S end
+S
+S fn both?(a: List<ConcurrentScope>) -> Bool
+S     a == a
+S end
+S
+S
+T --- stderr ---
+T error: imported name 'ConcurrentScope' is already in scope from the prelude — remove it from the import
+T  --> main.nomi:1:25
+T   |
+T 1 | import std::concurrency.ConcurrentScope
+T   |                         ^^^^^^^^^^^^^^^
+T
+T error: `==` cannot compare `ConcurrentScope`: a handle to running state has no equality
+T  --> main.nomi:4:7
+T   |
+T 4 |     a == b
+T   |       ^^
+T
+T error: `==` cannot compare `List<ConcurrentScope>`: it holds `ConcurrentScope`, and a handle to running state has no equality
+T  --> main.nomi:8:7
+T   |
+T 8 |     a == a
+T   |       ^^
+T
+C TestHandleEquality_EveryStdHandleIsRejected@7e123381
+A check main.nomi
+E 1
+N 0
+H 72524acd8ec9b167341633fea14119dfe0029f953e2699b121c5da7ba6843df9
+S -- main.nomi 143 --
+S import std::http::host.Exchange
+S
+S fn same?(a: Exchange, b: Exchange) -> Bool
+S     a == b
+S end
+S
+S fn both?(a: List<Exchange>) -> Bool
+S     a == a
+S end
+S
+S
+T --- stderr ---
+T error: `Exchange` is internal to package `std`
+T  --> main.nomi:1:24
+T   |
+T 1 | import std::http::host.Exchange
+T   |                        ^^^^^^^^
+T   = help: `Exchange` is not part of std's public surface
+T
+T error: `==` cannot compare `Exchange`: a handle to running state has no equality
+T  --> main.nomi:4:7
+T   |
+T 4 |     a == b
+T   |       ^^
+T
+T error: `==` cannot compare `List<Exchange>`: it holds `Exchange`, and a handle to running state has no equality
+T  --> main.nomi:8:7
+T   |
+T 8 |     a == a
+T   |       ^^
+T
+C TestHandleEquality_EveryStdHandleIsRejected@83407134
+A check main.nomi
+E 1
+N 0
+H 5462dd81cec6a1bd2bc5bf0a5263734719a0b4979e5e68fe2f286cd02356aede
+S -- main.nomi 127 --
+S import std::io.Writer
+S
+S fn same?(a: Writer, b: Writer) -> Bool
+S     a == b
+S end
+S
+S fn both?(a: List<Writer>) -> Bool
+S     a == a
+S end
+S
+S
+T --- stderr ---
+T error: `==` cannot compare `Writer`: a handle to running state has no equality
+T  --> main.nomi:4:7
+T   |
+T 4 |     a == b
+T   |       ^^
+T
+T error: `==` cannot compare `List<Writer>`: it holds `Writer`, and a handle to running state has no equality
+T  --> main.nomi:8:7
+T   |
+T 8 |     a == a
+T   |       ^^
+T
+C TestHandleEquality_EveryStdHandleIsRejected@94442153
+A check main.nomi
+E 1
+N 0
+H 30e4d6b4ce6bbe8deaa889902914ffe0843fc8f0dcd568cf8cde80e150f64dbd
+S -- main.nomi 135 --
+S import std::http::host.Handle
+S
+S fn same?(a: Handle, b: Handle) -> Bool
+S     a == b
+S end
+S
+S fn both?(a: List<Handle>) -> Bool
+S     a == a
+S end
+S
+S
+T --- stderr ---
+T error: `Handle` is internal to package `std`
+T  --> main.nomi:1:24
+T   |
+T 1 | import std::http::host.Handle
+T   |                        ^^^^^^
+T   = help: `Handle` is not part of std's public surface
+T
+T error: `==` cannot compare `Handle`: a handle to running state has no equality
+T  --> main.nomi:4:7
+T   |
+T 4 |     a == b
+T   |       ^^
+T
+T error: `==` cannot compare `List<Handle>`: it holds `Handle`, and a handle to running state has no equality
+T  --> main.nomi:8:7
+T   |
+T 8 |     a == a
+T   |       ^^
+T
+C TestHandleEquality_EveryStdHandleIsRejected@9bb5295f
+A check main.nomi
+E 1
+N 0
+H 575f1780164cc3fd2ad4cc5d6deeb43cbd247adfec1e36f15b0ffc169cbc8310
+S -- main.nomi 149 --
+S import std::fs::host.FileSystem
+S
+S fn same?(a: FileSystem, b: FileSystem) -> Bool
+S     a == b
+S end
+S
+S fn both?(a: List<FileSystem>) -> Bool
+S     a == a
+S end
+S
+S
+T --- stderr ---
+T error: `FileSystem` is internal to package `std`
+T  --> main.nomi:1:22
+T   |
+T 1 | import std::fs::host.FileSystem
+T   |                      ^^^^^^^^^^
+T   = help: `FileSystem` is not part of std's public surface
+T
+T error: `==` cannot compare `FileSystem`: a handle to running state has no equality
+T  --> main.nomi:4:7
+T   |
+T 4 |     a == b
+T   |       ^^
+T
+T error: `==` cannot compare `List<FileSystem>`: it holds `FileSystem`, and a handle to running state has no equality
+T  --> main.nomi:8:7
+T   |
+T 8 |     a == a
+T   |       ^^
+T
+C TestHandleEquality_EveryStdHandleIsRejected@b1ffec61
+A check main.nomi
+E 1
+N 0
+H f395fcde5549f531876560a903ba7821eba8e4eadad20cb8762fee91c3734124
+S -- main.nomi 123 --
+S import std::http::host.Mux
+S
+S fn same?(a: Mux, b: Mux) -> Bool
+S     a == b
+S end
+S
+S fn both?(a: List<Mux>) -> Bool
+S     a == a
+S end
+S
+S
+T --- stderr ---
+T error: `Mux` is internal to package `std`
+T  --> main.nomi:1:24
+T   |
+T 1 | import std::http::host.Mux
+T   |                        ^^^
+T   = help: `Mux` is not part of std's public surface
+T
+T error: `==` cannot compare `Mux`: a handle to running state has no equality
+T  --> main.nomi:4:7
+T   |
+T 4 |     a == b
+T   |       ^^
+T
+T error: `==` cannot compare `List<Mux>`: it holds `Mux`, and a handle to running state has no equality
+T  --> main.nomi:8:7
+T   |
+T 8 |     a == a
+T   |       ^^
+T
+C TestHandleEquality_EveryStdHandleIsRejected@b4f620bc
+A check main.nomi
+E 1
+N 0
+H b63d7fe743a12eb74d2fad07dc0b0688d9332164bdcebe984c5ef4128ff70156
+S -- main.nomi 127 --
+S import std::wasm::host.Live
+S
+S fn same?(a: Live, b: Live) -> Bool
+S     a == b
+S end
+S
+S fn both?(a: List<Live>) -> Bool
+S     a == a
+S end
+S
+S
+T --- stderr ---
+T error: `Live` is internal to package `std`
+T  --> main.nomi:1:24
+T   |
+T 1 | import std::wasm::host.Live
+T   |                        ^^^^
+T   = help: `Live` is not part of std's public surface
+T
+T error: `==` cannot compare `Live`: a handle to running state has no equality
+T  --> main.nomi:4:7
+T   |
+T 4 |     a == b
+T   |       ^^
+T
+T error: `==` cannot compare `List<Live>`: it holds `Live`, and a handle to running state has no equality
+T  --> main.nomi:8:7
+T   |
+T 8 |     a == a
+T   |       ^^
+T
+C TestHandleEquality_EveryStdHandleIsRejected@c3084b68
+A check main.nomi
+E 1
+N 0
+H c594d22b17a67d4fcb664f417e5d1a4be5a6e81edb7526c4a6cfe3d7bb3602f6
+S -- main.nomi 134 --
+S import std::process::host.Child
+S
+S fn same?(a: Child, b: Child) -> Bool
+S     a == b
+S end
+S
+S fn both?(a: List<Child>) -> Bool
+S     a == a
+S end
+S
+S
+T --- stderr ---
+T error: `Child` is internal to package `std`
+T  --> main.nomi:1:27
+T   |
+T 1 | import std::process::host.Child
+T   |                           ^^^^^
+T   = help: `Child` is not part of std's public surface; the public `Child` is in `std::process`, https://nomi-lang.org/reference/process/
+T
+T error: `==` cannot compare `Child`: a handle to running state has no equality
+T  --> main.nomi:4:7
+T   |
+T 4 |     a == b
+T   |       ^^
+T
+T error: `==` cannot compare `List<Child>`: it holds `Child`, and a handle to running state has no equality
+T  --> main.nomi:8:7
+T   |
+T 8 |     a == a
+T   |       ^^
+T
+C TestHandleEquality_EveryStdHandleIsRejected@cca15542
+A check main.nomi
+E 1
+N 0
+H 2d6666893336e5ea34aba0c3e884e2a4b55fc199761dac4fe73e46e81c3fbaf2
+S -- main.nomi 143 --
+S import std::wasm::host.Compiled
+S
+S fn same?(a: Compiled, b: Compiled) -> Bool
+S     a == b
+S end
+S
+S fn both?(a: List<Compiled>) -> Bool
+S     a == a
+S end
+S
+S
+T --- stderr ---
+T error: `Compiled` is internal to package `std`
+T  --> main.nomi:1:24
+T   |
+T 1 | import std::wasm::host.Compiled
+T   |                        ^^^^^^^^
+T   = help: `Compiled` is not part of std's public surface
+T
+T error: `==` cannot compare `Compiled`: a handle to running state has no equality
+T  --> main.nomi:4:7
+T   |
+T 4 |     a == b
+T   |       ^^
+T
+T error: `==` cannot compare `List<Compiled>`: it holds `Compiled`, and a handle to running state has no equality
+T  --> main.nomi:8:7
+T   |
+T 8 |     a == a
+T   |       ^^
+T
+C TestHandleEquality_EveryStdHandleIsRejected@d082c600
+A check main.nomi
+E 1
+N 0
+H 16c11f6e7f19d3e581bc54e74ef7c5b5c8807cc45b415cfb7edb07e6ee520691
+S -- main.nomi 136 --
+S import std::concurrency.Closer
+S
+S fn same?(a: Closer, b: Closer) -> Bool
+S     a == b
+S end
+S
+S fn both?(a: List<Closer>) -> Bool
+S     a == a
+S end
+S
+S
+T --- stderr ---
+T error: `Closer` is internal to package `std`
+T  --> main.nomi:1:25
+T   |
+T 1 | import std::concurrency.Closer
+T   |                         ^^^^^^
+T   = help: `Closer` is not part of std's public surface
+T
+T error: `==` cannot compare `Closer`: a handle to running state has no equality
+T  --> main.nomi:4:7
+T   |
+T 4 |     a == b
+T   |       ^^
+T
+T error: `==` cannot compare `List<Closer>`: it holds `Closer`, and a handle to running state has no equality
+T  --> main.nomi:8:7
+T   |
+T 8 |     a == a
+T   |       ^^
+T
+C TestHandleEquality_EveryStdHandleIsRejected@d33fc5c9
+A check main.nomi
+E 1
+N 0
+H 9b8ed17a5ae100b0dfd9cc878b28326603cd70515cfe876fa6c0a1a1f2c16242
+S -- main.nomi 129 --
+S import std::hash.Hasher
+S
+S fn same?(a: Hasher, b: Hasher) -> Bool
+S     a == b
+S end
+S
+S fn both?(a: List<Hasher>) -> Bool
+S     a == a
+S end
+S
+S
+T --- stderr ---
+T error: `==` cannot compare `Hasher`: a handle to running state has no equality
+T  --> main.nomi:4:7
+T   |
+T 4 |     a == b
+T   |       ^^
+T
+T error: `==` cannot compare `List<Hasher>`: it holds `Hasher`, and a handle to running state has no equality
+T  --> main.nomi:8:7
+T   |
+T 8 |     a == a
+T   |       ^^
+T
+C TestHandleEquality_EveryStdHandleIsRejected@dd2ba385
+A check main.nomi
+E 1
+N 0
+H 5a2ac94ffb85584851c1db910ce16aa4052bb2e60d2417978cccba2a3e9f03e2
+S -- main.nomi 119 --
+S import std::io.File
+S
+S fn same?(a: File, b: File) -> Bool
+S     a == b
+S end
+S
+S fn both?(a: List<File>) -> Bool
+S     a == a
+S end
+S
+S
+T --- stderr ---
+T error: `==` cannot compare `File`: a handle to running state has no equality
+T  --> main.nomi:4:7
+T   |
+T 4 |     a == b
+T   |       ^^
+T
+T error: `==` cannot compare `List<File>`: it holds `File`, and a handle to running state has no equality
+T  --> main.nomi:8:7
+T   |
+T 8 |     a == a
+T   |       ^^
+T
+C TestHandleEquality_EveryStdHandleIsRejected@e0507203
+A check main.nomi
+E 1
+N 0
+H bc999ba1556f4974bfee066bebb8976c6a469385fc0d065b739b41b910405780
+S -- main.nomi 155 --
+S import std::http::host.TcpListener
+S
+S fn same?(a: TcpListener, b: TcpListener) -> Bool
+S     a == b
+S end
+S
+S fn both?(a: List<TcpListener>) -> Bool
+S     a == a
+S end
+S
+S
+T --- stderr ---
+T error: `TcpListener` is internal to package `std`
+T  --> main.nomi:1:24
+T   |
+T 1 | import std::http::host.TcpListener
+T   |                        ^^^^^^^^^^^
+T   = help: `TcpListener` is not part of std's public surface
+T
+T error: `==` cannot compare `TcpListener`: a handle to running state has no equality
+T  --> main.nomi:4:7
+T   |
+T 4 |     a == b
+T   |       ^^
+T
+T error: `==` cannot compare `List<TcpListener>`: it holds `TcpListener`, and a handle to running state has no equality
+T  --> main.nomi:8:7
+T   |
+T 8 |     a == a
+T   |       ^^
+T
+C TestHandleEquality_EveryStdHandleIsRejected@e2715993
+A check main.nomi
+E 1
+N 0
+H d10615f00c38c31eebf35147bec36ca6620808793bbbd2243e19ddeb78828f2e
+S -- main.nomi 135 --
+S import std::wasm::host.Memory
+S
+S fn same?(a: Memory, b: Memory) -> Bool
+S     a == b
+S end
+S
+S fn both?(a: List<Memory>) -> Bool
+S     a == a
+S end
+S
+S
+T --- stderr ---
+T error: `Memory` is internal to package `std`
+T  --> main.nomi:1:24
+T   |
+T 1 | import std::wasm::host.Memory
+T   |                        ^^^^^^
+T   = help: `Memory` is not part of std's public surface
+T
+T error: `==` cannot compare `Memory`: a handle to running state has no equality
+T  --> main.nomi:4:7
+T   |
+T 4 |     a == b
+T   |       ^^
+T
+T error: `==` cannot compare `List<Memory>`: it holds `Memory`, and a handle to running state has no equality
+T  --> main.nomi:8:7
+T   |
+T 8 |     a == a
+T   |       ^^
+T
+C TestHandleEquality_EveryStdHandleIsRejected@f4cb2d84
+A check main.nomi
+E 1
+N 0
+H 224d281eea7f1d6fb783ac42fcd64509532f71b783df9ef0ee8df3f571fdab7b
+S -- main.nomi 143 --
+S import std::http::host.Listener
+S
+S fn same?(a: Listener, b: Listener) -> Bool
+S     a == b
+S end
+S
+S fn both?(a: List<Listener>) -> Bool
+S     a == a
+S end
+S
+S
+T --- stderr ---
+T error: `Listener` is internal to package `std`
+T  --> main.nomi:1:24
+T   |
+T 1 | import std::http::host.Listener
+T   |                        ^^^^^^^^
+T   = help: `Listener` is not part of std's public surface
+T
+T error: `==` cannot compare `Listener`: a handle to running state has no equality
+T  --> main.nomi:4:7
+T   |
+T 4 |     a == b
+T   |       ^^
+T
+T error: `==` cannot compare `List<Listener>`: it holds `Listener`, and a handle to running state has no equality
+T  --> main.nomi:8:7
+T   |
+T 8 |     a == a
+T   |       ^^
+T
+C TestHandleEquality_IsRejected@00cd4db3
+A check main.nomi
+E 1
+N 0
+H 087e08961899f2a7abf0b6da0cfbc972a4d6ab414796c5a88f1dcb8b21ab46d4
+S -- main.nomi 152 --
+S import
+S     std::io.Reader
+S     std::tasks.Task
+S end
+S
+S fn main()
+S     _ = concurrent scope
+S         t = Task.spawn(scope, fn -> 1)
+S         t != t
+S     end
+S end
+S
+S
+T --- stderr ---
+T error: imported name 'Reader' is unused — remove it from the import
+T  --> main.nomi:2:13
+T   |
+T 2 |     std::io.Reader
+T   |             ^^^^^^
+T
+T error: `!=` cannot compare `Task<Int>`: a handle to running state has no equality
+T  --> main.nomi:9:11
+T   |
+T 9 |         t != t
+T   |           ^^
+T
+T error: Task bound to 't' is never awaited or canceled: line 9 reads it, which neither awaits nor cancels it; pass it to `Task.await`, `Task.outcome` or `Task.cancel`
+T  --> main.nomi:8:9
+T   |
+T 8 |         t = Task.spawn(scope, fn -> 1)
+T   |         ^
+T
+C TestHandleEquality_IsRejected@32c9aca5
+A check main.nomi
+E 1
+N 0
+H 8c3431f1350e3849807933e31feb498c1a4784c8994cc77486209371c80652c3
+S -- main.nomi 110 --
+S import
+S     std::io.Reader
+S     std::tasks.Task
+S end
+S
+S fn main()
+S     r = Reader.from_text("x")
+S     _ = r == r
+S end
+S
+S
+T --- stderr ---
+T error: imported name 'Task' is unused — remove it from the import
+T  --> main.nomi:3:16
+T   |
+T 3 |     std::tasks.Task
+T   |                ^^^^
+T
+T error: `==` cannot compare `Reader`: a handle to running state has no equality
+T  --> main.nomi:8:11
+T   |
+T 8 |     _ = r == r
+T   |           ^^
+T
+C TestHandleEquality_IsRejected@70df18c0
+A check main.nomi
+E 1
+N 0
+H 699d85d66d6808d049d1449b65fbcd149830af7bf98c9b681b68d79175548381
+S -- main.nomi 109 --
+S import
+S     std::io.Reader
+S     std::tasks.Task
+S end
+S
+S fn main()
+S     v = Vector[Iter.from(1)]
+S     _ = v == v
+S end
+S
+S
+T --- stderr ---
+T error: imported name 'Reader' is unused — remove it from the import
+T  --> main.nomi:2:13
+T   |
+T 2 |     std::io.Reader
+T   |             ^^^^^^
+T
+T error: imported name 'Task' is unused — remove it from the import
+T  --> main.nomi:3:16
+T   |
+T 3 |     std::tasks.Task
+T   |                ^^^^
+T
+T error: `==` cannot compare `Vector<Iter<Int>>`: it holds `Iter<Int>`, and an Iter has no equality; collect it into a list with `Iter.to_list` to compare its elements
+T  --> main.nomi:8:11
+T   |
+T 8 |     _ = v == v
+T   |           ^^
+T
+C TestHandleEquality_IsRejected@79950191
+A check main.nomi
+E 1
+N 0
+H a7de5d8ebb855b397b009f68ee8158f18f42f5d8a92be7cf593d1f4d7679f1be
+S -- main.nomi 118 --
+S import
+S     std::io.Reader
+S     std::tasks.Task
+S end
+S
+S fn main()
+S     v = Vector[Reader.from_text("x")]
+S     _ = v == v
+S end
+S
+S
+T --- stderr ---
+T error: imported name 'Task' is unused — remove it from the import
+T  --> main.nomi:3:16
+T   |
+T 3 |     std::tasks.Task
+T   |                ^^^^
+T
+T error: `==` cannot compare `Vector<Reader>`: it holds `Reader`, and a handle to running state has no equality
+T  --> main.nomi:8:11
+T   |
+T 8 |     _ = v == v
+T   |           ^^
+T
+C TestHandleEquality_IsRejected@a3c1a93b
+A check main.nomi
+E 1
+N 0
+H 8487fbb8cb6719360221fa47ddd40b90e9455e029b321854aa4c834b575e12d5
+S -- main.nomi 152 --
+S import
+S     std::io.Reader
+S     std::tasks.Task
+S end
+S
+S fn main()
+S     _ = concurrent scope
+S         t = Task.spawn(scope, fn -> 1)
+S         t == t
+S     end
+S end
+S
+S
+T --- stderr ---
+T error: imported name 'Reader' is unused — remove it from the import
+T  --> main.nomi:2:13
+T   |
+T 2 |     std::io.Reader
+T   |             ^^^^^^
+T
+T error: `==` cannot compare `Task<Int>`: a handle to running state has no equality
+T  --> main.nomi:9:11
+T   |
+T 9 |         t == t
+T   |           ^^
+T
+T error: Task bound to 't' is never awaited or canceled: line 9 reads it, which neither awaits nor cancels it; pass it to `Task.await`, `Task.outcome` or `Task.cancel`
+T  --> main.nomi:8:9
+T   |
+T 8 |         t = Task.spawn(scope, fn -> 1)
+T   |         ^
+T
+C TestHandleEquality_IsRejected@acf00233
+A check main.nomi
+E 1
+N 0
+H e5b733a71e8d6304d5097f1d8ddc37a36a113a705c0c279f861af98f1abbf22c
+S -- main.nomi 112 --
+S import
+S     std::io.Reader
+S     std::tasks.Task
+S end
+S
+S fn main()
+S     m = {Reader.from_text("x") => 1}
+S     _ = m
+S end
+S
+S
+T --- stderr ---
+T error: imported name 'Task' is unused — remove it from the import
+T  --> main.nomi:3:16
+T   |
+T 3 |     std::tasks.Task
+T   |                ^^^^
+T
+T error: `Reader` cannot be a Map key: a handle to running state has no equality or hashing
+T  --> main.nomi:7:9
+T   |
+T 7 |     m = {Reader.from_text("x") => 1}
+T   |         ^
+T
+C TestHandleEquality_IsRejected@bc129abd
+A check main.nomi
+E 1
+N 0
+H 8f88a8f079bb9c35a73aeb684ddbcdc636585d819155faf415e09f03183c5651
+S -- main.nomi 116 --
+S import
+S     std::io.Reader
+S     std::tasks.Task
+S end
+S
+S fn main()
+S     c = Some(Reader.from_text("x"))
+S     _ = c == c
+S end
+S
+S
+T --- stderr ---
+T error: imported name 'Task' is unused — remove it from the import
+T  --> main.nomi:3:16
+T   |
+T 3 |     std::tasks.Task
+T   |                ^^^^
+T
+T error: `==` cannot compare `Option<Reader>`: it holds `Reader`, and a handle to running state has no equality
+T  --> main.nomi:8:11
+T   |
+T 8 |     _ = c == c
+T   |           ^^
+T

@@ -281,12 +281,12 @@ test result: ok. 1 passed, 0 failed
 - `if` and `case` are expressions. `if c then` at a line's end takes the
   lines below to `else` or `end`, and an `else if c then` chain shares one
   `end`. Anything after `then` on its line makes an inline `if` with no
-  `end`: `sign = if n < 0 then "-" else "+"`. Its `else` branch runs as far
-  right as it can, so `(if c then a else b) |> f` pipes the whole `if`.
+  `end`: `sign = if n < 0 then "-" else "+"`. Its `else` runs far right;
+  `|>` takes parentheses: `(if c then a else b) |> f`, `else (b |> f)`.
 - `case x`, one arm per line, then `end`. An arm is `pattern -> expr`, or
   `pattern ->` at the line's end with its statements below, up to the next
-  arm or `end`. `case` must cover every shape of the value. A guard is
-  written `when`: `Some(n) when n > 0 -> ...`.
+  arm or `end`. Arms must cover every shape, and none may be dead. A guard
+  is `when`: `Some(n) when n > 0 -> ...`.
 - A name in a pattern binds a new variable; it never compares. A pattern
   name that names a `once` is an error, so write the comparison as a guard:
   `c when c == not_found -> ...`.
@@ -408,21 +408,21 @@ test result: ok. 1 passed, 0 failed
 - `x |> f(a)` is `f(x, a)`. Chained calls are written as a pipe, where `dbg`
   is only a stage: `|> dbg`.
 - Every collection is an `Iter`, and the algorithms are `Iter`'s functions:
-  `Iter.map`, `Iter.filter`, `Iter.reduce`, `Iter.count`, `Iter.sort`. There is
-  no `List.map`. Operations particular to one container stay on its type:
-  `List.first`, `List.length`, `Map.get`, `Set.insert`, `Set.union`.
+  `Iter.map`, `Iter.filter`, `Iter.reduce`, `Iter.count`. There is no `List.map`.
+  One container's own stay on its type: `List.first`, `Map.get`, `Set.union`. A
+  `String` is no `Iter`: walk `String.graphemes(s)`. Nor is an `Option`.
 - Adapters are lazy. `Iter.to_list`, `to_vector`, `to_set`, `to_map` and
-  `String.join` collect.
+  `String.join` collect. `Iter.filter_map` keeps `Some`s.
 - A fold's starting value comes before its callback:
   `Iter.reduce(xs, 0, fn acc, x -> acc + x)`. So do `Iter.scan`,
   `Iter.map_reduce` and `Iter.loop`.
-- A callback is a function's name (`Iter.map(xs, String.length)`) or a
-  lambda (`fn user -> user.name`).
+- A callback is a function's name, as in `Iter.map(xs, String.length)`, or a
+  lambda.
 - There are no `for` or `while` loops. Use `Iter` functions, recursion (tail
   calls run in constant stack), or `Iter.loop(start, fn state -> ...)` with
   `break`.
-- `Iter` is a push protocol: a type is iterable through an `impl Iter` whose
-  `each_while?` hands out its elements.
+- A type is iterable through an `impl Iter` whose `each_while?` hands out its
+  elements.
 
 ```nomi-run
 test "iteration and pipes"
@@ -510,9 +510,9 @@ entry_points = ["main"]
 - A program's configuration and dependencies are one app struct. The entry
   file's `fn boot(startup: Startup) -> Result<App, E>` builds it from the
   arguments and environment. An `Err` stops the program before `main`.
-- Code reads a field as `App.field`. `with App.field = value` replaces
-  one field to the end of the block. A closure keeps the fields in force
-  where it is made.
+- Read a field as `App.field`. `with App.field = value` replaces one
+  field until its block ends; code must follow it. A closure keeps the
+  fields in force where it is made.
 - `test "name"` blocks sit beside the code. `assert` checks a `Bool`,
   `Some` or `Ok`, or a pattern; `refute` the opposite. `nomi test` runs
   them.

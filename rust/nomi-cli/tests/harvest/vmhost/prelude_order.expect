@@ -1,0 +1,71 @@
+# Programs that tests of the Go compiler and engine ran, and what each prints.
+# rust/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 4
+declared-cases 0
+failing 0
+C TestPreludeAnchorsDoNotDependOnOrder@aab2c892
+A run main.nomi
+E 0
+N 0
+H 1d71df3c942e908c85ea333fe11810032d680ab9c1305023c06fe2b308af93be
+S -- main.nomi 83 --
+S fn main()
+S     config = {"host" => "localhost"}
+S     dbg Map.get(config, "host")
+S end
+S
+S
+T dbg line 3: Map.get(config, "host") = Some("localhost")
+T
+C TestPreludeAnchorsDoNotDependOnOrder@d23d144d
+A run main.nomi
+E 0
+N 0
+H 957e41bc8c3b372cfefcd3aa434b0ce7d4ea66d2072753eefaa110e7d0698980
+S -- main.nomi 73 --
+S fn main()
+S     m = {"a" => [1, 2]}
+S     dbg Map.get(m, "a")
+S     return
+S end
+S
+S
+T dbg line 3: Map.get(m, "a") = Some([1, 2])
+T
+C TestPreludeAnchorsDoNotDependOnOrder@d98ded76
+A run main.nomi
+E 0
+N 0
+H af9d7a6e912ba774125c642199ab091fe5084ce24f4e75db80cf3daf132907de
+S -- main.nomi 140 --
+S fn main()
+S     m = {"a" => 1}
+S     dbg Map.size(m)
+S     dbg Map.get(m, "a")
+S     dbg List.first([Some(1)])
+S     dbg Iter.get(Vector["x"], 0)
+S end
+S
+S
+T dbg line 3: Map.size(m) = 1
+T dbg line 4: Map.get(m, "a") = Some(1)
+T dbg line 5: List.first([Some(1)]) = Some(Some(1))
+T dbg line 6: Iter.get(Vector["x"], 0) = Some("x")
+T
+C TestPreludeAnchorsDoNotDependOnOrder@ff5f027b
+A run main.nomi
+E 0
+N 0
+H 7f96e22db43396182524e20f4f034c6d6a3bb8855b94deac2ea980f28af44f52
+S -- main.nomi 63 --
+S fn main()
+S     v = Vector[1, 2, 3]
+S     dbg Vector.get(v, 1)
+S end
+S
+S
+T dbg line 3: Vector.get(v, 1) = Some(2)
+T

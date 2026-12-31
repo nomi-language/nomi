@@ -1,0 +1,228 @@
+# Programs that tests of the Go compiler and engine ran, and what each prints.
+# rust/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 11
+declared-cases 0
+failing 0
+C TestFullPath_AloneIsAnError@dd90e53c
+A check main.nomi
+E 1
+N 0
+H 20e8f7d5b304c1900ae1d5e7e38d96f74813806fa3723cf4fb55a0821dbd7009
+S -- main.nomi 42 --
+S fn f() -> Int
+S     x = db::posts
+S     1
+S end
+S
+S
+T --- stderr ---
+T error: `db::posts` is a file, not a value; name one of its members, as in `db::posts.name`
+T  --> main.nomi:2:9
+T   |
+T 2 |     x = db::posts
+T   |         ^^
+T
+C TestFullPath_Expression@95cd1c10
+A check main.nomi
+E 1
+N 0
+H cd10bccea5d2eb69f2614622f80ac586d9f847d87c87d28b879a2595adcef342
+S -- main.nomi 41 --
+S fn f() -> Int
+S     db::posts.count(1)
+S end
+S
+S
+T --- stderr ---
+T error: `db::posts` is not imported
+T  --> main.nomi:2:5
+T   |
+T 2 |     db::posts.count(1)
+T   |     ^^^^^^^^^
+T   = help: import the file (`import db::posts`) and write `posts.count`, or import its directory (`import db`) and keep `db::posts.count`
+T
+C TestFullPath_TypesLiteralsPatterns@3a1ccb78
+A check main.nomi
+E 1
+N 0
+H 9461d76ffaaa9d4934a60eb2b82d347415fd296c2c18ca150fd8cddc022ac681
+S -- main.nomi 146 --
+S fn f(p: views::admin::users.User) -> Int
+S     q = db::schema.Post{id: 1}
+S     case p
+S         db::schema.Kind.Active -> 1
+S         _ -> 2
+S     end
+S end
+S
+S
+T --- stderr ---
+T error: `views::admin::users` is not imported
+T  --> main.nomi:1:9
+T   |
+T 1 | fn f(p: views::admin::users.User) -> Int
+T   |         ^^^^^^^^^^^^^^^^^^^
+T   = help: import the file (`import views::admin::users`) and write `users.User`, or a directory above it (`import views::admin`) and write `admin::users.User`
+T
+T error: `db::schema` is not imported
+T  --> main.nomi:2:9
+T   |
+T 2 |     q = db::schema.Post{id: 1}
+T   |         ^^^^^^^^^^
+T   = help: import the file (`import db::schema`) and write `schema.Post`, or import its directory (`import db`) and keep `db::schema.Post`
+T
+T error: `db::schema` is not imported
+T  --> main.nomi:4:9
+T   |
+T 4 |         db::schema.Kind.Active -> 1
+T   |         ^^^^^^^^^^
+T   = help: import the file (`import db::schema`) and write `schema.Kind`, or import its directory (`import db`) and keep `db::schema.Kind`
+T
+T error: binding 'q' is never read
+T  --> main.nomi:2:5
+T   |
+T 2 |     q = db::schema.Post{id: 1}
+T   |     ^
+T   = help: prefix it with '_' if the value is intentionally ignored
+T
+T error: unknown type "views::admin::users.User"
+T  --> main.nomi:1:9
+T   |
+T 1 | fn f(p: views::admin::users.User) -> Int
+T   |         ^^^^^
+T
+C TestImportPath_DoubleColonSegments@fec7163c
+A check main.nomi
+E 1
+N 0
+H 22ecb920fb616714ddf1b3ad279f59928d6317cc993e30cde86dfd4144ecbc52
+S -- main.nomi 46 --
+S import views::admin::users.{self, UserDetail}
+S
+S
+T --- stderr ---
+T error: no module `views::admin::users`: no file users.nomi in views/admin/
+T  --> main.nomi:1:8
+T   |
+T 1 | import views::admin::users.{self, UserDetail}
+T   |        ^^^^^^^^^^^^^^^^^^^
+T
+C TestImportPath_SlashIsAnError@02b5bc53
+A check main.nomi
+E 1
+N 0
+H 3ccf9901ba5f2cf5a9696e8f7b2c0bd3e88b74c2c2c0c5d2edf04969e52894ba
+S -- main.nomi 26 --
+S import std/http.{Request}
+S
+S
+T --- stderr ---
+T error: import paths use `::`: write `std::http`
+T  --> main.nomi:1:11
+T   |
+T 1 | import std/http.{Request}
+T   |           ^
+T
+C TestImportPath_SlashIsAnError@612779f9
+A check main.nomi
+E 1
+N 0
+H 9c95589b0ebbbf6a31a63335b36bbf5e80f4c0e8c8f7170d660f8d967f102da9
+S -- main.nomi 22 --
+S import
+S     std/io
+S end
+S
+S
+T --- stderr ---
+T error: import paths use `::`: write `std::io`
+T  --> main.nomi:2:8
+T   |
+T 2 |     std/io
+T   |        ^
+T
+C TestImportPath_SlashIsAnError@64eaa411
+A check main.nomi
+E 1
+N 0
+H b8a1cefb9800d1a805b5be1c4c3e58b5145685a1c08885ed6611b9a01e13b48b
+S -- main.nomi 14 --
+S import std/io
+S
+S
+T --- stderr ---
+T error: import paths use `::`: write `std::io`
+T  --> main.nomi:1:11
+T   |
+T 1 | import std/io
+T   |           ^
+T
+C TestImportPath_SlashIsAnError@8d8e615e
+A check main.nomi
+E 1
+N 0
+H 6e68cd7bcf4b1338a364e8e83c7bccfc3d87f444fd133cc50e41f1e339be6fcb
+S -- main.nomi 25 --
+S import views/admin/users
+S
+S
+T --- stderr ---
+T error: import paths use `::`: write `views::admin::users`
+T  --> main.nomi:1:13
+T   |
+T 1 | import views/admin/users
+T   |             ^
+T
+C TestImportPath_SlashIsAnError@fab0aa54
+A check main.nomi
+E 1
+N 0
+H 3ef541fa19b21e76fcb0637f1b8cd094192cba508079a620e9bfa814a4ca55e1
+S -- main.nomi 25 --
+S import std::http/request
+S
+S
+T --- stderr ---
+T error: import paths use `::`: write `std::http::request`
+T  --> main.nomi:1:17
+T   |
+T 1 | import std::http/request
+T   |                 ^
+T
+C TestImportPath_SpacedDoubleColonIsAnError@1321bf91
+A check main.nomi
+E 1
+N 0
+H eb2994b007a088d5f60aee2a504edf73b80bd046824cbb46eccca94bb2a6528f
+S -- main.nomi 42 --
+S fn f() -> Int
+S     db :: posts.count()
+S end
+S
+S
+T --- stderr ---
+T error: unexpected `::`
+T  --> main.nomi:2:8
+T   |
+T 2 |     db :: posts.count()
+T   |        ^^
+T
+C TestImportPath_SpacedDoubleColonIsAnError@ae829c64
+A check main.nomi
+E 1
+N 0
+H 7cd50f0a84ae8a740811e300ccf84b555550d26abcd9509f58b77313c200b49e
+S -- main.nomi 17 --
+S import std :: io
+S
+S
+T --- stderr ---
+T error: `::` joins the lowercase segments of a file's path, with no space around it, as in `std::io` or `db::posts.post_by_id`
+T  --> main.nomi:1:12
+T   |
+T 1 | import std :: io
+T   |            ^^
+T

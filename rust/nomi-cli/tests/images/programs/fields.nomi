@@ -1,0 +1,13 @@
+import
+    std::calendar.{Date, DateFields}
+    std::io
+end
+
+// The fields are not of a literal, so any may be asked for.
+fn main()
+    day = must Date.new(2026, 1, 5)
+
+    Iter.each(["yMMMEd", "MMMM"], fn text ->
+        io.print(Date.format_fields(day, Locale"fr", must DateFields.parse(text)))
+    end)
+end

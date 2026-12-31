@@ -1,0 +1,86 @@
+# Programs that tests of the Go compiler and engine ran, and what each prints.
+# rust/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 2
+declared-cases 0
+failing 0
+C TestMarkTailCalls_EndedOrOuterDeferIsNotPending@58d7a171
+A check main.nomi
+E 1
+N 0
+H 27ee4e67f6dfe6633ed0d0b01dc013667fb35760bedfe0dae69d05b72792ecfe
+S -- main.nomi 189 --
+S fn f(n: Int) -> Int
+S   if n == 0 then
+S     defer g(0)
+S     g(1)
+S   else
+S     g(2)
+S   end
+S   f(n - 1)
+S end
+S fn k(n: Int) -> (Int) -> Int
+S   defer g(0)
+S   fn x -> f(x)
+S end
+S fn g(n: Int) -> Int
+S     n
+S end
+S
+S
+T --- stderr ---
+T error: parameter 'n' is never read
+T   --> main.nomi:10:6
+T    |
+T 10 | fn k(n: Int) -> (Int) -> Int
+T    |      ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: `defer` call must return Unit, got Int
+T  --> main.nomi:3:5
+T   |
+T 3 |     defer g(0)
+T   |     ^^^^^
+T
+T error: non-final expression has type Int, but only Unit results can be ignored — write `_ = ...` if intentional, use `dbg ...` to inspect it, or move it to the end to return it
+T  --> main.nomi:2:3
+T   |
+T 2 |   if n == 0 then
+T   |   ^^
+T
+T error: `defer` call must return Unit, got Int
+T   --> main.nomi:11:3
+T    |
+T 11 |   defer g(0)
+T    |   ^^^^^
+T
+C TestMarkTailCalls_PendingDeferKeepsTheFrame@9bd61bb8
+A check main.nomi
+E 1
+N 0
+H ccd71b805f19132ddfcb62edbaa6b3c4576a7efe6bca629ce9aba7daded263d0
+S -- main.nomi 140 --
+S fn f(n: Int) -> Int
+S   defer g(0)
+S   if n == 0 then
+S     return h()
+S   end
+S   f(n - 1)
+S end
+S fn g(n: Int) -> Int
+S     n
+S end
+S fn h() -> Int
+S     0
+S end
+S
+S
+T --- stderr ---
+T error: `defer` call must return Unit, got Int
+T  --> main.nomi:2:3
+T   |
+T 2 |   defer g(0)
+T   |   ^^^^^
+T

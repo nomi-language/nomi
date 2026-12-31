@@ -1,0 +1,42 @@
+// Tasks that wait on sockets, each canceled there. SILENT accepts and reads
+// nothing.
+import
+    std::duration.Duration
+    std::io.{self, Reader, Writer}
+    std::net.{self, Connection}
+    std::tasks.{Outcome, Task}
+    std::timer
+end
+
+// Runs `wait`, cancels it once every task waits, and says how it ended.
+fn cancels(name: String, wait: () -> Unit) -> Unit
+    ended =
+        concurrent scope
+            waits = Task.spawn(scope, fn ->
+                defer io.print("${name}: cleaned up")
+                wait()
+            end)
+
+            timer.sleep(Duration.milliseconds(20))
+            Task.cancel(waits)
+            Task.outcome(waits)
+        end
+
+    io.print("${name}: ${ended is Outcome.Canceled}")
+end
+
+fn main()
+    listener = must net.listen("127.0.0.1:0")
+    cancels("accept", fn -> _ = net.Listener.accept(listener))
+    // The listener goes on.
+    own = must net.dial(net.Listener.address(listener))
+    far = must net.Listener.accept(listener)
+    cancels("read", fn -> _ = Reader.read_line(Connection.reader(own)))
+    // And so does the connection.
+    must Writer.write_text(Connection.writer(far), "line\n")
+    io.print("${Reader.read_line(Connection.reader(own))}")
+
+    full = must net.dial("SILENT")
+    many = String.to_bytes(String.repeat("x", 50_000_000))
+    cancels("write", fn -> _ = Writer.write(Connection.writer(full), many))
+end

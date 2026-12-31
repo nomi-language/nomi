@@ -1,0 +1,230 @@
+# Programs that tests of the Go compiler and engine ran, and what each prints.
+# rust/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 7
+declared-cases 12
+failing 1
+C TestIRIterSort_StdElementTakesStdComparator@d92312bb
+A test --all --timeout 0 shapes_test.nomi
+E 0
+N 1
+H e2906891f50866660752e33e5bf5035729b185bc2592c72e8956b42f74f2aac1
+S -- shapes_test.nomi 188 --
+S import std::calendar.Time
+S
+S test "std elements sort by std's comparator"
+S   sorted = Iter.sort([Time"09:30:00", Time"08:15:00"])
+S   assert Debug.inspect(sorted) == "[08:15:00, 09:30:00]"
+S end
+S
+S
+T ok shapes_test.nomi :: std elements sort by std's comparator
+T test result: ok. 1 passed, 0 failed
+T
+C TestIRNestedFn_IsAClosureBoundByName@a40c0eef
+A test --all --timeout 0 shapes_test.nomi
+E 0
+N 2
+H 2c3331a226bab1bec688c2cbe2b9c4e708161bdf6fcc7c8cc263c9b03bd3260b
+S -- shapes_test.nomi 472 --
+S fn outer(n: Int) -> Int
+S   fn clamp(x: Int) -> Int
+S     if x > n then return n
+S     x
+S   end
+S
+S   clamp(3) + clamp(100)
+S end
+S
+S test "a nested fn rebinds its parameter"
+S   fn double_then_inc(x: Int) -> Int
+S     x = x + x
+S     x = x + 1
+S     x
+S   end
+S
+S   assert double_then_inc(10) == 21
+S end
+S
+S test "a nested fn captures and returns early"
+S   limit = 5
+S   fn clamp(x: Int) -> Int
+S     if x > limit then return limit
+S     x
+S   end
+S
+S   assert clamp(2) + clamp(9) == 7
+S   assert outer(10) == 13
+S end
+S
+S
+T ok shapes_test.nomi :: a nested fn rebinds its parameter
+T ok shapes_test.nomi :: a nested fn captures and returns early
+T test result: ok. 2 passed, 0 failed
+T
+C TestIRNestedFn_RecursionIsASelfCapture@9cdf0367
+A run main.nomi
+E 0
+N 0
+H 97b912eb4a61df5f806ca6239dde3e1a4f51ad20aced1642cbb83dc510a5fa6b
+S -- main.nomi 129 --
+S import std::io
+S fn main()
+S   fn fact(n: Int) -> Int
+S     if n <= 1 then return 1
+S     n * fact(n - 1)
+S   end
+S
+S   io.print(fact(5))
+S end
+S
+S
+T 120
+T
+C TestIRNestedFn_RecursionRuns@62adee48
+A run main.nomi
+E 0
+N 0
+H d186c6813a8288c6420f95dc798cc7e9c5c2ff612efa2876c60aceb2689d0f7c
+S -- main.nomi 307 --
+S import std::io
+S fn main()
+S   fn fact(n: Int) -> Int
+S     if n <= 1 then return 1
+S     n * fact(n - 1)
+S   end
+S
+S   step = 2
+S   fn down(n: Int) -> Int
+S     if n <= 0 then return 0
+S     again = fn m: Int -> down(m)
+S     1 + again(n - step)
+S   end
+S
+S   step = 100
+S   io.print(fact(5))
+S   io.print(down(7))
+S   io.print(step)
+S end
+S
+S
+T 120
+T 4
+T 100
+T
+C TestIRTestBody_RebindingBesideALambdaRuns@dda580cc
+A test --all --timeout 0 shapes_test.nomi
+E 0
+N 1
+H 9d7e59e0dbce7f7c85985bf859c5e91ebdbf42dc97a20ecfc9eac0647803be74
+S -- shapes_test.nomi 136 --
+S test "a rebinding after a lambda"
+S   x = 1
+S   seen = fn -> x
+S   f = fn y: Int -> y + 1
+S   x = f(x)
+S   assert x == 2
+S   assert seen() == 1
+S end
+S
+S
+T ok shapes_test.nomi :: a rebinding after a lambda
+T test result: ok. 1 passed, 0 failed
+T
+C TestIRTestBody_StatementShapes@aba63a93
+A test --all --timeout 0 shapes_test.nomi
+E 1
+N 6
+H da74c4bee1a4f96ca70468f5934f27514b98a0565980bc9ae573df11b841b4ec
+S -- shapes_test.nomi 718 --
+S enum Shape
+S   Circle(Int)
+S end
+S
+S test "a rebound name's report follows the latest binding"
+S   flag = True
+S   assert flag
+S   flag = 1 > 2
+S   assert flag
+S end
+S
+S test "an assertion's value is its subject"
+S   truth = assert True
+S   falsity = refute False
+S   refute truth == falsity
+S   wrong = refute 3 > 2
+S   assert wrong
+S end
+S
+S test "tuple destructuring in a test body"
+S   (a, b) = (3, 4)
+S   assert a * b == 12
+S end
+S
+S test "a rebinding may change the kind"
+S   v = 1
+S   assert v == 1
+S   v = "one"
+S   assert v == "one"
+S end
+S
+S test "a block-valued binding"
+S   total = begin
+S     x = 2
+S     y = x * 10
+S     x + y
+S   end
+S   assert total == 22
+S end
+S
+S test "a single-branch case"
+S   n = case Shape.Circle(3)
+S     Shape.Circle(r) -> r * 2
+S   end
+S   assert n == 6
+S end
+S
+S
+T FAIL shapes_test.nomi :: a rebound name's report follows the latest binding
+T   line 9: assertion failed
+T     assert flag
+T     defined as:
+T       1 > 2
+T FAIL shapes_test.nomi :: an assertion's value is its subject
+T   line 16: refute failed
+T     refute 3 > 2
+T ok shapes_test.nomi :: tuple destructuring in a test body
+T ok shapes_test.nomi :: a rebinding may change the kind
+T ok shapes_test.nomi :: a block-valued binding
+T ok shapes_test.nomi :: a single-branch case
+T test result: FAILED. 4 passed, 2 failed
+T
+C TestIRTestBody_UnitIfAndStructListHead@88c91a9c
+A test --all --timeout 0 shapes_test.nomi
+E 0
+N 2
+H bd3dfbbad440bf2bd1a2bba66729e8d53c7b69933e11f043ff948f0ede65bb69
+S -- shapes_test.nomi 265 --
+S struct P
+S   x: Int
+S end
+S
+S test "an if without else is Unit"
+S   a = if True then Unit
+S   b = if False then Unit
+S   assert a == Unit
+S   assert b == Unit
+S   refute a != b
+S end
+S
+S test "List.first over struct elements"
+S   assert List.first([P{x: 1}, P{x: 2}]) == Some(P{x: 1})
+S end
+S
+S
+T ok shapes_test.nomi :: an if without else is Unit
+T ok shapes_test.nomi :: List.first over struct elements
+T test result: ok. 2 passed, 0 failed
+T

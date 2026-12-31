@@ -1,0 +1,106 @@
+# Programs that tests of the Go compiler and engine ran, and what each prints.
+# rust/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 1
+declared-cases 0
+failing 0
+C TestDistinctTupleEquality_ContainersCompareOnTheVM@161212c5
+A run distinct_tuple_equality.nomi
+E 0
+N 0
+H a002d0b91dc9aa26d2bb8c597b1081bea1f60021dbf8a18dacda5b52ea9b99ab
+S -- distinct_tuple_equality.nomi 2541 --
+S // `==` and `!=` over containers whose element is a distinct over a tuple.
+S //
+S // The element is a record the VM compares with rt.Equal, so the container
+S // comparison is structural except where the element's type has a
+S // hand-written Equatable, which vm/keys.go consults at any depth. `Tag`
+S // below has one, and its answers differ from structural equality, so a
+S // comparison that skipped the impl prints a different line.
+S import std::io
+S
+S type Pair (Int, String) end
+S
+S // Equal when the Int parts match, whatever the labels.
+S type Tag (Int, String) end
+S
+S impl Equatable for Tag
+S     fn equal?(a: Tag, b: Tag) -> Bool
+S         Tag(x, _) = a
+S         Tag(y, _) = b
+S         x == y
+S     end
+S end
+S
+S impl Hashable for Tag
+S     fn hash(t: Tag) -> Int
+S         Tag(x, _) = t
+S         x
+S     end
+S end
+S
+S fn main()
+S     pairs = [Pair((1, "a")), Pair(2, "b")]
+S
+S     io.print("list-eq=${pairs == [Pair(1, "a"), Pair((2, "b"))]}")
+S     io.print("list-ne=${pairs != [Pair(1, "a")]}")
+S     io.print("list-differs=${pairs == [Pair(1, "a"), Pair(2, "z")]}")
+S     io.print("nested-list=${[[Pair(1, "a")]] == [[Pair(1, "a")]]}")
+S     io.print("vector=${Vector[Pair(1, "a")] == Vector[Pair(1, "a")]}")
+S     io.print("set=${Set[Pair(1, "a"), Pair(2, "b")] == Set[Pair(2, "b"), Pair(1, "a")]}")
+S     io.print("set-has=${Set.contains?(Set[Pair(1, "a")], Pair(1, "a"))}")
+S
+S     io.print(
+S         "map-key=${Map.get({Pair(1, "a") => "one"}, Pair(1, "a")) |> Option.with_default("?")}"
+S     )
+S
+S     io.print("map-eq=${{Pair(1, "a") => 1} == {Pair(1, "a") => 1}}")
+S     io.print("map-value=${{"k" => Pair(1, "a")} == {"k" => Pair(1, "b")}}")
+S     io.print("option=${Some(Pair(1, "a")) == Some(Pair(1, "a"))}")
+S     io.print("list-of-option=${[Some(Pair(1, "a"))] == [Some(Pair(1, "a"))]}")
+S     io.print("tuple=${(Pair(1, "a"), 2) == (Pair(1, "a"), 2)}")
+S
+S     held: Option<Pair> = Some(Pair(3, "c"))
+S     io.print("option-debug=${Debug.inspect(held)}")
+S
+S     // The hand-written impl answers inside every container.
+S     io.print("tag-list=${[Tag(1, "a")] == [Tag(1, "b")]}")
+S     io.print("tag-list-ne=${[Tag(1, "a")] != [Tag(2, "a")]}")
+S     io.print("tag-option=${Some(Tag(1, "a")) == Some(Tag(1, "z"))}")
+S     tagged: Result<Tag, String> = Ok(Tag(1, "a"))
+S     io.print("tag-result=${tagged == Ok(Tag(1, "q"))}")
+S     tags = Set[Tag(1, "a"), Tag(1, "b")]
+S     io.print("tag-set-size=${Set.size(tags)}")
+S     io.print("tag-set-has=${Set.contains?(tags, Tag(1, "zzz"))}")
+S
+S     io.print(
+S         "tag-map-key=${Map.get({Tag(3, "x") => "three"}, Tag(3, "y"))
+S         |> Option.with_default("?")}"
+S     )
+S end
+S
+S
+T list-eq=True
+T list-ne=True
+T list-differs=False
+T nested-list=True
+T vector=True
+T set=True
+T set-has=True
+T map-key=one
+T map-eq=True
+T map-value=False
+T option=True
+T list-of-option=True
+T tuple=True
+T option-debug=Some(Pair(3, "c"))
+T tag-list=True
+T tag-list-ne=True
+T tag-option=True
+T tag-result=True
+T tag-set-size=1
+T tag-set-has=True
+T tag-map-key=three
+T

@@ -1,0 +1,51 @@
+// Which requests share a connection. BASE is a server of the test, which counts
+// the connections it takes.
+import
+    std::http.{Client, ClientOptions, Request, Response, StreamedResponse, Transport}
+    std::io.{self, Reader}
+    std::url.Url
+end
+
+fn at(path: String) -> Url
+    Url.join_path(must Url.parse("BASE"), [path])
+end
+
+fn get(client: Client, path: String) -> String
+    must Response.text(must Client.get(client, at(path)))
+end
+
+// Reads the whole body of a stream, or none of it, and closes it.
+fn stream(client: Client, path: String, reads: Bool) -> String
+    streamed = must Client.stream(client, Request{url: at(path)})
+    defer StreamedResponse.close(streamed)
+
+    if reads then
+        must Reader.read_all_text(streamed.body)
+    else
+        "-"
+    end
+end
+
+fn main()
+    kept = Client.new()
+    io.print("one ${get(kept, "number")}")
+    io.print("the same ${get(kept, "number")}")
+
+    // A body that is read to its end leaves the connection, and one that is
+    // closed before does not.
+    io.print("streamed ${stream(kept, "number", True)}")
+    io.print("after it ${get(kept, "number")}")
+    io.print("half ${stream(kept, "long", False)}")
+    io.print("after half ${get(kept, "number")}")
+
+    // One that the server ends is not used again, whether it says so or not.
+    io.print("closes ${get(kept, "closes")}")
+    io.print("after it ${get(kept, "number")}")
+    io.print("leaves ${get(kept, "leaves")}")
+    io.print("after it ${get(kept, "number")}")
+
+    Client.close_idle(kept)
+    io.print("after close_idle ${get(kept, "number")}")
+    single = Client.new(ClientOptions{transport: {..Transport.default, keep_alives: False}})
+    io.print("not kept ${get(single, "number")} ${get(single, "number")}")
+end

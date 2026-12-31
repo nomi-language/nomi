@@ -23,16 +23,12 @@ These run in nomi-language/nomi, whose `docs/contributing/grammar.md`
 ("Grammar and editor extensions") holds the checklist after a grammar change. This section is the
 rules behind its checks.
 
-`go test ./internal/parser -run TestTreeSitterParsesWhatTheParserAccepts`
-parses with tree-sitter every tracked `.nomi` file and every tour and spec
-block the Go parser accepts, plus the line-break cases in `lineBreakInputs`.
-It fails on each one with an ERROR or MISSING node, or with a statement list
-(top level, block, `//!` prompt, case or else arms) whose statement count
-differs from the Go parser's, unless `treeSitterParityGaps` pins it with a
-reason. It also parses each malformed source in `rejectedInputs`, which the
-Go parser must reject, and fails on one tree-sitter reads with no ERROR or
-MISSING node. It runs the CLI through `scripts/tree-sitter.sh` and skips
-when `npx` or a cached copy of the pinned CLI is missing.
+The tree of a source that Nomi's parser accepts has no ERROR or MISSING node,
+and as many statements in each statement list (top level, block, `//!` prompt,
+case or else arms) as the parser reads. The test `grammar::programs` of
+`rust/nomi-repo` holds the first of these over the repository's programs and the
+blocks of its documents, but for the gaps in its `exceptions.txt`. No test
+counts the statements.
 
 `queries/injections.scm` hands a tagged literal's body to the tag's language
 as one document with its `${...}` slots left out. Each pattern matches the
@@ -42,8 +38,6 @@ together; Zed also groups by `@injection.host`. Neither
 `injection.combined` (every literal in the file as one document) nor a
 whole-node capture without `injection.include-children` (Zed injects the
 whole node; Neovim cuts out only named children) works across the editors.
-`TestTreeSitterInjectsASlottedLiteralAsOneDocument` (`internal/parser`)
-holds the one-match shape.
 
 Only the std tags with an embedded language inject, each by a static rule
 that sets the grammar's lowercase name: `Sql` as `sql`, `Html` as `html`,
@@ -51,9 +45,7 @@ that sets the grammar's lowercase name: `Sql` as `sql`, `Html` as `html`,
 language. Zed would match it case-insensitively and Neovim lowercases it,
 but Helix compares it to its language ids exactly and then searches its
 `injection-regex`es inside it, so `Sql` found nothing and `Url` found R.
-`TestTreeSitterInjectsTypedLiteralsByGrammarName` checks each tag's
-language in every literal form, and that `Url`, `Cron`, `Locale` and
-`Route` inject nothing.
+`Url`, `Cron`, `Locale` and `Route` inject nothing.
 
 An HTML node that spans a slot, such as `href="/posts/${id}/edit"`'s value,
 keeps the slot's characters inside its range, and Neovim reads a node's text
@@ -70,9 +62,7 @@ html parser.
 checks which of `discards.nomi`'s tokens read as comments, and which of
 `delimiters.nomi`'s read as `@type`, against the Neovim query generated from
 Zed's. Those fixtures are tracked `.nomi` files, so they must parse, be
-formatted and type-check
-(`TestWorkspaceFixtureDiagnosticsAreQuietWhenExpectationsMatch` in
-`internal/lsp` analyzes them). A caret can only point at a column three or
+formatted and type-check. A caret can only point at a column three or
 more past the comment's indentation, `// <-` points at the indentation
 itself, and an assertion separated from its line by a blank line checks the
 blank line. `nomi fmt` indents a comment after a header line (`fn f()`,

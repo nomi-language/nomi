@@ -1,0 +1,4711 @@
+== debugger actor
+source
+|import
+|    std::actors.Actor
+|    std::io
+|end
+|
+|fn added(total: Int, n: Int) -> Int
+|    next = total + n
+|    next
+|end
+|
+|fn main()
+|    result = concurrent scope
+|        counter = Actor.new(scope, 10)
+|        must Actor.update(counter, fn total -> added(total, 5))
+|        must Actor.get(counter, fn total ->
+|            shown = total * 2
+|            shown
+|        end)
+|    end
+|    io.print("${result}")
+|end
+|
+script
+|run
+|break 7 16 20
+|go
+|over
+|continue
+|over
+|finish
+|
+seen
+|> break 7 16 20
+|breakpoint: true 7
+|breakpoint: true 16
+|breakpoint: true 20
+|> go
+|stopped: breakpoint at dbg.nomi:7:5, line true, functions []
+|frame: added dbg.nomi:7:5
+|  total: Int = (Int) 10, bound at dbg.nomi:6:10
+|  n: Int = (Int) 5, bound at dbg.nomi:6:22
+|frame: <lambda> dbg.nomi:14:53
+|  total: Int = (Int) 10, bound at dbg.nomi:14:39
+|frame: <lambda> actors.nomi:295:90 tail
+|  caller: Caller<Unit> = (Caller) Caller{back: <func: <lambda>>, slot: Slot}, bound at actors.nomi:295:29
+|    slot = (Slot) Slot, 0 parts
+|    back = (Function) <func: <lambda>>, 0 parts
+|  state: Int = (Int) 10, bound at actors.nomi:295:37
+|  change: (Int) -> Int = (Function) <func: <lambda>>, bound at none
+|frame: arrived actors.nomi:748:17 tail
+|  held: Held<Int> = (Held) Held{changed: False, prune_at: 16, state: 10, waiting: Vector[]}, bound at actors.nomi:747:15
+|    state = (Int) 10, 0 parts
+|    waiting = (Vector) Vector[], 0 parts
+|    changed = (Bool) False, 0 parts
+|    prune_at = (Int) 16, 0 parts
+|  slot: Slot = (Slot) Slot, bound at actors.nomi:747:30
+|  attempt: (Int) -> Tried<Int> = (Function) <func: <lambda>>, bound at actors.nomi:747:42
+|frame: Slot.run actors.nomi:865:18 native
+|frame: kept_on_trap actors.nomi:865:18
+|  slot: Slot = (Slot) Slot, bound at actors.nomi:864:20
+|  state: Held<Int> = (Held) Held{changed: False, prune_at: 16, state: 10, waiting: Vector[]}, bound at actors.nomi:864:32
+|    state = (Int) 10, 0 parts
+|    waiting = (Vector) Vector[], 0 parts
+|    changed = (Bool) False, 0 parts
+|    prune_at = (Int) 16, 0 parts
+|  work: () -> Held<Int> = (Function) <func: <lambda>>, bound at actors.nomi:864:42
+|  trapped: (Failure) -> Unit = (Function) <func: <lambda>>, bound at actors.nomi:864:57
+|frame: answer actors.nomi:846:17
+|  slot: Slot = (Slot) Slot, bound at actors.nomi:842:14
+|  state: Held<Int> = (Held) Held{changed: False, prune_at: 16, state: 10, waiting: Vector[]}, bound at actors.nomi:842:26
+|    state = (Int) 10, 0 parts
+|    waiting = (Vector) Vector[], 0 parts
+|    changed = (Bool) False, 0 parts
+|    prune_at = (Int) 16, 0 parts
+|  work: () -> Held<Int> = (Function) <func: <lambda>>, bound at actors.nomi:842:36
+|frame: hold actors.nomi:833:52
+|  inbox: Inbox = (Inbox) Inbox, bound at actors.nomi:827:12
+|  held: Held<Int> = (Held) Held{changed: False, prune_at: 16, state: 10, waiting: Vector[]}, bound at actors.nomi:827:37
+|    state = (Int) 10, 0 parts
+|    waiting = (Vector) Vector[], 0 parts
+|    changed = (Bool) False, 0 parts
+|    prune_at = (Int) 16, 0 parts
+|  current: Held<Int> = (Held) Held{changed: False, prune_at: 16, state: 10, waiting: Vector[]}, bound at actors.nomi:828:24
+|    state = (Int) 10, 0 parts
+|    waiting = (Vector) Vector[], 0 parts
+|    changed = (Bool) False, 0 parts
+|    prune_at = (Int) 16, 0 parts
+|  caller: Slot = (Slot) Slot, bound at actors.nomi:833:26
+|  step: (Held<Int>) -> Held<Int> = (Function) <func: <lambda>>, bound at actors.nomi:833:19
+|frame: <lambda> actors.nomi:232:28
+|  actor: Actor<Int> = (Actor) Actor{inbox: Inbox}, bound at actors.nomi:226:9
+|    inbox = (Inbox) Inbox, 0 parts
+|  initial_state: Int = (Int) 10, bound at none
+|  on_start: (Actor<Int>) -> Unit = (Function) <func: <lambda>>, bound at none
+|  on_stop: (Int) -> Unit = (Function) <func: <lambda>>, bound at none
+|> over
+|stopped: step at dbg.nomi:8:5, line false, functions []
+|frame: added dbg.nomi:8:5
+|  total: Int = (Int) 10, bound at dbg.nomi:6:10
+|  n: Int = (Int) 5, bound at dbg.nomi:6:22
+|  next: Int = (Int) 15, bound at dbg.nomi:7:5
+|frame: <lambda> dbg.nomi:14:53
+|  total: Int = (Int) 10, bound at dbg.nomi:14:39
+|frame: <lambda> actors.nomi:295:90 tail
+|  caller: Caller<Unit> = (Caller) Caller{back: <func: <lambda>>, slot: Slot}, bound at actors.nomi:295:29
+|    slot = (Slot) Slot, 0 parts
+|    back = (Function) <func: <lambda>>, 0 parts
+|  state: Int = (Int) 10, bound at actors.nomi:295:37
+|  change: (Int) -> Int = (Function) <func: <lambda>>, bound at none
+|frame: arrived actors.nomi:748:17 tail
+|  held: Held<Int> = (Held) Held{changed: False, prune_at: 16, state: 10, waiting: Vector[]}, bound at actors.nomi:747:15
+|    state = (Int) 10, 0 parts
+|    waiting = (Vector) Vector[], 0 parts
+|    changed = (Bool) False, 0 parts
+|    prune_at = (Int) 16, 0 parts
+|  slot: Slot = (Slot) Slot, bound at actors.nomi:747:30
+|  attempt: (Int) -> Tried<Int> = (Function) <func: <lambda>>, bound at actors.nomi:747:42
+|frame: Slot.run actors.nomi:865:18 native
+|frame: kept_on_trap actors.nomi:865:18
+|  slot: Slot = (Slot) Slot, bound at actors.nomi:864:20
+|  state: Held<Int> = (Held) Held{changed: False, prune_at: 16, state: 10, waiting: Vector[]}, bound at actors.nomi:864:32
+|    state = (Int) 10, 0 parts
+|    waiting = (Vector) Vector[], 0 parts
+|    changed = (Bool) False, 0 parts
+|    prune_at = (Int) 16, 0 parts
+|  work: () -> Held<Int> = (Function) <func: <lambda>>, bound at actors.nomi:864:42
+|  trapped: (Failure) -> Unit = (Function) <func: <lambda>>, bound at actors.nomi:864:57
+|frame: answer actors.nomi:846:17
+|  slot: Slot = (Slot) Slot, bound at actors.nomi:842:14
+|  state: Held<Int> = (Held) Held{changed: False, prune_at: 16, state: 10, waiting: Vector[]}, bound at actors.nomi:842:26
+|    state = (Int) 10, 0 parts
+|    waiting = (Vector) Vector[], 0 parts
+|    changed = (Bool) False, 0 parts
+|    prune_at = (Int) 16, 0 parts
+|  work: () -> Held<Int> = (Function) <func: <lambda>>, bound at actors.nomi:842:36
+|frame: hold actors.nomi:833:52
+|  inbox: Inbox = (Inbox) Inbox, bound at actors.nomi:827:12
+|  held: Held<Int> = (Held) Held{changed: False, prune_at: 16, state: 10, waiting: Vector[]}, bound at actors.nomi:827:37
+|    state = (Int) 10, 0 parts
+|    waiting = (Vector) Vector[], 0 parts
+|    changed = (Bool) False, 0 parts
+|    prune_at = (Int) 16, 0 parts
+|  current: Held<Int> = (Held) Held{changed: False, prune_at: 16, state: 10, waiting: Vector[]}, bound at actors.nomi:828:24
+|    state = (Int) 10, 0 parts
+|    waiting = (Vector) Vector[], 0 parts
+|    changed = (Bool) False, 0 parts
+|    prune_at = (Int) 16, 0 parts
+|  caller: Slot = (Slot) Slot, bound at actors.nomi:833:26
+|  step: (Held<Int>) -> Held<Int> = (Function) <func: <lambda>>, bound at actors.nomi:833:19
+|frame: <lambda> actors.nomi:232:28
+|  actor: Actor<Int> = (Actor) Actor{inbox: Inbox}, bound at actors.nomi:226:9
+|    inbox = (Inbox) Inbox, 0 parts
+|  initial_state: Int = (Int) 10, bound at none
+|  on_start: (Actor<Int>) -> Unit = (Function) <func: <lambda>>, bound at none
+|  on_stop: (Int) -> Unit = (Function) <func: <lambda>>, bound at none
+|> continue
+|stopped: breakpoint at dbg.nomi:16:13, line true, functions []
+|frame: <lambda> dbg.nomi:16:13
+|  total: Int = (Int) 15, bound at dbg.nomi:15:36
+|frame: <lambda> actors.nomi:276:67 tail
+|  caller: Caller<Int> = (Caller) Caller{back: <func: <lambda>>, slot: Slot}, bound at actors.nomi:276:29
+|    slot = (Slot) Slot, 0 parts
+|    back = (Function) <func: <lambda>>, 0 parts
+|  state: Int = (Int) 15, bound at actors.nomi:276:37
+|  read: (Int) -> Int = (Function) <func: <lambda>>, bound at none
+|frame: arrived actors.nomi:748:17 tail
+|  held: Held<Int> = (Held) Held{changed: True, prune_at: 16, state: 15, waiting: Vector[]}, bound at actors.nomi:747:15
+|    state = (Int) 15, 0 parts
+|    waiting = (Vector) Vector[], 0 parts
+|    changed = (Bool) True, 0 parts
+|    prune_at = (Int) 16, 0 parts
+|  slot: Slot = (Slot) Slot, bound at actors.nomi:747:30
+|  attempt: (Int) -> Tried<Int> = (Function) <func: <lambda>>, bound at actors.nomi:747:42
+|frame: Slot.run actors.nomi:865:18 native
+|frame: kept_on_trap actors.nomi:865:18
+|  slot: Slot = (Slot) Slot, bound at actors.nomi:864:20
+|  state: Held<Int> = (Held) Held{changed: True, prune_at: 16, state: 15, waiting: Vector[]}, bound at actors.nomi:864:32
+|    state = (Int) 15, 0 parts
+|    waiting = (Vector) Vector[], 0 parts
+|    changed = (Bool) True, 0 parts
+|    prune_at = (Int) 16, 0 parts
+|  work: () -> Held<Int> = (Function) <func: <lambda>>, bound at actors.nomi:864:42
+|  trapped: (Failure) -> Unit = (Function) <func: <lambda>>, bound at actors.nomi:864:57
+|frame: answer actors.nomi:846:17
+|  slot: Slot = (Slot) Slot, bound at actors.nomi:842:14
+|  state: Held<Int> = (Held) Held{changed: True, prune_at: 16, state: 15, waiting: Vector[]}, bound at actors.nomi:842:26
+|    state = (Int) 15, 0 parts
+|    waiting = (Vector) Vector[], 0 parts
+|    changed = (Bool) True, 0 parts
+|    prune_at = (Int) 16, 0 parts
+|  work: () -> Held<Int> = (Function) <func: <lambda>>, bound at actors.nomi:842:36
+|frame: hold actors.nomi:833:52
+|  inbox: Inbox = (Inbox) Inbox, bound at actors.nomi:827:12
+|  held: Held<Int> = (Held) Held{changed: False, prune_at: 16, state: 10, waiting: Vector[]}, bound at actors.nomi:827:37
+|    state = (Int) 10, 0 parts
+|    waiting = (Vector) Vector[], 0 parts
+|    changed = (Bool) False, 0 parts
+|    prune_at = (Int) 16, 0 parts
+|  current: Held<Int> = (Held) Held{changed: True, prune_at: 16, state: 15, waiting: Vector[]}, bound at actors.nomi:828:24
+|    state = (Int) 15, 0 parts
+|    waiting = (Vector) Vector[], 0 parts
+|    changed = (Bool) True, 0 parts
+|    prune_at = (Int) 16, 0 parts
+|  caller: Slot = (Slot) Slot, bound at actors.nomi:833:26
+|  step: (Held<Int>) -> Held<Int> = (Function) <func: <lambda>>, bound at actors.nomi:833:19
+|frame: <lambda> actors.nomi:232:28
+|  actor: Actor<Int> = (Actor) Actor{inbox: Inbox}, bound at actors.nomi:226:9
+|    inbox = (Inbox) Inbox, 0 parts
+|  initial_state: Int = (Int) 10, bound at none
+|  on_start: (Actor<Int>) -> Unit = (Function) <func: <lambda>>, bound at none
+|  on_stop: (Int) -> Unit = (Function) <func: <lambda>>, bound at none
+|> over
+|stopped: step at dbg.nomi:17:13, line false, functions []
+|frame: <lambda> dbg.nomi:17:13
+|  total: Int = (Int) 15, bound at dbg.nomi:15:36
+|  shown: Int = (Int) 30, bound at dbg.nomi:16:13
+|frame: <lambda> actors.nomi:276:67 tail
+|  caller: Caller<Int> = (Caller) Caller{back: <func: <lambda>>, slot: Slot}, bound at actors.nomi:276:29
+|    slot = (Slot) Slot, 0 parts
+|    back = (Function) <func: <lambda>>, 0 parts
+|  state: Int = (Int) 15, bound at actors.nomi:276:37
+|  read: (Int) -> Int = (Function) <func: <lambda>>, bound at none
+|frame: arrived actors.nomi:748:17 tail
+|  held: Held<Int> = (Held) Held{changed: True, prune_at: 16, state: 15, waiting: Vector[]}, bound at actors.nomi:747:15
+|    state = (Int) 15, 0 parts
+|    waiting = (Vector) Vector[], 0 parts
+|    changed = (Bool) True, 0 parts
+|    prune_at = (Int) 16, 0 parts
+|  slot: Slot = (Slot) Slot, bound at actors.nomi:747:30
+|  attempt: (Int) -> Tried<Int> = (Function) <func: <lambda>>, bound at actors.nomi:747:42
+|frame: Slot.run actors.nomi:865:18 native
+|frame: kept_on_trap actors.nomi:865:18
+|  slot: Slot = (Slot) Slot, bound at actors.nomi:864:20
+|  state: Held<Int> = (Held) Held{changed: True, prune_at: 16, state: 15, waiting: Vector[]}, bound at actors.nomi:864:32
+|    state = (Int) 15, 0 parts
+|    waiting = (Vector) Vector[], 0 parts
+|    changed = (Bool) True, 0 parts
+|    prune_at = (Int) 16, 0 parts
+|  work: () -> Held<Int> = (Function) <func: <lambda>>, bound at actors.nomi:864:42
+|  trapped: (Failure) -> Unit = (Function) <func: <lambda>>, bound at actors.nomi:864:57
+|frame: answer actors.nomi:846:17
+|  slot: Slot = (Slot) Slot, bound at actors.nomi:842:14
+|  state: Held<Int> = (Held) Held{changed: True, prune_at: 16, state: 15, waiting: Vector[]}, bound at actors.nomi:842:26
+|    state = (Int) 15, 0 parts
+|    waiting = (Vector) Vector[], 0 parts
+|    changed = (Bool) True, 0 parts
+|    prune_at = (Int) 16, 0 parts
+|  work: () -> Held<Int> = (Function) <func: <lambda>>, bound at actors.nomi:842:36
+|frame: hold actors.nomi:833:52
+|  inbox: Inbox = (Inbox) Inbox, bound at actors.nomi:827:12
+|  held: Held<Int> = (Held) Held{changed: False, prune_at: 16, state: 10, waiting: Vector[]}, bound at actors.nomi:827:37
+|    state = (Int) 10, 0 parts
+|    waiting = (Vector) Vector[], 0 parts
+|    changed = (Bool) False, 0 parts
+|    prune_at = (Int) 16, 0 parts
+|  current: Held<Int> = (Held) Held{changed: True, prune_at: 16, state: 15, waiting: Vector[]}, bound at actors.nomi:828:24
+|    state = (Int) 15, 0 parts
+|    waiting = (Vector) Vector[], 0 parts
+|    changed = (Bool) True, 0 parts
+|    prune_at = (Int) 16, 0 parts
+|  caller: Slot = (Slot) Slot, bound at actors.nomi:833:26
+|  step: (Held<Int>) -> Held<Int> = (Function) <func: <lambda>>, bound at actors.nomi:833:19
+|frame: <lambda> actors.nomi:232:28
+|  actor: Actor<Int> = (Actor) Actor{inbox: Inbox}, bound at actors.nomi:226:9
+|    inbox = (Inbox) Inbox, 0 parts
+|  initial_state: Int = (Int) 10, bound at none
+|  on_start: (Actor<Int>) -> Unit = (Function) <func: <lambda>>, bound at none
+|  on_stop: (Int) -> Unit = (Function) <func: <lambda>>, bound at none
+|> finish
+|ended: failed false
+|30
+|
+== debugger assertion
+source
+|fn half(n: Int) -> Int
+|  n / 2
+|end
+|
+|test "half of ten"
+|  got = half(10)
+|  assert got == 6
+|end
+|
+script
+|test
+|go
+|continue
+|
+seen
+|> go
+|stopped: assertion at dbg.nomi:7:3, line false, functions []
+|text: line 7: assertion failed
+|  assert got == 6
+|  values:
+|    got
+|      = 5
+|frame: half of ten dbg.nomi:7:3
+|  got: Int = (Int) 5, bound at dbg.nomi:6:3
+|> continue
+|ended: failed true
+|
+== debugger back
+source
+|import
+|    std::fs
+|    std::instant.Instant
+|    std::io
+|end
+|
+|fn twice(n: Int) -> Int
+|    m = n * 2
+|    m
+|end
+|
+|fn main()
+|    started = Instant.as_nanos(Instant.now()) > 0
+|    line = Result.with_default(io.read_line(), None) |> Option.with_default("none")
+|    x = twice(3)
+|    io.print("${line} ${x}")
+|    io.Writer.write_text(io.stdout, "written\n") |> Result.with_default(Unit)
+|    held = io.Reader.from_text("one\ntwo\n")
+|    first = io.Reader.read_line(held)
+|    second = io.Reader.read_line(held)
+|    found = fs.exists("no-such-file")
+|    captured = io.capture("in", fn ->
+|        got = io.read_line()
+|        io.print("got ${got}")
+|        got
+|    end)
+|    next = Result.with_default(io.read_line(), None) |> Option.with_default("none")
+|    same = started
+|    io.print("${next} ${first} ${second} ${found} ${captured.output}")
+|    io.print("last ${same}")
+|end
+|
+script
+|run
+|skip
+|break 30
+|go
+|back
+|back
+|back
+|back
+|back
+|back
+|back
+|back
+|back
+|back
+|break 23 8
+|continue
+|reverse
+|back
+|back
+|over
+|continue
+|in
+|continue
+|back
+|out
+|break 23 30
+|continue
+|reverse
+|back
+|break 30
+|continue
+|continue
+|
+seen
+|> skip
+|> break 30
+|breakpoint: true 30
+|> go
+|stopped: breakpoint at dbg.nomi:30:5, line true, functions []
+|frame: main dbg.nomi:30:5
+|  started: Bool = (Bool) True, bound at dbg.nomi:13:5
+|  line: String = (String) "alpha", bound at dbg.nomi:14:5
+|  x: Int = (Int) 6, bound at dbg.nomi:15:5
+|  held: Reader = (Reader) Reader, bound at dbg.nomi:18:5
+|  first: Result<Option<String>, Error> = (Result) Ok(Some("one")), bound at dbg.nomi:19:5
+|    0 = (Option) Some("one"), 1 parts
+|      0 = (String) "one", 0 parts
+|  second: Result<Option<String>, Error> = (Result) Ok(Some("two")), bound at dbg.nomi:20:5
+|    0 = (Option) Some("two"), 1 parts
+|      0 = (String) "two", 0 parts
+|  found: Result<Bool, Error> = (Result) Ok(False), bound at dbg.nomi:21:5
+|    0 = (Bool) False, 0 parts
+|  captured: Captured<Result<Option<String>, Error>> = (Captured) Captured{errors: "", output: "got Ok(Some(in))\n", transcript: "    > in\ngot Ok(Some(in))\n", value: Ok(Some("in"))}, bound at dbg.nomi:22:5
+|    value = (Result) Ok(Some("in")), 1 parts
+|      0 = (Option) Some("in"), 1 parts
+|        0 = (String) "in", 0 parts
+|    output = (String) "got Ok(Some(in))\n", 0 parts
+|    errors = (String) "", 0 parts
+|    transcript = (String) "    > in\ngot Ok(Some(in))\n", 0 parts
+|  next: String = (String) "beta", bound at dbg.nomi:27:5
+|  same: Bool = (Bool) True, bound at dbg.nomi:28:5
+|> back
+|stopped: step at dbg.nomi:29:5, line false, functions []
+|frame: main dbg.nomi:29:5
+|  started: Bool = (Bool) True, bound at dbg.nomi:13:5
+|  line: String = (String) "alpha", bound at dbg.nomi:14:5
+|  x: Int = (Int) 6, bound at dbg.nomi:15:5
+|  held: Reader = (Reader) Reader, bound at dbg.nomi:18:5
+|  first: Result<Option<String>, Error> = (Result) Ok(Some("one")), bound at dbg.nomi:19:5
+|    0 = (Option) Some("one"), 1 parts
+|      0 = (String) "one", 0 parts
+|  second: Result<Option<String>, Error> = (Result) Ok(Some("two")), bound at dbg.nomi:20:5
+|    0 = (Option) Some("two"), 1 parts
+|      0 = (String) "two", 0 parts
+|  found: Result<Bool, Error> = (Result) Ok(False), bound at dbg.nomi:21:5
+|    0 = (Bool) False, 0 parts
+|  captured: Captured<Result<Option<String>, Error>> = (Captured) Captured{errors: "", output: "got Ok(Some(in))\n", transcript: "    > in\ngot Ok(Some(in))\n", value: Ok(Some("in"))}, bound at dbg.nomi:22:5
+|    value = (Result) Ok(Some("in")), 1 parts
+|      0 = (Option) Some("in"), 1 parts
+|        0 = (String) "in", 0 parts
+|    output = (String) "got Ok(Some(in))\n", 0 parts
+|    errors = (String) "", 0 parts
+|    transcript = (String) "    > in\ngot Ok(Some(in))\n", 0 parts
+|  next: String = (String) "beta", bound at dbg.nomi:27:5
+|  same: Bool = (Bool) True, bound at dbg.nomi:28:5
+|> back
+|stopped: step at dbg.nomi:28:5, line false, functions []
+|frame: main dbg.nomi:28:5
+|  started: Bool = (Bool) True, bound at dbg.nomi:13:5
+|  line: String = (String) "alpha", bound at dbg.nomi:14:5
+|  x: Int = (Int) 6, bound at dbg.nomi:15:5
+|  held: Reader = (Reader) Reader, bound at dbg.nomi:18:5
+|  first: Result<Option<String>, Error> = (Result) Ok(Some("one")), bound at dbg.nomi:19:5
+|    0 = (Option) Some("one"), 1 parts
+|      0 = (String) "one", 0 parts
+|  second: Result<Option<String>, Error> = (Result) Ok(Some("two")), bound at dbg.nomi:20:5
+|    0 = (Option) Some("two"), 1 parts
+|      0 = (String) "two", 0 parts
+|  found: Result<Bool, Error> = (Result) Ok(False), bound at dbg.nomi:21:5
+|    0 = (Bool) False, 0 parts
+|  captured: Captured<Result<Option<String>, Error>> = (Captured) Captured{errors: "", output: "got Ok(Some(in))\n", transcript: "    > in\ngot Ok(Some(in))\n", value: Ok(Some("in"))}, bound at dbg.nomi:22:5
+|    value = (Result) Ok(Some("in")), 1 parts
+|      0 = (Option) Some("in"), 1 parts
+|        0 = (String) "in", 0 parts
+|    output = (String) "got Ok(Some(in))\n", 0 parts
+|    errors = (String) "", 0 parts
+|    transcript = (String) "    > in\ngot Ok(Some(in))\n", 0 parts
+|  next: String = (String) "beta", bound at dbg.nomi:27:5
+|> back
+|stopped: step at dbg.nomi:27:5, line false, functions []
+|frame: main dbg.nomi:27:5
+|  started: Bool = (Bool) True, bound at dbg.nomi:13:5
+|  line: String = (String) "alpha", bound at dbg.nomi:14:5
+|  x: Int = (Int) 6, bound at dbg.nomi:15:5
+|  held: Reader = (Reader) Reader, bound at dbg.nomi:18:5
+|  first: Result<Option<String>, Error> = (Result) Ok(Some("one")), bound at dbg.nomi:19:5
+|    0 = (Option) Some("one"), 1 parts
+|      0 = (String) "one", 0 parts
+|  second: Result<Option<String>, Error> = (Result) Ok(Some("two")), bound at dbg.nomi:20:5
+|    0 = (Option) Some("two"), 1 parts
+|      0 = (String) "two", 0 parts
+|  found: Result<Bool, Error> = (Result) Ok(False), bound at dbg.nomi:21:5
+|    0 = (Bool) False, 0 parts
+|  captured: Captured<Result<Option<String>, Error>> = (Captured) Captured{errors: "", output: "got Ok(Some(in))\n", transcript: "    > in\ngot Ok(Some(in))\n", value: Ok(Some("in"))}, bound at dbg.nomi:22:5
+|    value = (Result) Ok(Some("in")), 1 parts
+|      0 = (Option) Some("in"), 1 parts
+|        0 = (String) "in", 0 parts
+|    output = (String) "got Ok(Some(in))\n", 0 parts
+|    errors = (String) "", 0 parts
+|    transcript = (String) "    > in\ngot Ok(Some(in))\n", 0 parts
+|> back
+|stopped: step at dbg.nomi:22:5, line false, functions []
+|frame: main dbg.nomi:22:5
+|  started: Bool = (Bool) True, bound at dbg.nomi:13:5
+|  line: String = (String) "alpha", bound at dbg.nomi:14:5
+|  x: Int = (Int) 6, bound at dbg.nomi:15:5
+|  held: Reader = (Reader) Reader, bound at dbg.nomi:18:5
+|  first: Result<Option<String>, Error> = (Result) Ok(Some("one")), bound at dbg.nomi:19:5
+|    0 = (Option) Some("one"), 1 parts
+|      0 = (String) "one", 0 parts
+|  second: Result<Option<String>, Error> = (Result) Ok(Some("two")), bound at dbg.nomi:20:5
+|    0 = (Option) Some("two"), 1 parts
+|      0 = (String) "two", 0 parts
+|  found: Result<Bool, Error> = (Result) Ok(False), bound at dbg.nomi:21:5
+|    0 = (Bool) False, 0 parts
+|> back
+|stopped: step at dbg.nomi:21:5, line false, functions []
+|frame: main dbg.nomi:21:5
+|  started: Bool = (Bool) True, bound at dbg.nomi:13:5
+|  line: String = (String) "alpha", bound at dbg.nomi:14:5
+|  x: Int = (Int) 6, bound at dbg.nomi:15:5
+|  held: Reader = (Reader) Reader, bound at dbg.nomi:18:5
+|  first: Result<Option<String>, Error> = (Result) Ok(Some("one")), bound at dbg.nomi:19:5
+|    0 = (Option) Some("one"), 1 parts
+|      0 = (String) "one", 0 parts
+|  second: Result<Option<String>, Error> = (Result) Ok(Some("two")), bound at dbg.nomi:20:5
+|    0 = (Option) Some("two"), 1 parts
+|      0 = (String) "two", 0 parts
+|> back
+|stopped: step at dbg.nomi:20:5, line false, functions []
+|frame: main dbg.nomi:20:5
+|  started: Bool = (Bool) True, bound at dbg.nomi:13:5
+|  line: String = (String) "alpha", bound at dbg.nomi:14:5
+|  x: Int = (Int) 6, bound at dbg.nomi:15:5
+|  held: Reader = (Reader) Reader, bound at dbg.nomi:18:5
+|  first: Result<Option<String>, Error> = (Result) Ok(Some("one")), bound at dbg.nomi:19:5
+|    0 = (Option) Some("one"), 1 parts
+|      0 = (String) "one", 0 parts
+|> back
+|stopped: step at dbg.nomi:19:5, line false, functions []
+|frame: main dbg.nomi:19:5
+|  started: Bool = (Bool) True, bound at dbg.nomi:13:5
+|  line: String = (String) "alpha", bound at dbg.nomi:14:5
+|  x: Int = (Int) 6, bound at dbg.nomi:15:5
+|  held: Reader = (Reader) Reader, bound at dbg.nomi:18:5
+|> back
+|stopped: step at dbg.nomi:18:5, line false, functions []
+|frame: main dbg.nomi:18:5
+|  started: Bool = (Bool) True, bound at dbg.nomi:13:5
+|  line: String = (String) "alpha", bound at dbg.nomi:14:5
+|  x: Int = (Int) 6, bound at dbg.nomi:15:5
+|> back
+|stopped: step at dbg.nomi:17:5, line false, functions []
+|frame: main dbg.nomi:17:5
+|  started: Bool = (Bool) True, bound at dbg.nomi:13:5
+|  line: String = (String) "alpha", bound at dbg.nomi:14:5
+|  x: Int = (Int) 6, bound at dbg.nomi:15:5
+|> back
+|stopped: step at dbg.nomi:16:5, line false, functions []
+|frame: main dbg.nomi:16:5
+|  started: Bool = (Bool) True, bound at dbg.nomi:13:5
+|  line: String = (String) "alpha", bound at dbg.nomi:14:5
+|  x: Int = (Int) 6, bound at dbg.nomi:15:5
+|> break 23 8
+|breakpoint: true 23
+|breakpoint: true 8
+|> continue
+|stopped: breakpoint at dbg.nomi:23:9, line true, functions []
+|frame: <lambda> dbg.nomi:23:9
+|frame: io.run_captured io.nomi:1291:17 native
+|frame: io.capture<Result<Option<String>, Error>> io.nomi:1291:17
+|  input: String = (String) "in", bound at io.nomi:1290:19
+|  run: () -> Result<Option<String>, Error> = (Function) <func: <lambda>>, bound at io.nomi:1290:34
+|frame: main dbg.nomi:22:26
+|  started: Bool = (Bool) True, bound at dbg.nomi:13:5
+|  line: String = (String) "alpha", bound at dbg.nomi:14:5
+|  x: Int = (Int) 6, bound at dbg.nomi:15:5
+|  held: Reader = (Reader) Reader, bound at dbg.nomi:18:5
+|  first: Result<Option<String>, Error> = (Result) Ok(Some("one")), bound at dbg.nomi:19:5
+|    0 = (Option) Some("one"), 1 parts
+|      0 = (String) "one", 0 parts
+|  second: Result<Option<String>, Error> = (Result) Ok(Some("two")), bound at dbg.nomi:20:5
+|    0 = (Option) Some("two"), 1 parts
+|      0 = (String) "two", 0 parts
+|  found: Result<Bool, Error> = (Result) Ok(False), bound at dbg.nomi:21:5
+|    0 = (Bool) False, 0 parts
+|> reverse
+|stopped: breakpoint at dbg.nomi:8:5, line true, functions []
+|frame: twice dbg.nomi:8:5
+|  n: Int = (Int) 3, bound at dbg.nomi:7:10
+|frame: main dbg.nomi:15:14
+|  started: Bool = (Bool) True, bound at dbg.nomi:13:5
+|  line: String = (String) "alpha", bound at dbg.nomi:14:5
+|> back
+|stopped: step at dbg.nomi:15:5, line false, functions []
+|frame: main dbg.nomi:15:5
+|  started: Bool = (Bool) True, bound at dbg.nomi:13:5
+|  line: String = (String) "alpha", bound at dbg.nomi:14:5
+|> back
+|stopped: step at dbg.nomi:14:5, line false, functions []
+|frame: main dbg.nomi:14:5
+|  started: Bool = (Bool) True, bound at dbg.nomi:13:5
+|> over
+|stopped: step at dbg.nomi:15:5, line false, functions []
+|frame: main dbg.nomi:15:5
+|  started: Bool = (Bool) True, bound at dbg.nomi:13:5
+|  line: String = (String) "alpha", bound at dbg.nomi:14:5
+|> continue
+|stopped: breakpoint at dbg.nomi:8:5, line true, functions []
+|frame: twice dbg.nomi:8:5
+|  n: Int = (Int) 3, bound at dbg.nomi:7:10
+|frame: main dbg.nomi:15:14
+|  started: Bool = (Bool) True, bound at dbg.nomi:13:5
+|  line: String = (String) "alpha", bound at dbg.nomi:14:5
+|> in
+|stopped: step at dbg.nomi:9:5, line false, functions []
+|frame: twice dbg.nomi:9:5
+|  n: Int = (Int) 3, bound at dbg.nomi:7:10
+|  m: Int = (Int) 6, bound at dbg.nomi:8:5
+|frame: main dbg.nomi:15:14
+|  started: Bool = (Bool) True, bound at dbg.nomi:13:5
+|  line: String = (String) "alpha", bound at dbg.nomi:14:5
+|> continue
+|stopped: breakpoint at dbg.nomi:23:9, line true, functions []
+|frame: <lambda> dbg.nomi:23:9
+|frame: io.run_captured io.nomi:1291:17 native
+|frame: io.capture<Result<Option<String>, Error>> io.nomi:1291:17
+|  input: String = (String) "in", bound at io.nomi:1290:19
+|  run: () -> Result<Option<String>, Error> = (Function) <func: <lambda>>, bound at io.nomi:1290:34
+|frame: main dbg.nomi:22:26
+|  started: Bool = (Bool) True, bound at dbg.nomi:13:5
+|  line: String = (String) "alpha", bound at dbg.nomi:14:5
+|  x: Int = (Int) 6, bound at dbg.nomi:15:5
+|  held: Reader = (Reader) Reader, bound at dbg.nomi:18:5
+|  first: Result<Option<String>, Error> = (Result) Ok(Some("one")), bound at dbg.nomi:19:5
+|    0 = (Option) Some("one"), 1 parts
+|      0 = (String) "one", 0 parts
+|  second: Result<Option<String>, Error> = (Result) Ok(Some("two")), bound at dbg.nomi:20:5
+|    0 = (Option) Some("two"), 1 parts
+|      0 = (String) "two", 0 parts
+|  found: Result<Bool, Error> = (Result) Ok(False), bound at dbg.nomi:21:5
+|    0 = (Bool) False, 0 parts
+|> back
+|stopped: step at dbg.nomi:22:5, line false, functions []
+|frame: main dbg.nomi:22:5
+|  started: Bool = (Bool) True, bound at dbg.nomi:13:5
+|  line: String = (String) "alpha", bound at dbg.nomi:14:5
+|  x: Int = (Int) 6, bound at dbg.nomi:15:5
+|  held: Reader = (Reader) Reader, bound at dbg.nomi:18:5
+|  first: Result<Option<String>, Error> = (Result) Ok(Some("one")), bound at dbg.nomi:19:5
+|    0 = (Option) Some("one"), 1 parts
+|      0 = (String) "one", 0 parts
+|  second: Result<Option<String>, Error> = (Result) Ok(Some("two")), bound at dbg.nomi:20:5
+|    0 = (Option) Some("two"), 1 parts
+|      0 = (String) "two", 0 parts
+|  found: Result<Bool, Error> = (Result) Ok(False), bound at dbg.nomi:21:5
+|    0 = (Bool) False, 0 parts
+|> out
+|stopped: breakpoint at dbg.nomi:23:9, line true, functions []
+|frame: <lambda> dbg.nomi:23:9
+|frame: io.run_captured io.nomi:1291:17 native
+|frame: io.capture<Result<Option<String>, Error>> io.nomi:1291:17
+|  input: String = (String) "in", bound at io.nomi:1290:19
+|  run: () -> Result<Option<String>, Error> = (Function) <func: <lambda>>, bound at io.nomi:1290:34
+|frame: main dbg.nomi:22:26
+|  started: Bool = (Bool) True, bound at dbg.nomi:13:5
+|  line: String = (String) "alpha", bound at dbg.nomi:14:5
+|  x: Int = (Int) 6, bound at dbg.nomi:15:5
+|  held: Reader = (Reader) Reader, bound at dbg.nomi:18:5
+|  first: Result<Option<String>, Error> = (Result) Ok(Some("one")), bound at dbg.nomi:19:5
+|    0 = (Option) Some("one"), 1 parts
+|      0 = (String) "one", 0 parts
+|  second: Result<Option<String>, Error> = (Result) Ok(Some("two")), bound at dbg.nomi:20:5
+|    0 = (Option) Some("two"), 1 parts
+|      0 = (String) "two", 0 parts
+|  found: Result<Bool, Error> = (Result) Ok(False), bound at dbg.nomi:21:5
+|    0 = (Bool) False, 0 parts
+|> break 23 30
+|breakpoint: true 23
+|breakpoint: true 30
+|> continue
+|stopped: breakpoint at dbg.nomi:30:5, line true, functions []
+|frame: main dbg.nomi:30:5
+|  started: Bool = (Bool) True, bound at dbg.nomi:13:5
+|  line: String = (String) "alpha", bound at dbg.nomi:14:5
+|  x: Int = (Int) 6, bound at dbg.nomi:15:5
+|  held: Reader = (Reader) Reader, bound at dbg.nomi:18:5
+|  first: Result<Option<String>, Error> = (Result) Ok(Some("one")), bound at dbg.nomi:19:5
+|    0 = (Option) Some("one"), 1 parts
+|      0 = (String) "one", 0 parts
+|  second: Result<Option<String>, Error> = (Result) Ok(Some("two")), bound at dbg.nomi:20:5
+|    0 = (Option) Some("two"), 1 parts
+|      0 = (String) "two", 0 parts
+|  found: Result<Bool, Error> = (Result) Ok(False), bound at dbg.nomi:21:5
+|    0 = (Bool) False, 0 parts
+|  captured: Captured<Result<Option<String>, Error>> = (Captured) Captured{errors: "", output: "got Ok(Some(in))\n", transcript: "    > in\ngot Ok(Some(in))\n", value: Ok(Some("in"))}, bound at dbg.nomi:22:5
+|    value = (Result) Ok(Some("in")), 1 parts
+|      0 = (Option) Some("in"), 1 parts
+|        0 = (String) "in", 0 parts
+|    output = (String) "got Ok(Some(in))\n", 0 parts
+|    errors = (String) "", 0 parts
+|    transcript = (String) "    > in\ngot Ok(Some(in))\n", 0 parts
+|  next: String = (String) "beta", bound at dbg.nomi:27:5
+|  same: Bool = (Bool) True, bound at dbg.nomi:28:5
+|> reverse
+|stopped: breakpoint at dbg.nomi:23:9, line true, functions []
+|frame: <lambda> dbg.nomi:23:9
+|frame: io.run_captured io.nomi:1291:17 native
+|frame: io.capture<Result<Option<String>, Error>> io.nomi:1291:17
+|  input: String = (String) "in", bound at io.nomi:1290:19
+|  run: () -> Result<Option<String>, Error> = (Function) <func: <lambda>>, bound at io.nomi:1290:34
+|frame: main dbg.nomi:22:26
+|  started: Bool = (Bool) True, bound at dbg.nomi:13:5
+|  line: String = (String) "alpha", bound at dbg.nomi:14:5
+|  x: Int = (Int) 6, bound at dbg.nomi:15:5
+|  held: Reader = (Reader) Reader, bound at dbg.nomi:18:5
+|  first: Result<Option<String>, Error> = (Result) Ok(Some("one")), bound at dbg.nomi:19:5
+|    0 = (Option) Some("one"), 1 parts
+|      0 = (String) "one", 0 parts
+|  second: Result<Option<String>, Error> = (Result) Ok(Some("two")), bound at dbg.nomi:20:5
+|    0 = (Option) Some("two"), 1 parts
+|      0 = (String) "two", 0 parts
+|  found: Result<Bool, Error> = (Result) Ok(False), bound at dbg.nomi:21:5
+|    0 = (Bool) False, 0 parts
+|> back
+|stopped: step at dbg.nomi:22:5, line false, functions []
+|frame: main dbg.nomi:22:5
+|  started: Bool = (Bool) True, bound at dbg.nomi:13:5
+|  line: String = (String) "alpha", bound at dbg.nomi:14:5
+|  x: Int = (Int) 6, bound at dbg.nomi:15:5
+|  held: Reader = (Reader) Reader, bound at dbg.nomi:18:5
+|  first: Result<Option<String>, Error> = (Result) Ok(Some("one")), bound at dbg.nomi:19:5
+|    0 = (Option) Some("one"), 1 parts
+|      0 = (String) "one", 0 parts
+|  second: Result<Option<String>, Error> = (Result) Ok(Some("two")), bound at dbg.nomi:20:5
+|    0 = (Option) Some("two"), 1 parts
+|      0 = (String) "two", 0 parts
+|  found: Result<Bool, Error> = (Result) Ok(False), bound at dbg.nomi:21:5
+|    0 = (Bool) False, 0 parts
+|> break 30
+|breakpoint: true 30
+|> continue
+|stopped: breakpoint at dbg.nomi:30:5, line true, functions []
+|frame: main dbg.nomi:30:5
+|  started: Bool = (Bool) True, bound at dbg.nomi:13:5
+|  line: String = (String) "alpha", bound at dbg.nomi:14:5
+|  x: Int = (Int) 6, bound at dbg.nomi:15:5
+|  held: Reader = (Reader) Reader, bound at dbg.nomi:18:5
+|  first: Result<Option<String>, Error> = (Result) Ok(Some("one")), bound at dbg.nomi:19:5
+|    0 = (Option) Some("one"), 1 parts
+|      0 = (String) "one", 0 parts
+|  second: Result<Option<String>, Error> = (Result) Ok(Some("two")), bound at dbg.nomi:20:5
+|    0 = (Option) Some("two"), 1 parts
+|      0 = (String) "two", 0 parts
+|  found: Result<Bool, Error> = (Result) Ok(False), bound at dbg.nomi:21:5
+|    0 = (Bool) False, 0 parts
+|  captured: Captured<Result<Option<String>, Error>> = (Captured) Captured{errors: "", output: "got Ok(Some(in))\n", transcript: "    > in\ngot Ok(Some(in))\n", value: Ok(Some("in"))}, bound at dbg.nomi:22:5
+|    value = (Result) Ok(Some("in")), 1 parts
+|      0 = (Option) Some("in"), 1 parts
+|        0 = (String) "in", 0 parts
+|    output = (String) "got Ok(Some(in))\n", 0 parts
+|    errors = (String) "", 0 parts
+|    transcript = (String) "    > in\ngot Ok(Some(in))\n", 0 parts
+|  next: String = (String) "beta", bound at dbg.nomi:27:5
+|  same: Bool = (Bool) True, bound at dbg.nomi:28:5
+|> continue
+|ended: failed false
+|alpha 6
+|written
+|beta Ok(Some(one)) Ok(Some(two)) Ok(False) got Ok(Some(in))
+|
+|last True
+|
+== debugger back-and-restart
+source
+|import std::io
+|
+|fn add(acc: Int, n: Int) -> Int
+|    s = acc + n
+|    s
+|end
+|
+|fn main()
+|    a = add(0, 1)
+|    b = add(a, 2)
+|    c = add(b, 3)
+|    io.print("${c}")
+|end
+|
+script
+|run
+|break 5
+|go
+|restart 0
+|over
+|back
+|back
+|back
+|in
+|continue
+|continue
+|restart 0
+|back
+|finish
+|
+seen
+|> break 5
+|breakpoint: true 5
+|> go
+|stopped: breakpoint at dbg.nomi:5:5, line true, functions []
+|frame: add dbg.nomi:5:5
+|  acc: Int = (Int) 0, bound at dbg.nomi:3:8
+|  n: Int = (Int) 1, bound at dbg.nomi:3:18
+|  s: Int = (Int) 1, bound at dbg.nomi:4:5
+|frame: main dbg.nomi:9:12
+|> restart 0
+|restarted: add
+|stopped: restart at dbg.nomi:4:5, line false, functions []
+|frame: add dbg.nomi:4:5
+|  acc: Int = (Int) 0, bound at dbg.nomi:3:8
+|  n: Int = (Int) 1, bound at dbg.nomi:3:18
+|frame: main dbg.nomi:9:12
+|> over
+|stopped: breakpoint at dbg.nomi:5:5, line true, functions []
+|frame: add dbg.nomi:5:5
+|  acc: Int = (Int) 0, bound at dbg.nomi:3:8
+|  n: Int = (Int) 1, bound at dbg.nomi:3:18
+|  s: Int = (Int) 1, bound at dbg.nomi:4:5
+|frame: main dbg.nomi:9:12
+|> back
+|stopped: step at dbg.nomi:4:5, line false, functions []
+|frame: add dbg.nomi:4:5
+|  acc: Int = (Int) 0, bound at dbg.nomi:3:8
+|  n: Int = (Int) 1, bound at dbg.nomi:3:18
+|frame: main dbg.nomi:9:12
+|> back
+|stopped: step at dbg.nomi:5:5, line false, functions []
+|frame: add dbg.nomi:5:5
+|  acc: Int = (Int) 0, bound at dbg.nomi:3:8
+|  n: Int = (Int) 1, bound at dbg.nomi:3:18
+|  s: Int = (Int) 1, bound at dbg.nomi:4:5
+|frame: main dbg.nomi:9:12
+|> back
+|stopped: step at dbg.nomi:4:5, line false, functions []
+|frame: add dbg.nomi:4:5
+|  acc: Int = (Int) 0, bound at dbg.nomi:3:8
+|  n: Int = (Int) 1, bound at dbg.nomi:3:18
+|frame: main dbg.nomi:9:12
+|> in
+|stopped: breakpoint at dbg.nomi:5:5, line true, functions []
+|frame: add dbg.nomi:5:5
+|  acc: Int = (Int) 0, bound at dbg.nomi:3:8
+|  n: Int = (Int) 1, bound at dbg.nomi:3:18
+|  s: Int = (Int) 1, bound at dbg.nomi:4:5
+|frame: main dbg.nomi:9:12
+|> continue
+|stopped: breakpoint at dbg.nomi:5:5, line true, functions []
+|frame: add dbg.nomi:5:5
+|  acc: Int = (Int) 0, bound at dbg.nomi:3:8
+|  n: Int = (Int) 1, bound at dbg.nomi:3:18
+|  s: Int = (Int) 1, bound at dbg.nomi:4:5
+|frame: main dbg.nomi:9:12
+|> continue
+|stopped: breakpoint at dbg.nomi:5:5, line true, functions []
+|frame: add dbg.nomi:5:5
+|  acc: Int = (Int) 1, bound at dbg.nomi:3:8
+|  n: Int = (Int) 2, bound at dbg.nomi:3:18
+|  s: Int = (Int) 3, bound at dbg.nomi:4:5
+|frame: main dbg.nomi:10:12
+|  a: Int = (Int) 1, bound at dbg.nomi:9:5
+|> restart 0
+|restarted: add
+|stopped: restart at dbg.nomi:4:5, line false, functions []
+|frame: add dbg.nomi:4:5
+|  acc: Int = (Int) 1, bound at dbg.nomi:3:8
+|  n: Int = (Int) 2, bound at dbg.nomi:3:18
+|frame: main dbg.nomi:10:12
+|  a: Int = (Int) 1, bound at dbg.nomi:9:5
+|> back
+|stopped: step at dbg.nomi:5:5, line false, functions []
+|frame: add dbg.nomi:5:5
+|  acc: Int = (Int) 1, bound at dbg.nomi:3:8
+|  n: Int = (Int) 2, bound at dbg.nomi:3:18
+|  s: Int = (Int) 3, bound at dbg.nomi:4:5
+|frame: main dbg.nomi:10:12
+|  a: Int = (Int) 1, bound at dbg.nomi:9:5
+|> finish
+|ended: failed false
+|6
+|
+== debugger back-from-a-fault
+source
+|import std::io
+|
+|fn half(n: Int) -> Int
+|    if n == 0 then todo "no half" else n / 2
+|end
+|
+|fn main()
+|    io.print("one")
+|    a = half(8)
+|    b = half(a - 4)
+|    io.print("${b}")
+|end
+|
+script
+|run
+|go
+|back
+|back
+|back
+|back
+|continue
+|reverse
+|continue
+|continue
+|
+seen
+|> go
+|stopped: trap at dbg.nomi:4:20, line false, functions []
+|text: todo reached at dbg.nomi:4: no half
+|frame: half dbg.nomi:4:20
+|  n: Int = (Int) 0, bound at dbg.nomi:3:9
+|frame: main dbg.nomi:10:13
+|  a: Int = (Int) 4, bound at dbg.nomi:9:5
+|> back
+|stopped: step at dbg.nomi:4:20, line false, functions []
+|frame: half dbg.nomi:4:20
+|  n: Int = (Int) 0, bound at dbg.nomi:3:9
+|frame: main dbg.nomi:10:13
+|  a: Int = (Int) 4, bound at dbg.nomi:9:5
+|> back
+|stopped: step at dbg.nomi:4:5, line false, functions []
+|frame: half dbg.nomi:4:5
+|  n: Int = (Int) 0, bound at dbg.nomi:3:9
+|frame: main dbg.nomi:10:13
+|  a: Int = (Int) 4, bound at dbg.nomi:9:5
+|> back
+|stopped: step at dbg.nomi:10:5, line false, functions []
+|frame: main dbg.nomi:10:5
+|  a: Int = (Int) 4, bound at dbg.nomi:9:5
+|> back
+|stopped: step at dbg.nomi:9:5, line false, functions []
+|frame: main dbg.nomi:9:5
+|> continue
+|stopped: trap at dbg.nomi:4:20, line false, functions []
+|text: todo reached at dbg.nomi:4: no half
+|frame: half dbg.nomi:4:20
+|  n: Int = (Int) 0, bound at dbg.nomi:3:9
+|frame: main dbg.nomi:10:13
+|  a: Int = (Int) 4, bound at dbg.nomi:9:5
+|> reverse
+|stopped: start at dbg.nomi:8:5, line false, functions []
+|frame: main dbg.nomi:8:5
+|> continue
+|stopped: trap at dbg.nomi:4:20, line false, functions []
+|text: todo reached at dbg.nomi:4: no half
+|frame: half dbg.nomi:4:20
+|  n: Int = (Int) 0, bound at dbg.nomi:3:9
+|frame: main dbg.nomi:10:13
+|  a: Int = (Int) 4, bound at dbg.nomi:9:5
+|> continue
+|ended: failed true
+|one
+|
+== debugger back-from-main-error
+source
+|fn main() -> Result<Unit, String>
+|  reason = "boom"
+|  Err(reason)
+|end
+|
+script
+|run
+|go
+|back
+|continue
+|continue
+|
+seen
+|> go
+|stopped: error at dbg.nomi:3:6, line false, functions []
+|text: "boom"
+|frame: main dbg.nomi:3:6
+|  reason: String = (String) "boom", bound at dbg.nomi:2:3
+|> back
+|stopped: step at dbg.nomi:3:3, line false, functions []
+|frame: main dbg.nomi:3:3
+|  reason: String = (String) "boom", bound at dbg.nomi:2:3
+|> continue
+|stopped: error at dbg.nomi:3:6, line false, functions []
+|text: "boom"
+|frame: main dbg.nomi:3:6
+|  reason: String = (String) "boom", bound at dbg.nomi:2:3
+|> continue
+|ended: failed true
+|
+== debugger back-in-a-call
+source
+|import std::io
+|
+|fn add(acc: Int, n: Int) -> Int
+|    s = acc + n
+|    s
+|end
+|
+|fn main()
+|    a = add(0, 1)
+|    b = add(a, 2)
+|    c = add(b, 3)
+|    io.print("${c}")
+|end
+|
+script
+|run
+|break 5
+|go
+|back
+|back
+|in
+|in
+|continue
+|back
+|back
+|back
+|back
+|back
+|finish
+|
+seen
+|> break 5
+|breakpoint: true 5
+|> go
+|stopped: breakpoint at dbg.nomi:5:5, line true, functions []
+|frame: add dbg.nomi:5:5
+|  acc: Int = (Int) 0, bound at dbg.nomi:3:8
+|  n: Int = (Int) 1, bound at dbg.nomi:3:18
+|  s: Int = (Int) 1, bound at dbg.nomi:4:5
+|frame: main dbg.nomi:9:12
+|> back
+|stopped: step at dbg.nomi:4:5, line false, functions []
+|frame: add dbg.nomi:4:5
+|  acc: Int = (Int) 0, bound at dbg.nomi:3:8
+|  n: Int = (Int) 1, bound at dbg.nomi:3:18
+|frame: main dbg.nomi:9:12
+|> back
+|stopped: step at dbg.nomi:9:5, line false, functions []
+|frame: main dbg.nomi:9:5
+|> in
+|stopped: step at dbg.nomi:4:5, line false, functions []
+|frame: add dbg.nomi:4:5
+|  acc: Int = (Int) 0, bound at dbg.nomi:3:8
+|  n: Int = (Int) 1, bound at dbg.nomi:3:18
+|frame: main dbg.nomi:9:12
+|> in
+|stopped: breakpoint at dbg.nomi:5:5, line true, functions []
+|frame: add dbg.nomi:5:5
+|  acc: Int = (Int) 0, bound at dbg.nomi:3:8
+|  n: Int = (Int) 1, bound at dbg.nomi:3:18
+|  s: Int = (Int) 1, bound at dbg.nomi:4:5
+|frame: main dbg.nomi:9:12
+|> continue
+|stopped: breakpoint at dbg.nomi:5:5, line true, functions []
+|frame: add dbg.nomi:5:5
+|  acc: Int = (Int) 1, bound at dbg.nomi:3:8
+|  n: Int = (Int) 2, bound at dbg.nomi:3:18
+|  s: Int = (Int) 3, bound at dbg.nomi:4:5
+|frame: main dbg.nomi:10:12
+|  a: Int = (Int) 1, bound at dbg.nomi:9:5
+|> back
+|stopped: step at dbg.nomi:4:5, line false, functions []
+|frame: add dbg.nomi:4:5
+|  acc: Int = (Int) 1, bound at dbg.nomi:3:8
+|  n: Int = (Int) 2, bound at dbg.nomi:3:18
+|frame: main dbg.nomi:10:12
+|  a: Int = (Int) 1, bound at dbg.nomi:9:5
+|> back
+|stopped: step at dbg.nomi:10:5, line false, functions []
+|frame: main dbg.nomi:10:5
+|  a: Int = (Int) 1, bound at dbg.nomi:9:5
+|> back
+|stopped: step at dbg.nomi:9:5, line false, functions []
+|frame: main dbg.nomi:9:5
+|> back
+|refused: there is no history before this statement: it is the first the program ran
+|> back
+|refused: there is no history before this statement: it is the first the program ran
+|> finish
+|ended: failed false
+|6
+|
+== debugger back-in-a-test
+source
+|fn half(n: Int) -> Int
+|    h = n / 2
+|    h
+|end
+|
+|test "halves"
+|    subtests [(4, 2), (6, 4)], (n, want), "half of ${n}"
+|        got = half(n)
+|        assert got == want
+|    end
+|end
+|
+|test "one more"
+|    got = half(8)
+|    assert got == 4
+|    refute got == 4
+|end
+|
+|test "the last"
+|    assert half(2) == 1
+|end
+|
+script
+|test
+|break 15 20
+|go
+|back
+|back
+|continue
+|continue
+|back
+|continue
+|reverse
+|finish
+|
+seen
+|> break 15 20
+|breakpoint: true 15
+|breakpoint: true 20
+|> go
+|stopped: assertion at dbg.nomi:9:9, line false, functions []
+|text: line 9: assertion failed
+|  assert got == want
+|  values:
+|    got
+|      = 3
+|    want
+|      = 4
+|frame: row dbg.nomi:9:9
+|  n: Int = (Int) 6, bound at dbg.nomi:7:33
+|  want: Int = (Int) 4, bound at dbg.nomi:7:36
+|  got: Int = (Int) 3, bound at dbg.nomi:8:9
+|frame: subtests dbg.nomi:7:5 native
+|frame: halves dbg.nomi:7:5
+|> back
+|stopped: step at dbg.nomi:9:9, line false, functions []
+|frame: row dbg.nomi:9:9
+|  n: Int = (Int) 6, bound at dbg.nomi:7:33
+|  want: Int = (Int) 4, bound at dbg.nomi:7:36
+|  got: Int = (Int) 3, bound at dbg.nomi:8:9
+|frame: subtests dbg.nomi:7:5 native
+|frame: halves dbg.nomi:7:5
+|> back
+|stopped: step at dbg.nomi:8:9, line false, functions []
+|frame: row dbg.nomi:8:9
+|  n: Int = (Int) 6, bound at dbg.nomi:7:33
+|  want: Int = (Int) 4, bound at dbg.nomi:7:36
+|frame: subtests dbg.nomi:7:5 native
+|frame: halves dbg.nomi:7:5
+|> continue
+|stopped: assertion at dbg.nomi:9:9, line false, functions []
+|text: line 9: assertion failed
+|  assert got == want
+|  values:
+|    got
+|      = 3
+|    want
+|      = 4
+|frame: row dbg.nomi:9:9
+|  n: Int = (Int) 6, bound at dbg.nomi:7:33
+|  want: Int = (Int) 4, bound at dbg.nomi:7:36
+|  got: Int = (Int) 3, bound at dbg.nomi:8:9
+|frame: subtests dbg.nomi:7:5 native
+|frame: halves dbg.nomi:7:5
+|> continue
+|stopped: breakpoint at dbg.nomi:15:5, line true, functions []
+|frame: one more dbg.nomi:15:5
+|  got: Int = (Int) 4, bound at dbg.nomi:14:5
+|> back
+|stopped: step at dbg.nomi:14:5, line false, functions []
+|frame: one more dbg.nomi:14:5
+|> continue
+|stopped: breakpoint at dbg.nomi:15:5, line true, functions []
+|frame: one more dbg.nomi:15:5
+|  got: Int = (Int) 4, bound at dbg.nomi:14:5
+|> reverse
+|stopped: start at dbg.nomi:7:5, line false, functions []
+|frame: halves dbg.nomi:7:5
+|> finish
+|ended: failed true
+|
+== debugger back-over-a-pipeline
+source
+|import std::io
+|
+|fn main()
+|  xs = [1, 2, 3]
+|  k = 10
+|  ys = xs
+|    |> Iter.map(fn v ->
+|      w = v + k
+|      w
+|    end)
+|    |> Iter.to_list()
+|  io.print("${ys}")
+|end
+|
+script
+|run
+|break 8
+|go
+|back
+|back
+|break 8
+|continue
+|continue
+|reverse
+|finish
+|
+seen
+|> break 8
+|breakpoint: true 8
+|> go
+|stopped: breakpoint at dbg.nomi:8:7, line true, functions []
+|frame: <lambda> dbg.nomi:8:7
+|  v: Int = (Int) 1, bound at dbg.nomi:7:20
+|  k: Int = (Int) 10, bound at dbg.nomi:5:3
+|frame: Iter.map dbg.nomi:11:20 native
+|frame: main dbg.nomi:11:20
+|  xs: List<Int> = (List) [1, 2, 3], bound at dbg.nomi:4:3
+|    [0] = (Int) 1, 0 parts
+|    [1] = (Int) 2, 0 parts
+|    [2] = (Int) 3, 0 parts
+|  k: Int = (Int) 10, bound at dbg.nomi:5:3
+|> back
+|stopped: step at dbg.nomi:6:3, line false, functions []
+|frame: main dbg.nomi:6:3
+|  xs: List<Int> = (List) [1, 2, 3], bound at dbg.nomi:4:3
+|    [0] = (Int) 1, 0 parts
+|    [1] = (Int) 2, 0 parts
+|    [2] = (Int) 3, 0 parts
+|  k: Int = (Int) 10, bound at dbg.nomi:5:3
+|> back
+|stopped: step at dbg.nomi:5:3, line false, functions []
+|frame: main dbg.nomi:5:3
+|  xs: List<Int> = (List) [1, 2, 3], bound at dbg.nomi:4:3
+|    [0] = (Int) 1, 0 parts
+|    [1] = (Int) 2, 0 parts
+|    [2] = (Int) 3, 0 parts
+|> break 8
+|breakpoint: true 8
+|> continue
+|stopped: breakpoint at dbg.nomi:8:7, line true, functions []
+|frame: <lambda> dbg.nomi:8:7
+|  v: Int = (Int) 1, bound at dbg.nomi:7:20
+|  k: Int = (Int) 10, bound at dbg.nomi:5:3
+|frame: Iter.map dbg.nomi:11:20 native
+|frame: main dbg.nomi:11:20
+|  xs: List<Int> = (List) [1, 2, 3], bound at dbg.nomi:4:3
+|    [0] = (Int) 1, 0 parts
+|    [1] = (Int) 2, 0 parts
+|    [2] = (Int) 3, 0 parts
+|  k: Int = (Int) 10, bound at dbg.nomi:5:3
+|> continue
+|stopped: breakpoint at dbg.nomi:8:7, line true, functions []
+|frame: <lambda> dbg.nomi:8:7
+|  v: Int = (Int) 2, bound at dbg.nomi:7:20
+|  k: Int = (Int) 10, bound at dbg.nomi:5:3
+|frame: Iter.map dbg.nomi:11:20 native
+|frame: main dbg.nomi:11:20
+|  xs: List<Int> = (List) [1, 2, 3], bound at dbg.nomi:4:3
+|    [0] = (Int) 1, 0 parts
+|    [1] = (Int) 2, 0 parts
+|    [2] = (Int) 3, 0 parts
+|  k: Int = (Int) 10, bound at dbg.nomi:5:3
+|> reverse
+|stopped: breakpoint at dbg.nomi:8:7, line true, functions []
+|frame: <lambda> dbg.nomi:8:7
+|  v: Int = (Int) 1, bound at dbg.nomi:7:20
+|  k: Int = (Int) 10, bound at dbg.nomi:5:3
+|frame: Iter.map dbg.nomi:11:20 native
+|frame: main dbg.nomi:11:20
+|  xs: List<Int> = (List) [1, 2, 3], bound at dbg.nomi:4:3
+|    [0] = (Int) 1, 0 parts
+|    [1] = (Int) 2, 0 parts
+|    [2] = (Int) 3, 0 parts
+|  k: Int = (Int) 10, bound at dbg.nomi:5:3
+|> finish
+|ended: failed false
+|[11, 12, 13]
+|
+== debugger back-with-tasks
+source
+|import std::io
+|import std::tasks.Task
+|
+|fn work(n: Int) -> Int
+|  r = n * 2
+|  r
+|end
+|
+|fn main()
+|  v = concurrent scope
+|    t = Task.spawn(scope, fn -> work(21))
+|    Task.await(t)
+|  end
+|  io.print("${v}")
+|end
+|
+script
+|run
+|break 5
+|go
+|back
+|reverse
+|finish
+|
+seen
+|> break 5
+|breakpoint: true 5
+|> go
+|stopped: breakpoint at dbg.nomi:5:3, line true, functions []
+|frame: work dbg.nomi:5:3
+|  n: Int = (Int) 21, bound at dbg.nomi:4:9
+|frame: <lambda> dbg.nomi:11:37
+|> back
+|refused: Step back is off: this program started a task (concurrent at dbg.nomi:10), and a program with more than one task does not replay exactly.
+|> reverse
+|refused: Step back is off: this program started a task (concurrent at dbg.nomi:10), and a program with more than one task does not replay exactly.
+|> finish
+|ended: failed false
+|42
+|
+== debugger boxes
+source
+|import std::io
+|
+|interface Show
+|  fn show(value: self) -> String
+|end
+|
+|impl Show for List<T>
+|  fn show(xs: List<T>) -> String
+|    "n${Iter.count(xs)}"
+|  end
+|end
+|
+|fn main()
+|  a: Show = [1, 2]
+|  xs: List<Show> = [a, ["s"]]
+|  io.print(Show.show(a))
+|  io.print("${Iter.count(xs)}")
+|end
+|
+script
+|run
+|break 16
+|go
+|in
+|out
+|continue
+|
+seen
+|> break 16
+|breakpoint: true 16
+|> go
+|stopped: breakpoint at dbg.nomi:16:3, line true, functions []
+|frame: main dbg.nomi:16:3
+|  a: Show = (List) [1, 2], bound at dbg.nomi:14:3
+|    [0] = (Int) 1, 0 parts
+|    [1] = (Int) 2, 0 parts
+|  xs: List<Show> = (List) [[1, 2], ["s"]], bound at dbg.nomi:15:3
+|    [0] = (List) [1, 2], 2 parts
+|      [0] = (Int) 1, 0 parts
+|      [1] = (Int) 2, 0 parts
+|    [1] = (List) ["s"], 1 parts
+|      [0] = (String) "s", 0 parts
+|> in
+|stopped: step at dbg.nomi:9:5, line false, functions []
+|frame: Show.show for List<Int> dbg.nomi:9:5
+|  xs: List<Int> = (List) [1, 2], bound at dbg.nomi:8:11
+|    [0] = (Int) 1, 0 parts
+|    [1] = (Int) 2, 0 parts
+|frame: main dbg.nomi:16:21
+|  a: Show = (List) [1, 2], bound at dbg.nomi:14:3
+|    [0] = (Int) 1, 0 parts
+|    [1] = (Int) 2, 0 parts
+|  xs: List<Show> = (List) [[1, 2], ["s"]], bound at dbg.nomi:15:3
+|    [0] = (List) [1, 2], 2 parts
+|      [0] = (Int) 1, 0 parts
+|      [1] = (Int) 2, 0 parts
+|    [1] = (List) ["s"], 1 parts
+|      [0] = (String) "s", 0 parts
+|> out
+|stopped: step at dbg.nomi:17:3, line false, functions []
+|frame: main dbg.nomi:17:3
+|  a: Show = (List) [1, 2], bound at dbg.nomi:14:3
+|    [0] = (Int) 1, 0 parts
+|    [1] = (Int) 2, 0 parts
+|  xs: List<Show> = (List) [[1, 2], ["s"]], bound at dbg.nomi:15:3
+|    [0] = (List) [1, 2], 2 parts
+|      [0] = (Int) 1, 0 parts
+|      [1] = (Int) 2, 0 parts
+|    [1] = (List) ["s"], 1 parts
+|      [0] = (String) "s", 0 parts
+|> continue
+|ended: failed false
+|n2
+|2
+|
+== debugger callback
+source
+|import std::io
+|
+|fn main()
+|  xs = [1, 2, 3]
+|  k = 10
+|  ys = xs
+|    |> Iter.map(fn v ->
+|      w = v + k
+|      w
+|    end)
+|    |> Iter.to_list()
+|  io.print("${ys}")
+|end
+|
+script
+|run
+|break 8
+|go
+|over
+|continue
+|break
+|over
+|over
+|over
+|finish
+|
+seen
+|> break 8
+|breakpoint: true 8
+|> go
+|stopped: breakpoint at dbg.nomi:8:7, line true, functions []
+|frame: <lambda> dbg.nomi:8:7
+|  v: Int = (Int) 1, bound at dbg.nomi:7:20
+|  k: Int = (Int) 10, bound at dbg.nomi:5:3
+|frame: Iter.map dbg.nomi:11:20 native
+|frame: main dbg.nomi:11:20
+|  xs: List<Int> = (List) [1, 2, 3], bound at dbg.nomi:4:3
+|    [0] = (Int) 1, 0 parts
+|    [1] = (Int) 2, 0 parts
+|    [2] = (Int) 3, 0 parts
+|  k: Int = (Int) 10, bound at dbg.nomi:5:3
+|> over
+|stopped: step at dbg.nomi:9:7, line false, functions []
+|frame: <lambda> dbg.nomi:9:7
+|  v: Int = (Int) 1, bound at dbg.nomi:7:20
+|  k: Int = (Int) 10, bound at dbg.nomi:5:3
+|  w: Int = (Int) 11, bound at dbg.nomi:8:7
+|frame: Iter.map dbg.nomi:11:20 native
+|frame: main dbg.nomi:11:20
+|  xs: List<Int> = (List) [1, 2, 3], bound at dbg.nomi:4:3
+|    [0] = (Int) 1, 0 parts
+|    [1] = (Int) 2, 0 parts
+|    [2] = (Int) 3, 0 parts
+|  k: Int = (Int) 10, bound at dbg.nomi:5:3
+|> continue
+|stopped: breakpoint at dbg.nomi:8:7, line true, functions []
+|frame: <lambda> dbg.nomi:8:7
+|  v: Int = (Int) 2, bound at dbg.nomi:7:20
+|  k: Int = (Int) 10, bound at dbg.nomi:5:3
+|frame: Iter.map dbg.nomi:11:20 native
+|frame: main dbg.nomi:11:20
+|  xs: List<Int> = (List) [1, 2, 3], bound at dbg.nomi:4:3
+|    [0] = (Int) 1, 0 parts
+|    [1] = (Int) 2, 0 parts
+|    [2] = (Int) 3, 0 parts
+|  k: Int = (Int) 10, bound at dbg.nomi:5:3
+|> break
+|> over
+|stopped: step at dbg.nomi:9:7, line false, functions []
+|frame: <lambda> dbg.nomi:9:7
+|  v: Int = (Int) 2, bound at dbg.nomi:7:20
+|  k: Int = (Int) 10, bound at dbg.nomi:5:3
+|  w: Int = (Int) 12, bound at dbg.nomi:8:7
+|frame: Iter.map dbg.nomi:11:20 native
+|frame: main dbg.nomi:11:20
+|  xs: List<Int> = (List) [1, 2, 3], bound at dbg.nomi:4:3
+|    [0] = (Int) 1, 0 parts
+|    [1] = (Int) 2, 0 parts
+|    [2] = (Int) 3, 0 parts
+|  k: Int = (Int) 10, bound at dbg.nomi:5:3
+|> over
+|stopped: step at dbg.nomi:8:7, line false, functions []
+|frame: <lambda> dbg.nomi:8:7
+|  v: Int = (Int) 3, bound at dbg.nomi:7:20
+|  k: Int = (Int) 10, bound at dbg.nomi:5:3
+|frame: Iter.map dbg.nomi:11:20 native
+|frame: main dbg.nomi:11:20
+|  xs: List<Int> = (List) [1, 2, 3], bound at dbg.nomi:4:3
+|    [0] = (Int) 1, 0 parts
+|    [1] = (Int) 2, 0 parts
+|    [2] = (Int) 3, 0 parts
+|  k: Int = (Int) 10, bound at dbg.nomi:5:3
+|> over
+|stopped: step at dbg.nomi:9:7, line false, functions []
+|frame: <lambda> dbg.nomi:9:7
+|  v: Int = (Int) 3, bound at dbg.nomi:7:20
+|  k: Int = (Int) 10, bound at dbg.nomi:5:3
+|  w: Int = (Int) 13, bound at dbg.nomi:8:7
+|frame: Iter.map dbg.nomi:11:20 native
+|frame: main dbg.nomi:11:20
+|  xs: List<Int> = (List) [1, 2, 3], bound at dbg.nomi:4:3
+|    [0] = (Int) 1, 0 parts
+|    [1] = (Int) 2, 0 parts
+|    [2] = (Int) 3, 0 parts
+|  k: Int = (Int) 10, bound at dbg.nomi:5:3
+|> finish
+|ended: failed false
+|[11, 12, 13]
+|
+== debugger captured
+source
+|import std::io
+|
+|fn ask(question: String) -> String
+|    io.write("${question}? ")
+|    answer = io.read_line() |> Result.with_default(None) |> Option.with_default("")
+|    io.print("so ${answer}")
+|    answer
+|end
+|
+|fn main()
+|    inner = fn ->
+|        io.eprint("careful")
+|        first = ask("name")
+|        nested = io.capture("x\ny", fn ->
+|            io.write("in")
+|            ask("deep")
+|        end)
+|        io.write(nested.output)
+|        ask("${first} age")
+|    end
+|    replayed = io.replay("name?\n    > Ada\nso Ada\nindeep? so x\nAda ag", inner)
+|    io.print(replayed.unread)
+|end
+|
+script
+|run
+|break 6 7 12 20
+|go
+|captured 0
+|continue
+|captured 0
+|captured 1
+|continue
+|captured 0
+|captured 2
+|captured 3
+|captured 4
+|continue
+|captured 0
+|continue
+|captured 0
+|captured 1
+|continue
+|continue
+|captured 0
+|finish
+|
+seen
+|> break 6 7 12 20
+|breakpoint: true 6
+|breakpoint: true 7
+|breakpoint: true 12
+|breakpoint: true 21
+|> go
+|stopped: breakpoint at dbg.nomi:21:5, line true, functions []
+|frame: main dbg.nomi:21:5
+|  inner: () -> String = (Function) <func: <lambda>>, bound at dbg.nomi:11:5
+|> captured 0
+|> continue
+|stopped: breakpoint at dbg.nomi:12:9, line true, functions []
+|frame: <lambda> dbg.nomi:12:9
+|frame: io.run_replayed io.nomi:1527:17 native
+|frame: io.replay<String> io.nomi:1527:17
+|  script: String = (String) "name?\n    > Ada\nso Ada\nindeep? so x\nAda ag", bound at io.nomi:1526:18
+|  run: () -> String = (Function) <func: <lambda>>, bound at io.nomi:1526:34
+|frame: main dbg.nomi:21:25
+|  inner: () -> String = (Function) <func: <lambda>>, bound at dbg.nomi:11:5
+|> captured 0
+|captured: io.replay at dbg.nomi:21 at dbg.nomi:21:25: "" "" ""
+|  read [], to come ["Ada"], 
+|> captured 1
+|> continue
+|stopped: breakpoint at dbg.nomi:6:5, line true, functions []
+|frame: ask dbg.nomi:6:5
+|  question: String = (String) "name", bound at dbg.nomi:3:8
+|  answer: String = (String) "Ada", bound at dbg.nomi:5:5
+|frame: <lambda> dbg.nomi:13:20
+|frame: io.run_replayed io.nomi:1527:17 native
+|frame: io.replay<String> io.nomi:1527:17
+|  script: String = (String) "name?\n    > Ada\nso Ada\nindeep? so x\nAda ag", bound at io.nomi:1526:18
+|  run: () -> String = (Function) <func: <lambda>>, bound at io.nomi:1526:34
+|frame: main dbg.nomi:21:25
+|  inner: () -> String = (Function) <func: <lambda>>, bound at dbg.nomi:11:5
+|> captured 0
+|captured: io.replay at dbg.nomi:21 at dbg.nomi:21:25: "name? " "careful\n" "name?\n    > Ada\n"
+|  read ["Ada"], to come [], 
+|> captured 2
+|> captured 3
+|> captured 4
+|> continue
+|stopped: breakpoint at dbg.nomi:7:5, line true, functions []
+|frame: ask dbg.nomi:7:5
+|  question: String = (String) "name", bound at dbg.nomi:3:8
+|  answer: String = (String) "Ada", bound at dbg.nomi:5:5
+|frame: <lambda> dbg.nomi:13:20
+|frame: io.run_replayed io.nomi:1527:17 native
+|frame: io.replay<String> io.nomi:1527:17
+|  script: String = (String) "name?\n    > Ada\nso Ada\nindeep? so x\nAda ag", bound at io.nomi:1526:18
+|  run: () -> String = (Function) <func: <lambda>>, bound at io.nomi:1526:34
+|frame: main dbg.nomi:21:25
+|  inner: () -> String = (Function) <func: <lambda>>, bound at dbg.nomi:11:5
+|> captured 0
+|captured: io.replay at dbg.nomi:21 at dbg.nomi:21:25: "name? so Ada\n" "careful\n" "name?\n    > Ada\nso Ada\n"
+|  read ["Ada"], to come [], 
+|> continue
+|stopped: breakpoint at dbg.nomi:6:5, line true, functions []
+|frame: ask dbg.nomi:6:5 tail
+|  question: String = (String) "deep", bound at dbg.nomi:3:8
+|  answer: String = (String) "x", bound at dbg.nomi:5:5
+|frame: io.run_captured io.nomi:1291:17 native
+|frame: io.capture<String> io.nomi:1291:17
+|  input: String = (String) "x\ny", bound at io.nomi:1290:19
+|  run: () -> String = (Function) <func: <lambda>>, bound at io.nomi:1290:34
+|frame: <lambda> dbg.nomi:14:28
+|  first: String = (String) "Ada", bound at dbg.nomi:13:9
+|frame: io.run_replayed io.nomi:1527:17 native
+|frame: io.replay<String> io.nomi:1527:17
+|  script: String = (String) "name?\n    > Ada\nso Ada\nindeep? so x\nAda ag", bound at io.nomi:1526:18
+|  run: () -> String = (Function) <func: <lambda>>, bound at io.nomi:1526:34
+|frame: main dbg.nomi:21:25
+|  inner: () -> String = (Function) <func: <lambda>>, bound at dbg.nomi:11:5
+|> captured 0
+|captured: io.capture at dbg.nomi:14 at dbg.nomi:14:28: "indeep? " "" "indeep? \n    > x\n"
+|captured: io.replay at dbg.nomi:21 at dbg.nomi:21:25: "name? so Ada\n" "careful\n" "name?\n    > Ada\nso Ada\n"
+|  read ["Ada"], to come [], 
+|> captured 1
+|> continue
+|stopped: breakpoint at dbg.nomi:7:5, line true, functions []
+|frame: ask dbg.nomi:7:5 tail
+|  question: String = (String) "deep", bound at dbg.nomi:3:8
+|  answer: String = (String) "x", bound at dbg.nomi:5:5
+|frame: io.run_captured io.nomi:1291:17 native
+|frame: io.capture<String> io.nomi:1291:17
+|  input: String = (String) "x\ny", bound at io.nomi:1290:19
+|  run: () -> String = (Function) <func: <lambda>>, bound at io.nomi:1290:34
+|frame: <lambda> dbg.nomi:14:28
+|  first: String = (String) "Ada", bound at dbg.nomi:13:9
+|frame: io.run_replayed io.nomi:1527:17 native
+|frame: io.replay<String> io.nomi:1527:17
+|  script: String = (String) "name?\n    > Ada\nso Ada\nindeep? so x\nAda ag", bound at io.nomi:1526:18
+|  run: () -> String = (Function) <func: <lambda>>, bound at io.nomi:1526:34
+|frame: main dbg.nomi:21:25
+|  inner: () -> String = (Function) <func: <lambda>>, bound at dbg.nomi:11:5
+|> continue
+|stopped: breakpoint at dbg.nomi:6:5, line true, functions []
+|frame: ask dbg.nomi:6:5 tail
+|  question: String = (String) "Ada age", bound at dbg.nomi:3:8
+|  answer: String = (String) "", bound at dbg.nomi:5:5
+|frame: io.run_replayed io.nomi:1527:17 native
+|frame: io.replay<String> io.nomi:1527:17
+|  script: String = (String) "name?\n    > Ada\nso Ada\nindeep? so x\nAda ag", bound at io.nomi:1526:18
+|  run: () -> String = (Function) <func: <lambda>>, bound at io.nomi:1526:34
+|frame: main dbg.nomi:21:25
+|  inner: () -> String = (Function) <func: <lambda>>, bound at dbg.nomi:11:5
+|> captured 0
+|captured: io.replay at dbg.nomi:21 at dbg.nomi:21:25: "name? so Ada\nindeep? so x\nAda age? " "careful\n" "name?\n    > Ada\nso Ada\nindeep? so x\nAda age?\n"
+|  read ["Ada"], to come [], line 5 of the script is "Ada ag", and the transcript has begun "Ada age?"
+|> finish
+|ended: failed false
+|0
+|
+== debugger cleanup
+source
+|import std::io
+|
+|fn close(name: String)
+|    io.print("closing ${name}")
+|end
+|
+|fn open(n: Int) -> Result<Int, String>
+|    if n > 1 then Err("too big") else Ok(n)
+|end
+|
+|fn both(n: Int) -> Result<Int, String>
+|    a = try open(n)
+|    defer close("a")
+|    b = try open(n + 1)
+|    defer close("b")
+|    Ok(a + b)
+|end
+|
+|fn main()
+|    x = both(0)
+|    y = both(1)
+|    io.print("${x} ${y}")
+|end
+|
+script
+|run
+|break 4 15
+|go
+|over
+|over
+|over
+|over
+|continue
+|continue
+|
+seen
+|> break 4 15
+|breakpoint: true 4
+|breakpoint: true 15
+|> go
+|stopped: breakpoint at dbg.nomi:15:5, line true, functions []
+|frame: both dbg.nomi:15:5
+|  n: Int = (Int) 0, bound at dbg.nomi:11:9
+|  a: Int = (Int) 0, bound at dbg.nomi:12:5
+|  b: Int = (Int) 1, bound at dbg.nomi:14:5
+|frame: main dbg.nomi:20:13
+|> over
+|stopped: step at dbg.nomi:16:5, line false, functions []
+|frame: both dbg.nomi:16:5
+|  n: Int = (Int) 0, bound at dbg.nomi:11:9
+|  a: Int = (Int) 0, bound at dbg.nomi:12:5
+|  b: Int = (Int) 1, bound at dbg.nomi:14:5
+|frame: main dbg.nomi:20:13
+|> over
+|stopped: breakpoint at dbg.nomi:4:5, line true, functions []
+|frame: close dbg.nomi:4:5
+|  name: String = (String) "b", bound at dbg.nomi:3:10
+|frame: both dbg.nomi:16:7
+|  n: Int = (Int) 0, bound at dbg.nomi:11:9
+|  a: Int = (Int) 0, bound at dbg.nomi:12:5
+|  b: Int = (Int) 1, bound at dbg.nomi:14:5
+|frame: main dbg.nomi:20:13
+|> over
+|stopped: breakpoint at dbg.nomi:4:5, line true, functions []
+|frame: close dbg.nomi:4:5
+|  name: String = (String) "a", bound at dbg.nomi:3:10
+|frame: both dbg.nomi:16:7
+|  n: Int = (Int) 0, bound at dbg.nomi:11:9
+|  a: Int = (Int) 0, bound at dbg.nomi:12:5
+|  b: Int = (Int) 1, bound at dbg.nomi:14:5
+|frame: main dbg.nomi:20:13
+|> over
+|stopped: step at dbg.nomi:21:5, line false, functions []
+|frame: main dbg.nomi:21:5
+|  x: Result<Int, String> = (Result) Ok(1), bound at dbg.nomi:20:5
+|    0 = (Int) 1, 0 parts
+|> continue
+|stopped: breakpoint at dbg.nomi:4:5, line true, functions []
+|frame: close dbg.nomi:4:5
+|  name: String = (String) "a", bound at dbg.nomi:3:10
+|frame: both dbg.nomi:14:9
+|  n: Int = (Int) 1, bound at dbg.nomi:11:9
+|  a: Int = (Int) 1, bound at dbg.nomi:12:5
+|frame: main dbg.nomi:21:13
+|  x: Result<Int, String> = (Result) Ok(1), bound at dbg.nomi:20:5
+|    0 = (Int) 1, 0 parts
+|> continue
+|ended: failed false
+|closing b
+|closing a
+|closing a
+|Ok(1) Err(too big)
+|
+== debugger closures
+source
+|import std::io
+|
+|fn adder(by: Int) -> (Int) -> Int
+|    twice = by * 2
+|    fn n ->
+|        sum = n + twice
+|        sum + by
+|    end
+|end
+|
+|fn apply(f: (Int) -> Int, to: Int) -> Int
+|    first = f(to)
+|    f(first)
+|end
+|
+|fn main()
+|    add = adder(3)
+|    r = apply(add, 1)
+|    fn fact(n: Int) -> Int
+|        if n <= 1 then
+|            1
+|        else
+|            rest = fact(n - 1)
+|            n * rest
+|        end
+|    end
+|    io.print("${r} ${fact(3)}")
+|end
+|
+script
+|run
+|break 6 24
+|go
+|over
+|over
+|out
+|in
+|in
+|continue
+|continue
+|out
+|
+seen
+|> break 6 24
+|breakpoint: true 6
+|breakpoint: true 24
+|> go
+|stopped: breakpoint at dbg.nomi:6:9, line true, functions []
+|frame: <lambda> dbg.nomi:6:9
+|  n: Int = (Int) 1, bound at dbg.nomi:5:8
+|  by: Int = (Int) 3, bound at none
+|  twice: Int = (Int) 6, bound at dbg.nomi:4:5
+|frame: apply dbg.nomi:12:14
+|  f: (Int) -> Int = (Function) <func: <lambda>>, bound at dbg.nomi:11:10
+|  to: Int = (Int) 1, bound at dbg.nomi:11:27
+|frame: main dbg.nomi:18:14
+|  add: (Int) -> Int = (Function) <func: <lambda>>, bound at dbg.nomi:17:5
+|> over
+|stopped: step at dbg.nomi:7:9, line false, functions []
+|frame: <lambda> dbg.nomi:7:9
+|  n: Int = (Int) 1, bound at dbg.nomi:5:8
+|  by: Int = (Int) 3, bound at none
+|  twice: Int = (Int) 6, bound at dbg.nomi:4:5
+|  sum: Int = (Int) 7, bound at dbg.nomi:6:9
+|frame: apply dbg.nomi:12:14
+|  f: (Int) -> Int = (Function) <func: <lambda>>, bound at dbg.nomi:11:10
+|  to: Int = (Int) 1, bound at dbg.nomi:11:27
+|frame: main dbg.nomi:18:14
+|  add: (Int) -> Int = (Function) <func: <lambda>>, bound at dbg.nomi:17:5
+|> over
+|stopped: step at dbg.nomi:13:5, line false, functions []
+|frame: apply dbg.nomi:13:5
+|  f: (Int) -> Int = (Function) <func: <lambda>>, bound at dbg.nomi:11:10
+|  to: Int = (Int) 1, bound at dbg.nomi:11:27
+|  first: Int = (Int) 10, bound at dbg.nomi:12:5
+|frame: main dbg.nomi:18:14
+|  add: (Int) -> Int = (Function) <func: <lambda>>, bound at dbg.nomi:17:5
+|> out
+|stopped: breakpoint at dbg.nomi:6:9, line true, functions []
+|frame: <lambda> dbg.nomi:6:9 tail
+|  n: Int = (Int) 10, bound at dbg.nomi:5:8
+|  by: Int = (Int) 3, bound at none
+|  twice: Int = (Int) 6, bound at dbg.nomi:4:5
+|frame: main dbg.nomi:18:14
+|  add: (Int) -> Int = (Function) <func: <lambda>>, bound at dbg.nomi:17:5
+|> in
+|stopped: step at dbg.nomi:7:9, line false, functions []
+|frame: <lambda> dbg.nomi:7:9 tail
+|  n: Int = (Int) 10, bound at dbg.nomi:5:8
+|  by: Int = (Int) 3, bound at none
+|  twice: Int = (Int) 6, bound at dbg.nomi:4:5
+|  sum: Int = (Int) 16, bound at dbg.nomi:6:9
+|frame: main dbg.nomi:18:14
+|  add: (Int) -> Int = (Function) <func: <lambda>>, bound at dbg.nomi:17:5
+|> in
+|stopped: step at dbg.nomi:19:5, line false, functions []
+|frame: main dbg.nomi:19:5
+|  add: (Int) -> Int = (Function) <func: <lambda>>, bound at dbg.nomi:17:5
+|  r: Int = (Int) 19, bound at dbg.nomi:18:5
+|> continue
+|stopped: breakpoint at dbg.nomi:24:13, line true, functions []
+|frame: <lambda> dbg.nomi:24:13
+|  n: Int = (Int) 2, bound at dbg.nomi:19:13
+|  rest: Int = (Int) 1, bound at dbg.nomi:23:13
+|frame: <lambda> dbg.nomi:23:24
+|  n: Int = (Int) 3, bound at dbg.nomi:19:13
+|frame: main dbg.nomi:27:26
+|  add: (Int) -> Int = (Function) <func: <lambda>>, bound at dbg.nomi:17:5
+|  r: Int = (Int) 19, bound at dbg.nomi:18:5
+|> continue
+|stopped: breakpoint at dbg.nomi:24:13, line true, functions []
+|frame: <lambda> dbg.nomi:24:13
+|  n: Int = (Int) 3, bound at dbg.nomi:19:13
+|  rest: Int = (Int) 2, bound at dbg.nomi:23:13
+|frame: main dbg.nomi:27:26
+|  add: (Int) -> Int = (Function) <func: <lambda>>, bound at dbg.nomi:17:5
+|  r: Int = (Int) 19, bound at dbg.nomi:18:5
+|> out
+|ended: failed false
+|19 6
+|
+== debugger fault
+source
+|import std::io
+|
+|fn ratio(a: Int, b: Int) -> Int
+|  q = a <<< (Int.abs(b) + 100_000_000_000)
+|  q
+|end
+|
+|fn main()
+|  n = 0
+|  io.print("${ratio(10, n)}")
+|end
+|
+script
+|run
+|go
+|continue
+|
+seen
+|> go
+|stopped: trap at dbg.nomi:4:9, line false, functions []
+|text: line 4: shift count 100000000000 is too large: the result would have more than 17179869184 bits
+|frame: ratio dbg.nomi:4:9
+|  a: Int = (Int) 10, bound at dbg.nomi:3:10
+|  b: Int = (Int) 0, bound at dbg.nomi:3:18
+|frame: main dbg.nomi:10:20
+|  n: Int = (Int) 0, bound at dbg.nomi:9:3
+|> continue
+|ended: failed true
+|
+== debugger functions
+source
+|import std::io
+|
+|struct Card
+|  n: Int
+|end
+|
+|impl Display for Card
+|  fn to_string(c: Card) -> String
+|    "card ${c.n}"
+|  end
+|end
+|
+|fn countdown(n: Int) -> Int
+|  if n == 0 then
+|    0
+|  else
+|    countdown(n - 1)
+|  end
+|end
+|
+|fn main()
+|  io.print(Display.to_string(Card{n: 1}))
+|  io.print("${countdown(2)}")
+|  io.print("${Option.map(Some(1), fn x -> x + 1)}")
+|end
+|
+script
+|run
+|functions Display.to_string|dbg.countdown|Option.map|countdwn|lambda|Card.to_string|Display.to_string for Card|Option.map<Int>|to_strin|
+|go
+|continue
+|continue
+|continue
+|continue
+|functions countdown
+|continue
+|
+seen
+|> functions Display.to_string|dbg.countdown|Option.map|countdwn|lambda|Card.to_string|Display.to_string for Card|Option.map<Int>|to_strin|
+|function: ["Display.to_string for Card"] at dbg.nomi:9:5, similar []
+|function: ["countdown"] at dbg.nomi:14:3, similar []
+|function: ["Option<Int>.map"] at option.nomi:85:9, similar []
+|function: [] at none, similar ["countdown"]
+|function: [] at none, similar []
+|function: ["Display.to_string for Card"] at dbg.nomi:9:5, similar []
+|function: ["Display.to_string for Card"] at dbg.nomi:9:5, similar []
+|function: ["Option<Int>.map"] at option.nomi:85:9, similar []
+|function: [] at none, similar ["Card.to_string"]
+|function: [] at none, similar []
+|> go
+|stopped: breakpoint at dbg.nomi:9:5, line false, functions [0 5 6]
+|frame: Display.to_string for Card dbg.nomi:9:5
+|  c: Card = (Card) Card{n: 1}, bound at dbg.nomi:8:16
+|    n = (Int) 1, 0 parts
+|frame: main dbg.nomi:22:29
+|> continue
+|stopped: breakpoint at dbg.nomi:14:3, line false, functions [1]
+|frame: countdown dbg.nomi:14:3
+|  n: Int = (Int) 2, bound at dbg.nomi:13:14
+|frame: main dbg.nomi:23:24
+|> continue
+|stopped: breakpoint at dbg.nomi:14:3, line false, functions [1]
+|frame: countdown dbg.nomi:14:3 tail
+|  n: Int = (Int) 1, bound at dbg.nomi:13:14
+|frame: main dbg.nomi:23:24
+|> continue
+|stopped: breakpoint at dbg.nomi:14:3, line false, functions [1]
+|frame: countdown dbg.nomi:14:3 tail
+|  n: Int = (Int) 0, bound at dbg.nomi:13:14
+|frame: main dbg.nomi:23:24
+|> continue
+|stopped: breakpoint at option.nomi:85:9, line false, functions [2 7]
+|frame: Option<Int>.map option.nomi:85:9
+|  option: Option<Int> = (Option) Some(1), bound at option.nomi:84:22
+|    0 = (Int) 1, 0 parts
+|  f: (Int) -> Int = (Function) <func: <lambda>>, bound at option.nomi:84:41
+|frame: main dbg.nomi:24:25
+|> functions countdown
+|function: ["countdown"] at dbg.nomi:14:3, similar []
+|> continue
+|ended: failed false
+|card 1
+|0
+|Some(2)
+|
+== debugger functions-and-lines
+source
+|import std::io
+|
+|struct Card
+|  n: Int
+|end
+|
+|impl Display for Card
+|  fn to_string(c: Card) -> String
+|    "card ${c.n}"
+|  end
+|end
+|
+|fn countdown(n: Int) -> Int
+|  if n == 0 then
+|    0
+|  else
+|    countdown(n - 1)
+|  end
+|end
+|
+|fn main()
+|  io.print(Display.to_string(Card{n: 1}))
+|  io.print("${countdown(2)}")
+|  io.print("${Option.map(Some(1), fn x -> x + 1)}")
+|end
+|
+script
+|run
+|break 14 15
+|functions countdown
+|go
+|continue
+|continue
+|continue
+|finish
+|
+seen
+|> break 14 15
+|breakpoint: true 14
+|breakpoint: true 15
+|> functions countdown
+|function: ["countdown"] at dbg.nomi:14:3, similar []
+|> go
+|stopped: breakpoint at dbg.nomi:14:3, line true, functions [0]
+|frame: countdown dbg.nomi:14:3
+|  n: Int = (Int) 2, bound at dbg.nomi:13:14
+|frame: main dbg.nomi:23:24
+|> continue
+|stopped: breakpoint at dbg.nomi:14:3, line true, functions [0]
+|frame: countdown dbg.nomi:14:3 tail
+|  n: Int = (Int) 1, bound at dbg.nomi:13:14
+|frame: main dbg.nomi:23:24
+|> continue
+|stopped: breakpoint at dbg.nomi:14:3, line true, functions [0]
+|frame: countdown dbg.nomi:14:3 tail
+|  n: Int = (Int) 0, bound at dbg.nomi:13:14
+|frame: main dbg.nomi:23:24
+|> continue
+|stopped: breakpoint at dbg.nomi:15:5, line true, functions []
+|frame: countdown dbg.nomi:15:5 tail
+|  n: Int = (Int) 0, bound at dbg.nomi:13:14
+|frame: main dbg.nomi:23:24
+|> finish
+|ended: failed false
+|card 1
+|0
+|Some(2)
+|
+== debugger into-a-pipeline
+source
+|import std::io
+|
+|fn main()
+|  xs = [1, 2, 3]
+|  k = 10
+|  ys = xs
+|    |> Iter.map(fn v ->
+|      w = v + k
+|      w
+|    end)
+|    |> Iter.to_list()
+|  io.print("${ys}")
+|end
+|
+script
+|run
+|break 6
+|go
+|in
+|in
+|in
+|in
+|in
+|in
+|out
+|in
+|
+seen
+|> break 6
+|breakpoint: true 6
+|> go
+|stopped: breakpoint at dbg.nomi:6:3, line true, functions []
+|frame: main dbg.nomi:6:3
+|  xs: List<Int> = (List) [1, 2, 3], bound at dbg.nomi:4:3
+|    [0] = (Int) 1, 0 parts
+|    [1] = (Int) 2, 0 parts
+|    [2] = (Int) 3, 0 parts
+|  k: Int = (Int) 10, bound at dbg.nomi:5:3
+|> in
+|stopped: step at dbg.nomi:7:8, line false, functions []
+|frame: main dbg.nomi:7:8
+|  xs: List<Int> = (List) [1, 2, 3], bound at dbg.nomi:4:3
+|    [0] = (Int) 1, 0 parts
+|    [1] = (Int) 2, 0 parts
+|    [2] = (Int) 3, 0 parts
+|  k: Int = (Int) 10, bound at dbg.nomi:5:3
+|> in
+|stopped: step at dbg.nomi:11:8, line false, functions []
+|frame: main dbg.nomi:11:8
+|  xs: List<Int> = (List) [1, 2, 3], bound at dbg.nomi:4:3
+|    [0] = (Int) 1, 0 parts
+|    [1] = (Int) 2, 0 parts
+|    [2] = (Int) 3, 0 parts
+|  k: Int = (Int) 10, bound at dbg.nomi:5:3
+|> in
+|stopped: step at dbg.nomi:8:7, line false, functions []
+|frame: <lambda> dbg.nomi:8:7
+|  v: Int = (Int) 1, bound at dbg.nomi:7:20
+|  k: Int = (Int) 10, bound at dbg.nomi:5:3
+|frame: Iter.map dbg.nomi:11:20 native
+|frame: main dbg.nomi:11:20
+|  xs: List<Int> = (List) [1, 2, 3], bound at dbg.nomi:4:3
+|    [0] = (Int) 1, 0 parts
+|    [1] = (Int) 2, 0 parts
+|    [2] = (Int) 3, 0 parts
+|  k: Int = (Int) 10, bound at dbg.nomi:5:3
+|> in
+|stopped: step at dbg.nomi:9:7, line false, functions []
+|frame: <lambda> dbg.nomi:9:7
+|  v: Int = (Int) 1, bound at dbg.nomi:7:20
+|  k: Int = (Int) 10, bound at dbg.nomi:5:3
+|  w: Int = (Int) 11, bound at dbg.nomi:8:7
+|frame: Iter.map dbg.nomi:11:20 native
+|frame: main dbg.nomi:11:20
+|  xs: List<Int> = (List) [1, 2, 3], bound at dbg.nomi:4:3
+|    [0] = (Int) 1, 0 parts
+|    [1] = (Int) 2, 0 parts
+|    [2] = (Int) 3, 0 parts
+|  k: Int = (Int) 10, bound at dbg.nomi:5:3
+|> in
+|stopped: step at dbg.nomi:8:7, line false, functions []
+|frame: <lambda> dbg.nomi:8:7
+|  v: Int = (Int) 2, bound at dbg.nomi:7:20
+|  k: Int = (Int) 10, bound at dbg.nomi:5:3
+|frame: Iter.map dbg.nomi:11:20 native
+|frame: main dbg.nomi:11:20
+|  xs: List<Int> = (List) [1, 2, 3], bound at dbg.nomi:4:3
+|    [0] = (Int) 1, 0 parts
+|    [1] = (Int) 2, 0 parts
+|    [2] = (Int) 3, 0 parts
+|  k: Int = (Int) 10, bound at dbg.nomi:5:3
+|> in
+|stopped: step at dbg.nomi:9:7, line false, functions []
+|frame: <lambda> dbg.nomi:9:7
+|  v: Int = (Int) 2, bound at dbg.nomi:7:20
+|  k: Int = (Int) 10, bound at dbg.nomi:5:3
+|  w: Int = (Int) 12, bound at dbg.nomi:8:7
+|frame: Iter.map dbg.nomi:11:20 native
+|frame: main dbg.nomi:11:20
+|  xs: List<Int> = (List) [1, 2, 3], bound at dbg.nomi:4:3
+|    [0] = (Int) 1, 0 parts
+|    [1] = (Int) 2, 0 parts
+|    [2] = (Int) 3, 0 parts
+|  k: Int = (Int) 10, bound at dbg.nomi:5:3
+|> out
+|stopped: step at dbg.nomi:12:3, line false, functions []
+|frame: main dbg.nomi:12:3
+|  xs: List<Int> = (List) [1, 2, 3], bound at dbg.nomi:4:3
+|    [0] = (Int) 1, 0 parts
+|    [1] = (Int) 2, 0 parts
+|    [2] = (Int) 3, 0 parts
+|  k: Int = (Int) 10, bound at dbg.nomi:5:3
+|  ys: List<Int> = (List) [11, 12, 13], bound at dbg.nomi:6:3
+|    [0] = (Int) 11, 0 parts
+|    [1] = (Int) 12, 0 parts
+|    [2] = (Int) 13, 0 parts
+|> in
+|ended: failed false
+|[11, 12, 13]
+|
+== debugger landing
+source
+|import std::io
+|
+|fn double(n: Int) -> Int
+|  m = n * 2
+|  m
+|end
+|
+|fn main()
+|  x = 1
+|  y = double(x)
+|  io.print("${y}")
+|end
+|
+script
+|run
+|break 7 2 5 99
+|go
+|continue
+|continue
+|continue
+|
+seen
+|> break 7 2 5 99
+|breakpoint: true 9
+|breakpoint: true 4
+|breakpoint: true 5
+|breakpoint: false 0
+|> go
+|stopped: breakpoint at dbg.nomi:9:3, line true, functions []
+|frame: main dbg.nomi:9:3
+|> continue
+|stopped: breakpoint at dbg.nomi:4:3, line true, functions []
+|frame: double dbg.nomi:4:3
+|  n: Int = (Int) 1, bound at dbg.nomi:3:11
+|frame: main dbg.nomi:10:13
+|  x: Int = (Int) 1, bound at dbg.nomi:9:3
+|> continue
+|stopped: breakpoint at dbg.nomi:5:3, line true, functions []
+|frame: double dbg.nomi:5:3
+|  n: Int = (Int) 1, bound at dbg.nomi:3:11
+|  m: Int = (Int) 2, bound at dbg.nomi:4:3
+|frame: main dbg.nomi:10:13
+|  x: Int = (Int) 1, bound at dbg.nomi:9:3
+|> continue
+|ended: failed false
+|2
+|
+== debugger library
+source
+|import std::io
+|
+|fn main()
+|  m = Some(2)
+|  r = Option.map(m, fn v ->
+|    w = v * 3
+|    w
+|  end)
+|  io.print("${r}")
+|end
+|
+script
+|run
+|break 5
+|go
+|in
+|over
+|over
+|over
+|
+seen
+|> break 5
+|breakpoint: true 5
+|> go
+|stopped: breakpoint at dbg.nomi:5:3, line true, functions []
+|frame: main dbg.nomi:5:3
+|  m: Option<Int> = (Option) Some(2), bound at dbg.nomi:4:3
+|    0 = (Int) 2, 0 parts
+|> in
+|stopped: step at option.nomi:85:9, line false, functions []
+|frame: Option<Int>.map option.nomi:85:9
+|  option: Option<Int> = (Option) Some(2), bound at option.nomi:84:22
+|    0 = (Int) 2, 0 parts
+|  f: (Int) -> Int = (Function) <func: <lambda>>, bound at option.nomi:84:41
+|frame: main dbg.nomi:5:17
+|  m: Option<Int> = (Option) Some(2), bound at dbg.nomi:4:3
+|    0 = (Int) 2, 0 parts
+|> over
+|stopped: step at option.nomi:86:24, line false, functions []
+|frame: Option<Int>.map option.nomi:86:24
+|  option: Option<Int> = (Option) Some(2), bound at option.nomi:84:22
+|    0 = (Int) 2, 0 parts
+|  f: (Int) -> Int = (Function) <func: <lambda>>, bound at option.nomi:84:41
+|  v: Int = (Int) 2, bound at option.nomi:86:18
+|frame: main dbg.nomi:5:17
+|  m: Option<Int> = (Option) Some(2), bound at dbg.nomi:4:3
+|    0 = (Int) 2, 0 parts
+|> over
+|stopped: step at dbg.nomi:9:3, line false, functions []
+|frame: main dbg.nomi:9:3
+|  m: Option<Int> = (Option) Some(2), bound at dbg.nomi:4:3
+|    0 = (Int) 2, 0 parts
+|  r: Option<Int> = (Option) Some(6), bound at dbg.nomi:5:3
+|    0 = (Int) 6, 0 parts
+|> over
+|ended: failed false
+|Some(6)
+|
+== debugger main-error
+source
+|fn main() -> Result<Unit, String>
+|  reason = "boom"
+|  Err(reason)
+|end
+|
+script
+|run
+|go
+|continue
+|
+seen
+|> go
+|stopped: error at dbg.nomi:3:6, line false, functions []
+|text: "boom"
+|frame: main dbg.nomi:3:6
+|  reason: String = (String) "boom", bound at dbg.nomi:2:3
+|> continue
+|ended: failed true
+|
+== debugger main-error-deferred
+source
+|import std::io
+|
+|fn main() -> Result<Unit, String>
+|    defer io.print("cleaned")
+|    n = 1
+|    got = try fail(n)
+|    io.print("${got}")
+|    Ok(Unit)
+|end
+|
+|fn fail(n: Int) -> Result<Int, String>
+|    Err("n is ${n}")
+|end
+|
+script
+|run
+|break 5
+|go
+|over
+|over
+|continue
+|
+seen
+|> break 5
+|breakpoint: true 5
+|> go
+|stopped: breakpoint at dbg.nomi:5:5, line true, functions []
+|frame: main dbg.nomi:5:5
+|> over
+|stopped: step at dbg.nomi:6:5, line false, functions []
+|frame: main dbg.nomi:6:5
+|  n: Int = (Int) 1, bound at dbg.nomi:5:5
+|> over
+|stopped: error at dbg.nomi:6:11, line false, functions []
+|text: "n is 1"
+|frame: main dbg.nomi:6:11
+|  n: Int = (Int) 1, bound at dbg.nomi:5:5
+|> continue
+|ended: failed true
+|cleaned
+|
+== debugger no-fault-stop
+source
+|import std::io
+|
+|fn ratio(a: Int, b: Int) -> Int
+|  q = a <<< (Int.abs(b) + 100_000_000_000)
+|  q
+|end
+|
+|fn main()
+|  n = 0
+|  io.print("${ratio(10, n)}")
+|end
+|
+script
+|run
+|stops
+|go
+|
+seen
+|> stops
+|> go
+|ended: failed true
+|
+== debugger one-line
+source
+|import std::io
+|
+|fn count(n: Int, acc: Int) -> Int
+|  if n == 0 then acc else count(n - 1, acc + n)
+|end
+|
+|fn main()
+|  io.print("${count(2, 0)}")
+|end
+|
+script
+|run
+|break 4
+|go
+|continue
+|continue
+|continue
+|
+seen
+|> break 4
+|breakpoint: true 4
+|> go
+|stopped: breakpoint at dbg.nomi:4:3, line true, functions []
+|frame: count dbg.nomi:4:3
+|  n: Int = (Int) 2, bound at dbg.nomi:3:10
+|  acc: Int = (Int) 0, bound at dbg.nomi:3:18
+|frame: main dbg.nomi:8:20
+|> continue
+|stopped: breakpoint at dbg.nomi:4:3, line true, functions []
+|frame: count dbg.nomi:4:3 tail
+|  n: Int = (Int) 1, bound at dbg.nomi:3:10
+|  acc: Int = (Int) 2, bound at dbg.nomi:3:18
+|frame: main dbg.nomi:8:20
+|> continue
+|stopped: breakpoint at dbg.nomi:4:3, line true, functions []
+|frame: count dbg.nomi:4:3 tail
+|  n: Int = (Int) 0, bound at dbg.nomi:3:10
+|  acc: Int = (Int) 3, bound at dbg.nomi:3:18
+|frame: main dbg.nomi:8:20
+|> continue
+|ended: failed false
+|3
+|
+== debugger out-of-main
+source
+|import std::io
+|
+|fn double(n: Int) -> Int
+|  m = n * 2
+|  m
+|end
+|
+|fn main()
+|  x = 1
+|  y = double(x)
+|  io.print("${y}")
+|end
+|
+script
+|run
+|break 5
+|go
+|out
+|out
+|
+seen
+|> break 5
+|breakpoint: true 5
+|> go
+|stopped: breakpoint at dbg.nomi:5:3, line true, functions []
+|frame: double dbg.nomi:5:3
+|  n: Int = (Int) 1, bound at dbg.nomi:3:11
+|  m: Int = (Int) 2, bound at dbg.nomi:4:3
+|frame: main dbg.nomi:10:13
+|  x: Int = (Int) 1, bound at dbg.nomi:9:3
+|> out
+|stopped: step at dbg.nomi:11:3, line false, functions []
+|frame: main dbg.nomi:11:3
+|  x: Int = (Int) 1, bound at dbg.nomi:9:3
+|  y: Int = (Int) 2, bound at dbg.nomi:10:3
+|> out
+|ended: failed false
+|2
+|
+== debugger over-a-pipeline
+source
+|import std::io
+|
+|fn main()
+|  xs = [1, 2, 3]
+|  k = 10
+|  ys = xs
+|    |> Iter.map(fn v ->
+|      w = v + k
+|      w
+|    end)
+|    |> Iter.to_list()
+|  io.print("${ys}")
+|end
+|
+script
+|run
+|break 6
+|go
+|over
+|over
+|
+seen
+|> break 6
+|breakpoint: true 6
+|> go
+|stopped: breakpoint at dbg.nomi:6:3, line true, functions []
+|frame: main dbg.nomi:6:3
+|  xs: List<Int> = (List) [1, 2, 3], bound at dbg.nomi:4:3
+|    [0] = (Int) 1, 0 parts
+|    [1] = (Int) 2, 0 parts
+|    [2] = (Int) 3, 0 parts
+|  k: Int = (Int) 10, bound at dbg.nomi:5:3
+|> over
+|stopped: step at dbg.nomi:12:3, line false, functions []
+|frame: main dbg.nomi:12:3
+|  xs: List<Int> = (List) [1, 2, 3], bound at dbg.nomi:4:3
+|    [0] = (Int) 1, 0 parts
+|    [1] = (Int) 2, 0 parts
+|    [2] = (Int) 3, 0 parts
+|  k: Int = (Int) 10, bound at dbg.nomi:5:3
+|  ys: List<Int> = (List) [11, 12, 13], bound at dbg.nomi:6:3
+|    [0] = (Int) 11, 0 parts
+|    [1] = (Int) 12, 0 parts
+|    [2] = (Int) 13, 0 parts
+|> over
+|ended: failed false
+|[11, 12, 13]
+|
+== debugger over-tail-calls
+source
+|import std::io
+|
+|fn count(n: Int, acc: Int) -> Int
+|  if n == 0 then
+|    acc
+|  else
+|    count(n - 1, acc + n)
+|  end
+|end
+|
+|fn main()
+|  total = count(3, 0)
+|  io.print("${total}")
+|end
+|
+script
+|run
+|break 12
+|go
+|in
+|over
+|over
+|over
+|over
+|over
+|finish
+|
+seen
+|> break 12
+|breakpoint: true 12
+|> go
+|stopped: breakpoint at dbg.nomi:12:3, line true, functions []
+|frame: main dbg.nomi:12:3
+|> in
+|stopped: step at dbg.nomi:4:3, line false, functions []
+|frame: count dbg.nomi:4:3
+|  n: Int = (Int) 3, bound at dbg.nomi:3:10
+|  acc: Int = (Int) 0, bound at dbg.nomi:3:18
+|frame: main dbg.nomi:12:16
+|> over
+|stopped: step at dbg.nomi:7:5, line false, functions []
+|frame: count dbg.nomi:7:5
+|  n: Int = (Int) 3, bound at dbg.nomi:3:10
+|  acc: Int = (Int) 0, bound at dbg.nomi:3:18
+|frame: main dbg.nomi:12:16
+|> over
+|stopped: step at dbg.nomi:4:3, line false, functions []
+|frame: count dbg.nomi:4:3 tail
+|  n: Int = (Int) 2, bound at dbg.nomi:3:10
+|  acc: Int = (Int) 3, bound at dbg.nomi:3:18
+|frame: main dbg.nomi:12:16
+|> over
+|stopped: step at dbg.nomi:7:5, line false, functions []
+|frame: count dbg.nomi:7:5 tail
+|  n: Int = (Int) 2, bound at dbg.nomi:3:10
+|  acc: Int = (Int) 3, bound at dbg.nomi:3:18
+|frame: main dbg.nomi:12:16
+|> over
+|stopped: step at dbg.nomi:4:3, line false, functions []
+|frame: count dbg.nomi:4:3 tail
+|  n: Int = (Int) 1, bound at dbg.nomi:3:10
+|  acc: Int = (Int) 5, bound at dbg.nomi:3:18
+|frame: main dbg.nomi:12:16
+|> over
+|stopped: step at dbg.nomi:7:5, line false, functions []
+|frame: count dbg.nomi:7:5 tail
+|  n: Int = (Int) 1, bound at dbg.nomi:3:10
+|  acc: Int = (Int) 5, bound at dbg.nomi:3:18
+|frame: main dbg.nomi:12:16
+|> finish
+|ended: failed false
+|6
+|
+== debugger past-the-library
+source
+|import std::io
+|
+|fn main()
+|  m = Some(2)
+|  r = Option.map(m, fn v ->
+|    w = v * 3
+|    w
+|  end)
+|  io.print("${r}")
+|end
+|
+script
+|run
+|skip
+|break 5
+|go
+|in
+|over
+|over
+|in
+|
+seen
+|> skip
+|> break 5
+|breakpoint: true 5
+|> go
+|stopped: breakpoint at dbg.nomi:5:3, line true, functions []
+|frame: main dbg.nomi:5:3
+|  m: Option<Int> = (Option) Some(2), bound at dbg.nomi:4:3
+|    0 = (Int) 2, 0 parts
+|> in
+|stopped: step at dbg.nomi:6:5, line false, functions []
+|frame: <lambda> dbg.nomi:6:5
+|  v: Int = (Int) 2, bound at dbg.nomi:5:24
+|frame: Option<Int>.map option.nomi:86:37
+|  option: Option<Int> = (Option) Some(2), bound at option.nomi:84:22
+|    0 = (Int) 2, 0 parts
+|  f: (Int) -> Int = (Function) <func: <lambda>>, bound at option.nomi:84:41
+|  v: Int = (Int) 2, bound at option.nomi:86:18
+|frame: main dbg.nomi:5:17
+|  m: Option<Int> = (Option) Some(2), bound at dbg.nomi:4:3
+|    0 = (Int) 2, 0 parts
+|> over
+|stopped: step at dbg.nomi:7:5, line false, functions []
+|frame: <lambda> dbg.nomi:7:5
+|  v: Int = (Int) 2, bound at dbg.nomi:5:24
+|  w: Int = (Int) 6, bound at dbg.nomi:6:5
+|frame: Option<Int>.map option.nomi:86:37
+|  option: Option<Int> = (Option) Some(2), bound at option.nomi:84:22
+|    0 = (Int) 2, 0 parts
+|  f: (Int) -> Int = (Function) <func: <lambda>>, bound at option.nomi:84:41
+|  v: Int = (Int) 2, bound at option.nomi:86:18
+|frame: main dbg.nomi:5:17
+|  m: Option<Int> = (Option) Some(2), bound at dbg.nomi:4:3
+|    0 = (Int) 2, 0 parts
+|> over
+|stopped: step at dbg.nomi:9:3, line false, functions []
+|frame: main dbg.nomi:9:3
+|  m: Option<Int> = (Option) Some(2), bound at dbg.nomi:4:3
+|    0 = (Int) 2, 0 parts
+|  r: Option<Int> = (Option) Some(6), bound at dbg.nomi:5:3
+|    0 = (Int) 6, 0 parts
+|> in
+|ended: failed false
+|Some(6)
+|
+== debugger pipeline
+source
+|import std::io
+|
+|fn main()
+|    total = [3, 1, 2]
+|        |> Iter.map(fn n -> n * 2)
+|        |> Iter.filter(fn n -> n > 2)
+|        |> Iter.to_list()
+|        |> Iter.sort()
+|    many = 1..=150
+|        |> Iter.map(fn n -> n + 1)
+|        |> Iter.sum()
+|    unused = [1] |> Iter.map(fn n -> n)
+|    last = Iter.count(unused)
+|    io.print("${total} ${many} ${last}")
+|end
+|
+script
+|run
+|break 4 5 6 9 10 12 13 14
+|go
+|pipeline 0
+|continue
+|pipeline 0
+|continue
+|pipeline 0
+|continue
+|pipeline 0
+|pipeline 2
+|break 9 12 13 14
+|continue
+|pipeline 0
+|continue
+|pipeline 0
+|continue
+|pipeline 0
+|continue
+|pipeline 0
+|finish
+|
+seen
+|> break 4 5 6 9 10 12 13 14
+|breakpoint: true 4
+|breakpoint: true 5
+|breakpoint: true 6
+|breakpoint: true 9
+|breakpoint: true 10
+|breakpoint: true 12
+|breakpoint: true 13
+|breakpoint: true 14
+|> go
+|stopped: breakpoint at dbg.nomi:4:5, line true, functions []
+|frame: main dbg.nomi:4:5
+|> pipeline 0
+|> continue
+|stopped: breakpoint at dbg.nomi:5:12, line true, functions []
+|frame: main dbg.nomi:5:12
+|> pipeline 0
+|  [3, 1, 2]:  = (List) [3, 1, 2], bound at dbg.nomi:4:13
+|    [0] = (Int) 3, 0 parts
+|    [1] = (Int) 1, 0 parts
+|    [2] = (Int) 2, 0 parts
+|  |> Iter.map(fn n -> n * 2):  = (Unit) not run yet, bound at dbg.nomi:5:12
+|  |> Iter.filter(fn n -> n > 2):  = (Unit) not run yet, bound at dbg.nomi:6:12
+|  |> Iter.to_list():  = (Unit) not run yet, bound at dbg.nomi:7:12
+|  |> Iter.sort():  = (Unit) not run yet, bound at dbg.nomi:8:12
+|> continue
+|stopped: breakpoint at dbg.nomi:6:12, line true, functions []
+|frame: main dbg.nomi:6:12
+|> pipeline 0
+|  [3, 1, 2]:  = (List) [3, 1, 2], bound at dbg.nomi:4:13
+|    [0] = (Int) 3, 0 parts
+|    [1] = (Int) 1, 0 parts
+|    [2] = (Int) 2, 0 parts
+|  |> Iter.map(fn n -> n * 2): Iter = (Iter) lazy; not run yet, bound at dbg.nomi:5:12
+|  |> Iter.filter(fn n -> n > 2):  = (Unit) not run yet, bound at dbg.nomi:6:12
+|  |> Iter.to_list():  = (Unit) not run yet, bound at dbg.nomi:7:12
+|  |> Iter.sort():  = (Unit) not run yet, bound at dbg.nomi:8:12
+|> continue
+|stopped: breakpoint at dbg.nomi:5:29, line true, functions []
+|frame: <lambda> dbg.nomi:5:29
+|  n: Int = (Int) 3, bound at dbg.nomi:5:24
+|frame: Iter.map dbg.nomi:7:24 native
+|frame: main dbg.nomi:7:24
+|> pipeline 0
+|> pipeline 2
+|  [3, 1, 2]:  = (List) [3, 1, 2], bound at dbg.nomi:4:13
+|    [0] = (Int) 3, 0 parts
+|    [1] = (Int) 1, 0 parts
+|    [2] = (Int) 2, 0 parts
+|  |> Iter.map(fn n -> n * 2): Iter = (List) [], bound at dbg.nomi:5:12
+|  |> Iter.filter(fn n -> n > 2): Iter = (List) [], bound at dbg.nomi:6:12
+|  |> Iter.to_list():  = (Unit) not run yet, bound at dbg.nomi:7:12
+|  |> Iter.sort():  = (Unit) not run yet, bound at dbg.nomi:8:12
+|> break 9 12 13 14
+|breakpoint: true 9
+|breakpoint: true 12
+|breakpoint: true 13
+|breakpoint: true 14
+|> continue
+|stopped: breakpoint at dbg.nomi:9:5, line true, functions []
+|frame: main dbg.nomi:9:5
+|  total: List<Int> = (List) [4, 6], bound at dbg.nomi:4:5
+|    [0] = (Int) 4, 0 parts
+|    [1] = (Int) 6, 0 parts
+|> pipeline 0
+|  [3, 1, 2]:  = (List) [3, 1, 2], bound at dbg.nomi:4:13
+|    [0] = (Int) 3, 0 parts
+|    [1] = (Int) 1, 0 parts
+|    [2] = (Int) 2, 0 parts
+|  |> Iter.map(fn n -> n * 2): Iter = (List) [6, 2, 4], bound at dbg.nomi:5:12
+|    [0] = (Int) 6, 0 parts
+|    [1] = (Int) 2, 0 parts
+|    [2] = (Int) 4, 0 parts
+|  |> Iter.filter(fn n -> n > 2): Iter = (List) [6, 4], bound at dbg.nomi:6:12
+|    [0] = (Int) 6, 0 parts
+|    [1] = (Int) 4, 0 parts
+|  |> Iter.to_list():  = (List) [6, 4], bound at dbg.nomi:7:12
+|    [0] = (Int) 6, 0 parts
+|    [1] = (Int) 4, 0 parts
+|  |> Iter.sort():  = (List) [4, 6], bound at dbg.nomi:8:12
+|    [0] = (Int) 4, 0 parts
+|    [1] = (Int) 6, 0 parts
+|> continue
+|stopped: breakpoint at dbg.nomi:12:5, line true, functions []
+|frame: main dbg.nomi:12:5
+|  total: List<Int> = (List) [4, 6], bound at dbg.nomi:4:5
+|    [0] = (Int) 4, 0 parts
+|    [1] = (Int) 6, 0 parts
+|  many: Int = (Int) 11475, bound at dbg.nomi:9:5
+|> pipeline 0
+|  1..=150:  = (Range) Range{inclusive: True, start: 1, stop: Some(150)}, bound at dbg.nomi:9:12
+|    start = (Int) 1, 0 parts
+|    stop = (Option) Some(150), 1 parts
+|      0 = (Int) 150, 0 parts
+|    inclusive = (Bool) True, 0 parts
+|  |> Iter.map(fn n -> n + 1): Iter = (List) [2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79, 80, 81, 82, 83, 84, 85, 86, 87, 88, 89, 90, 91, 92, 93, 94, 95, 96, 97, 98, 99, 100, 101] and 50 more, bound at dbg.nomi:10:12
+|    [0] = (Int) 2, 0 parts
+|    [1] = (Int) 3, 0 parts
+|    [2] = (Int) 4, 0 parts
+|    [3] = (Int) 5, 0 parts
+|  |> Iter.sum():  = (Int) 11475, bound at dbg.nomi:11:12
+|> continue
+|stopped: breakpoint at dbg.nomi:13:5, line true, functions []
+|frame: main dbg.nomi:13:5
+|  total: List<Int> = (List) [4, 6], bound at dbg.nomi:4:5
+|    [0] = (Int) 4, 0 parts
+|    [1] = (Int) 6, 0 parts
+|  many: Int = (Int) 11475, bound at dbg.nomi:9:5
+|  unused: Iter<Int> = (Iter) <iter>, bound at dbg.nomi:12:5
+|> pipeline 0
+|  [1]:  = (List) [1], bound at dbg.nomi:12:14
+|    [0] = (Int) 1, 0 parts
+|  |> Iter.map(fn n -> n): Iter = (Iter) lazy; not run yet, bound at dbg.nomi:12:21
+|> continue
+|stopped: breakpoint at dbg.nomi:12:38, line true, functions []
+|frame: <lambda> dbg.nomi:12:38
+|  n: Int = (Int) 1, bound at dbg.nomi:12:33
+|frame: Iter.map dbg.nomi:13:22 native
+|frame: main dbg.nomi:13:22
+|  total: List<Int> = (List) [4, 6], bound at dbg.nomi:4:5
+|    [0] = (Int) 4, 0 parts
+|    [1] = (Int) 6, 0 parts
+|  many: Int = (Int) 11475, bound at dbg.nomi:9:5
+|  unused: Iter<Int> = (Iter) <iter>, bound at dbg.nomi:12:5
+|> pipeline 0
+|> finish
+|ended: failed false
+|[4, 6] 11475 1
+|
+== debugger pipeline-of-a-user
+source
+|import std::io
+|
+|struct Countdown
+|    from: Int
+|end
+|
+|impl Iter for Countdown
+|    fn each_while?(c: Countdown, yield: (Int) -> Bool) -> Bool
+|        n = c.from
+|        case
+|            n <= 0   -> True
+|            yield(n) -> each_while?(Countdown{from: n - 1}, yield)
+|            _        -> False
+|        end
+|    end
+|end
+|
+|fn main()
+|    evens = Countdown{from: 5}
+|        |> Iter.filter(fn n ->
+|            r = Int.remainder(n, 2)
+|            r == 0
+|        end)
+|        |> Iter.map(fn n ->
+|            m = n * 10
+|            m
+|        end)
+|        |> Iter.to_list()
+|    total = Iter.reduce(evens, 0, fn sum, n ->
+|        s = sum + n
+|        s
+|    end)
+|    io.print("${evens} ${total}")
+|end
+|
+script
+|run
+|break 25 32 35
+|go
+|finish
+|
+seen
+|> break 25 32 35
+|breakpoint: true 25
+|breakpoint: true 33
+|breakpoint: false 0
+|> go
+|stopped: breakpoint at dbg.nomi:25:13, line true, functions []
+|frame: <lambda> dbg.nomi:25:13
+|  n: Int = (Int) 4, bound at dbg.nomi:24:24
+|frame: Iter.map dbg.nomi:12:18 native
+|frame: Iter.each_while? for Countdown dbg.nomi:12:18 tail
+|  c: Countdown = (Countdown) Countdown{from: 4}, bound at dbg.nomi:8:20
+|    from = (Int) 4, 0 parts
+|  yield: (Int) -> Bool = (Function) <func: <lambda>>, bound at dbg.nomi:8:34
+|  n: Int = (Int) 4, bound at dbg.nomi:9:9
+|frame: Iter.(source view) dbg.nomi:28:24 native
+|frame: main dbg.nomi:28:24
+|> finish
+|ended: failed false
+|[40, 20] 60
+|
+== debugger restart
+source
+|import std::io
+|
+|fn grown(items: Vector<Int>, by: Int) -> Vector<Int>
+|    more = Vector.push(items, by)
+|    by = by + 1
+|    Vector.push(more, by)
+|end
+|
+|fn guarded(n: Int) -> Int
+|    defer io.print("left ${n}")
+|    small = part(n)
+|    small
+|end
+|
+|fn part(n: Int) -> Int
+|    half = n / 2
+|    half
+|end
+|
+|fn main()
+|    grew = grown(grown(Vector[0], 1), 5)
+|    mapped = Iter.to_list(Iter.map([1, 2], fn n -> part(n)))
+|    kept = guarded(8)
+|    io.print("${grew} ${mapped} ${kept}")
+|end
+|
+script
+|run
+|break 6
+|go
+|restart 0
+|continue
+|restart 1
+|continue
+|continue
+|restart 0
+|finish
+|
+seen
+|> break 6
+|breakpoint: true 6
+|> go
+|stopped: breakpoint at dbg.nomi:6:5, line true, functions []
+|frame: grown dbg.nomi:6:5
+|  items: Vector<Int> = (Vector) Vector[0], bound at dbg.nomi:3:10
+|    [0] = (Int) 0, 0 parts
+|  more: Vector<Int> = (Vector) Vector[0, 1], bound at dbg.nomi:4:5
+|    [0] = (Int) 0, 0 parts
+|    [1] = (Int) 1, 0 parts
+|  by: Int = (Int) 2, bound at dbg.nomi:5:5
+|frame: main dbg.nomi:21:23
+|> restart 0
+|restarted: grown
+|stopped: restart at dbg.nomi:4:5, line false, functions []
+|frame: grown dbg.nomi:4:5
+|  items: Vector<Int> = (Vector) Vector[0], bound at dbg.nomi:3:10
+|    [0] = (Int) 0, 0 parts
+|  by: Int = (Int) 1, bound at dbg.nomi:3:30
+|frame: main dbg.nomi:21:23
+|> continue
+|stopped: breakpoint at dbg.nomi:6:5, line true, functions []
+|frame: grown dbg.nomi:6:5
+|  items: Vector<Int> = (Vector) Vector[0], bound at dbg.nomi:3:10
+|    [0] = (Int) 0, 0 parts
+|  more: Vector<Int> = (Vector) Vector[0, 1], bound at dbg.nomi:4:5
+|    [0] = (Int) 0, 0 parts
+|    [1] = (Int) 1, 0 parts
+|  by: Int = (Int) 2, bound at dbg.nomi:5:5
+|frame: main dbg.nomi:21:23
+|> restart 1
+|restarted: main
+|stopped: restart at dbg.nomi:21:5, line false, functions []
+|frame: main dbg.nomi:21:5
+|> continue
+|stopped: breakpoint at dbg.nomi:6:5, line true, functions []
+|frame: grown dbg.nomi:6:5
+|  items: Vector<Int> = (Vector) Vector[0], bound at dbg.nomi:3:10
+|    [0] = (Int) 0, 0 parts
+|  more: Vector<Int> = (Vector) Vector[0, 1], bound at dbg.nomi:4:5
+|    [0] = (Int) 0, 0 parts
+|    [1] = (Int) 1, 0 parts
+|  by: Int = (Int) 2, bound at dbg.nomi:5:5
+|frame: main dbg.nomi:21:23
+|> continue
+|stopped: breakpoint at dbg.nomi:6:5, line true, functions []
+|frame: grown dbg.nomi:6:5
+|  items: Vector<Int> = (Vector) Vector[0, 1, 2], bound at dbg.nomi:3:10
+|    [0] = (Int) 0, 0 parts
+|    [1] = (Int) 1, 0 parts
+|    [2] = (Int) 2, 0 parts
+|  more: Vector<Int> = (Vector) Vector[0, 1, 2, 5], bound at dbg.nomi:4:5
+|    [0] = (Int) 0, 0 parts
+|    [1] = (Int) 1, 0 parts
+|    [2] = (Int) 2, 0 parts
+|    [3] = (Int) 5, 0 parts
+|  by: Int = (Int) 6, bound at dbg.nomi:5:5
+|frame: main dbg.nomi:21:17
+|> restart 0
+|restarted: grown
+|stopped: restart at dbg.nomi:4:5, line false, functions []
+|frame: grown dbg.nomi:4:5
+|  items: Vector<Int> = (Vector) Vector[0, 1, 2], bound at dbg.nomi:3:10
+|    [0] = (Int) 0, 0 parts
+|    [1] = (Int) 1, 0 parts
+|    [2] = (Int) 2, 0 parts
+|  by: Int = (Int) 5, bound at dbg.nomi:3:30
+|frame: main dbg.nomi:21:17
+|> finish
+|ended: failed false
+|left 8
+|Vector[0, 1, 2, 5, 6] [0, 1] 4
+|
+== debugger restart-deferred
+source
+|import std::io
+|
+|fn grown(items: Vector<Int>, by: Int) -> Vector<Int>
+|    more = Vector.push(items, by)
+|    by = by + 1
+|    Vector.push(more, by)
+|end
+|
+|fn guarded(n: Int) -> Int
+|    defer io.print("left ${n}")
+|    small = part(n)
+|    small
+|end
+|
+|fn part(n: Int) -> Int
+|    half = n / 2
+|    half
+|end
+|
+|fn main()
+|    grew = grown(grown(Vector[0], 1), 5)
+|    mapped = Iter.to_list(Iter.map([1, 2], fn n -> part(n)))
+|    kept = guarded(8)
+|    io.print("${grew} ${mapped} ${kept}")
+|end
+|
+script
+|run
+|break 12
+|go
+|restart 0
+|restart 1
+|break 17
+|restart 0
+|finish
+|
+seen
+|> break 12
+|breakpoint: true 12
+|> go
+|stopped: breakpoint at dbg.nomi:12:5, line true, functions []
+|frame: guarded dbg.nomi:12:5
+|  n: Int = (Int) 8, bound at dbg.nomi:9:12
+|  small: Int = (Int) 4, bound at dbg.nomi:11:5
+|frame: main dbg.nomi:23:19
+|  grew: Vector<Int> = (Vector) Vector[0, 1, 2, 5, 6], bound at dbg.nomi:21:5
+|    [0] = (Int) 0, 0 parts
+|    [1] = (Int) 1, 0 parts
+|    [2] = (Int) 2, 0 parts
+|    [3] = (Int) 5, 0 parts
+|  mapped: List<Int> = (List) [0, 1], bound at dbg.nomi:22:5
+|    [0] = (Int) 0, 0 parts
+|    [1] = (Int) 1, 0 parts
+|> restart 0
+|refused: this frame has deferred calls pending, which a restart would drop unrun
+|> restart 1
+|refused: guarded above this frame has deferred calls pending, which would run as it is left
+|> break 17
+|breakpoint: true 17
+|> restart 0
+|refused: this frame has deferred calls pending, which a restart would drop unrun
+|> finish
+|ended: failed false
+|left 8
+|Vector[0, 1, 2, 5, 6] [0, 1] 4
+|
+== debugger restart-fault
+source
+|import std::io
+|
+|fn ratio(a: Int, b: Int) -> Int
+|  q = a <<< (Int.abs(b) + 100_000_000_000)
+|  q
+|end
+|
+|fn main()
+|  n = 0
+|  io.print("${ratio(10, n)}")
+|end
+|
+script
+|run
+|go
+|restart 0
+|continue
+|finish
+|
+seen
+|> go
+|stopped: trap at dbg.nomi:4:9, line false, functions []
+|text: line 4: shift count 100000000000 is too large: the result would have more than 17179869184 bits
+|frame: ratio dbg.nomi:4:9
+|  a: Int = (Int) 10, bound at dbg.nomi:3:10
+|  b: Int = (Int) 0, bound at dbg.nomi:3:18
+|frame: main dbg.nomi:10:20
+|  n: Int = (Int) 0, bound at dbg.nomi:9:3
+|> restart 0
+|restarted: ratio
+|stopped: restart at dbg.nomi:4:3, line false, functions []
+|frame: ratio dbg.nomi:4:3
+|  a: Int = (Int) 10, bound at dbg.nomi:3:10
+|  b: Int = (Int) 0, bound at dbg.nomi:3:18
+|frame: main dbg.nomi:10:20
+|  n: Int = (Int) 0, bound at dbg.nomi:9:3
+|> continue
+|stopped: trap at dbg.nomi:4:9, line false, functions []
+|text: line 4: shift count 100000000000 is too large: the result would have more than 17179869184 bits
+|frame: ratio dbg.nomi:4:9
+|  a: Int = (Int) 10, bound at dbg.nomi:3:10
+|  b: Int = (Int) 0, bound at dbg.nomi:3:18
+|frame: main dbg.nomi:10:20
+|  n: Int = (Int) 0, bound at dbg.nomi:9:3
+|> finish
+|ended: failed true
+|
+== debugger restart-in-a-callback
+source
+|import std::io
+|
+|fn grown(items: Vector<Int>, by: Int) -> Vector<Int>
+|    more = Vector.push(items, by)
+|    by = by + 1
+|    Vector.push(more, by)
+|end
+|
+|fn guarded(n: Int) -> Int
+|    defer io.print("left ${n}")
+|    small = part(n)
+|    small
+|end
+|
+|fn part(n: Int) -> Int
+|    half = n / 2
+|    half
+|end
+|
+|fn main()
+|    grew = grown(grown(Vector[0], 1), 5)
+|    mapped = Iter.to_list(Iter.map([1, 2], fn n -> part(n)))
+|    kept = guarded(8)
+|    io.print("${grew} ${mapped} ${kept}")
+|end
+|
+script
+|run
+|break 17
+|go
+|restart 0
+|continue
+|restart 1
+|restart 2
+|finish
+|
+seen
+|> break 17
+|breakpoint: true 17
+|> go
+|stopped: breakpoint at dbg.nomi:17:5, line true, functions []
+|frame: part dbg.nomi:17:5 tail
+|  n: Int = (Int) 1, bound at dbg.nomi:15:9
+|  half: Int = (Int) 0, bound at dbg.nomi:16:5
+|frame: Iter.map dbg.nomi:22:26 native
+|frame: main dbg.nomi:22:26
+|  grew: Vector<Int> = (Vector) Vector[0, 1, 2, 5, 6], bound at dbg.nomi:21:5
+|    [0] = (Int) 0, 0 parts
+|    [1] = (Int) 1, 0 parts
+|    [2] = (Int) 2, 0 parts
+|    [3] = (Int) 5, 0 parts
+|> restart 0
+|refused: a tail call replaced this frame's function, so its own first statement and arguments are gone
+|> continue
+|stopped: breakpoint at dbg.nomi:17:5, line true, functions []
+|frame: part dbg.nomi:17:5 tail
+|  n: Int = (Int) 2, bound at dbg.nomi:15:9
+|  half: Int = (Int) 1, bound at dbg.nomi:16:5
+|frame: Iter.map dbg.nomi:22:26 native
+|frame: main dbg.nomi:22:26
+|  grew: Vector<Int> = (Vector) Vector[0, 1, 2, 5, 6], bound at dbg.nomi:21:5
+|    [0] = (Int) 0, 0 parts
+|    [1] = (Int) 1, 0 parts
+|    [2] = (Int) 2, 0 parts
+|    [3] = (Int) 5, 0 parts
+|> restart 1
+|refused: this frame is a host function's call, which cannot restart; restart the Nomi frame below it
+|> restart 2
+|refused: a host function's call (Iter.map) is between this frame and the top of the stack, and it cannot be unwound
+|> finish
+|ended: failed false
+|left 8
+|Vector[0, 1, 2, 5, 6] [0, 1] 4
+|
+== debugger restart-main-error
+source
+|fn main() -> Result<Unit, String>
+|  reason = "boom"
+|  Err(reason)
+|end
+|
+script
+|run
+|go
+|restart 0
+|continue
+|
+seen
+|> go
+|stopped: error at dbg.nomi:3:6, line false, functions []
+|text: "boom"
+|frame: main dbg.nomi:3:6
+|  reason: String = (String) "boom", bound at dbg.nomi:2:3
+|> restart 0
+|refused: `main` has returned, so its frame cannot run again
+|> continue
+|ended: failed true
+|
+== debugger restart-tail-calls
+source
+|import std::io
+|
+|fn count(n: Int, acc: Int) -> Int
+|  if n == 0 then
+|    acc
+|  else
+|    count(n - 1, acc + n)
+|  end
+|end
+|
+|fn main()
+|  total = count(3, 0)
+|  io.print("${total}")
+|end
+|
+script
+|run
+|break 5
+|go
+|restart 0
+|restart 1
+|finish
+|
+seen
+|> break 5
+|breakpoint: true 5
+|> go
+|stopped: breakpoint at dbg.nomi:5:5, line true, functions []
+|frame: count dbg.nomi:5:5 tail
+|  n: Int = (Int) 0, bound at dbg.nomi:3:10
+|  acc: Int = (Int) 6, bound at dbg.nomi:3:18
+|frame: main dbg.nomi:12:16
+|> restart 0
+|refused: a tail call replaced this frame's function, so its own first statement and arguments are gone
+|> restart 1
+|restarted: main
+|stopped: restart at dbg.nomi:12:3, line false, functions []
+|frame: main dbg.nomi:12:3
+|> finish
+|ended: failed false
+|6
+|
+== debugger reverse
+source
+|import std::io
+|
+|fn add(acc: Int, n: Int) -> Int
+|    s = acc + n
+|    s
+|end
+|
+|fn main()
+|    a = add(0, 1)
+|    b = add(a, 2)
+|    c = add(b, 3)
+|    io.print("${c}")
+|end
+|
+script
+|run
+|break 5 12
+|go
+|continue
+|continue
+|continue
+|reverse
+|reverse
+|reverse
+|reverse
+|reverse
+|continue
+|break 4
+|continue
+|reverse
+|break 12
+|continue
+|break 10
+|functions add
+|reverse
+|reverse
+|reverse
+|finish
+|
+seen
+|> break 5 12
+|breakpoint: true 5
+|breakpoint: true 12
+|> go
+|stopped: breakpoint at dbg.nomi:5:5, line true, functions []
+|frame: add dbg.nomi:5:5
+|  acc: Int = (Int) 0, bound at dbg.nomi:3:8
+|  n: Int = (Int) 1, bound at dbg.nomi:3:18
+|  s: Int = (Int) 1, bound at dbg.nomi:4:5
+|frame: main dbg.nomi:9:12
+|> continue
+|stopped: breakpoint at dbg.nomi:5:5, line true, functions []
+|frame: add dbg.nomi:5:5
+|  acc: Int = (Int) 1, bound at dbg.nomi:3:8
+|  n: Int = (Int) 2, bound at dbg.nomi:3:18
+|  s: Int = (Int) 3, bound at dbg.nomi:4:5
+|frame: main dbg.nomi:10:12
+|  a: Int = (Int) 1, bound at dbg.nomi:9:5
+|> continue
+|stopped: breakpoint at dbg.nomi:5:5, line true, functions []
+|frame: add dbg.nomi:5:5
+|  acc: Int = (Int) 3, bound at dbg.nomi:3:8
+|  n: Int = (Int) 3, bound at dbg.nomi:3:18
+|  s: Int = (Int) 6, bound at dbg.nomi:4:5
+|frame: main dbg.nomi:11:12
+|  a: Int = (Int) 1, bound at dbg.nomi:9:5
+|  b: Int = (Int) 3, bound at dbg.nomi:10:5
+|> continue
+|stopped: breakpoint at dbg.nomi:12:5, line true, functions []
+|frame: main dbg.nomi:12:5
+|  a: Int = (Int) 1, bound at dbg.nomi:9:5
+|  b: Int = (Int) 3, bound at dbg.nomi:10:5
+|  c: Int = (Int) 6, bound at dbg.nomi:11:5
+|> reverse
+|stopped: breakpoint at dbg.nomi:5:5, line true, functions []
+|frame: add dbg.nomi:5:5
+|  acc: Int = (Int) 3, bound at dbg.nomi:3:8
+|  n: Int = (Int) 3, bound at dbg.nomi:3:18
+|  s: Int = (Int) 6, bound at dbg.nomi:4:5
+|frame: main dbg.nomi:11:12
+|  a: Int = (Int) 1, bound at dbg.nomi:9:5
+|  b: Int = (Int) 3, bound at dbg.nomi:10:5
+|> reverse
+|stopped: breakpoint at dbg.nomi:5:5, line true, functions []
+|frame: add dbg.nomi:5:5
+|  acc: Int = (Int) 1, bound at dbg.nomi:3:8
+|  n: Int = (Int) 2, bound at dbg.nomi:3:18
+|  s: Int = (Int) 3, bound at dbg.nomi:4:5
+|frame: main dbg.nomi:10:12
+|  a: Int = (Int) 1, bound at dbg.nomi:9:5
+|> reverse
+|stopped: breakpoint at dbg.nomi:5:5, line true, functions []
+|frame: add dbg.nomi:5:5
+|  acc: Int = (Int) 0, bound at dbg.nomi:3:8
+|  n: Int = (Int) 1, bound at dbg.nomi:3:18
+|  s: Int = (Int) 1, bound at dbg.nomi:4:5
+|frame: main dbg.nomi:9:12
+|> reverse
+|stopped: start at dbg.nomi:9:5, line false, functions []
+|frame: main dbg.nomi:9:5
+|> reverse
+|refused: there is no history before this statement: it is the first the program ran
+|> continue
+|stopped: breakpoint at dbg.nomi:5:5, line true, functions []
+|frame: add dbg.nomi:5:5
+|  acc: Int = (Int) 0, bound at dbg.nomi:3:8
+|  n: Int = (Int) 1, bound at dbg.nomi:3:18
+|  s: Int = (Int) 1, bound at dbg.nomi:4:5
+|frame: main dbg.nomi:9:12
+|> break 4
+|breakpoint: true 4
+|> continue
+|stopped: breakpoint at dbg.nomi:4:5, line true, functions []
+|frame: add dbg.nomi:4:5
+|  acc: Int = (Int) 1, bound at dbg.nomi:3:8
+|  n: Int = (Int) 2, bound at dbg.nomi:3:18
+|frame: main dbg.nomi:10:12
+|  a: Int = (Int) 1, bound at dbg.nomi:9:5
+|> reverse
+|stopped: breakpoint at dbg.nomi:4:5, line true, functions []
+|frame: add dbg.nomi:4:5
+|  acc: Int = (Int) 0, bound at dbg.nomi:3:8
+|  n: Int = (Int) 1, bound at dbg.nomi:3:18
+|frame: main dbg.nomi:9:12
+|> break 12
+|breakpoint: true 12
+|> continue
+|stopped: breakpoint at dbg.nomi:12:5, line true, functions []
+|frame: main dbg.nomi:12:5
+|  a: Int = (Int) 1, bound at dbg.nomi:9:5
+|  b: Int = (Int) 3, bound at dbg.nomi:10:5
+|  c: Int = (Int) 6, bound at dbg.nomi:11:5
+|> break 10
+|breakpoint: true 10
+|> functions add
+|function: ["add"] at dbg.nomi:4:5, similar []
+|> reverse
+|stopped: breakpoint at dbg.nomi:4:5, line false, functions [0]
+|frame: add dbg.nomi:4:5
+|  acc: Int = (Int) 3, bound at dbg.nomi:3:8
+|  n: Int = (Int) 3, bound at dbg.nomi:3:18
+|frame: main dbg.nomi:11:12
+|  a: Int = (Int) 1, bound at dbg.nomi:9:5
+|  b: Int = (Int) 3, bound at dbg.nomi:10:5
+|> reverse
+|stopped: breakpoint at dbg.nomi:4:5, line false, functions [0]
+|frame: add dbg.nomi:4:5
+|  acc: Int = (Int) 1, bound at dbg.nomi:3:8
+|  n: Int = (Int) 2, bound at dbg.nomi:3:18
+|frame: main dbg.nomi:10:12
+|  a: Int = (Int) 1, bound at dbg.nomi:9:5
+|> reverse
+|stopped: breakpoint at dbg.nomi:10:5, line true, functions []
+|frame: main dbg.nomi:10:5
+|  a: Int = (Int) 1, bound at dbg.nomi:9:5
+|> finish
+|ended: failed false
+|6
+|
+== debugger scopes
+source
+|import std::io
+|
+|fn pick(n: Int) -> String
+|    label = case n
+|        0 -> "zero"
+|        k when k > 10 ->
+|            big = k * 2
+|            "big ${big}"
+|        k ->
+|            small = k + 1
+|            "small ${small}"
+|    end
+|    label = "${label}!"
+|    label
+|end
+|
+|fn main()
+|    a = pick(0)
+|    b = pick(11)
+|    c = pick(3)
+|    io.print("${a}${b}${c}")
+|end
+|
+script
+|run
+|break 8 9 11 13
+|go
+|continue
+|continue
+|continue
+|continue
+|finish
+|
+seen
+|> break 8 9 11 13
+|breakpoint: true 8
+|breakpoint: true 10
+|breakpoint: true 11
+|breakpoint: true 13
+|> go
+|stopped: breakpoint at dbg.nomi:13:5, line true, functions []
+|frame: pick dbg.nomi:13:5
+|  n: Int = (Int) 0, bound at dbg.nomi:3:9
+|  label: String = (String) "zero", bound at dbg.nomi:4:5
+|frame: main dbg.nomi:18:13
+|> continue
+|stopped: breakpoint at dbg.nomi:8:13, line true, functions []
+|frame: pick dbg.nomi:8:13
+|  n: Int = (Int) 11, bound at dbg.nomi:3:9
+|  k: Int = (Int) 11, bound at dbg.nomi:6:9
+|  big: Int = (Int) 22, bound at dbg.nomi:7:13
+|frame: main dbg.nomi:19:13
+|  a: String = (String) "zero!", bound at dbg.nomi:18:5
+|> continue
+|stopped: breakpoint at dbg.nomi:13:5, line true, functions []
+|frame: pick dbg.nomi:13:5
+|  n: Int = (Int) 11, bound at dbg.nomi:3:9
+|  label: String = (String) "big 22", bound at dbg.nomi:4:5
+|frame: main dbg.nomi:19:13
+|  a: String = (String) "zero!", bound at dbg.nomi:18:5
+|> continue
+|stopped: breakpoint at dbg.nomi:10:13, line true, functions []
+|frame: pick dbg.nomi:10:13
+|  n: Int = (Int) 3, bound at dbg.nomi:3:9
+|  k: Int = (Int) 3, bound at dbg.nomi:9:9
+|frame: main dbg.nomi:20:13
+|  a: String = (String) "zero!", bound at dbg.nomi:18:5
+|  b: String = (String) "big 22!", bound at dbg.nomi:19:5
+|> continue
+|stopped: breakpoint at dbg.nomi:11:13, line true, functions []
+|frame: pick dbg.nomi:11:13
+|  n: Int = (Int) 3, bound at dbg.nomi:3:9
+|  k: Int = (Int) 3, bound at dbg.nomi:9:9
+|  small: Int = (Int) 4, bound at dbg.nomi:10:13
+|frame: main dbg.nomi:20:13
+|  a: String = (String) "zero!", bound at dbg.nomi:18:5
+|  b: String = (String) "big 22!", bound at dbg.nomi:19:5
+|> finish
+|ended: failed false
+|zero!big 22!small 4!
+|
+== debugger shadowing
+source
+|import std::io
+|
+|fn main()
+|  x = 1
+|  x = x + 1
+|  if x > 1 then
+|    x = x * 10
+|    io.print("${x}")
+|  end
+|  io.print("${x}")
+|end
+|
+script
+|run
+|break 5 8 10
+|go
+|continue
+|continue
+|continue
+|
+seen
+|> break 5 8 10
+|breakpoint: true 5
+|breakpoint: true 8
+|breakpoint: true 10
+|> go
+|stopped: breakpoint at dbg.nomi:5:3, line true, functions []
+|frame: main dbg.nomi:5:3
+|  x: Int = (Int) 1, bound at dbg.nomi:4:3
+|> continue
+|stopped: breakpoint at dbg.nomi:8:5, line true, functions []
+|frame: main dbg.nomi:8:5
+|  x: Int = (Int) 20, bound at dbg.nomi:7:5
+|> continue
+|stopped: breakpoint at dbg.nomi:10:3, line true, functions []
+|frame: main dbg.nomi:10:3
+|  x: Int = (Int) 2, bound at dbg.nomi:5:3
+|> continue
+|ended: failed false
+|20
+|2
+|
+== debugger stages
+source
+|import std::io
+|
+|struct Countdown
+|    from: Int
+|end
+|
+|impl Iter for Countdown
+|    fn each_while?(c: Countdown, yield: (Int) -> Bool) -> Bool
+|        n = c.from
+|        case
+|            n <= 0   -> True
+|            yield(n) -> each_while?(Countdown{from: n - 1}, yield)
+|            _        -> False
+|        end
+|    end
+|end
+|
+|fn main()
+|    evens = Countdown{from: 5}
+|        |> Iter.filter(fn n ->
+|            r = Int.remainder(n, 2)
+|            r == 0
+|        end)
+|        |> Iter.map(fn n ->
+|            m = n * 10
+|            m
+|        end)
+|        |> Iter.to_list()
+|    total = Iter.reduce(evens, 0, fn sum, n ->
+|        s = sum + n
+|        s
+|    end)
+|    io.print("${evens} ${total}")
+|end
+|
+script
+|run
+|break 21 25 30
+|go
+|out
+|in
+|over
+|over
+|continue
+|break 9
+|continue
+|in
+|in
+|over
+|break 30
+|continue
+|out
+|finish
+|
+seen
+|> break 21 25 30
+|breakpoint: true 21
+|breakpoint: true 25
+|breakpoint: true 30
+|> go
+|stopped: breakpoint at dbg.nomi:21:13, line true, functions []
+|frame: <lambda> dbg.nomi:21:13
+|  n: Int = (Int) 5, bound at dbg.nomi:20:27
+|frame: Iter.filter dbg.nomi:12:18 native
+|frame: Iter.each_while? for Countdown dbg.nomi:12:18
+|  c: Countdown = (Countdown) Countdown{from: 5}, bound at dbg.nomi:8:20
+|    from = (Int) 5, 0 parts
+|  yield: (Int) -> Bool = (Function) <func: <lambda>>, bound at dbg.nomi:8:34
+|  n: Int = (Int) 5, bound at dbg.nomi:9:9
+|frame: Iter.(source view) dbg.nomi:28:24 native
+|frame: main dbg.nomi:28:24
+|> out
+|stopped: step at dbg.nomi:12:25, line false, functions []
+|frame: Iter.each_while? for Countdown dbg.nomi:12:25
+|  c: Countdown = (Countdown) Countdown{from: 5}, bound at dbg.nomi:8:20
+|    from = (Int) 5, 0 parts
+|  yield: (Int) -> Bool = (Function) <func: <lambda>>, bound at dbg.nomi:8:34
+|  n: Int = (Int) 5, bound at dbg.nomi:9:9
+|frame: Iter.(source view) dbg.nomi:28:24 native
+|frame: main dbg.nomi:28:24
+|> in
+|stopped: step at dbg.nomi:9:9, line false, functions []
+|frame: Iter.each_while? for Countdown dbg.nomi:9:9 tail
+|  c: Countdown = (Countdown) Countdown{from: 4}, bound at dbg.nomi:8:20
+|    from = (Int) 4, 0 parts
+|  yield: (Int) -> Bool = (Function) <func: <lambda>>, bound at dbg.nomi:8:34
+|frame: Iter.(source view) dbg.nomi:28:24 native
+|frame: main dbg.nomi:28:24
+|> over
+|stopped: step at dbg.nomi:10:9, line false, functions []
+|frame: Iter.each_while? for Countdown dbg.nomi:10:9 tail
+|  c: Countdown = (Countdown) Countdown{from: 4}, bound at dbg.nomi:8:20
+|    from = (Int) 4, 0 parts
+|  yield: (Int) -> Bool = (Function) <func: <lambda>>, bound at dbg.nomi:8:34
+|  n: Int = (Int) 4, bound at dbg.nomi:9:9
+|frame: Iter.(source view) dbg.nomi:28:24 native
+|frame: main dbg.nomi:28:24
+|> over
+|stopped: breakpoint at dbg.nomi:21:13, line true, functions []
+|frame: <lambda> dbg.nomi:21:13
+|  n: Int = (Int) 4, bound at dbg.nomi:20:27
+|frame: Iter.filter dbg.nomi:12:18 native
+|frame: Iter.each_while? for Countdown dbg.nomi:12:18 tail
+|  c: Countdown = (Countdown) Countdown{from: 4}, bound at dbg.nomi:8:20
+|    from = (Int) 4, 0 parts
+|  yield: (Int) -> Bool = (Function) <func: <lambda>>, bound at dbg.nomi:8:34
+|  n: Int = (Int) 4, bound at dbg.nomi:9:9
+|frame: Iter.(source view) dbg.nomi:28:24 native
+|frame: main dbg.nomi:28:24
+|> continue
+|stopped: breakpoint at dbg.nomi:25:13, line true, functions []
+|frame: <lambda> dbg.nomi:25:13
+|  n: Int = (Int) 4, bound at dbg.nomi:24:24
+|frame: Iter.map dbg.nomi:12:18 native
+|frame: Iter.each_while? for Countdown dbg.nomi:12:18 tail
+|  c: Countdown = (Countdown) Countdown{from: 4}, bound at dbg.nomi:8:20
+|    from = (Int) 4, 0 parts
+|  yield: (Int) -> Bool = (Function) <func: <lambda>>, bound at dbg.nomi:8:34
+|  n: Int = (Int) 4, bound at dbg.nomi:9:9
+|frame: Iter.(source view) dbg.nomi:28:24 native
+|frame: main dbg.nomi:28:24
+|> break 9
+|breakpoint: true 9
+|> continue
+|stopped: breakpoint at dbg.nomi:9:9, line true, functions []
+|frame: Iter.each_while? for Countdown dbg.nomi:9:9 tail
+|  c: Countdown = (Countdown) Countdown{from: 3}, bound at dbg.nomi:8:20
+|    from = (Int) 3, 0 parts
+|  yield: (Int) -> Bool = (Function) <func: <lambda>>, bound at dbg.nomi:8:34
+|frame: Iter.(source view) dbg.nomi:28:24 native
+|frame: main dbg.nomi:28:24
+|> in
+|stopped: step at dbg.nomi:10:9, line false, functions []
+|frame: Iter.each_while? for Countdown dbg.nomi:10:9 tail
+|  c: Countdown = (Countdown) Countdown{from: 3}, bound at dbg.nomi:8:20
+|    from = (Int) 3, 0 parts
+|  yield: (Int) -> Bool = (Function) <func: <lambda>>, bound at dbg.nomi:8:34
+|  n: Int = (Int) 3, bound at dbg.nomi:9:9
+|frame: Iter.(source view) dbg.nomi:28:24 native
+|frame: main dbg.nomi:28:24
+|> in
+|stopped: step at dbg.nomi:21:13, line false, functions []
+|frame: <lambda> dbg.nomi:21:13
+|  n: Int = (Int) 3, bound at dbg.nomi:20:27
+|frame: Iter.filter dbg.nomi:12:18 native
+|frame: Iter.each_while? for Countdown dbg.nomi:12:18 tail
+|  c: Countdown = (Countdown) Countdown{from: 3}, bound at dbg.nomi:8:20
+|    from = (Int) 3, 0 parts
+|  yield: (Int) -> Bool = (Function) <func: <lambda>>, bound at dbg.nomi:8:34
+|  n: Int = (Int) 3, bound at dbg.nomi:9:9
+|frame: Iter.(source view) dbg.nomi:28:24 native
+|frame: main dbg.nomi:28:24
+|> over
+|stopped: step at dbg.nomi:22:13, line false, functions []
+|frame: <lambda> dbg.nomi:22:13
+|  n: Int = (Int) 3, bound at dbg.nomi:20:27
+|  r: Int = (Int) 1, bound at dbg.nomi:21:13
+|frame: Iter.filter dbg.nomi:12:18 native
+|frame: Iter.each_while? for Countdown dbg.nomi:12:18 tail
+|  c: Countdown = (Countdown) Countdown{from: 3}, bound at dbg.nomi:8:20
+|    from = (Int) 3, 0 parts
+|  yield: (Int) -> Bool = (Function) <func: <lambda>>, bound at dbg.nomi:8:34
+|  n: Int = (Int) 3, bound at dbg.nomi:9:9
+|frame: Iter.(source view) dbg.nomi:28:24 native
+|frame: main dbg.nomi:28:24
+|> break 30
+|breakpoint: true 30
+|> continue
+|stopped: breakpoint at dbg.nomi:30:9, line true, functions []
+|frame: <lambda> dbg.nomi:30:9
+|  sum: Int = (Int) 0, bound at dbg.nomi:29:38
+|  n: Int = (Int) 40, bound at dbg.nomi:29:43
+|frame: Iter.reduce dbg.nomi:29:24 native
+|frame: main dbg.nomi:29:24
+|  evens: List<Int> = (List) [40, 20], bound at dbg.nomi:19:5
+|    [0] = (Int) 40, 0 parts
+|    [1] = (Int) 20, 0 parts
+|> out
+|stopped: breakpoint at dbg.nomi:30:9, line true, functions []
+|frame: <lambda> dbg.nomi:30:9
+|  sum: Int = (Int) 40, bound at dbg.nomi:29:38
+|  n: Int = (Int) 20, bound at dbg.nomi:29:43
+|frame: Iter.reduce dbg.nomi:29:24 native
+|frame: main dbg.nomi:29:24
+|  evens: List<Int> = (List) [40, 20], bound at dbg.nomi:19:5
+|    [0] = (Int) 40, 0 parts
+|    [1] = (Int) 20, 0 parts
+|> finish
+|ended: failed false
+|[40, 20] 60
+|
+== debugger step
+source
+|import std::io
+|
+|fn double(n: Int) -> Int
+|  m = n * 2
+|  m
+|end
+|
+|fn main()
+|  x = 1
+|  y = double(x)
+|  io.print("${y}")
+|end
+|
+script
+|run
+|break 9
+|go
+|over
+|in
+|over
+|out
+|continue
+|
+seen
+|> break 9
+|breakpoint: true 9
+|> go
+|stopped: breakpoint at dbg.nomi:9:3, line true, functions []
+|frame: main dbg.nomi:9:3
+|> over
+|stopped: step at dbg.nomi:10:3, line false, functions []
+|frame: main dbg.nomi:10:3
+|  x: Int = (Int) 1, bound at dbg.nomi:9:3
+|> in
+|stopped: step at dbg.nomi:4:3, line false, functions []
+|frame: double dbg.nomi:4:3
+|  n: Int = (Int) 1, bound at dbg.nomi:3:11
+|frame: main dbg.nomi:10:13
+|  x: Int = (Int) 1, bound at dbg.nomi:9:3
+|> over
+|stopped: step at dbg.nomi:5:3, line false, functions []
+|frame: double dbg.nomi:5:3
+|  n: Int = (Int) 1, bound at dbg.nomi:3:11
+|  m: Int = (Int) 2, bound at dbg.nomi:4:3
+|frame: main dbg.nomi:10:13
+|  x: Int = (Int) 1, bound at dbg.nomi:9:3
+|> out
+|stopped: step at dbg.nomi:11:3, line false, functions []
+|frame: main dbg.nomi:11:3
+|  x: Int = (Int) 1, bound at dbg.nomi:9:3
+|  y: Int = (Int) 2, bound at dbg.nomi:10:3
+|> continue
+|ended: failed false
+|2
+|
+== debugger tail-calls
+source
+|import std::io
+|
+|fn count(n: Int, acc: Int) -> Int
+|  if n == 0 then
+|    acc
+|  else
+|    count(n - 1, acc + n)
+|  end
+|end
+|
+|fn main()
+|  total = count(3, 0)
+|  io.print("${total}")
+|end
+|
+script
+|run
+|break 5
+|go
+|out
+|finish
+|
+seen
+|> break 5
+|breakpoint: true 5
+|> go
+|stopped: breakpoint at dbg.nomi:5:5, line true, functions []
+|frame: count dbg.nomi:5:5 tail
+|  n: Int = (Int) 0, bound at dbg.nomi:3:10
+|  acc: Int = (Int) 6, bound at dbg.nomi:3:18
+|frame: main dbg.nomi:12:16
+|> out
+|stopped: step at dbg.nomi:13:3, line false, functions []
+|frame: main dbg.nomi:13:3
+|  total: Int = (Int) 6, bound at dbg.nomi:12:3
+|> finish
+|ended: failed false
+|6
+|
+== debugger targets
+source
+|import std::io
+|
+|fn twice(n: Int) -> Int
+|    n * 2
+|end
+|
+|fn both(f: (Int) -> Int, n: Int) -> Int
+|    done = f(n) + twice(n)
+|    done
+|end
+|
+|fn main()
+|    f = fn k: Int -> k + 1
+|    y = f(2) + Option.with_default(Option.map(Some(1), fn x -> x + 1), 0)
+|    z = twice(twice(y)) + both(twice, 3)
+|    a = both(fn n -> n - 1, both(f, 1))
+|    s = Iter.sum(Iter.map([1, 2], twice))
+|    e = y > 100 and twice(1) > 0
+|    b = if e then 1 else twice(y)
+|    io.print("${y} ${z} ${a} ${s} ${b}")
+|end
+|
+script
+|run
+|skip
+|break 14 15 16 17 18
+|go
+|targets
+|into 1
+|targets
+|continue
+|targets
+|into 1
+|continue
+|targets
+|into 2
+|continue
+|continue
+|targets
+|into 0
+|continue
+|targets
+|into 0
+|targets
+|finish
+|
+seen
+|> skip
+|> break 14 15 16 17 18
+|breakpoint: true 14
+|breakpoint: true 15
+|breakpoint: true 16
+|breakpoint: true 17
+|breakpoint: true 18
+|> go
+|stopped: breakpoint at dbg.nomi:14:5, line true, functions []
+|frame: main dbg.nomi:14:5
+|  f: (Int) -> Int = (Function) <func: <lambda>>, bound at dbg.nomi:13:5
+|> targets
+|target: f at dbg.nomi:14:10
+|target: Option.map(fn x -> ...) callback at dbg.nomi:14:56
+|> into 1
+|stopped: breakpoint at dbg.nomi:14:64, line true, functions []
+|frame: <lambda> dbg.nomi:14:64
+|  x: Int = (Int) 1, bound at dbg.nomi:14:59
+|frame: Option<Int>.map option.nomi:86:37
+|  option: Option<Int> = (Option) Some(1), bound at option.nomi:84:22
+|    0 = (Int) 1, 0 parts
+|  f: (Int) -> Int = (Function) <func: <lambda>>, bound at option.nomi:84:41
+|  v: Int = (Int) 1, bound at option.nomi:86:18
+|frame: main dbg.nomi:14:46
+|  f: (Int) -> Int = (Function) <func: <lambda>>, bound at dbg.nomi:13:5
+|> targets
+|> continue
+|stopped: breakpoint at dbg.nomi:15:5, line true, functions []
+|frame: main dbg.nomi:15:5
+|  f: (Int) -> Int = (Function) <func: <lambda>>, bound at dbg.nomi:13:5
+|  y: Int = (Int) 5, bound at dbg.nomi:14:5
+|> targets
+|target: twice at dbg.nomi:15:20
+|target: twice (call 2) at dbg.nomi:15:14
+|target: both(twice) callback at dbg.nomi:15:32
+|target: both at dbg.nomi:15:31
+|> into 1
+|stopped: step at dbg.nomi:4:5, line false, functions []
+|frame: twice dbg.nomi:4:5
+|  n: Int = (Int) 10, bound at dbg.nomi:3:10
+|frame: main dbg.nomi:15:14
+|  f: (Int) -> Int = (Function) <func: <lambda>>, bound at dbg.nomi:13:5
+|  y: Int = (Int) 5, bound at dbg.nomi:14:5
+|> continue
+|stopped: breakpoint at dbg.nomi:16:5, line true, functions []
+|frame: main dbg.nomi:16:5
+|  f: (Int) -> Int = (Function) <func: <lambda>>, bound at dbg.nomi:13:5
+|  y: Int = (Int) 5, bound at dbg.nomi:14:5
+|  z: Int = (Int) 32, bound at dbg.nomi:15:5
+|> targets
+|target: both at dbg.nomi:16:33
+|target: both(fn n -> ...) callback at dbg.nomi:16:14
+|target: both (call 2) at dbg.nomi:16:13
+|> into 2
+|stopped: step at dbg.nomi:8:5, line false, functions []
+|frame: both dbg.nomi:8:5
+|  f: (Int) -> Int = (Function) <func: <lambda>>, bound at dbg.nomi:7:9
+|  n: Int = (Int) 4, bound at dbg.nomi:7:26
+|frame: main dbg.nomi:16:13
+|  f: (Int) -> Int = (Function) <func: <lambda>>, bound at dbg.nomi:13:5
+|  y: Int = (Int) 5, bound at dbg.nomi:14:5
+|  z: Int = (Int) 32, bound at dbg.nomi:15:5
+|> continue
+|stopped: breakpoint at dbg.nomi:16:22, line true, functions []
+|frame: <lambda> dbg.nomi:16:22
+|  n: Int = (Int) 4, bound at dbg.nomi:16:17
+|frame: both dbg.nomi:8:13
+|  f: (Int) -> Int = (Function) <func: <lambda>>, bound at dbg.nomi:7:9
+|  n: Int = (Int) 4, bound at dbg.nomi:7:26
+|frame: main dbg.nomi:16:13
+|  f: (Int) -> Int = (Function) <func: <lambda>>, bound at dbg.nomi:13:5
+|  y: Int = (Int) 5, bound at dbg.nomi:14:5
+|  z: Int = (Int) 32, bound at dbg.nomi:15:5
+|> continue
+|stopped: breakpoint at dbg.nomi:17:5, line true, functions []
+|frame: main dbg.nomi:17:5
+|  f: (Int) -> Int = (Function) <func: <lambda>>, bound at dbg.nomi:13:5
+|  y: Int = (Int) 5, bound at dbg.nomi:14:5
+|  z: Int = (Int) 32, bound at dbg.nomi:15:5
+|  a: Int = (Int) 11, bound at dbg.nomi:16:5
+|> targets
+|target: Iter.map(twice) callback at dbg.nomi:17:35
+|> into 0
+|stopped: step at dbg.nomi:4:5, line false, functions []
+|frame: twice dbg.nomi:4:5
+|  n: Int = (Int) 1, bound at dbg.nomi:3:10
+|frame: Iter.map iter.nomi:1422:15 native
+|frame: Iter<Int>.sum iter.nomi:1422:15
+|  source: Iter<Int> = (Iter) <iter>, bound at iter.nomi:1421:19
+|frame: main dbg.nomi:17:17
+|  f: (Int) -> Int = (Function) <func: <lambda>>, bound at dbg.nomi:13:5
+|  y: Int = (Int) 5, bound at dbg.nomi:14:5
+|  z: Int = (Int) 32, bound at dbg.nomi:15:5
+|  a: Int = (Int) 11, bound at dbg.nomi:16:5
+|> continue
+|stopped: breakpoint at dbg.nomi:18:5, line true, functions []
+|frame: main dbg.nomi:18:5
+|  f: (Int) -> Int = (Function) <func: <lambda>>, bound at dbg.nomi:13:5
+|  y: Int = (Int) 5, bound at dbg.nomi:14:5
+|  z: Int = (Int) 32, bound at dbg.nomi:15:5
+|  a: Int = (Int) 11, bound at dbg.nomi:16:5
+|  s: Int = (Int) 6, bound at dbg.nomi:17:5
+|> targets
+|target: twice at dbg.nomi:18:26
+|> into 0
+|stopped: step at dbg.nomi:19:5, line false, functions []
+|text: Step into twice: the statement finished without entering it, so the step stopped at the next statement.
+|frame: main dbg.nomi:19:5
+|  f: (Int) -> Int = (Function) <func: <lambda>>, bound at dbg.nomi:13:5
+|  y: Int = (Int) 5, bound at dbg.nomi:14:5
+|  z: Int = (Int) 32, bound at dbg.nomi:15:5
+|  a: Int = (Int) 11, bound at dbg.nomi:16:5
+|  s: Int = (Int) 6, bound at dbg.nomi:17:5
+|  e: Bool = (Bool) False, bound at dbg.nomi:18:5
+|> targets
+|> finish
+|ended: failed false
+|5 32 11 6 10
+|
+== debugger targets-in-the-library
+source
+|import std::io
+|
+|fn twice(n: Int) -> Int
+|    n * 2
+|end
+|
+|fn both(f: (Int) -> Int, n: Int) -> Int
+|    done = f(n) + twice(n)
+|    done
+|end
+|
+|fn main()
+|    f = fn k: Int -> k + 1
+|    y = f(2) + Option.with_default(Option.map(Some(1), fn x -> x + 1), 0)
+|    z = twice(twice(y)) + both(twice, 3)
+|    a = both(fn n -> n - 1, both(f, 1))
+|    s = Iter.sum(Iter.map([1, 2], twice))
+|    e = y > 100 and twice(1) > 0
+|    b = if e then 1 else twice(y)
+|    io.print("${y} ${z} ${a} ${s} ${b}")
+|end
+|
+script
+|run
+|break 14
+|go
+|targets
+|into 1
+|finish
+|
+seen
+|> break 14
+|breakpoint: true 14
+|> go
+|stopped: breakpoint at dbg.nomi:14:5, line true, functions []
+|frame: main dbg.nomi:14:5
+|  f: (Int) -> Int = (Function) <func: <lambda>>, bound at dbg.nomi:13:5
+|> targets
+|target: f at dbg.nomi:14:10
+|target: Option.map(fn x -> ...) callback at dbg.nomi:14:56
+|target: Option<Int>.map at dbg.nomi:14:46
+|> into 1
+|stopped: breakpoint at dbg.nomi:14:64, line true, functions []
+|frame: <lambda> dbg.nomi:14:64
+|  x: Int = (Int) 1, bound at dbg.nomi:14:59
+|frame: Option<Int>.map option.nomi:86:37
+|  option: Option<Int> = (Option) Some(1), bound at option.nomi:84:22
+|    0 = (Int) 1, 0 parts
+|  f: (Int) -> Int = (Function) <func: <lambda>>, bound at option.nomi:84:41
+|  v: Int = (Int) 1, bound at option.nomi:86:18
+|frame: main dbg.nomi:14:46
+|  f: (Int) -> Int = (Function) <func: <lambda>>, bound at dbg.nomi:13:5
+|> finish
+|ended: failed false
+|5 32 11 6 10
+|
+== debugger task
+source
+|import std::io
+|import std::tasks.Task
+|
+|fn work(n: Int) -> Int
+|  r = n * 2
+|  r
+|end
+|
+|fn main()
+|  v = concurrent scope
+|    t = Task.spawn(scope, fn -> work(21))
+|    Task.await(t)
+|  end
+|  io.print("${v}")
+|end
+|
+script
+|run
+|break 5
+|go
+|over
+|finish
+|
+seen
+|> break 5
+|breakpoint: true 5
+|> go
+|stopped: breakpoint at dbg.nomi:5:3, line true, functions []
+|frame: work dbg.nomi:5:3
+|  n: Int = (Int) 21, bound at dbg.nomi:4:9
+|frame: <lambda> dbg.nomi:11:37
+|> over
+|stopped: step at dbg.nomi:6:3, line false, functions []
+|frame: work dbg.nomi:6:3
+|  n: Int = (Int) 21, bound at dbg.nomi:4:9
+|  r: Int = (Int) 42, bound at dbg.nomi:5:3
+|frame: <lambda> dbg.nomi:11:37
+|> finish
+|ended: failed false
+|42
+|
+== debugger task-fault
+source
+|import std::io
+|import std::tasks.Task
+|
+|fn work(n: Int) -> Int
+|  r = 10 <<< (Int.abs(n) + 100_000_000_000)
+|  r
+|end
+|
+|fn main()
+|  v = concurrent scope
+|    t = Task.spawn(scope, fn -> work(0))
+|    Task.await(t)
+|  end
+|  io.print("${v}")
+|end
+|
+script
+|run
+|stops faults tasks
+|go
+|continue
+|continue
+|
+seen
+|> stops faults tasks
+|> go
+|stopped: trap at dbg.nomi:5:10, line false, functions []
+|text: line 5: shift count 100000000000 is too large: the result would have more than 17179869184 bits
+|frame: work dbg.nomi:5:10
+|  n: Int = (Int) 0, bound at dbg.nomi:4:9
+|frame: <lambda> dbg.nomi:11:37
+|> continue
+|stopped: task failure at dbg.nomi:12:15, line false, functions []
+|text: line 5: shift count 100000000000 is too large: the result would have more than 17179869184 bits
+|frame: main dbg.nomi:12:15
+|  scope: ConcurrentScope = (ConcurrentScope) ConcurrentScope, bound at dbg.nomi:10:18
+|  t: Task<Int> = (Task) <task>, bound at dbg.nomi:11:5
+|> continue
+|ended: failed true
+|
+== debugger tasks
+source
+|import std::io
+|import std::tasks.Task
+|
+|fn work(n: Int) -> Int
+|  r = n * 2
+|  r
+|end
+|
+|fn main()
+|  v = concurrent scope
+|    a = Task.spawn(scope, fn -> work(1))
+|    b = Task.spawn(scope, fn -> work(2))
+|    Task.await(a) + Task.await(b)
+|  end
+|  io.print("${v}")
+|end
+|
+script
+|run
+|break 15
+|go
+|over
+|
+seen
+|> break 15
+|breakpoint: true 15
+|> go
+|stopped: breakpoint at dbg.nomi:15:3, line true, functions []
+|frame: main dbg.nomi:15:3
+|  v: Int = (Int) 6, bound at dbg.nomi:10:3
+|  scope: ConcurrentScope = (ConcurrentScope) ConcurrentScope, bound at dbg.nomi:10:18
+|> over
+|ended: failed false
+|6
+|
+== debugger test-file
+source
+|fn half(n: Int) -> Int
+|    h = n / 2
+|    h
+|end
+|
+|test "halves"
+|    subtests [(4, 2), (6, 4)], (n, want), "half of ${n}"
+|        got = half(n)
+|        assert got == want
+|    end
+|end
+|
+|test "one more"
+|    got = half(8)
+|    assert got == 4
+|    refute got == 4
+|end
+|
+|test "the last"
+|    assert half(2) == 1
+|end
+|
+script
+|test
+|break 2 9
+|go
+|out
+|over
+|over
+|continue
+|continue
+|break
+|continue
+|continue
+|
+seen
+|> break 2 9
+|breakpoint: true 2
+|breakpoint: true 9
+|> go
+|stopped: breakpoint at dbg.nomi:2:5, line true, functions []
+|frame: half dbg.nomi:2:5
+|  n: Int = (Int) 4, bound at dbg.nomi:1:9
+|frame: row dbg.nomi:8:19
+|  n: Int = (Int) 4, bound at dbg.nomi:7:33
+|  want: Int = (Int) 2, bound at dbg.nomi:7:36
+|frame: subtests dbg.nomi:7:5 native
+|frame: halves dbg.nomi:7:5
+|> out
+|stopped: breakpoint at dbg.nomi:9:9, line true, functions []
+|frame: row dbg.nomi:9:9
+|  n: Int = (Int) 4, bound at dbg.nomi:7:33
+|  want: Int = (Int) 2, bound at dbg.nomi:7:36
+|  got: Int = (Int) 2, bound at dbg.nomi:8:9
+|frame: subtests dbg.nomi:7:5 native
+|frame: halves dbg.nomi:7:5
+|> over
+|stopped: step at dbg.nomi:8:9, line false, functions []
+|frame: row dbg.nomi:8:9
+|  n: Int = (Int) 6, bound at dbg.nomi:7:33
+|  want: Int = (Int) 4, bound at dbg.nomi:7:36
+|frame: subtests dbg.nomi:7:5 native
+|frame: halves dbg.nomi:7:5
+|> over
+|stopped: breakpoint at dbg.nomi:2:5, line true, functions []
+|frame: half dbg.nomi:2:5
+|  n: Int = (Int) 6, bound at dbg.nomi:1:9
+|frame: row dbg.nomi:8:19
+|  n: Int = (Int) 6, bound at dbg.nomi:7:33
+|  want: Int = (Int) 4, bound at dbg.nomi:7:36
+|frame: subtests dbg.nomi:7:5 native
+|frame: halves dbg.nomi:7:5
+|> continue
+|stopped: breakpoint at dbg.nomi:9:9, line true, functions []
+|frame: row dbg.nomi:9:9
+|  n: Int = (Int) 6, bound at dbg.nomi:7:33
+|  want: Int = (Int) 4, bound at dbg.nomi:7:36
+|  got: Int = (Int) 3, bound at dbg.nomi:8:9
+|frame: subtests dbg.nomi:7:5 native
+|frame: halves dbg.nomi:7:5
+|> continue
+|stopped: assertion at dbg.nomi:9:9, line false, functions []
+|text: line 9: assertion failed
+|  assert got == want
+|  values:
+|    got
+|      = 3
+|    want
+|      = 4
+|frame: row dbg.nomi:9:9
+|  n: Int = (Int) 6, bound at dbg.nomi:7:33
+|  want: Int = (Int) 4, bound at dbg.nomi:7:36
+|  got: Int = (Int) 3, bound at dbg.nomi:8:9
+|frame: subtests dbg.nomi:7:5 native
+|frame: halves dbg.nomi:7:5
+|> break
+|> continue
+|stopped: assertion at dbg.nomi:16:5, line false, functions []
+|text: line 16: refute failed
+|  refute got == 4
+|  values:
+|    got
+|      = 4
+|frame: one more dbg.nomi:16:5
+|  got: Int = (Int) 4, bound at dbg.nomi:14:5
+|> continue
+|ended: failed true
+|
+== debugger todo
+source
+|import std::io
+|
+|fn later(n: Int) -> Int
+|    if n > 0 then todo "not yet" else n
+|end
+|
+|fn main()
+|    xs = Iter.map([0, 1], fn n -> later(n))
+|    io.print("${Iter.to_list(xs)}")
+|end
+|
+script
+|run
+|go
+|continue
+|
+seen
+|> go
+|stopped: trap at dbg.nomi:4:19, line false, functions []
+|text: todo reached at dbg.nomi:4: not yet
+|frame: later dbg.nomi:4:19 tail
+|  n: Int = (Int) 1, bound at dbg.nomi:3:10
+|frame: Iter.map dbg.nomi:9:29 native
+|frame: main dbg.nomi:9:29
+|  xs: Iter<Int> = (Iter) <iter>, bound at dbg.nomi:8:5
+|> continue
+|ended: failed true
+|
+== debugger updates
+source
+|import std::io
+|
+|struct Store
+|    name: String
+|    items: Map<Int, Int>
+|end
+|
+|fn stored(store: Store, key: Int) -> Store
+|    next = {..store, items: Map.put(store.items, key, 1)}
+|    next
+|end
+|
+|fn put(items: Map<Int, Int>, key: Int) -> Map<Int, Int>
+|    next = Map.put(items, key, 1)
+|    next
+|end
+|
+|fn main()
+|    few: Map<Int, Int> = {1 => 1}
+|    some = Vector[1, 2]
+|    more = put(put(few, 2), 3)
+|    store = stored(stored(Store{name: "s", items: more}, 4), 5)
+|    pushed = Vector.push(some, 3)
+|    many = Iter.reduce(1..=150, few, fn acc, i -> Map.put(acc, i, i))
+|    size = Map.size(put(many, 0))
+|    io.print("${store.items} ${pushed} ${size}")
+|end
+|
+script
+|run
+|break 10 15 25
+|go
+|continue
+|continue
+|over
+|over
+|continue
+|continue
+|finish
+|
+seen
+|> break 10 15 25
+|breakpoint: true 10
+|breakpoint: true 15
+|breakpoint: true 25
+|> go
+|stopped: breakpoint at dbg.nomi:15:5, line true, functions []
+|frame: put dbg.nomi:15:5
+|  items: Map<Int, Int> = (Map) {1 => 1}, bound at dbg.nomi:13:8
+|    1 = (Int) 1, 0 parts
+|  key: Int = (Int) 2, bound at dbg.nomi:13:30
+|  next: Map<Int, Int> = (Map) {1 => 1, 2 => 1}, bound at dbg.nomi:14:5
+|    1 = (Int) 1, 0 parts
+|    2 = (Int) 1, 0 parts
+|frame: main dbg.nomi:21:19
+|  few: Map<Int, Int> = (Map) {1 => 1}, bound at dbg.nomi:19:5
+|    1 = (Int) 1, 0 parts
+|  some: Vector<Int> = (Vector) Vector[1, 2], bound at dbg.nomi:20:5
+|    [0] = (Int) 1, 0 parts
+|    [1] = (Int) 2, 0 parts
+|> continue
+|stopped: breakpoint at dbg.nomi:15:5, line true, functions []
+|frame: put dbg.nomi:15:5
+|  items: Map<Int, Int> = (Map) {1 => 1, 2 => 1}, bound at dbg.nomi:13:8
+|    1 = (Int) 1, 0 parts
+|    2 = (Int) 1, 0 parts
+|  key: Int = (Int) 3, bound at dbg.nomi:13:30
+|  next: Map<Int, Int> = (Map) {1 => 1, 2 => 1, 3 => 1}, bound at dbg.nomi:14:5
+|    1 = (Int) 1, 0 parts
+|    2 = (Int) 1, 0 parts
+|    3 = (Int) 1, 0 parts
+|frame: main dbg.nomi:21:15
+|  few: Map<Int, Int> = (Map) {1 => 1}, bound at dbg.nomi:19:5
+|    1 = (Int) 1, 0 parts
+|  some: Vector<Int> = (Vector) Vector[1, 2], bound at dbg.nomi:20:5
+|    [0] = (Int) 1, 0 parts
+|    [1] = (Int) 2, 0 parts
+|> continue
+|stopped: breakpoint at dbg.nomi:10:5, line true, functions []
+|frame: stored dbg.nomi:10:5
+|  store: Store = (Store) Store{items: {1 => 1, 2 => 1, 3 => 1}, name: "s"}, bound at dbg.nomi:8:11
+|    name = (String) "s", 0 parts
+|    items = (Map) {1 => 1, 2 => 1, 3 => 1}, 3 parts
+|      1 = (Int) 1, 0 parts
+|      2 = (Int) 1, 0 parts
+|      3 = (Int) 1, 0 parts
+|  key: Int = (Int) 4, bound at dbg.nomi:8:25
+|  next: Store = (Store) Store{items: {1 => 1, 2 => 1, 3 => 1, 4 => 1}, name: "s"}, bound at dbg.nomi:9:5
+|    name = (String) "s", 0 parts
+|    items = (Map) {1 => 1, 2 => 1, 3 => 1, 4 => 1}, 4 parts
+|      1 = (Int) 1, 0 parts
+|      2 = (Int) 1, 0 parts
+|      3 = (Int) 1, 0 parts
+|      4 = (Int) 1, 0 parts
+|frame: main dbg.nomi:22:26
+|  few: Map<Int, Int> = (Map) {1 => 1}, bound at dbg.nomi:19:5
+|    1 = (Int) 1, 0 parts
+|  some: Vector<Int> = (Vector) Vector[1, 2], bound at dbg.nomi:20:5
+|    [0] = (Int) 1, 0 parts
+|    [1] = (Int) 2, 0 parts
+|  more: Map<Int, Int> = (Map) {1 => 1, 2 => 1, 3 => 1}, bound at dbg.nomi:21:5
+|    1 = (Int) 1, 0 parts
+|    2 = (Int) 1, 0 parts
+|    3 = (Int) 1, 0 parts
+|> over
+|stopped: step at dbg.nomi:9:5, line false, functions []
+|frame: stored dbg.nomi:9:5
+|  store: Store = (Store) Store{items: {1 => 1, 2 => 1, 3 => 1, 4 => 1}, name: "s"}, bound at dbg.nomi:8:11
+|    name = (String) "s", 0 parts
+|    items = (Map) {1 => 1, 2 => 1, 3 => 1, 4 => 1}, 4 parts
+|      1 = (Int) 1, 0 parts
+|      2 = (Int) 1, 0 parts
+|      3 = (Int) 1, 0 parts
+|      4 = (Int) 1, 0 parts
+|  key: Int = (Int) 5, bound at dbg.nomi:8:25
+|frame: main dbg.nomi:22:19
+|  few: Map<Int, Int> = (Map) {1 => 1}, bound at dbg.nomi:19:5
+|    1 = (Int) 1, 0 parts
+|  some: Vector<Int> = (Vector) Vector[1, 2], bound at dbg.nomi:20:5
+|    [0] = (Int) 1, 0 parts
+|    [1] = (Int) 2, 0 parts
+|  more: Map<Int, Int> = (Map) {1 => 1, 2 => 1, 3 => 1}, bound at dbg.nomi:21:5
+|    1 = (Int) 1, 0 parts
+|    2 = (Int) 1, 0 parts
+|    3 = (Int) 1, 0 parts
+|> over
+|stopped: breakpoint at dbg.nomi:10:5, line true, functions []
+|frame: stored dbg.nomi:10:5
+|  store: Store = (Store) Store{items: {1 => 1, 2 => 1, 3 => 1, 4 => 1}, name: "s"}, bound at dbg.nomi:8:11
+|    name = (String) "s", 0 parts
+|    items = (Map) {1 => 1, 2 => 1, 3 => 1, 4 => 1}, 4 parts
+|      1 = (Int) 1, 0 parts
+|      2 = (Int) 1, 0 parts
+|      3 = (Int) 1, 0 parts
+|      4 = (Int) 1, 0 parts
+|  key: Int = (Int) 5, bound at dbg.nomi:8:25
+|  next: Store = (Store) Store{items: {1 => 1, 2 => 1, 3 => 1, 4 => 1, 5 => 1}, name: "s"}, bound at dbg.nomi:9:5
+|    name = (String) "s", 0 parts
+|    items = (Map) {1 => 1, 2 => 1, 3 => 1, 4 => 1, 5 => 1}, 5 parts
+|      1 = (Int) 1, 0 parts
+|      2 = (Int) 1, 0 parts
+|      3 = (Int) 1, 0 parts
+|      4 = (Int) 1, 0 parts
+|frame: main dbg.nomi:22:19
+|  few: Map<Int, Int> = (Map) {1 => 1}, bound at dbg.nomi:19:5
+|    1 = (Int) 1, 0 parts
+|  some: Vector<Int> = (Vector) Vector[1, 2], bound at dbg.nomi:20:5
+|    [0] = (Int) 1, 0 parts
+|    [1] = (Int) 2, 0 parts
+|  more: Map<Int, Int> = (Map) {1 => 1, 2 => 1, 3 => 1}, bound at dbg.nomi:21:5
+|    1 = (Int) 1, 0 parts
+|    2 = (Int) 1, 0 parts
+|    3 = (Int) 1, 0 parts
+|> continue
+|stopped: breakpoint at dbg.nomi:25:5, line true, functions []
+|frame: main dbg.nomi:25:5
+|  few: Map<Int, Int> = (Map) {1 => 1}, bound at dbg.nomi:19:5
+|    1 = (Int) 1, 0 parts
+|  some: Vector<Int> = (Vector) Vector[1, 2], bound at dbg.nomi:20:5
+|    [0] = (Int) 1, 0 parts
+|    [1] = (Int) 2, 0 parts
+|  more: Map<Int, Int> = (Map) {1 => 1, 2 => 1, 3 => 1}, bound at dbg.nomi:21:5
+|    1 = (Int) 1, 0 parts
+|    2 = (Int) 1, 0 parts
+|    3 = (Int) 1, 0 parts
+|  store: Store = (Store) Store{items: {1 => 1, 2 => 1, 3 => 1, 4 => 1, 5 => 1}, name: "s"}, bound at dbg.nomi:22:5
+|    name = (String) "s", 0 parts
+|    items = (Map) {1 => 1, 2 => 1, 3 => 1, 4 => 1, 5 => 1}, 5 parts
+|      1 = (Int) 1, 0 parts
+|      2 = (Int) 1, 0 parts
+|      3 = (Int) 1, 0 parts
+|      4 = (Int) 1, 0 parts
+|  pushed: Vector<Int> = (Vector) Vector[1, 2, 3], bound at dbg.nomi:23:5
+|    [0] = (Int) 1, 0 parts
+|    [1] = (Int) 2, 0 parts
+|    [2] = (Int) 3, 0 parts
+|  many: Map<Int, Int> = (Map) {1 => 1, 2 => 2, 3 => 3, 4 => 4, 5 => 5, 6 => 6, 7 => 7, 8 => 8, 9 => 9, 10 => 10, 11 => 11, 12 => 12, 13 => 13, 14 => 14, 15 => 15, 16 => 16, 17 => 17, 18 => 18, 19 => 19, 20 => 20, 21 => 21, 22 => 22, 23 => 23, 24 => 24, 25 => 25, 26 => 26, 27 => 27, 28 => 28, 29 => 29, 30 => 30, 31 => 31, 32 => 32, 33 => 33, 34 => 34, 35 => 35, 36 => 36, 37 => 37, 38 => 38, 39 => 39, 40 => 40, 41 => 41, 42 => 42, 43 => 43, 44 => 44, 45 => 45, 46 => 46, 47 => 47, 48 => 48, 49 => 49, 50 => 50, 51 => 51, 52 => 52, 53 => 53, 54 => 54, 55 => 55, 56 => 56, 57 => 57, 58 => 58, 59 => 59, 60 => 60, 61 => 61, 62 => 62, 63 => 63, 64 => 64, 65 => 65, 66 => 66, 67 => 67, 68 => 68, 69 => 69, 70 => 70, 71 => 71, 72 => 72, 73 => 73, 74 => 74, 75 => 75, 76 => 76, 77 => 77, 78 => 78, 79 => 79, 80 => 80, 81 => 81, 82 => 82, 83 => 83, 84 => 84, 85 => 85, 86 => 86, 87 => 87, 88 => 88, 89 => 89, 90 => 90, 91 => 91, 92 => 92, 93 => 93, 94 => 94, 95 => 95, 96 => 96, 97 => 97, 98 => 98, 99 => 99, 100 => 100, 101 => 101, 102 => 102, 103 => 103, 104 => 104, 105 => 105, 106 => 106, 107 => 107, 108 => 108, 109 => 109, 110 => 110, 111 => 111, 112 => 112, 113 => 113, 114 => 114, 115 => 115, 116 => 116, 117 => 117, 118 => 118, 119 => 119, 120 => 120, 121 => 121, 122 => 122, 123 => 123, 124 => 124, 125 => 125, 126 => 126, 127 => 127, 128 => 128, 129 => 129, 130 => 130, 131 => 131, 132 => 132, 133 => 133, 134 => 134, 135 => 135, 136 => 136, 137 => 137, 138 => 138, 139 => 139, 140 => 140, 141 => 141, 142 => 142, 143 => 143, 144 => 144, 145 => 145, 146 => 146, 147 => 147, 148 => 148, 149 => 149, 150 => 150}, bound at dbg.nomi:24:5
+|    1 = (Int) 1, 0 parts
+|    2 = (Int) 2, 0 parts
+|    3 = (Int) 3, 0 parts
+|    4 = (Int) 4, 0 parts
+|> continue
+|stopped: breakpoint at dbg.nomi:15:5, line true, functions []
+|frame: put dbg.nomi:15:5
+|  items: Map<Int, Int> = (Unit) not kept: it holds a large Map, which its last use changed or passed on, bound at dbg.nomi:13:8
+|  key: Int = (Int) 0, bound at dbg.nomi:13:30
+|  next: Map<Int, Int> = (Map) {1 => 1, 2 => 2, 3 => 3, 4 => 4, 5 => 5, 6 => 6, 7 => 7, 8 => 8, 9 => 9, 10 => 10, 11 => 11, 12 => 12, 13 => 13, 14 => 14, 15 => 15, 16 => 16, 17 => 17, 18 => 18, 19 => 19, 20 => 20, 21 => 21, 22 => 22, 23 => 23, 24 => 24, 25 => 25, 26 => 26, 27 => 27, 28 => 28, 29 => 29, 30 => 30, 31 => 31, 32 => 32, 33 => 33, 34 => 34, 35 => 35, 36 => 36, 37 => 37, 38 => 38, 39 => 39, 40 => 40, 41 => 41, 42 => 42, 43 => 43, 44 => 44, 45 => 45, 46 => 46, 47 => 47, 48 => 48, 49 => 49, 50 => 50, 51 => 51, 52 => 52, 53 => 53, 54 => 54, 55 => 55, 56 => 56, 57 => 57, 58 => 58, 59 => 59, 60 => 60, 61 => 61, 62 => 62, 63 => 63, 64 => 64, 65 => 65, 66 => 66, 67 => 67, 68 => 68, 69 => 69, 70 => 70, 71 => 71, 72 => 72, 73 => 73, 74 => 74, 75 => 75, 76 => 76, 77 => 77, 78 => 78, 79 => 79, 80 => 80, 81 => 81, 82 => 82, 83 => 83, 84 => 84, 85 => 85, 86 => 86, 87 => 87, 88 => 88, 89 => 89, 90 => 90, 91 => 91, 92 => 92, 93 => 93, 94 => 94, 95 => 95, 96 => 96, 97 => 97, 98 => 98, 99 => 99, 100 => 100, 101 => 101, 102 => 102, 103 => 103, 104 => 104, 105 => 105, 106 => 106, 107 => 107, 108 => 108, 109 => 109, 110 => 110, 111 => 111, 112 => 112, 113 => 113, 114 => 114, 115 => 115, 116 => 116, 117 => 117, 118 => 118, 119 => 119, 120 => 120, 121 => 121, 122 => 122, 123 => 123, 124 => 124, 125 => 125, 126 => 126, 127 => 127, 128 => 128, 129 => 129, 130 => 130, 131 => 131, 132 => 132, 133 => 133, 134 => 134, 135 => 135, 136 => 136, 137 => 137, 138 => 138, 139 => 139, 140 => 140, 141 => 141, 142 => 142, 143 => 143, 144 => 144, 145 => 145, 146 => 146, 147 => 147, 148 => 148, 149 => 149, 150 => 150, 0 => 1}, bound at dbg.nomi:14:5
+|    1 = (Int) 1, 0 parts
+|    2 = (Int) 2, 0 parts
+|    3 = (Int) 3, 0 parts
+|    4 = (Int) 4, 0 parts
+|frame: main dbg.nomi:25:24
+|  few: Map<Int, Int> = (Map) {1 => 1}, bound at dbg.nomi:19:5
+|    1 = (Int) 1, 0 parts
+|  some: Vector<Int> = (Vector) Vector[1, 2], bound at dbg.nomi:20:5
+|    [0] = (Int) 1, 0 parts
+|    [1] = (Int) 2, 0 parts
+|  more: Map<Int, Int> = (Map) {1 => 1, 2 => 1, 3 => 1}, bound at dbg.nomi:21:5
+|    1 = (Int) 1, 0 parts
+|    2 = (Int) 1, 0 parts
+|    3 = (Int) 1, 0 parts
+|  store: Store = (Store) Store{items: {1 => 1, 2 => 1, 3 => 1, 4 => 1, 5 => 1}, name: "s"}, bound at dbg.nomi:22:5
+|    name = (String) "s", 0 parts
+|    items = (Map) {1 => 1, 2 => 1, 3 => 1, 4 => 1, 5 => 1}, 5 parts
+|      1 = (Int) 1, 0 parts
+|      2 = (Int) 1, 0 parts
+|      3 = (Int) 1, 0 parts
+|      4 = (Int) 1, 0 parts
+|  pushed: Vector<Int> = (Vector) Vector[1, 2, 3], bound at dbg.nomi:23:5
+|    [0] = (Int) 1, 0 parts
+|    [1] = (Int) 2, 0 parts
+|    [2] = (Int) 3, 0 parts
+|  many: Map<Int, Int> = (Unit) not kept: it holds a large Map, which its last use changed or passed on, bound at dbg.nomi:24:5
+|> finish
+|ended: failed false
+|{1 => 1, 2 => 1, 3 => 1, 4 => 1, 5 => 1} Vector[1, 2, 3] 151
+|
+== debugger values
+source
+|import
+|    std::io
+|    std::duration.Duration
+|end
+|
+|struct Point
+|    x: Int
+|    y: Int
+|end
+|
+|enum Shape
+|    Dot
+|    Circle(Float)
+|    Rect{w: Int, h: Int}
+|end
+|
+|type UserId Int end
+|
+|type Pair (Int, String) end
+|
+|fn main()
+|    text = "a \"b\"\n"
+|    letter = "é"
+|    price = 12.50d
+|    ratio = 0.1 + 0.2
+|    flag = True
+|    unit = Unit
+|    point = Point{x: 1, y: 2}
+|    shapes = [Shape.Dot, .Circle(1.5), .Rect{w: 3, h: 4}]
+|    id = UserId(7)
+|    pair = Pair(1, "x")
+|    tuple = (1, ("in", 2.0), [3])
+|    anon = {name: "n", at: point}
+|    names = {"one" => 1, "two" => 2}
+|    grid = {(0, 1) => "a", (1, 0) => "b"}
+|    seen = Set[3, 1, 2]
+|    items = Vector[1, 2]
+|    some = Some(Some(point))
+|    fails: Result<Int, String> = Err("no")
+|    big = Iter.to_list(0..300)
+|    deep = Iter.to_list(Iter.map(0..30, fn n -> [n, n]))
+|    range = 1..10
+|    lazy = Iter.map(big, fn n -> n + 1)
+|    double = fn n: Int -> n * 2
+|    took = Duration.seconds(2)
+|    io.print("done")
+|    _ = (text, letter, price, ratio, flag, unit, point, shapes, id, pair, tuple, anon)
+|    _ = (names, grid, seen, items, some, fails, big, deep, range, lazy, double, took)
+|end
+|
+script
+|run
+|break 47
+|go
+|continue
+|
+seen
+|> break 47
+|breakpoint: true 47
+|> go
+|stopped: breakpoint at dbg.nomi:47:5, line true, functions []
+|frame: main dbg.nomi:47:5
+|  text: String = (String) "a \"b\"\n", bound at dbg.nomi:22:5
+|  letter: String = (String) "é", bound at dbg.nomi:23:5
+|  price: Decimal = (Decimal) 12.50d, bound at dbg.nomi:24:5
+|  ratio: Float = (Float) 0.30000000000000004, bound at dbg.nomi:25:5
+|  flag: Bool = (Bool) True, bound at dbg.nomi:26:5
+|  unit: Unit = (Unit) Unit, bound at dbg.nomi:27:5
+|  point: Point = (Point) Point{x: 1, y: 2}, bound at dbg.nomi:28:5
+|    x = (Int) 1, 0 parts
+|    y = (Int) 2, 0 parts
+|  shapes: List<Shape> = (List) [Dot, Circle(1.5), Rect{h: 4, w: 3}], bound at dbg.nomi:29:5
+|    [0] = (Shape) Dot, 0 parts
+|    [1] = (Shape) Circle(1.5), 1 parts
+|      0 = (Float) 1.5, 0 parts
+|    [2] = (Shape) Rect{h: 4, w: 3}, 2 parts
+|      w = (Int) 3, 0 parts
+|      h = (Int) 4, 0 parts
+|  id: UserId = (UserId) UserId(7), bound at dbg.nomi:30:5
+|    0 = (Int) 7, 0 parts
+|  pair: Pair = (Pair) Pair(1, "x"), bound at dbg.nomi:31:5
+|    first = (Int) 1, 0 parts
+|    second = (String) "x", 0 parts
+|  tuple: (Int, (String, Float), List<Int>) = (Tuple) (1, ("in", 2.0), [3]), bound at dbg.nomi:32:5
+|    first = (Int) 1, 0 parts
+|    second = (Tuple) ("in", 2.0), 2 parts
+|      first = (String) "in", 0 parts
+|      second = (Float) 2.0, 0 parts
+|    third = (List) [3], 1 parts
+|      [0] = (Int) 3, 0 parts
+|  anon: {at: Point, name: String} = (Record) {at: Point{x: 1, y: 2}, name: "n"}, bound at dbg.nomi:33:5
+|    at = (Point) Point{x: 1, y: 2}, 2 parts
+|      x = (Int) 1, 0 parts
+|      y = (Int) 2, 0 parts
+|    name = (String) "n", 0 parts
+|  names: Map<String, Int> = (Map) {"one" => 1, "two" => 2}, bound at dbg.nomi:34:5
+|    "one" = (Int) 1, 0 parts
+|    "two" = (Int) 2, 0 parts
+|  grid: Map<(Int, Int), String> = (Map) {(0, 1) => "a", (1, 0) => "b"}, bound at dbg.nomi:35:5
+|    [0] = (Entry) (0, 1): "a", 2 parts
+|      key = (Tuple) (0, 1), 2 parts
+|        first = (Int) 0, 0 parts
+|        second = (Int) 1, 0 parts
+|      value = (String) "a", 0 parts
+|    [1] = (Entry) (1, 0): "b", 2 parts
+|      key = (Tuple) (1, 0), 2 parts
+|        first = (Int) 1, 0 parts
+|        second = (Int) 0, 0 parts
+|      value = (String) "b", 0 parts
+|  seen: Set<Int> = (Set) Set[3, 1, 2], bound at dbg.nomi:36:5
+|    [0] = (Int) 3, 0 parts
+|    [1] = (Int) 1, 0 parts
+|    [2] = (Int) 2, 0 parts
+|  items: Vector<Int> = (Vector) Vector[1, 2], bound at dbg.nomi:37:5
+|    [0] = (Int) 1, 0 parts
+|    [1] = (Int) 2, 0 parts
+|  some: Option<Option<Point>> = (Option) Some(Some(Point{x: 1, y: 2})), bound at dbg.nomi:38:5
+|    0 = (Option) Some(Point{x: 1, y: 2}), 1 parts
+|      0 = (Point) Point{x: 1, y: 2}, 2 parts
+|        x = (Int) 1, 0 parts
+|        y = (Int) 2, 0 parts
+|  fails: Result<Int, String> = (Result) Err("no"), bound at dbg.nomi:39:5
+|    0 = (String) "no", 0 parts
+|  big: List<Int> = (List) List (300 items), bound at dbg.nomi:40:5
+|    [0] = (Int) 0, 0 parts
+|    [1] = (Int) 1, 0 parts
+|    [2] = (Int) 2, 0 parts
+|    [3] = (Int) 3, 0 parts
+|  deep: List<List<Int>> = (List) [[0, 0], [1, 1], [2, 2], [3, 3], [4, 4], [5, 5], [6, 6], [7, 7], [8, 8], [9, 9], [10, 10], [11, 11], [12, 12], [13, 13], [14, 14], [15, 15], [16, 16], [17, 17], [18, 18], [19, 19], [20, 20], [21, 21], [22, 22], [23, 23], [24, 24], [25, 25], [26, 26], [27, 27], [28, 28], [29, 29]], bound at dbg.nomi:41:5
+|    [0] = (List) [0, 0], 2 parts
+|      [0] = (Int) 0, 0 parts
+|      [1] = (Int) 0, 0 parts
+|    [1] = (List) [1, 1], 2 parts
+|      [0] = (Int) 1, 0 parts
+|      [1] = (Int) 1, 0 parts
+|    [2] = (List) [2, 2], 2 parts
+|      [0] = (Int) 2, 0 parts
+|      [1] = (Int) 2, 0 parts
+|    [3] = (List) [3, 3], 2 parts
+|      [0] = (Int) 3, 0 parts
+|      [1] = (Int) 3, 0 parts
+|  range: Range<Int> = (Range) Range{inclusive: False, start: 1, stop: Some(10)}, bound at dbg.nomi:42:5
+|    start = (Int) 1, 0 parts
+|    stop = (Option) Some(10), 1 parts
+|      0 = (Int) 10, 0 parts
+|    inclusive = (Bool) False, 0 parts
+|  lazy: Iter<Int> = (Iter) <iter>, bound at dbg.nomi:43:5
+|  double: (Int) -> Int = (Function) <func: <lambda>>, bound at dbg.nomi:44:5
+|  took: Duration = (Duration) Duration(2000000000), bound at dbg.nomi:45:5
+|    0 = (Int) 2000000000, 0 parts
+|> continue
+|ended: failed false
+|done
+|

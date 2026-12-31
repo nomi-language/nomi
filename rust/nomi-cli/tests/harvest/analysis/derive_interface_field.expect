@@ -1,0 +1,256 @@
+# Programs that tests of the Go compiler and engine ran, and what each prints.
+# rust/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 12
+declared-cases 0
+failing 0
+C TestDeriveOverAnInterfaceField@1f1ca35f
+A check main.nomi
+E 1
+N 0
+H 87aa1a285b70edf7d392cc1fdb4681ed79aa82e1416832ff4d7f458f70787bdc
+S -- main.nomi 102 --
+S interface Show
+S     fn show(value: self) -> String
+S end
+S
+S struct H
+S     g: Show
+S end
+S
+S derive Display for H
+S
+S
+T --- stderr ---
+T error: `derive Display for H`: field `g` holds values of `Show`, and Show does not require Display of its implementors
+T  --> main.nomi:6:5
+T   |
+T 6 |     g: Show
+T   |     ^
+T   = help: type the field with `Display` in place of `Show`, or write an `impl Display for H` by hand
+T
+C TestDeriveOverAnInterfaceField@2224785a
+A check main.nomi
+E 1
+N 0
+H dcc50dd7a2a54730d7e313782809b2ed60d99f81be6212711c35863b2c9afcad
+S -- main.nomi 109 --
+S interface Show
+S     fn show(value: self) -> String
+S end
+S
+S struct H
+S     g: (Show, Int)
+S end
+S
+S derive Display for H
+S
+S
+T --- stderr ---
+T error: `derive Display for H`: field `g` holds values of `Show`, and Show does not require Display of its implementors
+T  --> main.nomi:6:5
+T   |
+T 6 |     g: (Show, Int)
+T   |     ^
+T   = help: type the field with `Display` in place of `Show`, or write an `impl Display for H` by hand
+T
+C TestDeriveOverAnInterfaceField@42d55b5f
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 110 --
+S interface Show
+S     fn show(value: self) -> String
+S end
+S
+S struct H
+S     g: List<Show>
+S end
+S
+S derive Equatable for H
+S
+S
+T ok main.nomi
+T
+C TestDeriveOverAnInterfaceField@5193b616
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 104 --
+S interface Show
+S     fn show(value: self) -> String
+S end
+S
+S struct H
+S     g: Show
+S end
+S
+S derive Equatable for H
+S
+S
+T ok main.nomi
+T
+C TestDeriveOverAnInterfaceField@55089d05
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 100 --
+S interface Show
+S     fn show(value: self) -> String
+S end
+S
+S struct H
+S     g: Show
+S end
+S
+S derive Debug for H
+S
+S
+T ok main.nomi
+T
+C TestDeriveOverAnInterfaceField@5640d93b
+A check main.nomi
+E 1
+N 0
+H c046e60ec168dc63330bf381e0309aeaca3179c3be7553cea544f4ae16857858
+S -- main.nomi 56 --
+S struct H
+S     g: Option<Debug>
+S end
+S
+S derive Display for H
+S
+S
+T --- stderr ---
+T error: `derive Display for H`: field `g` holds values of `Debug`, and Debug does not require Display of its implementors
+T  --> main.nomi:2:5
+T   |
+T 2 |     g: Option<Debug>
+T   |     ^
+T   = help: type the field with `Display` in place of `Debug`, or write an `impl Display for H` by hand
+T
+C TestDeriveOverAnInterfaceField@69ced693
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 114 --
+S interface Show
+S     fn show(value: self) -> String
+S end
+S
+S struct H
+S     g: Show and Display
+S end
+S
+S derive Display for H
+S
+S
+T ok main.nomi
+T
+C TestDeriveOverAnInterfaceField@c6e26033
+A check main.nomi
+E 1
+N 0
+H d4aa0fa57655f8bb0a7558afc9ede839ba6d7e139e9bdcabc07c5ad8b7672f17
+S -- main.nomi 54 --
+S struct H
+S     g: List<Debug>
+S end
+S
+S derive Display for H
+S
+S
+T --- stderr ---
+T error: `derive Display for H`: field `g` holds values of `Debug`, and Debug does not require Display of its implementors
+T  --> main.nomi:2:5
+T   |
+T 2 |     g: List<Debug>
+T   |     ^
+T   = help: type the field with `Display` in place of `Debug`, or write an `impl Display for H` by hand
+T
+C TestDeriveOverAnInterfaceField@c92cda63
+A check main.nomi
+E 1
+N 0
+H 533fbe41c8f999ba9e4ddeb765c82527da759d95447d421ad9a158e19c7ac834
+S -- main.nomi 48 --
+S struct H
+S     g: Debug
+S end
+S
+S derive Display for H
+S
+S
+T --- stderr ---
+T error: `derive Display for H`: field `g` holds values of `Debug`, and Debug does not require Display of its implementors
+T  --> main.nomi:2:5
+T   |
+T 2 |     g: Debug
+T   |     ^
+T   = help: type the field with `Display` in place of `Debug`, or write an `impl Display for H` by hand
+T
+C TestDeriveOverAnInterfaceField@ca8dd096
+A check main.nomi
+E 1
+N 0
+H eb51deb3f30840a5957599219ce15101f9553b2b8e691b96da3ca16b066af402
+S -- main.nomi 100 --
+S interface Show
+S     fn show(value: self) -> String
+S end
+S
+S enum E
+S     A(Show)
+S end
+S
+S derive Display for E
+S
+S
+T --- stderr ---
+T error: `derive Display for E`: field `A` holds values of `Show`, and Show does not require Display of its implementors
+T  --> main.nomi:6:5
+T   |
+T 6 |     A(Show)
+T   |     ^
+T   = help: type the field with `Display` in place of `Show`, or write an `impl Display for E` by hand
+T
+C TestDeriveOverAnInterfaceField@e1e8d2c8
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 50 --
+S struct H
+S     g: Display
+S end
+S
+S derive Display for H
+S
+S
+T ok main.nomi
+T
+C TestDeriveOverAnInterfaceField@f7a19711
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 103 --
+S interface Show
+S     fn show(value: self) -> String
+S end
+S
+S struct H
+S     g: Show
+S end
+S
+S derive Hashable for H
+S
+S
+T ok main.nomi
+T

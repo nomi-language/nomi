@@ -1,7 +1,7 @@
-//# The Go-backed half of std::csv: a reader of CSV records over a
-//# `Reader` or over text held whole, and one record written as CSV
-//# (internal/stdcsv, over Go's encoding/csv). It is internal; a program
-//# imports std::csv.
+//# The host functions of std::csv: a reader of CSV records over a
+//# `Reader` or over text held whole, and one record written as CSV as the
+//# machine reads and writes it. It is internal; a program imports
+//# std::csv.
 
 import
     bool.Bool

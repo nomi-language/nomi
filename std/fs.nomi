@@ -11,13 +11,13 @@
 //# The functions reach the file system the running call is given. A
 //# native program run by `nomi run` or built by `nomi build`, and a
 //# `wasip1/wasm` module, reach the operating system's (under WASI, the
-//# directories the runner opens for it). A `js/wasm` module reaches one in
-//# memory, whose working directory is `/work`: empty under Node.js, and
-//# seeded by `run`'s `files` option in the browser
-//# ([Building](/tooling/building/)). Inside `std::fs::testing.run` a call reaches a sandbox
-//# in memory, so a test checks what a function reads and writes without
-//# touching the disk. Tasks reach the file system of the frame they were
-//# started on.
+//# directories the runner opens for it). A program built with `nomi
+//# build --web` reaches one in memory, whose working directory is
+//# `/work`, seeded by `run`'s `files` option
+//# ([Building](/tooling/building/)). Inside `std::fs::testing.run` a
+//# call reaches a sandbox in memory, so a test checks what a function
+//# reads and writes without touching the disk. Tasks reach the file
+//# system of the frame they were started on.
 //#
 //# A `Dir` is a directory a program holds: `fs.open_dir` opens one, and
 //# `Dir`'s functions are these same functions, each taking a path under the

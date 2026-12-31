@@ -1,0 +1,671 @@
+//! The errors of these stages, with their texts, over programs too small to
+//! need the export.
+
+use nomi_check::program::{Means, Program};
+
+use crate::std_sources;
+
+/// The errors in `text`, each as its line, its column and its message.
+fn errors(text: &str) -> Vec<String> {
+    errors_beside(&[], text)
+}
+
+/// The program of `text`, which may import `others`, each a name and a text.
+fn checked(others: &[(&str, &str)], text: &str) -> Program {
+    let mut sources = std_sources();
+    for (name, other) in others {
+        assert!(
+            sources.add("", name, other).is_ok(),
+            "{other} does not parse"
+        );
+    }
+    let added = sources.add("", "main", text);
+    assert!(added.is_ok(), "{text} does not parse");
+    sources.entry = added.ok();
+    nomi_check::check(&sources)
+}
+
+/// The errors in `text`, which may import `others`.
+fn errors_beside(others: &[(&str, &str)], text: &str) -> Vec<String> {
+    let program = checked(others, text);
+    let errors = program.diagnostics.iter().map(|x| {
+        let message = x.problem.message(&program);
+        format!("{}:{} {message}", x.pos.line, x.pos.col)
+    });
+    errors.collect()
+}
+
+#[test]
+fn errors_say_what_go_says() {
+    let cases: &[(&str, &[&str])] = &[
+        (
+            "fn a() end\n\nfn a() end\n",
+            &["3:4 'a' is already defined in this scope as a function"],
+        ),
+        (
+            "import std::nothing\nimport shapes\n",
+            &[
+                "1:8 no module `std::nothing`: the standard library has no nothing.nomi",
+                "2:8 no module `shapes`: no file shapes.nomi in this file's directory",
+            ],
+        ),
+        (
+            "import std::option.nothing\n",
+            &["1:20 file 'std::option' has no exported name 'nothing'"],
+        ),
+        (
+            "enum Option\n    A\nend\n",
+            &[
+                "1:6 type name 'Option' is reserved by the language and cannot be redeclared as \
+                 an enum; pick a different name (e.g. `enum MyOption`)",
+            ],
+        ),
+        (
+            "struct A\n    b: B\n    c: List<Int, Int>\nend\n",
+            &[
+                "2:8 unknown type \"B\"",
+                "3:8 `List` expects 1 type argument, got 2",
+            ],
+        ),
+        (
+            "typealias A B\ntypealias B A\n",
+            &[
+                "1:11 typealias 'A' refers to itself (A → B → A)",
+                "2:11 typealias 'B' refers to itself (B → A → B)",
+            ],
+        ),
+        (
+            "type A B end\ntype B A end\n",
+            &["2:6 type 'B' is defined in terms of itself (B → A → B)"],
+        ),
+        (
+            "struct Box<T = Box>\n    item: Option<T>\nend\n",
+            &[
+                "1:12 `Box`'s default for `T` names `Box` itself, which would never end; write \
+                 the argument where `Box` is used",
+            ],
+        ),
+        (
+            "struct A\n    b: Int\nend\n\nimpl a for A\nend\n",
+            &["5:1 impl block: undefined interface 'a'"],
+        ),
+    ];
+    for (text, expected) in cases {
+        assert_eq!(errors(text), *expected, "{text}");
+    }
+}
+
+#[test]
+fn an_opaque_struct_is_updated_in_its_own_file_alone() {
+    let counter = "pub opaque struct Counter\n    value: Int\nend\n\n\
+                   pub fn new() -> Counter\n    Counter{value: 0}\nend\n\n\
+                   pub fn next(c: Counter) -> Counter\n    {..c, value: old + 1}\nend\n";
+    let refused = |field: &str| {
+        format!(
+            "cannot update field '{field}' of opaque type 'Counter' outside `counter.nomi` — use \
+             an exported constructor function"
+        )
+    };
+    let updates = [
+        ("{..b, inner: {.., value: 9}}", 23, "value"),
+        ("Struct.update(b, {inner: {.., value: 9}})", 35, "value"),
+        ("{..b.inner, value: 9}", 17, "value"),
+        ("{..b.inner, other: 9}", 17, "other"),
+    ];
+    for (update, col, field) in updates {
+        let text = format!(
+            "import counter.{{self, Counter}}\n\nstruct Box\n    inner: Counter\nend\n\n\
+             fn main()\n    b = Box{{inner: counter.next(counter.new())}}\n    _ = {update}\nend\n"
+        );
+        let expected = [format!("9:{} {}", col + 4, refused(field))];
+        assert_eq!(
+            errors_beside(&[("counter", counter)], &text),
+            expected,
+            "{update}"
+        );
+    }
+}
+
+#[test]
+fn a_bare_spread_of_another_kind_is_refused_at_the_spread() {
+    let cases = [
+        (
+            "tags: Set[.., 1]",
+            "26 set spread `..` requires a set, got List<Int>",
+        ),
+        (
+            "tags: Vector[.., 1]",
+            "29 vector spread `..` requires a vector, got List<Int>",
+        ),
+        ("n: [.., 1]", "20 list spread `..` requires a list, got Int"),
+        (
+            "tags: {.., 1 => 1}",
+            "23 map spread `..` requires a map, got List<Int>",
+        ),
+    ];
+    for (field, error) in cases {
+        let text = format!(
+            "struct A\n    tags: List<Int>\n    n: Int\nend\n\nfn main()\n    \
+             a = A{{tags: [1], n: 1}}\n    _a = {{..a, {field}}}\nend\n"
+        );
+        assert_eq!(errors(&text), [format!("8:{error}")], "{field}");
+    }
+}
+
+#[test]
+fn a_default_that_does_not_fit_every_use_of_its_type_is_refused() {
+    let text = "interface Zeroed\n    fn zero() -> self\nend\n\n\
+                struct A<T> where T: Zeroed\n    ok: List<T> = []\n    made: T = T.zero()\n    \
+                bad: List<T> = [1]\nend\n";
+    let expected = ["8:20 field 'bad' of A: expected List<T>, got List<Int>"];
+    assert_eq!(errors(text), expected);
+}
+
+#[test]
+fn a_map_keyed_by_an_interface_has_no_json() {
+    let text = "import std::json.ToJson\n\nstruct A\n    m: List<Map<Hashable, Int>>\n    \
+                n: Map<String, Int>\nend\n\nderive ToJson for A\n";
+    let expected = [
+        "4:5 no impl of `ToJson` for `Map<Hashable, Int>` (required via `derive ToJson for A`, \
+         field `m`)",
+    ];
+    assert_eq!(errors(text), expected);
+}
+
+#[test]
+fn a_function_that_takes_too_much_has_one_error() {
+    let text = "fn use(f: (Int) -> Int) -> Int\n    f(1)\nend\n\nfn main()\n    \
+                _ = use(fn _, 1 -> 2)\nend\n";
+    let expected = ["6:13 argument 1: expected (Int) -> Int, got (Int, _) -> Int"];
+    assert_eq!(errors(text), expected);
+}
+
+#[test]
+fn a_misspelled_import_is_near_any_name_in_scope_there() {
+    let shapes = "pub struct Circle\nend\n";
+    let home = "import\n    shapes.Circle\n    std::json as jay\nend\n\n\
+                private struct Hidden\nend\n\npub fn one() -> Int\n    1\nend\n";
+    let cases = [
+        ("std::duration", "Nope", Some("None")),
+        ("std::duration", "Durration", Some("Duration")),
+        ("std::duration", "Orderign", None),
+        ("std::io", "prnt", Some("print")),
+        ("home", "Nope", Some("None")),
+        ("home", "Lisst", Some("List")),
+        ("home", "Circel", Some("Circle")),
+        ("home", "jey", Some("jay")),
+        ("home", "hoome", Some("home")),
+        ("home", "onne", Some("one")),
+        ("home", "Hiden", None),
+    ];
+    for (module, name, near) in cases {
+        let text = format!("import {module}.{{{name}}}\n");
+        // The file whose imports are bound last comes first.
+        let program = checked(&[("home", home), ("shapes", shapes)], &text);
+        let near = near.map(|x| format!("did you mean '{x}'?"));
+        let help = program.diagnostics.first().map(|x| x.help.clone());
+        let near = Some(Vec::from_iter(near));
+        assert_eq!(help, near, "{module}.{name}");
+    }
+}
+
+#[test]
+fn a_key_needs_equality_and_a_hash_that_agrees() {
+    let text = "derive Hashable for R
+
+struct R
+    x: Int
+end
+
+impl Equatable for R
+    fn equal?(a: R, b: R) -> Bool
+        a.x == b.x
+    end
+end
+
+type Rs Set<R> end
+
+fn main()
+    r = R{x: 1}
+    it: Iter<Int> = [1]
+    a = [Some(r)] |> Iter.to_set()
+    b = Set[r]
+    c = Rs[r]
+    d = {it => 1}
+    e = Set[[1]]
+    _ = (a, b, c, d, e)
+end
+";
+    let own = "its own `Equatable` and only a derived `Hashable`, so equal elements could not be \
+               found by hash";
+    let expected = [
+        "1:8 `R` has its own `Equatable`, so it cannot derive `Hashable`".to_string(),
+        format!("18:19 `Option<R>` cannot be a Set element: it holds `R`, which has {own}"),
+        format!("19:9 `R` cannot be a Set element: it has {own}"),
+        "21:9 `Iter<Int>` cannot be a Map key: an Iter has no equality or hashing; collect it \
+         into a list with `Iter.to_list` first"
+            .to_string(),
+    ];
+    assert_eq!(errors(text), expected);
+}
+
+#[test]
+fn a_module_path_names_the_module_and_not_a_function_called_the_same() {
+    let made = "pub struct Made\nend\n\npub fn made() -> Made\n    Made{}\nend\n";
+    let text = "import box\n\nfn main()\n    _ = box::made.Made{}\nend\n";
+    let program = checked(&[("box/made", made)], text);
+    assert!(program.diagnostics.is_empty());
+    let mut used = program.uses.iter().filter(|x| {
+        let ((_, pos), _) = x;
+        (pos.line, pos.col) == (4, 14)
+    });
+    let means = used.next().map(|x| x.1.means);
+    assert!(matches!(means, Some(Means::Module(_))), "{means:?}");
+}
+
+/// The errors of a function whose body is `body`, below some declarations.
+fn errors_in(body: &str) -> Vec<String> {
+    let above = "struct Home\n    city: String\nend\n\nstruct Person\n    name: String\n    \
+                 visits: Int\n    home: Home\nend\n\n\
+                 fn ada() -> Person\n    Person{name: \"Ada\", visits: 1, home: Home{city: \"x\"}}\n\
+                 end\n\nfn main()\n";
+    let lines = above.lines().count();
+    let errors = errors(&format!("{above}{body}end\n")).into_iter().map(|x| {
+        let (line, rest) = x.split_once(':').expect("a line");
+        let line: usize = line.parse().expect("a number");
+        format!("{}:{rest}", line - lines)
+    });
+    errors.collect()
+}
+
+#[test]
+fn an_old_that_a_binding_is_named_too_is_refused_in_an_update_alone() {
+    let two = "`old` here could be the binding `old` or the value this field holds; rename the \
+               binding";
+    let refused = [
+        ("{..ada(), name: old + \"!\"}", 25),
+        ("Struct.update(ada(), {name: old + \"!\"})", 37),
+        ("{..ada(), home: {.., city: old + \"!\"}}", 36),
+        ("{..ada(), home: {..old, city: \"y\"}}", 28),
+        ("{..{\"a\" => \"b\"}, \"a\" => old + \"!\"}", 33),
+    ];
+    for (update, col) in refused {
+        let body = format!("    old = \"x\"\n    _ = {update}\n");
+        assert_eq!(errors_in(&body), [format!("2:{col} {two}")], "{update}");
+        let body = format!("    _ = {update}\n");
+        let own = match update.contains("..old") {
+            true => vec![format!(
+                "1:{col} `..old` is the value this field holds: write `..`"
+            )],
+            false if update.contains("=>") => {
+                vec![format!(
+                    "1:{col} a missing key leaves `old` no String to read"
+                )]
+            }
+            false => Vec::new(),
+        };
+        assert_eq!(errors_in(&body), own, "{update} with no binding");
+    }
+    let read = [
+        "Home{city: old}",
+        "{..ada(), name: \"y\"}",
+        "{\"b\" => old, ..{\"a\" => \"b\"}}",
+    ];
+    for value in read {
+        let body = format!("    old = \"x\"\n    _ = {value}\n    _ = old\n");
+        assert!(errors_in(&body).is_empty(), "{value}");
+    }
+}
+
+#[test]
+fn a_type_in_a_body_has_no_functions() {
+    let body = "    struct Row\n        n: Int\n\n        fn read(r: Row) -> Int\n            \
+                missing\n        end\n    end\n\n    _ = Row{n: 1}.n\n    _ = Row.read(Row{n: 1})\n";
+    let expected = [
+        "4:9 `Row` is declared in a function body, and a type declared in a body has no \
+         functions: declare `Row` at file level to give it `read`",
+        "10:13 type 'Row' has no member 'read'",
+    ];
+    assert_eq!(errors_in(body), expected);
+}
+
+#[test]
+fn a_pub_import_lists_public_items_alone() {
+    let engine = "pub fn fast() -> Int\n    slow()\nend\n\nfn slow() -> Int\n    1\nend\n";
+    let cases: [(&str, &[&str]); 3] = [
+        (
+            "pub import engine.{fast, slow as late}\n",
+            &["1:26 `slow` is internal, and `pub import` re-exports public items only"],
+        ),
+        ("pub import engine.{fast}\n", &[]),
+        (
+            "import engine.{slow}\n\nfn main()\n    _ = slow()\nend\n",
+            &[],
+        ),
+    ];
+    for (text, expected) in cases {
+        let errors = errors_beside(&[("engine", engine)], text);
+        assert_eq!(errors, expected, "{text}");
+    }
+}
+
+#[test]
+fn a_walk_of_tasks_that_nothing_reads_is_refused() {
+    let unread = "`Task.map` starts its tasks as its results are read, and `_ =` reads none; end \
+                  the pipe with `Iter.run()`";
+    let walk = "[1] |> Task.map(fn n -> n, max_running: 1)";
+    let cases = [
+        (format!("_ = {walk}"), Some(16)),
+        (format!("_unread = {walk}"), Some(22)),
+        (format!("_ = {walk} |> Iter.to_list()"), None),
+        (format!("{walk} |> Iter.run()"), None),
+    ];
+    for (body, col) in cases {
+        let text = format!("import std::tasks.Task\n\nfn main()\n    {body}\nend\n");
+        let expected = Vec::from_iter(col.map(|x| format!("4:{x} {unread}")));
+        assert_eq!(errors(&text), expected, "{body}");
+    }
+}
+
+/// A file's scope names the files it imports, and itself, and neither is a
+/// member that another file reaches through it.
+#[test]
+fn a_file_is_no_member_of_a_file() {
+    let text = "import std::io\n\nfn main()\n  io.\n  io.print(1)\nend\n";
+    assert_eq!(errors(text), ["5:3 file 'io' has no member 'io'"]);
+}
+
+#[test]
+fn an_assertion_asserts_something() {
+    let text = "test \"t\"\n  refute\n  assert\nend\n";
+    let want = [
+        "2:3 `refute` requires an expression",
+        "3:3 `assert` requires an expression",
+    ];
+    assert_eq!(errors(text), want);
+}
+
+/// An assertion is no stage of a pipe, with or without an expression.
+#[test]
+fn an_assertion_is_no_stage() {
+    let text = "test \"t\"\n  x = 1 == 2\n  x |> assert\n  x |> refute\nend\n";
+    let want = [
+        "3:8 `assert` must be placed at the head of the pipeline",
+        "4:8 `refute` must be placed at the head of the pipeline",
+    ];
+    assert_eq!(errors(text), want);
+}
+
+/// The text alone shows a name that is written twice, so that is said before
+/// what the bodies do wrong.
+#[test]
+fn a_name_written_twice_comes_before_the_bodies() {
+    let text = "fn add(a: Int, a: Int) -> Int\n  missing + a\nend\n\nfn main()\n  add(1, 2)\nend\n";
+    let found = errors(text);
+    let at = |what: &str| found.iter().position(|x| x.contains(what));
+    let (twice, missing) = (at("declared twice"), at("undefined variable"));
+    assert!(twice.is_some() && twice < missing, "{found:?}");
+}
+
+/// A file may import what another only imports, and may not pass it on.
+#[test]
+fn an_import_of_an_import_is_internal() {
+    let base = ("base", "pub fn one() -> Int\n  1\nend\n");
+    let mid = (
+        "mid",
+        "import base.one as uno\n\npub fn two() -> Int\n  uno() + 1\nend\n",
+    );
+    let plain = "import mid.uno\n\nfn main()\n  _ = uno()\nend\n";
+    assert_eq!(errors_beside(&[base, mid], plain), [""; 0]);
+    let again = "pub import mid.uno\n\nfn main()\nend\n";
+    let want = "1:16 `uno` is internal, and `pub import` re-exports public items only";
+    assert_eq!(errors_beside(&[base, mid], again), [want]);
+}
+
+/// The names of a file come first, then its types, its bodies and the impls
+/// that no declaration owes.
+#[test]
+fn the_errors_of_a_file_come_in_the_order_they_are_found() {
+    let text = "\
+fn first() -> Int
+    missing1
+end
+
+struct Q
+    x: Int
+end
+
+struct Z
+    f: (Int) -> Int
+    q: Q
+end
+
+derive Display for Z
+
+fn sub(_x: Nope)
+end
+
+fn main()
+    dbg (first(), Z{f: fn x -> x, q: Q{x: 1}})
+    import nowhere
+    missing2
+end
+";
+    let want = [
+        "21:12 no module `nowhere`",
+        "16:12 unknown type \"Nope\"",
+        "2:5 undefined variable 'missing1'",
+        "10:5 no impl of `Display` for `(Int) -> Int`",
+        "22:5 undefined variable 'missing2'",
+        "21:12 imports must appear at the top",
+        "11:5 no impl of `Display` for `Q`",
+    ];
+    let found = errors(text);
+    let agree = found.len() == want.len();
+    let agree = agree && found.iter().zip(want).all(|(x, y)| x.starts_with(y));
+    assert!(agree, "{found:#?}");
+}
+
+/// A variant with no enum is an argument that cannot choose an impl, which is
+/// the one thing to say of the call.
+#[test]
+fn a_variant_that_chooses_no_impl_has_one_error() {
+    let holds = "impl Holds<Color> for Box\n  fn holds?(_b: Box, x: Color) -> Bool\n    x == .Red\n  end\nend\n";
+    let text = format!(
+        "interface Holds<T>\n  fn holds?(b: self, x: T) -> Bool\nend\n\n\
+         enum Color\n  Red\nend\n\nenum Shade\n  Red\nend\n\nstruct Box\n  n: Int\nend\n\n\
+         {holds}\n{}\nfn main()\n  _ = Box.holds?(Box{{n: 1}}, .Red)\nend\n",
+        holds.replace("Color", "Shade"),
+    );
+    let want = "30:7 `Holds.holds?` for `Box` has impls at `Color` and `Shade`; the argument's \
+                type does not choose one: annotate it";
+    assert_eq!(errors(&text), [want]);
+}
+
+/// Two interfaces of one name are told apart by the file of the other.
+#[test]
+fn an_interface_beside_one_of_its_name_has_its_file() {
+    let text = "\
+import std::calendar
+
+interface DateParts
+    fn stamp(value: self) -> String
+end
+
+struct Q
+    n: Int
+end
+
+impl DateParts for Q
+    fn stamp(_: Q) -> String
+        \"local\"
+    end
+end
+
+fn as_value(x: calendar.DateParts) -> Int
+    calendar.DateParts.day(x)
+end
+
+fn main()
+    _d = as_value(Q{n: 1})
+end
+";
+    let found = errors(text);
+    assert_eq!(found.len(), 1, "{found:?}");
+    assert!(found[0].contains("calendar.DateParts"), "{found:?}");
+}
+
+/// A name that a file which is not there was to give is not the prelude's.
+#[test]
+fn a_name_of_a_missing_module_hides_the_preludes() {
+    let text = "import shapes.Struct\n\nfn main()\n  Struct.nope()\nend\n";
+    let want = "1:8 no module `shapes`: no file shapes.nomi in this file's directory";
+    assert_eq!(errors(text), [want]);
+}
+
+/// A generic function that is an argument where nothing asks for a function
+/// type has none, and a function that is not generic is a value there.
+#[test]
+fn a_function_where_no_function_type_is_asked_for() {
+    let same = "fn same<T>(x: T) -> T\n  x\nend\n\n";
+    let text = format!("{same}fn main()\n  f = same(Int.abs)\n  _ = f(-1)\nend\n");
+    assert_eq!(errors(&text), [""; 0]);
+    let text = format!("{same}fn main()\n  f = same(same)\n  _ = f(1)\nend\n");
+    let found = errors(&text);
+    let want = "6:12 cannot infer type parameter T of generic function 'same' used as a value";
+    assert!(found[0].starts_with(want), "{found:?}");
+}
+
+/// A type variable that nothing decides is closed to a type that meets what
+/// the `where` of a call asks of it.
+#[test]
+fn an_open_type_is_closed_by_a_where() {
+    let text = "\
+interface Marker
+    fn mark(m: self) -> String
+end
+
+impl Marker for Unit
+    fn mark(_m: Unit) -> String
+        \"unit\"
+    end
+end
+
+fn marked<T>(m: Option<T>) -> String where T: Marker
+    case m
+        Some(v) -> Marker.mark(v)
+        None -> \"none\"
+    end
+end
+
+fn main()
+    dbg marked(None)
+end
+";
+    let program = checked(&[], text);
+    assert!(program.diagnostics.is_empty());
+    let calls = program.elaboration.calls.values();
+    let marked = calls.filter(|x| {
+        let name = x.decl.map(|x| program.text(program.decls[x].name));
+        name == Some("marked")
+    });
+    let types = marked.flat_map(|x| x.instance.iter().map(|y| program.display(y.1)));
+    assert_eq!(types.collect::<Vec<_>>(), ["Unit"]);
+}
+
+/// The place of a call says when nothing decided the type it asks for.
+#[test]
+fn a_place_says_that_nothing_decided_its_type() {
+    let text = "fn same<T>(x: T) -> T\n  x\nend\n\nfn main()\n  _ = same(missing(1))\n  \
+                x: Int = other(2)\n  _ = x\nend\n";
+    let program = checked(&[], text);
+    let int = |x: &nomi_check::elaborate::Place| program.display(x.ty) == "Int";
+    let entry = program.diagnostics[0].file;
+    let places = program.elaboration.places.iter();
+    let mut found: Vec<_> = places
+        .filter(|(at, x)| at.0 == entry && int(x))
+        .map(|x| x.1.open)
+        .collect();
+    found.sort_unstable();
+    found.dedup();
+    assert_eq!(found, [false, true]);
+}
+
+/// In a default, a message has the interface's name for the type of `self`.
+#[test]
+fn a_default_names_its_interface_for_self() {
+    let text = "fn shown(x: Display) -> String
+    Display.to_string(x)
+end
+
+interface Scale
+    fn format(scale: self) -> String
+        shown(scale)
+    end
+
+    fn many(scale: self) -> Int
+        n: Int = [scale]
+        n
+    end
+
+    fn text(scale: self) -> String
+        scale
+    end
+
+    fn got(scale: self) -> Int
+        must scale
+        1
+    end
+
+    fn cased(scale: self) -> Int
+        case scale
+            Ok(_) -> 1
+        end
+    end
+end
+";
+    let found = errors(text);
+    let want = [
+        "7:15 argument 1: expected Display, got Scale",
+        "11:18 type mismatch: expected Int, got List<Scale>",
+        "16:9 return type mismatch: expected String, got Scale",
+        "20:9 `must` unwraps a Result or an Option, and `scale` is Scale",
+        "26:13 enum pattern requires an enum type, got Scale",
+    ];
+    assert_eq!(found, want);
+}
+
+/// A typed literal is checked with the program, so nothing unwraps one.
+#[test]
+fn a_typed_literal_taken_for_a_result_gets_a_hint() {
+    let text = "import std::url.Url
+
+fn cased?(v: String) -> Bool
+    case Url\"https://example.com/${v}\"
+        Ok(_) -> True
+    end
+end
+
+fn needed(v: String) -> Url
+    must Url\"https://example.com/${v}\"
+end
+
+fn tried(v: String) -> Result<Url, String>
+    Ok(try Url\"https://example.com/${v}\")
+end
+";
+    let program = checked(&[], text);
+    let found = program.diagnostics.iter().map(|x| {
+        let message = x.problem.message(&program);
+        format!("{message}; {}", x.hints(&program).join("; "))
+    });
+    let want = [
+        "enum pattern requires an enum type, got Url; a `Url` literal is a Url, not a Result: it \
+         is checked when the program is checked",
+        "`must` unwraps a Result or an Option, and `Url\"https://example.com/${v}\"` is Url; \
+         remove the `must`: the value is not wrapped",
+        "`try` requires a Result or Option, got Url; a `Url` literal is checked when the program \
+         is checked, so this one is already a Url: remove the `try`",
+    ];
+    assert_eq!(found.collect::<Vec<_>>(), want);
+}

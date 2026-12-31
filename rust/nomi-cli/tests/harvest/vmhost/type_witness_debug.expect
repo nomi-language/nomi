@@ -1,0 +1,45 @@
+# Programs that tests of the Go compiler and engine ran, and what each prints.
+# rust/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 1
+declared-cases 0
+failing 0
+C TestTypeWitnessInspect_EverySpellingPrintsTheTypeItNames@abdbeee4
+A run main.nomi
+E 0
+N 0
+H e676ea3501fc1c5ebe98d31a1751b1201d9a0f0e862e6dc6fec16cc675e306aa
+S -- main.nomi 387 --
+S import std::io
+S
+S type TraceId String end
+S
+S fn show<T>(x: T) -> String
+S     Debug.inspect(x)
+S end
+S
+S fn main()
+S     w: Type<TraceId> = TraceId
+S     f: (Type<TraceId>) -> String = Type.inspect
+S     io.print(Type.inspect(w))
+S     io.print(f(w))
+S     io.print(Debug.inspect(w))
+S     io.inspect(w)
+S     dbg w
+S     io.print(show(w))
+S     io.print(Debug.inspect([w]))
+S     io.print(Debug.inspect(Some(w)))
+S end
+S
+S
+T Type<TraceId>
+T Type<TraceId>
+T Type<TraceId>
+T Type<TraceId>
+T dbg line 16: w = Type<TraceId>
+T Type<TraceId>
+T [Type<TraceId>]
+T Some(Type<TraceId>)
+T

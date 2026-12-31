@@ -10,12 +10,13 @@
 #
 # It downloads the release archive for this machine (macOS or Linux, amd64
 # or arm64), checks its SHA-256 against the checksums file the release
-# publishes, and puts `nomi` in ~/.nomi/bin. It needs curl, tar, and
+# publishes, and puts what it holds in ~/.nomi/bin: `nomi`, and the engines
+# that `nomi` looks for beside itself. It needs curl, tar, and
 # sha256sum or shasum. It never needs sudo. When the directory is not on
 # PATH, it adds one line that puts it there to the profile of the user's
 # shell (nomi_add_to_path), and writes nothing else outside the directory.
-# Run again, it replaces `nomi` with a rename, so a `nomi` running at the
-# time keeps its file, and adds no second line to a profile. It
+# Run again, it replaces each file with a rename, so a `nomi` running at the
+# time keeps its files, and adds no second line to a profile. It
 # prints the new `nomi --version`, which names each editor whose Nomi
 # support is from another version. Outside replace mode it rewrites no
 # editor's files.
@@ -33,7 +34,8 @@
 #
 #	NOMI_VERSION           the release to install, such as v0.0.1; the
 #	                       latest release when unset
-#	NOMI_INSTALL_DIR       the directory `nomi` goes in, ~/.nomi/bin when unset
+#	NOMI_INSTALL_DIR       the directory `nomi` and its engines go in,
+#	                       ~/.nomi/bin when unset
 #	NOMI_NO_MODIFY_PATH    1 changes no profile and prints the line to add
 #	NOMI_REPLACE           1 is replace mode: it removes each other nomi on
 #	                       PATH built from source and sets up the editors
@@ -147,8 +149,11 @@ nomi_install() {
 	if [ ! -f "$work/unpack/nomi" ]; then
 		nomi_fail "$archive holds no nomi; nothing was installed"
 	fi
-	chmod 755 "$work/unpack/nomi"
-	mv -f "$work/unpack/nomi" "$dir/nomi" || nomi_fail "could not move nomi into $dir"
+	# nomi goes last, so a nomi that is new has its engines.
+	for file in "$work/unpack"/*; do
+		[ "$file" = "$work/unpack/nomi" ] || nomi_place "$file" "$dir"
+	done
+	nomi_place "$work/unpack/nomi" "$dir"
 
 	# `nomi --version` prints its line, then one per editor whose Nomi
 	# support is from another version, with the command that rewrites it.
@@ -201,6 +206,16 @@ nomi_install() {
 		;;
 	esac
 	nomi_others "$dir" "$search" "$replace"
+}
+
+# nomi_place moves the file $1 into the directory $2, over one of its name.
+# Every file of a release is run, but for a WebAssembly module.
+nomi_place() {
+	case "$1" in
+	*.wasm) chmod 644 "$1" ;;
+	*) chmod 755 "$1" ;;
+	esac
+	mv -f "$1" "$2/${1##*/}" || nomi_fail "could not move ${1##*/} into $2"
 }
 
 # nomi_others looks at each `nomi` the PATH list $2 finds other than the one
@@ -297,8 +312,7 @@ nomi_others() {
 #	release   its `--version` names a release and the commit it was cut
 #	          from, as a release archive's nomi does
 #	source    any other `nomi --version` line: built in a clone, which
-#	          names a commit alone, or with `go install ...@version`, which
-#	          names a version alone
+#	          names a commit alone, or one that names a version alone
 #	unknown   it does not run, or prints something else
 nomi_kind() {
 	nomi_removal="Remove it yourself if it is not wanted."

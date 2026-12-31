@@ -1,0 +1,65 @@
+# Programs that tests of the Go compiler and engine ran, and what each prints.
+# rust/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 1
+declared-cases 3
+failing 0
+C TestMonotonic_SleepsAddUpExactlyUnderTheVirtualClock@c2d3eff5
+A test --all --timeout 0 main.nomi
+E 0
+N 3
+H a63dcc597252de2471f2ae3a58397a07370c340fbb176d38d23d34cf978e86f6
+S -- main.nomi 1234 --
+S import
+S     std::duration.Duration
+S     std::instant.Monotonic
+S     std::tasks.Task
+S     std::testing.Clock
+S     std::timer
+S end
+S
+S group "virtual"
+S     clock Clock.Virtual
+S
+S     test "sleeps add up exactly"
+S         start = Monotonic.now()
+S         timer.sleep(Duration.seconds(5))
+S         assert Monotonic.elapsed(start) == Duration.seconds(5)
+S
+S         timer.sleep(Duration.minutes(2))
+S         assert Monotonic.elapsed(start) == Duration.seconds(125)
+S     end
+S
+S     test "a task's sleep counts on the same clock"
+S         start = Monotonic.now()
+S
+S         concurrent scope
+S             a = Task.spawn(scope, fn -> timer.sleep(Duration.seconds(30)))
+S             b = Task.spawn(scope, fn -> timer.sleep(Duration.seconds(10)))
+S             Task.await(a)
+S             Task.await(b)
+S         end
+S
+S         assert Monotonic.elapsed(start) == Duration.seconds(30)
+S         assert Monotonic.now() - start == Duration.seconds(30)
+S     end
+S end
+S
+S test "readings on the real clock are ordered"
+S     first = Monotonic.now()
+S     timer.sleep(Duration.milliseconds(2))
+S     second = Monotonic.now()
+S
+S     assert first < second
+S     assert Monotonic.between(first, second) >= Duration.milliseconds(2)
+S     assert Monotonic.elapsed(first) >= Monotonic.between(first, second)
+S end
+S
+S
+T ok main.nomi :: virtual / sleeps add up exactly
+T ok main.nomi :: virtual / a task's sleep counts on the same clock
+T ok main.nomi :: readings on the real clock are ordered
+T test result: ok. 3 passed, 0 failed
+T

@@ -109,8 +109,8 @@ end
 
 derive Equatable for Algorithm
 
-/// The position of `algorithm` in the declaration, which the host
-/// functions take (internal/stdhash's `algorithms`).
+/// The position of `algorithm` in the declaration, by which each host function
+/// takes it.
 fn code(algorithm: Algorithm) -> Int64
     case algorithm
         .Sha256        -> 0

@@ -1,0 +1,348 @@
+# Programs that tests of the Go compiler and engine ran, and what each prints.
+# rust/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 18
+declared-cases 0
+failing 0
+C TestInterfaceValueOrdering_CallFormAndGenericForm@42fe4b0b
+A check main.nomi
+E 1
+N 0
+H d93002ccb2252b1929c4cdcc5cbaaffb099b634e8c853d3d6721c2b8656db088
+S -- main.nomi 104 --
+S fn f(a: Display and Comparable, b: Display and Comparable) -> Ordering
+S     Comparable.compare(a, b)
+S end
+S
+S
+T --- stderr ---
+T error: `Comparable.compare` cannot be called on `a`, a `Comparable and Display`: its 2 `self` arguments must be one implementing type, and `Comparable and Display` values may hold different ones
+T  --> main.nomi:2:24
+T   |
+T 2 |     Comparable.compare(a, b)
+T   |                        ^
+T   = help: take a type parameter bounded by Comparable and Display instead, so the implementor is known: `fn f<T>(a: T, b: T) -> Ordering where T: Comparable and Display`
+T
+C TestInterfaceValueOrdering_CallFormAndGenericForm@735a9aa3
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 128 --
+S fn less?<T>(a: T, b: T) -> Bool where T: Comparable
+S     a < b
+S end
+S
+S fn equal?(a: Equatable, b: Equatable) -> Bool
+S     a == b
+S end
+S
+S
+T ok main.nomi
+T
+C TestInterfaceValueOrdering_IsRejected@08b1447f
+A check main.nomi
+E 1
+N 0
+H 7ab02ca5f512ac9077ebf69e2c2e4931ab5e4dc91858f8aa04d177c2c7b12e06
+S -- main.nomi 82 --
+S fn f?(a: Display and Comparable, b: Display and Comparable) -> Bool
+S     a < b
+S end
+S
+S
+T --- stderr ---
+T error: `<` cannot compare `a`, a `Comparable and Display`: its two operands must be one implementing type, and `Comparable and Display` values may hold different ones
+T  --> main.nomi:2:5
+T   |
+T 2 |     a < b
+T   |     ^
+T   = help: take a type parameter bounded by Comparable and Display instead, so the implementor is known: `fn f?<T>(a: T, b: T) -> Bool where T: Comparable and Display`
+T
+C TestInterfaceValueOrdering_IsRejected@18449fb7
+A check main.nomi
+E 1
+N 0
+H 6122c8e530c3f09f8f6521799c3e6c5e96e6c48bd77f81d3889eed01c2c90b79
+S -- main.nomi 58 --
+S fn f?(a: Comparable, b: Comparable) -> Bool
+S     a > b
+S end
+S
+S
+T --- stderr ---
+T error: `>` cannot compare `a`, a `Comparable`: its two operands must be one implementing type, and `Comparable` values may hold different ones
+T  --> main.nomi:2:5
+T   |
+T 2 |     a > b
+T   |     ^
+T   = help: take a type parameter bounded by Comparable instead, so the implementor is known: `fn f?<T>(a: T, b: T) -> Bool where T: Comparable`
+T
+C TestInterfaceValueOrdering_IsRejected@191e75e4
+A check main.nomi
+E 1
+N 0
+H 3fe09da8bbc78fc6f743874c691a2edd092833ffe9cc61164ffcc2fedff8970f
+S -- main.nomi 43 --
+S fn f?(a: Comparable) -> Bool
+S     a < 1
+S end
+S
+S
+T --- stderr ---
+T error: `<` cannot compare `a`, a `Comparable`: its two operands must be one implementing type, and `Comparable` values may hold different ones
+T  --> main.nomi:2:5
+T   |
+T 2 |     a < 1
+T   |     ^
+T   = help: take a type parameter bounded by Comparable instead, so the implementor is known: `fn f?<T>(a: T) -> Bool where T: Comparable`
+T
+C TestInterfaceValueOrdering_IsRejected@24f81317
+A check main.nomi
+E 1
+N 0
+H f648e7d0f0859a5269f8002c0405d7a805f317e9779209bf6d58db5f9996f323
+S -- main.nomi 83 --
+S fn f?(a: Display and Comparable, b: Display and Comparable) -> Bool
+S     a <= b
+S end
+S
+S
+T --- stderr ---
+T error: `<=` cannot compare `a`, a `Comparable and Display`: its two operands must be one implementing type, and `Comparable and Display` values may hold different ones
+T  --> main.nomi:2:5
+T   |
+T 2 |     a <= b
+T   |     ^
+T   = help: take a type parameter bounded by Comparable and Display instead, so the implementor is known: `fn f?<T>(a: T, b: T) -> Bool where T: Comparable and Display`
+T
+C TestInterfaceValueOrdering_IsRejected@3d48f1e4
+A check main.nomi
+E 1
+N 0
+H 3710177c039cecdcd91d1781de891923518de75c403127b2565d5ddb8435c89d
+S -- main.nomi 43 --
+S fn f?(a: Comparable) -> Bool
+S     1 > a
+S end
+S
+S
+T --- stderr ---
+T error: `>` cannot compare `a`, a `Comparable`: its two operands must be one implementing type, and `Comparable` values may hold different ones
+T  --> main.nomi:2:9
+T   |
+T 2 |     1 > a
+T   |         ^
+T   = help: take a type parameter bounded by Comparable instead, so the implementor is known: `fn f?<T>(a: T) -> Bool where T: Comparable`
+T
+C TestInterfaceValueOrdering_IsRejected@46c45adf
+A check main.nomi
+E 1
+N 0
+H 6daad1cd8335033327b288f59dbd859e24d68b7ef60c203c34b657dc6963bbff
+S -- main.nomi 44 --
+S fn f?(a: Comparable) -> Bool
+S     a >= 1
+S end
+S
+S
+T --- stderr ---
+T error: `>=` cannot compare `a`, a `Comparable`: its two operands must be one implementing type, and `Comparable` values may hold different ones
+T  --> main.nomi:2:5
+T   |
+T 2 |     a >= 1
+T   |     ^
+T   = help: take a type parameter bounded by Comparable instead, so the implementor is known: `fn f?<T>(a: T) -> Bool where T: Comparable`
+T
+C TestInterfaceValueOrdering_IsRejected@4c995f3b
+A check main.nomi
+E 1
+N 0
+H 5ec9222c03da42ef6348bb4e86a6fed92015f795e33c3bddf5a6144ed8b9d4fb
+S -- main.nomi 59 --
+S fn f?(a: Comparable, b: Comparable) -> Bool
+S     a >= b
+S end
+S
+S
+T --- stderr ---
+T error: `>=` cannot compare `a`, a `Comparable`: its two operands must be one implementing type, and `Comparable` values may hold different ones
+T  --> main.nomi:2:5
+T   |
+T 2 |     a >= b
+T   |     ^
+T   = help: take a type parameter bounded by Comparable instead, so the implementor is known: `fn f?<T>(a: T, b: T) -> Bool where T: Comparable`
+T
+C TestInterfaceValueOrdering_IsRejected@4fb549c3
+A check main.nomi
+E 1
+N 0
+H be466926b65ca36364031b8c1ce1a317eb24148919ce818ef34022c10fee1c6a
+S -- main.nomi 44 --
+S fn f?(a: Comparable) -> Bool
+S     a <= 1
+S end
+S
+S
+T --- stderr ---
+T error: `<=` cannot compare `a`, a `Comparable`: its two operands must be one implementing type, and `Comparable` values may hold different ones
+T  --> main.nomi:2:5
+T   |
+T 2 |     a <= 1
+T   |     ^
+T   = help: take a type parameter bounded by Comparable instead, so the implementor is known: `fn f?<T>(a: T) -> Bool where T: Comparable`
+T
+C TestInterfaceValueOrdering_IsRejected@5049bbcf
+A check main.nomi
+E 1
+N 0
+H 22f0cfb3bd90d4e00c3c37e7a23ba76ca209181137453a247dbd0e746f8c067b
+S -- main.nomi 82 --
+S fn f?(a: Display and Comparable, b: Display and Comparable) -> Bool
+S     a > b
+S end
+S
+S
+T --- stderr ---
+T error: `>` cannot compare `a`, a `Comparable and Display`: its two operands must be one implementing type, and `Comparable and Display` values may hold different ones
+T  --> main.nomi:2:5
+T   |
+T 2 |     a > b
+T   |     ^
+T   = help: take a type parameter bounded by Comparable and Display instead, so the implementor is known: `fn f?<T>(a: T, b: T) -> Bool where T: Comparable and Display`
+T
+C TestInterfaceValueOrdering_IsRejected@6d2a8129
+A check main.nomi
+E 1
+N 0
+H 95f0d4dd9470833eb438ba15300da8208b73158b2abe7eb9b38a2a757a86694d
+S -- main.nomi 43 --
+S fn f?(a: Comparable) -> Bool
+S     a > 1
+S end
+S
+S
+T --- stderr ---
+T error: `>` cannot compare `a`, a `Comparable`: its two operands must be one implementing type, and `Comparable` values may hold different ones
+T  --> main.nomi:2:5
+T   |
+T 2 |     a > 1
+T   |     ^
+T   = help: take a type parameter bounded by Comparable instead, so the implementor is known: `fn f?<T>(a: T) -> Bool where T: Comparable`
+T
+C TestInterfaceValueOrdering_IsRejected@6e0b86eb
+A check main.nomi
+E 1
+N 0
+H 63f1d36a69e1ef4d95ce6eb4a710cf7731bcb7d3974a9cef13664e81e6f17807
+S -- main.nomi 43 --
+S fn f?(a: Comparable) -> Bool
+S     1 < a
+S end
+S
+S
+T --- stderr ---
+T error: `<` cannot compare `a`, a `Comparable`: its two operands must be one implementing type, and `Comparable` values may hold different ones
+T  --> main.nomi:2:9
+T   |
+T 2 |     1 < a
+T   |         ^
+T   = help: take a type parameter bounded by Comparable instead, so the implementor is known: `fn f?<T>(a: T) -> Bool where T: Comparable`
+T
+C TestInterfaceValueOrdering_IsRejected@816bf160
+A check main.nomi
+E 1
+N 0
+H a3b26383c4406496b7ad48d67bda626313097f296de8b51cc60cc467f96b4973
+S -- main.nomi 59 --
+S fn f?(a: Comparable, b: Comparable) -> Bool
+S     a <= b
+S end
+S
+S
+T --- stderr ---
+T error: `<=` cannot compare `a`, a `Comparable`: its two operands must be one implementing type, and `Comparable` values may hold different ones
+T  --> main.nomi:2:5
+T   |
+T 2 |     a <= b
+T   |     ^
+T   = help: take a type parameter bounded by Comparable instead, so the implementor is known: `fn f?<T>(a: T, b: T) -> Bool where T: Comparable`
+T
+C TestInterfaceValueOrdering_IsRejected@862dc377
+A check main.nomi
+E 1
+N 0
+H cb0bc23c49eb4ad0e6cebdb836cccd1fed3638f5925214898e380c912fbc2915
+S -- main.nomi 58 --
+S fn f?(a: Comparable, b: Comparable) -> Bool
+S     a < b
+S end
+S
+S
+T --- stderr ---
+T error: `<` cannot compare `a`, a `Comparable`: its two operands must be one implementing type, and `Comparable` values may hold different ones
+T  --> main.nomi:2:5
+T   |
+T 2 |     a < b
+T   |     ^
+T   = help: take a type parameter bounded by Comparable instead, so the implementor is known: `fn f?<T>(a: T, b: T) -> Bool where T: Comparable`
+T
+C TestInterfaceValueOrdering_IsRejected@969a91c6
+A check main.nomi
+E 1
+N 0
+H 25096423d3e45a874a510e25d2cc39506ea5a89c9ad86a393f952317a818abc2
+S -- main.nomi 44 --
+S fn f?(a: Comparable) -> Bool
+S     1 <= a
+S end
+S
+S
+T --- stderr ---
+T error: `<=` cannot compare `a`, a `Comparable`: its two operands must be one implementing type, and `Comparable` values may hold different ones
+T  --> main.nomi:2:10
+T   |
+T 2 |     1 <= a
+T   |          ^
+T   = help: take a type parameter bounded by Comparable instead, so the implementor is known: `fn f?<T>(a: T) -> Bool where T: Comparable`
+T
+C TestInterfaceValueOrdering_IsRejected@b3b7cf2d
+A check main.nomi
+E 1
+N 0
+H ac02c886a6cf3b73490b6e97624823570fddf3a58cb3d1ff7c4dc44a1b69d03e
+S -- main.nomi 83 --
+S fn f?(a: Display and Comparable, b: Display and Comparable) -> Bool
+S     a >= b
+S end
+S
+S
+T --- stderr ---
+T error: `>=` cannot compare `a`, a `Comparable and Display`: its two operands must be one implementing type, and `Comparable and Display` values may hold different ones
+T  --> main.nomi:2:5
+T   |
+T 2 |     a >= b
+T   |     ^
+T   = help: take a type parameter bounded by Comparable and Display instead, so the implementor is known: `fn f?<T>(a: T, b: T) -> Bool where T: Comparable and Display`
+T
+C TestInterfaceValueOrdering_IsRejected@c4085428
+A check main.nomi
+E 1
+N 0
+H fcfc2573b98842c9e5b69bb01ebcc361bd50256de22e9e7029e989705405525f
+S -- main.nomi 44 --
+S fn f?(a: Comparable) -> Bool
+S     1 >= a
+S end
+S
+S
+T --- stderr ---
+T error: `>=` cannot compare `a`, a `Comparable`: its two operands must be one implementing type, and `Comparable` values may hold different ones
+T  --> main.nomi:2:10
+T   |
+T 2 |     1 >= a
+T   |          ^
+T   = help: take a type parameter bounded by Comparable instead, so the implementor is known: `fn f?<T>(a: T) -> Bool where T: Comparable`
+T

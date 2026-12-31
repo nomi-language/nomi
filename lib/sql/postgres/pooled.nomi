@@ -19,6 +19,12 @@
 //# and takes no turn. Every change tries the callers waiting, so a close
 //# answers each of them `Closed`.
 //#
+//# What gives a turn back must run whole, and a plain call does not: a stop
+//# can end it before its change is sent. So the change is always a deferred
+//# call, which no stop cuts short however its block ends. A new link's change
+//# to its turn, a transaction's end and `Conn.transaction`'s rollback are
+//# deferred for the same reason.
+//#
 //# A transaction holds its turn and its link until it ends. Its state is
 //# an actor every `Conn` of the transaction and its savepoints shares: a
 //# statement on one runs in that actor, so the transaction's statements run
@@ -36,10 +42,14 @@ import
     std::actors.Turn.{Ready, Wait}
     std::duration.Duration
     std::instant.Instant
+    std::net.{self, Connection}
     std::sql
+    std::tasks.Task
+    std::testing.Clock
+    std::timer
     postgres::config.{self, Config}
     postgres::session
-    postgres::wire.{self, Link}
+    postgres::wire.{self, CancelKey, Io, Link}
 end
 
 /// How long a link may sit idle before it is asked whether it still
@@ -342,27 +352,42 @@ fn lent(
     Ok((grant.turn, link))
 end
 
-// A new link for the turn `turn`. The change that hands it to the turn is
-// deferred, with no call between it and the open, so a caller stopped once
-// the link is open still hands it over, and the pool closes it.
+// A new link for the turn `turn`, which has none. The change that hands it to
+// the turn is deferred, with no call between it and the open, so a caller
+// stopped once the link is open still hands it over, and the pool keeps it or
+// closes it.
 fn opened(db: Db, turn: Int) -> Result<Link, sql.Error>
     config = db.config |> try Result.map_err(fn reason -> sql.Error.Connection{message: reason})
     link = try wire.open(Actor.as_scope(db.pool), config)
-    defer swap(db, turn, Some(link))
+    defer hand_over(db, turn, link)
     Ok(link)
 end
 
-// The turn `turn` has `link` now, and the link it had is closed. It is
-// sent, since nothing waits for the answer.
-fn swap(db: Db, turn: Int, link: Option<Link>)
+// The turn `turn` has `link` now. It is sent, since nothing waits for the
+// answer.
+fn hand_over(db: Db, turn: Int, link: Link)
+    _ = Actor.send(db.pool, fn pool ->
+        case Map.get(pool.lent, turn)
+            Some(lent) ->
+                {..pool, lent: Map.put(pool.lent, turn, {..lent, link: Some(link)})}
+
+            None ->
+                wire.close(link)
+                pool
+        end
+    end)
+end
+
+// The turn `turn` has no link now, and the one it had is closed. It is sent,
+// since nothing waits for the answer.
+fn drop_link(db: Db, turn: Int)
     _ = Actor.send(db.pool, fn pool ->
         case Map.get(pool.lent, turn)
             Some(lent) ->
                 close_some(lent.link)
-                {..pool, lent: Map.put(pool.lent, turn, {..lent, link:})}
+                {..pool, lent: Map.put(pool.lent, turn, {..lent, link: None})}
 
             None ->
-                close_some(link)
                 pool
         end
     end)
@@ -380,7 +405,7 @@ fn checked(db: Db, turn: Int, link: Link) -> Result<Link, sql.Error>
             Err(e)
 
         Err(_) ->
-            swap(db, turn, None)
+            drop_link(db, turn)
             opened(db, turn)
     end
 end
@@ -526,15 +551,14 @@ fn ended_by(
             {reply: Err(e), new_state: state}
 
         Ok(link) when at.depth == 1 ->
+            defer settle(db, at.tx)
+
             done =
                 if wire.owes?(link) and command == "ROLLBACK" then
                     Ok(Unit)
                 else
                     session.simple(link, command) |> Result.map(fn _ -> Unit)
                 end
-
-            Actor.stop(at.tx.state)
-            return_turn(db, at.tx.turn)
 
             {
                 reply:     done,
@@ -559,6 +583,13 @@ fn ended_by(
                     {reply: Err(e), new_state: state}
             end
     end
+end
+
+// Ends the transaction `tx` in the pool: its actor stops and its turn goes
+// back.
+fn settle(db: Db, tx: Tx)
+    Actor.stop(tx.state)
+    return_turn(db, tx.turn)
 end
 
 /// Asks the server whether it answers, through the transaction `level`
@@ -652,4 +683,100 @@ fn end_closed(db: Db, tx: Tx)
         ended = ended_by(db, at, "ROLLBACK", state)
         {reply: ended.reply, new_state: {..ended.new_state, closed: True}}
     end)
+end
+
+// Under a virtual clock a sleep ends once every other task waits, so what
+// follows one finds the caller stopped at the one wait it can have reached.
+group "a caller stopped in the middle of giving its turn back"
+    clock Clock.Virtual
+
+    test "leaves the turn in the pool after a statement"
+        concurrent scope
+            db = of_one(scope, 0)
+            gate = Actor.new(scope, False)
+
+            caller = Task.spawn(scope, fn ->
+                with_link(db, fn _ ->
+                    hold_up(db, gate)
+                    Ok(Unit)
+                end)
+            end)
+
+            timer.sleep(Duration.milliseconds(10))
+            Task.cancel(caller)
+            timer.sleep(Duration.milliseconds(10))
+            _ = Actor.update(gate, fn _ -> True)
+            assert Task.outcome(caller) is .Canceled
+            assert counts(db) == Ok((1, 0, 1))
+        end
+    end
+
+    test "leaves the turn in the pool after a transaction"
+        concurrent scope
+            // The server owes the link an answer, so a rollback sends nothing.
+            db = of_one(scope, 1)
+            gate = Actor.new(scope, False)
+            assert Ok(Ok(grant)) = ask_turn(db)
+            assert Some(link) = grant.link
+
+            open = Actor.new(scope, TxState{open: True, closed: False, tokens: [1], next_token: 2})
+            tx = Tx{turn: grant.turn, state: open, link:}
+
+            caller = Task.spawn(scope, fn ->
+                hold_up(db, gate)
+                rollback(db, Level{tx:, depth: 1, token: 1})
+            end)
+
+            timer.sleep(Duration.milliseconds(10))
+            Task.cancel(caller)
+            timer.sleep(Duration.milliseconds(10))
+            _ = Actor.update(gate, fn _ -> True)
+            assert Task.outcome(caller) is .Canceled
+            assert counts(db) == Ok((1, 0, 1))
+        end
+    end
+end
+
+// A single connection that no server answers, whose link owes `owed`
+// answers.
+fn of_one(scope: ConcurrentScope, owed: Int) -> Db
+    (conn, _) = net.pipe()
+    config = Config{}
+    secret = Bytes.from_list([])
+
+    link = Link{
+        conn:,
+        reader: Connection.reader(conn),
+        writer: Connection.writer(conn),
+        io:     Actor.new(scope, Io{owed:, used: Instant.now()}),
+        key:    CancelKey{config:, tls: False, process: 0, secret:},
+        born:   Instant.now(),
+    }
+
+    db(scope, Ok(config), True, 1, [link])
+end
+
+// Has the pool's actor wait until `gate` is open, with its inbox full, so
+// that the next change sent to it waits for room.
+fn hold_up(db: Db, gate: Actor<Bool>)
+    _ = Actor.send(db.pool, fn pool ->
+        _ = Actor.wait(gate, fn open ->
+            if open then Ready({reply: Unit, new_state: open}) else Wait
+        end)
+
+        pool
+    end)
+
+    timer.sleep(Duration.milliseconds(1))
+
+    Iter.loop(fn ->
+        if Actor.send_or_drop(db.pool, fn pool -> pool) != Ok(True) then
+            break
+        end
+    end)
+end
+
+// How many turns the pool may lend, how many are lent, and its idle links.
+fn counts(db: Db) -> Result<(Int, Int, Int), actors.Error>
+    Actor.get(db.pool, fn pool -> (pool.free, Map.size(pool.lent), Iter.count(pool.idle)))
 end

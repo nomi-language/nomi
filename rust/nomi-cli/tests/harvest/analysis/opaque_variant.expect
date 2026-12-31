@@ -1,0 +1,606 @@
+# Programs that tests of the Go compiler and engine ran, and what each prints.
+# rust/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 3
+declared-cases 0
+failing 0
+C TestOpaque_AnEmbeddingEnumBuildsAnOpaqueTypeInItsFile@72109d49
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- lib.nomi 798 --
+S pub opaque type Meters Int end
+S
+S pub opaque type Pct Int
+S     when fn n -> n >= 0 and n <= 100
+S end
+S
+S pub opaque struct Box
+S     w: Int
+S end
+S
+S pub opaque type Pair (Int, Int) end
+S
+S pub opaque type Ids List<Int> end
+S
+S pub fn meters(n: Int) -> Meters
+S     Meters(n)
+S end
+S
+S pub enum Len
+S     embeds Meters
+S     embeds Pct
+S     embeds Box
+S     embeds Pair
+S     embeds Ids
+S     Zero
+S end
+S
+S fn take(l: Len) -> Len
+S     l
+S end
+S
+S pub fn all() -> List<Len>
+S     [
+S         Len.Meters(5),
+S         5 |> Len.Meters(),
+S         take(.Meters(5)),
+S         Len.Pct(50),
+S         Len.Box{w: 1},
+S         Len.Box({w: 1}),
+S         {w: 1} |> Len.Box(),
+S         take(.Box{w: 2}),
+S         Len.Pair((1, 2)),
+S         Len.Ids([1, 2]),
+S         Len.Ids[1, 2],
+S     ]
+S end
+S
+S pub fn each() -> List<Len>
+S     Iter.map([1, 2], Len.Meters) |> Iter.to_list()
+S end
+S
+S -- main.nomi 150 --
+S import lib.{Meters, meters, all, each}
+S
+S enum Mine
+S     embeds Meters
+S     Nothing
+S end
+S
+S fn main()
+S     m: Mine = meters(4)
+S     dbg (m, all(), each())
+S end
+S
+S
+T ok main.nomi
+T
+C TestOpaque_AnEmbeddingEnumBuildsNoOpaqueTypeOutsideItsFile@e7482402
+A check main.nomi
+E 1
+N 0
+H ea76113e2d703cf19d6dca2994ed5f3767cbf15d575ef782efbacbc7d2452a3f
+S -- lib.nomi 258 --
+S pub opaque type Meters Int end
+S
+S pub opaque type Pct Int
+S     when fn n -> n >= 0 and n <= 100
+S end
+S
+S pub opaque struct Box
+S     w: Int
+S end
+S
+S pub opaque type Pair (Int, Int) end
+S
+S pub opaque type Ids List<Int> end
+S
+S pub fn meters(n: Int) -> Meters
+S     Meters(n)
+S end
+S
+S -- main.nomi 648 --
+S import lib.{Meters, Pct, Box, Pair, Ids}
+S
+S enum Len
+S     embeds Meters
+S     embeds Pct
+S     embeds Box
+S     embeds Pair
+S     embeds Ids
+S     Zero
+S end
+S
+S fn take(l: Len) -> Len
+S     l
+S end
+S
+S fn main()
+S     n = 7
+S     v0 = Len.Meters(5)
+S     v1 = 5 |> Len.Meters()
+S     v2 = take(.Meters(5))
+S     v3 = take(5 |> .Meters())
+S     v4 = Iter.map([1, 2], Len.Meters)
+S     v5 = Len.Pct(500)
+S     v6 = Len.Pct(n)
+S     v7 = n |> Len.Pct()
+S     v8 = Len.Box{w: 1}
+S     v9 = Len.Box({w: 1})
+S     v10 = {w: 1} |> Len.Box()
+S     v11 = take(.Box{w: 2})
+S     v12 = take(.Box({w: 2}))
+S     v13 = Len.Pair(1, 2)
+S     v14 = Len.Pair((1, 2))
+S     v15 = Len.Ids([1, 2])
+S     v16 = Len.Ids[1, 2]
+S end
+S
+S
+T --- stderr ---
+T error: binding 'v0' is never read
+T   --> main.nomi:18:5
+T    |
+T 18 |     v0 = Len.Meters(5)
+T    |     ^^
+T    = help: prefix it with '_' if the value is intentionally ignored
+T
+T error: binding 'v1' is never read
+T   --> main.nomi:19:5
+T    |
+T 19 |     v1 = 5 |> Len.Meters()
+T    |     ^^
+T    = help: prefix it with '_' if the value is intentionally ignored
+T
+T error: binding 'v2' is never read
+T   --> main.nomi:20:5
+T    |
+T 20 |     v2 = take(.Meters(5))
+T    |     ^^
+T    = help: prefix it with '_' if the value is intentionally ignored
+T
+T error: binding 'v3' is never read
+T   --> main.nomi:21:5
+T    |
+T 21 |     v3 = take(5 |> .Meters())
+T    |     ^^
+T    = help: prefix it with '_' if the value is intentionally ignored
+T
+T error: binding 'v4' is never read
+T   --> main.nomi:22:5
+T    |
+T 22 |     v4 = Iter.map([1, 2], Len.Meters)
+T    |     ^^
+T    = help: prefix it with '_' if the value is intentionally ignored
+T
+T error: binding 'v5' is never read
+T   --> main.nomi:23:5
+T    |
+T 23 |     v5 = Len.Pct(500)
+T    |     ^^
+T    = help: prefix it with '_' if the value is intentionally ignored
+T
+T error: binding 'v6' is never read
+T   --> main.nomi:24:5
+T    |
+T 24 |     v6 = Len.Pct(n)
+T    |     ^^
+T    = help: prefix it with '_' if the value is intentionally ignored
+T
+T error: binding 'v7' is never read
+T   --> main.nomi:25:5
+T    |
+T 25 |     v7 = n |> Len.Pct()
+T    |     ^^
+T    = help: prefix it with '_' if the value is intentionally ignored
+T
+T error: binding 'v8' is never read
+T   --> main.nomi:26:5
+T    |
+T 26 |     v8 = Len.Box{w: 1}
+T    |     ^^
+T    = help: prefix it with '_' if the value is intentionally ignored
+T
+T error: binding 'v9' is never read
+T   --> main.nomi:27:5
+T    |
+T 27 |     v9 = Len.Box({w: 1})
+T    |     ^^
+T    = help: prefix it with '_' if the value is intentionally ignored
+T
+T error: binding 'v10' is never read
+T   --> main.nomi:28:5
+T    |
+T 28 |     v10 = {w: 1} |> Len.Box()
+T    |     ^^^
+T    = help: prefix it with '_' if the value is intentionally ignored
+T
+T error: binding 'v11' is never read
+T   --> main.nomi:29:5
+T    |
+T 29 |     v11 = take(.Box{w: 2})
+T    |     ^^^
+T    = help: prefix it with '_' if the value is intentionally ignored
+T
+T error: binding 'v12' is never read
+T   --> main.nomi:30:5
+T    |
+T 30 |     v12 = take(.Box({w: 2}))
+T    |     ^^^
+T    = help: prefix it with '_' if the value is intentionally ignored
+T
+T error: binding 'v13' is never read
+T   --> main.nomi:31:5
+T    |
+T 31 |     v13 = Len.Pair(1, 2)
+T    |     ^^^
+T    = help: prefix it with '_' if the value is intentionally ignored
+T
+T error: binding 'v14' is never read
+T   --> main.nomi:32:5
+T    |
+T 32 |     v14 = Len.Pair((1, 2))
+T    |     ^^^
+T    = help: prefix it with '_' if the value is intentionally ignored
+T
+T error: binding 'v15' is never read
+T   --> main.nomi:33:5
+T    |
+T 33 |     v15 = Len.Ids([1, 2])
+T    |     ^^^
+T    = help: prefix it with '_' if the value is intentionally ignored
+T
+T error: binding 'v16' is never read
+T   --> main.nomi:34:5
+T    |
+T 34 |     v16 = Len.Ids[1, 2]
+T    |     ^^^
+T    = help: prefix it with '_' if the value is intentionally ignored
+T
+T error: constructor of opaque type 'Meters' is private to `lib.nomi` — use an exported constructor function
+T   --> main.nomi:18:14
+T    |
+T 18 |     v0 = Len.Meters(5)
+T    |              ^^^^^^
+T
+T error: constructor of opaque type 'Meters' is private to `lib.nomi` — use an exported constructor function
+T   --> main.nomi:19:19
+T    |
+T 19 |     v1 = 5 |> Len.Meters()
+T    |                   ^^^^^^
+T
+T error: constructor of opaque type 'Meters' is private to `lib.nomi` — use an exported constructor function
+T   --> main.nomi:20:15
+T    |
+T 20 |     v2 = take(.Meters(5))
+T    |               ^
+T
+T error: constructor of opaque type 'Meters' is private to `lib.nomi` — use an exported constructor function
+T   --> main.nomi:21:20
+T    |
+T 21 |     v3 = take(5 |> .Meters())
+T    |                    ^
+T
+T error: constructor of opaque type 'Meters' is private to `lib.nomi` — use an exported constructor function
+T   --> main.nomi:22:31
+T    |
+T 22 |     v4 = Iter.map([1, 2], Len.Meters)
+T    |                               ^^^^^^
+T
+T error: constructor of opaque type 'Pct' is private to `lib.nomi` — use an exported constructor function
+T   --> main.nomi:23:14
+T    |
+T 23 |     v5 = Len.Pct(500)
+T    |              ^^^
+T
+T error: constructor of opaque type 'Pct' is private to `lib.nomi` — use an exported constructor function
+T   --> main.nomi:24:14
+T    |
+T 24 |     v6 = Len.Pct(n)
+T    |              ^^^
+T
+T error: constructor of opaque type 'Pct' is private to `lib.nomi` — use an exported constructor function
+T   --> main.nomi:25:19
+T    |
+T 25 |     v7 = n |> Len.Pct()
+T    |                   ^^^
+T
+T error: constructor of opaque type 'Box' is private to `lib.nomi` — use an exported constructor function
+T   --> main.nomi:26:14
+T    |
+T 26 |     v8 = Len.Box{w: 1}
+T    |              ^^^
+T
+T error: constructor of opaque type 'Box' is private to `lib.nomi` — use an exported constructor function
+T   --> main.nomi:27:14
+T    |
+T 27 |     v9 = Len.Box({w: 1})
+T    |              ^^^
+T
+T error: constructor of opaque type 'Box' is private to `lib.nomi` — use an exported constructor function
+T   --> main.nomi:28:25
+T    |
+T 28 |     v10 = {w: 1} |> Len.Box()
+T    |                         ^^^
+T
+T error: constructor of opaque type 'Box' is private to `lib.nomi` — use an exported constructor function
+T   --> main.nomi:29:16
+T    |
+T 29 |     v11 = take(.Box{w: 2})
+T    |                ^
+T
+T error: constructor of opaque type 'Box' is private to `lib.nomi` — use an exported constructor function
+T   --> main.nomi:30:16
+T    |
+T 30 |     v12 = take(.Box({w: 2}))
+T    |                ^
+T
+T error: constructor of opaque type 'Pair' is private to `lib.nomi` — use an exported constructor function
+T   --> main.nomi:31:15
+T    |
+T 31 |     v13 = Len.Pair(1, 2)
+T    |               ^^^^
+T
+T error: constructor of opaque type 'Pair' is private to `lib.nomi` — use an exported constructor function
+T   --> main.nomi:32:15
+T    |
+T 32 |     v14 = Len.Pair((1, 2))
+T    |               ^^^^
+T
+T error: constructor of opaque type 'Ids' is private to `lib.nomi` — use an exported constructor function
+T   --> main.nomi:33:15
+T    |
+T 33 |     v15 = Len.Ids([1, 2])
+T    |               ^^^
+T
+T error: constructor of opaque type 'Ids' is private to `lib.nomi` — use an exported constructor function
+T   --> main.nomi:34:11
+T    |
+T 34 |     v16 = Len.Ids[1, 2]
+T    |           ^^^
+T
+C TestOpaque_EveryVariantSpellingIsConstruction@9ee7cd18
+A check main.nomi
+E 1
+N 0
+H 83e243ea391436bf692f146344756ab5a19b848874f84fc2f41b2442eb4bc5c6
+S -- lib.nomi 185 --
+S pub opaque enum Status
+S     Active
+S     Wrap(Int)
+S     Rec{w: Int}
+S     Items(List<Int>)
+S     Path(Vector<Int>)
+S     Kv(Map<String, Int>)
+S end
+S
+S pub fn active() -> Status
+S     Status.Active
+S end
+S
+S -- main.nomi 490 --
+S import lib.{Status}
+S
+S fn take(s: Status) -> Status
+S     s
+S end
+S
+S fn main()
+S     v0 = Status.Active
+S     v1 = Status.Wrap(1)
+S     v2 = 1 |> Status.Wrap()
+S     v3 = take(.Active)
+S     v4 = take(.Wrap(2))
+S     v5 = take(2 |> .Wrap())
+S     v6 = Iter.map([1, 2], Status.Wrap)
+S     v7 = Status.Rec{w: 1}
+S     v8 = Status.Rec({w: 1})
+S     v9 = {w: 1} |> Status.Rec()
+S     v10 = take(.Rec{w: 1})
+S     v11 = Status.Items[1, 2]
+S     v12 = Status.Path[1, 2]
+S     v13 = Status.Kv{"a" => 1}
+S     v14 = take(.Items[1])
+S end
+S
+S
+T --- stderr ---
+T error: binding 'v0' is never read
+T  --> main.nomi:8:5
+T   |
+T 8 |     v0 = Status.Active
+T   |     ^^
+T   = help: prefix it with '_' if the value is intentionally ignored
+T
+T error: binding 'v1' is never read
+T  --> main.nomi:9:5
+T   |
+T 9 |     v1 = Status.Wrap(1)
+T   |     ^^
+T   = help: prefix it with '_' if the value is intentionally ignored
+T
+T error: binding 'v2' is never read
+T   --> main.nomi:10:5
+T    |
+T 10 |     v2 = 1 |> Status.Wrap()
+T    |     ^^
+T    = help: prefix it with '_' if the value is intentionally ignored
+T
+T error: binding 'v3' is never read
+T   --> main.nomi:11:5
+T    |
+T 11 |     v3 = take(.Active)
+T    |     ^^
+T    = help: prefix it with '_' if the value is intentionally ignored
+T
+T error: binding 'v4' is never read
+T   --> main.nomi:12:5
+T    |
+T 12 |     v4 = take(.Wrap(2))
+T    |     ^^
+T    = help: prefix it with '_' if the value is intentionally ignored
+T
+T error: binding 'v5' is never read
+T   --> main.nomi:13:5
+T    |
+T 13 |     v5 = take(2 |> .Wrap())
+T    |     ^^
+T    = help: prefix it with '_' if the value is intentionally ignored
+T
+T error: binding 'v6' is never read
+T   --> main.nomi:14:5
+T    |
+T 14 |     v6 = Iter.map([1, 2], Status.Wrap)
+T    |     ^^
+T    = help: prefix it with '_' if the value is intentionally ignored
+T
+T error: binding 'v7' is never read
+T   --> main.nomi:15:5
+T    |
+T 15 |     v7 = Status.Rec{w: 1}
+T    |     ^^
+T    = help: prefix it with '_' if the value is intentionally ignored
+T
+T error: binding 'v8' is never read
+T   --> main.nomi:16:5
+T    |
+T 16 |     v8 = Status.Rec({w: 1})
+T    |     ^^
+T    = help: prefix it with '_' if the value is intentionally ignored
+T
+T error: binding 'v9' is never read
+T   --> main.nomi:17:5
+T    |
+T 17 |     v9 = {w: 1} |> Status.Rec()
+T    |     ^^
+T    = help: prefix it with '_' if the value is intentionally ignored
+T
+T error: binding 'v10' is never read
+T   --> main.nomi:18:5
+T    |
+T 18 |     v10 = take(.Rec{w: 1})
+T    |     ^^^
+T    = help: prefix it with '_' if the value is intentionally ignored
+T
+T error: binding 'v11' is never read
+T   --> main.nomi:19:5
+T    |
+T 19 |     v11 = Status.Items[1, 2]
+T    |     ^^^
+T    = help: prefix it with '_' if the value is intentionally ignored
+T
+T error: binding 'v12' is never read
+T   --> main.nomi:20:5
+T    |
+T 20 |     v12 = Status.Path[1, 2]
+T    |     ^^^
+T    = help: prefix it with '_' if the value is intentionally ignored
+T
+T error: binding 'v13' is never read
+T   --> main.nomi:21:5
+T    |
+T 21 |     v13 = Status.Kv{"a" => 1}
+T    |     ^^^
+T    = help: prefix it with '_' if the value is intentionally ignored
+T
+T error: binding 'v14' is never read
+T   --> main.nomi:22:5
+T    |
+T 22 |     v14 = take(.Items[1])
+T    |     ^^^
+T    = help: prefix it with '_' if the value is intentionally ignored
+T
+T error: constructor of opaque type 'Status' is private to `lib.nomi` — use an exported constructor function
+T  --> main.nomi:8:17
+T   |
+T 8 |     v0 = Status.Active
+T   |                 ^^^^^^
+T
+T error: constructor of opaque type 'Status' is private to `lib.nomi` — use an exported constructor function
+T  --> main.nomi:9:17
+T   |
+T 9 |     v1 = Status.Wrap(1)
+T   |                 ^^^^
+T
+T error: constructor of opaque type 'Status' is private to `lib.nomi` — use an exported constructor function
+T   --> main.nomi:10:22
+T    |
+T 10 |     v2 = 1 |> Status.Wrap()
+T    |                      ^^^^
+T
+T error: constructor of opaque type 'Status' is private to `lib.nomi` — use an exported constructor function
+T   --> main.nomi:11:15
+T    |
+T 11 |     v3 = take(.Active)
+T    |               ^
+T
+T error: constructor of opaque type 'Status' is private to `lib.nomi` — use an exported constructor function
+T   --> main.nomi:12:15
+T    |
+T 12 |     v4 = take(.Wrap(2))
+T    |               ^
+T
+T error: constructor of opaque type 'Status' is private to `lib.nomi` — use an exported constructor function
+T   --> main.nomi:13:20
+T    |
+T 13 |     v5 = take(2 |> .Wrap())
+T    |                    ^
+T
+T error: constructor of opaque type 'Status' is private to `lib.nomi` — use an exported constructor function
+T   --> main.nomi:14:34
+T    |
+T 14 |     v6 = Iter.map([1, 2], Status.Wrap)
+T    |                                  ^^^^
+T
+T error: constructor of opaque type 'Status' is private to `lib.nomi` — use an exported constructor function
+T   --> main.nomi:15:17
+T    |
+T 15 |     v7 = Status.Rec{w: 1}
+T    |                 ^^^
+T
+T error: constructor of opaque type 'Status' is private to `lib.nomi` — use an exported constructor function
+T   --> main.nomi:16:17
+T    |
+T 16 |     v8 = Status.Rec({w: 1})
+T    |                 ^^^
+T
+T error: constructor of opaque type 'Status' is private to `lib.nomi` — use an exported constructor function
+T   --> main.nomi:17:27
+T    |
+T 17 |     v9 = {w: 1} |> Status.Rec()
+T    |                           ^^^
+T
+T error: constructor of opaque type 'Status' is private to `lib.nomi` — use an exported constructor function
+T   --> main.nomi:18:16
+T    |
+T 18 |     v10 = take(.Rec{w: 1})
+T    |                ^
+T
+T error: constructor of opaque type 'Status' is private to `lib.nomi` — use an exported constructor function
+T   --> main.nomi:19:11
+T    |
+T 19 |     v11 = Status.Items[1, 2]
+T    |           ^^^^^^
+T
+T error: constructor of opaque type 'Status' is private to `lib.nomi` — use an exported constructor function
+T   --> main.nomi:20:11
+T    |
+T 20 |     v12 = Status.Path[1, 2]
+T    |           ^^^^^^
+T
+T error: constructor of opaque type 'Status' is private to `lib.nomi` — use an exported constructor function
+T   --> main.nomi:21:11
+T    |
+T 21 |     v13 = Status.Kv{"a" => 1}
+T    |           ^^^^^^
+T
+T error: constructor of opaque type 'Status' is private to `lib.nomi` — use an exported constructor function
+T   --> main.nomi:22:16
+T    |
+T 22 |     v14 = take(.Items[1])
+T    |                ^
+T

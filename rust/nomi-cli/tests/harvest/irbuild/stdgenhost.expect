@@ -1,0 +1,43 @@
+# Programs that tests of the Go compiler and engine ran, and what each prints.
+# rust/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 1
+declared-cases 1
+failing 0
+C TestStdGenHostKindsAgreeAcrossEveryRow@92b4c4f0
+A test --all --timeout 0 agree.nomi
+E 0
+N 1
+H c85446d3fdaf63ff921f3ee27400143c8f25f89fd58a68b42b40dc7f3473645e
+S -- agree.nomi 282 --
+S import
+S   std::tasks.Task
+S   std::tasks.TimedOut
+S end
+S
+S fn witness_vector(_x: Vector<Int>) -> Int
+S     1
+S end
+S
+S fn witness_task(_x: Task<Int>) -> Int
+S     1
+S end
+S
+S fn witness_type(_x: Type<Int>) -> Int
+S     1
+S end
+S
+S fn witness_timedout(_x: TimedOut) -> Int
+S     1
+S end
+S
+S test "t"
+S   assert True
+S end
+S
+S
+T ok agree.nomi :: t
+T test result: ok. 1 passed, 0 failed
+T

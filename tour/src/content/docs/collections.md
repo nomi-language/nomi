@@ -26,8 +26,8 @@ what lets you chain calls with pipes.
 ## Iter
 
 Every collection is an [`Iter`](/reference/iter/#interface-iter): something you
-can walk through one value at a time. So is a range of whole numbers or
-codepoints, and so is a `String`, which gives one character at a time.
+can walk through one value at a time. So is a range of whole numbers or codepoints.
+`String.graphemes(text)` gives an `Iter` of a `String`'s characters.
 
 The general operations live on `Iter` and work on all of them: `Iter.map`,
 `Iter.filter`, `Iter.take`, `Iter.reduce`, `Iter.sum`, `Iter.count`,
@@ -220,8 +220,8 @@ replace a few entries, use a spread, shown [below](#spreads).
   `` `Iter<Int>` cannot be a Map key: an Iter has no equality or hashing ``.
 - Map keys in a literal are expressions: `{key => 1}` reads the binding
   `key`. A string key is quoted.
-- A key of a type with its own `impl Equatable` matches through it. Write a
-  matching `impl Hashable` too, or all its keys share one bucket.
+- A key of a type with its own `impl Equatable` matches through it. The
+  type needs an `impl Hashable` too, or it can't be a key.
 
 Spec: [Hashing and keys](/spec/type-relations/#hashing-and-keys),
 [Literal forms](/spec/literals/#literal-forms).
@@ -352,8 +352,8 @@ updates the same way
 <div class="tour-details">
 <p class="tour-details-label">Fine print</p>
 
-- A list, vector or set spread can be any `Iter` of the elements, including
-  an `Option`, which adds zero or one: `[1, ..Some(2), ..None]` is `[1, 2]`.
+- A list, vector or set spread can be any `Iter` of the elements. An `Option`
+  is not one: `[1, ..Option.to_list(m)]` adds its value, or nothing for `None`.
 - A map spread must be a map of the literal's type. A later key replaces an
   earlier one's value and keeps its position.
 - A literal holding one spread of its own type and nothing else is an

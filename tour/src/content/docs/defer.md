@@ -88,6 +88,8 @@ its block, since it is closed by the time anything outside sees it.
 - Every way out of the block runs it: the end, `return`, `break`,
   `continue`, a `try` and a trap. A deferred call that traps doesn't stop the
   others or hide the failure that ended the block.
+- [Canceling a task](/concurrency/#what-canceling-does) doesn't cut a deferred
+  call short. The task stops once the block's deferred calls have finished.
 - A `defer` in a lambda runs when that call of the lambda ends, so one in
   an `Iter` callback runs once per round.
 - A pending `defer` turns a tail call into an ordinary call

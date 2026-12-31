@@ -1,0 +1,88 @@
+exports: ["add(score: Score) -> Score","double(n: Int) -> Int","nothing()","divide(a: Int, b: Int) -> Int","forever() -> Int"]
+first: {"name":"Ada: one","n":2}
+second: {"name":"Ada: two","n":4}
+booted once: booted for Ada
+
+a big Int: 18014398509481986
+no value: null
+a fault: line 40: `NonZeroInt.option_from(b)` found nothing
+the wrong name: no exported function `nope`; the exported functions are add, divide, double, forever, nothing
+the wrong count: `double(n: Int) -> Int` takes 1 argument, and was called with 0
+the wrong type: argument `n` of `double(n: Int) -> Int`: expected Int, got string
+third: {"name":"Ada: three","n":6}
+main: {"status":0,"output":"booted for Bo\nBo said a line\n","stdout":"booted for Bo\nBo said a line\n","stderr":""}
+a failed boot: error: it takes a player
+too long: the call to `forever` was stopped after 100 ms, its timeout_ms
+after that: 8
+held: game.nomi:13: this program has the effect std::io, and the host allows only std::startup
+game.nomi:13: help: reached from the boot `boot`
+game.nomi:13: help: add "std::io" to the names the host passes to nomi_load_with's "std", or remove the call
+game.nomi:48: this program has the effect std::io, and the host allows only std::startup
+game.nomi:48: help: reached from `main`
+game.nomi:48: help: add "std::io" to the names the host passes to nomi_load_with's "std", or remove the call
+game.nomi:49: this program has the effect std::io, and the host allows only std::startup
+game.nomi:49: help: reached from `main`
+game.nomi:49: help: add "std::io" to the names the host passes to nomi_load_with's "std", or remove the call
+game.nomi:50: this program has the effect std::io, and the host allows only std::startup
+game.nomi:50: help: reached from `main`
+game.nomi:50: help: add "std::io" to the names the host passes to nomi_load_with's "std", or remove the call
+allowed: 5
+no such module: nomi_load_with's "std" names std::ioo, which is not a std module (did you mean "std::io"?)
+two programs: this reactor carries the program `nomi build` embedded in it, so it loads no other. Load programs into a reactor `nomi build-vm --reactor` writes, which carries none
+words: [["shout(text: String) -> String"],"HI"]
+words main: {"status":0,"output":"words main ran\n","stdout":"words main ran\n","stderr":""}
+nothing: this reactor has no program built in: pass it a compiled program (.nomic)
+no program: the loaded program: not a compiled Nomi program (.nomic)
+hosted: ["sum(a: Int, b: Int) -> Int","hello(name: String) -> String","flip(x: Int, y: Int) -> Int","told(text: String) -> String"]
+sum: 6
+hello: hello, ada / ADA
+a struct: 21
+no result: noted
+a host that throws: line 36: the host refused boom
+after that: 10
+one that is not listed: no host table of this runner answers greet, a `host fn` the program declares; list its key in nomi_load_with's "host_calls"
+none listed: no host table of this runner answers add, a `host fn` the program declares; list its key in nomi_load_with's "host_calls"
+held: app.nomi:16: this program has the effect host:greet, and the host allows only host:add, host:helpers/util.shout, host:mirror, host:note
+app.nomi:16: help: reached from `hello`; `hello` calls `greet`
+app.nomi:16: help: add "greet" to the names the host passes to nomi_load_with's "host", or remove the call
+held by std: app.nomi:14: this program has the effect host:add, and the host allows no effects
+app.nomi:14: help: reached from `sum`; `sum` calls `add`
+app.nomi:14: help: add "add" to the names the host passes to nomi_load_with's "host", or remove the call
+app.nomi:16: this program has the effect host:greet, and the host allows no effects
+app.nomi:16: help: reached from `hello`; `hello` calls `greet`
+app.nomi:16: help: add "greet" to the names the host passes to nomi_load_with's "host", or remove the call
+app.nomi:18: this program has the effect host:mirror, and the host allows no effects
+app.nomi:18: help: reached from `flip`; `flip` calls `mirror`
+app.nomi:18: help: add "mirror" to the names the host passes to nomi_load_with's "host", or remove the call
+app.nomi:20: this program has the effect host:note, and the host allows no effects
+app.nomi:20: help: reached from `told`; `told` calls `note`
+app.nomi:20: help: add "note" to the names the host passes to nomi_load_with's "host", or remove the call
+helpers/util.nomi:1: this program has the effect host:helpers/util.shout, and the host allows no effects
+helpers/util.nomi:1: help: reached from `hello`; `hello` calls `shout`
+helpers/util.nomi:1: help: add "helpers/util.shout" to the names the host passes to nomi_load_with's "host", or remove the call
+all allowed: 4
+allowed and not there: nomi_load_with's "host" names host:lookup, which is no `host fn` of the program (it declares host:add, host:greet, host:helpers/util.shout, host:mirror, host:note)
+a function value: nomi_load_with's "host_calls" lists "apply", and parameter `f` of host function `apply` cannot cross as JSON: `(Int) -> Int` does not implement `ToJson` (`host fn apply(n: Int, f: (Int) -> Int) -> Int`); a host receives the arguments and answers the result as JSON values, so a function value, an opaque host type or a stream does not cross
+an Ok: ada
+an Err: not found: no user 2
+an Err passed on: {"Err":"no user 2"}
+of another type: line 4: host function `lookup` answered 3, which is not a Result<String, String>: expected Result as {"Ok": value} or {"Err": error}, got int
+more than it has: ["shout(text: String) -> String"]
+built in: 4
+the exports: _initialize memory nomi_alloc nomi_call nomi_call_with nomi_free nomi_load nomi_load_with nomi_main
+called early: {"error":"this reactor has no program yet: write a compiled program (.nomic) into memory from nomi_alloc and pass it to nomi_load first"}
+a null pointer: {"error":"nomi_call was handed a negative length or a null pointer"}
+other memory: {"error":"nomi_call was handed memory that is not from nomi_alloc"}
+an unknown option: {"error":"nomi_load_with has no option \"stdd\"; its options are \"std\", \"host\", \"host_calls\" and \"timeout_ms\""}
+no options: {"error":"nomi_load_with: the options must be one JSON object, such as {\"std\": [\"std::io\"], \"host\": [\"lookup\"], \"host_calls\": [\"lookup\"], \"timeout_ms\": 500}"}
+a wrong time: {"error":"nomi_load_with: \"timeout_ms\" must be a whole number of milliseconds above 0, such as 500, not 1.5"}
+loaded: {"ok":["shout(text: String) -> String"]}
+loaded again: {"error":"this reactor already loaded a program, and a reactor runs one program for its life. To run another, instantiate the module again"}
+called: {"ok":"\u003c\u0026\u003e"}
+hosted again: {"ok":
+no buffer: {"error":"line 23: host function `add` could not be called: the runner's nomi.host_call answered no buffer from nomi_alloc"}
+other memory: {"error":"line 23: host function `add` could not be called: the runner's nomi.host_call answered no buffer from nomi_alloc"}
+no answer: {"error":"line 23: host function `add` answered \"[]\", which is neither {\"ok\": <result>} nor {\"error\": \"<message>\"}"}
+a big answer: {"ok":12345678901234567890124}
+the wrong type: {"error":"line 23: host function `add` answered \"three\", which is not a Int: expected Int, got string"}
+a call back: {"error":"line 23: {\"error\":\"this reactor is answering another call: a host function that it calls cannot call it back\"}"}

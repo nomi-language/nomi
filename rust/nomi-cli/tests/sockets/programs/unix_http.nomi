@@ -1,0 +1,42 @@
+import
+    std::fs
+    std::http.{self, Body, Client, ClientOptions, Listener, Request, Response, Server, Transport}
+    std::io
+    std::net
+    std::tasks.Task
+    std::url.Url
+end
+
+struct App
+    web: ConcurrentScope
+end
+
+fn boot(startup: Startup) -> Result<App, String>
+    Ok(App{web: Startup.scope(startup)})
+end
+
+fn show(request: Request) -> Response
+    Response{body: Body.Text("host=${request.url.host} path=${request.url.path}")}
+end
+
+fn main()
+    path = "DIR/api.sock"
+    listener = must http.listen(Server{listener: Some(must net.listen_unix(path))})
+    _ = Task.spawn(App.web, fn -> http.serve(listener, show, App.web))
+    io.print("address ${Listener.address(listener) == path}")
+
+    client = Client.new(ClientOptions{transport: {..Transport.default, unix_socket: Some(path)}})
+    response = must Client.get(client, must Url.parse("http://docker/v1.43/info"))
+    io.print("unix ${must Response.text(response)}")
+
+    elsewhere = Client.new(
+        ClientOptions{transport: {..Transport.default, unix_socket: Some("DIR/none.sock")}}
+    )
+
+    io.print(
+        "no socket ${Client.get(elsewhere, must Url.parse("http://docker/")) |> Result.err?()}"
+    )
+
+    Listener.shutdown(listener)
+    io.print("file ${fs.exists(path)}")
+end

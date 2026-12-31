@@ -1,18 +1,17 @@
-# nomi golden outputs — do not hand-edit
+# nomi golden outputs: do not hand-edit
 #
-# The VM's output is checked against this file: a written-down answer,
-# not another engine's.
-# See internal/expectation/expectation.go for what is masked and why.
-# Regenerate with NOMI_REGENERATE_EXPECTATIONS=1 and name the reason for
-# every moved record in the commit message.
+# What the engine prints is held to this file by rust/nomi-cli/tests/expect,
+# whose doc comments say what is masked and why. Written again with
+# NOMI_REGENERATE_EXPECTATIONS=1; the commit message names the reason for
+# every moved record.
 #
 # C <id> / E <exit> / N <declared cases> / H <sha256 of transcript>
 # S <source line>, only for a record that carries its own program
 # T <transcript line>, verbatim
 population corpus
-what one record per .nomi file under tests/, run as the command that owns it would: `nomi test` when the file declares tests, `nomi run` otherwise. N is the case count vmcmd.Tester.File answers, each `subtests` row a case.
-records 764
-declared-cases 4382
+what one record per .nomi file under tests/, run as the command that owns it would: `nomi test` when the file declares tests, `nomi run` otherwise. N is its case count, each `subtests` row a case.
+records 767
+declared-cases 4414
 failing 0
 C 01-foundations/block_scoping/block_scoping_test.nomi
 E 0
@@ -1093,6 +1092,24 @@ T ok <root>/tests/06-collections/lists_test.nomi :: list patterns match empty co
 T ok <root>/tests/06-collections/lists_test.nomi :: recursive functions can consume list cons patterns
 T test result: ok. 6 passed, 0 failed
 T
+C 06-collections/literal_evaluation_order_test.nomi
+E 0
+N 18
+H efc01fcb9d7c23c4450e7e677a81d644d1a28f23b09c33a74ba9c8b833051d05
+T ok <root>/tests/06-collections/literal_evaluation_order_test.nomi :: a list literal's parts run as written
+T ok <root>/tests/06-collections/literal_evaluation_order_test.nomi :: a vector literal's parts run as written
+T ok <root>/tests/06-collections/literal_evaluation_order_test.nomi :: a set literal's parts run as written
+T ok <root>/tests/06-collections/literal_evaluation_order_test.nomi :: a map literal's parts run as written, each key before its value
+T ok <root>/tests/06-collections/literal_evaluation_order_test.nomi :: a literal of a type over a collection runs its parts as written
+T ok <root>/tests/06-collections/literal_evaluation_order_test.nomi :: a nested literal runs whole where it is written
+T ok <root>/tests/06-collections/literal_evaluation_order_test.nomi :: a spread of a lazy Iter is read where it is written
+T ok <root>/tests/06-collections/literal_evaluation_order_test.nomi :: a struct update runs its base, then its fields as written
+T ok <root>/tests/06-collections/literal_evaluation_order_test.nomi :: an entry that updates the value at its key runs where it is written
+T ok <root>/tests/06-collections/literal_evaluation_order_test.nomi :: a part that returns leaves after the parts before it and no others
+T ok <root>/tests/06-collections/literal_evaluation_order_test.nomi :: the parts join in the same order they run
+T ok <root>/tests/06-collections/literal_evaluation_order_test.nomi :: the part written first is the one that stops the program (7 cases)
+T test result: ok. 18 passed, 0 failed
+T
 C 06-collections/maps_test.nomi
 E 0
 N 6
@@ -1155,14 +1172,14 @@ T
 C 06-collections/spreads_test.nomi
 E 0
 N 10
-H 6dfdb88f351d4930c79f83ffea15482c1b2a560e29c8f6dac02511ba26453072
+H 63fb9c1544ae76e611182f7280e94d242762b22a530fe10072166c95ece57c8a
 T ok <root>/tests/06-collections/spreads_test.nomi :: a list spread goes first, between elements, last, or several times
 T ok <root>/tests/06-collections/spreads_test.nomi :: a vector spread goes first, between elements, last, or several times
 T ok <root>/tests/06-collections/spreads_test.nomi :: a set spread goes first, between elements, last, or several times
 T ok <root>/tests/06-collections/spreads_test.nomi :: a map spread goes first, between entries, last, or several times
 T ok <root>/tests/06-collections/spreads_test.nomi :: a repeated map key takes the later value and keeps the first place
 T ok <root>/tests/06-collections/spreads_test.nomi :: a bare spread stands anywhere, and a map entry after spreads updates what they hold
-T ok <root>/tests/06-collections/spreads_test.nomi :: a list spread takes any Iter of its elements: an Option, an Iter chain, a Set
+T ok <root>/tests/06-collections/spreads_test.nomi :: a list spread takes any Iter of its elements: a List, an Iter chain, a Set
 T ok <root>/tests/06-collections/spreads_test.nomi :: a vector spread takes any Iter of its elements
 T ok <root>/tests/06-collections/spreads_test.nomi :: a set spread takes any Iter of its elements
 T ok <root>/tests/06-collections/spreads_test.nomi :: a map entry after a spread enters its value type as a plain entry does
@@ -1874,10 +1891,10 @@ T
 C 10-generics-and-type-wrappers/collection_subtypes_test.nomi
 E 0
 N 8
-H c82925232e26342566ef8c446c7532479b0fbdf1f00b0b0682e3a43bf1603515
+H 776636e08a460170890ac3ceba6616bba6a44c1b9612e559a0d53bd29d2f1ed7
 T ok <root>/tests/10-generics-and-type-wrappers/collection_subtypes_test.nomi :: a List subtype iterates, matches and passes as its List
 T ok <root>/tests/10-generics-and-type-wrappers/collection_subtypes_test.nomi :: a Map subtype iterates, looks up and passes as its Map
-T ok <root>/tests/10-generics-and-type-wrappers/collection_subtypes_test.nomi :: a String subtype iterates, calls String and passes as its String
+T ok <root>/tests/10-generics-and-type-wrappers/collection_subtypes_test.nomi :: a String subtype gives its graphemes, calls String and passes as its String
 T ok <root>/tests/10-generics-and-type-wrappers/collection_subtypes_test.nomi :: a Vector subtype iterates, calls Vector and passes as its Vector
 T ok <root>/tests/10-generics-and-type-wrappers/collection_subtypes_test.nomi :: a Set subtype iterates and spreads as its Set
 T ok <root>/tests/10-generics-and-type-wrappers/collection_subtypes_test.nomi :: a subtype passes where an Iter is expected
@@ -3051,6 +3068,19 @@ T ok <root>/tests/13-iterators-and-pipes/iter_inspect_test.nomi :: inspecting a 
 T ok <root>/tests/13-iterators-and-pipes/iter_inspect_test.nomi :: inspecting an infinite Iter terminates
 T test result: ok. 3 passed, 0 failed
 T
+C 13-iterators-and-pipes/iter_stops_test.nomi
+E 0
+N 7
+H 53bb6e5202a207e7de180f584356a29ce62b85079fb17b97182f0d53e7cd3293
+T ok <root>/tests/13-iterators-and-pipes/iter_stops_test.nomi :: a source that ignores a stop is cut off where the consumer stopped
+T ok <root>/tests/13-iterators-and-pipes/iter_stops_test.nomi :: a later element that would match is not delivered
+T ok <root>/tests/13-iterators-and-pipes/iter_stops_test.nomi :: a break ends the walk
+T ok <root>/tests/13-iterators-and-pipes/iter_stops_test.nomi :: the consumer is not called again, however the walk is started
+T ok <root>/tests/13-iterators-and-pipes/iter_stops_test.nomi :: a source nested in itself and one passed as an Iter are cut off
+T ok <root>/tests/13-iterators-and-pipes/iter_stops_test.nomi :: a walk nobody stops runs to its end
+T ok <root>/tests/13-iterators-and-pipes/iter_stops_test.nomi :: a source that stops when asked is unchanged
+T test result: ok. 7 passed, 0 failed
+T
 C 13-iterators-and-pipes/iter_test.nomi
 E 0
 N 18
@@ -3171,12 +3201,12 @@ T
 C 13-iterators-and-pipes/option_iter_test.nomi
 E 0
 N 6
-H 74bb671b14b5c8ac72940bfefbc154e32e8dd361ae15af2cbefe344ea0e99315
-T ok <root>/tests/13-iterators-and-pipes/option_iter_test.nomi :: a Some pushes its value and a None pushes nothing
-T ok <root>/tests/13-iterators-and-pipes/option_iter_test.nomi :: an Option knows its count
-T ok <root>/tests/13-iterators-and-pipes/option_iter_test.nomi :: flat_map keeps the Some values a function answers
-T ok <root>/tests/13-iterators-and-pipes/option_iter_test.nomi :: an Option enters an Iter position
-T ok <root>/tests/13-iterators-and-pipes/option_iter_test.nomi :: Option.map and Iter.map stay apart
+H 0d7019999643398f3018b561013ba17430331c1128876b71b7762f52abc0969d
+T ok <root>/tests/13-iterators-and-pipes/option_iter_test.nomi :: Option.to_list is a Some's value in a List, and an empty List for a None
+T ok <root>/tests/13-iterators-and-pipes/option_iter_test.nomi :: filter_map is lazy
+T ok <root>/tests/13-iterators-and-pipes/option_iter_test.nomi :: filter_map keeps the Some values a function answers
+T ok <root>/tests/13-iterators-and-pipes/option_iter_test.nomi :: a List of an Option enters an Iter position
+T ok <root>/tests/13-iterators-and-pipes/option_iter_test.nomi :: filter_map over no elements, and with every result a None
 T ok <root>/tests/13-iterators-and-pipes/option_iter_test.nomi :: a lambda in a pipeline compares a prelude Option
 T test result: ok. 6 passed, 0 failed
 T
@@ -3261,8 +3291,8 @@ T
 C 13-iterators-and-pipes/string_iterators_test.nomi
 E 0
 N 2
-H ec00c71dc90d0411c1794e6f82ce3e325897a9d6737c8c2bee0f8b81fe4efeb6
-T ok <root>/tests/13-iterators-and-pipes/string_iterators_test.nomi :: strings implement Iter over graphemes
+H 0d004e97d962ff1c359c990384306ab56fac281c8195047ef2df51a205c9d477
+T ok <root>/tests/13-iterators-and-pipes/string_iterators_test.nomi :: String.graphemes is an Iter of the characters
 T ok <root>/tests/13-iterators-and-pipes/string_iterators_test.nomi :: String-specific reverse and length stay distinct from generic Iter forms
 T test result: ok. 2 passed, 0 failed
 T
@@ -4317,6 +4347,19 @@ T ok <root>/tests/16-concurrency/concurrent_runtime_test.nomi :: a timeout cance
 T ok <root>/tests/16-concurrency/concurrent_runtime_test.nomi :: sibling cancellation is observable under a virtual clock / a short-circuit cancels its siblings instead of waiting for them
 T ok <root>/tests/16-concurrency/concurrent_runtime_test.nomi :: sibling cancellation is observable under a virtual clock / cancellation reaches tasks nested inside a canceled sibling
 T test result: ok. 6 passed, 0 failed
+T
+C 16-concurrency/deferred_calls_run_whole_test.nomi
+E 0
+N 7
+H 0140a0e56cc8dc36cd729a6c304d0f9abf6df47861e72c51be7ca7937b3a6aa5
+T ok <root>/tests/16-concurrency/deferred_calls_run_whole_test.nomi :: a deferred call runs whole / when a cancel comes while it runs at the end of a function
+T ok <root>/tests/16-concurrency/deferred_calls_run_whole_test.nomi :: a deferred call runs whole / when a cancel is pending as it starts
+T ok <root>/tests/16-concurrency/deferred_calls_run_whole_test.nomi :: a deferred call runs whole / when a cancel comes while it runs at the end of a block in a function
+T ok <root>/tests/16-concurrency/deferred_calls_run_whole_test.nomi :: a deferred call runs whole / when a cancel comes while it runs at a `return`
+T ok <root>/tests/16-concurrency/deferred_calls_run_whole_test.nomi :: a deferred call runs whole / when a cancel comes while it runs on an error
+T ok <root>/tests/16-concurrency/deferred_calls_run_whole_test.nomi :: a deferred call runs whole / when a time limit runs out while it runs
+T ok <root>/tests/16-concurrency/deferred_calls_run_whole_test.nomi :: the end of a `concurrent` block is no deferred call / a cancel ends its wait for a task that never ends
+T test result: ok. 7 passed, 0 failed
 T
 C 16-concurrency/jobs/app.nomi
 E 0

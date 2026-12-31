@@ -1,0 +1,367 @@
+# Programs that tests of the Go compiler and engine ran, and what each prints.
+# rust/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 13
+declared-cases 0
+failing 0
+C TestDisplayOfStructuralTypesAdmitsDisplayParts@3a46b6ae
+A check main.nomi
+E 0
+N 0
+H 09193fee271afa4857b3f8c43ff1c6e657aaa0bec09ba0c56fbe88344f5dc349
+S -- main.nomi 104 --
+S fn show<T>(x: T) -> String where T: Display
+S   "${x}"
+S end
+S
+S fn render() -> String
+S   "${(1, Some(2))}"
+S end
+S
+S
+T ok main.nomi
+T --- stderr ---
+T warning: `T` is used only as the type of `x`, under one bound: write `x: Display`
+T  --> main.nomi:1:9
+T   |
+T 1 | fn show<T>(x: T) -> String where T: Display
+T   |         ^
+T   = help: a parameter of type Display takes a value of any implementor, as `T` does; keep `T` when the caller's type matters past the call
+T
+C TestDisplayOfStructuralTypesAdmitsDisplayParts@419a8958
+A check main.nomi
+E 0
+N 0
+H 09193fee271afa4857b3f8c43ff1c6e657aaa0bec09ba0c56fbe88344f5dc349
+S -- main.nomi 105 --
+S fn show<T>(x: T) -> String where T: Display
+S   "${x}"
+S end
+S
+S fn render() -> String
+S   show(Some((1, 2)))
+S end
+S
+S
+T ok main.nomi
+T --- stderr ---
+T warning: `T` is used only as the type of `x`, under one bound: write `x: Display`
+T  --> main.nomi:1:9
+T   |
+T 1 | fn show<T>(x: T) -> String where T: Display
+T   |         ^
+T   = help: a parameter of type Display takes a value of any implementor, as `T` does; keep `T` when the caller's type matters past the call
+T
+C TestDisplayOfStructuralTypesAdmitsDisplayParts@6ebb72b5
+A check main.nomi
+E 0
+N 0
+H 09193fee271afa4857b3f8c43ff1c6e657aaa0bec09ba0c56fbe88344f5dc349
+S -- main.nomi 112 --
+S fn show<T>(x: T) -> String where T: Display
+S   "${x}"
+S end
+S
+S fn render() -> String
+S   "${{a: 1, b: [Some(2)]}}"
+S end
+S
+S
+T ok main.nomi
+T --- stderr ---
+T warning: `T` is used only as the type of `x`, under one bound: write `x: Display`
+T  --> main.nomi:1:9
+T   |
+T 1 | fn show<T>(x: T) -> String where T: Display
+T   |         ^
+T   = help: a parameter of type Display takes a value of any implementor, as `T` does; keep `T` when the caller's type matters past the call
+T
+C TestDisplayOfStructuralTypesAdmitsDisplayParts@ca5b46e5
+A check main.nomi
+E 0
+N 0
+H 09193fee271afa4857b3f8c43ff1c6e657aaa0bec09ba0c56fbe88344f5dc349
+S -- main.nomi 103 --
+S fn show<T>(x: T) -> String where T: Display
+S   "${x}"
+S end
+S
+S fn render() -> String
+S   show([(1, "x")])
+S end
+S
+S
+T ok main.nomi
+T --- stderr ---
+T warning: `T` is used only as the type of `x`, under one bound: write `x: Display`
+T  --> main.nomi:1:9
+T   |
+T 1 | fn show<T>(x: T) -> String where T: Display
+T   |         ^
+T   = help: a parameter of type Display takes a value of any implementor, as `T` does; keep `T` when the caller's type matters past the call
+T
+C TestDisplayOfStructuralTypesAdmitsDisplayParts@e280c98a
+A check main.nomi
+E 0
+N 0
+H 09193fee271afa4857b3f8c43ff1c6e657aaa0bec09ba0c56fbe88344f5dc349
+S -- main.nomi 110 --
+S fn show<T>(x: T) -> String where T: Display
+S   "${x}"
+S end
+S
+S fn render() -> String
+S   show({a: Some((1, 2))})
+S end
+S
+S
+T ok main.nomi
+T --- stderr ---
+T warning: `T` is used only as the type of `x`, under one bound: write `x: Display`
+T  --> main.nomi:1:9
+T   |
+T 1 | fn show<T>(x: T) -> String where T: Display
+T   |         ^
+T   = help: a parameter of type Display takes a value of any implementor, as `T` does; keep `T` when the caller's type matters past the call
+T
+C TestDisplayOfStructuralTypesAdmitsDisplayParts@e59aa618
+A check main.nomi
+E 0
+N 0
+H 09193fee271afa4857b3f8c43ff1c6e657aaa0bec09ba0c56fbe88344f5dc349
+S -- main.nomi 105 --
+S fn show<T>(x: T) -> String where T: Display
+S   "${x}"
+S end
+S
+S fn render() -> String
+S   show((1, Some(2)))
+S end
+S
+S
+T ok main.nomi
+T --- stderr ---
+T warning: `T` is used only as the type of `x`, under one bound: write `x: Display`
+T  --> main.nomi:1:9
+T   |
+T 1 | fn show<T>(x: T) -> String where T: Display
+T   |         ^
+T   = help: a parameter of type Display takes a value of any implementor, as `T` does; keep `T` when the caller's type matters past the call
+T
+C TestDisplayOfStructuralTypesRejectsAPartWithoutDisplay@0149dcc9
+A check main.nomi
+E 1
+N 0
+H 96fcf0908f18949cf65db51eac83eeb0855c80d1141b2ae9117549ac7b9ff6d5
+S -- main.nomi 159 --
+S struct Q
+S   a: Int
+S end
+S
+S fn inc(x: Int) -> Int
+S   x + 1
+S end
+S
+S fn show<T>(x: T) -> String where T: Display
+S   "${x}"
+S end
+S
+S fn render() -> String
+S   show((1, inc))
+S end
+S
+S
+T --- stderr ---
+T error: (Int, (Int) -> Int) does not implement Display (required by `where T: Display`)
+T   --> main.nomi:14:3
+T    |
+T 14 |   show((1, inc))
+T    |   ^^^^
+T    = help: `(Int, (Int) -> Int)` is Display when each part is, and `(Int) -> Int` is not: a function value has no `Display`
+T
+C TestDisplayOfStructuralTypesRejectsAPartWithoutDisplay@17b3fb45
+A check main.nomi
+E 1
+N 0
+H 41aa593f9cc6ef925556445746ac2818af6e4cfe2810b6a41428e171cae1f06d
+S -- main.nomi 158 --
+S struct Q
+S   a: Int
+S end
+S
+S fn inc(x: Int) -> Int
+S   x + 1
+S end
+S
+S fn show<T>(x: T) -> String where T: Display
+S   "${x}"
+S end
+S
+S fn render() -> String
+S   "${(1, inc)}"
+S end
+S
+S
+T --- stderr ---
+T error: no impl of `Display` for `(Int) -> Int`; a function value has no `Display`
+T   --> main.nomi:14:6
+T    |
+T 14 |   "${(1, inc)}"
+T    |      ^
+T
+C TestDisplayOfStructuralTypesRejectsAPartWithoutDisplay@4420a69c
+A check main.nomi
+E 1
+N 0
+H d8a921d5bfc5f61ccee93d12812bcd55ea81b77fe19e0af580f41e16b3d2cf63
+S -- main.nomi 163 --
+S struct Q
+S   a: Int
+S end
+S
+S fn inc(x: Int) -> Int
+S   x + 1
+S end
+S
+S fn show<T>(x: T) -> String where T: Display
+S   "${x}"
+S end
+S
+S fn render() -> String
+S   show((1, Q{a: 1}))
+S end
+S
+S
+T --- stderr ---
+T error: (Int, Q) does not implement Display (required by `where T: Display`)
+T   --> main.nomi:14:3
+T    |
+T 14 |   show((1, Q{a: 1}))
+T    |   ^^^^
+T    = help: `(Int, Q)` is Display when each part is, and `Q` is not: add `derive Display` to `Q` or write an `impl Display for Q` block with `fn to_string(value: Q) -> String`
+T
+C TestDisplayOfStructuralTypesRejectsAPartWithoutDisplay@8d0839f8
+A check main.nomi
+E 1
+N 0
+H 7a415644a6d0c2900172c2df3f9a9fcb9515774fc4008ff9c753d5596f55318c
+S -- main.nomi 159 --
+S struct Q
+S   a: Int
+S end
+S
+S fn inc(x: Int) -> Int
+S   x + 1
+S end
+S
+S fn show<T>(x: T) -> String where T: Display
+S   "${x}"
+S end
+S
+S fn render() -> String
+S   "${[Q{a: 1}]}"
+S end
+S
+S
+T --- stderr ---
+T error: no impl of `Display` for `Q` (required to interpolate it)
+T   --> main.nomi:14:6
+T    |
+T 14 |   "${[Q{a: 1}]}"
+T    |      ^
+T    = help: add `derive Display` to `Q` or write an `impl Display for Q` block
+T
+C TestDisplayOfStructuralTypesRejectsAPartWithoutDisplay@d486f748
+A check main.nomi
+E 1
+N 0
+H 1ddc3b176c1a060a141c5c88b95ce7d03824f610987d0d512f1150ac998dbe92
+S -- main.nomi 162 --
+S struct Q
+S   a: Int
+S end
+S
+S fn inc(x: Int) -> Int
+S   x + 1
+S end
+S
+S fn show<T>(x: T) -> String where T: Display
+S   "${x}"
+S end
+S
+S fn render() -> String
+S   "${{q: Q{a: 1}}}"
+S end
+S
+S
+T --- stderr ---
+T error: no impl of `Display` for `Q` (required to interpolate it)
+T   --> main.nomi:14:6
+T    |
+T 14 |   "${{q: Q{a: 1}}}"
+T    |      ^
+T    = help: add `derive Display` to `Q` or write an `impl Display for Q` block
+T
+C TestDisplayOfStructuralTypesRejectsAPartWithoutDisplay@d4ee3fb8
+A check main.nomi
+E 1
+N 0
+H 8e2126892202261aa2ffaca2ba6f267296a442218e57938ad3ad22170793dd18
+S -- main.nomi 153 --
+S struct Q
+S   a: Int
+S end
+S
+S fn inc(x: Int) -> Int
+S   x + 1
+S end
+S
+S fn show<T>(x: T) -> String where T: Display
+S   "${x}"
+S end
+S
+S fn render() -> String
+S   "${inc}"
+S end
+S
+S
+T --- stderr ---
+T error: no impl of `Display` for `(Int) -> Int`; a function value has no `Display`
+T   --> main.nomi:14:6
+T    |
+T 14 |   "${inc}"
+T    |      ^^^
+T
+C TestDisplayOfStructuralTypesRejectsAPartWithoutDisplay@f74b7f54
+A check main.nomi
+E 1
+N 0
+H 134f359c24b516a22f55b4d0b10ccd26a5bb2a96dfeacc52643c6d89741a97fd
+S -- main.nomi 162 --
+S struct Q
+S   a: Int
+S end
+S
+S fn inc(x: Int) -> Int
+S   x + 1
+S end
+S
+S fn show<T>(x: T) -> String where T: Display
+S   "${x}"
+S end
+S
+S fn render() -> String
+S   "${(1, Q{a: 1})}"
+S end
+S
+S
+T --- stderr ---
+T error: no impl of `Display` for `Q` (required to interpolate it)
+T   --> main.nomi:14:6
+T    |
+T 14 |   "${(1, Q{a: 1})}"
+T    |      ^
+T    = help: add `derive Display` to `Q` or write an `impl Display for Q` block
+T

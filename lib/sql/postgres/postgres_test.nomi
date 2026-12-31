@@ -283,8 +283,8 @@ fn until_waiting?(listener: Listener, steps: Int = 1000) -> Bool
     end
 end
 
-// A task that was canceled while it waited in Go either unwinds
-// (`Canceled`) or returns the `Timeout` its Go call returned.
+// A task that was canceled while it waited in the host either unwinds
+// (`Canceled`) or returns the `Timeout` its call returned.
 fn saw_cancel?<T>(outcome: Outcome<Result<T, sql.Error>>) -> Bool
     case outcome
         .Canceled                          -> True

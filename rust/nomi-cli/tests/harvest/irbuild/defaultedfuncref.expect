@@ -1,0 +1,175 @@
+# Programs that tests of the Go compiler and engine ran, and what each prints.
+# rust/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 3
+declared-cases 0
+failing 0
+C TestDefaultedFuncRef_FillsAtAGenericPipeHead@70194b27
+A run main.nomi
+E 0
+N 0
+H 7107afdf05f6233e6c34ac6e34705b63a203940410fc9146897a8a690757b836
+S -- main.nomi 996 --
+S import std::io
+S
+S fn run<T>(f: (String) -> T, s: String) -> T
+S     f(s)
+S end
+S
+S fn run_all<T>(fs: List<(String) -> T>, s: String) -> List<T>
+S     fs |> Iter.map(fn f -> f(s)) |> Iter.to_list()
+S end
+S
+S fn run_option<T>(f: (String) -> Option<T>, s: String) -> Option<T>
+S     f(s)
+S end
+S
+S fn run_pairs<K, T>(ps: List<(K, (String) -> T)>, s: String) -> List<(K, T)>
+S     ps |> Iter.map(fn p -> (p.first, p.second(s))) |> Iter.to_list()
+S end
+S
+S fn scale(s: String, by: Int = 10) -> Option<Int>
+S     Some(String.length(s) * by)
+S end
+S
+S fn twice(s: String) -> Option<Int>
+S     Some(String.length(s) * 2)
+S end
+S
+S fn size(s: String) -> Int
+S     String.length(s)
+S end
+S
+S fn main()
+S     io.inspect(run(scale, "ab"))
+S     io.inspect(scale |> run("ab"))
+S     io.inspect(size |> run("abc"))
+S     io.inspect((fn s -> s + "!") |> run("x"))
+S     io.inspect(run_all([scale, twice], "a"))
+S     io.inspect([scale, twice] |> run_all("a"))
+S     io.inspect(scale |> run_option("abc"))
+S     io.inspect([("ten", scale), ("two", twice)] |> run_pairs("a"))
+S end
+S
+S
+T Some(20)
+T Some(20)
+T 3
+T "x!"
+T [Some(10), Some(2)]
+T [Some(10), Some(2)]
+T Some(30)
+T [("ten", Some(10)), ("two", Some(2))]
+T
+C TestDefaultedFuncRef_FillsWhereFewerParametersAreExpected@83e721ac
+A run main.nomi
+E 0
+N 0
+H 368c8487ac0fda957956271090ceab5a8a9e96974711f89a8f57bdc962914d46
+S -- lib.nomi 72 --
+S pub fn shout(s: String, mark: String = "!!") -> String
+S     s + mark
+S end
+S
+S -- main.nomi 1030 --
+S import
+S     std::io
+S     lib
+S     lib.shout
+S end
+S
+S fn greet(name: String, punct: String = "!") -> String
+S     name + punct
+S end
+S
+S fn seed(n: Int = 7) -> Int
+S     n
+S end
+S
+S fn apply(f: (String) -> String, s: String) -> String
+S     f(s)
+S end
+S
+S struct Greeter
+S     run: (String) -> String
+S end
+S
+S fn pick(loud: Bool) -> (String) -> String
+S     if loud then shout else greet
+S end
+S
+S fn main()
+S     io.inspect(["a", "b"] |> Iter.map(greet) |> Iter.to_list())
+S     io.inspect(Option.map(Some("c"), lib.shout))
+S     io.inspect(["d"] |> Iter.map(shout) |> Iter.to_list())
+S     io.inspect([["e", "f"], ["g"]] |> Iter.map(String.join) |> Iter.to_list())
+S     f: (String) -> String = greet
+S     io.inspect(f("h"))
+S     io.inspect(apply(greet, "i"))
+S     io.inspect(apply(f: lib.shout, s: "j"))
+S     io.inspect(greet |> apply("n"))
+S     io.inspect((Greeter{run: greet}).run("k"))
+S     fs: List<(String) -> String> = [greet, shout]
+S     io.inspect(fs |> Iter.map(fn g -> g("l")) |> Iter.to_list())
+S     io.inspect(pick(True)("m"))
+S     s: () -> Int = seed
+S     io.inspect(s())
+S end
+S
+S
+T ["a!", "b!"]
+T Some("c!!")
+T ["d!!"]
+T ["ef", "g"]
+T "h!"
+T "i!"
+T "j!!"
+T "n!"
+T "k!"
+T ["l!", "l!!"]
+T "m!!"
+T 7
+T
+C TestDefaultedFuncRef_IsTheFullFunction@0505d035
+A run main.nomi
+E 0
+N 0
+H 7219b8df4118aab4ec58486489cc6ee6d80b160b7d2120007cf4d3d56de73333
+S -- lib.nomi 79 --
+S pub fn greet(name: String, punct: String = "!") -> String
+S     name + punct
+S end
+S
+S -- main.nomi 363 --
+S import
+S     std::io
+S     lib
+S end
+S
+S fn greet(name: String, punct: String = "!") -> String
+S     name + punct
+S end
+S
+S fn apply2(f: (String, String) -> String) -> String
+S     f("x", "y")
+S end
+S
+S fn main()
+S     f = greet
+S     io.print(f("a", "?"))
+S     io.print(apply2(greet))
+S     g = lib.greet
+S     io.print(g("b", "."))
+S     io.print(apply2(lib.greet))
+S     io.print(greet("c"))
+S end
+S
+S
+T a?
+T xy
+T b.
+T xy
+T c!
+T

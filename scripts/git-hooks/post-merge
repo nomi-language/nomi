@@ -23,7 +23,7 @@ root="$(git rev-parse --show-toplevel)"
 changed="$(git diff --name-only ORIG_HEAD HEAD 2>/dev/null)" || exit 0
 
 targets=()
-if grep -qE '(\.go$|^go\.(mod|sum)$|^std/)' <<<"$changed"; then
+if grep -qE '^(rust|std)/' <<<"$changed"; then
   targets+=(cli)
 fi
 if grep -qE '^(tree-sitter-nomi/(src|queries)/|editors/(nvim|helix|zed)/)' <<<"$changed"; then

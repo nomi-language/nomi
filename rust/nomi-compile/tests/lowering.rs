@@ -1,0 +1,850 @@
+//! What a build does with the functions that a program asks for.
+
+use std::collections::BTreeMap;
+use std::sync::atomic::{AtomicUsize, Ordering};
+use std::sync::{Arc, Mutex};
+
+use nomi_build::program::Missing;
+use nomi_check::arena::FileId;
+use nomi_compile::{Compiled, Refused, Setting};
+use nomi_vm::{run_on, run_tests, Clock, Host, Program, Stopper, TestFile, Unit};
+
+/// More functions than any of these programs has with what it calls of std.
+const MOST: usize = 5_000;
+
+/// The image of the program `text`.
+fn compiled(text: &str) -> Compiled {
+    compiled_of(&[("main", text)])
+}
+
+/// The image of the program of `files`, whose first is its entry. It panics when
+/// the build goes on past [`MOST`] functions.
+fn compiled_of(files: &[(&str, &str)]) -> Compiled {
+    let mut sources = nomi_compile::std::shared().clone();
+    let mut names: BTreeMap<FileId, String> = BTreeMap::new();
+    for (name, text) in files {
+        let file = sources.add("", name, text).expect("it parses");
+        names.insert(file, format!("{name}.nomi"));
+        sources.entry.get_or_insert(file);
+    }
+    let setting = Setting {
+        names: &names,
+        paths: &names,
+        root: "",
+        manifest: None,
+    };
+    let program = nomi_compile::check(&sources, &names);
+    let program = program.unwrap_or_else(|why| refused(why));
+    let lowered = AtomicUsize::new(0);
+    sources.stop = Some(Arc::new(move || {
+        let n = lowered.fetch_add(1, Ordering::Relaxed);
+        assert!(n < MOST, "the build does not end");
+        false
+    }));
+    let made = nomi_compile::lower(&sources, program, setting);
+    made.unwrap_or_else(|why| refused(why))
+}
+
+fn refused(why: Refused) -> ! {
+    match why {
+        Refused::Checker(all) => panic!("{}", nomi_compile::lines(&all)),
+        Refused::Builder(gap) => panic!("{}", gap.0),
+    }
+}
+
+fn printed(made: Compiled) -> String {
+    let program = Program::load(&made.bytes().expect("it is an image")).expect("it links");
+    let out = Arc::new(Mutex::new(Vec::new()));
+    let to = out.clone();
+    let host = Host {
+        output: Some(Box::new(move |_, octets: &[u8]| {
+            to.lock().unwrap().extend_from_slice(octets)
+        })),
+        ..Host::default()
+    };
+    run_on(&Arc::new(program), u64::MAX, Clock::Moved(0), host);
+    let out = out.lock().unwrap();
+    String::from_utf8(out.clone()).expect("it is text")
+}
+
+/// The one function that `made` is without, where it says so.
+fn missing(made: &Compiled) -> (&Missing, usize, usize) {
+    let [one] = &*made.gaps else {
+        let all: Vec<_> = made.gaps.iter().map(|x| &x.what).collect();
+        panic!("it is made without {all:?}");
+    };
+    (one, one.pos.line as usize, one.pos.col as usize)
+}
+
+const ENDLESS: &str = "the chain does not terminate";
+
+#[test]
+fn instances_that_grow_without_end_are_refused() {
+    let made = compiled(
+        r#"import std::io
+
+interface Up
+    fn up(value: self, n: Int) -> Int
+end
+
+struct Box<T>
+    value: T
+end
+
+struct Wrap<T>
+    inner: T
+end
+
+impl Up for Box<T>
+    fn up(b: Box<T>, n: Int) -> Int
+        if n <= 0 then 0 else 1 + Up.up(Wrap{inner: b}, n - 1)
+    end
+end
+
+impl Up for Wrap<T>
+    fn up(w: Wrap<T>, n: Int) -> Int
+        if n <= 0 then 0 else 1 + Up.up(Box{value: w}, n - 1)
+    end
+end
+
+fn main()
+    io.print("${Up.up(Box{value: 1}, 3)}")
+end
+"#,
+    );
+    let (one, line, col) = missing(&made);
+    assert_eq!(one.part.as_deref(), Some("this struct literal"));
+    assert!(
+        one.what.starts_with("`fn Up.up for Wrap<Box<"),
+        "{}",
+        one.what
+    );
+    assert!(one.why.0.ends_with(ENDLESS), "{}", one.why.0);
+    assert_eq!((line, col), (23, 41));
+    // What a run calls is there.
+    assert_eq!(printed(made), "3\n");
+}
+
+#[test]
+fn instances_that_grow_through_a_list_are_refused() {
+    let made = compiled(
+        r#"import std::io
+
+interface Up
+    fn up(value: self, n: Int) -> Int
+end
+
+impl Up for List<T>
+    fn up(b: List<T>, n: Int) -> Int
+        if n <= 0 then 0 else 1 + Up.up({"a" => b}, n - 1)
+    end
+end
+
+impl Up for Map<K, T>
+    fn up(w: Map<K, T>, n: Int) -> Int
+        if n <= 0 then 0 else 1 + Up.up([w], n - 1)
+    end
+end
+
+fn main()
+    io.print("${Up.up([1], 3)}")
+end
+"#,
+    );
+    let (one, ..) = missing(&made);
+    assert_eq!(one.part, None);
+    assert!(one.why.0.ends_with(ENDLESS), "{}", one.why.0);
+    assert_eq!(printed(made), "3\n");
+}
+
+/// Nothing calls the rule at the interface that bounds its type, and the
+/// elements have no one order there.
+#[test]
+fn a_rule_that_only_a_type_can_answer_is_not_missing() {
+    const SORTED: &str = r#"import std::io
+
+subtype Sorted<T> List<T> where T: Comparable
+    when fn xs -> xs == Iter.sort(xs)
+end
+"#;
+    let unused = format!("{SORTED}\nfn main()\n    io.print(\"ran\")\nend\n");
+    let made = compiled(&unused);
+    assert!(made.gaps.is_empty(), "{}", made.gaps[0].what);
+    assert_eq!(printed(made), "ran\n");
+
+    let used = format!(
+        r#"{SORTED}
+fn main()
+    io.print("${{Option.some?(Sorted.option_from([1, 2]))}}")
+    io.print("${{Option.some?(Sorted.option_from([2, 1]))}}")
+end
+"#
+    );
+    let made = compiled(&used);
+    assert!(made.gaps.is_empty(), "{}", made.gaps[0].what);
+    assert_eq!(printed(made), "True\nFalse\n");
+}
+
+#[test]
+fn a_set_answers_as_an_interface_value() {
+    let made = compiled(
+        r#"import std::io
+
+fn has?(xs: Contains<Int>, x: Int) -> Bool
+    Contains.contains?(xs, x)
+end
+
+fn main()
+    xs = Iter.to_set([1, 2])
+    io.print("${has?(xs, 2)} ${has?(xs, 3)}")
+end
+"#,
+    );
+    assert!(made.gaps.is_empty(), "{}", made.gaps[0].why.0);
+    assert_eq!(printed(made), "True False\n");
+}
+
+/// What a run of `text` prints, whose build is without nothing.
+fn ran(text: &str) -> String {
+    let made = compiled(text);
+    assert!(made.gaps.is_empty(), "{}", made.gaps[0].why.0);
+    printed(made)
+}
+
+#[test]
+fn a_call_on_an_interface_value_takes_the_defaults_of_its_impl() {
+    let text = r#"import std::io
+
+interface Shape
+    fn side(value: self) -> Int
+
+    open fn area(value: self, scale: Int = 1, tail: Int = scale + Shape.side(value)) -> Int
+        Shape.side(value) * scale + tail
+    end
+end
+
+struct Circle
+    r: Int
+end
+
+impl Shape for Circle
+    fn side(c: Circle) -> Int
+        c.r
+    end
+
+    fn area(c: Circle, scale: Int = c.r * 10, tail: Int) -> Int
+        c.r * scale + tail
+    end
+end
+
+struct Dot
+    n: Int
+end
+
+impl Shape for Dot
+    fn side(d: Dot) -> Int
+        d.n
+    end
+end
+
+struct Box<T>
+    v: T
+end
+
+impl Shape for Box<T>
+    fn side(_: Box<T>) -> Int
+        1
+    end
+
+    fn area(_: Box<T>, scale: Int = 5, tail: Int = scale * 3) -> Int
+        scale + tail
+    end
+end
+
+fn main()
+    shapes: List<Shape> = [Circle{r: 2}, Dot{n: 3}, Box{v: "a"}]
+    io.print("${shapes |> Iter.map(fn x -> Shape.area(x)) |> Iter.to_list()}")
+    io.print("${shapes |> Iter.map(fn x -> Shape.area(x, 2)) |> Iter.to_list()}")
+end
+"#;
+    assert_eq!(ran(text), "[62, 7, 20]\n[8, 11, 8]\n");
+}
+
+/// One of a type that an enum embeds is compared with one of the enum as the
+/// enum, on either side.
+#[test]
+fn an_embedded_value_is_compared_as_its_enum() {
+    let text = r#"import std::io
+
+struct Circle
+    radius: Float
+end
+
+enum Shape
+    embeds Circle
+    Point
+end
+
+derive Equatable for Circle
+
+derive Equatable for Shape
+
+enum Grown
+    embeds Circle
+    Large
+end
+
+impl Equatable for Grown
+    fn equal?(a: Grown, b: Grown) -> Bool
+        case (a, b)
+            (.Large, .Large) -> True
+            (.Circle{radius: r}, .Circle{radius: q}) -> r + 1.0 == q
+            _ -> False
+        end
+    end
+end
+
+fn main()
+    c = Circle{radius: 1.0}
+    s: Shape = c
+    p: Shape = Shape.Point
+    io.print("${c == s} ${s == c} ${c == p} ${p != c}")
+    io.print("${Some(c) == Some(s)} ${Some(p) == Some(c)} ${Some(c) != Some(p)}")
+    g: Grown = Circle{radius: 2.0}
+    io.print("${c == g} ${g == c}")
+    e: Equatable = c
+    io.print("${c == e} ${e == c}")
+end
+"#;
+    let want = "True True False True\nTrue False True\nTrue False\nTrue True\n";
+    assert_eq!(ran(text), want);
+}
+
+#[test]
+fn a_collection_answers_its_hash_by_every_name_of_it() {
+    let text = r#"import std::io
+
+fn same?<T>(a: T, b: T) -> Bool where T: Hashable
+    T.hash(a) == T.hash(b)
+end
+
+fn hashed(xs: List<Hashable>) -> List<Int>
+    xs |> Iter.map(Hashable.hash) |> Iter.to_list()
+end
+
+fn main()
+    xs: List<Hashable> = [[1, 2], {"a" => 1}, Set[1], Vector[1, 2]]
+    ys: List<Hashable> = [[1, 2], {"a" => 1}, Set[1], Vector[1, 2]]
+    io.print("${hashed(xs) == hashed(ys)}")
+    io.print("${same?([1], [1])} ${same?([1], [2])}")
+    f: (List<Int>) -> Int = List.hash
+    io.print("${f([1, 2]) == Hashable.hash([1, 2])}")
+    all = [[1], [1]] |> Iter.map(List.hash) |> Iter.to_list()
+    io.print("${all == [List.hash([1]), Hashable.hash([1])]}")
+end
+"#;
+    assert_eq!(ran(text), "True\nTrue False\nTrue\nTrue\n");
+}
+
+#[test]
+fn a_once_that_reads_itself_is_named_as_it_is_written() {
+    let of_file = r#"import std::io
+
+fn read_seed() -> Int
+    seed
+end
+
+fn apply(f: () -> Int) -> Int
+    f()
+end
+
+once seed: Int = apply(read_seed) + 1
+
+fn main()
+    io.print("seed ${seed}")
+end
+"#;
+    let said = "line 4: cyclic 'once' binding: 'seed' depends on itself\n";
+    assert_eq!(ran(of_file), said);
+    let of_type = r#"import std::io
+
+type Seed(Int)
+
+    once first: Int = apply(grow)
+end
+
+fn grow() -> Int
+    Seed.first + 1
+end
+
+fn apply(f: () -> Int) -> Int
+    f()
+end
+
+fn main()
+    io.print("${Seed.first}")
+end
+"#;
+    let said = "line 9: cyclic 'once' binding: 'Seed.first' depends on itself\n";
+    assert_eq!(ran(of_type), said);
+}
+
+/// A call of std that leaves a default out before what it gives shows what it
+/// is given when the function has type parameters, as `Iter.sort_by` does, and
+/// its value alone when it has none.
+#[test]
+fn a_report_has_the_arguments_after_one_left_out() {
+    let text = r#"import std::strings.ListWidth
+
+test "generic"
+    assert Iter.sort_by(["bb", "a"], key: String.length) == ["bb", "a"]
+end
+
+test "not generic"
+    w = ListWidth.Short
+    assert String.join_list(["a", "b"], Locale"en", width: w) == "a and b"
+end
+"#;
+    let report = report(text);
+    let row = |x: &&str| x.starts_with("      ") && !x.starts_with("        ");
+    let want = [
+        "      String.length",
+        "      Iter.sort_by([\"bb\", \"a\"], key: String.length)",
+        "      String.join_list([\"a\", \"b\"], Locale\"en\", width: w)",
+    ];
+    assert_eq!(
+        report.lines().filter(row).collect::<Vec<_>>(),
+        want,
+        "{report}"
+    );
+}
+
+#[test]
+fn an_assertion_by_another_name_has_the_stages_of_a_pipe() {
+    let text = r#"import std::testing.{check as verify}
+
+test "piped"
+    done = [1, 2] |> Iter.any_match?(fn n -> n > 5)
+    assert verify(done)
+end
+"#;
+    let report = report(text);
+    let stage = r#"AssertionPipelineStage{expression: "[1, 2]", value: "[1, 2]"}"#;
+    assert!(report.contains(stage), "{report}");
+}
+
+/// What a run of the tests of `text` reports.
+fn report(text: &str) -> String {
+    let made = compiled(text);
+    assert!(made.gaps.is_empty(), "{}", made.gaps[0].why.0);
+    let program = Program::load(&made.bytes().expect("it is an image")).expect("it links");
+    let unit = Unit {
+        program: Arc::new(program),
+        main: false,
+        label: String::new(),
+        files: Host::default().files,
+        display: None,
+        stopper: Stopper::default(),
+    };
+    let tested = run_tests(&[TestFile::Image(unit)], None, u64::MAX, Clock::Moved(0));
+    String::from_utf8(tested.ran.output.stdout).expect("it is text")
+}
+
+#[test]
+fn a_named_step_ends_a_walk_of_another_file() {
+    let text = printed(compiled_of(&[
+        (
+            "main",
+            r"import
+    std::io
+    steps
+end
+
+fn main()
+    io.inspect(Iter.map([3, -1, 4, 500, 6], steps.keep) |> Iter.to_list())
+    io.inspect(Iter.loop(0, steps.step))
+end
+",
+        ),
+        (
+            "steps",
+            r"pub fn keep(n: Int) -> Int
+    if n < 0 then continue
+    if n > 100 then break n
+    n * 2
+end
+
+pub fn step(n: Int) -> Int
+    if n >= 3 then break n * 100
+    n + 1
+end
+",
+        ),
+    ]));
+    assert_eq!(text, "[6, 8, 500]\n300\n");
+}
+
+#[test]
+fn std_testings_check_is_a_function_value() {
+    let text = ran(r"import
+    std::io
+    std::testing.{check as verify}
+end
+
+fn main()
+    io.inspect([True, False] |> Iter.map(verify) |> Iter.map(Result.ok?) |> Iter.to_list())
+end
+");
+    assert_eq!(text, "[True, False]\n");
+}
+
+#[test]
+fn a_range_over_a_type_of_the_program_knows_its_count() {
+    let text = ran(r"import std::io
+
+type Id Int end
+
+derive Equatable for Id
+derive Comparable for Id
+derive Debug for Id
+
+impl Discrete for Id
+    fn next(Id(n)) -> Option<Id>
+        Some(Id(n + 1))
+    end
+
+    fn steps_between(Id(a), Id(b)) -> Option<Int>
+        Some(b - a)
+    end
+end
+
+fn main()
+    io.inspect(Iter.known_count(Id(1)..=Id(4)))
+end
+");
+    assert_eq!(text, "Some(4)\n");
+}
+
+#[test]
+fn a_default_reads_what_a_parameters_pattern_names() {
+    let text = ran(r"import std::io
+
+fn area((w, h): (Int, Int), scale: Int = h) -> Int
+    w * h * scale
+end
+
+fn main()
+    io.print(area((2, 3)))
+    io.print(area(scale: 1, (2, 3)))
+end
+");
+    assert_eq!(text, "18\n6\n");
+}
+
+#[test]
+fn a_dispatched_default_is_the_impls_and_reads_its_own_arguments() {
+    let text = ran(r#"import std::io
+
+interface Shape
+    fn side(value: self) -> Int
+
+    open fn area(value: self, scale: Int = 1, tail: Int = scale + Shape.side(value)) -> Int
+        Shape.side(value) * scale + tail
+    end
+end
+
+struct Ring
+    r: Int
+end
+
+impl Shape for Ring
+    fn side(g: Ring) -> Int
+        g.r
+    end
+
+    fn area(g: Ring, scale: Int = g.r * 10, tail: Int) -> Int
+        g.r * scale + tail
+    end
+end
+
+fn bounded<T>(x: T) -> Int where T: Shape
+    T.area(x)
+end
+
+fn main()
+    ring = Ring{r: 2}
+    io.print("${Shape.area(ring)} ${Shape.area(value: ring, tail: 1)} ${bounded(ring)}")
+end
+"#);
+    assert_eq!(text, "62 41 62\n");
+}
+
+#[test]
+fn instances_of_a_type_around_a_value_dispatch_apart() {
+    let text = ran(r#"import std::io
+
+type Tagged<P> Int end
+
+struct Meters
+end
+
+struct Feet
+end
+
+interface Units
+    fn symbol() -> String
+end
+
+impl Units for Meters
+    fn symbol() -> String
+        "m"
+    end
+end
+
+impl Units for Feet
+    fn symbol() -> String
+        "ft"
+    end
+end
+
+interface Named
+    fn name(value: self) -> String
+end
+
+impl Named for Tagged<P> where P: Units
+    fn name(Tagged(n): Tagged<P>) -> String
+        "${n} ${Units.symbol<P>()}"
+    end
+end
+
+fn main()
+    a: Tagged<Meters> = Tagged(5)
+    b: Tagged<Feet> = Tagged(6)
+    all: List<Named> = [a, b]
+    io.inspect(all |> Iter.map(Named.name) |> Iter.to_list())
+end
+"#);
+    assert_eq!(
+        text,
+        r#"["5 m", "6 ft"]
+"#
+    );
+}
+
+#[test]
+fn a_value_of_std_is_shown_through_display() {
+    let text = ran(r"import
+    std::io
+    std::calendar.Date
+end
+
+fn main()
+    days: List<Display> = [Date`2026-01-05`]
+    io.inspect(Iter.map(days, Display.to_string) |> Iter.to_list())
+end
+");
+    assert_eq!(
+        text,
+        r#"["2026-01-05"]
+"#
+    );
+}
+
+#[test]
+fn an_iter_is_shown_as_the_debug_of_its_source_says() {
+    let lib = r#"pub opaque struct Walk<T>
+    item: T
+end
+
+impl Iter for Walk<T>
+    fn each_while?(walk: Walk<T>, yield: (T) -> Bool) -> Bool
+        yield(walk.item)
+    end
+end
+
+pub fn walk(n: Int) -> Iter<Int>
+    Walk{item: n}
+end
+
+pub struct Secret
+    n: Int
+end
+
+impl Debug for Secret
+    fn inspect(_secret: Secret) -> String
+        "Secret(<hidden>)"
+    end
+end
+
+impl Iter for Secret
+    fn each_while?(secret: Secret, yield: (Int) -> Bool) -> Bool
+        yield(secret.n)
+    end
+end
+
+pub fn secret(n: Int) -> Iter<Int>
+    Secret{n:}
+end
+"#;
+    let main = r"import
+    lib
+    std::io
+    std::tasks.Task
+end
+
+fn main()
+    io.inspect(lib.walk(1))
+    io.inspect([lib.secret(2)])
+    io.inspect(Task.map([3], fn n -> n))
+end
+";
+    let text = printed(compiled_of(&[("main", main), ("lib", lib)]));
+    assert_eq!(
+        text,
+        "<opaque Walk>\n[Secret(<hidden>)]\n<opaque Spawned>\n"
+    );
+}
+
+#[test]
+fn a_wrapped_type_is_equal_as_its_impl_says() {
+    let text = ran(r"import std::io
+
+type Digit Int end
+
+impl Equatable for Digit
+    fn equal?(Digit(a), Digit(b)) -> Bool
+        Int.remainder(a, 10) == Int.remainder(b, 10)
+    end
+end
+
+type Wrap Digit end
+
+derive Equatable for Wrap
+
+fn main()
+    io.print(Wrap(Digit(1)) == Wrap(Digit(11)))
+end
+");
+    assert_eq!(text, "True\n");
+}
+
+#[test]
+fn what_bool_embeds_equals_itself() {
+    let text = ran(r#"import std::io
+
+fn same?(b: Bool) -> Bool
+    case b
+        Bool.False(x) -> x == x
+        Bool.True(y)  -> y != y
+    end
+end
+
+fn main()
+    io.print("${same?(False)} ${same?(True)}")
+end
+"#);
+    assert_eq!(text, "True False\n");
+}
+
+#[test]
+fn an_embedded_value_is_an_operand_of_its_enums_equality() {
+    let text = ran(r#"import std::io
+
+struct Circle
+    r: Int
+end
+
+enum Shape
+    embeds Circle
+    Dot
+end
+
+derive Equatable for Circle
+derive Equatable for Shape
+
+fn main()
+    io.print("${Shape.equal?(Circle{r: 1}, Shape.Dot)}")
+end
+"#);
+    assert_eq!(text, "False\n");
+}
+
+#[test]
+fn a_value_held_as_an_interface_has_the_hash_of_its_equality() {
+    let text = ran(r#"import std::io
+
+interface Show
+    fn show(value: self) -> String
+end
+
+struct P
+    x: Int
+end
+
+impl Show for P
+    fn show(p: P) -> String
+        "p${p.x}"
+    end
+end
+
+fn main()
+    a: Show = P{x: 1}
+    b: Show = P{x: 1}
+    io.print(Hashable.hash(a) == Hashable.hash(b))
+end
+"#);
+    assert_eq!(text, "True\n");
+}
+
+#[test]
+fn an_or_pattern_inside_another_binds_the_same_name() {
+    let text = ran(r#"import std::io
+
+enum Event
+    A(Int)
+    B(Int)
+end
+
+fn shown(e: Option<Event>) -> String
+    case e
+        Some(.A(n) or .B(0 as n)) or Some(.B(n)) -> "${n}"
+        None                                     -> "none"
+    end
+end
+
+fn main()
+    io.print(shown(Some(.B(7))))
+end
+"#);
+    assert_eq!(text, "7\n");
+}
+
+#[test]
+fn a_value_whose_impl_asks_for_more_than_it_has_is_built_without_it() {
+    let text = r#"interface Unit2
+    fn symbol(unit: self) -> String
+end
+
+struct Bare
+    n: Int
+end
+
+struct Measure<P>
+    amount: Int
+    unit: P
+end
+
+impl Display for Measure<P> where P: Unit2
+    fn to_string(m: Measure<P>) -> String
+        "${m.amount} ${Unit2.symbol(m.unit)}"
+    end
+end
+
+fn main()
+    m = Measure{amount: 1, unit: Bare{n: 2}}
+    _ = (m, 3)
+    dbg m.unit.n
+end
+"#;
+    assert!(compiled(text).gaps.is_empty());
+}
