@@ -331,11 +331,12 @@ core or as many as `--workers <n>` says. It prints the transcript and exits
 with the run's status. For a record the engine does not run it prints the
 reason to stderr and exits 3.
 
-The crates have one line of `unsafe` code, the call that locks a part of a file
-on macOS (`rust/nomi-host/src/files/ofd.rs`), which no crate has. What else the
+The crates have two lines of `unsafe` code, each a call on macOS that no crate
+has: the lock on a part of a file (`rust/nomi-host/src/files/ofd.rs`) and the
+memory of the process (`rust/nomi-host/src/system/task.rs`). What else the
 standard library has no call for comes from others. `signal-hook` hears signals.
-`rustix` reads the machine's name and a file system's size, sets a file's times,
-sends a program a signal, and has a terminal's size and mode. `nix` has the names
+`rustix` reads the machine's name, the size of a page of memory and a file
+system's size, sets a file's times, sends a program a signal, and has a terminal's size and mode. `nix` has the names
 of users and the network interfaces, and locks a part of a file on Linux. These
 three are built on Unix systems alone. `socket2` makes a socket and has its
 options. `getrandom` has the system's random bytes. `rustls`, with `ring`'s ciphers, speaks TLS. What a machine
@@ -356,7 +357,7 @@ cargo build --manifest-path rust/Cargo.toml --target wasm32-wasip1 -p nomi-vm
 Each of these is unsupported when a program reaches it:
 
 - `std::wasm` where the engine is itself WebAssembly.
-- `system.memory`. Rust's allocator does not say what it holds.
+- `system.memory` on Windows, whose call for it needs `unsafe` code.
 - Multipath TCP.
 - On a system that is no Unix: files, the programs it starts, the mode and the
   size of a terminal, the facts about the machine and its user, and the DNS

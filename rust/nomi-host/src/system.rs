@@ -1,7 +1,12 @@
 //! What the machine is: std's `system/host` and `signals/host`, and the zone
 //! it is set to (internal/stdsystem, internal/stdcalendar).
 //!
-//! The machine's name and its users are those of a Unix system.
+//! The machine's name, its users and the memory of the process are those of a
+//! Unix system.
+
+#[cfg(target_os = "macos")]
+#[allow(unsafe_code)]
+mod task;
 
 use std::io::ErrorKind;
 
@@ -38,6 +43,27 @@ pub fn arch() -> &'static str {
 
 fn cpu_count() -> usize {
     std::thread::available_parallelism().map_or(1, usize::from)
+}
+
+/// The octets of memory that the system counts as this process's own, or none
+/// when it does not say. Windows has a call for it that needs `unsafe` code.
+fn resident() -> Result<Option<u64>, Halt> {
+    #[cfg(target_os = "macos")]
+    return Ok(task::resident());
+    // A count of pages, the second there.
+    #[cfg(target_os = "linux")]
+    return Ok(std::fs::read_to_string("/proc/self/statm")
+        .ok()
+        .and_then(|statm| statm.split_whitespace().nth(1)?.parse::<u64>().ok())
+        .map(|pages| pages * rustix::param::page_size() as u64));
+    // A module is told of no memory but its own, in pages of 64 KiB.
+    #[cfg(target_family = "wasm")]
+    return Ok(Some(core::arch::wasm32::memory_size::<0>() as u64 * 65536));
+    #[cfg(not(any(target_os = "macos", target_os = "linux", target_family = "wasm")))]
+    match cfg!(unix) {
+        true => Ok(None),
+        false => Err(Halt::unsupported("system.memory on this system")),
+    }
 }
 
 /// A variable that is set and not empty.
@@ -302,6 +328,10 @@ pub(crate) fn pure(name: &str) -> Option<Pure> {
             let dir = place(&DATA, os(), &variable)?;
             fact("system.data_dir", Ok(dir.map(|dir| path::clean(&dir))))
         },
+        "system/host.memory" => |_| {
+            let resident = resident()?.unwrap_or(0);
+            Ok(Int::from(i64::try_from(resident).unwrap_or(i64::MAX)).answer())
+        },
         // This engine is in no release.
         "system/host.nomi_release" => |_| Ok(None::<String>.answer()),
         "calendar.local_zone_raw" => |_| Ok(Tried(local_zone()?).answer()),
@@ -356,6 +386,27 @@ mod tests {
             String::from_utf8(id.unwrap().stdout).unwrap()
         };
         assert_eq!(user, [id(&["-un"][..]).trim_end(), id(&["-u"]).trim_end()]);
+    }
+
+    /// Give or take what the process takes and returns between the readings,
+    /// which is less than all it has.
+    #[cfg(any(target_os = "macos", target_os = "linux"))]
+    #[test]
+    fn the_memory_is_what_ps_prints() {
+        let memory = || {
+            let said = crate::testing::Caller::default().call("system/host.memory", &[]);
+            i64::read(&said).unwrap()
+        };
+        let before = memory();
+        let ps = std::process::Command::new("ps")
+            .args(["-o", "rss=", "-p", &std::process::id().to_string()])
+            .output();
+        let after = memory();
+        let ps = String::from_utf8(ps.unwrap().stdout).unwrap();
+        let ps = ps.trim().parse::<i64>().unwrap() << 10;
+        let slack = 4 << 20;
+        let near = before.min(after) - slack..=before.max(after) + slack;
+        assert!(near.contains(&ps), "ps prints {ps}, not {near:?}");
     }
 
     fn links(at: &str) -> ReadLink {

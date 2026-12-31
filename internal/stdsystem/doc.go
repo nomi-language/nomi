@@ -18,12 +18,14 @@
 // `["Unavailable", operation, reason]` when the system could not answer.
 // A js/wasm or wasip1 module (system_wasm.go) answers Unsupported for the
 // hostname, the executable, the directories and the user, and 1 for the
-// CPU count; its OS, architecture and memory are what Go reports there.
+// CPU count; its OS and architecture are what Go reports there.
 // No row has an effect class, so `nomi build` refuses no target for them.
 //
-// `memory` reads runtime/metrics, which does not stop the world: the heap's
-// values, live or not yet swept, and every byte the runtime has obtained
-// from the operating system. Go reports no total of the machine's memory
+// `memory` is the process's resident memory, which Go has no function for,
+// so each system is asked in its own way (memory_*.go): proc_info on macOS,
+// /proc/self/statm on Linux, GetProcessMemoryInfo on Windows. A js/wasm or
+// wasip1 module answers the memory Go's runtime has obtained, the module's
+// own, and any other system 0. Go reports no total of the machine's memory
 // that holds on every system, so std::system has none. `runtime` reads
 // the process's task counts from rt (rt.RuntimeCounts,
 // which both task spawns keep with an atomic add) and the collector's
