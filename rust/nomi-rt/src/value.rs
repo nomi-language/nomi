@@ -3,6 +3,7 @@
 use std::borrow::Borrow;
 use std::fmt;
 use std::ops::Deref;
+use std::sync::LazyLock;
 
 use nomi_num::{Decimal, Int};
 
@@ -72,9 +73,23 @@ impl Default for Str {
     }
 }
 
+/// The texts of one ASCII character. A walk over a text gives one for most
+/// of its characters, and so has no memory to take or to free for them.
+static ONES: LazyLock<[Str; 128]> = LazyLock::new(|| {
+    std::array::from_fn(|octet| Str(Shared::new(char::from(octet as u8).into())))
+});
+
 impl From<&str> for Str {
+    #[inline]
     fn from(text: &str) -> Str {
-        text.to_owned().into()
+        let one = match text.as_bytes() {
+            [octet] => ONES.get(usize::from(*octet)),
+            _ => None,
+        };
+        match one {
+            Some(one) => one.clone(),
+            None => text.to_owned().into(),
+        }
     }
 }
 
@@ -531,15 +546,19 @@ mod tests {
             vec![Value::Int(1i64.into()), Value::Int(2i64.into())],
         );
         let p = Shared::new(p.expect("two fields fit"));
-        let five = || [(1, Value::Int(5i64.into()))];
-        let q = p.clone().with(five());
+        let to_five = |p: &mut Shared<Record>| {
+            Record::to_change(p).1[1] = Value::Int(5i64.into());
+        };
+        let mut q = p.clone();
+        to_five(&mut q);
         assert_eq!(format!("{:?}", q.field_named("y")), "Some(5)");
         assert_eq!(format!("{:?}", p.field_named("y")), "Some(2)");
         assert!(q.field_named("z").is_none());
         assert_eq!(format!("{:?}", p.clone().into_field(1)), "Some(2)");
         assert_eq!(format!("{:?}", p.field_named("y")), "Some(2)");
         let at = Shared::as_ptr(&p);
-        let p = p.with(five());
+        let mut p = p;
+        to_five(&mut p);
         assert_eq!(Shared::as_ptr(&p), at);
         assert_eq!(format!("{:?}", p.clone().into_field(1)), "Some(5)");
         assert!(p.into_field(2).is_none());
