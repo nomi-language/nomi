@@ -185,10 +185,14 @@ here does not cover.
   for (the machine's name, a terminal's modes, a file's times, users and groups,
   network interfaces, the lock on a part of a file), and `listenfd` takes the
   sockets that a service manager opened.
+- `tree-sitter` parses with the grammar, and `cc` compiles it, in the tests of
+  `nomi-repo` alone.
 
 The crates have two lines of `unsafe` code, each a call on macOS that no crate
 has: the lock on a part of a file (`rust/nomi-host/src/files/ofd.rs`) and the
-memory of the process (`rust/nomi-host/src/system/task.rs`).
+memory of the process (`rust/nomi-host/src/system/task.rs`). The tests of
+`nomi-repo` have one more, the call to the grammar's compiled parser
+(`rust/nomi-repo/tests/repo/grammar/language.rs`).
 
 Few of these are built for WebAssembly. After a change to a dependency, build the
 engine for a WASI host too:

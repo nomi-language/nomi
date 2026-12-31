@@ -14,8 +14,13 @@ After changing `tree-sitter-nomi/grammar.js`:
    then `scripts/tree-sitter.sh test`. The script pins tree-sitter-cli 0.20.8,
    which generated the committed `src/parser.c` (ABI 14); a newer CLI
    rewrites it at ABI 15. Never run a bare `npx tree-sitter generate`.
-   No test holds the grammar to the compiler's parser over the repository's
-   programs, so add a case to `tree-sitter-nomi/test/corpus` for what changed.
+   Add a case to `tree-sitter-nomi/test/corpus` for what changed, then run
+   `cargo test --release --manifest-path rust/Cargo.toml -p nomi-repo --test repo grammar::programs`.
+   It parses the repository's Nomi files and the documents' blocks, and fails
+   where the grammar has an error in what the compiler's parser accepts.
+   `rust/nomi-repo/tests/repo/grammar/exceptions.txt` lists what the grammar
+   does not parse yet, each with a reason. Delete a line when the test says
+   that the two agree. Add one only for a gap that you do not close.
 2. Update `tree-sitter-nomi/queries/highlights.scm` (first match wins:
    specific patterns first) and `queries/injections.scm`.
    `scripts/tree-sitter.sh test` also checks the `// ^ capture` assertions
