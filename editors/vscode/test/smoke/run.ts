@@ -24,19 +24,21 @@ async function main(): Promise<void> {
     path.join(workspace, ".vscode", "settings.json"),
     JSON.stringify({ "nomi.path": nomi }, null, 2),
   );
-  fs.writeFileSync(path.join(workspace, "bad.nomi"), 'fn main() {\n    x: Int = "s"\n}\n');
+  fs.writeFileSync(path.join(workspace, "bad.nomi"), 'fn main()\n    x: Int = "s"\nend\n');
   fs.writeFileSync(
     path.join(workspace, "sample_test.nomi"),
     [
-      "fn double(n: Int) -> Int { n * 2 }",
+      "fn double(n: Int) -> Int",
+      "    n * 2",
+      "end",
       "",
-      'test "passes" {',
+      'test "passes"',
       "    assert double(2) == 4",
-      "}",
+      "end",
       "",
-      'test "fails" {',
+      'test "fails"',
       "    assert double(2) == 5",
-      "}",
+      "end",
       "",
     ].join("\n"),
   );
@@ -46,10 +48,14 @@ async function main(): Promise<void> {
     [
       "//! assert double(2) == 4",
       "//! assert double(0) == 0",
-      "fn double(n: Int) -> Int { n * 2 }",
+      "fn double(n: Int) -> Int",
+      "    n * 2",
+      "end",
       "",
       "//! assert triple(1) == 3",
-      "fn triple(n: Int) -> Int { n * 3 }",
+      "fn triple(n: Int) -> Int",
+      "    n * 3",
+      "end",
       "",
     ].join("\n"),
   );

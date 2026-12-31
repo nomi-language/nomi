@@ -74,17 +74,13 @@ jobs:
             os: ubuntu-24.04
           - triple: aarch64-unknown-linux-musl
             os: ubuntu-24.04-arm
-          - triple: x86_64-pc-windows-msvc
-            os: windows-latest
+          # Windows needs rust/nomi-cli/src/editor/helix.rs, rust/nomi-dap/src/terminal.rs and rust/nomi-host to compile there first.
     runs-on: ${{ matrix.os }}
     timeout-minutes: 90
     defaults:
       run:
         shell: bash
     steps:
-      # `nomi` carries the sources of std, which keep their line ends.
-      - if: runner.os == 'Windows'
-        run: git config --global core.autocrlf false
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0

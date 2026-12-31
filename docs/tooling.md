@@ -1726,7 +1726,8 @@ directory's.
 **Targets.** `--target` picks the platform: `darwin/arm64`,
 `darwin/amd64`, `linux/amd64`, `linux/arm64`, `windows/amd64` or
 `wasip1/wasm`. Without it the executable is for the platform `nomi` runs
-on. A built executable needs nothing else installed.
+on. A built executable needs nothing else installed. No release has an engine for
+`windows/amd64` yet, so that target needs one that you built (below).
 
 #### The engine a program is written into
 

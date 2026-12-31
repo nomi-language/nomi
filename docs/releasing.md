@@ -16,14 +16,16 @@ of that tag holding the archives `scripts/release.sh` builds:
 | `nomi_<version>_wasip1_wasm_engines.tar.gz` | the three modules: `nomi-engine.wasm`, `nomi_engine_reactor.wasm` and `nomi-engine-web.wasm` |
 | `nomi_<version>_checksums.txt` | the SHA-256 of every archive |
 
-The five platforms are darwin/arm64, darwin/amd64, linux/amd64, linux/arm64
-and windows/amd64, so a release has 11 archives. `nomi build`, `nomi
-upgrade` and the install scripts check a download against the checksums file,
-and the Homebrew formula is rendered from it.
+The four platforms are darwin/arm64, darwin/amd64, linux/amd64 and
+linux/arm64, so a release has 9 archives. `nomi build`, `nomi upgrade` and
+`scripts/install.sh` check a download against the checksums file, and the
+Homebrew formula is rendered from it.
 
-The binaries are not signed and not notarized. The only tests on Windows are
-the `windows-latest` job of `.github/workflows/test.yml`, which runs after a
-push to `main`.
+No release has a build for Windows. [Feature status](feature-status.md#platforms)
+says what is missing there, and `scripts/install.ps1` says that there is none
+and stops.
+
+The binaries are not signed and not notarized.
 
 The version given to `scripts/release.sh` must be the release's tag, and
 with no version it takes the tag at HEAD. `nomi` is built as that version
@@ -108,7 +110,6 @@ package under `lib/`: a release `nomi` takes them at its own version, so
    $ scripts/release.sh v0.0.1 parts aarch64-apple-darwin x86_64-apple-darwin
    $ scripts/release.sh v0.0.1 x86_64-unknown-linux-musl     # on Linux, amd64
    $ scripts/release.sh v0.0.1 aarch64-unknown-linux-musl    # on Linux, arm64
-   $ scripts/release.sh v0.0.1 x86_64-pc-windows-msvc        # on Windows
    $ scripts/release.sh v0.0.1 checksums
    $ gh release create v0.0.1 --generate-notes dist/*.tar.gz dist/nomi_v0.0.1_checksums.txt
    ```
