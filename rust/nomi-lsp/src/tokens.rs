@@ -49,7 +49,7 @@ pub fn provider() -> Value {
     })
 }
 
-fn type_of(kind: TokenKind) -> &'static str {
+pub fn type_of(kind: TokenKind) -> &'static str {
     match kind {
         TokenKind::Function => "function",
         TokenKind::Struct => "struct",
@@ -67,23 +67,28 @@ fn type_of(kind: TokenKind) -> &'static str {
     }
 }
 
-/// The answer to `textDocument/semanticTokens/full`: five numbers for each
-/// token, the first two from the start of the one before it. `marks` is what is
-/// known of the effects in the file.
-pub fn semantic_tokens(at: &At, marks: &[Mark]) -> Value {
-    // What acts, by where it ends: the last name of what is called has the
-    // modifier.
+/// Whether a token is what `marks` say acts. The last name of what is called
+/// is.
+pub fn acting(marks: &[Mark]) -> impl Fn(&Token) -> bool {
+    // What acts, by where it ends.
     let mut acting: HashMap<_, Vec<_>> = HashMap::new();
     for mark in marks.iter().filter(|x| x.acts) {
         let start = (mark.at.line, mark.at.col);
         acting.entry(mark.end).or_default().push(start);
     }
-    let acts = |token: &Token| {
+    move |token| {
         let (line, col) = (token.pos.line as i32, token.pos.col as i32);
         let from = |end: i32| acting.get(&(line, end)).into_iter().flatten();
         let end = col + token.len as i32;
         from(end).any(|x| *x <= (line, col)) || from(col).any(|x| *x == (line, col))
-    };
+    }
+}
+
+/// The answer to `textDocument/semanticTokens/full`: five numbers for each
+/// token, the first two from the start of the one before it. `marks` is what is
+/// known of the effects in the file.
+pub fn semantic_tokens(at: &At, marks: &[Mark]) -> Value {
+    let acts = acting(marks);
     let (program, sources) = (&at.view.program, &at.view.sources);
     let lines = Lines::new(at.view.text(at.file));
     let tested = tested_lines(&sources[at.file].tree);
