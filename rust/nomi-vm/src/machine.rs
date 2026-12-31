@@ -920,6 +920,7 @@ impl<'a> Machine<'a> {
                                     compare::decide(c, &temps)?.ok_or_else(nothing)?
                                 }
                                 Test::Match(m) => parts::matches(program, m, &temps)?,
+                                Test::Found(cell) => temps.peek(*cell).is_some(),
                             };
                             match holds {
                                 true => *yes,
@@ -977,6 +978,11 @@ impl<'a> Machine<'a> {
                             goes_on!(self.call(calling, code))
                         }
                     },
+                    Link::Search(search) => {
+                        search.run(&mut temps, step.dst)?;
+                        at.index += 1;
+                        continue;
+                    }
                     Link::Iter(n) => now!(iter::run(cx, n, &mut temps, func)),
                     Link::Function(f) => {
                         let captures = temps.all(&f.captures)?;

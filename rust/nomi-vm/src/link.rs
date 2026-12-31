@@ -23,14 +23,14 @@
 
 use nomi_image::{
     Arith, Assert, AssertBinding, AssertStage, Block, BlockId, Call, CalleeForm, Compare, Concat,
-    Const, ConstKind, Ctl, CtlPart, CtlRead, Func, FuncId, FuncValue, Instr, Iter, Match, Pos,
-    Proj, ProjKind, Ref, RefKind, Render, RenderKind, StoreKind, Subtests, SymbolId, Temp, Term,
-    Todo, Try, ValKind,
+    Const, ConstKind, Ctl, CtlPart, CtlRead, Func, FuncId, FuncValue, Instr, Iter, Match,
+    MatchKind, Pos, Proj, ProjKind, Ref, RefKind, Render, RenderKind, StoreKind, Subtests,
+    SymbolId, Temp, Term, Todo, Try, ValKind,
 };
 use nomi_num::{Decimal, Int};
 use nomi_rt::{
     short_type_name, Halt, Handle, List, Opaque, Record, RecordKind, Shared, Str, TypeDesc, Value,
-    Values,
+    Values, OPTION,
 };
 
 use crate::again::{self, Move};
@@ -38,8 +38,9 @@ use crate::arith::Quick;
 use crate::compare;
 use crate::debug;
 use crate::fold::Folding;
+use crate::frame::Temps;
 use crate::function;
-use crate::intrinsics::{self, Intrinsic, BLOCK_END};
+use crate::intrinsics::{self, Finds, Intrinsic, BLOCK_END};
 use crate::live;
 use crate::make::Plan;
 use crate::parts::{Pattern, Projection};
@@ -120,6 +121,27 @@ pub(crate) enum Test {
     /// Whether the comparison holds, which calls no function to tell.
     Compare(Compare),
     Match(Box<Pattern>),
+    /// Whether the search that wrote this cell, or left it empty, found
+    /// something.
+    Found(Temp),
+}
+
+/// A search whose answer the end of its block asks for and nothing else
+/// reads but for what was found. Its cell has that, or nothing, so no Option
+/// is made.
+pub(crate) struct Search {
+    pub(crate) finds: Finds,
+    pub(crate) args: Box<[Temp]>,
+}
+
+impl Search {
+    /// Runs it for the cell `dst`. It is a function of its own so that the
+    /// step loop has no more to keep in registers.
+    #[inline(never)]
+    pub(crate) fn run(&self, temps: &mut Temps<'_>, dst: Temp) -> Result<(), Halt> {
+        let mut args = temps.all(&self.args)?;
+        temps.hold(dst, (self.finds)(&mut args)?)
+    }
 }
 
 /// Where an operand stands.
@@ -206,6 +228,7 @@ pub(crate) enum Link {
     /// A function as a value that keeps the app fields in force.
     Keeping(FuncId),
     Call(Box<Calling>),
+    Search(Box<Search>),
     Defer(Box<Deferring>),
     /// Ends the scope of the `defer` of this number.
     RunDefer(i64),
@@ -277,7 +300,10 @@ impl Code {
                 len: block.instrs.len() as u32,
             }
         };
-        let blocks = func.blocks.iter().enumerate().map(block).collect();
+        let mut blocks: Vec<Steps> = func.blocks.iter().enumerate().map(block).collect();
+        if marks.is_none() && program.profile.is_none() && program.kept.is_none() {
+            search_in_place(program, &mut blocks, func.types.len());
+        }
         let types = func.types.iter();
         let types = types.map(|&ty| (only_value(program, ty), is_scalar(program, ty)));
         let params: Vec<Temp> = func.params.iter().map(|p| p.temp).collect();
@@ -358,11 +384,88 @@ impl Steps {
     }
 }
 
+/// Makes a [`Search`] of each call that looks for something, when the end of
+/// its block asks whether it found any and what else reads its answer reads
+/// only that. `must Vector.get(v, i)` is one.
+fn search_in_place(program: &Program, blocks: &mut [Steps], temps: usize) {
+    // The answer of the call that a block's end asks about.
+    let asked = |block: &Steps| {
+        let Exit::Branch(Test::Is(holds), ..) = &block.exit else {
+            return None;
+        };
+        let [.., call, question] = &block.steps[..] else {
+            return None;
+        };
+        let (Link::Call(calling), Link::Match(m)) = (&call.link, &question.link) else {
+            return None;
+        };
+        let m = &m.question;
+        let same = question.dst == *holds && m.subj == call.dst;
+        let some = m.kind == MatchKind::Variant
+            && **program.str(m.text) == *"Some"
+            && m.sym.is_some_and(|sym| **program.symbol(sym) == *OPTION);
+        let native = matches!(calling.target, Target::Native(_));
+        let name = program.symbol(calling.call.callee.filter(|_| native && same && some)?);
+        Some((call.dst, *holds, intrinsics::finds(name)?))
+    };
+    let mut asked: Vec<_> = blocks.iter().map(asked).collect();
+    if asked.iter().all(Option::is_none) {
+        return;
+    }
+    let payload_of = |link: &Link| match link {
+        Link::Proj(reading, _) => {
+            let proj = &reading.proj;
+            let whole = proj.idx == 0 && program.str(proj.field).is_empty();
+            (whole && proj.kind == ProjKind::Payload).then_some(proj.subj)
+        }
+        _ => None,
+    };
+    // How often each temporary is written, and read but for what was found.
+    let (mut writes, mut reads) = (vec![0; temps], vec![0; temps]);
+    let count = |of: &mut Vec<usize>, temp: Temp| {
+        if let Some(count) = of.get_mut(temp.0 as usize) {
+            *count += 1;
+        }
+    };
+    for block in &mut *blocks {
+        for step in &mut block.steps {
+            count(&mut writes, step.dst);
+            if payload_of(&step.link).is_none() {
+                step.link.operands(&mut |temp| count(&mut reads, *temp));
+            }
+        }
+        block.exit.operands(&mut |temp| count(&mut reads, *temp));
+    }
+    let once = |of: &[usize], temp: Temp| of.get(temp.0 as usize) == Some(&1);
+    for (block, asked) in blocks.iter_mut().zip(&mut asked) {
+        let once = |temp| once(&writes, temp) && once(&reads, temp);
+        *asked = asked.take_if(|(answer, holds, _)| once(*answer) && once(*holds));
+        let (Some((answer, _, finds)), Exit::Branch(test, ..)) = (asked, &mut block.exit) else {
+            continue;
+        };
+        block.steps.pop();
+        if let Some(step) = block.steps.last_mut() {
+            if let Link::Call(calling) = &step.link {
+                let args = calling.call.args.to_vec().into();
+                let finds = *finds;
+                step.link = Link::Search(Box::new(Search { finds, args }));
+                *test = Test::Found(*answer);
+            }
+        }
+    }
+    let found = |temp| asked.iter().flatten().any(|(answer, ..)| *answer == temp);
+    for step in blocks.iter_mut().flat_map(|block| &mut block.steps) {
+        if let Some(answer) = payload_of(&step.link).filter(|&temp| found(temp)) {
+            step.link = Link::Move(answer);
+        }
+    }
+}
+
 impl Exit {
     /// Gives `see` the operands that the end of the block reads.
     pub(crate) fn operands(&mut self, see: &mut impl FnMut(&mut Temp)) {
         match self {
-            Exit::Branch(Test::Is(cond), _, _) => see(cond),
+            Exit::Branch(Test::Is(cond) | Test::Found(cond), _, _) => see(cond),
             Exit::Branch(Test::Compare(c), _, _) => compared(c, see),
             Exit::Branch(Test::Match(m), _, _) => matched(&mut m.question, see),
             Exit::Return(Some(value), _) => see(value),
@@ -535,6 +638,7 @@ impl Link {
                 each(captures, see);
             }
             Link::Call(calling) => calling.operands(see),
+            Link::Search(search) => search.args.iter_mut().for_each(see),
             Link::Defer(defer) => defer.calling.operands(see),
             Link::Iter(iter) => {
                 let Iter {
@@ -852,5 +956,62 @@ fn reference(program: &Program, func: &Func, r: &Ref) -> Result<Link, Halt> {
             let witness = Handle::new(Shared::new(Witness::of(program.symbol(r.sym))));
             Ok(Link::Value(Value::Handle(witness)))
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use nomi_image::{MakeKind, ProjKind, Temp};
+
+    use crate::testing::{operands, Build};
+
+    #[test]
+    fn a_search_makes_no_option_when_only_what_it_found_is_read() {
+        let mut b = Build::new();
+        let [found, kept] = ["found", "kept"].map(|name| b.symbol(name));
+        let [found, kept] = [(found, false), (kept, true)].map(|(name, reads_whole)| {
+            b.func(name, 2, false, |f| {
+                let answer = f.intrinsic("Vector.get", &[Temp(1), Temp(2)]);
+                let is_some = f.is_some(answer);
+                let none = f.branch(is_some);
+                let item = f.proj(ProjKind::Payload, answer, "Some", 0);
+                f.ret(item);
+                f.otherwise(none);
+                match reads_whole {
+                    true => f.ret(answer),
+                    false => f.unit(),
+                }
+            })
+        });
+        let program = b.program();
+        assert_eq!(operands(&program, found)[..2], ["1! 2! 3 3", "3!"]);
+        assert_eq!(operands(&program, kept)[..2], ["1! 2! 3 3 0", "3! 5 5!"]);
+    }
+
+    #[test]
+    fn a_search_that_finds_nothing_leaves_its_cell_empty() {
+        let b = Build::new();
+        let printed = b.printed(|f| {
+            let seven = f.int(7);
+            let items = f.collection(MakeKind::Vector, &[seven]);
+            for at in [0, 1] {
+                let at = f.int(at);
+                let answer = f.intrinsic("Vector.get", &[items, at]);
+                let is_some = f.is_some(answer);
+                let none = f.branch(is_some);
+                let item = f.proj(ProjKind::Payload, answer, "Some", 0);
+                let one = f.int(1);
+                let next = f.arith(nomi_image::ArithOp::Add, item, one);
+                let text = f.display(next, &[]);
+                f.intrinsic("io.print", &[text]);
+                let after = f.again();
+                f.otherwise(none);
+                let text = f.text("nothing");
+                f.intrinsic("io.print", &[text]);
+                f.jump(after);
+                f.otherwise(after);
+            }
+        });
+        assert_eq!(printed, "8\nnothing\n");
     }
 }

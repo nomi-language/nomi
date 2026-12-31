@@ -38,7 +38,70 @@ pub(crate) type Intrinsic =
 /// The end of a `concurrent` block, which the compiler defers at its start.
 pub(crate) const BLOCK_END: &str = "concurrent.end";
 
+/// Looks for something, at once. Its call answers an Option.
+pub(crate) type Finds = fn(&mut [Value]) -> Result<Option<Value>, Halt>;
+
+/// The calls that look for something.
+pub(crate) fn finds(name: &str) -> Option<Finds> {
+    Some(match name {
+        "List.first" => |args| match args {
+            [Value::List(xs)] => Ok(xs.first().cloned()),
+            args => Err(refused(args)),
+        },
+        "List.tail" => |args| match args {
+            [Value::List(xs)] => Ok(xs.rest().cloned().map(Value::List)),
+            args => Err(refused(args)),
+        },
+        "List.remove_at" => |args| match args {
+            [Value::List(xs), Value::Int(at)] => {
+                let at = position(at).filter(|&at| at < xs.len());
+                let rest = at.and_then(|at| Some((at, xs.skip(at + 1)?)));
+                Ok(rest.map(|(at, rest)| {
+                    let kept: Vec<Value> = xs.iter().take(at).cloned().collect();
+                    Value::List(List::onto(kept, rest.clone()))
+                }))
+            }
+            args => Err(refused(args)),
+        },
+        "Vector.get" => |args| match args {
+            [Value::Vector(xs), Value::Int(at)] => {
+                Ok(position(at).and_then(|at| xs.get(at)).cloned())
+            }
+            args => Err(refused(args)),
+        },
+        "Vector.set" => |args| match args {
+            [Value::Vector(xs), Value::Int(at), item] => {
+                let (xs, item) = (std::mem::take(xs), std::mem::take(item));
+                let changed = position(at).and_then(|at| xs.with(at, item));
+                Ok(changed.map(Value::Vector))
+            }
+            args => Err(refused(args)),
+        },
+        "Vector.next_item" => |args| match args {
+            [Value::Vector(xs)] => Ok(xs.get(0).map(|first| {
+                let rest = xs.slice(1, xs.len());
+                tuple([first.clone(), Value::Vector(rest)])
+            })),
+            args => Err(refused(args)),
+        },
+        "Map.map_next" => |args| {
+            let map = one_map(args)?;
+            Ok(map.entry(0).map(|(key, value)| {
+                let entry = tuple([key.clone(), value.clone()]);
+                tuple([entry, Value::Map(map.rest())])
+            }))
+        },
+        _ => return None,
+    })
+}
+
 pub(crate) fn find(name: &str) -> Result<Intrinsic, Halt> {
+    if let Some(finds) = finds(name) {
+        return Ok(Arc::new(move |cx, _, mut args| {
+            let found = finds(&mut args)?;
+            Ok(Answer::Value(cx.program.prelude.option(found)))
+        }));
+    }
     let own: fn(&mut Cx<'_>, Pos, Values) -> Result<Answer, Halt> = match name {
         "io.print" | "io.inspect" => |cx, _, args| {
             cx.print(format!("{}\n", one_text(&args)?).as_bytes());
@@ -194,34 +257,8 @@ pub(crate) fn find(name: &str) -> Result<Intrinsic, Halt> {
                 None => Err(refused(&[option])),
             }
         },
-        "List.first" => |cx, _, args| match &args[..] {
-            [Value::List(xs)] => {
-                let first = xs.first().cloned();
-                Ok(Answer::Value(cx.program.prelude.option(first)))
-            }
-            _ => Err(refused(&args)),
-        },
-        "List.tail" => |cx, _, args| match &args[..] {
-            [Value::List(xs)] => {
-                let rest = xs.rest().cloned().map(Value::List);
-                Ok(Answer::Value(cx.program.prelude.option(rest)))
-            }
-            _ => Err(refused(&args)),
-        },
         "List.concat" => |_, _, args| match &args[..] {
             [Value::List(a), Value::List(b)] => Ok(Answer::Value(Value::List(a.concat(b)))),
-            _ => Err(refused(&args)),
-        },
-        "List.remove_at" => |cx, _, args| match &args[..] {
-            [Value::List(xs), Value::Int(at)] => {
-                let at = position(at).filter(|&at| at < xs.len());
-                let rest = at.and_then(|at| Some((at, xs.skip(at + 1)?)));
-                let without = rest.map(|(at, rest)| {
-                    let kept: Vec<Value> = xs.iter().take(at).cloned().collect();
-                    Value::List(List::onto(kept, rest.clone()))
-                });
-                Ok(Answer::Value(cx.program.prelude.option(without)))
-            }
             _ => Err(refused(&args)),
         },
         "List.contains?" | "Vector.contains?" => |cx, _, args| {
@@ -239,22 +276,6 @@ pub(crate) fn find(name: &str) -> Result<Intrinsic, Halt> {
         "Vector.length" => |_, _, args| match &args[..] {
             [Value::Vector(xs)] => size(xs.len()),
             _ => Err(refused(&args)),
-        },
-        "Vector.get" => |cx, _, args| match &args[..] {
-            [Value::Vector(xs), Value::Int(at)] => {
-                let item = position(at).and_then(|at| xs.get(at)).cloned();
-                Ok(Answer::Value(cx.program.prelude.option(item)))
-            }
-            _ => Err(refused(&args)),
-        },
-        "Vector.set" => |cx, _, args| match <[Value; 3]>::try_from(args) {
-            Ok([Value::Vector(xs), Value::Int(at), item]) => {
-                let changed = position(&at).and_then(|at| xs.with(at, item));
-                let changed = changed.map(Value::Vector);
-                Ok(Answer::Value(cx.program.prelude.option(changed)))
-            }
-            Ok(args) => Err(refused(&args)),
-            Err(args) => Err(refused(&args)),
         },
         "Vector.push" => |_, _, args| match two(args)? {
             [Value::Vector(xs), item] => Ok(Answer::Value(Value::Vector(xs.push(item)))),
@@ -275,16 +296,6 @@ pub(crate) fn find(name: &str) -> Result<Intrinsic, Halt> {
             }
             _ => Err(refused(&args)),
         },
-        "Vector.next_item" => |cx, _, args| match &args[..] {
-            [Value::Vector(xs)] => {
-                let next = xs.get(0).map(|first| {
-                    let rest = xs.slice(1, xs.len());
-                    tuple([first.clone(), Value::Vector(rest)])
-                });
-                Ok(Answer::Value(cx.program.prelude.option(next)))
-            }
-            _ => Err(refused(&args)),
-        },
         "Map.size" => |_, _, args| size(one_map(&args)?.len()),
         "Map.keys" => |_, _, args| {
             let keys = one_map(&args)?.iter().map(|(key, _)| key.clone());
@@ -293,14 +304,6 @@ pub(crate) fn find(name: &str) -> Result<Intrinsic, Halt> {
         "Map.values" => |_, _, args| {
             let values = one_map(&args)?.iter().map(|(_, value)| value.clone());
             Ok(Answer::Value(Value::List(List::onto(values, List::EMPTY))))
-        },
-        "Map.map_next" => |cx, _, args| {
-            let map = one_map(&args)?;
-            let next = map.entry(0).map(|(key, value)| {
-                let entry = tuple([key.clone(), value.clone()]);
-                tuple([entry, Value::Map(map.rest())])
-            });
-            Ok(Answer::Value(cx.program.prelude.option(next)))
         },
         "Map.get" => |cx, _, args| {
             let (map, key) = map_and(args)?;

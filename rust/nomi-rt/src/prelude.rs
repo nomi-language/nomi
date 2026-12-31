@@ -82,6 +82,10 @@ impl Reported {
 #[derive(Debug)]
 pub struct Prelude {
     option: Shared<TypeDesc>,
+    /// The values that carry nothing: each is one value, however often it is
+    /// answered.
+    none: Value,
+    orderings: [Value; 3],
     result: Shared<TypeDesc>,
     ordering: Shared<TypeDesc>,
     set: Shared<TypeDesc>,
@@ -103,10 +107,14 @@ impl Default for Prelude {
             let layout = Layout { fields };
             Shared::new(TypeDesc::structure(name.into(), Str::default(), layout))
         };
+        let option = build(OPTION, vec![carries("Some"), bare("None")]);
+        let ordering = build(ORDERING, vec![bare("Less"), bare("Equal"), bare("Greater")]);
         Prelude {
-            option: build(OPTION, vec![carries("Some"), bare("None")]),
+            none: variant(&option, 1, []),
+            orderings: [0, 1, 2].map(|tag| variant(&ordering, tag, [])),
+            option,
+            ordering,
             result: build(RESULT, vec![carries("Ok"), carries("Err")]),
-            ordering: build(ORDERING, vec![bare("Less"), bare("Equal"), bare("Greater")]),
             set: structure(SET, &["items"]),
             range: structure(RANGE, &["start", "stop", "inclusive"]),
             startup: structure(STARTUP, &["env", "args", "scope"]),
@@ -136,7 +144,7 @@ impl Prelude {
     pub fn option(&self, value: Option<Value>) -> Value {
         match value {
             Some(v) => variant(&self.option, 0, [v]),
-            None => variant(&self.option, 1, []),
+            None => self.none.clone(),
         }
     }
 
@@ -149,12 +157,13 @@ impl Prelude {
     }
 
     pub fn ordering(&self, order: Ordering) -> Value {
-        let tag = match order {
-            Ordering::Less => 0,
-            Ordering::Equal => 1,
-            Ordering::Greater => 2,
+        let [less, equal, greater] = &self.orderings;
+        let order = match order {
+            Ordering::Less => less,
+            Ordering::Equal => equal,
+            Ordering::Greater => greater,
         };
-        variant(&self.ordering, tag, [])
+        order.clone()
     }
 
     /// The Set of a Map's keys.
