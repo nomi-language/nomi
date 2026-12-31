@@ -1,25 +1,22 @@
-# Tag-triggered release. Push a `v*` tag and this builds every platform from a
-# single runner, attaches the archives plus their checksum manifest to a
-# GitHub release, and pushes the release's Homebrew formula to the tap.
+# Tag-triggered release. Push a `v*` tag and this builds every platform on a
+# runner of its own, attaches the archives and their checksums to a GitHub
+# release, and pushes the release's Homebrew formula to the tap.
 #
-# One runner, not a matrix: Go cross-compiles with GOOS/GOARCH and needs no
-# cross-toolchain, and scripts/release.sh reads each artifact's own recorded
-# GOOS/GOARCH back off the binary to prove the environment took effect. Five
-# per-OS runners would be slower, would need an extra job to merge the checksum
-# manifest, and would prove nothing extra.
+# scripts/release.sh does the work, and its comment says what each step makes
+# and what a machine needs for it:
 #
-# Each platform's archive holds nomi alone, which carries that platform's
-# nomi-vm and nomi-vm-nonet, built from one commit. A runners archive per
-# target holds those two, and a compiler archive std/compiler's runners.
-# `nomi build` for another platform, or for a program importing
-# std/compiler, downloads the archive that holds the runner from this
-# release and checks it against the checksum manifest, so both the archives
-# and the manifest must be attached under the names scripts/release.sh gives
-# them.
+#   parts     its `parts` step, once, on Linux: the engine's WebAssembly
+#             modules, and the VS Code and Zed extensions that `nomi` carries
+#   platform  the step of each platform's triple, over those parts
+#   release   its `checksums` step, which refuses to go on when an archive is
+#             missing, then the GitHub release and the tap
 #
-# The workflow is a thin wrapper on purpose: the same script produces the same
-# archives on a laptop, so a release can be cut by hand if Actions is down and
-# the artifacts are reproducible off CI.
+# `nomi build`, `nomi upgrade` and the install scripts download an archive by
+# its name and check it against the checksums file, so both are attached under
+# the names the script gives them.
+#
+# A manual run builds everything the same way, publishes nothing, and keeps
+# the archives as a workflow artifact.
 
 name: release
 
@@ -37,39 +34,98 @@ on:
 permissions:
   contents: write
 
+env:
+  VERSION: ${{ github.event.inputs.version || github.ref_name }}
+
 jobs:
+  parts:
+    name: modules and editor extensions
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          # scripts/release.sh looks for the release's tag at HEAD.
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Add the WebAssembly targets
+        run: rustup target add wasm32-wasip1 wasm32-wasip2
+      - name: Build the parts
+        run: ./scripts/release.sh "$VERSION" parts
+      - uses: actions/upload-artifact@v4
+        with:
+          name: parts
+          path: dist/
+          if-no-files-found: error
+
+  platform:
+    name: ${{ matrix.triple }}
+    needs: parts
+    strategy:
+      matrix:
+        include:
+          - triple: aarch64-apple-darwin
+            os: macos-15
+          - triple: x86_64-apple-darwin
+            os: macos-15-intel
+          - triple: x86_64-unknown-linux-musl
+            os: ubuntu-24.04
+          - triple: aarch64-unknown-linux-musl
+            os: ubuntu-24.04-arm
+          - triple: x86_64-pc-windows-msvc
+            os: windows-latest
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 90
+    defaults:
+      run:
+        shell: bash
+    steps:
+      # `nomi` carries the sources of std, which keep their line ends.
+      - if: runner.os == 'Windows'
+        run: git config --global core.autocrlf false
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Add the platform's target
+        run: rustup target add "${{ matrix.triple }}"
+      - name: Install the C compiler for musl
+        if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y musl-tools
+      - uses: actions/download-artifact@v4
+        with:
+          name: parts
+          path: dist
+      - name: Build the platform's archives
+        run: ./scripts/release.sh "$VERSION" "${{ matrix.triple }}"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: platform-${{ matrix.triple }}
+          path: |
+            dist/*.tar.gz
+            !dist/*_wasip1_wasm_engines.tar.gz
+          if-no-files-found: error
+
   release:
+    needs: [parts, platform]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
         with:
-          # Go stamps a binary built at a tag with the tag as its module
-          # version, which scripts/release.sh checks, and that needs tags.
           fetch-depth: 0
 
-      - uses: actions/setup-go@v5
+      - uses: actions/download-artifact@v4
         with:
-          # The toolchain line in go.mod is authoritative. Reading it
-          # here rather than pinning a version in this file keeps one source of
-          # truth: the release binaries are built by the version the module declares.
-          go-version-file: go.mod
-          check-latest: true
+          path: dist
+          merge-multiple: true
 
-      # `nomi` carries the VS Code extension, packaged with npm, and the Zed
-      # extension's WebAssembly, built with cargo for wasm32-wasip2.
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 22
-
-      - name: Add the Zed extension's Rust target
-        run: rustup target add wasm32-wasip2
-
-      - name: Build the release matrix
-        run: ./scripts/release.sh "${{ github.event.inputs.version || github.ref_name }}"
+      - name: Write the checksums and the formula
+        run: ./scripts/release.sh "$VERSION" checksums
 
       - name: Verify the published checksums against the archives
-        # `nomi build --target` checks downloaded archives against this
-        # manifest, so a manifest that disagrees with the archives breaks it.
+        # What downloads an archive checks it against this file, so one that
+        # disagrees with the archives breaks it.
         working-directory: dist
         run: sha256sum --check --strict nomi_*_checksums.txt
 
@@ -78,7 +134,6 @@ jobs:
         with:
           files: |
             dist/*.tar.gz
-            dist/*.zip
             dist/*_checksums.txt
           generate_release_notes: true
 
