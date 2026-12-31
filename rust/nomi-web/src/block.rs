@@ -100,7 +100,7 @@ pub fn clean(path: &str) -> String {
     root.to_string() + &parts.join("/")
 }
 
-fn is_nomi(path: &str) -> bool {
+pub fn is_nomi(path: &str) -> bool {
     path.ends_with(".nomi")
 }
 

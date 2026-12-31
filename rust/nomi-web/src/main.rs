@@ -26,7 +26,7 @@
 //!   request that runs the program waits.
 //! - `display.mjs` steps the pictures of a block: their input, their ticks and
 //!   what they draw. `pads.mjs` reads the controllers.
-//! - `frame.mjs` reads the text of a frame ([`text`]) and compares two.
+//! - `frame.mjs` reads the text of a frame ([`nomi_web::text`]) and compares two.
 //!
 //! # A block
 //!
@@ -41,15 +41,12 @@
 //! that the module is in, but for a picture's, which the page's script steps
 //! ([`picture`]).
 mod editor;
-mod format;
 mod picture;
-mod run;
-mod screen;
-mod text;
 
 use std::io::{Read, Write};
+use std::path::Path;
 
-use nomi_web::{block, packages};
+use nomi_web::{block, format, packages, run, screen};
 use serde_json::{json, Value};
 
 /// The answer to a request, which has the name of what it asks as `op`.
@@ -57,11 +54,12 @@ fn answer(asked: &Value) -> Value {
     let text = |name: &str| asked[name].as_str().unwrap_or_default();
     let number = |name: &str| asked[name].as_u64().unwrap_or_default();
     let (source, file) = (text("source"), text("file"));
+    let root = Path::new(block::ROOT);
     let (line, col) = (number("line") as u32, number("col") as u32);
     match text("op") {
         "run" => run::run(source, true),
         "tests" => run::run(source, false),
-        "tool" => run::tool(source, text("package"), text("name")),
+        "tool" => run::tool(root, source, text("package"), text("name")),
         "reference" => run::reference(text("module"), source, text("context")),
         "format" => format::source(source),
         "format-test" => format::test_body(source),

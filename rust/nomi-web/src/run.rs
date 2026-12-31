@@ -6,6 +6,7 @@ use std::path::Path;
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 use std::time::{SystemTime, UNIX_EPOCH};
 
+use nomi_check::render::Report;
 use nomi_compile::cases::declares;
 use nomi_compile::command::program::{checked, For, Unmade};
 use nomi_compile::load::{self, Loaded, Reading, Unread};
@@ -16,15 +17,19 @@ use nomi_report::{Case, Reporter};
 use nomi_syntax::ast::NodeKind;
 use nomi_syntax::token::Pos;
 use nomi_vm::{run_on, run_unit, Cases, Clock, Host, Outcome, Program, Unit};
-use nomi_web::reference::{loaded, TEST};
 use serde_json::{json, Value};
 
 use crate::block::{sections, with_sections, Block, ROOT};
+use crate::input;
+use crate::reference::{loaded, TEST};
 use crate::screen::Recorder;
 
 /// The root of the file system that a block's program finds
 /// (`BlockRoot` in vmhost).
 const WORK: &str = "/work";
+
+/// The host function that is given a sound alone.
+const PLAY: &str = "canvas/host.play";
 
 /// What a run is called on the page when it did not go well: the part of it
 /// that failed.
@@ -54,36 +59,41 @@ pub fn refused(why: &str) -> Value {
     answer(b"", why, Some(Stage::Compile))
 }
 
-/// How the site's program reads a block's files.
-pub fn reading(takes_broken: bool) -> Reading<'static> {
+/// How the site's program reads the files of a block that is below `root`.
+pub fn reading(root: &Path, takes_broken: bool) -> Reading<'_> {
     Reading {
         settings: Settings::of_command(locale_data),
-        bound: Some(Path::new(ROOT)),
+        bound: Some(root),
         text: &|path| std::fs::read_to_string(path),
         takes_broken,
         kept: None,
     }
 }
 
-/// A file of the block's as what is said of it names it.
-pub fn named(path: &Path) -> String {
-    let below = path.strip_prefix(ROOT).unwrap_or(path);
+/// A file of the block that is below `root`, as what is said of it names it.
+pub fn named(root: &Path, path: &Path) -> String {
+    let below = path.strip_prefix(root).unwrap_or(path);
     below.display().to_string()
 }
 
 /// One program of a block: the one it runs, or a test file's.
 pub struct Made {
     pub program: Arc<Program>,
-    has_main: bool,
-    has_tests: bool,
+    pub has_main: bool,
+    pub has_tests: bool,
+    /// Whether it reads what is held at a tick, as a game does.
+    pub reads_input: bool,
+    /// What of it the compiler does not lower. It fails where a run comes to
+    /// it.
+    pub missing: Vec<Report>,
     /// Whether what its `main` or its boot fails with says the status.
     exits: bool,
     /// The host functions of std's `canvas/host` and `compiler` that it calls.
     crossings: BTreeSet<String>,
 }
 
-fn load_entry(path: &Path, is_alone: bool) -> Result<Loaded, Unmade> {
-    let loaded = load::starting_in(shared(), &[path.to_path_buf()], &reading(false));
+fn load_entry(root: &Path, path: &Path, is_alone: bool) -> Result<Loaded, Unmade> {
+    let loaded = load::starting_in(shared(), &[path.to_path_buf()], &reading(root, false));
     let loaded = loaded.map(|mut loaded| {
         loaded.sources.is_loose = is_alone;
         loaded
@@ -106,36 +116,41 @@ fn load_entry(path: &Path, is_alone: bool) -> Result<Loaded, Unmade> {
 /// The program that starts in the file at `path`. It is held to the lists of
 /// its `nomi.toml` as `nomi check` holds it. `is_alone` is for the text of a
 /// block with no files.
-fn made(path: &Path, is_alone: bool) -> Result<Made, String> {
-    load_entry(path, is_alone)
-        .and_then(made_of)
-        .map_err(|x| x.lines())
+fn made(root: &Path, path: &Path, is_alone: bool) -> Result<Made, String> {
+    let made = load_entry(root, path, is_alone).and_then(|x| Made::of(x, root));
+    made.map_err(|x| x.lines().replace(&format!("{}/", root.display()), ""))
 }
 
-fn made_of(loaded: Loaded) -> Result<Made, Unmade> {
-    let checked = checked(loaded)?;
-    let sources = &checked.loaded.sources;
-    let tree = sources.entry.map(|x| &sources[x].tree);
-    let is_main = |x: &NodeKind| matches!(x, NodeKind::FuncDef(x) if &*x.name == "main");
-    let has_main = tree.is_some_and(|x| x.iter().any(|x| is_main(&x.kind)));
-    let has_tests = tree.is_some_and(|x| declares(x));
-    let (image, _) = checked.image(&named, For::Check)?;
-    let names = image.image.strings.iter();
-    let is_kept = |x: &&str| x.starts_with("canvas/host.") || x.starts_with("compiler.");
-    let crossings = names.filter_map(|x| str::from_utf8(x).ok()).filter(is_kept);
-    let crossings = crossings.map(str::to_string).collect();
-    let entry = image.image.entry.map(|x| &image.image[x]);
-    let exits = entry.is_some_and(|x| x.main_exit || x.boot_decl.exit);
-    let region = image.region()?;
-    let program = Program::of(image.image, &region);
-    let program = program.map_err(|halt| Outcome::from(halt).end().1.unwrap_or_default())?;
-    Ok(Made {
-        program: Arc::new(program),
-        has_main,
-        has_tests,
-        exits,
-        crossings,
-    })
+impl Made {
+    /// The program that was read, where each file is named from `root`.
+    pub fn of(loaded: Loaded, root: &Path) -> Result<Made, Unmade> {
+        let checked = checked(loaded)?;
+        let sources = &checked.loaded.sources;
+        let tree = sources.entry.map(|x| &sources[x].tree);
+        let is_main = |x: &NodeKind| matches!(x, NodeKind::FuncDef(x) if &*x.name == "main");
+        let has_main = tree.is_some_and(|x| x.iter().any(|x| is_main(&x.kind)));
+        let has_tests = tree.is_some_and(|x| declares(x));
+        let reads_input = input::is_read(&checked.program, sources);
+        let (image, missing) = checked.image(&|x| named(root, x), For::Check)?;
+        let names = image.image.strings.iter();
+        let is_kept = |x: &&str| x.starts_with("canvas/host.") || x.starts_with("compiler.");
+        let crossings = names.filter_map(|x| str::from_utf8(x).ok()).filter(is_kept);
+        let crossings = crossings.map(str::to_string).collect();
+        let entry = image.image.entry.map(|x| &image.image[x]);
+        let exits = entry.is_some_and(|x| x.main_exit || x.boot_decl.exit);
+        let region = image.region()?;
+        let program = Program::of(image.image, &region);
+        let program = program.map_err(|halt| Outcome::from(halt).end().1.unwrap_or_default())?;
+        Ok(Made {
+            program: Arc::new(program),
+            has_main,
+            has_tests,
+            reads_input,
+            missing: missing.into_iter().map(|x| x.error).collect(),
+            exits,
+            crossings,
+        })
+    }
 }
 
 /// A block with each of its programs, the one it runs first.
@@ -145,22 +160,31 @@ pub struct Ready {
 }
 
 impl Ready {
-    pub fn of(source: &str) -> Result<Ready, String> {
-        let block = Block::read(source)?;
+    /// The block of `source`, whose files are written below `root`.
+    pub fn of(root: &Path, source: &str) -> Result<Ready, String> {
+        let is_alone = sections(source).is_empty();
+        Ready::of_block(root, Block::read(source)?, is_alone)
+    }
+
+    /// `block`, which `is_alone` when its source names no files.
+    pub fn of_block(root: &Path, block: Block, is_alone: bool) -> Result<Ready, String> {
         if let Some(why) = &block.refused {
             return Err(why.clone());
         }
         let failed = |why: std::io::Error| format!("the block's files are not written: {why}");
-        block.write(Path::new(ROOT)).map_err(failed)?;
+        block.write(root).map_err(failed)?;
         let entries = std::iter::once(&block.entry).chain(&block.tests);
-        let is_alone = sections(source).is_empty();
-        let programs = entries.map(|x| made(&Path::new(ROOT).join(x), is_alone));
+        let programs = entries.map(|x| made(root, &root.join(x), is_alone));
         let programs = programs.collect::<Result<_, _>>()?;
         Ok(Ready { block, programs })
     }
 
     pub fn main(&self) -> &Made {
         &self.programs[0]
+    }
+
+    pub fn programs(&self) -> &[Made] {
+        &self.programs
     }
 
     pub fn has_main(&self) -> bool {
@@ -174,6 +198,27 @@ impl Ready {
     /// Whether its program calls a host function that `is` says.
     pub fn calls(&self, is: impl Fn(&str) -> bool) -> bool {
         self.main().crossings.iter().any(|x| is(x))
+    }
+
+    /// Whether a run of its program draws, and whether it hands over a sound
+    /// alone (`Presents` in vmhost/display.go).
+    pub fn presents(&self) -> (bool, bool) {
+        let draws = self.calls(|x| x.starts_with("canvas/") && x != PLAY);
+        (draws, self.calls(|x| x == PLAY))
+    }
+
+    /// Runs its `main`, and answers what that wrote, why it failed when it
+    /// did, and what it showed.
+    pub fn run(&self) -> (Vec<u8>, Option<String>, Recorder) {
+        let written = Written::default();
+        let recorder = Recorder::of(written.clone());
+        if !self.has_main() {
+            return (Vec::new(), None, recorder);
+        }
+        let host = written.host(self.files(), Display::on(recorder.clone()));
+        let ran = run_on(&self.main().program, u64::MAX, Clock::Real, host);
+        let (output, stopped) = written.ended(self.main(), &ran.outcome);
+        (output, stopped, recorder)
     }
 
     /// The file system that a run starts from.
@@ -194,7 +239,7 @@ impl Ready {
 
     /// What its tests say when all of them pass, or what they say, with
     /// whether they do. What they print outside a test goes to `output`.
-    fn tests(&self, output: &mut Vec<u8>) -> Result<(String, bool), String> {
+    pub fn tests(&self, output: &mut Vec<u8>) -> Result<(String, bool), String> {
         let mut cases: Vec<Case> = Vec::new();
         for made in self.programs.iter().filter(|x| x.has_tests) {
             let unit = Unit {
@@ -304,7 +349,7 @@ impl Written {
     }
 
     /// How many bytes were written.
-    pub fn len(&self) -> usize {
+    pub(crate) fn len(&self) -> usize {
         self.held().0.len()
     }
 }
@@ -330,7 +375,7 @@ pub fn reference(module: &str, body: &str, context: &str) -> Value {
 }
 
 fn reference_cases(module: &str, body: &str, context: &str) -> Result<Cases, Unmade> {
-    let made = made_of(loaded(module, body, context)?)?;
+    let made = Made::of(loaded(module, body, context)?, Path::new(ROOT))?;
     let unit = Unit {
         program: made.program,
         main: false,
@@ -346,10 +391,10 @@ fn reference_cases(module: &str, body: &str, context: &str) -> Result<Cases, Unm
 
 /// Runs a tool of a package that the block has or names, and answers the
 /// block's source with what it wrote (`ToolMarked` in vmhost/tool.go).
-pub fn tool(source: &str, package: &str, name: &str) -> Value {
+pub fn tool(root: &Path, source: &str, package: &str, name: &str) -> Value {
     let read = Block::read(source).and_then(|block| match &block.refused {
         Some(why) => Err(why.clone()),
-        None => tool_of(&block, package, name).map(|x| (block, x)),
+        None => tool_of(root, &block, package, name).map(|x| (block, x)),
     });
     let (block, made) = match read {
         Ok(read) => read,
@@ -388,12 +433,11 @@ pub fn tool(source: &str, package: &str, name: &str) -> Value {
     out
 }
 
-fn tool_of(block: &Block, package: &str, name: &str) -> Result<Made, String> {
+fn tool_of(root: &Path, block: &Block, package: &str, name: &str) -> Result<Made, String> {
     let failed = |why: std::io::Error| format!("the block's files are not written: {why}");
-    block.write(Path::new(ROOT)).map_err(failed)?;
-    let root = Path::new(ROOT).join(&block.dir);
+    block.write(root).map_err(failed)?;
     let settings = Settings::of_command(locale_data);
-    let of = load::package_root(&root, package, &settings)?;
+    let of = load::package_root(&root.join(&block.dir), package, &settings)?;
     let of = of.ok_or_else(|| {
         format!(
             "no package {package}: it is neither this package nor a dependency its nomi.toml names"
@@ -405,25 +449,18 @@ fn tool_of(block: &Block, package: &str, name: &str) -> Result<Made, String> {
             "package {package} has no tool {name}: there is no tools/{name}.nomi"
         ));
     }
-    made(&file, false)
+    made(root, &file, false)
 }
 
 /// Runs a block, with its `main` when `runs_main`.
 pub fn run(source: &str, runs_main: bool) -> Value {
-    let ready = match Ready::of(source) {
+    let ready = match Ready::of(Path::new(ROOT), source) {
         Ok(ready) => ready,
         Err(why) => return refused(&why),
     };
-    let written = Written::default();
-    let recorder = Recorder::of(written.clone());
-    let (output, stopped) = match runs_main && ready.has_main() {
-        true => {
-            let host = written.host(ready.files(), Display::on(recorder.clone()));
-            let program = &ready.main().program;
-            let ran = run_on(program, u64::MAX, Clock::Real, host);
-            written.ended(ready.main(), &ran.outcome)
-        }
-        false => (Vec::new(), None),
+    let (output, stopped, recorder) = match runs_main {
+        true => ready.run(),
+        false => (Vec::new(), None, Recorder::default()),
     };
     let mut out = ready.finish(output, stopped);
     out["seen"] = recorder.json();

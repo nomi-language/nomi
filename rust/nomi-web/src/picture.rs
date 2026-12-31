@@ -5,20 +5,19 @@
 
 use std::cell::RefCell;
 use std::collections::BTreeMap;
+use std::path::Path;
 use std::sync::Arc;
 
 use nomi_host::{Controller, Display, FileSystem, Input};
 use nomi_vm::{Clock, Outcome, Pumped, Session};
 use serde_json::{json, Value};
 
+use crate::block::ROOT;
 use crate::run::{refused, Ready};
 use crate::screen::Live;
 
 /// How many instructions run before the page's script has a turn.
 const QUOTA: u64 = 20_000_000;
-
-/// The host function that is given a sound alone.
-const PLAY: &str = "canvas/host.play";
 
 struct Picture {
     ready: Ready,
@@ -41,7 +40,7 @@ thread_local! {
 /// Compiles a block that the page can draw, which the page calls `key` from
 /// then on. One with no `main` is a run of its tests.
 pub fn build(key: u64, source: &str) -> Value {
-    let ready = match Ready::of(source) {
+    let ready = match Ready::of(Path::new(ROOT), source) {
         Ok(ready) => ready,
         Err(why) => return refused(&why),
     };
@@ -52,8 +51,8 @@ pub fn build(key: u64, source: &str) -> Value {
         let why = "a program that draws on this page cannot use std::compiler";
         return ready.finish(Vec::new(), Some(why.to_string()));
     }
-    let is_sound = |x: &str| x == PLAY;
-    let sounds = ready.calls(is_sound) && !ready.calls(|x| x.starts_with("canvas/") && x != PLAY);
+    let (draws, plays) = ready.presents();
+    let sounds = plays && !draws;
     let tests = ready.has_tests();
     PICTURES.with_borrow_mut(|all| {
         let files = ready.files();

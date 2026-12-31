@@ -28,16 +28,21 @@ pub fn source(text: &str) -> Value {
 
 /// The body of a test in a doc comment, which is written without its `//!`.
 pub fn test_body(text: &str) -> Value {
+    told(body(text))
+}
+
+/// The body of such a test as the formatter writes it in the comment.
+pub fn body(text: &str) -> Result<String, Failure> {
     let body = text.trim_end_matches('\n');
     if body.trim().is_empty() {
-        return answer(b"", "", None);
+        return Ok(String::new());
     }
     let lines = body.split('\n').map(|x| match x.trim().is_empty() {
         true => "//!\n".to_string(),
         false => format!("//! {x}\n"),
     });
     let source = lines.collect::<String>() + "fn reference() end\n";
-    let made = parse_file(&lex(source.as_bytes())).map(|file| {
+    parse_file(&lex(source.as_bytes())).map(|file| {
         let mut parts = Vec::new();
         for node in &file.nodes {
             walk(node.view(), &mut |_, shape| {
@@ -49,6 +54,5 @@ pub fn test_body(text: &str) -> Value {
         }
         parts.retain(|x| !x.is_empty());
         parts.join("\n\n")
-    });
-    told(made)
+    })
 }

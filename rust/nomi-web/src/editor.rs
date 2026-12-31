@@ -63,7 +63,7 @@ impl Read {
     /// The program that starts in a file of the block that is written.
     fn of(file: &str) -> Option<Arc<Read>> {
         let path = Path::new(ROOT).join(file);
-        let reading = reading(true);
+        let reading = reading(Path::new(ROOT), true);
         let view = View::check(
             library(),
             std::slice::from_ref(&path),
@@ -87,7 +87,7 @@ impl Read {
     }
 
     fn marks_in(&self, name: &str) -> Vec<Mark> {
-        let is_it = |x: &&Mark| named(Path::new(&x.at.file)) == name;
+        let is_it = |x: &&Mark| named(Path::new(ROOT), Path::new(&x.at.file)) == name;
         self.marks.iter().filter(is_it).cloned().collect()
     }
 }
