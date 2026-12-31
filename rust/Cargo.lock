@@ -1183,6 +1183,7 @@ dependencies = [
  "nomi-mcp",
  "nomi-phrase",
  "nomi-project",
+ "nomi-regex",
  "nomi-report",
  "nomi-syntax",
  "nomi-text",
@@ -1475,6 +1476,7 @@ name = "nomi-repo"
 version = "0.0.0"
 dependencies = [
  "nomi-docgen",
+ "nomi-format",
  "nomi-regex",
  "nomi-syntax",
  "nomi-web",

@@ -19,28 +19,6 @@ const ELSEWHERE: [(&str, &str); 2] = [
     ("tests/exercism/README.md", "markdown"),
 ];
 
-/// The words that a block that runs can have after its language
-/// (`internal/doctest`). `read-only:<files>` and `tool:<package>/<name>` are
-/// two more.
-const WORDS: [&str; 8] = [
-    "error",
-    "no-run",
-    "compile-only",
-    "manual",
-    "lesson",
-    "predict",
-    "build",
-    "frame",
-];
-
-fn is_word(word: &str) -> bool {
-    let tool = word.strip_prefix("tool:").and_then(|x| x.split_once('/'));
-    let files = word.strip_prefix("read-only:");
-    WORDS.contains(&word)
-        || files.is_some_and(|x| !x.is_empty())
-        || tool.is_some_and(|x| !x.0.is_empty() && !x.1.is_empty())
-}
-
 /// The languages that the site gives a form: those that the renderer colors,
 /// and those that it looks for by name.
 fn rendered() -> BTreeSet<String> {
@@ -67,7 +45,7 @@ fn is_generated(name: &str) -> bool {
 }
 
 /// The doc comments of a Nomi file, each line at its own place.
-fn docs(source: &str) -> String {
+pub fn docs(source: &str) -> String {
     let line = |line: &str| {
         let line = line.trim_start_matches([' ', '\t']);
         let text = line
@@ -99,7 +77,6 @@ fn each_block_is_in_a_language_that_the_site_renders() {
             count += 1;
             let language = fence.language();
             let own = (&name[..], language);
-            let rest = fence.info.iter().skip(1).copied();
             let why = if language.is_empty() {
                 "a block has no language".to_string()
             } else if ELSEWHERE.contains(&own) {
@@ -108,8 +85,7 @@ fn each_block_is_in_a_language_that_the_site_renders() {
             } else if !known.contains(language) {
                 format!("{RENDERER} gives the language {language} no form")
             } else {
-                let is_known = |x: &&str| language == "nomi-run" && is_word(x);
-                let words: Vec<&str> = rest.filter(|x| !is_known(x)).collect();
+                let words = fence.unread();
                 match words.is_empty() {
                     true => continue,
                     false => format!("nothing reads {words:?} after {language}"),

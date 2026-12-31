@@ -15,23 +15,24 @@ use crate::run::Written;
 use crate::text;
 
 /// How many ticks a recorded run sees before its display closes.
-const TICKS: u64 = 30;
+pub const TICKS: u64 = 30;
 
-/// What was shown, for the page's script, which reads the texts.
+/// What was shown, each as its text.
 #[derive(Default)]
 pub struct Seen {
     /// Each time that the program asked for a tick.
-    asked: u64,
+    pub asked: u64,
     /// How many bytes it had written when it first did.
-    written: usize,
-    first: Option<String>,
+    pub written: usize,
+    pub first: Option<String>,
     shown: Option<String>,
     /// The frame that was there when it asked for the tick after the last.
-    later: Option<String>,
-    /// Each list of what sounds, with the tick it was said at.
-    sounding: Vec<(u64, String)>,
+    pub later: Option<String>,
+    /// Each list of what sounds, a sound to a line, with the tick it was said
+    /// at.
+    pub sounding: Vec<(u64, String)>,
     /// The last sound that was played alone.
-    played: Option<String>,
+    pub played: Option<String>,
 }
 
 #[derive(Clone, Default)]
@@ -104,7 +105,12 @@ impl Recorder {
         }
     }
 
-    /// What it kept, as the page's script reads it.
+    /// What it kept.
+    pub fn take(&self) -> Seen {
+        std::mem::take(&mut locked(&self.seen))
+    }
+
+    /// The same, as the page's script reads it.
     pub fn json(&self) -> serde_json::Value {
         let seen = locked(&self.seen);
         json!({

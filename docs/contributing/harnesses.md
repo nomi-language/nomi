@@ -1601,10 +1601,20 @@ builds it and stages it in `tour/public/nomi`, with the scripts that load it
 (`tour/src/lib/engine`). Its crate doc says how a request reaches the module.
 
 `engine/page.mjs` gives a worker the functions of `cmd/nomi-wasm` and
-`cmd/nomi-draw`, with their names and answers. The `TestTourWasm...` tests
-(`vmhost`) load the staged module under Node with it, and hold it to every block
-of the tour, to the stdlib's reference editors, and to the answers of a hover, a
-completion and a run that draws.
+`cmd/nomi-draw`, with their names and answers.
+`rust/nomi-cli/tests/expect/bundle.rs` loads the staged module under Node with
+it, and holds it to every block of the tour, to the stdlib's reference editors,
+to the answers of a hover, a completion and a run that draws, and to the tests
+of the sqlite driver. It holds the staged scripts to those of the tree too. With
+no `tour/public/nomi` or no `node` these tests run nothing, and
+`NOMI_REQUIRE_TOUR_WASM=1` makes that a failure. With `NOMI_TOUR_RUN_BUDGET=1` a
+block fails that runs for more than half of the time its page gives it:
+
+```sh
+NOMI_REQUIRE_TOUR_WASM=1 cargo test --release --manifest-path rust/Cargo.toml -p nomi-cli --test expect bundle:: -- --nocapture
+```
+
+The `TestTourWasm...` tests (`vmhost`) do the same from Go.
 
 ### The packages below `lib`
 
@@ -1625,8 +1635,10 @@ The crate `rust/nomi-repo` has only tests, which hold what the repository says
 of itself to what it is. `rust/nomi-repo/tests/repo/main.rs` lists them: the
 marks of an unfinished merge, references to the spec, the tests, paths,
 variables and commands that `AGENTS.md`, `CONTRIBUTING.md` and these guides
-name, links between files, fences, the spec's examples, the scripts, the
-editors' generated queries, and facts that two files both state.
+name, links between files, fences, the spec's examples, the layout of every
+example, the scripts, the editors' generated queries, the committed module of
+the grammar, the names that the queries use, and facts that two files both
+state.
 `rust/nomi-syntax/tests/outside.rs` holds the lists of words and the precedence
 tables outside the compiler to the lexer's and the parser's. They run no Nomi
 and take a few seconds:
@@ -1680,6 +1692,14 @@ compiler or the engine cannot run fails the check, and a file that would hold it
 is not written. The failing fixtures are listed only by their records, so a new
 one is added by its name: `NOMI_EXPECT=failure:<file>.nomi`, written. A record
 of `reference` is a page, by its module (`reference:bytes/cursor`).
+
+`pages` is one more source of the same harness, with no file of its own. A
+record is a page of the tour (`pages:book/`, `pages:files.md`, `pages:20`), and
+what is recorded is what its blocks show, in the comments after them. Writing it
+writes the pages. `tour.expect` has what the same blocks print, by the line that
+each starts on, so a page whose lines move needs its records there written too.
+[tour.md](tour.md) has the rules for a page. The page of the cheat sheet is read
+from `docs/cheatsheet.md` and written there.
 
 `the_programs_of_the_specification_run`, in the same harness, runs each complete
 program of `docs/spec.md` with `nomi-rs run` and requires that it ends well. It

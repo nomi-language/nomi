@@ -15,6 +15,10 @@
 //! [`reference`] does the editors of a page. [`records`] reads and writes the
 //! files.
 //!
+//! `pages` is a directory too, the tour's pages: each page is a record, and has
+//! what its blocks show in comments of its own, which [`pages`] holds to the
+//! blocks. [`bundle`] holds the module that the site loads to the same blocks.
+//!
 //! `harvest` is a directory of them, `tests/harvest` beside this one, for the
 //! programs that only the tests of the Go compiler and engine had. Its records
 //! hold their programs, and [`harvest`] reads and writes it. Its `differ.txt`
@@ -39,8 +43,10 @@
 //! The programs of the specification have no file. [`specification`] runs them,
 //! whatever `NOMI_EXPECT` says.
 
+mod bundle;
 mod commands;
 mod harvest;
+mod pages;
 mod records;
 mod reference;
 mod specification;
@@ -57,10 +63,19 @@ use harvest::Listed;
 use records::{Golden, Program, Record};
 
 /// The files, in the order they are checked.
-const FILES: [&str; 6] = ["corpus", "stdlib", "failure", "tour", "reference", HARVEST];
+const FILES: [&str; 7] = [
+    "corpus",
+    "stdlib",
+    "failure",
+    PAGES,
+    "tour",
+    "reference",
+    HARVEST,
+];
 
-/// The one that is a directory.
+/// The ones that are a directory.
 const HARVEST: &str = "harvest";
+const PAGES: &str = "pages";
 
 /// What a file's record is made from.
 pub enum Source {
@@ -73,6 +88,8 @@ pub enum Source {
     Block(String),
     /// The editors of a page.
     Page(reference::Page),
+    /// The text of a page.
+    Text(String),
     /// A program that its record holds.
     Program(Program),
 }
@@ -144,27 +161,29 @@ fn repository() -> Result<PathBuf, String> {
 
 /// Where the golden file `file` is.
 fn place(repository: &Path, file: &str) -> PathBuf {
-    let own = match file {
-        HARVEST => "rust/nomi-cli/tests",
-        _ => "testdata/expectations",
-    };
-    let dir = std::env::var_os("NOMI_EXPECT_DIR");
-    let dir = dir.map_or_else(|| repository.join(own), PathBuf::from);
+    let dir = std::env::var_os("NOMI_EXPECT_DIR").map(PathBuf::from);
+    let own = |own: &str| repository.join(own);
     match file {
-        HARVEST => dir.join(file),
-        _ => dir.join(format!("{file}.expect")),
+        PAGES => dir.map_or_else(|| own(pages::DIR), |x| x.join(file)),
+        HARVEST => dir.unwrap_or_else(|| own("rust/nomi-cli/tests")).join(file),
+        _ => {
+            let dir = dir.unwrap_or_else(|| own("testdata/expectations"));
+            dir.join(format!("{file}.expect"))
+        }
     }
 }
 
-fn read(file: &str, path: &Path) -> Result<Golden, String> {
+fn read(repository: &Path, file: &str, path: &Path) -> Result<Golden, String> {
     match file {
+        PAGES => pages::read(repository, path),
         HARVEST => harvest::read(path),
         _ => Golden::read(path),
     }
 }
 
-fn write(file: &str, path: &Path, golden: Golden) -> Result<(), String> {
+fn write(repository: &Path, file: &str, path: &Path, golden: Golden) -> Result<(), String> {
     match file {
+        PAGES => pages::write(repository, path, golden),
         HARVEST => harvest::write(path, golden),
         _ => golden.write(path),
     }
@@ -178,7 +197,7 @@ fn the_files_are_what_their_records_are_written_as() -> Result<(), String> {
     let repository = repository()?;
     for file in FILES {
         let path = place(&repository, file);
-        let golden = read(file, &path)?;
+        let golden = read(&repository, file, &path)?;
         if file == HARVEST {
             Listed::read(&path, &golden)?;
         }
@@ -272,13 +291,20 @@ impl Run {
                 Ok(commands::named(&dir, names))
             }
             HARVEST => Ok(harvest::sources(golden)),
+            PAGES => {
+                let text = |x: &Record| Source::Text(x.transcript.clone());
+                let all = golden.records.iter();
+                Ok(all.map(|(name, x)| (name.clone(), text(x))).collect())
+            }
             "reference" => reference::pages(),
-            _ => tour::blocks(&self.repository.join("tour/src/content/docs")),
+            _ => tour::blocks(&self.repository.join(pages::DIR)),
         }
     }
 
     fn record(&self, source: &Source) -> Result<Record, String> {
         let mut record = match source {
+            // It is prose too, so its blocks are held to be whole one by one.
+            Source::Text(text) => return pages::run(text),
             Source::File(path) | Source::Module(path) => self.commands.run(path)?,
             Source::Block(text) => tour::run(text)?,
             Source::Page(page) => reference::run(page)?,
@@ -298,7 +324,7 @@ impl Run {
     /// ask for.
     fn file(&self, file: &str, parts: &[Part], path: &Path) -> Result<(), String> {
         let began = Instant::now();
-        let mut golden = read(file, path)?;
+        let mut golden = read(&self.repository, file, path)?;
         let listed = match file {
             HARVEST => Some(Listed::read(path, &golden)?),
             _ => None,
@@ -368,7 +394,7 @@ impl Run {
         }
         if self.is_written {
             golden.records.retain(|x, _| !gone.contains(x));
-            return write(file, path, golden);
+            return write(&self.repository, file, path, golden);
         }
         match differ {
             0 => Ok(()),
