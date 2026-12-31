@@ -4,10 +4,10 @@
 use std::path::{Path, PathBuf};
 
 use nomi_compile::command::{is_flag, run, Ended};
-use nomi_compile::load::{project, shown};
+use nomi_compile::load::{package_root, shown};
 use nomi_compile::std::locale_data;
 use nomi_project::files::{joined, package_above};
-use nomi_project::{Manifest, Settings, Workspace, MAIN_PACKAGE};
+use nomi_project::{Settings, Workspace, MAIN_PACKAGE};
 use nomi_text::quote::quote;
 
 pub const USAGE: &str = "usage: nomi tool <package> <name> [args...]
@@ -62,7 +62,7 @@ fn file_of(
             "{here} is in no package: there is no nomi.toml above it"
         ));
     };
-    let Some(of) = root_of_package(root, package, settings)? else {
+    let Some(of) = package_root(root, package, settings)? else {
         return Err(format!("no package {package}: it is neither this package nor a dependency its nomi.toml names; add it with `nomi add <repository>`, or `nomi add <directory>` for one on disk"));
     };
     let file = joined(&of, &format!("tools/{name}.nomi"));
@@ -73,20 +73,4 @@ fn file_of(
         ));
     }
     Ok((file, root.to_path_buf()))
-}
-
-/// The root of the package that the one at `root` calls `name`.
-fn root_of_package(
-    root: &Path,
-    name: &str,
-    settings: &Settings,
-) -> Result<Option<PathBuf>, String> {
-    let own = Manifest::load(root, settings);
-    if own.is_ok_and(|x| x.is_some_and(|x| x.name == name)) {
-        return Ok(Some(root.to_path_buf()));
-    }
-    let project = project(root, settings).map_err(|why| why.to_string())?;
-    let key = project.own().names.get(name).filter(|x| !x.is_empty());
-    let found = key.and_then(|x| project.packages.iter().find(|y| y.key == *x));
-    Ok(found.map(|x| x.root.clone()))
 }

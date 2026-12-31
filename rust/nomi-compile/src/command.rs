@@ -20,7 +20,7 @@ pub mod files;
 pub mod fmt;
 mod kept;
 pub mod passes;
-mod program;
+pub mod program;
 pub(crate) use program::missing_of;
 pub use program::programs_checked;
 pub mod run;
@@ -56,6 +56,10 @@ impl std::fmt::Display for Broken {
 
 /// Does what reads expressions of any depth, on a thread with room for it.
 pub fn on_its_own_stack<T: Send>(work: impl FnOnce() -> T + Send) -> Result<T, Broken> {
+    if cfg!(target_family = "wasm") {
+        // There are no threads, and the size of the one stack is in its build.
+        return Ok(work());
+    }
     std::thread::scope(|scope| {
         let thread = std::thread::Builder::new().stack_size(STACK);
         let thread = thread.spawn_scoped(scope, work).map_err(Broken::Thread)?;
