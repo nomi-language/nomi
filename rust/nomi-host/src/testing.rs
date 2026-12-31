@@ -1,6 +1,8 @@
 //! A program for the unit tests to call host functions from.
 
+use std::net::TcpStream;
 use std::task::Waker;
+use std::thread::sleep;
 use std::time::{Duration, Instant};
 
 use nomi_rt::{Halt, Handle, Shared, Value};
@@ -20,6 +22,19 @@ pub(crate) struct Caller {
     /// How many calls were stopped.
     pub(crate) stopped: usize,
     pub(crate) canceled: bool,
+}
+
+/// Whether nobody listens at `address`. A test beside this one that starts a
+/// program has a copy of each socket there is until the program runs, so one
+/// that is closed may take connections for a moment more.
+pub(crate) fn is_shut(address: &str) -> bool {
+    (0..1000).any(|_| {
+        let is_shut = TcpStream::connect(address).is_err();
+        if !is_shut {
+            sleep(Duration::from_millis(5));
+        }
+        is_shut
+    })
 }
 
 impl Context for Caller {

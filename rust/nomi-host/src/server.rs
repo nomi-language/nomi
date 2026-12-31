@@ -1642,7 +1642,7 @@ mod tests {
     use std::net::TcpStream;
 
     use super::*;
-    use crate::testing::{shown, Caller};
+    use crate::testing::{is_shut, shown, Caller};
 
     const SECOND: i64 = 1_000_000_000;
 
@@ -1796,6 +1796,46 @@ mod tests {
         assert_eq!(caller.stopped, 1);
     }
 
+    /// What an idle connection costs is counted: nobody goes on with one until
+    /// something comes, and then with that one alone.
+    #[test]
+    fn an_idle_connection_is_left_alone() {
+        let mut caller = Caller::default();
+        let (server, at) = serves(&mut caller, 0);
+        let held: Shared<Server> = argument(std::slice::from_ref(&server), 0).unwrap();
+        let ask = b"GET / HTTP/1.1\r\nHost: x\r\n\r\n";
+        let mut clients = Vec::new();
+        for _ in 0..3 {
+            let mut client = TcpStream::connect(&at).unwrap();
+            client.write_all(ask).unwrap();
+            let request = next(&mut caller, &server);
+            assert_eq!(shown(&respond(&mut caller, &request, "")), "Ok(<Unit>)");
+            clients.push(client);
+        }
+        look_all(&mut caller, &held);
+        for _ in 0..100 {
+            assert!(!held.look(&mut caller).unwrap(), "nothing came");
+        }
+        for connection in held.all() {
+            assert_eq!(locked(&connection.held).line.waiting(Way::Read), 1);
+        }
+        clients[1].write_all(ask).unwrap();
+        let rung = || locked(&held.bells.rung).iter().copied().collect::<Vec<_>>();
+        for _ in 0..10_000 {
+            if !rung().is_empty() {
+                break;
+            }
+            std::thread::sleep(Duration::from_micros(100));
+        }
+        assert_eq!(rung(), [held.all()[1].bell.id]);
+        next(&mut caller, &server);
+        // Whoever waits in `next` is listed for as long as it waits.
+        let waits = caller.begin("http/host.next", std::slice::from_ref(&server));
+        assert_eq!(held.bells.waiting.count(), 1);
+        drop(waits);
+        assert_eq!(held.bells.waiting.count(), 0);
+    }
+
     #[test]
     fn a_head_that_does_not_come_in_time_ends_the_connection() {
         let mut caller = Caller::default();
@@ -1828,7 +1868,7 @@ mod tests {
             let late = shown(&respond(&mut caller, &request, ""));
             assert_eq!(late.contains("already written"), answers, "{late}");
             assert_eq!(late.contains("Canceled"), !answers, "{late}");
-            assert!(TcpStream::connect(&at).is_err(), "it takes no connection");
+            assert!(is_shut(&at), "it takes no connection");
         }
     }
 }

@@ -3,7 +3,7 @@
 use nomi_rt::{Bytes, Handle, Value};
 
 use crate::streams::Reader;
-use crate::testing::{shown, Caller};
+use crate::testing::{is_shut, shown, Caller};
 use crate::tls::tests::{asks, made, own};
 use crate::value::Answer;
 use crate::{argument, server};
@@ -512,12 +512,14 @@ fn an_answer_is_what_its_status_and_its_length_allow() {
 fn a_server_that_ends_answers_what_it_has() {
     let mut cx = Caller::default();
     let server = listens(&mut cx, BARE, [0, 0], None);
-    let url = format!("http://{}/", address(&mut cx, &server));
+    let at = address(&mut cx, &server);
     let there = std::thread::spawn(move || {
+        let url = format!("http://{at}/");
         let mut cx = Caller::default();
         let client = client(&mut cx, BARE, 0);
         let exchange = sent(&mut cx, &client, &url, &GET);
         let first = facts(&mut cx, &exchange, &["status"]).remove(0);
+        assert!(is_shut(&at), "it takes no connection");
         [first, shown(&send(&mut cx, &client, &url, &GET))]
     });
     let request = next(&mut cx, &server);
