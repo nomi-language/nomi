@@ -14,10 +14,8 @@ After changing `tree-sitter-nomi/grammar.js`:
    then `scripts/tree-sitter.sh test`. The script pins tree-sitter-cli 0.20.8,
    which generated the committed `src/parser.c` (ABI 14); a newer CLI
    rewrites it at ABI 15. Never run a bare `npx tree-sitter generate`.
-   Then `go test ./internal/parser -run TestTreeSitterParsesWhatTheParserAccepts`,
-   which holds tree-sitter to the Go parser over every tracked `.nomi` file
-   and tour and spec block; a known difference is pinned in
-   `treeSitterParityGaps` with a reason.
+   No test holds the grammar to the compiler's parser over the repository's
+   programs, so add a case to `tree-sitter-nomi/test/corpus` for what changed.
 2. Update `tree-sitter-nomi/queries/highlights.scm` (first match wins:
    specific patterns first) and `queries/injections.scm`.
    `scripts/tree-sitter.sh test` also checks the `// ^ capture` assertions
@@ -29,8 +27,7 @@ After changing `tree-sitter-nomi/grammar.js`:
    reverse order, since Zed's last capture wins, the capture names Zed
    styles, and the attached-test dim, written by hand in
    `editors/zed/attached-test-dim.scm`. Never edit the generated file;
-   `go test ./internal/docscheck -run TestZedHighlightsAreGenerated` and
-   `cargo test --manifest-path rust/Cargo.toml -p nomi-repo generated` fail
+   `cargo test --manifest-path rust/Cargo.toml -p nomi-repo generated` fails
    while it is stale.
 4. `cp tree-sitter-nomi/queries/injections.scm editors/zed/languages/nomi/injections.scm`
    (a byte-identical copy).
@@ -49,7 +46,9 @@ After changing `tree-sitter-nomi/grammar.js`:
    `tree-sitter-nomi/tree-sitter-nomi.wasm`; the tour deploy copies it. It
    compiles the committed `parser.c` with tree-sitter-cli 0.27.0, pinned in
    the Makefile, which needs no Docker or Emscripten and rebuilds the
-   committed wasm byte for byte.
+   committed wasm byte for byte. `cargo test --manifest-path rust/Cargo.toml -p
+   nomi-repo grammar::` holds it to `src/parser.c`, and each query to the names
+   that the grammar has.
 9. To ship the change to editor users, publish the grammar (below).
 
 **Publishing the grammar.** Zed and Helix build the grammar from
@@ -67,14 +66,12 @@ ssh, whenever `tree-sitter-nomi/` differs between `origin/main` and `next`,
 and commits the two pins on `next`.
 
 **Local editors.** A user sets up an editor with `nomi editor install
-<editor>` (`internal/editors`); `make install-helix`, `install-nvim`,
+<editor>` (`rust/nomi-cli/src/editor`); `make install-helix`, `install-nvim`,
 `install-vscode` and `install-zed` run it from this checkout, building the
 VS Code and Zed extensions first. `make dev-editors` installs `nomi` from
 this checkout and sets up each editor's dev install. `make use-release`
 puts the release's `nomi` and editor files on this machine in place of
-the build from this checkout, after `make clean-legacy` removes the
-binaries older install instructions left in Go's bin directory, and
-`make use-source` goes back. `make enable-hooks` enables, once per
+the build from this checkout, and `make use-source` goes back. `make enable-hooks` enables, once per
 clone, the `post-merge` hook, which does the parts of that a merge
 into `main` needs, and the `pre-push` hook, which refuses any push to `main`
 (the grammar mirror's excepted) that `make publish-main` does not make.

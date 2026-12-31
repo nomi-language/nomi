@@ -1,77 +1,72 @@
 # Working on the stdlib
 
-This file holds how a build finds and caches the stdlib and how to add a
-stdlib host function; `AGENTS.md` points here.
+This file holds how std gets into the binaries, and how to add a host function
+or a module; `AGENTS.md` points here.
 
 ## The stdlib in a build
 
-The stdlib is embedded, and `nomi` is rebuilt after editing `std/`
-(`AGENTS.md`, "Build"). When the server has no
-source tree to point at, go-to-definition into std opens the embedded std
-written to `~/.cache/nomi/std/<version>/`, one directory per std version
-(`internal/stdcache`), so an old server still running never shares files with
-a new one. A version directory unused for 14 days is removed by the next
-server that starts navigating. Tests never write there: `NOMI_STD_CACHE_ROOT`
-replaces `~/.cache/nomi`, and under `go test` without it the files go under
-the system temp directory.
+`rust/nomi-compile/build.rs` lists the modules of `std/` with their texts, and
+they are in every binary that has the compiler. So `nomi` is rebuilt after
+editing `std/` (`AGENTS.md`, "Build").
 
-A binary built from source analyzes and lowers the stdlib on its first run
-and caches the stdlib's interfaces and facts and its lowering, a std
-bundle, under its build ID in `os.UserCacheDir()/nomi/artifacts/std/`
-(`NOMI_ARTIFACT_CACHE` replaces the directory; `off` keeps none), so each
-new build of `nomi` pays one slower first run (about 0.8 s for hello
-world), and the base modules' state on its second. Every cache Nomi
-keeps, under the user cache and under the system temp directory for
-tests, drops an entry nothing has used for 14 days, and a build's std
-artifacts after a day and a kept program after five
-(internal/artifactcache package doc, "Pruning").
-A build with the `nomi_stdbundle` tag
-embeds all three instead. Under `go test` the cache is under
-the system temp directory, for the test and every process it starts.
-Details: [the std bundle](../../internal/irbuild/doc.go).
+Std is compiled as a program's own files are. A run parses the modules that its
+program reaches, checks them, and lowers the functions that are reached
+(nomi-compile crate doc, "Std"). Nothing of std is prebuilt or cached.
+[`rust/SPEED.md`](../../rust/SPEED.md) has what that costs.
+
+A file of `std/` that `nomi check` or `nomi test` is given stands for the module of
+that name in the binary, so what runs is the text that `nomi` was built with. It is
+`nomi test` after a rebuild that tests an edit. `NOMI_STD_PATH` names a directory of
+std's sources other than the one that `nomi` was built from.
+
+When the language server leads to a definition in std, it opens the file of the
+source tree that `nomi` was built from, or of `NOMI_STD_PATH`, when the text there
+is the one it runs. Else it writes its own std to
+`~/.cache/nomi/std/<version>/`, read-only, one directory for each version of std,
+so an old server that still runs never shares files with a new one.
+`NOMI_STD_CACHE_ROOT` replaces `~/.cache/nomi`. A version that nothing has used for
+two weeks goes (nomi-cache crate doc, "When an entry goes").
 
 ## Adding a stdlib host function
 
-1. Declare the `host fn` in `std/<module>.nomi`. A first-party
-   facade names no Go symbol.
-2. Add a row to `internal/stdlibbindings`: `Funcs()` for an adapter package's
-   function, `RtFuncs()` for a function over rt values. A function that acts
-   outside the machine in a way some target cannot gets the row's `Class`
-   (`files`), which `nomi build` checks against the target
-   (`vmhost.TargetLacks`, `vmhost.Program.CheckTarget`). A function that
-   computes its answer from its operands alone and acts on nothing outside
-   the machine gets `Pure`, so a subtype rule or a typed literal's
-   handler may call it; unset, a call to it is an effect. A `Pure` function
-   whose one call costs more as an operand's value grows also gets
-   `Unbounded`, and those evaluations refuse it as unbounded. A `Pure`
-   function whose answer is a hash keyed by the run's seed also gets
-   `Seeded`, and a subtype rule, a typed literal's handler and a `check`
-   refuse it, since their answer must hold in every run. A row that is not
-   `Pure` sets `World: Inside` or `World: Outside`, whether a call to it
-   acts on or reads from anything outside the machine (the
-   `internal/stdlibbindings` package doc, "Effects and World");
-   `TestEveryRowDecidesItsWorld` fails for one that sets neither.
-3. `go generate ./internal/stdlibadapters`.
-4. Add recorded cases for the new row (`internal/stdlibadapters/testdata/*.golden`).
-5. `go test ./internal/hostpair ./internal/stdlibadapters ./internal/hostgen/...`.
-6. A row that is neither `Pure` nor `Held` has an effect, and each public
-   std function that reaches it is in the tooling reference's table of
-   functions with effects (`docs/tooling.md`, "Functions with effects"), which
-   holds what the stdlib reference marks "Has effects";
-   `TestEffectTableMatchesTheReference` (`cmd/nomi-docgen`) fails
-   until the table holds it, and prints the table to paste.
+What Nomi cannot say is a `host fn`. The steps are in the crate doc of
+[`nomi-host`](../../rust/nomi-host/src/lib.rs), "A new host function":
 
-`TestGeneratedFileIsCurrent` fails until you regenerate, and generation refuses
-a row whose Go signature does not match its declaration. A Go parameter or
-result for a Nomi `Int` is `rt.Int` when the function handles an Int of any
-size, and `int64` when it needs a machine integer; generation refuses an
-`int64` parameter whose declared type admits Ints past its range, so declare
-it `Int64` (std::int) or take `rt.Int` and define what a large value means.
-An adapter returning a
-Nomi struct must build it with the declared type's descriptor, or every impl
-lookup on it misses.
+1. Declare it in `std/<module>.nomi`. One that only std is to call goes without
+   `pub`, in the module's own `host` module (`std/csv/host.nomi`) when there are
+   several.
+2. Answer it in the file of `nomi-host` that has the job. A function that computes
+   its answer from its arguments goes in `pure`, one over the program's locale data
+   in `localized`, and one that acts in `acting`.
+3. Give it a line in `rust/nomi-effects/src/crossings.txt`, which says what it is to
+   an effect list: `pure`, `held` for one that acts through a value it is given,
+   or `effect`. The rules are in the crate doc of
+   [`nomi-effects`](../../rust/nomi-effects/src/lib.rs), "What a host function is".
+   - A `pure` function may be called by a subtype's rule or a typed literal's
+     handler, when the program is compiled. One whose cost grows with an
+     argument's value is `unbounded` too, and one that answers a hash is
+     `seeded`, and those evaluations refuse both.
+   - A function that acts outside the machine in a way that some target of
+     `nomi build` cannot has a class, which the build checks against the target.
+   - A function with no line is one of the program's own, which is an effect.
+4. Add its cases to `rust/nomi-host/tests/cases/calls.txt`
+   ([harnesses](harnesses.md#committed-cases)).
+5. When it has an effect, add each public std function that reaches it to the table
+   in `docs/tooling.md`, "Functions with effects". No test holds that table. The
+   reference page of the module marks the same functions "Has effects".
 
-A new Go-backed module, a std type a public signature names, and a module
-written only in Nomi each need more: see
-the [`internal/stdlibbindings` package doc](../../internal/stdlibbindings/doc.go).
+A parameter of the type `Int` can hold a number of any size. A function that
+takes a machine integer declares it as `Int64`, or as another type that holds
+none larger, or says what a large one means.
 
+## A new module
+
+A module written in Nomi alone is its file in `std/`, with its doc comment, its
+examples and its tests in it. It also needs:
+
+- its name in `rust/nomi-effects/src/std_names.txt`, the names that an effect list
+  may hold, in order;
+- its record in `stdlib.expect`, and in `reference.expect` when its page has an
+  editor ([harnesses](harnesses.md#golden-files));
+- the cheat sheet, the style guide and the guides for other languages, where it
+  changes what they say.
