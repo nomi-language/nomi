@@ -66,7 +66,11 @@ build-tour-grammar-wasm:
 # this tree before make publish-main pushed it, and a test run on the deploy
 # machine would only repeat them on slower hardware.
 deploy-tour:
-	./scripts/build-tour-wasm.sh
+	@# The site's builder has no Rust: install it there, with the target the
+	@# tour's module is built for. A machine that has cargo is left alone.
+	command -v cargo >/dev/null 2>&1 || { curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y --profile minimal --target wasm32-wasip1; }
+	PATH="$$HOME/.cargo/bin:$$PATH" rustup target add wasm32-wasip1
+	PATH="$$HOME/.cargo/bin:$$PATH" ./scripts/build-tour-wasm.sh
 	PATH="$(NODE22_BIN):$$PATH" npm --prefix tour ci
 	PATH="$(NODE22_BIN):$$PATH" npm --prefix tour run build
 
