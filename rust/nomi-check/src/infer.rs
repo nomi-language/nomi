@@ -820,7 +820,7 @@ impl Infer {
 
     /// Whether what a type parameter was solved as implements what the
     /// parameter asks for.
-    fn meets_bounds(&mut self, program: &mut Program, var: TypeId) -> bool {
+    pub(crate) fn meets_bounds(&mut self, program: &mut Program, var: TypeId) -> bool {
         let TypeKind::Var(id) = *program.types.kind(var) else {
             return true;
         };
