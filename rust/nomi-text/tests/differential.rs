@@ -8,6 +8,8 @@ use std::collections::BTreeMap;
 
 use nomi_text::{codepoint, diff, grapheme, hash, literal};
 
+// Some of the reader is for the tests of other crates.
+#[allow(dead_code)]
 mod json;
 use json::Json;
 

@@ -538,9 +538,9 @@ fails on an operation it does not know.
 
 ### Committed cases
 
-`tests/cases/` of a crate holds a sample of what a Go test exports, so that
-`cargo test -p <crate>` checks the crate's answers with no Go and no variable
-set. The sections below name the export, and the variable that hands a test a
+The directory `cases` in a crate's `tests` holds a sample of what a Go test
+exports, so that `cargo test -p <crate>` checks the crate's answers with no Go
+and no variable set. The sections below name the export, and the variable that hands a test a
 whole fresh one instead of the sample. The crates are `nomi-num`, `nomi-text`,
 `nomi-regex`, `nomi-locale`, `nomi-phrase`, `nomi-zones`, `nomi-crypto`,
 `nomi-report`, `nomi-syntax` and `nomi-format`.
