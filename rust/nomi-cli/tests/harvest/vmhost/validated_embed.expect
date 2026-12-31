@@ -1,0 +1,872 @@
+# Programs that tests of the Go compiler and engine ran, and what each prints.
+# rust/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 21
+declared-cases 0
+failing 0
+C TestValidatedEmbed_AComputedValueDoesNotCompile@67089b6f
+A run main.nomi
+E 1
+N 0
+H 1a1e7e133c4c88ba8438290c1403a69ada1bfe78ecf2696da778baacbfbb459d
+S -- main.nomi 379 --
+S type Percent Int
+S     when fn n -> n >= 0 and n <= 100
+S end
+S
+S type UserId PositiveInt end
+S
+S type Ordered (Int, Int)
+S     when fn p -> p.first <= p.second
+S end
+S
+S type Short List<Int>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S enum Amount
+S     embeds Percent
+S     embeds UserId
+S     embeds Ordered
+S     embeds Short
+S     Flat(Int)
+S end
+S
+S fn main()
+S     n = 150
+S     dbg Amount.Ordered((1, n))
+S end
+S
+S
+T --- stderr ---
+T error: Amount.Ordered(...) takes a literal: Ordered is a validated type, and a value computed when the program runs may not satisfy its rule `fn p -> p.first <= p.second`
+T   --> main.nomi:25:28
+T    |
+T 25 |     dbg Amount.Ordered((1, n))
+T    |                            ^
+T    = help: check the value with `Ordered.option_from((1, n))`, an `Option<Ordered>`
+T
+C TestValidatedEmbed_AComputedValueDoesNotCompile@90d88f03
+A run main.nomi
+E 1
+N 0
+H e2198267295221c2c2fd8da0124a764bf72af24479aff64407c3ffe6a365ec6a
+S -- main.nomi 374 --
+S type Percent Int
+S     when fn n -> n >= 0 and n <= 100
+S end
+S
+S type UserId PositiveInt end
+S
+S type Ordered (Int, Int)
+S     when fn p -> p.first <= p.second
+S end
+S
+S type Short List<Int>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S enum Amount
+S     embeds Percent
+S     embeds UserId
+S     embeds Ordered
+S     embeds Short
+S     Flat(Int)
+S end
+S
+S fn main()
+S     n = 150
+S     dbg Amount.Percent(n)
+S end
+S
+S
+T --- stderr ---
+T error: Amount.Percent(...) takes a literal: Percent is a validated type, and an Int computed when the program runs may not satisfy its rule `fn n -> n >= 0 and n <= 100`
+T   --> main.nomi:25:24
+T    |
+T 25 |     dbg Amount.Percent(n)
+T    |                        ^
+T    = help: check the value with `Percent.option_from(n)`, an `Option<Percent>`
+T
+C TestValidatedEmbed_AComputedValueDoesNotCompile@958148c5
+A run main.nomi
+E 1
+N 0
+H 485d33dc5cdd5ab81760450c31444b781c382619296e4b0f99829fd57f41a2a0
+S -- main.nomi 377 --
+S type Percent Int
+S     when fn n -> n >= 0 and n <= 100
+S end
+S
+S type UserId PositiveInt end
+S
+S type Ordered (Int, Int)
+S     when fn p -> p.first <= p.second
+S end
+S
+S type Short List<Int>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S enum Amount
+S     embeds Percent
+S     embeds UserId
+S     embeds Ordered
+S     embeds Short
+S     Flat(Int)
+S end
+S
+S fn main()
+S     n = 150
+S     dbg Amount.Ordered(1, n)
+S end
+S
+S
+T --- stderr ---
+T error: Ordered is a validated type: a literal of it is checked when the program is compiled, so each of its elements is a literal, and `n` is not
+T   --> main.nomi:25:27
+T    |
+T 25 |     dbg Amount.Ordered(1, n)
+T    |                           ^
+T    = help: build an Ordered from values known only when the program runs with `Ordered.option_from(...)`, an `Option<Ordered>`, which checks `fn p -> p.first <= p.second`
+T
+C TestValidatedEmbed_AComputedValueDoesNotCompile@b30900a1
+A run main.nomi
+E 1
+N 0
+H c80a1b0298e56c674654b3d66b2a33204f3e0ea761be1a46e42ac3f67864f90d
+S -- main.nomi 381 --
+S type Percent Int
+S     when fn n -> n >= 0 and n <= 100
+S end
+S
+S type UserId PositiveInt end
+S
+S type Ordered (Int, Int)
+S     when fn p -> p.first <= p.second
+S end
+S
+S type Short List<Int>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S enum Amount
+S     embeds Percent
+S     embeds UserId
+S     embeds Ordered
+S     embeds Short
+S     Flat(Int)
+S end
+S
+S fn main()
+S     n = 150
+S     n |> Amount.Percent() |> dbg
+S end
+S
+S
+T --- stderr ---
+T error: Amount.Percent(...) takes a literal: Percent is a validated type, and an Int computed when the program runs may not satisfy its rule `fn n -> n >= 0 and n <= 100`
+T   --> main.nomi:25:5
+T    |
+T 25 |     n |> Amount.Percent() |> dbg
+T    |     ^
+T    = help: check the value with `Percent.option_from(n)`, an `Option<Percent>`
+T
+C TestValidatedEmbed_AComputedValueDoesNotCompile@d080a9ec
+A run main.nomi
+E 1
+N 0
+H de60ac24b471abd8bdc1ef8bf09b1d8f68212e99683a7e8889e2790c16fc2b7e
+S -- main.nomi 386 --
+S type Percent Int
+S     when fn n -> n >= 0 and n <= 100
+S end
+S
+S type UserId PositiveInt end
+S
+S type Ordered (Int, Int)
+S     when fn p -> p.first <= p.second
+S end
+S
+S type Short List<Int>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S enum Amount
+S     embeds Percent
+S     embeds UserId
+S     embeds Ordered
+S     embeds Short
+S     Flat(Int)
+S end
+S
+S fn main()
+S     n = 150
+S     xs = [n]
+S     dbg Amount.Short(xs)
+S end
+S
+S
+T --- stderr ---
+T error: Amount.Short(...) takes a literal: Short is a validated type, and a List<Int> computed when the program runs may not satisfy its rule `fn xs -> List.length(xs) < 3`
+T   --> main.nomi:26:22
+T    |
+T 26 |     dbg Amount.Short(xs)
+T    |                      ^^
+T    = help: check the value with `Short.option_from(xs)`, an `Option<Short>`
+T
+C TestValidatedEmbed_ALiteralThatBreaksTheRuleDoesNotCompile@02540a51
+A run main.nomi
+E 1
+N 0
+H 38bba40b77b631b461cb65e1a3c8b374d1a24b5aef45fd92b19158dad61564d7
+S -- main.nomi 367 --
+S type Percent Int
+S     when fn n -> n >= 0 and n <= 100
+S end
+S
+S type UserId PositiveInt end
+S
+S type Ordered (Int, Int)
+S     when fn p -> p.first <= p.second
+S end
+S
+S type Short List<Int>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S enum Amount
+S     embeds Percent
+S     embeds UserId
+S     embeds Ordered
+S     embeds Short
+S     Flat(Int)
+S end
+S
+S fn main()
+S     dbg Amount.Ordered((2, 1))
+S end
+S
+S
+T --- stderr ---
+T error: this Ordered literal breaks its rule: `fn p -> p.first <= p.second` is false
+T   --> main.nomi:24:24
+T    |
+T 24 |     dbg Amount.Ordered((2, 1))
+T    |                        ^^^^^^
+T    = help: a literal is checked when the program is compiled; a value known only when it runs goes through `Ordered.option_from(...)`, an `Option<Ordered>`
+T
+C TestValidatedEmbed_ALiteralThatBreaksTheRuleDoesNotCompile@334c7bb0
+A run main.nomi
+E 1
+N 0
+H d0ba8b983579e751a000ba8ec4afde60f7d5efde60a2e345a11c9c534fabfbce
+S -- main.nomi 371 --
+S type Percent Int
+S     when fn n -> n >= 0 and n <= 100
+S end
+S
+S type UserId PositiveInt end
+S
+S type Ordered (Int, Int)
+S     when fn p -> p.first <= p.second
+S end
+S
+S type Short List<Int>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S enum Amount
+S     embeds Percent
+S     embeds UserId
+S     embeds Ordered
+S     embeds Short
+S     Flat(Int)
+S end
+S
+S fn main()
+S     150 |> Amount.Percent() |> dbg
+S end
+S
+S
+T --- stderr ---
+T error: 150 is not a Percent: `fn n -> n >= 0 and n <= 100` is false
+T   --> main.nomi:24:5
+T    |
+T 24 |     150 |> Amount.Percent() |> dbg
+T    |     ^^^
+T    = help: a literal is checked when the program is compiled; a value known only when it runs goes through `Percent.option_from(...)`, an `Option<Percent>`
+T
+C TestValidatedEmbed_ALiteralThatBreaksTheRuleDoesNotCompile@a6a658c6
+A run main.nomi
+E 1
+N 0
+H 785999c635b7defd84955a47db31bd963520e78b6b957722fd0819365a489f42
+S -- main.nomi 364 --
+S type Percent Int
+S     when fn n -> n >= 0 and n <= 100
+S end
+S
+S type UserId PositiveInt end
+S
+S type Ordered (Int, Int)
+S     when fn p -> p.first <= p.second
+S end
+S
+S type Short List<Int>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S enum Amount
+S     embeds Percent
+S     embeds UserId
+S     embeds Ordered
+S     embeds Short
+S     Flat(Int)
+S end
+S
+S fn main()
+S     dbg Amount.Percent(150)
+S end
+S
+S
+T --- stderr ---
+T error: 150 is not a Percent: `fn n -> n >= 0 and n <= 100` is false
+T   --> main.nomi:24:24
+T    |
+T 24 |     dbg Amount.Percent(150)
+T    |                        ^^^
+T    = help: a literal is checked when the program is compiled; a value known only when it runs goes through `Percent.option_from(...)`, an `Option<Percent>`
+T
+C TestValidatedEmbed_ALiteralThatBreaksTheRuleDoesNotCompile@eadbe85c
+A run main.nomi
+E 1
+N 0
+H 6f321cfa3bb7c245bda74833898d38aa42585485f93c56dae950be1db4620dcc
+S -- main.nomi 368 --
+S type Percent Int
+S     when fn n -> n >= 0 and n <= 100
+S end
+S
+S type UserId PositiveInt end
+S
+S type Ordered (Int, Int)
+S     when fn p -> p.first <= p.second
+S end
+S
+S type Short List<Int>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S enum Amount
+S     embeds Percent
+S     embeds UserId
+S     embeds Ordered
+S     embeds Short
+S     Flat(Int)
+S end
+S
+S fn main()
+S     dbg Amount.Short([1, 2, 3])
+S end
+S
+S
+T --- stderr ---
+T error: this Short literal breaks its rule: `fn xs -> List.length(xs) < 3` is false
+T   --> main.nomi:24:22
+T    |
+T 24 |     dbg Amount.Short([1, 2, 3])
+T    |                      ^^^^^^^^^
+T    = help: a literal is checked when the program is compiled; a value known only when it runs goes through `Short.option_from(...)`, an `Option<Short>`
+T
+C TestValidatedEmbed_ALiteralThatBreaksTheRuleDoesNotCompile@f2995d85
+A run main.nomi
+E 1
+N 0
+H 619dd3b19388b7e1f0aae1116cdca325438c76af1f7f34529e54d5bbecd25223
+S -- main.nomi 361 --
+S type Percent Int
+S     when fn n -> n >= 0 and n <= 100
+S end
+S
+S type UserId PositiveInt end
+S
+S type Ordered (Int, Int)
+S     when fn p -> p.first <= p.second
+S end
+S
+S type Short List<Int>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S enum Amount
+S     embeds Percent
+S     embeds UserId
+S     embeds Ordered
+S     embeds Short
+S     Flat(Int)
+S end
+S
+S fn main()
+S     dbg Amount.UserId(0)
+S end
+S
+S
+T --- stderr ---
+T error: 0 is not a UserId: UserId wraps PositiveInt, which is a subtype of NonZeroInt, and NonZeroInt's rule `fn n -> n != 0` is false
+T   --> main.nomi:24:23
+T    |
+T 24 |     dbg Amount.UserId(0)
+T    |                       ^
+T    = help: a literal is checked when the program is compiled; a value known only when it runs goes through `UserId.option_from(...)`, an `Option<UserId>`
+T
+C TestValidatedEmbed_AStructIsCheckedThroughItsEnum@2fed217c
+A run main.nomi
+E 1
+N 0
+H b3dc5daa84ff54ebd1e18017378bd6f0fbdb4414275d3fd8f4b6e340dc92781b
+S -- main.nomi 337 --
+S struct Span
+S     low:  Int
+S     high: Int
+S     when fn s -> s.low <= s.high
+S end
+S
+S enum Held
+S     embeds Span
+S     Plain(Int)
+S end
+S
+S fn show(h: Held) -> String
+S     case h
+S         .Span{low:, high:} -> "${low}..${high}"
+S         .Plain(n)          -> "${n}"
+S     end
+S end
+S
+S fn main()
+S     n = 9
+S     dbg n
+S     dbg show(Held.Span({low: 9, high: 1}))
+S end
+S
+S
+T --- stderr ---
+T error: this Span literal breaks its rule: `fn s -> s.low <= s.high` is false
+T   --> main.nomi:22:24
+T    |
+T 22 |     dbg show(Held.Span({low: 9, high: 1}))
+T    |                        ^^^^^^^^^^^^^^^^^
+T    = help: a literal is checked when the program is compiled; a value known only when it runs goes through `Span.option_from(...)`, an `Option<Span>`
+T
+C TestValidatedEmbed_AStructIsCheckedThroughItsEnum@61b67b0c
+A run main.nomi
+E 1
+N 0
+H e84fb067eac69294630d4d93def94ec155acb4c17b6b6aba95d90cea028826b4
+S -- main.nomi 335 --
+S struct Span
+S     low:  Int
+S     high: Int
+S     when fn s -> s.low <= s.high
+S end
+S
+S enum Held
+S     embeds Span
+S     Plain(Int)
+S end
+S
+S fn show(h: Held) -> String
+S     case h
+S         .Span{low:, high:} -> "${low}..${high}"
+S         .Plain(n)          -> "${n}"
+S     end
+S end
+S
+S fn main()
+S     n = 9
+S     dbg n
+S     dbg show(Held.Span{low: 9, high: 1})
+S end
+S
+S
+T --- stderr ---
+T error: this Span literal breaks its rule: `fn s -> s.low <= s.high` is false
+T   --> main.nomi:22:14
+T    |
+T 22 |     dbg show(Held.Span{low: 9, high: 1})
+T    |              ^^^^^^^^^^^^^^^^^^^^^^^^^^
+T    = help: a literal is checked when the program is compiled; a value known only when it runs goes through `Span.option_from(...)`, an `Option<Span>`
+T
+C TestValidatedEmbed_AStructIsCheckedThroughItsEnum@6e3c568e
+A run main.nomi
+E 1
+N 0
+H 73021494b1f31004ce43ebdbb455659714afbd335cd37c60338a167613cc5a82
+S -- main.nomi 347 --
+S struct Span
+S     low:  Int
+S     high: Int
+S     when fn s -> s.low <= s.high
+S end
+S
+S enum Held
+S     embeds Span
+S     Plain(Int)
+S end
+S
+S fn show(h: Held) -> String
+S     case h
+S         .Span{low:, high:} -> "${low}..${high}"
+S         .Plain(n)          -> "${n}"
+S     end
+S end
+S
+S fn main()
+S     n = 9
+S     dbg n
+S     r = {low: n, high: 1}
+S     dbg show(Held.Span(r))
+S end
+S
+S
+T --- stderr ---
+T error: Held.Span(...) takes a literal: Span is a validated struct, and a record computed when the program runs may not satisfy its rule
+T   --> main.nomi:23:24
+T    |
+T 23 |     dbg show(Held.Span(r))
+T    |                        ^
+T    = help: check the record with `Span.option_from(...)`, which is `Some` when it satisfies `fn s -> s.low <= s.high` and `None` when not
+T
+C TestValidatedEmbed_AStructIsCheckedThroughItsEnum@7f01babe
+A run main.nomi
+E 0
+N 0
+H 683d7a5f79ce990ea48e543adddd21b121c2ecab499ec64419dd58816ca7e295
+S -- main.nomi 457 --
+S struct Span
+S     low:  Int
+S     high: Int
+S     when fn s -> s.low <= s.high
+S end
+S
+S enum Held
+S     embeds Span
+S     Plain(Int)
+S end
+S
+S fn show(h: Held) -> String
+S     case h
+S         .Span{low:, high:} -> "${low}..${high}"
+S         .Plain(n)          -> "${n}"
+S     end
+S end
+S
+S fn main()
+S     dbg show(Held.Span{low: 1, high: 2})
+S     dbg show(Held.Span({low: 3, high: 4}))
+S     h: Held = .Span{low: 5, high: 6}
+S     dbg show(h)
+S     s = Span{low: 7, high: 8}
+S     dbg show(s)
+S end
+S
+S
+T dbg line 20: show(Held.Span{low: 1, high: 2}) = "1..2"
+T dbg line 21: show(Held.Span({low: 3, high: 4})) = "3..4"
+T dbg line 23: show(h) = "5..6"
+T dbg line 25: show(s) = "7..8"
+T
+C TestValidatedEmbed_AStructIsCheckedThroughItsEnum@86372a95
+A run main.nomi
+E 1
+N 0
+H cc0319adc59cd0dd8e528da7c55e1813aa1ff7f87523f0176176f5e17a433c2e
+S -- main.nomi 347 --
+S struct Span
+S     low:  Int
+S     high: Int
+S     when fn s -> s.low <= s.high
+S end
+S
+S enum Held
+S     embeds Span
+S     Plain(Int)
+S end
+S
+S fn show(h: Held) -> String
+S     case h
+S         .Span{low:, high:} -> "${low}..${high}"
+S         .Plain(n)          -> "${n}"
+S     end
+S end
+S
+S fn main()
+S     n = 9
+S     dbg n
+S     h: Held = .Span{low: 9, high: 1}
+S     dbg show(h)
+S end
+S
+S
+T --- stderr ---
+T error: this Span literal breaks its rule: `fn s -> s.low <= s.high` is false
+T   --> main.nomi:22:15
+T    |
+T 22 |     h: Held = .Span{low: 9, high: 1}
+T    |               ^^^^^^^^^^^^^^^^^^^^^^
+T    = help: a literal is checked when the program is compiled; a value known only when it runs goes through `Span.option_from(...)`, an `Option<Span>`
+T
+C TestValidatedEmbed_AStructIsCheckedThroughItsEnum@b231ed01
+A run main.nomi
+E 1
+N 0
+H f8d3594d9a04ab449654f794702c347bccbc261886586f641a353b614d98dd32
+S -- main.nomi 351 --
+S struct Span
+S     low:  Int
+S     high: Int
+S     when fn s -> s.low <= s.high
+S end
+S
+S enum Held
+S     embeds Span
+S     Plain(Int)
+S end
+S
+S fn show(h: Held) -> String
+S     case h
+S         .Span{low:, high:} -> "${low}..${high}"
+S         .Plain(n)          -> "${n}"
+S     end
+S end
+S
+S fn main()
+S     n = 9
+S     dbg n
+S     r = {low: n, high: 1}
+S     dbg show(r |> Held.Span())
+S end
+S
+S
+T --- stderr ---
+T error: Held.Span(...) takes a literal: Span is a validated struct, and a record computed when the program runs may not satisfy its rule
+T   --> main.nomi:23:14
+T    |
+T 23 |     dbg show(r |> Held.Span())
+T    |              ^
+T    = help: check the record with `Span.option_from(...)`, which is `Some` when it satisfies `fn s -> s.low <= s.high` and `None` when not
+T
+C TestValidatedEmbed_AStructIsCheckedThroughItsEnum@cf962105
+A run main.nomi
+E 1
+N 0
+H fa02479d8169362f4e02a550765790dc4fd3ffbe53e5f558d3d1d53b88190191
+S -- main.nomi 335 --
+S struct Span
+S     low:  Int
+S     high: Int
+S     when fn s -> s.low <= s.high
+S end
+S
+S enum Held
+S     embeds Span
+S     Plain(Int)
+S end
+S
+S fn show(h: Held) -> String
+S     case h
+S         .Span{low:, high:} -> "${low}..${high}"
+S         .Plain(n)          -> "${n}"
+S     end
+S end
+S
+S fn main()
+S     n = 9
+S     dbg n
+S     dbg show(Held.Span{low: n, high: 1})
+S end
+S
+S
+T --- stderr ---
+T error: Span is a validated struct: a literal of it is checked when the program is compiled, so each field is a literal, and `low` is not
+T   --> main.nomi:22:29
+T    |
+T 22 |     dbg show(Held.Span{low: n, high: 1})
+T    |                             ^
+T    = help: build a Span from values known only when the program runs with `Span.option_from({...})`, an `Option<Span>`, which checks `fn s -> s.low <= s.high`
+T
+C TestValidatedEmbed_LiteralsThatKeepTheRuleRun@5c8f5ca6
+A run main.nomi
+E 0
+N 0
+H 3b4a53b03db683d841489b929d4e5051bb7d2263977b89fe890bcc67b3fe53b8
+S -- main.nomi 628 --
+S import std::io
+S
+S type Percent Int
+S     when fn n -> n >= 0 and n <= 100
+S end
+S
+S type UserId PositiveInt end
+S
+S type Ordered (Int, Int)
+S     when fn p -> p.first <= p.second
+S end
+S
+S type Short List<Int>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S enum Amount
+S     embeds Percent
+S     embeds UserId
+S     embeds Ordered
+S     embeds Short
+S     Flat(Int)
+S end
+S
+S fn main()
+S     io.inspect(Amount.Percent(50))
+S     io.inspect(50 |> Amount.Percent())
+S     io.inspect(Amount.UserId(5))
+S     p: PositiveInt = 4
+S     io.inspect(Amount.UserId(p))
+S     io.inspect(p |> Amount.UserId())
+S     io.inspect(Amount.Ordered((1, 2)))
+S     io.inspect(Amount.Short([1, 2]))
+S end
+S
+S
+T Percent(50)
+T Percent(50)
+T UserId(5)
+T UserId(4)
+T UserId(4)
+T Ordered(1, 2)
+T Short([1, 2])
+T
+C TestValidatedEmbed_TheCallFormIsNoFunction@090a0173
+A run main.nomi
+E 1
+N 0
+H 3b7ed41b50a38b17e1360b5f86e342a583e83ea109025ccc556bbdde194984ed
+S -- main.nomi 425 --
+S type Percent Int
+S     when fn n -> n >= 0 and n <= 100
+S end
+S
+S type UserId PositiveInt end
+S
+S type Ordered (Int, Int)
+S     when fn p -> p.first <= p.second
+S end
+S
+S type Short List<Int>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S enum Amount
+S     embeds Percent
+S     embeds UserId
+S     embeds Ordered
+S     embeds Short
+S     Flat(Int)
+S end
+S
+S fn main()
+S     ps: List<PositiveInt> = [1]
+S     Iter.map(ps, Amount.UserId) |> Iter.to_list() |> dbg
+S end
+S
+S
+T --- stderr ---
+T error: `Amount.UserId` builds a UserId, a validated type, and has no constructor function: its call form `Amount.UserId(...)` takes only a literal
+T   --> main.nomi:25:25
+T    |
+T 25 |     Iter.map(ps, Amount.UserId) |> Iter.to_list() |> dbg
+T    |                         ^^^^^^
+T    = help: to check values when the program runs, pass `UserId.option_from`, a `(Int) -> Option<UserId>`
+T
+C TestValidatedEmbed_TheCallFormIsNoFunction@9c4b8d92
+A run main.nomi
+E 1
+N 0
+H aa93096c7a08997dedc40a6120f5cc2d87afaea683611418c78a61190185397b
+S -- main.nomi 397 --
+S type Percent Int
+S     when fn n -> n >= 0 and n <= 100
+S end
+S
+S type UserId PositiveInt end
+S
+S type Ordered (Int, Int)
+S     when fn p -> p.first <= p.second
+S end
+S
+S type Short List<Int>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S enum Amount
+S     embeds Percent
+S     embeds UserId
+S     embeds Ordered
+S     embeds Short
+S     Flat(Int)
+S end
+S
+S fn main()
+S     Iter.map([150], Amount.Percent) |> Iter.to_list() |> dbg
+S end
+S
+S
+T --- stderr ---
+T error: `Amount.Percent` builds a Percent, a validated type, and has no constructor function: its call form `Amount.Percent(...)` takes only a literal
+T   --> main.nomi:24:28
+T    |
+T 24 |     Iter.map([150], Amount.Percent) |> Iter.to_list() |> dbg
+T    |                            ^^^^^^^
+T    = help: to check values when the program runs, pass `Percent.option_from`, a `(Int) -> Option<Percent>`
+T
+C TestValidatedEmbed_TheCallFormIsNoFunction@b9fb2944
+A run main.nomi
+E 0
+N 0
+H 3f0ee00008bbb48cb1a3404dab5c7aa12623b7e70056555d19b500a5c48d4cb2
+S -- main.nomi 491 --
+S import std::io
+S
+S type Percent Int
+S     when fn n -> n >= 0 and n <= 100
+S end
+S
+S type UserId PositiveInt end
+S
+S type Ordered (Int, Int)
+S     when fn p -> p.first <= p.second
+S end
+S
+S type Short List<Int>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S enum Amount
+S     embeds Percent
+S     embeds UserId
+S     embeds Ordered
+S     embeds Short
+S     Flat(Int)
+S end
+S
+S fn main()
+S     io.inspect(Iter.map([1, 2], Amount.Flat) |> Iter.to_list())
+S     io.inspect(Iter.map([50, 150], Percent.option_from) |> Iter.to_list())
+S end
+S
+S
+T [Flat(1), Flat(2)]
+T [Some(Percent(50)), None]
+T

@@ -1,0 +1,884 @@
+# Programs that tests of the Go compiler and engine ran, and what each prints.
+# rust/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 16
+declared-cases 3
+failing 0
+C TestEffectCallsNotAllowed_ADependencysOwnModules@01718eb2
+A run app/main.nomi
+E 0
+N 0
+H 0f46e9494f99c50079093c5ba15baedd035b2392a0d7cec1f7266700d438d858
+S -- app/main.nomi 232 --
+S import
+S     std::fs
+S     std::io
+S     pricing::rules
+S end
+S
+S fn read(path: String) -> String
+S     fs.read_text(path) |> Result.with_default("")
+S end
+S
+S fn main()
+S     io.print(rules.load("prices.txt"))
+S     io.print(rules.twice("x", read))
+S end
+S
+S -- app/nomi.toml 96 --
+S [package]
+S name = "app"
+S entry_points = ["main"]
+S
+S [dependencies]
+S pricing = { dir = "../pricing" }
+S
+S -- pricing/nomi.toml 133 --
+S [package]
+S name = "pricing"
+S
+S [effects.self]
+S effects = ["std::fs", "std::io"]
+S
+S [effects.self.modules]
+S "rules" = ["std::fs", "std::io"]
+S
+S -- pricing/rules.nomi 205 --
+S import
+S     std::fs
+S     std::io
+S end
+S
+S pub fn load(path: String) -> String
+S     fs.read_text(path) |> Result.with_default("")
+S end
+S
+S pub fn twice<T>(x: T, f: (T) -> T) -> T
+S     io.print("twice")
+S     f(f(x))
+S end
+S
+S
+T
+T twice
+T
+T
+C TestEffectCallsNotAllowed_ADependencysOwnModules@4db44b5c
+A run app/main.nomi
+E 0
+N 0
+H 0f46e9494f99c50079093c5ba15baedd035b2392a0d7cec1f7266700d438d858
+S -- app/main.nomi 232 --
+S import
+S     std::fs
+S     std::io
+S     pricing::rules
+S end
+S
+S fn read(path: String) -> String
+S     fs.read_text(path) |> Result.with_default("")
+S end
+S
+S fn main()
+S     io.print(rules.load("prices.txt"))
+S     io.print(rules.twice("x", read))
+S end
+S
+S -- app/nomi.toml 96 --
+S [package]
+S name = "app"
+S entry_points = ["main"]
+S
+S [dependencies]
+S pricing = { dir = "../pricing" }
+S
+S -- pricing/nomi.toml 113 --
+S [package]
+S name = "pricing"
+S
+S [effects.self]
+S effects = ["std::fs", "std::io"]
+S
+S [effects.self.modules]
+S "other" = []
+S
+S -- pricing/rules.nomi 205 --
+S import
+S     std::fs
+S     std::io
+S end
+S
+S pub fn load(path: String) -> String
+S     fs.read_text(path) |> Result.with_default("")
+S end
+S
+S pub fn twice<T>(x: T, f: (T) -> T) -> T
+S     io.print("twice")
+S     f(f(x))
+S end
+S
+S
+T
+T twice
+T
+T
+C TestEffectCallsNotAllowed_ADependencysOwnModules@b026d93f
+A run app/main.nomi
+E 0
+N 0
+H 0f46e9494f99c50079093c5ba15baedd035b2392a0d7cec1f7266700d438d858
+S -- app/main.nomi 232 --
+S import
+S     std::fs
+S     std::io
+S     pricing::rules
+S end
+S
+S fn read(path: String) -> String
+S     fs.read_text(path) |> Result.with_default("")
+S end
+S
+S fn main()
+S     io.print(rules.load("prices.txt"))
+S     io.print(rules.twice("x", read))
+S end
+S
+S -- app/nomi.toml 96 --
+S [package]
+S name = "app"
+S entry_points = ["main"]
+S
+S [dependencies]
+S pricing = { dir = "../pricing" }
+S
+S -- pricing/nomi.toml 111 --
+S [package]
+S name = "pricing"
+S
+S [effects.self]
+S effects = ["std::io"]
+S
+S [effects.self.modules]
+S "rules" = ["std::io"]
+S
+S -- pricing/rules.nomi 205 --
+S import
+S     std::fs
+S     std::io
+S end
+S
+S pub fn load(path: String) -> String
+S     fs.read_text(path) |> Result.with_default("")
+S end
+S
+S pub fn twice<T>(x: T, f: (T) -> T) -> T
+S     io.print("twice")
+S     f(f(x))
+S end
+S
+S
+T
+T twice
+T
+T
+C TestEffectCallsNotAllowed_ADependencysOwnModules@d126c62f
+A run app/main.nomi
+E 0
+N 0
+H 0f46e9494f99c50079093c5ba15baedd035b2392a0d7cec1f7266700d438d858
+S -- app/main.nomi 232 --
+S import
+S     std::fs
+S     std::io
+S     pricing::rules
+S end
+S
+S fn read(path: String) -> String
+S     fs.read_text(path) |> Result.with_default("")
+S end
+S
+S fn main()
+S     io.print(rules.load("prices.txt"))
+S     io.print(rules.twice("x", read))
+S end
+S
+S -- app/nomi.toml 96 --
+S [package]
+S name = "app"
+S entry_points = ["main"]
+S
+S [dependencies]
+S pricing = { dir = "../pricing" }
+S
+S -- pricing/nomi.toml 100 --
+S [package]
+S name = "pricing"
+S
+S [effects.self]
+S entries_required = true
+S effects = ["std::fs", "std::io"]
+S
+S -- pricing/rules.nomi 205 --
+S import
+S     std::fs
+S     std::io
+S end
+S
+S pub fn load(path: String) -> String
+S     fs.read_text(path) |> Result.with_default("")
+S end
+S
+S pub fn twice<T>(x: T, f: (T) -> T) -> T
+S     io.print("twice")
+S     f(f(x))
+S end
+S
+S
+T
+T twice
+T
+T
+C TestEffectCallsNotAllowed_ADependencysOwnModules@dff36bab
+A run app/main.nomi
+E 0
+N 0
+H 0f46e9494f99c50079093c5ba15baedd035b2392a0d7cec1f7266700d438d858
+S -- app/main.nomi 232 --
+S import
+S     std::fs
+S     std::io
+S     pricing::rules
+S end
+S
+S fn read(path: String) -> String
+S     fs.read_text(path) |> Result.with_default("")
+S end
+S
+S fn main()
+S     io.print(rules.load("prices.txt"))
+S     io.print(rules.twice("x", read))
+S end
+S
+S -- app/nomi.toml 96 --
+S [package]
+S name = "app"
+S entry_points = ["main"]
+S
+S [dependencies]
+S pricing = { dir = "../pricing" }
+S
+S -- pricing/nomi.toml 122 --
+S [package]
+S name = "pricing"
+S
+S [effects.self]
+S effects = ["std::fs", "std::io"]
+S
+S [effects.self.modules]
+S "rules" = ["std::io"]
+S
+S -- pricing/rules.nomi 205 --
+S import
+S     std::fs
+S     std::io
+S end
+S
+S pub fn load(path: String) -> String
+S     fs.read_text(path) |> Result.with_default("")
+S end
+S
+S pub fn twice<T>(x: T, f: (T) -> T) -> T
+S     io.print("twice")
+S     f(f(x))
+S end
+S
+S
+T
+T twice
+T
+T
+C TestEffectCallsNotAllowed_ADependencysOwnSelf@1c33ef7e
+A run app/main.nomi
+E 0
+N 0
+H 0f46e9494f99c50079093c5ba15baedd035b2392a0d7cec1f7266700d438d858
+S -- app/main.nomi 232 --
+S import
+S     std::fs
+S     std::io
+S     pricing::rules
+S end
+S
+S fn read(path: String) -> String
+S     fs.read_text(path) |> Result.with_default("")
+S end
+S
+S fn main()
+S     io.print(rules.load("prices.txt"))
+S     io.print(rules.twice("x", read))
+S end
+S
+S -- app/nomi.toml 96 --
+S [package]
+S name = "app"
+S entry_points = ["main"]
+S
+S [dependencies]
+S pricing = { dir = "../pricing" }
+S
+S -- pricing/nomi.toml 56 --
+S [package]
+S name = "pricing"
+S
+S [effects.self]
+S effects = []
+S
+S -- pricing/rules.nomi 205 --
+S import
+S     std::fs
+S     std::io
+S end
+S
+S pub fn load(path: String) -> String
+S     fs.read_text(path) |> Result.with_default("")
+S end
+S
+S pub fn twice<T>(x: T, f: (T) -> T) -> T
+S     io.print("twice")
+S     f(f(x))
+S end
+S
+S
+T
+T twice
+T
+T
+C TestEffectCallsNotAllowed_ADependencysOwnSelf@5f365f0f
+A run app/main.nomi
+E 0
+N 0
+H 0f46e9494f99c50079093c5ba15baedd035b2392a0d7cec1f7266700d438d858
+S -- app/main.nomi 232 --
+S import
+S     std::fs
+S     std::io
+S     pricing::rules
+S end
+S
+S fn read(path: String) -> String
+S     fs.read_text(path) |> Result.with_default("")
+S end
+S
+S fn main()
+S     io.print(rules.load("prices.txt"))
+S     io.print(rules.twice("x", read))
+S end
+S
+S -- app/nomi.toml 96 --
+S [package]
+S name = "app"
+S entry_points = ["main"]
+S
+S [dependencies]
+S pricing = { dir = "../pricing" }
+S
+S -- pricing/nomi.toml 113 --
+S [package]
+S name = "pricing"
+S
+S [effects.self]
+S effects = ["std::fs", "std::io"]
+S
+S [effects.dependencies]
+S effects = []
+S
+S -- pricing/rules.nomi 205 --
+S import
+S     std::fs
+S     std::io
+S end
+S
+S pub fn load(path: String) -> String
+S     fs.read_text(path) |> Result.with_default("")
+S end
+S
+S pub fn twice<T>(x: T, f: (T) -> T) -> T
+S     io.print("twice")
+S     f(f(x))
+S end
+S
+S
+T
+T twice
+T
+T
+C TestEffectCallsNotAllowed_ADependencysOwnSelf@659c4b72
+A run app/main.nomi
+E 0
+N 0
+H 0f46e9494f99c50079093c5ba15baedd035b2392a0d7cec1f7266700d438d858
+S -- app/main.nomi 232 --
+S import
+S     std::fs
+S     std::io
+S     pricing::rules
+S end
+S
+S fn read(path: String) -> String
+S     fs.read_text(path) |> Result.with_default("")
+S end
+S
+S fn main()
+S     io.print(rules.load("prices.txt"))
+S     io.print(rules.twice("x", read))
+S end
+S
+S -- app/nomi.toml 96 --
+S [package]
+S name = "app"
+S entry_points = ["main"]
+S
+S [dependencies]
+S pricing = { dir = "../pricing" }
+S
+S -- pricing/nomi.toml 76 --
+S [package]
+S name = "pricing"
+S
+S [effects.self]
+S effects = ["std::fs", "std::io"]
+S
+S -- pricing/rules.nomi 205 --
+S import
+S     std::fs
+S     std::io
+S end
+S
+S pub fn load(path: String) -> String
+S     fs.read_text(path) |> Result.with_default("")
+S end
+S
+S pub fn twice<T>(x: T, f: (T) -> T) -> T
+S     io.print("twice")
+S     f(f(x))
+S end
+S
+S
+T
+T twice
+T
+T
+C TestEffectCallsNotAllowed_ADependencysOwnSelf@665ca0cf
+A run app/main.nomi
+E 0
+N 0
+H 0f46e9494f99c50079093c5ba15baedd035b2392a0d7cec1f7266700d438d858
+S -- app/main.nomi 232 --
+S import
+S     std::fs
+S     std::io
+S     pricing::rules
+S end
+S
+S fn read(path: String) -> String
+S     fs.read_text(path) |> Result.with_default("")
+S end
+S
+S fn main()
+S     io.print(rules.load("prices.txt"))
+S     io.print(rules.twice("x", read))
+S end
+S
+S -- app/nomi.toml 96 --
+S [package]
+S name = "app"
+S entry_points = ["main"]
+S
+S [dependencies]
+S pricing = { dir = "../pricing" }
+S
+S -- pricing/nomi.toml 65 --
+S [package]
+S name = "pricing"
+S
+S [effects.self]
+S effects = ["std::io"]
+S
+S -- pricing/rules.nomi 205 --
+S import
+S     std::fs
+S     std::io
+S end
+S
+S pub fn load(path: String) -> String
+S     fs.read_text(path) |> Result.with_default("")
+S end
+S
+S pub fn twice<T>(x: T, f: (T) -> T) -> T
+S     io.print("twice")
+S     f(f(x))
+S end
+S
+S
+T
+T twice
+T
+T
+C TestEffectCallsNotAllowed_ADependencysOwnSelf@721b7e2d
+A run app/main.nomi
+E 0
+N 0
+H 0f46e9494f99c50079093c5ba15baedd035b2392a0d7cec1f7266700d438d858
+S -- app/main.nomi 232 --
+S import
+S     std::fs
+S     std::io
+S     pricing::rules
+S end
+S
+S fn read(path: String) -> String
+S     fs.read_text(path) |> Result.with_default("")
+S end
+S
+S fn main()
+S     io.print(rules.load("prices.txt"))
+S     io.print(rules.twice("x", read))
+S end
+S
+S -- app/nomi.toml 96 --
+S [package]
+S name = "app"
+S entry_points = ["main"]
+S
+S [dependencies]
+S pricing = { dir = "../pricing" }
+S
+S -- pricing/nomi.toml 96 --
+S [package]
+S name = "pricing"
+S
+S [effects.self]
+S effects = ["std::io"]
+S effects_in_tests = ["std::fs"]
+S
+S -- pricing/rules.nomi 205 --
+S import
+S     std::fs
+S     std::io
+S end
+S
+S pub fn load(path: String) -> String
+S     fs.read_text(path) |> Result.with_default("")
+S end
+S
+S pub fn twice<T>(x: T, f: (T) -> T) -> T
+S     io.print("twice")
+S     f(f(x))
+S end
+S
+S
+T
+T twice
+T
+T
+C TestEffectCallsNotAllowed_ADependencysOwnSelf@89ee4301
+A run app/main.nomi
+E 0
+N 0
+H 0f46e9494f99c50079093c5ba15baedd035b2392a0d7cec1f7266700d438d858
+S -- app/main.nomi 232 --
+S import
+S     std::fs
+S     std::io
+S     pricing::rules
+S end
+S
+S fn read(path: String) -> String
+S     fs.read_text(path) |> Result.with_default("")
+S end
+S
+S fn main()
+S     io.print(rules.load("prices.txt"))
+S     io.print(rules.twice("x", read))
+S end
+S
+S -- app/nomi.toml 96 --
+S [package]
+S name = "app"
+S entry_points = ["main"]
+S
+S [dependencies]
+S pricing = { dir = "../pricing" }
+S
+S -- pricing/nomi.toml 64 --
+S [package]
+S name = "pricing"
+S
+S [effects.dependencies]
+S effects = []
+S
+S -- pricing/rules.nomi 205 --
+S import
+S     std::fs
+S     std::io
+S end
+S
+S pub fn load(path: String) -> String
+S     fs.read_text(path) |> Result.with_default("")
+S end
+S
+S pub fn twice<T>(x: T, f: (T) -> T) -> T
+S     io.print("twice")
+S     f(f(x))
+S end
+S
+S
+T
+T twice
+T
+T
+C TestEffectCallsNotAllowed_ADependencysOwnSelf@fd7941af
+A run app/main.nomi
+E 0
+N 0
+H 0f46e9494f99c50079093c5ba15baedd035b2392a0d7cec1f7266700d438d858
+S -- app/main.nomi 232 --
+S import
+S     std::fs
+S     std::io
+S     pricing::rules
+S end
+S
+S fn read(path: String) -> String
+S     fs.read_text(path) |> Result.with_default("")
+S end
+S
+S fn main()
+S     io.print(rules.load("prices.txt"))
+S     io.print(rules.twice("x", read))
+S end
+S
+S -- app/nomi.toml 96 --
+S [package]
+S name = "app"
+S entry_points = ["main"]
+S
+S [dependencies]
+S pricing = { dir = "../pricing" }
+S
+S -- pricing/nomi.toml 43 --
+S [package]
+S name = "pricing"
+S
+S [effects.self]
+S
+S -- pricing/rules.nomi 205 --
+S import
+S     std::fs
+S     std::io
+S end
+S
+S pub fn load(path: String) -> String
+S     fs.read_text(path) |> Result.with_default("")
+S end
+S
+S pub fn twice<T>(x: T, f: (T) -> T) -> T
+S     io.print("twice")
+S     f(f(x))
+S end
+S
+S
+T
+T twice
+T
+T
+C TestEffectCallsNotAllowed_DepsInTests@ef75c587
+A test --all --timeout 0 app/main.nomi
+E 0
+N 1
+H 1ee4ac24f1bb85ffb16fd32a41ce414fec84af23093a951b2bed86a054167a15
+S -- app/main.nomi 292 --
+S import
+S     std::fs
+S     std::io
+S     pricing::rules
+S end
+S
+S fn read(path: String) -> String
+S     fs.read_text(path) |> Result.with_default("")
+S end
+S
+S fn main()
+S     io.print(rules.load("prices.txt"))
+S     io.print(rules.twice("x", read))
+S end
+S
+S test "loads"
+S     assert rules.load("prices.txt") == ""
+S end
+S
+S -- app/nomi.toml 96 --
+S [package]
+S name = "app"
+S entry_points = ["main"]
+S
+S [dependencies]
+S pricing = { dir = "../pricing" }
+S
+S -- pricing/nomi.toml 27 --
+S [package]
+S name = "pricing"
+S
+S -- pricing/rules.nomi 205 --
+S import
+S     std::fs
+S     std::io
+S end
+S
+S pub fn load(path: String) -> String
+S     fs.read_text(path) |> Result.with_default("")
+S end
+S
+S pub fn twice<T>(x: T, f: (T) -> T) -> T
+S     io.print("twice")
+S     f(f(x))
+S end
+S
+S
+T ok app/main.nomi :: loads
+T test result: ok. 1 passed, 0 failed
+T
+C TestEffectCallsNotAllowed_TestsAndExports@a0b6db4f
+A test --all --timeout 0 main.nomi
+E 0
+N 1
+H 3e67e1a0785d906cc629ef09622468f11e22830cf8eb1522c8c63339f1231366
+S -- main.nomi 257 --
+S import
+S     std::fs
+S     std::io
+S     std::process.{self, Command}
+S end
+S
+S export fn shout(s: String) -> String
+S     _ = process.run(Command{program: "say"})
+S     s
+S end
+S
+S fn main()
+S     io.print("hi")
+S end
+S
+S test "reads"
+S     _ = fs.read_text("x")
+S     assert 1 == 1
+S end
+S
+S
+T ok main.nomi :: reads
+T test result: ok. 1 passed, 0 failed
+T
+C TestEffectCallsNotAllowed_TheSelfAndDepsTables@e69357cd
+A run app/main.nomi
+E 0
+N 0
+H 0f46e9494f99c50079093c5ba15baedd035b2392a0d7cec1f7266700d438d858
+S -- app/main.nomi 232 --
+S import
+S     std::fs
+S     std::io
+S     pricing::rules
+S end
+S
+S fn read(path: String) -> String
+S     fs.read_text(path) |> Result.with_default("")
+S end
+S
+S fn main()
+S     io.print(rules.load("prices.txt"))
+S     io.print(rules.twice("x", read))
+S end
+S
+S -- app/nomi.toml 96 --
+S [package]
+S name = "app"
+S entry_points = ["main"]
+S
+S [dependencies]
+S pricing = { dir = "../pricing" }
+S
+S -- pricing/nomi.toml 27 --
+S [package]
+S name = "pricing"
+S
+S -- pricing/rules.nomi 205 --
+S import
+S     std::fs
+S     std::io
+S end
+S
+S pub fn load(path: String) -> String
+S     fs.read_text(path) |> Result.with_default("")
+S end
+S
+S pub fn twice<T>(x: T, f: (T) -> T) -> T
+S     io.print("twice")
+S     f(f(x))
+S end
+S
+S
+T
+T twice
+T
+T
+C TestEffectCallsNotAllowed_TheSelfModulesTable@70f320f0
+A test --all --timeout 0 main.nomi
+E 0
+N 1
+H f5cf00e9cb1a906113ec4745b5cf952426be8a06ab2e637dcac386f988c353dd
+S -- main.nomi 283 --
+S import
+S     std::fs
+S     std::io
+S     store
+S end
+S
+S fn read(path: String) -> String
+S     fs.read_text(path) |> Result.with_default("")
+S end
+S
+S fn main()
+S     io.print(store.load("prices.txt"))
+S     io.print(store.twice("x", read))
+S end
+S
+S test "loads"
+S     assert store.load("prices.txt") == ""
+S end
+S
+S -- nomi.toml 47 --
+S [package]
+S name = "app"
+S entry_points = ["main"]
+S
+S -- store.nomi 205 --
+S import
+S     std::fs
+S     std::io
+S end
+S
+S pub fn load(path: String) -> String
+S     fs.read_text(path) |> Result.with_default("")
+S end
+S
+S pub fn twice<T>(x: T, f: (T) -> T) -> T
+S     io.print("twice")
+S     f(f(x))
+S end
+S
+S
+T ok main.nomi :: loads
+T test result: ok. 1 passed, 0 failed
+T

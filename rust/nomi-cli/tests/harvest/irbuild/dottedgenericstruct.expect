@@ -1,0 +1,37 @@
+# Programs that tests of the Go compiler and engine ran, and what each prints.
+# rust/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 1
+declared-cases 0
+failing 0
+C TestDottedGenericStruct_LiteralRuns@3bfb8e6f
+A run main.nomi
+E 0
+N 0
+H 6dd27b9f3e26e0b0100d47a6bde6ffe9c454e8665a86b9eaa58d328e1ae24fa3
+S -- main.nomi 251 --
+S import std::io
+S
+S struct Tree.Node<T>
+S     v: T
+S end
+S
+S fn val<T>(n: Tree.Node<T>) -> T
+S     n.v
+S end
+S
+S fn main()
+S     n = Tree.Node{v: 1}
+S     io.print(n.v)
+S     io.inspect(Tree.Node{v: "a"})
+S     m: Tree.Node<String> = Tree.Node{v: "b"}
+S     io.print(val(m))
+S end
+S
+S
+T 1
+T Tree.Node{v: "a"}
+T b
+T

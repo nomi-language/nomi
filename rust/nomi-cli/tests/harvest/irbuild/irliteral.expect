@@ -1,0 +1,127 @@
+# Programs that tests of the Go compiler and engine ran, and what each prints.
+# rust/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 3
+declared-cases 0
+failing 0
+C TestIRTypedLiteral_SlotOrderAndPayloadKinds@ec9eaec3
+A run main.nomi
+E 0
+N 0
+H 3398d6263a52fb8fcfa69467618fe0d43fbd9935880c5764e8484e6112b2e5d2
+S -- main.nomi 585 --
+S import
+S   std::io
+S   std::literals.{Fragment, Literal}
+S end
+S
+S struct Sum
+S   total: Int
+S   text: String
+S end
+S
+S impl Literal for Sum
+S   fn from_fragments(fragments: List<Fragment<Int>>) -> Sum
+S     Iter.reduce(fragments, Sum{total: 0, text: ""}, fn acc, frag ->
+S       case frag
+S         .Static(s) -> Sum{total: acc.total, text: acc.text + s}
+S         .Dynamic(n) -> Sum{total: acc.total + n, text: acc.text + "#"}
+S       end
+S     end
+S     )
+S   end
+S end
+S
+S fn mark(n: Int) -> Int
+S   io.print(n)
+S   n
+S end
+S
+S fn main()
+S   dbg Sum"a ${mark(1)} b ${mark(2)} c ${mark(3)}"
+S   dbg Sum"${mark(4)}"
+S   dbg Sum"plain"
+S end
+S
+S
+T 1
+T 2
+T 3
+T dbg line 29: Sum"a ${mark(1)} b ${mark(2)} c ${mark(3)}" = Sum{total: 6, text: "a # b # c #"}
+T 4
+T dbg line 30: Sum"${mark(4)}" = Sum{total: 4, text: "#"}
+T dbg line 31: Sum"plain" = Sum{total: 0, text: "plain"}
+T
+C TestIRTypedLiteral_TourDistinctHandler@174ed950
+A run main.nomi
+E 0
+N 0
+H 12c3a7babbac4a76f5f7ebf7513565798fb03298e37de2bb32cff38e6225faf3
+S -- main.nomi 462 --
+S import
+S   std::io
+S   std::literals.{Fragment, Literal}
+S end
+S
+S type Sql String end
+S
+S impl Literal for Sql
+S   fn from_fragments(fragments: List<Fragment<String>>) -> Sql
+S     body = Iter.reduce(fragments, "", fn acc, frag ->
+S       case frag
+S         .Static(s) -> acc + s
+S         .Dynamic(v) -> acc + "'" + v + "'"
+S       end
+S     end
+S     )
+S     Sql(body)
+S   end
+S end
+S
+S fn main()
+S   user = "alice"
+S   Sql(text) = Sql"SELECT * FROM users WHERE name = ${user}"
+S   io.print(text)
+S end
+S
+S
+T SELECT * FROM users WHERE name = 'alice'
+T
+C TestIRTypedLiteral_TourStructHandler@6444a55d
+A run main.nomi
+E 0
+N 0
+H b577794a9db4841a1465f4674128d2f50bc1278de784d49231637bdc6067412f
+S -- main.nomi 416 --
+S import
+S   std::literals.{Fragment, Literal}
+S end
+S
+S struct Box
+S   contents: String
+S end
+S
+S impl Literal for Box
+S   fn from_fragments(fragments: List<Fragment<String>>) -> Box
+S     body = Iter.reduce(fragments, "", fn acc, frag ->
+S       case frag
+S         .Static(s) -> acc + s
+S         .Dynamic(v) -> acc + v
+S       end
+S     end
+S     )
+S     Box{contents: body}
+S   end
+S end
+S
+S fn main()
+S   dbg Box"hello"
+S   dbg Box{contents: "world"}
+S end
+S
+S
+T dbg line 23: Box"hello" = Box{contents: "hello"}
+T dbg line 24: Box{contents: "world"} = Box{contents: "world"}
+T

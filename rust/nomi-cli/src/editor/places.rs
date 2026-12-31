@@ -90,36 +90,3 @@ pub fn zed() -> Result<PathBuf, String> {
     };
     under(variable, ".local/share", &format!("zed/{installed}"))
 }
-
-/// Whether `version`, as a marker has it, is a release's: `v1.2.3 (1a2b3c4)`.
-pub fn is_release(version: &str) -> bool {
-    let tag = version.split(" (").next().unwrap_or_default();
-    let Some(tag) = tag.strip_prefix('v') else {
-        return false;
-    };
-    let (numbers, before) = tag.split_once('-').unwrap_or((tag, "0"));
-    let is_number = |x: &str| {
-        let has_digits = !x.is_empty() && x.bytes().all(|x| x.is_ascii_digit());
-        has_digits && (x == "0" || !x.starts_with('0'))
-    };
-    let may = |x: u8| x.is_ascii_alphanumeric() || matches!(x, b'.' | b'-');
-    numbers.split('.').count() == 3
-        && numbers.split('.').all(is_number)
-        && !before.is_empty()
-        && before.bytes().all(may)
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn the_versions_of_releases() {
-        for version in ["v0.0.1", "v1.20.3 (1a2b3c4)", "v0.1.0-rc.1"] {
-            assert!(is_release(version), "{version}");
-        }
-        for version in ["unknown", "1a2b3c4", "v1.2", "v1.02.3", "v1.2.3-", "1.2.3"] {
-            assert!(!is_release(version), "{version}");
-        }
-    }
-}

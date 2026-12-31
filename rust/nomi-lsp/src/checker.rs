@@ -78,7 +78,7 @@ use crate::document::Document;
 use crate::index::{self, covers};
 use crate::inputs::{self, Kind, Placed};
 use crate::library::{module_of, Library};
-use crate::lowering::{File, Job, Lowered, Lowerer, Taken};
+use crate::lowering::{Errors, File, Job, Lowered, Lowerer, Taken};
 use crate::manifests;
 use crate::recover::{caught, Panic};
 use crate::rpc;
@@ -684,7 +684,9 @@ impl Checker {
         }
         let has = self.lowerer.errors(&path);
         let moved = had.keys().chain(has.keys());
-        let moved: BTreeSet<_> = moved.filter(|x| had.get(*x) != has.get(*x)).collect();
+        // The first lowering of a file that finds nothing changes nothing.
+        let of = |all: &Errors, x: &Path| all.get(x).cloned().unwrap_or_default();
+        let moved: BTreeSet<_> = moved.filter(|x| of(&had, x) != of(&has, x)).collect();
         for of in moved {
             if *of != path {
                 self.stale(of.clone());

@@ -1,0 +1,146 @@
+# Programs that tests of the Go compiler and engine ran, and what each prints.
+# rust/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 4
+declared-cases 0
+failing 0
+C TestIRInterfaceCall_MultilineInterpolationCursor@39c2af20
+A run main.nomi
+E 0
+N 0
+H 38444de9a09e2d25eebf2f9524de045e9e3818a80e64f76e6ade85ad7fb55b3a
+S -- main.nomi 130 --
+S import std::io
+S fn message(name: String) -> String
+S  """
+S  hello
+S  ${name}
+S  done
+S  """
+S end
+S fn main()
+S     io.print(message("Nomi"))
+S end
+S
+S
+T hello
+T Nomi
+T done
+T
+C TestIRInterfaceCall_MultilineInterpolationEffects@a458761e
+A run main.nomi
+E 0
+N 0
+H 2786f7f1ba727b649e5e8428320f05e3a546e0d846d934d159479db26edc4f20
+S -- main.nomi 185 --
+S import std::io
+S fn piece(s: String) -> String
+S     io.print(s)
+S     s
+S end
+S fn message() -> String
+S  """
+S  ${piece("first")}
+S  ${piece("second")}
+S  """
+S end
+S fn main()
+S     io.print(message())
+S end
+S
+S
+T first
+T second
+T first
+T second
+T
+C TestIRInterfaceCall_NonFirstReceiverAndEffects@00e1434a
+A run main.nomi
+E 0
+N 0
+H d28a6258121af112bf2947a1ce584f9d0f9b8cb4803bd93a3d4856c1388027ba
+S -- main.nomi 671 --
+S import std::io
+S interface Speech
+S  fn speak(prefix: String, animal: self) -> String
+S end
+S struct Cat
+S     name: String
+S end
+S struct Dog
+S     name: String
+S end
+S impl Speech for Cat
+S  fn speak(prefix: String, animal: Cat) -> String
+S      prefix + " " + animal.name + " meow"
+S  end
+S end
+S impl Speech for Dog
+S  fn speak(prefix: String, animal: Dog) -> String
+S      prefix + " " + animal.name + " woof"
+S  end
+S end
+S fn prefix() -> String
+S     io.print("prefix")
+S     "hello"
+S end
+S fn cat() -> Cat
+S     io.print("cat")
+S     Cat{name: "Milo"}
+S end
+S fn main()
+S  io.print(Speech.speak(prefix(), cat()))
+S  dog = Dog{name: "Rex"}
+S  speak = fn prefix: String -> Speech.speak(prefix, dog)
+S  io.print(speak("hi"))
+S end
+S
+S
+T prefix
+T cat
+T hello Milo meow
+T hi Rex woof
+T
+C TestIRInterfaceCall_Tour@90f5c876
+A run main.nomi
+E 0
+N 0
+H b24fe6511e454a5e722bce222b443a440f52dadd74493d534cf20802de47a821
+S -- main.nomi 482 --
+S import std::io
+S
+S interface Speech
+S   fn speak(animal: self) -> String
+S end
+S
+S struct Dog
+S   name: String
+S end
+S
+S impl Speech for Dog
+S   fn speak(d: Dog) -> String
+S     "${d.name} says woof"
+S   end
+S end
+S
+S fn main()
+S   rex = Dog{name: "Rex"}
+S
+S   // Type-qualified — names the implementing type.
+S   io.print(Dog.speak(rex))
+S
+S   // Interface-qualified — same dispatch through the contract.
+S   io.print(Speech.speak(rex))
+S
+S   // Most printing does not need explicit stringification.
+S   io.print(42)
+S end
+S
+S
+S
+T Rex says woof
+T Rex says woof
+T 42
+T

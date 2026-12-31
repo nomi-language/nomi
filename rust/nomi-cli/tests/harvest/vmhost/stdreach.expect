@@ -1,0 +1,249 @@
+# Programs that tests of the Go compiler and engine ran, and what each prints.
+# rust/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 9
+declared-cases 0
+failing 0
+C TestRun_ReachableStdBodiesRun@4a47e517
+A run main.nomi
+E 0
+N 0
+H 630ec3866a4a6d3f8b6204af70969f0282bd5d467b7a17e6f910bc37ac64985c
+S -- main.nomi 122 --
+S import std::io
+S
+S fn main()
+S   io.inspect(Iter.sort([2.50d, 1.5d, 10d]))
+S   io.inspect(Vector.get(Vector[1.5d, 2.5d], 1))
+S end
+S
+S
+T [1.5d, 2.50d, 10d]
+T Some(2.5d)
+T
+C TestRun_ReachableStdBodiesRun@7d88583a
+A run main.nomi
+E 0
+N 0
+H fe2ed3c9180d7145f5461d6474f2a5ae47897e3570cb2c97092eaf41df8cb8b2
+S -- main.nomi 248 --
+S import std::io
+S import std::calendar.{OffsetDateTime}
+S
+S fn main()
+S   a = OffsetDateTime"2024-01-01T12:00:00+00:00"
+S   b = OffsetDateTime"2024-01-01T13:00:00+01:00"
+S   io.print(a == b)
+S   io.print(Set.size(Set[a, b]))
+S   io.print(Map.get({a => 1}, b))
+S end
+S
+S
+T True
+T 1
+T Some(1)
+T
+C TestRun_ReachableStdBodiesRun@86ebc845
+A run main.nomi
+E 0
+N 0
+H fe8b148f86493760e8dc08d4a822edb899244da211bff57cd7f5facf4e99b790
+S -- main.nomi 312 --
+S import std::io
+S
+S enum Wrap
+S   One {y: Int}
+S   Two {a: Int, b: String}
+S   Zero
+S end
+S
+S fn main()
+S   for_each = [Wrap.One({y: 1}), Wrap.Two({a: 2, b: "s"}), Wrap.Zero]
+S   for_each |> Iter.each(fn w -> case w
+S     .One(p) -> io.inspect(p)
+S     .Two(q) -> io.print(q == {a: 2, b: "s"})
+S     .Zero -> io.print("zero")
+S   end)
+S end
+S
+S
+T {y: 1}
+T True
+T zero
+T
+C TestRun_ReachableStdBodiesRun@9ea4295f
+A run main.nomi
+E 0
+N 0
+H 528db3dbfa8187951260fd3d65c0dc58c3926c5afd46afb3fc83eae68ed92ee2
+S -- main.nomi 182 --
+S import std::io
+S import std::http.{Redirects}
+S
+S fn main()
+S   a: Redirects = Redirects.Follow{}
+S   b: Redirects = Redirects.Follow{max: 3}
+S   io.inspect(a)
+S   io.print(Debug.inspect(b))
+S end
+S
+S
+T Follow{max: 10}
+T Follow{max: 3}
+T
+C TestRun_ReachableStdBodiesRun@aa94aa29
+A run main.nomi
+E 0
+N 0
+H a47291f0df0f653a91e88c162a540b35aa318085b6b311ba1ab487a5f3e36f50
+S -- main.nomi 517 --
+S import std::io
+S
+S struct Loose
+S   name: String
+S   note: String
+S end
+S
+S impl Equatable for Loose
+S   fn equal?(a: Loose, b: Loose) -> Bool
+S     a.name == b.name
+S   end
+S end
+S
+S interface Named
+S   fn name(x: self) -> String
+S end
+S
+S impl Named for Loose
+S   fn name(x: Loose) -> String
+S     x.name
+S   end
+S end
+S
+S fn named(name: String, note: String) -> Named
+S   Loose{name:, note:}
+S end
+S
+S fn main()
+S   s = Set[named("x", "1"), named("x", "2"), named("y", "3")]
+S   io.print(Set.size(s))
+S   io.print(Map.get({named("y", "a") => 7}, named("y", "b")))
+S end
+S
+S
+T 2
+T Some(7)
+T
+C TestRun_ReachableStdBodiesRun@ace599dc
+A run main.nomi
+E 0
+N 0
+H db708ef0a32ddf8041815f1d5c8117314771685129f8082c8ee9149fcbf05e8b
+S -- main.nomi 237 --
+S import std::io
+S
+S fn main()
+S   f: (Int) -> ClosedRange<Int> = Range.from
+S   io.inspect(f(2))
+S   [1, 2] |> Iter.map(Range.from) |> Iter.to_list() |> io.inspect()
+S   g = Range.naturals
+S   g() |> Iter.take(2) |> Iter.to_list() |> io.inspect()
+S end
+S
+S
+T 2..
+T [1.., 2..]
+T [0, 1]
+T
+C TestRun_ReachableStdBodiesRun@d10fd23f
+A run main.nomi
+E 0
+N 0
+H b014c7f1db6c348d13e06794da42b2044a73f10230feb133873bd902ab2fcf9e
+S -- main.nomi 394 --
+S import std::io
+S
+S struct Tag
+S   name: String
+S   note: String
+S end
+S
+S impl Equatable for Tag
+S   fn equal?(a: Tag, b: Tag) -> Bool
+S     a.name == b.name
+S   end
+S end
+S
+S fn main()
+S   io.print((Tag{name: "x", note: "1"}, 1) == (Tag{name: "x", note: "2"}, 1))
+S   io.print(Some(Tag{name: "x", note: "1"}) == Some(Tag{name: "x", note: "2"}))
+S   io.print([Tag{name: "x", note: "1"}] == [Tag{name: "x", note: "2"}])
+S end
+S
+S
+T True
+T True
+T True
+T
+C TestRun_ReachableStdBodiesRun@d1f3d3f4
+A run main.nomi
+E 0
+N 0
+H a5c19231d65ac5eca15a9c197f8badb4d171af2a92da7c253e25908ede53960a
+S -- main.nomi 559 --
+S import std::io
+S
+S struct H
+S   k: Int
+S   note: String
+S end
+S
+S impl Hashable for H
+S   fn hash(h: H) -> Int
+S     h.k * 1000
+S   end
+S end
+S
+S enum E
+S   Pair (Int, Int)
+S end
+S
+S derive Hashable for E
+S
+S fn main()
+S   io.print(Hashable.hash((1, 2)) == Hashable.hash((1, 2)))
+S   io.print(Hashable.hash((1, 2)) == Hashable.hash((2, 1)))
+S   io.print(Hashable.hash((H{k: 2, note: "x"}, 3)) == Hashable.hash((H{k: 2, note: "y"}, 3)))
+S   io.print(Hashable.hash(E.Pair((1, 2))) == Hashable.hash(E.Pair((1, 2))))
+S   io.print(Map.get({(H{k: 2, note: "x"}, 3) => "found"}, (H{k: 2, note: "x"}, 3)))
+S end
+S
+S
+T True
+T False
+T True
+T True
+T Some(found)
+T
+C TestRun_ReachableStdBodiesRun@e1536eb3
+A run main.nomi
+E 0
+N 0
+H 2b19a0c9329ab362611f995b058979dec6e33959613305d43eabc9f5e166ba3e
+S -- main.nomi 248 --
+S import std::io
+S
+S fn main()
+S   a = String.to_bytes("ab")
+S   io.print(Hashable.hash(a) == Hashable.hash(String.to_bytes("ab")))
+S   io.print(Hashable.hash(a) == Hashable.hash(String.to_bytes("ba")))
+S   io.print(Set.size(Set[a, String.to_bytes("ab")]))
+S end
+S
+S
+T True
+T False
+T 1
+T

@@ -1,0 +1,75 @@
+# Programs that tests of the Go compiler and engine ran, and what each prints.
+# rust/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 2
+declared-cases 0
+failing 0
+C TestIRCaseGuard_EffectsStopAtTheSelectedArm@e7ce509f
+A run main.nomi
+E 0
+N 0
+H 770242fafb96a58c56d2886f50e8dd32a0f386068fb33fe879b4b4de8981d184
+S -- main.nomi 429 --
+S import std::io
+S fn subject(n: Int) -> Int
+S     io.print("subject")
+S     n
+S end
+S fn check?(label: String, matched: Bool) -> Bool
+S     io.print(label)
+S     matched
+S end
+S fn classify(n: Int) -> String
+S   case subject(n)
+S     value when check?("negative", value < 0) -> "negative"
+S     _ when check?("large", n > 10) -> "large"
+S     _ -> "regular"
+S   end
+S end
+S fn main()
+S   io.print(classify(-1))
+S   io.print(classify(20))
+S   io.print(classify(5))
+S end
+S
+S
+T subject
+T negative
+T negative
+T subject
+T negative
+T large
+T large
+T subject
+T negative
+T large
+T regular
+T
+C TestIRCaseGuard_StringBindingsAndShadowing@d0cce55e
+A run main.nomi
+E 0
+N 0
+H d2555b184674ad81fb3e2a1cd803efa8dc1f9fa5cf72782219ab5788cc93e080
+S -- main.nomi 305 --
+S import std::io
+S fn classify(s: String) -> String
+S   result = case s
+S     s when String.length(s) == 0 -> "empty"
+S     s when String.contains?(s, "!") -> "excited"
+S     _ -> "plain"
+S   end
+S   result + ":" + s
+S end
+S fn main()
+S   io.print(classify(""))
+S   io.print(classify("hello!"))
+S   io.print(classify("hello"))
+S end
+S
+S
+T empty:
+T excited:hello!
+T plain:hello
+T

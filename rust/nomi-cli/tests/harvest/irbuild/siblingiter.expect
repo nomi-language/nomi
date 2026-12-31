@@ -1,0 +1,73 @@
+# Programs that tests of the Go compiler and engine ran, and what each prints.
+# rust/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 1
+declared-cases 0
+failing 0
+C TestSiblingIter_OwnerCallsOverAnotherFilesImplRun@e8d2a86e
+A run main.nomi
+E 0
+N 0
+H d27c73caf3d7c3d8076e93004d6b8aaa333d4feed04c2579ed1f82608ff1086d
+S -- chains.nomi 371 --
+S pub enum Chain
+S     End
+S     Link {value: Int, next: Chain}
+S end
+S
+S impl Iter<Int> for Chain
+S     fn each_while?(chain: Chain, yield: (Int) -> Bool) -> Bool
+S         case chain
+S             .End -> True
+S             .Link{value:, next:} -> yield(value) and each_while?(next, yield)
+S         end
+S     end
+S
+S     fn known_count(_chain: Chain) -> Option<Int>
+S         Some(7)
+S     end
+S end
+S
+S -- main.nomi 586 --
+S import std::io
+S import chains.Chain
+S import stacks.Stack
+S
+S fn main()
+S     chain = Chain.Link{value: 1, next: Chain.Link{value: 2, next: Chain.End}}
+S     io.inspect(Iter.count(chain))
+S     io.inspect(Iter.known_count(chain))
+S     io.inspect(Iter.to_list(chain))
+S     io.inspect(chain |> Iter.map(fn x -> x * 10) |> Iter.to_list())
+S     io.inspect(Iter.reduce(chain, 0, fn acc, x -> acc + x))
+S     stack: Stack<String> = Stack.Push{top: "a", rest: Stack.Push{top: "b", rest: Stack.Bottom}}
+S     io.inspect(Iter.count(stack))
+S     io.inspect(stack |> Iter.map(String.uppercase) |> Iter.to_list())
+S end
+S
+S -- stacks.nomi 303 --
+S pub enum Stack<T>
+S     Bottom
+S     Push {top: T, rest: Stack<T>}
+S end
+S
+S impl Iter<T> for Stack<T>
+S     fn each_while?(stack: Stack<T>, yield: (T) -> Bool) -> Bool
+S         case stack
+S             .Bottom -> True
+S             .Push{top:, rest:} -> yield(top) and each_while?(rest, yield)
+S         end
+S     end
+S end
+S
+S
+T 7
+T Some(7)
+T [1, 2]
+T [10, 20]
+T 3
+T 2
+T ["A", "B"]
+T

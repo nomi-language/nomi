@@ -134,20 +134,24 @@ fn a_conversation_has_its_answers() {
     });
     let steps: Vec<Step> = steps.collect();
     let answers = held(&steps, &project, &dir.join("cache"));
-    let (mut asked, mut wrong) = (0, 0);
+    let (mut asked, mut wrong) = (0, sources::Corrections::new());
     let is_answered = |x: &&sources::Input| x.answers.contains_key("answer");
     for (case, answer) in cases.iter().filter(is_answered).zip(answers) {
         asked += 1;
         let (want, got) = (&case.answers["answer"], written(&answer, &project));
         if !want.is(got.as_bytes()) {
-            wrong += 1;
             want.show(case, "answer", got.as_bytes());
             println!("---- it answers\n{got}\n----");
+            let answer = ("answer".to_string(), Some(got.into_bytes()));
+            wrong.insert(case.number, [answer].into());
         }
     }
     _ = std::fs::remove_dir_all(&dir);
-    println!("{asked} requests, {wrong} with another answer");
-    assert_eq!(wrong, 0, "requests with another answer");
+    let count = wrong.len();
+    println!("{asked} requests, {count} with another answer");
+    if !sources::correct("NOMI_MCP_STEPS", "mcp.txt", wrong) {
+        assert_eq!(count, 0, "requests with another answer");
+    }
 }
 
 #[test]

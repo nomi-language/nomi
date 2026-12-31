@@ -316,6 +316,24 @@ fn an_edited_file_comes_first() {
     assert_eq!(found.iter().filter(|x| unused(x)).count(), 2, "{found:?}");
 }
 
+/// What was published stays, so an edit that comes after it is answered by the
+/// next that is published.
+#[test]
+fn a_file_with_no_error_is_published_once() {
+    let folder = Folder::new("once", &[("shapes.nomi", SHAPES)]);
+    let uri = folder.uri("shapes.nomi");
+    let mut session = Session::new(&folder.0);
+    session.open(&uri, SHAPES);
+    assert_eq!(session.published(&uri), []);
+    // The colors are asked for again when the file is lowered.
+    session.next(|x| x["method"] == "workspace/semanticTokens/refresh");
+    // The checker reads a request after all that it says of that.
+    session
+        .ask_at("textDocument/hover", &uri, (0, 8), json!({}))
+        .unwrap();
+    assert!(session.kept.is_empty(), "{:?}", session.kept);
+}
+
 #[test]
 fn a_file_that_does_not_parse() {
     let main = format!("import std::io\n{MAIN}");
@@ -528,6 +546,51 @@ fn what_can_be_changed() {
     );
     let found = ask((3, 5), &json!([]), json!(["source.organizeImports"]));
     assert_eq!(titles(&found), ["Organize imports"]);
+}
+
+/// What takes several lines is offered in code, and not in a doc example, whose
+/// lines each start as a comment's do. It is so in a file that parses and in one
+/// that does not yet.
+#[test]
+fn a_change_of_a_doc_example_stays_in_its_comment() {
+    let whole = r#"pub struct Even
+    n: Int
+
+    pub fn double(even: Even) -> Int
+        even.n * 2
+    end
+
+    /// An even number.
+    //! assert Even.of(3) == Err("odd")
+    //
+    pub fn of(n: Int) -> Result<Even, String>
+        if Int.odd?(n) then return Err("odd")
+        Ok(Even{n:})
+    end
+end
+"#;
+    let half = whole.replace("even.n * 2", "case even\n        end");
+    let folder = Folder::new("examples", &[("main.nomi", whole)]);
+    let uri = folder.uri("main.nomi");
+    let mut session = Session::new(&folder.0);
+    session.open(&uri, whole);
+    let mut offered = |text: &str, before: &str| {
+        let lines = text.lines().zip(0..);
+        let (line, number) = lines.into_iter().find(|x| x.0.contains(before)).unwrap();
+        let place = json!({"line": number, "character": line.find("Err(").unwrap()});
+        let more = json!({
+            "range": {"start": place, "end": place},
+            "context": {"diagnostics": [], "only": ["refactor.rewrite"]},
+        });
+        session.edit(&uri, text);
+        let found = session.ask_at("textDocument/codeAction", &uri, (number, 0), more);
+        let found = found.unwrap().as_array().cloned().unwrap_or_default();
+        let mut titles = found.iter().map(|x| x["title"].as_str().unwrap());
+        titles.any(|x| x == "Pattern match on the result of Err")
+    };
+    assert!(offered(whole, "then return Err("));
+    assert!(!offered(whole, "//! assert"));
+    assert!(!offered(&half, "//! assert"));
 }
 
 #[test]

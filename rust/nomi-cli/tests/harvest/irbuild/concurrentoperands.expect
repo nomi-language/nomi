@@ -1,0 +1,73 @@
+# Programs that tests of the Go compiler and engine ran, and what each prints.
+# rust/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 1
+declared-cases 0
+failing 0
+C TestConcurrentOperands_Run@aa5b281a
+A run entry.nomi
+E 0
+N 0
+H dbb6d8d3938cf61bf5ac9a6af58edd0fe78aa4fc0edbb0167175ca06d1f56613
+S -- entry.nomi 1451 --
+S import
+S     std::io
+S     std::tasks.Task
+S end
+S
+S struct App
+S     work: ConcurrentScope
+S end
+S
+S struct Holder
+S     sup: ConcurrentScope
+S end
+S
+S fn boot(startup: Startup) -> Result<App, String>
+S     Ok(App{work: Startup.scope(startup)})
+S end
+S
+S fn seven() -> Int
+S     7
+S end
+S
+S fn job() -> Unit
+S     io.print("job")
+S end
+S
+S fn double(n: Int) -> Int
+S     n * 2
+S end
+S
+S fn main()
+S     f = fn -> 8
+S     n = concurrent scope
+S         a = Task.spawn(scope, seven)
+S         b = Task.spawn(scope, f)
+S         Task.await(a) + Task.await(b)
+S     end
+S     io.inspect(n)
+S     h = Holder{sup: App.work}
+S     _ = Task.await(Task.spawn(h.sup, job))
+S     _ = Task.await(Task.spawn(if n > 0 then App.work else h.sup, job))
+S     from_vector = Vector[1, 2] |> Task.map(double, max_running: 2) |> Iter.to_list()
+S     from_set = Set[3] |> Task.map(double, max_running: 1) |> Iter.to_list()
+S     from_range = 1..=2 |> Task.map(double, max_running: 1) |> Iter.to_list()
+S     from_iter = [4] |> Iter.map(fn x: Int -> x + 1) |> Task.map(double, max_running: 1) |> Iter.to_list()
+S     io.inspect([from_vector, from_set, from_range, from_iter])
+S     _ = Vector[1] |> Iter.map(fn x: Int -> Task.spawn(App.work, fn -> io.inspect(x))) |> Iter.map(Task.await) |> Iter.to_list()
+S     _ = [3] |> Iter.map(fn x: Int -> Task.spawn(App.work, fn -> io.inspect(x))) |> Iter.map(Task.await) |> Iter.to_list()
+S     _ = 5..=5 |> Iter.map(fn x: Int -> Task.spawn(App.work, fn -> io.inspect(x))) |> Iter.map(Task.await) |> Iter.to_list()
+S end
+S
+S
+T 15
+T job
+T job
+T [[2, 4], [6], [2, 4], [10]]
+T 1
+T 3
+T 5
+T

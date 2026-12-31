@@ -1,0 +1,79 @@
+# Programs that tests of the Go compiler and engine ran, and what each prints.
+# rust/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 1
+declared-cases 0
+failing 0
+C TestDrillThroughGenericVariant_Runs@bf9706b3
+A run main.nomi
+E 0
+N 0
+H 47c7204fa68c905686cfd2de84088d1eabd5c51c77053096ffc843ddddb2113c
+S -- main.nomi 703 --
+S import std::io
+S import same
+S import shapes
+S import shapes.Holder.{Of as O, Wrap as W, Empty}
+S import shapes.Pair.{Both}
+S import shapes.Shape.{Sq}
+S
+S fn show(h: shapes.Holder<Int>) -> String
+S     case h
+S         O{value:} -> "of ${value}"
+S         W(v) -> "wrap ${v}"
+S         Empty -> "empty"
+S     end
+S end
+S
+S fn main()
+S     io.print(show(O{value: 1}))
+S     io.print(show(W(2)))
+S     io.print(show(Empty))
+S     e: shapes.Holder<String> = Empty
+S     io.print(Debug.inspect(e))
+S     ws = [3, 4] |> Iter.map(W) |> Iter.map(show) |> Iter.to_list()
+S     io.print(String.join(ws, ","))
+S     p = Both{left: "x", right: 5}
+S     io.print(Debug.inspect(p))
+S     io.print(Int.to_string(same.make()))
+S     io.print(Debug.inspect(Sq(9)))
+S end
+S
+S -- same.nomi 135 --
+S import shapes.Holder.{Of}
+S
+S pub fn make() -> Int
+S     h = Of{value: 8}
+S     case h
+S         Of{value:} -> value
+S         _ -> 0
+S     end
+S end
+S
+S -- shapes.nomi 147 --
+S pub enum Holder<T>
+S     Of {value: T}
+S     Wrap T
+S     Empty
+S end
+S
+S pub enum Pair<A, B>
+S     Both {left: A, right: B}
+S end
+S
+S pub enum Shape
+S     Sq Int
+S end
+S
+S
+T of 1
+T wrap 2
+T empty
+T Empty
+T wrap 3,wrap 4
+T Both{left: "x", right: 5}
+T 8
+T Sq(9)
+T

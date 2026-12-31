@@ -1,0 +1,174 @@
+# Programs that tests of the Go compiler and engine ran, and what each prints.
+# rust/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 3
+declared-cases 2
+failing 0
+C TestImportCycle_GenericSignaturesAcrossTheCycleRun@2bf744cf
+A run main.nomi
+E 0
+N 0
+H 3906bc9608a37c5622fdee21d3c912ff937f7fdab95ab1c0ea7570259977ca73
+S -- a.nomi 176 --
+S import b.Tag
+S
+S pub enum Wrap<T>
+S     Hit(T)
+S     Miss
+S end
+S
+S pub fn tag_of(w: Wrap<Int>) -> Tag<Int>
+S     case w
+S         .Hit(n) -> Tag.Big(n)
+S         .Miss -> Tag.Small
+S     end
+S end
+S
+S -- b.nomi 180 --
+S import a.Wrap
+S
+S pub enum Tag<T>
+S     Big(T)
+S     Small
+S end
+S
+S pub fn wrap_of(t: Tag<Int>) -> Wrap<Int>
+S     case t
+S         .Big(n) -> Wrap.Hit(n)
+S         .Small -> Wrap.Miss
+S     end
+S end
+S
+S -- main.nomi 281 --
+S import
+S     std::io
+S     a
+S     b
+S end
+S
+S fn main()
+S     case a.tag_of(a.Wrap.Hit(4))
+S         .Big(n) -> io.print("big ${n}")
+S         .Small -> io.print("small")
+S     end
+S     case b.wrap_of(b.Tag.Small)
+S         .Hit(n) -> io.print("hit ${n}")
+S         .Miss -> io.print("miss")
+S     end
+S end
+S
+S -- nomi.toml 47 --
+S [package]
+S name = "app"
+S entry_points = ["main"]
+S
+S
+T big 4
+T miss
+T
+C TestImportCycle_GenericSignaturesAcrossTheCycleRun@ac7c19d5
+A run main.nomi
+E 0
+N 0
+H 3906bc9608a37c5622fdee21d3c912ff937f7fdab95ab1c0ea7570259977ca73
+S -- a.nomi 176 --
+S import b.Tag
+S
+S pub enum Wrap<T>
+S     Hit(T)
+S     Miss
+S end
+S
+S pub fn tag_of(w: Wrap<Int>) -> Tag<Int>
+S     case w
+S         .Hit(n) -> Tag.Big(n)
+S         .Miss -> Tag.Small
+S     end
+S end
+S
+S -- b.nomi 180 --
+S import a.Wrap
+S
+S pub enum Tag<T>
+S     Big(T)
+S     Small
+S end
+S
+S pub fn wrap_of(t: Tag<Int>) -> Wrap<Int>
+S     case t
+S         .Big(n) -> Wrap.Hit(n)
+S         .Small -> Wrap.Miss
+S     end
+S end
+S
+S -- main.nomi 303 --
+S import
+S     std::io
+S     a.{Wrap, tag_of}
+S     b.{Tag, wrap_of}
+S end
+S
+S fn main()
+S     case tag_of(Wrap.Hit(4))
+S         .Big(n) -> io.print("big ${n}")
+S         .Small -> io.print("small")
+S     end
+S     case wrap_of(Tag.Small)
+S         .Hit(n) -> io.print("hit ${n}")
+S         .Miss -> io.print("miss")
+S     end
+S end
+S
+S -- nomi.toml 47 --
+S [package]
+S name = "app"
+S entry_points = ["main"]
+S
+S
+T big 4
+T miss
+T
+C TestImportCycle_TestFileInTheCycleRuns@e86b9070
+A test --all --timeout 0 main.nomi
+E 0
+N 2
+H 3946a572ec87c023cb45855b230b76df7ba8f0a4cd5db936ad5c24327f101852
+S -- main.nomi 203 --
+S import std::io
+S import ring
+S
+S pub fn base(n: Int) -> Int
+S     n + 1
+S end
+S
+S fn main()
+S     io.inspect(ring.twice(2))
+S end
+S
+S test "base"
+S     assert base(1) == 2
+S end
+S
+S test "twice"
+S     assert ring.twice(2) == 6
+S end
+S
+S -- nomi.toml 47 --
+S [package]
+S name = "app"
+S entry_points = ["main"]
+S
+S -- ring.nomi 66 --
+S import main
+S
+S pub fn twice(n: Int) -> Int
+S     main.base(n) * 2
+S end
+S
+S
+T ok main.nomi :: base
+T ok main.nomi :: twice
+T test result: ok. 2 passed, 0 failed
+T

@@ -1,0 +1,64 @@
+# Programs that tests of the Go compiler and engine ran, and what each prints.
+# rust/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 2
+declared-cases 0
+failing 0
+C TestIRNestedReturn_CompletePrograms@12eb9079
+A run main.nomi
+E 0
+N 0
+H e751351ca88f460dda3c29fde836da7fc14dee77bd2bff2e55a5129fc30b3b96
+S -- main.nomi 347 --
+S import std::io
+S fn mark?() -> Bool
+S     io.print("marked")
+S     True
+S end
+S fn choose?(early: Bool, flag: Bool) -> Bool
+S   if early then return flag and mark?() else return flag or mark?()
+S end
+S fn main()
+S   choose?(True, False) |> io.print()
+S   choose?(True, True) |> io.print()
+S   choose?(False, True) |> io.print()
+S   choose?(False, False) |> io.print()
+S end
+S
+T False
+T marked
+T True
+T True
+T marked
+T True
+T
+C TestIRNestedReturn_CompletePrograms@759e243b
+A run main.nomi
+E 0
+N 0
+H 04f3a31568ad597cd8ca0358c13879dc31078887fc53ee5510bec5d3534e3ebf
+S -- main.nomi 313 --
+S import std::io
+S fn mark?() -> Bool
+S     io.print("marked")
+S     True
+S end
+S fn choose?(early: Bool, flag: Bool) -> Bool
+S   if early then return flag and mark?()
+S   io.print("continued")
+S   False
+S end
+S fn main()
+S   choose?(True, False) |> io.print()
+S   choose?(True, True) |> io.print()
+S   choose?(False, True) |> io.print()
+S end
+S
+T False
+T marked
+T True
+T continued
+T False
+T

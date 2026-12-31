@@ -1,0 +1,156 @@
+# Programs that tests of the Go compiler and engine ran, and what each prints.
+# rust/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 3
+declared-cases 0
+failing 0
+C TestIRUserOperator_GenericCaller@8b336e26
+A run main.nomi
+E 0
+N 0
+H 2e6d31a5983a91251bfae5aefa1c0a19d8ba3cf601d0e8a706b4cfa9661a6b8a
+S -- main.nomi 384 --
+S import std::io
+S type Score Int end
+S fn number(x: Score) -> Int
+S     Score(n) = x
+S     n
+S end
+S impl Add<Score, Score> for Score
+S  fn add(lhs: Score, rhs: Score) -> Score
+S      Score(number(lhs) + number(rhs))
+S  end
+S end
+S fn plus<L, R, Out>(lhs: L, rhs: R) -> Out where L: Add<R, Out>
+S  lhs + rhs
+S end
+S fn main()
+S  sum: Score = plus<Score, Score, Score>(Score(4), Score(5))
+S  io.print(number(sum))
+S end
+S
+S
+T 9
+T
+C TestIRUserOperator_OverloadsEffectsAndClosure@e7ca0453
+A run main.nomi
+E 0
+N 0
+H f8a5a0f2234fa6b72ad21d481824bb32c8300b3ebccde6b733ac76d4106f3fae
+S -- main.nomi 1209 --
+S import std::io
+S type Score Int end
+S type Points Int end
+S fn number(x: Score) -> Int
+S     Score(n) = x
+S     n
+S end
+S fn points(x: Points) -> Int
+S     Points(n) = x
+S     n
+S end
+S impl Add<Score, Score> for Score
+S  fn add(lhs: Score, rhs: Score) -> Score
+S      Score(number(lhs) + number(rhs))
+S  end
+S end
+S impl Add<Points, Score> for Score
+S  fn add(lhs: Score, rhs: Points) -> Score
+S      Score(number(lhs) + points(rhs) * 10)
+S  end
+S end
+S impl Subtract<Score, Score> for Score
+S  fn subtract(lhs: Score, rhs: Score) -> Score
+S      Score(number(lhs) - number(rhs))
+S  end
+S end
+S impl Multiply<Score, Score> for Score
+S  fn multiply(lhs: Score, rhs: Score) -> Score
+S      Score(number(lhs) * number(rhs))
+S  end
+S end
+S impl Divide<Score, Score> for Score
+S  fn divide(lhs: Score, rhs: Score) -> Score
+S      Score(number(lhs) / must NonZeroInt.option_from(number(rhs)))
+S  end
+S end
+S fn left() -> Score
+S     io.print("left")
+S     Score(8)
+S end
+S fn right() -> Score
+S     io.print("right")
+S     Score(2)
+S end
+S fn main()
+S  io.print(number(left() + right()))
+S  io.print(number(Score(8) - Score(2)))
+S  io.print(number(Score(8) * Score(2)))
+S  io.print(number(Score(8) / Score(2)))
+S  base = Score(3)
+S  apply = fn extra: Points -> base + extra
+S  io.print(number(apply(Points(2))))
+S end
+S
+S
+T left
+T right
+T 10
+T 6
+T 16
+T 4
+T 23
+T
+C TestIRUserOperator_Tour@4eb19e3b
+A run main.nomi
+E 0
+N 0
+H f12f79d6ac3b9e6e9d458a8ad753090fa0ec5586b264cfab0cc43d7396a69c9e
+S -- main.nomi 611 --
+S type Score Int end
+S
+S fn score_number(score: Score) -> Int
+S   Score(n) = score
+S   n
+S end
+S
+S type Day Int end
+S
+S fn day_number(day: Day) -> Int
+S   Day(n) = day
+S   n
+S end
+S
+S type Days Int end
+S
+S fn days_number(days: Days) -> Int
+S   Days(n) = days
+S   n
+S end
+S
+S impl Add<Score, Score> for Score
+S   fn add(lhs: Score, rhs: Score) -> Score
+S     Score(score_number(lhs) + score_number(rhs))
+S   end
+S end
+S
+S impl Add<Days, Day> for Day
+S   fn add(lhs: Day, rhs: Days) -> Day
+S     Day(day_number(lhs) + days_number(rhs))
+S   end
+S end
+S
+S fn main()
+S   score = Score(2) + Score(3)
+S   day = Day(10) + Days(4)
+S
+S   dbg score_number(score)
+S   dbg day_number(day)
+S end
+S
+S
+T dbg line 38: score_number(score) = 5
+T dbg line 39: day_number(day) = 14
+T

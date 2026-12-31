@@ -1,0 +1,52 @@
+# Programs that tests of the Go compiler and engine ran, and what each prints.
+# rust/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 1
+declared-cases 0
+failing 0
+C TestStructuralCallForm_CallAndOperatorAgree@3fdd7fa0
+A run entry.nomi
+E 0
+N 0
+H 0467f34f63f024a8f08e2e07cf3bbe6e43fbad94e36ae743e35f1bb88d54f722
+S -- entry.nomi 825 --
+S import std::io
+S
+S struct Plain
+S     x: Int
+S end
+S
+S fn same<T>(a: T, b: T) -> List<Bool> where T: Equatable
+S     [Equatable.equal?(a, b), a == b]
+S end
+S
+S fn main()
+S     t = (1, "a")
+S     u = (2, "a")
+S     r = {a: 1, b: "x"}
+S     p = Plain{x: 1}
+S     q = Plain{x: 2}
+S     io.print("${Equatable.equal?(t, u)} ${t == u}")
+S     io.print("${Equatable.equal?(r, r)} ${r == r}")
+S     io.print("${Equatable.equal?(p, q)} ${p == q}")
+S     io.print("${Comparable.compare(t, u) == Ordering.Less} ${t < u}")
+S     io.print("${Display.to_string(t)} ${t}")
+S     io.print("${Display.to_string(r)} ${r}")
+S     io.print(Debug.inspect(t))
+S     io.print("${same(p, p)} ${same(t, u)} ${same(r, r)}")
+S     io.print("${Hashable.hash(t) == Hashable.hash((1, "a"))} ${Hashable.hash(r) == Hashable.hash({b: "x", a: 1})} ${Hashable.hash(p) == Hashable.hash(Plain{x: 1})}")
+S end
+S
+S
+T False False
+T True True
+T False False
+T True True
+T (1, a) (1, a)
+T {a: 1, b: x} {a: 1, b: x}
+T (1, "a")
+T [True, True] [False, False] [True, True]
+T True True True
+T

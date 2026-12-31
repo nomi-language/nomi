@@ -1,0 +1,1975 @@
+# Programs that tests of the Go compiler and engine ran, and what each prints.
+# rust/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 23
+declared-cases 0
+failing 0
+C TestUnwrap_EveryFormAnswersThePayload@1a1fabbd
+A run main.nomi
+E 0
+N 0
+H 1121cfccd5913f0a63fec40a6ffd44ea64f9dc135c66634ba001d10bcf4302a2
+S -- helper.nomi 82 --
+S pub fn twice(n: Int) -> Option<Int>
+S     if n < 100 then Some(n * 2) else None
+S end
+S
+S -- main.nomi 1199 --
+S import std::io
+S import helper
+S
+S struct Oops
+S     code: Int
+S end
+S
+S struct Nice
+S     why: String
+S end
+S
+S impl Display for Nice
+S     fn to_string(n: Nice) -> String
+S         "nice: ${n.why}"
+S     end
+S end
+S
+S struct User
+S     name: String
+S     nickname: Option<String>
+S end
+S
+S enum Color
+S     Red
+S     Green
+S end
+S
+S interface Scan
+S     fn scan(text: String) -> Option<self>
+S end
+S
+S impl Scan for Int
+S     fn scan(text: String) -> Option<Int>
+S         String.to_int(text)
+S     end
+S end
+S
+S fn half(n: Int) -> Result<Int, String>
+S     if Int.remainder(n, 2) == 0 then
+S         Ok(n / 2)
+S     else
+S         Err("${n} is odd")
+S     end
+S end
+S
+S fn oops(n: Int) -> Result<Int, Oops>
+S     if n > 0 then Ok(n) else Err(Oops{code: n})
+S end
+S
+S fn nice(n: Int) -> Result<Int, Nice>
+S     if n > 0 then Ok(n) else Err(Nice{why: "too small"})
+S end
+S
+S fn first<T>(xs: List<T>) -> Option<T>
+S     List.first(xs)
+S end
+S
+S fn pick(_u: User, _c: Color, _t: (Int, String), _cp: Codepoint, _d: Decimal, _f: Float, _b: Bool, _s: String) -> Option<Int>
+S     None
+S end
+S
+S fn main()
+S     fn local(n: Int) -> Option<Int>
+S         if n > 0 then Some(n) else None
+S     end
+S     f = local
+S     m = {"a" => 1}
+S     _ = (f(1), m, helper.twice(1))
+S     found = local(3)
+S     io.print("${must found}")
+S end
+S
+S
+T 3
+T
+C TestUnwrap_EveryFormAnswersThePayload@34659476
+A run main.nomi
+E 0
+N 0
+H a1fb50e6c86fae1679ef3351296fd6713411a08cf8dd1790a4fd05fae8688164
+S -- helper.nomi 82 --
+S pub fn twice(n: Int) -> Option<Int>
+S     if n < 100 then Some(n * 2) else None
+S end
+S
+S -- main.nomi 1209 --
+S import std::io
+S import helper
+S
+S struct Oops
+S     code: Int
+S end
+S
+S struct Nice
+S     why: String
+S end
+S
+S impl Display for Nice
+S     fn to_string(n: Nice) -> String
+S         "nice: ${n.why}"
+S     end
+S end
+S
+S struct User
+S     name: String
+S     nickname: Option<String>
+S end
+S
+S enum Color
+S     Red
+S     Green
+S end
+S
+S interface Scan
+S     fn scan(text: String) -> Option<self>
+S end
+S
+S impl Scan for Int
+S     fn scan(text: String) -> Option<Int>
+S         String.to_int(text)
+S     end
+S end
+S
+S fn half(n: Int) -> Result<Int, String>
+S     if Int.remainder(n, 2) == 0 then
+S         Ok(n / 2)
+S     else
+S         Err("${n} is odd")
+S     end
+S end
+S
+S fn oops(n: Int) -> Result<Int, Oops>
+S     if n > 0 then Ok(n) else Err(Oops{code: n})
+S end
+S
+S fn nice(n: Int) -> Result<Int, Nice>
+S     if n > 0 then Ok(n) else Err(Nice{why: "too small"})
+S end
+S
+S fn first<T>(xs: List<T>) -> Option<T>
+S     List.first(xs)
+S end
+S
+S fn pick(_u: User, _c: Color, _t: (Int, String), _cp: Codepoint, _d: Decimal, _f: Float, _b: Bool, _s: String) -> Option<Int>
+S     None
+S end
+S
+S fn main()
+S     fn local(n: Int) -> Option<Int>
+S         if n > 0 then Some(n) else None
+S     end
+S     f = local
+S     m = {"a" => 1}
+S     _ = (f(1), m, helper.twice(1))
+S     io.print("${"12" |> must String.to_int() |> Int.abs()}")
+S end
+S
+S
+T 12
+T
+C TestUnwrap_EveryFormAnswersThePayload@4672e48e
+A run main.nomi
+E 0
+N 0
+H f0b5c2c2211c8d67ed15e75e656c7862d086e9245420892a7de62cd9ec582a06
+S -- helper.nomi 82 --
+S pub fn twice(n: Int) -> Option<Int>
+S     if n < 100 then Some(n * 2) else None
+S end
+S
+S -- main.nomi 1181 --
+S import std::io
+S import helper
+S
+S struct Oops
+S     code: Int
+S end
+S
+S struct Nice
+S     why: String
+S end
+S
+S impl Display for Nice
+S     fn to_string(n: Nice) -> String
+S         "nice: ${n.why}"
+S     end
+S end
+S
+S struct User
+S     name: String
+S     nickname: Option<String>
+S end
+S
+S enum Color
+S     Red
+S     Green
+S end
+S
+S interface Scan
+S     fn scan(text: String) -> Option<self>
+S end
+S
+S impl Scan for Int
+S     fn scan(text: String) -> Option<Int>
+S         String.to_int(text)
+S     end
+S end
+S
+S fn half(n: Int) -> Result<Int, String>
+S     if Int.remainder(n, 2) == 0 then
+S         Ok(n / 2)
+S     else
+S         Err("${n} is odd")
+S     end
+S end
+S
+S fn oops(n: Int) -> Result<Int, Oops>
+S     if n > 0 then Ok(n) else Err(Oops{code: n})
+S end
+S
+S fn nice(n: Int) -> Result<Int, Nice>
+S     if n > 0 then Ok(n) else Err(Nice{why: "too small"})
+S end
+S
+S fn first<T>(xs: List<T>) -> Option<T>
+S     List.first(xs)
+S end
+S
+S fn pick(_u: User, _c: Color, _t: (Int, String), _cp: Codepoint, _d: Decimal, _f: Float, _b: Bool, _s: String) -> Option<Int>
+S     None
+S end
+S
+S fn main()
+S     fn local(n: Int) -> Option<Int>
+S         if n > 0 then Some(n) else None
+S     end
+S     f = local
+S     m = {"a" => 1}
+S     _ = (f(1), m, helper.twice(1))
+S     io.print("${must local(5)}")
+S end
+S
+S
+T 5
+T
+C TestUnwrap_EveryFormAnswersThePayload@556a2faa
+A run main.nomi
+E 0
+N 0
+H 06e9d52c1720fca412803e3b07c4b228ff113e303f4c7ab94665319d832bbfb7
+S -- helper.nomi 82 --
+S pub fn twice(n: Int) -> Option<Int>
+S     if n < 100 then Some(n * 2) else None
+S end
+S
+S -- main.nomi 1177 --
+S import std::io
+S import helper
+S
+S struct Oops
+S     code: Int
+S end
+S
+S struct Nice
+S     why: String
+S end
+S
+S impl Display for Nice
+S     fn to_string(n: Nice) -> String
+S         "nice: ${n.why}"
+S     end
+S end
+S
+S struct User
+S     name: String
+S     nickname: Option<String>
+S end
+S
+S enum Color
+S     Red
+S     Green
+S end
+S
+S interface Scan
+S     fn scan(text: String) -> Option<self>
+S end
+S
+S impl Scan for Int
+S     fn scan(text: String) -> Option<Int>
+S         String.to_int(text)
+S     end
+S end
+S
+S fn half(n: Int) -> Result<Int, String>
+S     if Int.remainder(n, 2) == 0 then
+S         Ok(n / 2)
+S     else
+S         Err("${n} is odd")
+S     end
+S end
+S
+S fn oops(n: Int) -> Result<Int, Oops>
+S     if n > 0 then Ok(n) else Err(Oops{code: n})
+S end
+S
+S fn nice(n: Int) -> Result<Int, Nice>
+S     if n > 0 then Ok(n) else Err(Nice{why: "too small"})
+S end
+S
+S fn first<T>(xs: List<T>) -> Option<T>
+S     List.first(xs)
+S end
+S
+S fn pick(_u: User, _c: Color, _t: (Int, String), _cp: Codepoint, _d: Decimal, _f: Float, _b: Bool, _s: String) -> Option<Int>
+S     None
+S end
+S
+S fn main()
+S     fn local(n: Int) -> Option<Int>
+S         if n > 0 then Some(n) else None
+S     end
+S     f = local
+S     m = {"a" => 1}
+S     _ = (f(1), m, helper.twice(1))
+S     io.print("${must f(6)}")
+S end
+S
+S
+T 6
+T
+C TestUnwrap_EveryFormAnswersThePayload@6c81efd6
+A run main.nomi
+E 0
+N 0
+H 2e6d31a5983a91251bfae5aefa1c0a19d8ba3cf601d0e8a706b4cfa9661a6b8a
+S -- helper.nomi 82 --
+S pub fn twice(n: Int) -> Option<Int>
+S     if n < 100 then Some(n * 2) else None
+S end
+S
+S -- main.nomi 1186 --
+S import std::io
+S import helper
+S
+S struct Oops
+S     code: Int
+S end
+S
+S struct Nice
+S     why: String
+S end
+S
+S impl Display for Nice
+S     fn to_string(n: Nice) -> String
+S         "nice: ${n.why}"
+S     end
+S end
+S
+S struct User
+S     name: String
+S     nickname: Option<String>
+S end
+S
+S enum Color
+S     Red
+S     Green
+S end
+S
+S interface Scan
+S     fn scan(text: String) -> Option<self>
+S end
+S
+S impl Scan for Int
+S     fn scan(text: String) -> Option<Int>
+S         String.to_int(text)
+S     end
+S end
+S
+S fn half(n: Int) -> Result<Int, String>
+S     if Int.remainder(n, 2) == 0 then
+S         Ok(n / 2)
+S     else
+S         Err("${n} is odd")
+S     end
+S end
+S
+S fn oops(n: Int) -> Result<Int, Oops>
+S     if n > 0 then Ok(n) else Err(Oops{code: n})
+S end
+S
+S fn nice(n: Int) -> Result<Int, Nice>
+S     if n > 0 then Ok(n) else Err(Nice{why: "too small"})
+S end
+S
+S fn first<T>(xs: List<T>) -> Option<T>
+S     List.first(xs)
+S end
+S
+S fn pick(_u: User, _c: Color, _t: (Int, String), _cp: Codepoint, _d: Decimal, _f: Float, _b: Bool, _s: String) -> Option<Int>
+S     None
+S end
+S
+S fn main()
+S     fn local(n: Int) -> Option<Int>
+S         if n > 0 then Some(n) else None
+S     end
+S     f = local
+S     m = {"a" => 1}
+S     _ = (f(1), m, helper.twice(1))
+S     io.print("${must Int.scan("9")}")
+S end
+S
+S
+T 9
+T
+C TestUnwrap_EveryFormAnswersThePayload@79fc7a12
+A run main.nomi
+E 0
+N 0
+H f0b5c2c2211c8d67ed15e75e656c7862d086e9245420892a7de62cd9ec582a06
+S -- helper.nomi 82 --
+S pub fn twice(n: Int) -> Option<Int>
+S     if n < 100 then Some(n * 2) else None
+S end
+S
+S -- main.nomi 1181 --
+S import std::io
+S import helper
+S
+S struct Oops
+S     code: Int
+S end
+S
+S struct Nice
+S     why: String
+S end
+S
+S impl Display for Nice
+S     fn to_string(n: Nice) -> String
+S         "nice: ${n.why}"
+S     end
+S end
+S
+S struct User
+S     name: String
+S     nickname: Option<String>
+S end
+S
+S enum Color
+S     Red
+S     Green
+S end
+S
+S interface Scan
+S     fn scan(text: String) -> Option<self>
+S end
+S
+S impl Scan for Int
+S     fn scan(text: String) -> Option<Int>
+S         String.to_int(text)
+S     end
+S end
+S
+S fn half(n: Int) -> Result<Int, String>
+S     if Int.remainder(n, 2) == 0 then
+S         Ok(n / 2)
+S     else
+S         Err("${n} is odd")
+S     end
+S end
+S
+S fn oops(n: Int) -> Result<Int, Oops>
+S     if n > 0 then Ok(n) else Err(Oops{code: n})
+S end
+S
+S fn nice(n: Int) -> Result<Int, Nice>
+S     if n > 0 then Ok(n) else Err(Nice{why: "too small"})
+S end
+S
+S fn first<T>(xs: List<T>) -> Option<T>
+S     List.first(xs)
+S end
+S
+S fn pick(_u: User, _c: Color, _t: (Int, String), _cp: Codepoint, _d: Decimal, _f: Float, _b: Bool, _s: String) -> Option<Int>
+S     None
+S end
+S
+S fn main()
+S     fn local(n: Int) -> Option<Int>
+S         if n > 0 then Some(n) else None
+S     end
+S     f = local
+S     m = {"a" => 1}
+S     _ = (f(1), m, helper.twice(1))
+S     io.print("${must half(10)}")
+S end
+S
+S
+T 5
+T
+C TestUnwrap_EveryFormAnswersThePayload@7a5c956d
+A run main.nomi
+E 0
+N 0
+H fa3b170e2b7c2932f15d27e9ec79d6502682828b0584fff92ae5b1a18608435b
+S -- helper.nomi 82 --
+S pub fn twice(n: Int) -> Option<Int>
+S     if n < 100 then Some(n * 2) else None
+S end
+S
+S -- main.nomi 1209 --
+S import std::io
+S import helper
+S
+S struct Oops
+S     code: Int
+S end
+S
+S struct Nice
+S     why: String
+S end
+S
+S impl Display for Nice
+S     fn to_string(n: Nice) -> String
+S         "nice: ${n.why}"
+S     end
+S end
+S
+S struct User
+S     name: String
+S     nickname: Option<String>
+S end
+S
+S enum Color
+S     Red
+S     Green
+S end
+S
+S interface Scan
+S     fn scan(text: String) -> Option<self>
+S end
+S
+S impl Scan for Int
+S     fn scan(text: String) -> Option<Int>
+S         String.to_int(text)
+S     end
+S end
+S
+S fn half(n: Int) -> Result<Int, String>
+S     if Int.remainder(n, 2) == 0 then
+S         Ok(n / 2)
+S     else
+S         Err("${n} is odd")
+S     end
+S end
+S
+S fn oops(n: Int) -> Result<Int, Oops>
+S     if n > 0 then Ok(n) else Err(Oops{code: n})
+S end
+S
+S fn nice(n: Int) -> Result<Int, Nice>
+S     if n > 0 then Ok(n) else Err(Nice{why: "too small"})
+S end
+S
+S fn first<T>(xs: List<T>) -> Option<T>
+S     List.first(xs)
+S end
+S
+S fn pick(_u: User, _c: Color, _t: (Int, String), _cp: Codepoint, _d: Decimal, _f: Float, _b: Bool, _s: String) -> Option<Int>
+S     None
+S end
+S
+S fn main()
+S     fn local(n: Int) -> Option<Int>
+S         if n > 0 then Some(n) else None
+S     end
+S     f = local
+S     m = {"a" => 1}
+S     _ = (f(1), m, helper.twice(1))
+S     io.print("${must first([10])} ${must first<Int>([11])}")
+S end
+S
+S
+T 10 11
+T
+C TestUnwrap_EveryFormAnswersThePayload@898ff362
+A run main.nomi
+E 0
+N 0
+H f0b5c2c2211c8d67ed15e75e656c7862d086e9245420892a7de62cd9ec582a06
+S -- helper.nomi 82 --
+S pub fn twice(n: Int) -> Option<Int>
+S     if n < 100 then Some(n * 2) else None
+S end
+S
+S -- main.nomi 1190 --
+S import std::io
+S import helper
+S
+S struct Oops
+S     code: Int
+S end
+S
+S struct Nice
+S     why: String
+S end
+S
+S impl Display for Nice
+S     fn to_string(n: Nice) -> String
+S         "nice: ${n.why}"
+S     end
+S end
+S
+S struct User
+S     name: String
+S     nickname: Option<String>
+S end
+S
+S enum Color
+S     Red
+S     Green
+S end
+S
+S interface Scan
+S     fn scan(text: String) -> Option<self>
+S end
+S
+S impl Scan for Int
+S     fn scan(text: String) -> Option<Int>
+S         String.to_int(text)
+S     end
+S end
+S
+S fn half(n: Int) -> Result<Int, String>
+S     if Int.remainder(n, 2) == 0 then
+S         Ok(n / 2)
+S     else
+S         Err("${n} is odd")
+S     end
+S end
+S
+S fn oops(n: Int) -> Result<Int, Oops>
+S     if n > 0 then Ok(n) else Err(Oops{code: n})
+S end
+S
+S fn nice(n: Int) -> Result<Int, Nice>
+S     if n > 0 then Ok(n) else Err(Nice{why: "too small"})
+S end
+S
+S fn first<T>(xs: List<T>) -> Option<T>
+S     List.first(xs)
+S end
+S
+S fn pick(_u: User, _c: Color, _t: (Int, String), _cp: Codepoint, _d: Decimal, _f: Float, _b: Bool, _s: String) -> Option<Int>
+S     None
+S end
+S
+S fn main()
+S     fn local(n: Int) -> Option<Int>
+S         if n > 0 then Some(n) else None
+S     end
+S     f = local
+S     m = {"a" => 1}
+S     _ = (f(1), m, helper.twice(1))
+S     io.print("${must (8 |> half()) + 1}")
+S end
+S
+S
+T 5
+T
+C TestUnwrap_EveryFormAnswersThePayload@8ae12dcf
+A run main.nomi
+E 0
+N 0
+H 4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865
+S -- helper.nomi 82 --
+S pub fn twice(n: Int) -> Option<Int>
+S     if n < 100 then Some(n * 2) else None
+S end
+S
+S -- main.nomi 1188 --
+S import std::io
+S import helper
+S
+S struct Oops
+S     code: Int
+S end
+S
+S struct Nice
+S     why: String
+S end
+S
+S impl Display for Nice
+S     fn to_string(n: Nice) -> String
+S         "nice: ${n.why}"
+S     end
+S end
+S
+S struct User
+S     name: String
+S     nickname: Option<String>
+S end
+S
+S enum Color
+S     Red
+S     Green
+S end
+S
+S interface Scan
+S     fn scan(text: String) -> Option<self>
+S end
+S
+S impl Scan for Int
+S     fn scan(text: String) -> Option<Int>
+S         String.to_int(text)
+S     end
+S end
+S
+S fn half(n: Int) -> Result<Int, String>
+S     if Int.remainder(n, 2) == 0 then
+S         Ok(n / 2)
+S     else
+S         Err("${n} is odd")
+S     end
+S end
+S
+S fn oops(n: Int) -> Result<Int, Oops>
+S     if n > 0 then Ok(n) else Err(Oops{code: n})
+S end
+S
+S fn nice(n: Int) -> Result<Int, Nice>
+S     if n > 0 then Ok(n) else Err(Nice{why: "too small"})
+S end
+S
+S fn first<T>(xs: List<T>) -> Option<T>
+S     List.first(xs)
+S end
+S
+S fn pick(_u: User, _c: Color, _t: (Int, String), _cp: Codepoint, _d: Decimal, _f: Float, _b: Bool, _s: String) -> Option<Int>
+S     None
+S end
+S
+S fn main()
+S     fn local(n: Int) -> Option<Int>
+S         if n > 0 then Some(n) else None
+S     end
+S     f = local
+S     m = {"a" => 1}
+S     _ = (f(1), m, helper.twice(1))
+S     io.print("${must Map.get(m, "a")}")
+S end
+S
+S
+T 1
+T
+C TestUnwrap_EveryFormAnswersThePayload@93994d20
+A run main.nomi
+E 0
+N 0
+H 0263829989b6fd954f72baaf2fc64bc2e2f01d692d4de72986ea808f6e99813f
+S -- helper.nomi 82 --
+S pub fn twice(n: Int) -> Option<Int>
+S     if n < 100 then Some(n * 2) else None
+S end
+S
+S -- main.nomi 1218 --
+S import std::io
+S import helper
+S
+S struct Oops
+S     code: Int
+S end
+S
+S struct Nice
+S     why: String
+S end
+S
+S impl Display for Nice
+S     fn to_string(n: Nice) -> String
+S         "nice: ${n.why}"
+S     end
+S end
+S
+S struct User
+S     name: String
+S     nickname: Option<String>
+S end
+S
+S enum Color
+S     Red
+S     Green
+S end
+S
+S interface Scan
+S     fn scan(text: String) -> Option<self>
+S end
+S
+S impl Scan for Int
+S     fn scan(text: String) -> Option<Int>
+S         String.to_int(text)
+S     end
+S end
+S
+S fn half(n: Int) -> Result<Int, String>
+S     if Int.remainder(n, 2) == 0 then
+S         Ok(n / 2)
+S     else
+S         Err("${n} is odd")
+S     end
+S end
+S
+S fn oops(n: Int) -> Result<Int, Oops>
+S     if n > 0 then Ok(n) else Err(Oops{code: n})
+S end
+S
+S fn nice(n: Int) -> Result<Int, Nice>
+S     if n > 0 then Ok(n) else Err(Nice{why: "too small"})
+S end
+S
+S fn first<T>(xs: List<T>) -> Option<T>
+S     List.first(xs)
+S end
+S
+S fn pick(_u: User, _c: Color, _t: (Int, String), _cp: Codepoint, _d: Decimal, _f: Float, _b: Bool, _s: String) -> Option<Int>
+S     None
+S end
+S
+S fn main()
+S     fn local(n: Int) -> Option<Int>
+S         if n > 0 then Some(n) else None
+S     end
+S     f = local
+S     m = {"a" => 1}
+S     _ = (f(1), m, helper.twice(1))
+S     io.print("${must User{name: "a", nickname: Some("b")}.nickname}")
+S end
+S
+S
+T b
+T
+C TestUnwrap_EveryFormAnswersThePayload@ae54932d
+A run main.nomi
+E 0
+N 0
+H 1fb3ffcf3df89e31f56932d4a64a23eede8a2f6707898bf14d1fc42a78286868
+S -- helper.nomi 82 --
+S pub fn twice(n: Int) -> Option<Int>
+S     if n < 100 then Some(n * 2) else None
+S end
+S
+S -- main.nomi 1224 --
+S import std::io
+S import helper
+S
+S struct Oops
+S     code: Int
+S end
+S
+S struct Nice
+S     why: String
+S end
+S
+S impl Display for Nice
+S     fn to_string(n: Nice) -> String
+S         "nice: ${n.why}"
+S     end
+S end
+S
+S struct User
+S     name: String
+S     nickname: Option<String>
+S end
+S
+S enum Color
+S     Red
+S     Green
+S end
+S
+S interface Scan
+S     fn scan(text: String) -> Option<self>
+S end
+S
+S impl Scan for Int
+S     fn scan(text: String) -> Option<Int>
+S         String.to_int(text)
+S     end
+S end
+S
+S fn half(n: Int) -> Result<Int, String>
+S     if Int.remainder(n, 2) == 0 then
+S         Ok(n / 2)
+S     else
+S         Err("${n} is odd")
+S     end
+S end
+S
+S fn oops(n: Int) -> Result<Int, Oops>
+S     if n > 0 then Ok(n) else Err(Oops{code: n})
+S end
+S
+S fn nice(n: Int) -> Result<Int, Nice>
+S     if n > 0 then Ok(n) else Err(Nice{why: "too small"})
+S end
+S
+S fn first<T>(xs: List<T>) -> Option<T>
+S     List.first(xs)
+S end
+S
+S fn pick(_u: User, _c: Color, _t: (Int, String), _cp: Codepoint, _d: Decimal, _f: Float, _b: Bool, _s: String) -> Option<Int>
+S     None
+S end
+S
+S fn main()
+S     fn local(n: Int) -> Option<Int>
+S         if n > 0 then Some(n) else None
+S     end
+S     f = local
+S     m = {"a" => 1}
+S     _ = (f(1), m, helper.twice(1))
+S     io.print("${Iter.map([2, 4], fn x -> must half(x)) |> Iter.to_list()}")
+S end
+S
+S
+T [1, 2]
+T
+C TestUnwrap_EveryFormAnswersThePayload@ed9b3bcd
+A run main.nomi
+E 0
+N 0
+H 9a92adbc0cee38ef658c71ce1b1bf8c65668f166bfb213644c895ccb1ad07a25
+S -- helper.nomi 82 --
+S pub fn twice(n: Int) -> Option<Int>
+S     if n < 100 then Some(n * 2) else None
+S end
+S
+S -- main.nomi 1188 --
+S import std::io
+S import helper
+S
+S struct Oops
+S     code: Int
+S end
+S
+S struct Nice
+S     why: String
+S end
+S
+S impl Display for Nice
+S     fn to_string(n: Nice) -> String
+S         "nice: ${n.why}"
+S     end
+S end
+S
+S struct User
+S     name: String
+S     nickname: Option<String>
+S end
+S
+S enum Color
+S     Red
+S     Green
+S end
+S
+S interface Scan
+S     fn scan(text: String) -> Option<self>
+S end
+S
+S impl Scan for Int
+S     fn scan(text: String) -> Option<Int>
+S         String.to_int(text)
+S     end
+S end
+S
+S fn half(n: Int) -> Result<Int, String>
+S     if Int.remainder(n, 2) == 0 then
+S         Ok(n / 2)
+S     else
+S         Err("${n} is odd")
+S     end
+S end
+S
+S fn oops(n: Int) -> Result<Int, Oops>
+S     if n > 0 then Ok(n) else Err(Oops{code: n})
+S end
+S
+S fn nice(n: Int) -> Result<Int, Nice>
+S     if n > 0 then Ok(n) else Err(Nice{why: "too small"})
+S end
+S
+S fn first<T>(xs: List<T>) -> Option<T>
+S     List.first(xs)
+S end
+S
+S fn pick(_u: User, _c: Color, _t: (Int, String), _cp: Codepoint, _d: Decimal, _f: Float, _b: Bool, _s: String) -> Option<Int>
+S     None
+S end
+S
+S fn main()
+S     fn local(n: Int) -> Option<Int>
+S         if n > 0 then Some(n) else None
+S     end
+S     f = local
+S     m = {"a" => 1}
+S     _ = (f(1), m, helper.twice(1))
+S     io.print("${must helper.twice(7)}")
+S end
+S
+S
+T 14
+T
+C TestUnwrap_FailureTrapText@06e24751
+A run main.nomi
+E 1
+N 0
+H 14554fb3da1b0a3a22ef94c17886c61fd7aa87875154f2d9fe1333a01d33af77
+S -- helper.nomi 82 --
+S pub fn twice(n: Int) -> Option<Int>
+S     if n < 100 then Some(n * 2) else None
+S end
+S
+S -- main.nomi 1266 --
+S import std::io
+S import helper
+S
+S struct Oops
+S     code: Int
+S end
+S
+S struct Nice
+S     why: String
+S end
+S
+S impl Display for Nice
+S     fn to_string(n: Nice) -> String
+S         "nice: ${n.why}"
+S     end
+S end
+S
+S struct User
+S     name: String
+S     nickname: Option<String>
+S end
+S
+S enum Color
+S     Red
+S     Green
+S end
+S
+S interface Scan
+S     fn scan(text: String) -> Option<self>
+S end
+S
+S impl Scan for Int
+S     fn scan(text: String) -> Option<Int>
+S         String.to_int(text)
+S     end
+S end
+S
+S fn half(n: Int) -> Result<Int, String>
+S     if Int.remainder(n, 2) == 0 then
+S         Ok(n / 2)
+S     else
+S         Err("${n} is odd")
+S     end
+S end
+S
+S fn oops(n: Int) -> Result<Int, Oops>
+S     if n > 0 then Ok(n) else Err(Oops{code: n})
+S end
+S
+S fn nice(n: Int) -> Result<Int, Nice>
+S     if n > 0 then Ok(n) else Err(Nice{why: "too small"})
+S end
+S
+S fn first<T>(xs: List<T>) -> Option<T>
+S     List.first(xs)
+S end
+S
+S fn pick(_u: User, _c: Color, _t: (Int, String), _cp: Codepoint, _d: Decimal, _f: Float, _b: Bool, _s: String) -> Option<Int>
+S     None
+S end
+S
+S fn main()
+S     fn local(n: Int) -> Option<Int>
+S         if n > 0 then Some(n) else None
+S     end
+S     f = local
+S     m = {"a" => 1}
+S     _ = (f(1), m, helper.twice(1))
+S     io.print("${must pick(User{name: "a", nickname: None}, .Red, (1, "x"), 'q', 1.50d, 2.5, True, "a long string")}")
+S end
+S
+S
+T --- stderr ---
+T line 69: `pick(User{name: "a", nickname: None}, .Red, (1, "x"), 'q', 1...` found nothing
+T
+C TestUnwrap_FailureTrapText@16f3b32e
+A run main.nomi
+E 1
+N 0
+H d2b1d45614cd54b50139df5fe4bdef80d76679f6f594d6c538cb064465930456
+S -- helper.nomi 82 --
+S pub fn twice(n: Int) -> Option<Int>
+S     if n < 100 then Some(n * 2) else None
+S end
+S
+S -- main.nomi 1180 --
+S import std::io
+S import helper
+S
+S struct Oops
+S     code: Int
+S end
+S
+S struct Nice
+S     why: String
+S end
+S
+S impl Display for Nice
+S     fn to_string(n: Nice) -> String
+S         "nice: ${n.why}"
+S     end
+S end
+S
+S struct User
+S     name: String
+S     nickname: Option<String>
+S end
+S
+S enum Color
+S     Red
+S     Green
+S end
+S
+S interface Scan
+S     fn scan(text: String) -> Option<self>
+S end
+S
+S impl Scan for Int
+S     fn scan(text: String) -> Option<Int>
+S         String.to_int(text)
+S     end
+S end
+S
+S fn half(n: Int) -> Result<Int, String>
+S     if Int.remainder(n, 2) == 0 then
+S         Ok(n / 2)
+S     else
+S         Err("${n} is odd")
+S     end
+S end
+S
+S fn oops(n: Int) -> Result<Int, Oops>
+S     if n > 0 then Ok(n) else Err(Oops{code: n})
+S end
+S
+S fn nice(n: Int) -> Result<Int, Nice>
+S     if n > 0 then Ok(n) else Err(Nice{why: "too small"})
+S end
+S
+S fn first<T>(xs: List<T>) -> Option<T>
+S     List.first(xs)
+S end
+S
+S fn pick(_u: User, _c: Color, _t: (Int, String), _cp: Codepoint, _d: Decimal, _f: Float, _b: Bool, _s: String) -> Option<Int>
+S     None
+S end
+S
+S fn main()
+S     fn local(n: Int) -> Option<Int>
+S         if n > 0 then Some(n) else None
+S     end
+S     f = local
+S     m = {"a" => 1}
+S     _ = (f(1), m, helper.twice(1))
+S     io.print("${must half(3)}")
+S end
+S
+S
+T --- stderr ---
+T line 69: `half(3)` failed: 3 is odd
+T
+C TestUnwrap_FailureTrapText@2065c59e
+A run main.nomi
+E 1
+N 0
+H 7407e29c9cacc11cda5b9c5d0833dd8af96ffcac857893375f72751cc4d2c00e
+S -- helper.nomi 82 --
+S pub fn twice(n: Int) -> Option<Int>
+S     if n < 100 then Some(n * 2) else None
+S end
+S
+S -- main.nomi 1178 --
+S import std::io
+S import helper
+S
+S struct Oops
+S     code: Int
+S end
+S
+S struct Nice
+S     why: String
+S end
+S
+S impl Display for Nice
+S     fn to_string(n: Nice) -> String
+S         "nice: ${n.why}"
+S     end
+S end
+S
+S struct User
+S     name: String
+S     nickname: Option<String>
+S end
+S
+S enum Color
+S     Red
+S     Green
+S end
+S
+S interface Scan
+S     fn scan(text: String) -> Option<self>
+S end
+S
+S impl Scan for Int
+S     fn scan(text: String) -> Option<Int>
+S         String.to_int(text)
+S     end
+S end
+S
+S fn half(n: Int) -> Result<Int, String>
+S     if Int.remainder(n, 2) == 0 then
+S         Ok(n / 2)
+S     else
+S         Err("${n} is odd")
+S     end
+S end
+S
+S fn oops(n: Int) -> Result<Int, Oops>
+S     if n > 0 then Ok(n) else Err(Oops{code: n})
+S end
+S
+S fn nice(n: Int) -> Result<Int, Nice>
+S     if n > 0 then Ok(n) else Err(Nice{why: "too small"})
+S end
+S
+S fn first<T>(xs: List<T>) -> Option<T>
+S     List.first(xs)
+S end
+S
+S fn pick(_u: User, _c: Color, _t: (Int, String), _cp: Codepoint, _d: Decimal, _f: Float, _b: Bool, _s: String) -> Option<Int>
+S     None
+S end
+S
+S fn main()
+S     fn local(n: Int) -> Option<Int>
+S         if n > 0 then Some(n) else None
+S     end
+S     f = local
+S     m = {"a" => 1}
+S     _ = (f(1), m, helper.twice(1))
+S     io.print("${must f(-2)}")
+S end
+S
+S
+T --- stderr ---
+T line 69: `f(-2)` found nothing
+T
+C TestUnwrap_FailureTrapText@3fa4b554
+A run main.nomi
+E 1
+N 0
+H bf4d71c47d4e5cca3df1779d5ec21b26b4d6b611b38546d72c7584b208940a98
+S -- helper.nomi 82 --
+S pub fn twice(n: Int) -> Option<Int>
+S     if n < 100 then Some(n * 2) else None
+S end
+S
+S -- main.nomi 1188 --
+S import std::io
+S import helper
+S
+S struct Oops
+S     code: Int
+S end
+S
+S struct Nice
+S     why: String
+S end
+S
+S impl Display for Nice
+S     fn to_string(n: Nice) -> String
+S         "nice: ${n.why}"
+S     end
+S end
+S
+S struct User
+S     name: String
+S     nickname: Option<String>
+S end
+S
+S enum Color
+S     Red
+S     Green
+S end
+S
+S interface Scan
+S     fn scan(text: String) -> Option<self>
+S end
+S
+S impl Scan for Int
+S     fn scan(text: String) -> Option<Int>
+S         String.to_int(text)
+S     end
+S end
+S
+S fn half(n: Int) -> Result<Int, String>
+S     if Int.remainder(n, 2) == 0 then
+S         Ok(n / 2)
+S     else
+S         Err("${n} is odd")
+S     end
+S end
+S
+S fn oops(n: Int) -> Result<Int, Oops>
+S     if n > 0 then Ok(n) else Err(Oops{code: n})
+S end
+S
+S fn nice(n: Int) -> Result<Int, Nice>
+S     if n > 0 then Ok(n) else Err(Nice{why: "too small"})
+S end
+S
+S fn first<T>(xs: List<T>) -> Option<T>
+S     List.first(xs)
+S end
+S
+S fn pick(_u: User, _c: Color, _t: (Int, String), _cp: Codepoint, _d: Decimal, _f: Float, _b: Bool, _s: String) -> Option<Int>
+S     None
+S end
+S
+S fn main()
+S     fn local(n: Int) -> Option<Int>
+S         if n > 0 then Some(n) else None
+S     end
+S     f = local
+S     m = {"a" => 1}
+S     _ = (f(1), m, helper.twice(1))
+S     io.print("${must Map.get(m, "z")}")
+S end
+S
+S
+T --- stderr ---
+T line 69: `Map.get(m, "z")` found nothing
+T
+C TestUnwrap_FailureTrapText@4b9559a8
+A run main.nomi
+E 1
+N 0
+H d3a01b3bbfd43d322ab6efe1ba32c65956cf38aee6bd186791c97e421c9970cc
+S -- helper.nomi 82 --
+S pub fn twice(n: Int) -> Option<Int>
+S     if n < 100 then Some(n * 2) else None
+S end
+S
+S -- main.nomi 1181 --
+S import std::io
+S import helper
+S
+S struct Oops
+S     code: Int
+S end
+S
+S struct Nice
+S     why: String
+S end
+S
+S impl Display for Nice
+S     fn to_string(n: Nice) -> String
+S         "nice: ${n.why}"
+S     end
+S end
+S
+S struct User
+S     name: String
+S     nickname: Option<String>
+S end
+S
+S enum Color
+S     Red
+S     Green
+S end
+S
+S interface Scan
+S     fn scan(text: String) -> Option<self>
+S end
+S
+S impl Scan for Int
+S     fn scan(text: String) -> Option<Int>
+S         String.to_int(text)
+S     end
+S end
+S
+S fn half(n: Int) -> Result<Int, String>
+S     if Int.remainder(n, 2) == 0 then
+S         Ok(n / 2)
+S     else
+S         Err("${n} is odd")
+S     end
+S end
+S
+S fn oops(n: Int) -> Result<Int, Oops>
+S     if n > 0 then Ok(n) else Err(Oops{code: n})
+S end
+S
+S fn nice(n: Int) -> Result<Int, Nice>
+S     if n > 0 then Ok(n) else Err(Nice{why: "too small"})
+S end
+S
+S fn first<T>(xs: List<T>) -> Option<T>
+S     List.first(xs)
+S end
+S
+S fn pick(_u: User, _c: Color, _t: (Int, String), _cp: Codepoint, _d: Decimal, _f: Float, _b: Bool, _s: String) -> Option<Int>
+S     None
+S end
+S
+S fn main()
+S     fn local(n: Int) -> Option<Int>
+S         if n > 0 then Some(n) else None
+S     end
+S     f = local
+S     m = {"a" => 1}
+S     _ = (f(1), m, helper.twice(1))
+S     io.print("${must nice(-1)}")
+S end
+S
+S
+T --- stderr ---
+T line 69: `nice(-1)` failed: nice: too small
+T
+C TestUnwrap_FailureTrapText@653561ed
+A run main.nomi
+E 1
+N 0
+H b3875861f2fab9e05d85ebf441532c11354746372d55e373b41e7a5a9fe3014d
+S -- helper.nomi 82 --
+S pub fn twice(n: Int) -> Option<Int>
+S     if n < 100 then Some(n * 2) else None
+S end
+S
+S -- main.nomi 1181 --
+S import std::io
+S import helper
+S
+S struct Oops
+S     code: Int
+S end
+S
+S struct Nice
+S     why: String
+S end
+S
+S impl Display for Nice
+S     fn to_string(n: Nice) -> String
+S         "nice: ${n.why}"
+S     end
+S end
+S
+S struct User
+S     name: String
+S     nickname: Option<String>
+S end
+S
+S enum Color
+S     Red
+S     Green
+S end
+S
+S interface Scan
+S     fn scan(text: String) -> Option<self>
+S end
+S
+S impl Scan for Int
+S     fn scan(text: String) -> Option<Int>
+S         String.to_int(text)
+S     end
+S end
+S
+S fn half(n: Int) -> Result<Int, String>
+S     if Int.remainder(n, 2) == 0 then
+S         Ok(n / 2)
+S     else
+S         Err("${n} is odd")
+S     end
+S end
+S
+S fn oops(n: Int) -> Result<Int, Oops>
+S     if n > 0 then Ok(n) else Err(Oops{code: n})
+S end
+S
+S fn nice(n: Int) -> Result<Int, Nice>
+S     if n > 0 then Ok(n) else Err(Nice{why: "too small"})
+S end
+S
+S fn first<T>(xs: List<T>) -> Option<T>
+S     List.first(xs)
+S end
+S
+S fn pick(_u: User, _c: Color, _t: (Int, String), _cp: Codepoint, _d: Decimal, _f: Float, _b: Bool, _s: String) -> Option<Int>
+S     None
+S end
+S
+S fn main()
+S     fn local(n: Int) -> Option<Int>
+S         if n > 0 then Some(n) else None
+S     end
+S     f = local
+S     m = {"a" => 1}
+S     _ = (f(1), m, helper.twice(1))
+S     io.print("${must local(0)}")
+S end
+S
+S
+T --- stderr ---
+T line 69: `local(0)` found nothing
+T
+C TestUnwrap_FailureTrapText@853d602f
+A run main.nomi
+E 1
+N 0
+H 4324e3efc469dbbd8a543218575adc9fa40e526dca48b1db9f2c886fa669fa8d
+S -- helper.nomi 82 --
+S pub fn twice(n: Int) -> Option<Int>
+S     if n < 100 then Some(n * 2) else None
+S end
+S
+S -- main.nomi 1190 --
+S import std::io
+S import helper
+S
+S struct Oops
+S     code: Int
+S end
+S
+S struct Nice
+S     why: String
+S end
+S
+S impl Display for Nice
+S     fn to_string(n: Nice) -> String
+S         "nice: ${n.why}"
+S     end
+S end
+S
+S struct User
+S     name: String
+S     nickname: Option<String>
+S end
+S
+S enum Color
+S     Red
+S     Green
+S end
+S
+S interface Scan
+S     fn scan(text: String) -> Option<self>
+S end
+S
+S impl Scan for Int
+S     fn scan(text: String) -> Option<Int>
+S         String.to_int(text)
+S     end
+S end
+S
+S fn half(n: Int) -> Result<Int, String>
+S     if Int.remainder(n, 2) == 0 then
+S         Ok(n / 2)
+S     else
+S         Err("${n} is odd")
+S     end
+S end
+S
+S fn oops(n: Int) -> Result<Int, Oops>
+S     if n > 0 then Ok(n) else Err(Oops{code: n})
+S end
+S
+S fn nice(n: Int) -> Result<Int, Nice>
+S     if n > 0 then Ok(n) else Err(Nice{why: "too small"})
+S end
+S
+S fn first<T>(xs: List<T>) -> Option<T>
+S     List.first(xs)
+S end
+S
+S fn pick(_u: User, _c: Color, _t: (Int, String), _cp: Codepoint, _d: Decimal, _f: Float, _b: Bool, _s: String) -> Option<Int>
+S     None
+S end
+S
+S fn main()
+S     fn local(n: Int) -> Option<Int>
+S         if n > 0 then Some(n) else None
+S     end
+S     f = local
+S     m = {"a" => 1}
+S     _ = (f(1), m, helper.twice(1))
+S     io.print("${must helper.twice(200)}")
+S end
+S
+S
+T --- stderr ---
+T line 69: `helper.twice(200)` found nothing
+T
+C TestUnwrap_FailureTrapText@a358fcc4
+A run main.nomi
+E 1
+N 0
+H 088fe664c289b1c17a13bdbee8c27d87f3b4abbb01ee9ad53fb6ce123c01a3c7
+S -- helper.nomi 82 --
+S pub fn twice(n: Int) -> Option<Int>
+S     if n < 100 then Some(n * 2) else None
+S end
+S
+S -- main.nomi 1190 --
+S import std::io
+S import helper
+S
+S struct Oops
+S     code: Int
+S end
+S
+S struct Nice
+S     why: String
+S end
+S
+S impl Display for Nice
+S     fn to_string(n: Nice) -> String
+S         "nice: ${n.why}"
+S     end
+S end
+S
+S struct User
+S     name: String
+S     nickname: Option<String>
+S end
+S
+S enum Color
+S     Red
+S     Green
+S end
+S
+S interface Scan
+S     fn scan(text: String) -> Option<self>
+S end
+S
+S impl Scan for Int
+S     fn scan(text: String) -> Option<Int>
+S         String.to_int(text)
+S     end
+S end
+S
+S fn half(n: Int) -> Result<Int, String>
+S     if Int.remainder(n, 2) == 0 then
+S         Ok(n / 2)
+S     else
+S         Err("${n} is odd")
+S     end
+S end
+S
+S fn oops(n: Int) -> Result<Int, Oops>
+S     if n > 0 then Ok(n) else Err(Oops{code: n})
+S end
+S
+S fn nice(n: Int) -> Result<Int, Nice>
+S     if n > 0 then Ok(n) else Err(Nice{why: "too small"})
+S end
+S
+S fn first<T>(xs: List<T>) -> Option<T>
+S     List.first(xs)
+S end
+S
+S fn pick(_u: User, _c: Color, _t: (Int, String), _cp: Codepoint, _d: Decimal, _f: Float, _b: Bool, _s: String) -> Option<Int>
+S     None
+S end
+S
+S fn main()
+S     fn local(n: Int) -> Option<Int>
+S         if n > 0 then Some(n) else None
+S     end
+S     f = local
+S     m = {"a" => 1}
+S     _ = (f(1), m, helper.twice(1))
+S     io.print("${must (9 |> half()) + 1}")
+S end
+S
+S
+T --- stderr ---
+T line 69: `(9 |> half())` failed: 9 is odd
+T
+C TestUnwrap_FailureTrapText@a7435bcf
+A run main.nomi
+E 1
+N 0
+H 37f9328f0af91abc8b9d81d086a676354504c61f3cb52feafc60960e99671db3
+S -- helper.nomi 82 --
+S pub fn twice(n: Int) -> Option<Int>
+S     if n < 100 then Some(n * 2) else None
+S end
+S
+S -- main.nomi 1197 --
+S import std::io
+S import helper
+S
+S struct Oops
+S     code: Int
+S end
+S
+S struct Nice
+S     why: String
+S end
+S
+S impl Display for Nice
+S     fn to_string(n: Nice) -> String
+S         "nice: ${n.why}"
+S     end
+S end
+S
+S struct User
+S     name: String
+S     nickname: Option<String>
+S end
+S
+S enum Color
+S     Red
+S     Green
+S end
+S
+S interface Scan
+S     fn scan(text: String) -> Option<self>
+S end
+S
+S impl Scan for Int
+S     fn scan(text: String) -> Option<Int>
+S         String.to_int(text)
+S     end
+S end
+S
+S fn half(n: Int) -> Result<Int, String>
+S     if Int.remainder(n, 2) == 0 then
+S         Ok(n / 2)
+S     else
+S         Err("${n} is odd")
+S     end
+S end
+S
+S fn oops(n: Int) -> Result<Int, Oops>
+S     if n > 0 then Ok(n) else Err(Oops{code: n})
+S end
+S
+S fn nice(n: Int) -> Result<Int, Nice>
+S     if n > 0 then Ok(n) else Err(Nice{why: "too small"})
+S end
+S
+S fn first<T>(xs: List<T>) -> Option<T>
+S     List.first(xs)
+S end
+S
+S fn pick(_u: User, _c: Color, _t: (Int, String), _cp: Codepoint, _d: Decimal, _f: Float, _b: Bool, _s: String) -> Option<Int>
+S     None
+S end
+S
+S fn main()
+S     fn local(n: Int) -> Option<Int>
+S         if n > 0 then Some(n) else None
+S     end
+S     f = local
+S     m = {"a" => 1}
+S     _ = (f(1), m, helper.twice(1))
+S     io.print("${"abc" |> must String.to_int()}")
+S end
+S
+S
+T --- stderr ---
+T line 69: `"abc" |> String.to_int()` found nothing
+T
+C TestUnwrap_FailureTrapText@c3c893bc
+A run main.nomi
+E 1
+N 0
+H 97f79fbf3e58927c54be7a770f1a87031fb27cd97d4f13b816269a57dc4e2cdf
+S -- helper.nomi 82 --
+S pub fn twice(n: Int) -> Option<Int>
+S     if n < 100 then Some(n * 2) else None
+S end
+S
+S -- main.nomi 1213 --
+S import std::io
+S import helper
+S
+S struct Oops
+S     code: Int
+S end
+S
+S struct Nice
+S     why: String
+S end
+S
+S impl Display for Nice
+S     fn to_string(n: Nice) -> String
+S         "nice: ${n.why}"
+S     end
+S end
+S
+S struct User
+S     name: String
+S     nickname: Option<String>
+S end
+S
+S enum Color
+S     Red
+S     Green
+S end
+S
+S interface Scan
+S     fn scan(text: String) -> Option<self>
+S end
+S
+S impl Scan for Int
+S     fn scan(text: String) -> Option<Int>
+S         String.to_int(text)
+S     end
+S end
+S
+S fn half(n: Int) -> Result<Int, String>
+S     if Int.remainder(n, 2) == 0 then
+S         Ok(n / 2)
+S     else
+S         Err("${n} is odd")
+S     end
+S end
+S
+S fn oops(n: Int) -> Result<Int, Oops>
+S     if n > 0 then Ok(n) else Err(Oops{code: n})
+S end
+S
+S fn nice(n: Int) -> Result<Int, Nice>
+S     if n > 0 then Ok(n) else Err(Nice{why: "too small"})
+S end
+S
+S fn first<T>(xs: List<T>) -> Option<T>
+S     List.first(xs)
+S end
+S
+S fn pick(_u: User, _c: Color, _t: (Int, String), _cp: Codepoint, _d: Decimal, _f: Float, _b: Bool, _s: String) -> Option<Int>
+S     None
+S end
+S
+S fn main()
+S     fn local(n: Int) -> Option<Int>
+S         if n > 0 then Some(n) else None
+S     end
+S     f = local
+S     m = {"a" => 1}
+S     _ = (f(1), m, helper.twice(1))
+S     io.print("${must User{name: "a", nickname: None}.nickname}")
+S end
+S
+S
+T --- stderr ---
+T line 69: `User{name: "a", nickname: None}.nickname` found nothing
+T
+C TestUnwrap_FailureTrapText@c535e1c3
+A run main.nomi
+E 1
+N 0
+H 736335d68ba8e7e7e11853d58071aedd66a2e3ffad425e7e35338d768d6a66e5
+S -- helper.nomi 82 --
+S pub fn twice(n: Int) -> Option<Int>
+S     if n < 100 then Some(n * 2) else None
+S end
+S
+S -- main.nomi 1181 --
+S import std::io
+S import helper
+S
+S struct Oops
+S     code: Int
+S end
+S
+S struct Nice
+S     why: String
+S end
+S
+S impl Display for Nice
+S     fn to_string(n: Nice) -> String
+S         "nice: ${n.why}"
+S     end
+S end
+S
+S struct User
+S     name: String
+S     nickname: Option<String>
+S end
+S
+S enum Color
+S     Red
+S     Green
+S end
+S
+S interface Scan
+S     fn scan(text: String) -> Option<self>
+S end
+S
+S impl Scan for Int
+S     fn scan(text: String) -> Option<Int>
+S         String.to_int(text)
+S     end
+S end
+S
+S fn half(n: Int) -> Result<Int, String>
+S     if Int.remainder(n, 2) == 0 then
+S         Ok(n / 2)
+S     else
+S         Err("${n} is odd")
+S     end
+S end
+S
+S fn oops(n: Int) -> Result<Int, Oops>
+S     if n > 0 then Ok(n) else Err(Oops{code: n})
+S end
+S
+S fn nice(n: Int) -> Result<Int, Nice>
+S     if n > 0 then Ok(n) else Err(Nice{why: "too small"})
+S end
+S
+S fn first<T>(xs: List<T>) -> Option<T>
+S     List.first(xs)
+S end
+S
+S fn pick(_u: User, _c: Color, _t: (Int, String), _cp: Codepoint, _d: Decimal, _f: Float, _b: Bool, _s: String) -> Option<Int>
+S     None
+S end
+S
+S fn main()
+S     fn local(n: Int) -> Option<Int>
+S         if n > 0 then Some(n) else None
+S     end
+S     f = local
+S     m = {"a" => 1}
+S     _ = (f(1), m, helper.twice(1))
+S     io.print("${must oops(-1)}")
+S end
+S
+S
+T --- stderr ---
+T line 69: `oops(-1)` failed: Oops{code: -1}
+T

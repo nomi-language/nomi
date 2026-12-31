@@ -1,0 +1,118 @@
+# Programs that tests of the Go compiler and engine ran, and what each prints.
+# rust/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 5
+declared-cases 0
+failing 0
+C TestPreludeFn_TheOwnerNamesAreReserved@3c5aa68a
+A check main.nomi
+E 1
+N 0
+H faeab7bc990e466aef26d0f76ff03021c73595394e358a589e6757960cb3f686
+S -- main.nomi 51 --
+S enum Option
+S   A Int
+S   B
+S end
+S
+S fn f() -> Int
+S   1
+S end
+S
+S
+T --- stderr ---
+T error: type name 'Option' is reserved by the language and cannot be redeclared as an enum; pick a different name (e.g. `enum MyOption`)
+T  --> main.nomi:1:6
+T   |
+T 1 | enum Option
+T   |      ^^^^^^
+T
+C TestPreludeFn_TheOwnerNamesAreReserved@68b23a15
+A check main.nomi
+E 1
+N 0
+H c85fcc0894ab8d833955d99f7162da9f94e3de8a59e5038f4e798dd233b2a2ac
+S -- main.nomi 51 --
+S enum Result
+S   A Int
+S   B
+S end
+S
+S fn f() -> Int
+S   1
+S end
+S
+S
+T --- stderr ---
+T error: type name 'Result' is reserved by the language and cannot be redeclared as an enum; pick a different name (e.g. `enum MyResult`)
+T  --> main.nomi:1:6
+T   |
+T 1 | enum Result
+T   |      ^^^^^^
+T
+C TestPreludeFn_TheOwnerNamesAreReserved@932aa984
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 53 --
+S enum Fragment
+S   A Int
+S   B
+S end
+S
+S fn f() -> Int
+S   1
+S end
+S
+S
+T ok main.nomi
+T
+C TestPreludeFn_TheOwnerNamesAreReserved@cdd374fd
+A check main.nomi
+E 1
+N 0
+H fffa9a4102fa4c64fc98a00485dbc0ccc870000b2f240403a3b9b502ef17d67f
+S -- main.nomi 49 --
+S enum List
+S   A Int
+S   B
+S end
+S
+S fn f() -> Int
+S   1
+S end
+S
+S
+T --- stderr ---
+T error: type name 'List' is reserved by the language and cannot be redeclared as an enum; pick a different name (e.g. `enum MyList`)
+T  --> main.nomi:1:6
+T   |
+T 1 | enum List
+T   |      ^^^^
+T
+C TestPreludeFn_TheOwnerNamesAreReserved@e8742db9
+A check main.nomi
+E 1
+N 0
+H a58f4e210de2113d01beac45b1b3ef0c785d4e55aabc861597eb795c2aec3804
+S -- main.nomi 48 --
+S enum Map
+S   A Int
+S   B
+S end
+S
+S fn f() -> Int
+S   1
+S end
+S
+S
+T --- stderr ---
+T error: type name 'Map' is reserved by the language and cannot be redeclared as an enum; pick a different name (e.g. `enum MyMap`)
+T  --> main.nomi:1:6
+T   |
+T 1 | enum Map
+T   |      ^^^
+T

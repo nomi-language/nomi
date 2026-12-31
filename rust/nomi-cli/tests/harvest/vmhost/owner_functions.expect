@@ -1,0 +1,209 @@
+# Programs that tests of the Go compiler and engine ran, and what each prints.
+# rust/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 2
+declared-cases 3
+failing 0
+C TestOwnerFunctions_RunInEveryForm@669f73be
+A run main.nomi
+E 0
+N 0
+H b91298867c8455c6a918d675e70de3e1bbce12b67c100b5daac797f378bceeec
+S -- main.nomi 1470 --
+S import std::io
+S
+S pub interface Src<T>
+S     fn get(s: self) -> T
+S end
+S
+S impl Src<T>
+S     pub fn seven() -> Int
+S         7
+S     end
+S     pub fn twice<U>(x: U) -> (U, U)
+S         (x, x)
+S     end
+S end
+S
+S pub interface Shape
+S     fn area(s: self) -> Int
+S end
+S
+S impl Shape
+S     pub fn unit() -> Int
+S         1
+S     end
+S end
+S
+S struct Box<T>
+S     v: T
+S
+S     fn get(b: Box<T>) -> T
+S         b.v
+S     end
+S     fn seven() -> Int
+S         7
+S     end
+S     fn twice<U>(x: U) -> (U, U)
+S         (x, x)
+S     end
+S     fn fourteen() -> Int
+S         Box.seven() * 2
+S     end
+S     fn bare_fourteen() -> Int
+S         seven() + seven()
+S     end
+S     fn shown<U>(x: U) -> String where U: Display
+S         "<${x}>"
+S     end
+S     fn mk<T>(x: T) -> Box<T>
+S         Box{v: x}
+S     end
+S     fn plus_seven(b: Box<T>) -> Int
+S         seven() + Iter.count([b])
+S     end
+S end
+S
+S enum Tree<T>
+S     Leaf
+S     Node(T)
+S
+S     fn depth_limit() -> Int
+S         3
+S     end
+S     fn pair<U>(x: U) -> (U, U)
+S         (x, x)
+S     end
+S end
+S
+S fn main()
+S     io.inspect(Src.seven())
+S     io.inspect(Src.twice(1))
+S     io.inspect(Shape.unit())
+S     io.inspect(Box.seven())
+S     io.inspect(Box.twice(1))
+S     io.inspect("a" |> Box.twice())
+S     f = Box.seven
+S     io.inspect(f())
+S     g: (Int) -> (Int, Int) = Box.twice
+S     io.inspect(g(3))
+S     io.inspect(Box.fourteen())
+S     io.inspect(Box.bare_fourteen())
+S     io.inspect(Box.shown(5))
+S     io.inspect(Box.get(Box.mk(9)))
+S     io.inspect(Box.plus_seven(Box{v: "x"}))
+S     io.inspect(Tree.depth_limit())
+S     io.inspect(Tree.pair(True))
+S end
+S
+S
+T 7
+T (1, 1)
+T 1
+T 7
+T (1, 1)
+T ("a", "a")
+T 7
+T (3, 3)
+T 14
+T 14
+T "<5>"
+T 9
+T 8
+T 3
+T (True, True)
+T
+C TestOwnerFunctions_RunInTests@5f336b8b
+A test --all --timeout 0 owner_test.nomi
+E 0
+N 3
+H 4705eaa1e94fb846ab5298df75516cb46ab3e5c46f62c9d9057d1988f9893e11
+S -- owner_test.nomi 1198 --
+S pub interface Src<T>
+S     fn get(s: self) -> T
+S end
+S
+S impl Src<T>
+S     pub fn seven() -> Int
+S         7
+S     end
+S     pub fn twice<U>(x: U) -> (U, U)
+S         (x, x)
+S     end
+S end
+S
+S pub interface Shape
+S     fn area(s: self) -> Int
+S end
+S
+S impl Shape
+S     pub fn unit() -> Int
+S         1
+S     end
+S end
+S
+S struct Box<T>
+S     v: T
+S
+S     fn get(b: Box<T>) -> T
+S         b.v
+S     end
+S     fn seven() -> Int
+S         7
+S     end
+S     fn twice<U>(x: U) -> (U, U)
+S         (x, x)
+S     end
+S     fn fourteen() -> Int
+S         Box.seven() * 2
+S     end
+S     fn bare_fourteen() -> Int
+S         seven() + seven()
+S     end
+S     fn shown<U>(x: U) -> String where U: Display
+S         "<${x}>"
+S     end
+S     fn mk<T>(x: T) -> Box<T>
+S         Box{v: x}
+S     end
+S     fn plus_seven(b: Box<T>) -> Int
+S         seven() + Iter.count([b])
+S     end
+S end
+S
+S enum Tree<T>
+S     Leaf
+S     Node(T)
+S
+S     fn depth_limit() -> Int
+S         3
+S     end
+S     fn pair<U>(x: U) -> (U, U)
+S         (x, x)
+S     end
+S end
+S
+S test "src"
+S     assert Src.seven() == 7
+S     assert Src.twice(1) == (1, 1)
+S end
+S
+S test "box"
+S     assert Box.seven() == 7
+S     assert 2 |> Box.twice() == (2, 2)
+S     assert Box.fourteen() == 14
+S     assert Box.shown(5) == "<5>"
+S end
+S
+S test "tree"
+S     assert Tree.depth_limit() == 3
+S end
+S
+S
+T ok owner_test.nomi :: src
+T ok owner_test.nomi :: box
+T ok owner_test.nomi :: tree
+T test result: ok. 3 passed, 0 failed
+T

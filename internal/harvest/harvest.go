@@ -31,9 +31,10 @@ const largest = 512 << 10
 // crossed with another, by a generator, or from programs of the repository
 // taken apart and laid out again.
 var generators = []string{
-	"checkexport_test.go", "elaboration_census_test.go", "feature_matrix_test.go",
+	"checker_gaps_test.go", "checkexport_test.go", "elaboration_census_test.go", "feature_matrix_test.go",
 	"format_layout_test.go", "format_meaning_test.go", "load_order_test.go",
-	"lowering_fuzz_test.go", "lowering_gen_test.go", "run_fuzz_test.go", "type_ops_test.go",
+	"lowering_fuzz_test.go", "lowering_gen_test.go", "run_fuzz_test.go", "stdobjects_decode_test.go",
+	"type_ops_test.go",
 }
 
 type harvest struct {

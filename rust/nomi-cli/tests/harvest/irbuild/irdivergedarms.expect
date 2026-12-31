@@ -1,0 +1,1086 @@
+# Programs that tests of the Go compiler and engine ran, and what each prints.
+# rust/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 10
+declared-cases 2
+failing 0
+C TestIRDivergedArms_AnOperandOfTheLastStatement@83d160cd
+A run main.nomi
+E 0
+N 0
+H 04858a4b57f37d706ffbc4c600608a3ff2eadb55637dc3a829c76023dddf52dd
+S -- main.nomi 1164 --
+S import std::io
+S
+S fn note(n: Int)
+S     io.print("note ${n}")
+S end
+S
+S fn n(k: Int) -> Int
+S     io.print("n ${k}")
+S     k
+S end
+S
+S fn pair(a: Int, b: Int) -> (Int, Int)
+S     (a, b)
+S end
+S
+S fn deferred(c: Bool) -> Int
+S     defer note(if c then return 1 else return 2)
+S end
+S
+S fn deferred_case(c: Bool) -> Int
+S     defer note(case c
+S         True -> return 3
+S         False -> return 4
+S     end)
+S end
+S
+S fn after_a_defer(c: Bool) -> Int
+S     defer note(100)
+S     defer note(n(1) + if c then return 5 else return 6)
+S end
+S
+S fn called(c: Bool) -> Int
+S     note(if c then return 7 else return 8)
+S end
+S
+S fn bound(c: Bool) -> Int
+S     _x = n(if c then return 9 else return 10)
+S end
+S
+S fn destructured(c: Bool) -> Int
+S     (_a, _b) = pair(n(2), if c then return 11 else return 12)
+S end
+S
+S fn in_a_branch(c: Bool) -> Int
+S     if c then
+S         note(if c then return 13 else return 14)
+S     else
+S         return 15
+S     end
+S end
+S
+S fn main()
+S     io.print(deferred(True))
+S     io.print(deferred(False))
+S     io.print(deferred_case(True))
+S     io.print(after_a_defer(False))
+S     io.print(called(True))
+S     io.print(bound(False))
+S     io.print(destructured(True))
+S     io.print(in_a_branch(True))
+S     io.print(in_a_branch(False))
+S end
+S
+S
+T 1
+T 2
+T 3
+T n 1
+T note 100
+T 6
+T 7
+T 10
+T n 2
+T 11
+T 13
+T 15
+T
+C TestIRDivergedArms_BranchEndingInALeavingOperand@0c2a85bb
+A run main.nomi
+E 0
+N 0
+H f835ff336e34bfd360d543ca84cc350264d207da68c9adf15a53366742ec714a
+S -- main.nomi 856 --
+S import std::io
+S
+S fn close(n: Int)
+S     io.print("close ${n}")
+S end
+S
+S fn branch(c: Bool) -> Int
+S     if c then
+S         close(if c then return 3 else return 30)
+S     else
+S         return 4
+S     end
+S end
+S
+S fn arm(n: Int) -> Int
+S     case n
+S         0 -> close(if n == 0 then return 5 else return 50)
+S         _ ->
+S             defer close(if n > 1 then return 6 else return 60)
+S     end
+S end
+S
+S fn bound(c: Bool) -> Int
+S     _y = if c then
+S         close(if c then return 7 else return 70)
+S     else
+S         return 8
+S     end
+S end
+S
+S fn cond(c: Bool) -> Int
+S     if (if c then return 9 else return 90) then
+S         1
+S     else
+S         2
+S     end
+S end
+S
+S fn main()
+S     io.print(branch(True))
+S     io.print(branch(False))
+S     io.print(arm(0))
+S     io.print(arm(1))
+S     io.print(arm(2))
+S     io.print(bound(True))
+S     io.print(bound(False))
+S     io.print(cond(True))
+S     io.print(cond(False))
+S end
+S
+S
+T 3
+T 4
+T 5
+T 60
+T 6
+T 7
+T 8
+T 9
+T 90
+T
+C TestIRDivergedArms_Callbacks@cc575092
+A run main.nomi
+E 0
+N 0
+H 2df0f0bfdc112ee895f37b19f6771bec19ec7acc7f7e9cc4b6d3bea6fdbbe99f
+S -- main.nomi 1924 --
+S import std::io
+S
+S fn main()
+S     xs = [1, 2, 3, 4, 5]
+S     a = Iter.map(xs, fn x ->
+S         case x
+S             1 -> continue
+S             _ -> break 99
+S         end
+S     end) |> Iter.to_list()
+S     io.inspect(a)
+S     b = Iter.map(xs, fn x ->
+S         case x
+S             1 -> return 50
+S             2 ->
+S                 io.print("skip 2")
+S                 continue
+S             _ ->
+S                 case x > 3
+S                     True -> break x * 100
+S                     False -> continue
+S                 end
+S         end
+S     end) |> Iter.to_list()
+S     io.inspect(b)
+S     c = Iter.map(xs, fn x -> if x < 4 then continue else break x) |> Iter.to_list()
+S     io.inspect(c)
+S     d = Iter.map(xs, fn x ->
+S         if x < 2 then
+S             io.print("small ${x}")
+S             continue
+S         else
+S             io.print("big ${x}")
+S             break 0
+S         end
+S     end) |> Iter.to_list()
+S     io.inspect(d)
+S     e = Iter.map(xs, fn x ->
+S         _y = case x
+S             1 -> continue
+S             _ -> break 7
+S         end
+S     end) |> Iter.to_list()
+S     io.inspect(e)
+S     f = Iter.filter(xs, fn x ->
+S         case x
+S             1 ->
+S                 io.print("one")
+S                 continue
+S             _ ->
+S                 io.print("stop")
+S                 break
+S         end
+S     end) |> Iter.to_list()
+S     io.inspect(f)
+S     g = Iter.filter(xs, fn x ->
+S         _y = if x == 1 then continue else break True
+S     end) |> Iter.to_list()
+S     io.inspect(g)
+S     Iter.each(xs, fn x ->
+S         case x
+S             1 ->
+S                 io.print("each ${x}")
+S                 continue
+S             _ -> break
+S         end
+S     end)
+S     Iter.each(xs, fn x ->
+S         if x < 3 then continue else break
+S     end)
+S     h = Iter.reduce(xs, 0, fn acc, x ->
+S         case x
+S             1 -> continue
+S             _ -> break acc + 100
+S         end
+S     end)
+S     io.inspect(h)
+S     i = Iter.reduce(xs, 0, fn acc, x -> if x < 3 then return acc + x else break acc)
+S     io.inspect(i)
+S end
+S
+S
+T [99]
+T skip 2
+T [50, 400]
+T [4]
+T small 1
+T big 2
+T [0]
+T [7]
+T one
+T stop
+T []
+T [2]
+T each 1
+T 100
+T 3
+T
+C TestIRDivergedArms_CalleeBeforeALeavingArgument@c288ad89
+A run entry.nomi
+E 0
+N 0
+H 527c678aa6e07b83f9db516f1fead531de643034563e5c009fd3042f6f1e02b6
+S -- entry.nomi 875 --
+S import std::io
+S
+S struct Table
+S     f: (Int) -> Int
+S end
+S
+S fn n(i: Int) -> Int
+S     io.print("n${i}")
+S     i
+S end
+S
+S fn pick(i: Int) -> (Int) -> Int
+S     io.print("pick ${i}")
+S     fn x -> x + i
+S end
+S
+S fn table(i: Int) -> Table
+S     io.print("table ${i}")
+S     Table{f: fn x -> x * i}
+S end
+S
+S fn computed(c: Bool) -> Int
+S     pick(n(1))(if c then return 70 else return 80)
+S end
+S
+S fn in_callee(c: Bool) -> Int
+S     pick(if c then return 71 else return 81)(n(2))
+S end
+S
+S fn field(c: Bool) -> Int
+S     table(3).f(if c then return 72 else return 82)
+S end
+S
+S fn grouped(c: Bool) -> Int
+S     (pick(4))(if c then return 73 else return 83)
+S end
+S
+S fn named(c: Bool) -> Int
+S     n(if c then return 74 else return 84)
+S end
+S
+S
+S fn main()
+S     io.print(computed(True))
+S     io.print(in_callee(False))
+S     io.print(field(True))
+S     io.print(named(False) + grouped(True))
+S     io.print(pick(1)(2))
+S     io.print(table(3).f(4))
+S end
+S
+S
+T n1
+T pick 1
+T 70
+T 81
+T table 3
+T 72
+T pick 4
+T 157
+T pick 1
+T 3
+T table 3
+T 12
+T
+C TestIRDivergedArms_EveryOperandPosition@1dcc168e
+A run entry.nomi
+E 0
+N 0
+H be077805c522ae005ea0dec086969b915f70d6ba9b6a53072fbc1f54371d7e63
+S -- entry.nomi 3139 --
+S import std::io
+S
+S struct Pt
+S     x: Int
+S     y: Int
+S end
+S
+S fn n(i: Int) -> Int
+S     io.print("n${i}")
+S     i
+S end
+S
+S fn note(a: Int, b: Int) -> Unit
+S     io.print("note ${a} ${b}")
+S end
+S
+S fn pair(a: Int, b: Int) -> (Int, Int)
+S     (a, b)
+S end
+S
+S fn wrap(a: Int) -> Option<Int>
+S     Some(a)
+S end
+S
+S fn more(a: Int) -> List<Int>
+S     [a]
+S end
+S
+S fn base(a: Int) -> Pt
+S     Pt{x: a, y: a}
+S end
+S
+S fn add(a: Int, b: Int) -> Int
+S     a + b
+S end
+S
+S fn interp(c: Bool) -> Int
+S     _s = "a ${n(1)} ${if c then return 10 else return 20} ${n(2)}"
+S end
+S
+S fn debug(c: Bool) -> Int
+S     dbg(if c then return 11 else return 21)
+S end
+S
+S fn deferred(c: Bool) -> Int
+S     defer note(n(1), if c then return 12 else return 22)
+S end
+S
+S
+S fn tuple(c: Bool) -> Int
+S     (_a, _b) = pair(n(1), if c then return 14 else return 24)
+S end
+S
+S fn pattern(c: Bool) -> Int
+S     Some(_v) = wrap(if c then return 15 else return 25) else return 0
+S end
+S
+S fn returned(c: Bool) -> Int
+S     return n(1) + (if c then return 16 else return 26)
+S end
+S
+S fn map_lit(c: Bool) -> Int
+S     _m = {n(1) => n(2), n(3) => if c then return 17 else return 27}
+S end
+S
+S fn range_lit(c: Bool) -> Int
+S     _r = n(1)..(if c then return 18 else return 28)
+S end
+S
+S fn vector_lit(c: Bool) -> Int
+S     _v = Vector[n(1), if c then return 19 else return 29, n(2)]
+S end
+S
+S fn set_lit(c: Bool) -> Int
+S     _v = Set[n(1), if c then return 30 else return 40]
+S end
+S
+S fn spread_item(c: Bool) -> Int
+S     _v = [n(1), ..more(n(2)), if c then return 31 else return 41]
+S end
+S
+S fn spread_head(c: Bool) -> Int
+S     _v = [n(1), ..more(if c then return 32 else return 42), n(2)]
+S end
+S
+S fn spread_order() -> Int
+S     v = [n(1), ..more(n(2)), n(3)]
+S     List.length(v)
+S end
+S
+S fn struct_spread(c: Bool) -> Int
+S     _p = {..base(n(1)), y: if c then return 33 else return 43}
+S end
+S
+S fn is_test(c: Bool) -> Int
+S     _b = wrap(if c then return 34 else return 44) is Some(_)
+S end
+S
+S fn ascribed(c: Bool) -> Int
+S     _v = add(n(1), (if c then return 35 else return 45) as Int)
+S end
+S
+S fn named(c: Bool) -> Int
+S     add(b: n(1), a: if c then return 36 else return 46)
+S end
+S
+S fn piped(c: Bool) -> Int
+S     n(1) |> add(if c then return 37 else return 47)
+S end
+S
+S fn unary(c: Bool) -> Int
+S     -add(n(1), if c then return 38 else return 48)
+S end
+S
+S fn field(c: Bool) -> Int
+S     base(if c then return 39 else return 49).x
+S end
+S
+S fn nested(c: Bool) -> Int
+S     _s = "a ${add(n(1), dbg(if c then return 50 else return 60))}"
+S end
+S
+S fn case_region(k: Int) -> Int
+S     _s = "${case k
+S         0 -> return 51
+S         _ -> return 61
+S     end}"
+S end
+S
+S fn main()
+S     io.print(interp(True))
+S     io.print(interp(False))
+S     io.print(debug(True))
+S     io.print(deferred(False))
+S     io.print(tuple(True))
+S     io.print(pattern(False))
+S     io.print(returned(True))
+S     io.print(map_lit(True))
+S     io.print(range_lit(False))
+S     io.print(vector_lit(True))
+S     io.print(set_lit(True))
+S     io.print(spread_item(True))
+S     io.print(spread_head(True))
+S     io.print(spread_order())
+S     io.print(struct_spread(True))
+S     io.print(is_test(True))
+S     io.print(ascribed(True))
+S     io.print(named(True))
+S     io.print(piped(True))
+S     io.print(unary(True))
+S     io.print(field(True))
+S     io.print(nested(True))
+S     io.print(case_region(0))
+S     io.print(case_region(1))
+S end
+S
+S
+T n1
+T 10
+T n1
+T 20
+T 11
+T n1
+T 22
+T n1
+T 14
+T 25
+T n1
+T 16
+T n1
+T n2
+T n3
+T 17
+T n1
+T 28
+T n1
+T 19
+T n1
+T 30
+T n1
+T n2
+T 31
+T n1
+T 32
+T n1
+T n2
+T n3
+T 3
+T n1
+T 33
+T 34
+T n1
+T 35
+T n1
+T 36
+T n1
+T 37
+T n1
+T 38
+T 39
+T n1
+T 50
+T 51
+T 61
+T
+C TestIRDivergedArms_IterLoopTail@939d3be4
+A run main.nomi
+E 0
+N 0
+H f7b6a689cf644d09bb1b004228728fc74620c1baa2c0206095a9828f9effdb53
+S -- main.nomi 4196 --
+S import std::io
+S import std::io.Reader
+S
+S struct Account
+S     owner: String
+S     balance: Int
+S end
+S
+S fn feed(items: List<String>) -> Reader
+S     Reader.from_text(String.join(Iter.map(items, fn s -> "${s}\n")))
+S end
+S
+S fn receive(input: Reader) -> Option<String>
+S     Result.with_default(Reader.read_line(input), None)
+S end
+S
+S fn parse(s: String) -> Result<Int, String>
+S     case String.to_int(s)
+S         Some(n) -> Ok(n)
+S         None -> Err("not a number: ${s}")
+S     end
+S end
+S
+S fn break_or_continue(input: Reader) -> Int
+S     Iter.loop(0, fn n ->
+S         case receive(input)
+S             None -> break n
+S             _ -> continue
+S         end
+S     end)
+S end
+S
+S fn break_or_next() -> Int
+S     Iter.loop(0, fn n ->
+S         case n > 2
+S             True -> break n
+S             False -> return n + 1
+S         end
+S     end)
+S end
+S
+S fn bare_arms(input: Reader) -> Int
+S     Iter.loop(0, fn n ->
+S         case receive(input)
+S             Some("skip") -> continue
+S             Some(t) -> return n + String.length(t)
+S             None -> break n
+S         end
+S     end)
+S end
+S
+S fn block_arms(input: Reader) -> Int
+S     Iter.loop(0, fn n ->
+S         case receive(input)
+S             Some("skip") ->
+S                 io.print("skip")
+S                 continue
+S             Some(t) ->
+S                 io.print("got ${t}")
+S                 return n + String.length(t)
+S             None ->
+S                 io.print("done")
+S                 break n
+S         end
+S     end)
+S end
+S
+S fn deposit(account: Account, input: Reader) -> Account
+S     Iter.loop(account, fn acc ->
+S         text = case receive(input)
+S             Some(t) -> t
+S             None -> break acc
+S         end
+S         case parse(text)
+S             Ok(amount) ->
+S                 io.print("deposit ${amount}")
+S                 break {..acc, balance: amount}
+S             Err(msg) ->
+S                 io.print(msg)
+S                 continue
+S         end
+S     end)
+S end
+S
+S fn bare_break(input: Reader)
+S     _ = Iter.loop(0, fn n ->
+S         case receive(input)
+S             Some("stop") -> break
+S             _ -> return n + 1
+S         end
+S     end)
+S     io.print("stopped")
+S end
+S
+S fn if_else(input: Reader) -> Int
+S     Iter.loop(0, fn n ->
+S         t = case receive(input)
+S             Some(t) -> t
+S             None -> break n
+S         end
+S         if t == "skip" then
+S             io.print("skip")
+S             continue
+S         else
+S             return n + String.length(t)
+S         end
+S     end)
+S end
+S
+S fn if_else_bare(input: Reader) -> Int
+S     Iter.loop(0, fn n ->
+S         if receive(input) == None then break n else continue
+S     end)
+S end
+S
+S fn nested(input: Reader) -> Int
+S     Iter.loop(0, fn n ->
+S         case receive(input)
+S             Some(t) ->
+S                 case t == "skip"
+S                     True -> continue
+S                     False -> return n + String.length(t)
+S                 end
+S             None -> break n
+S         end
+S     end)
+S end
+S
+S fn nested_in_if(input: Reader) -> Int
+S     Iter.loop(0, fn n ->
+S         t = receive(input)
+S         if t == None then
+S             break n
+S         else
+S             case t
+S                 Some("skip") -> continue
+S                 _ -> return n + 1
+S             end
+S         end
+S     end)
+S end
+S
+S fn binding(input: Reader) -> Int
+S     Iter.loop(0, fn n ->
+S         _y = case receive(input)
+S             Some("skip") -> continue
+S             Some(t) -> return n + String.length(t)
+S             None -> break n
+S         end
+S     end)
+S end
+S
+S fn binding_if(input: Reader) -> Int
+S     Iter.loop(0, fn n ->
+S         t = receive(input)
+S         _y = if t == None then break n else return n + 1
+S     end)
+S end
+S
+S fn main()
+S     io.inspect(break_or_continue(feed(["a", "b"])))
+S     io.inspect(break_or_next())
+S     io.inspect(bare_arms(feed(["ab", "skip", "cde"])))
+S     io.inspect(block_arms(feed(["ab", "skip", "cde"])))
+S     io.inspect(deposit({owner: "ann", balance: 1}, feed(["x", "y", "40", "50"])))
+S     io.inspect(deposit({owner: "bob", balance: 1}, feed(["x"])))
+S     bare_break(feed(["a", "stop", "b"]))
+S     io.inspect(if_else(feed(["ab", "skip", "cde"])))
+S     io.inspect(if_else_bare(feed(["a", "b"])))
+S     io.inspect(nested(feed(["ab", "skip", "cde"])))
+S     io.inspect(nested_in_if(feed(["ab", "skip", "cde"])))
+S     io.inspect(binding(feed(["ab", "skip", "cde"])))
+S     io.inspect(binding_if(feed(["ab", "skip", "cde"])))
+S end
+S
+S
+T 0
+T 3
+T 5
+T got ab
+T skip
+T got cde
+T done
+T 5
+T not a number: x
+T not a number: y
+T deposit 40
+T Account{owner: "ann", balance: 40}
+T not a number: x
+T Account{owner: "bob", balance: 1}
+T stopped
+T skip
+T 5
+T 0
+T 5
+T 2
+T 5
+T 3
+T
+C TestIRDivergedArms_Lambdas@ee0cd088
+A run main.nomi
+E 0
+N 0
+H 83c4f463e0c1ebf1caec2ae94ee5b48d9ff03c2a9fde634eb0801c0c614681eb
+S -- main.nomi 1265 --
+S import std::io
+S import std::io.Reader
+S
+S fn feed(items: List<String>) -> Reader
+S     Reader.from_text(String.join(Iter.map(items, fn s -> "${s}\n")))
+S end
+S
+S fn receive(input: Reader) -> Option<String>
+S     Result.with_default(Reader.read_line(input), None)
+S end
+S
+S fn main()
+S     f = fn start: Int ->
+S         r = Iter.loop(start, fn n ->
+S             case n > 2
+S                 True -> break n
+S                 False -> return n + 1
+S             end
+S         end)
+S         r * 2
+S     end
+S     io.inspect(f(0))
+S     g = Iter.map([1, 2], fn x ->
+S         Iter.loop(x, fn n ->
+S             if n > 3 then break n else return n + 1
+S         end)
+S     end) |> Iter.to_list()
+S     io.inspect(g)
+S     totals = Iter.map([["a", "1", "b"], ["c"]], fn items ->
+S         input = feed(items)
+S         Iter.loop(0, fn n ->
+S             case receive(input)
+S                 Some(t) ->
+S                     case String.to_int(t)
+S                         Some(v) -> return n + v
+S                         None -> continue
+S                     end
+S                 None -> break n
+S             end
+S         end)
+S     end) |> Iter.to_list()
+S     io.inspect(totals)
+S     h = fn x: Int ->
+S         _y = case x
+S             0 -> return 1
+S             _ -> return 2
+S         end
+S     end
+S     io.inspect(h(0))
+S     io.inspect(h(5))
+S end
+S
+S
+T 6
+T [4, 4]
+T [1, 0]
+T 1
+T 2
+T
+C TestIRDivergedArms_NamedFunctionBinding@797a5027
+A run main.nomi
+E 0
+N 0
+H 06014e5ce594ff7deb2b477da939a5382c1ecfe8d41f72b32ede25db3817807a
+S -- main.nomi 278 --
+S import std::io
+S
+S fn f(x: Int) -> Int
+S     _y = case x
+S         0 -> return 1
+S         _ -> return 2
+S     end
+S end
+S
+S fn g(x: Int) -> Int
+S     _y = if x > 0 then return 1 else return 2
+S end
+S
+S fn main()
+S     io.inspect(f(0))
+S     io.inspect(f(5))
+S     io.inspect(g(5))
+S     io.inspect(g(0))
+S end
+S
+S
+T 1
+T 2
+T 1
+T 2
+T
+C TestIRDivergedArms_Operands@7448d251
+A run main.nomi
+E 0
+N 0
+H 21707641aa4f576a7ae628ac4f13728ad58b5f1c458c6808794b1e7a05e994b8
+S -- main.nomi 3123 --
+S import std::io
+S
+S struct Point
+S     x: Int
+S     y: Int
+S end
+S
+S fn calls(n: Int) -> Int
+S     n + 1
+S end
+S
+S fn noisy(n: Int) -> Int
+S     io.print("noisy ${n}")
+S     n
+S end
+S
+S fn pair(a: Int, b: Int) -> Int
+S     a + b
+S end
+S
+S fn arg(x: Int) -> Int
+S     calls(case x
+S         0 -> return 10
+S         _ -> return 20
+S     end)
+S end
+S
+S fn second_arg(x: Int) -> Int
+S     pair(noisy(1), if x == 0 then return 11 else return 21)
+S end
+S
+S fn plus(x: Int) -> Int
+S     noisy(2) + if x == 0 then return 30 else return 40
+S end
+S
+S fn field(x: Int) -> Point
+S     Point{x: noisy(3), y: case x
+S         0 -> return Point{x: 0, y: 0}
+S         _ -> return Point{x: 1, y: 1}
+S     end}
+S end
+S
+S fn item(x: Int) -> List<Int>
+S     [noisy(4), case x
+S         0 -> return [0]
+S         _ -> return [1]
+S     end]
+S end
+S
+S fn piped(x: Int) -> Int
+S     case x
+S         0 -> return 50
+S         _ -> return 60
+S     end |> calls()
+S end
+S
+S fn bound(x: Int) -> Int
+S     _y = calls(case x
+S         0 -> return 70
+S         _ -> return 80
+S     end)
+S end
+S
+S fn statement(x: Int) -> Int
+S     io.inspect(noisy(5) + case x
+S         0 -> return 90
+S         _ -> return 91
+S     end)
+S end
+S
+S fn discarded(x: Int)
+S     _ = calls(case x
+S         0 ->
+S             io.print("left zero")
+S             return
+S         _ -> return
+S     end)
+S end
+S
+S fn parse(s: String) -> Result<Int, String>
+S     case String.to_int(s)
+S         Some(n) -> Ok(n)
+S         None -> Err("bad ${s}")
+S     end
+S end
+S
+S fn tried(x: Int) -> Result<Int, String>
+S     _n = try parse(case x
+S         0 -> return Ok(100)
+S         _ -> return Err("no")
+S     end)
+S end
+S
+S fn tried_arm(s: String) -> Result<Int, String>
+S     _n = try parse(case s
+S         "" -> return Err("empty")
+S         _ ->
+S             m = try parse(s)
+S             return Ok(m * 2)
+S     end)
+S end
+S
+S fn in_arm(x: Int, y: Int) -> Int
+S     case x
+S         0 -> calls(case y
+S             0 -> return 110
+S             _ -> return 120
+S         end)
+S         _ -> x
+S     end
+S end
+S
+S fn loop_state(limit: Int) -> Int
+S     Iter.loop(0, fn n ->
+S         calls(case n >= limit
+S             True -> break n
+S             False -> return n + 1
+S         end)
+S     end)
+S end
+S
+S fn condition(x: Int) -> Int
+S     if case x
+S         0 -> return 130
+S         _ -> return 140
+S     end then 1 else 2
+S end
+S
+S fn subject(x: Int) -> Int
+S     case calls(if x > 0 then return 150 else return 160)
+S         0 -> 1
+S         _ -> 2
+S     end
+S end
+S
+S fn lambda_return(x: Int) -> Int
+S     f = fn v: Int -> calls(if v > 0 then return v * 2 else return 0)
+S     f(x)
+S end
+S
+S fn main()
+S     io.inspect(arg(0))
+S     io.inspect(second_arg(1))
+S     io.inspect(plus(1))
+S     io.inspect(field(0))
+S     io.inspect(item(1))
+S     io.inspect(piped(0))
+S     io.inspect(bound(1))
+S     io.inspect(statement(0))
+S     discarded(0)
+S     io.inspect(tried(0))
+S     io.inspect(tried(1))
+S     io.inspect(tried_arm(""))
+S     io.inspect(tried_arm("21"))
+S     io.inspect(tried_arm("x"))
+S     io.inspect(in_arm(0, 1))
+S     io.inspect(in_arm(5, 1))
+S     io.inspect(loop_state(3))
+S     io.inspect(condition(1))
+S     io.inspect(subject(0))
+S     io.inspect(lambda_return(4))
+S     mapped = Iter.map([0, 1, 5, 6], fn x -> calls(case x
+S         0 -> continue
+S         1 -> continue
+S         _ -> break x
+S     end))
+S         |> Iter.to_list()
+S     io.inspect(mapped)
+S end
+S
+S
+T 10
+T noisy 1
+T 21
+T noisy 2
+T 40
+T noisy 3
+T Point{x: 0, y: 0}
+T noisy 4
+T [1]
+T 50
+T 80
+T noisy 5
+T 90
+T left zero
+T Ok(100)
+T Err("no")
+T Err("empty")
+T Ok(42)
+T Err("bad x")
+T 120
+T 5
+T 3
+T 140
+T 160
+T 8
+T [5]
+T
+C TestIRDivergedArms_WithValue@2c1574c9
+A test --all --timeout 0 with_test.nomi
+E 0
+N 2
+H bb1a93e3fa2eddae9622ae2376be5a3fcc1227b2c3139dc9d62790f40fd98c8c
+S -- with_test.nomi 479 --
+S struct App
+S     greeting: String
+S end
+S
+S fn boot(_startup: Startup) -> Result<App, String>
+S     Ok(App{greeting: "hello"})
+S end
+S
+S fn main() end
+S
+S group "g"
+S     subtests [("left", True), ("right", False)], (name, c)
+S         boot boot(Startup.new())
+S
+S         setup begin
+S             with App.greeting = "x ${if c then return "left" else return "right"}"
+S         end
+S
+S         test "t", side
+S             assert side == name
+S             assert App.greeting == "hello"
+S         end
+S     end
+S end
+S
+S
+T ok with_test.nomi :: g [("left", True)] / t
+T ok with_test.nomi :: g [("right", False)] / t
+T test result: ok. 2 passed, 0 failed
+T

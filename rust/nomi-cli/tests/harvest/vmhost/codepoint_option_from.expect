@@ -1,0 +1,69 @@
+# Programs that tests of the Go compiler and engine ran, and what each prints.
+# rust/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 3
+declared-cases 0
+failing 0
+C TestLoad_CodepointOptionFromOutsideStdIsRejected@0cfece3b
+A run main.nomi
+E 1
+N 0
+H b16b2b12226c828d85f7f42ad7ad36d3e0422c190eb8cfbc70767900ab281310
+S -- main.nomi 58 --
+S fn main()
+S     f = Codepoint.option_from
+S     dbg f(65)
+S end
+S
+S
+T --- stderr ---
+T error: `Codepoint.option_from` constructs the opaque type 'Codepoint', whose construction is private to `code_points.nomi` — use an exported constructor function
+T  --> main.nomi:2:19
+T   |
+T 2 |     f = Codepoint.option_from
+T   |                   ^^^^^^^^^^^
+T
+C TestLoad_CodepointOptionFromOutsideStdIsRejected@38518152
+A run main.nomi
+E 1
+N 0
+H fd835450016f6aa56ecbe60c935c948c67e57639534bf9d9460723cd6e557f07
+S -- main.nomi 48 --
+S fn main()
+S     dbg Codepoint.option_from(65)
+S end
+S
+S
+T --- stderr ---
+T error: `Codepoint.option_from` constructs the opaque type 'Codepoint', whose construction is private to `code_points.nomi` — use an exported constructor function
+T  --> main.nomi:2:19
+T   |
+T 2 |     dbg Codepoint.option_from(65)
+T   |                   ^^^^^^^^^^^
+T
+C TestRun_IntToCodepointChecksTheScalarValue@a1c3fc53
+A run main.nomi
+E 0
+N 0
+H d3a81ac9b0f5063c1ea84d2d7c8dfd6e06cb9ec563e81f0de0b633f017c8aa85
+S -- main.nomi 260 --
+S import std::io
+S
+S fn main()
+S     a = must Int.to_codepoint(65)
+S     io.print(a == 'A')
+S     io.print(Codepoint.to_int(a))
+S     io.print(Int.to_codepoint(0xD800) == None)
+S     io.print(Int.to_codepoint(0x110000) == None)
+S     io.print(Int.to_codepoint(-1) == None)
+S end
+S
+S
+T True
+T 65
+T True
+T True
+T True
+T

@@ -1,0 +1,450 @@
+# Programs that tests of the Go compiler and engine ran, and what each prints.
+# rust/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 20
+declared-cases 0
+failing 0
+C TestOperImpl_OperatorImplsNeverEnterImplsByIface@e21c60a1
+A check operimpl_probe.nomi
+E 0
+N 0
+H 0096c4ebf7bb584d970a5531d160bf45d362217b605fe83c911e9398689a64b0
+S -- operimpl_probe.nomi 604 --
+S type Day Int end
+S
+S fn day_value(day: Day) -> Int
+S   Day(n) = day
+S   n
+S end
+S
+S type Days Int end
+S
+S fn days_value(days: Days) -> Int
+S   Days(n) = days
+S   n
+S end
+S
+S type Weeks Int end
+S
+S fn weeks_value(weeks: Weeks) -> Int
+S   Weeks(n) = weeks
+S   n
+S end
+S
+S impl Add<Days, Day> for Day
+S   fn add(lhs: Day, rhs: Days) -> Day
+S     Day(day_value(lhs) + days_value(rhs))
+S   end
+S end
+S
+S impl Add<Weeks, Day> for Day
+S   fn add(lhs: Day, rhs: Weeks) -> Day
+S     Day(day_value(lhs) + weeks_value(rhs) * 7)
+S   end
+S end
+S
+S impl Subtract<Days, Day> for Day
+S   fn subtract(lhs: Day, rhs: Days) -> Day
+S     Day(day_value(lhs) - days_value(rhs))
+S   end
+S end
+S
+S
+T ok operimpl_probe.nomi
+T
+C TestOperImpl_TheFourFrontEndFencesStillHold@05789007
+A check operimpl_fence.nomi
+E 1
+N 0
+H cdddf91a185cbed2c2dfe913e6bb0140f8e6924e712b82a02856eca45df630c0
+S -- operimpl_fence.nomi 220 --
+S type Score Int end
+S type Other Int end
+S
+S fn score_value(s: Score) -> Int
+S   Score(n) = s
+S   n
+S end
+S impl Add<Score, Score> for Score
+S   fn plus(lhs: Score, rhs: Score) -> Score
+S     _ = rhs
+S     Score(score_value(lhs))
+S   end
+S end
+S
+S
+T --- stderr ---
+T error: impl 'Add' for 'Score': function 'plus' is not part of the interface
+T  --> operimpl_fence.nomi:9:6
+T   |
+T 9 |   fn plus(lhs: Score, rhs: Score) -> Score
+T   |      ^^^^
+T
+T error: impl 'Add' for 'Score': missing function 'add' required by interface 'Add'
+T  --> operimpl_fence.nomi:8:1
+T   |
+T 8 | impl Add<Score, Score> for Score
+T   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+T
+C TestOperImpl_TheFourFrontEndFencesStillHold@414cc14a
+A check operimpl_fence.nomi
+E 1
+N 0
+H 870927e724b5c5fecc18df0d339a880467796c715233da97d76011aa7424de57
+S -- operimpl_fence.nomi 219 --
+S type Score Int end
+S type Other Int end
+S
+S fn score_value(s: Score) -> Int
+S   Score(n) = s
+S   n
+S end
+S impl Add<Score, Score> for Score
+S   fn add(lhs: Score, rhs: Score) -> Other
+S     _ = rhs
+S     Other(score_value(lhs))
+S   end
+S end
+S
+S
+T --- stderr ---
+T error: impl function 'add': return type Other does not match interface 'Add' return type Score
+T  --> operimpl_fence.nomi:9:6
+T   |
+T 9 |   fn add(lhs: Score, rhs: Score) -> Other
+T   |      ^^^
+T   = help: interface 'Add<Score, Score>' requires `fn add(lhs: Score, rhs: Score) -> Score`
+T
+C TestOperImpl_TheFourFrontEndFencesStillHold@b3bbae3b
+A check operimpl_fence.nomi
+E 1
+N 0
+H b462d2ad16abf2e285596954dcec5c1261483b00cbbc10569811fd5ecae5c6fe
+S -- operimpl_fence.nomi 267 --
+S type Score Int end
+S type Other Int end
+S
+S fn score_value(s: Score) -> Int
+S   Score(n) = s
+S   n
+S end
+S impl Add<Score, Score> for Score
+S   fn add(lhs: Score, rhs: Score) -> Score
+S       _ = rhs
+S     Score(score_value(lhs))
+S   end
+S   fn extra(lhs: Score) -> Score
+S     lhs
+S   end
+S end
+S
+S
+T --- stderr ---
+T error: impl 'Add' for 'Score': function 'extra' is not part of the interface
+T   --> operimpl_fence.nomi:13:6
+T    |
+T 13 |   fn extra(lhs: Score) -> Score
+T    |      ^^^^^
+T
+C TestOperImpl_TheFourFrontEndFencesStillHold@bd8dcdcf
+A check operimpl_fence.nomi
+E 1
+N 0
+H b31bad0821f8b47b45ec40e772fca1cd85221225adeedd8f10d1d9a3f6654537
+S -- operimpl_fence.nomi 219 --
+S type Score Int end
+S type Other Int end
+S
+S fn score_value(s: Score) -> Int
+S   Score(n) = s
+S   n
+S end
+S impl Add<Score, Score> for Score
+S   fn add(lhs: Score, rhs: Other) -> Score
+S     _ = rhs
+S     Score(score_value(lhs))
+S   end
+S end
+S
+S
+T --- stderr ---
+T error: impl function 'add': parameter 2 has type Other, but interface 'Add' declares Score
+T  --> operimpl_fence.nomi:9:6
+T   |
+T 9 |   fn add(lhs: Score, rhs: Other) -> Score
+T   |      ^^^
+T   = help: interface 'Add<Score, Score>' requires `fn add(lhs: Score, rhs: Score) -> Score`
+T
+C TestOperImpl_TheFourInterfacesAnchor@dc881eb6
+A check operimpl_anchor.nomi
+E 0
+N 0
+H 6ab461c9ede912457f5e88e64a91b376146949b6c159729fd8168d829ecab83e
+S -- operimpl_anchor.nomi 208 --
+S type Score Int end
+S
+S fn score_value(s: Score) -> Int
+S   Score(n) = s
+S   n
+S end
+S
+S impl Add<Score, Score> for Score
+S   fn add(lhs: Score, rhs: Score) -> Score
+S     Score(score_value(lhs) + score_value(rhs))
+S   end
+S end
+S
+S
+T ok operimpl_anchor.nomi
+T
+C TestOperImpl_TheFourNamesAreReserved@0f4aec40
+A check operimpl_reserved.nomi
+E 1
+N 0
+H ad5b683866e185c08dab4eb41728337be1d82fd1c1d9c1299d0e20782cafa83b
+S -- operimpl_reserved.nomi 84 --
+S pub interface BitwiseXor<Rhs, Out>
+S   fn bitwise_xor(lhs: self, rhs: Rhs) -> Out
+S end
+S
+S
+T --- stderr ---
+T error: type name 'BitwiseXor' is reserved by the language and cannot be redeclared as an interface; pick a different name (e.g. `interface MyBitwiseXor`)
+T  --> operimpl_reserved.nomi:1:15
+T   |
+T 1 | pub interface BitwiseXor<Rhs, Out>
+T   |               ^^^^^^^^^^
+T
+C TestOperImpl_TheFourNamesAreReserved@10c02200
+A check operimpl_reserved.nomi
+E 1
+N 0
+H ea0ff154234cd031765a3a3917e4c5ec25068f21ed6f9978ee5a8734d2f6ceca
+S -- operimpl_reserved.nomi 79 --
+S pub interface Steppable<Rhs, Out>
+S   fn step_by(lhs: self, rhs: Rhs) -> Out
+S end
+S
+S
+T --- stderr ---
+T error: type name 'Steppable' is reserved by the language and cannot be redeclared as an interface; pick a different name (e.g. `interface MySteppable`)
+T  --> operimpl_reserved.nomi:1:15
+T   |
+T 1 | pub interface Steppable<Rhs, Out>
+T   |               ^^^^^^^^^
+T
+C TestOperImpl_TheFourNamesAreReserved@361fe08f
+A check operimpl_reserved.nomi
+E 1
+N 0
+H dc9fb9aed2e88a14fdd8e388f5992575e2505b00a9a82e97ba4fc961fd798844
+S -- operimpl_reserved.nomi 75 --
+S pub interface Divide<Rhs, Out>
+S   fn divide(lhs: self, rhs: Rhs) -> Out
+S end
+S
+S
+T --- stderr ---
+T error: type name 'Divide' is reserved by the language and cannot be redeclared as an interface; pick a different name (e.g. `interface MyDivide`)
+T  --> operimpl_reserved.nomi:1:15
+T   |
+T 1 | pub interface Divide<Rhs, Out>
+T   |               ^^^^^^
+T
+C TestOperImpl_TheFourNamesAreReserved@4537f8e4
+A check operimpl_reserved.nomi
+E 1
+N 0
+H b9f8eda9ea41cd140e78a1d4b8e2a8047fa5c7ea39ed1f78d5bfabca7b16206f
+S -- operimpl_reserved.nomi 82 --
+S pub interface BitwiseOr<Rhs, Out>
+S   fn bitwise_or(lhs: self, rhs: Rhs) -> Out
+S end
+S
+S
+T --- stderr ---
+T error: type name 'BitwiseOr' is reserved by the language and cannot be redeclared as an interface; pick a different name (e.g. `interface MyBitwiseOr`)
+T  --> operimpl_reserved.nomi:1:15
+T   |
+T 1 | pub interface BitwiseOr<Rhs, Out>
+T   |               ^^^^^^^^^
+T
+C TestOperImpl_TheFourNamesAreReserved@4ef7b64b
+A check operimpl_reserved.nomi
+E 1
+N 0
+H 4ced24edf85f8685842eff201e1c1df3927f1de4775aae7721107737b3a95e6e
+S -- operimpl_reserved.nomi 84 --
+S pub interface ShiftRight<Rhs, Out>
+S   fn shift_right(lhs: self, rhs: Rhs) -> Out
+S end
+S
+S
+T --- stderr ---
+T error: type name 'ShiftRight' is reserved by the language and cannot be redeclared as an interface; pick a different name (e.g. `interface MyShiftRight`)
+T  --> operimpl_reserved.nomi:1:15
+T   |
+T 1 | pub interface ShiftRight<Rhs, Out>
+T   |               ^^^^^^^^^^
+T
+C TestOperImpl_TheFourNamesAreReserved@6bd9e2ce
+A check operimpl_reserved.nomi
+E 1
+N 0
+H 9bb671a83b34c50da2f02bc6224d5a99ed07611ab6566b312403b7447391395e
+S -- operimpl_reserved.nomi 84 --
+S pub interface BitwiseAnd<Rhs, Out>
+S   fn bitwise_and(lhs: self, rhs: Rhs) -> Out
+S end
+S
+S
+T --- stderr ---
+T error: type name 'BitwiseAnd' is reserved by the language and cannot be redeclared as an interface; pick a different name (e.g. `interface MyBitwiseAnd`)
+T  --> operimpl_reserved.nomi:1:15
+T   |
+T 1 | pub interface BitwiseAnd<Rhs, Out>
+T   |               ^^^^^^^^^^
+T
+C TestOperImpl_TheFourNamesAreReserved@70e5f120
+A check operimpl_reserved.nomi
+E 1
+N 0
+H 57869f9b8f13eb63ad5bfbc76cc2f601492a06ca43b878348982437b728931c9
+S -- operimpl_reserved.nomi 81 --
+S pub interface Remainder<Rhs, Out>
+S   fn remainder(lhs: self, rhs: Rhs) -> Out
+S end
+S
+S
+T --- stderr ---
+T error: type name 'Remainder' is reserved by the language and cannot be redeclared as an interface; pick a different name (e.g. `interface MyRemainder`)
+T  --> operimpl_reserved.nomi:1:15
+T   |
+T 1 | pub interface Remainder<Rhs, Out>
+T   |               ^^^^^^^^^
+T
+C TestOperImpl_TheFourNamesAreReserved@7398db6a
+A check operimpl_reserved.nomi
+E 1
+N 0
+H 02f8ccbaa41b568bed85688b61a49790507f13c7cad48e5853ab9d22df719322
+S -- operimpl_reserved.nomi 84 --
+S pub interface BitwiseNot<Rhs, Out>
+S   fn bitwise_not(lhs: self, rhs: Rhs) -> Out
+S end
+S
+S
+T --- stderr ---
+T error: type name 'BitwiseNot' is reserved by the language and cannot be redeclared as an interface; pick a different name (e.g. `interface MyBitwiseNot`)
+T  --> operimpl_reserved.nomi:1:15
+T   |
+T 1 | pub interface BitwiseNot<Rhs, Out>
+T   |               ^^^^^^^^^^
+T
+C TestOperImpl_TheFourNamesAreReserved@98ab688f
+A check operimpl_reserved.nomi
+E 1
+N 0
+H 2582298dfd3d187222675e461f53f0be3016bdb0c8baadca6cd5452429898f50
+S -- operimpl_reserved.nomi 82 --
+S pub interface ShiftLeft<Rhs, Out>
+S   fn shift_left(lhs: self, rhs: Rhs) -> Out
+S end
+S
+S
+T --- stderr ---
+T error: type name 'ShiftLeft' is reserved by the language and cannot be redeclared as an interface; pick a different name (e.g. `interface MyShiftLeft`)
+T  --> operimpl_reserved.nomi:1:15
+T   |
+T 1 | pub interface ShiftLeft<Rhs, Out>
+T   |               ^^^^^^^^^
+T
+C TestOperImpl_TheFourNamesAreReserved@b9bb432d
+A check operimpl_reserved.nomi
+E 1
+N 0
+H d425921c731177997a41f86676c03a4794746590a7df0b8cbdecc6083deb67d3
+S -- operimpl_reserved.nomi 69 --
+S pub interface Add<Rhs, Out>
+S   fn add(lhs: self, rhs: Rhs) -> Out
+S end
+S
+S
+T --- stderr ---
+T error: type name 'Add' is reserved by the language and cannot be redeclared as an interface; pick a different name (e.g. `interface MyAdd`)
+T  --> operimpl_reserved.nomi:1:15
+T   |
+T 1 | pub interface Add<Rhs, Out>
+T   |               ^^^
+T
+C TestOperImpl_TheFourNamesAreReserved@d2b1ffe2
+A check operimpl_reserved.nomi
+E 1
+N 0
+H 264c712ab0b4c3b5bd226170ab1b1a4d8b8272db2eabc95ff66112f8cb1e843c
+S -- operimpl_reserved.nomi 79 --
+S pub interface Multiply<Rhs, Out>
+S   fn multiply(lhs: self, rhs: Rhs) -> Out
+S end
+S
+S
+T --- stderr ---
+T error: type name 'Multiply' is reserved by the language and cannot be redeclared as an interface; pick a different name (e.g. `interface MyMultiply`)
+T  --> operimpl_reserved.nomi:1:15
+T   |
+T 1 | pub interface Multiply<Rhs, Out>
+T   |               ^^^^^^^^
+T
+C TestOperImpl_TheFourNamesAreReserved@d3790ee5
+A check operimpl_reserved.nomi
+E 1
+N 0
+H 3de4ee768f4e2c3c73412fa67516d82111792d88a79371aac79626c38ac5467d
+S -- operimpl_reserved.nomi 79 --
+S pub interface Subtract<Rhs, Out>
+S   fn subtract(lhs: self, rhs: Rhs) -> Out
+S end
+S
+S
+T --- stderr ---
+T error: type name 'Subtract' is reserved by the language and cannot be redeclared as an interface; pick a different name (e.g. `interface MySubtract`)
+T  --> operimpl_reserved.nomi:1:15
+T   |
+T 1 | pub interface Subtract<Rhs, Out>
+T   |               ^^^^^^^^
+T
+C TestOperImpl_TheOperatorRouteClaimsOnlyTheFour@16c4b591
+A check operimpl_probe.nomi
+E 0
+N 0
+H 0096c4ebf7bb584d970a5531d160bf45d362217b605fe83c911e9398689a64b0
+S -- operimpl_probe.nomi 195 --
+S interface Pair<A, B>
+S   fn combine(v: self, other: A) -> B
+S end
+S
+S type Score Int end
+S
+S impl Pair<Score, Score> for Score
+S   fn combine(v: Score, other: Score) -> Score
+S       _ = other
+S     v
+S   end
+S end
+S
+S
+T ok operimpl_probe.nomi
+T
+C TestOperImpl_TheSelfAnnotationIsItsOwnNode@bfbd4f77
+A check operimpl_selfnode.nomi
+E 0
+N 0
+H f3dadd5bb4f483a2361d12e6401e6cc2d21303be1b37e9c83e0fa6a3756a6940
+S -- operimpl_selfnode.nomi 19 --
+S type Score Int end
+S
+S
+T ok operimpl_selfnode.nomi
+T

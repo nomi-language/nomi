@@ -1,0 +1,125 @@
+# Programs that tests of the Go compiler and engine ran, and what each prints.
+# rust/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 3
+declared-cases 0
+failing 0
+C TestIRSignal_CaseArmSignalLeavesTheCallback@e01774f6
+A run main.nomi
+E 0
+N 0
+H 40432e6e8fc3a6d6d270098b42debef89a19746f34274899adf79f71e73878b2
+S -- main.nomi 426 --
+S import std::io
+S fn main()
+S   total = [1, 2, 3] |> Iter.reduce(0, fn acc, x ->
+S     case x
+S       2 -> break
+S       _ -> acc + x
+S     end
+S   end)
+S   io.print(total)
+S   kept = Iter.reduce([1, 2, 3], 0, fn acc, n ->
+S     case n
+S       2 -> break acc + 10
+S       _ -> acc + n
+S     end
+S   end)
+S   io.print(kept)
+S   skip = Iter.reduce([1, 2, 3], 0, fn acc, n ->
+S     case n
+S       2 -> continue
+S       _ -> acc + n
+S     end
+S   end)
+S   io.print(skip)
+S end
+S
+S
+T 1
+T 11
+T 4
+T
+C TestIRSignal_ReduceAndAdapterOutcomes@1e8c97d6
+A run main.nomi
+E 0
+N 0
+H bd9ee533362265ee48c035c00ff1d5c92707078bc7c073891154f229b4991b66
+S -- main.nomi 725 --
+S import std::io
+S fn seed() -> Int
+S   io.print("seed")
+S   100
+S end
+S fn main()
+S   capped = [5, 10, 15, 20] |> Iter.reduce(seed(), fn acc, x ->
+S     if x == 15 then break acc * 2
+S     acc + x
+S   end)
+S   io.print(capped)
+S   positives = [3, -1, 4, -5, 2] |> Iter.reduce(0, fn acc, x ->
+S     if x < 0 then continue
+S     acc + x
+S   end)
+S   io.print(positives)
+S   until = [1, 2, 3, 4, 5] |> Iter.map(fn x ->
+S     if x == 4 then break
+S     x * 10
+S   end) |> Iter.to_list()
+S   dbg until
+S   last = [1, 2, 3, 4, 5] |> Iter.map(fn x ->
+S     if x == 3 then break 99
+S     x
+S   end) |> Iter.to_list()
+S   dbg last
+S   kept = [1, 2, 3, 4, 5, 6] |> Iter.filter(fn x ->
+S     if x == 5 then break
+S     Int.remainder(x, 2) == 0
+S   end) |> Iter.to_list()
+S   dbg kept
+S   return
+S end
+S
+S
+T seed
+T 230
+T 9
+T dbg line 21: until = [10, 20, 30]
+T dbg line 26: last = [1, 2, 99]
+T dbg line 31: kept = [2, 4]
+T
+C TestIRSignal_TourBreakAndContinue@39c31032
+A run main.nomi
+E 0
+N 0
+H ae8c6c2ef494f9c60ed2078f6531e13621dd3431a16064acc777190c26094019
+S -- main.nomi 470 --
+S fn main()
+S   // break in reduce — stop accumulating once total would exceed 60.
+S   partial_sum =
+S     [10, 20, 30, 40, 50]
+S     |> Iter.reduce(0, fn acc, x ->
+S       if acc + x > 60 then break
+S       acc + x
+S     end)
+S
+S   dbg partial_sum
+S
+S   // continue in map — skip odd numbers from the output.
+S   evens_doubled =
+S     [1, 2, 3, 4, 5]
+S     |> Iter.map(fn x ->
+S       if Int.remainder(x, 2) != 0 then continue
+S       x * 2
+S     end)
+S     |> Iter.to_list()
+S
+S   dbg evens_doubled
+S end
+S
+S
+T dbg line 10: partial_sum = 60
+T dbg line 21: evens_doubled = [4, 8]
+T

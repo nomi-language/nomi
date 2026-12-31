@@ -1,0 +1,60 @@
+# Programs that tests of the Go compiler and engine ran, and what each prints.
+# rust/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 2
+declared-cases 0
+failing 0
+C TestIRListPattern_LiteralHeadRetains@189b29bc
+A run main.nomi
+E 0
+N 0
+H 88fb1949a818a3ac0a5721e13e120088287f89eeaeff214e69a16587b6b159b9
+S -- main.nomi 190 --
+S import std::io
+S fn pick(xs: List<Int>) -> Int
+S     case xs
+S         [1, ..] -> 1
+S         _ -> 0
+S     end
+S end
+S fn main()
+S   io.print(pick([1, 2]))
+S   io.print(pick([2, 1]))
+S   io.print(pick([]))
+S end
+S
+S
+T 1
+T 0
+T 0
+T
+C TestIRListPattern_SuffixOnlyMatchesEveryList@ae9b3d00
+A run main.nomi
+E 0
+N 0
+H 6eefe12e1a6cbd922e4d7e587e95cd11447f15e94d68e1e51945f0faed23ed9c
+S -- main.nomi 262 --
+S import std::io
+S fn pick(xs: List<Int>) -> Int
+S     case xs
+S         [.._rest] -> 1
+S     end
+S end
+S fn all(xs: List<Int>) -> List<Int>
+S     case xs
+S         [..rest] -> rest
+S     end
+S end
+S fn main()
+S   io.print(pick([1, 2]))
+S   io.print(pick([]))
+S   io.inspect(all([3, 4]))
+S end
+S
+S
+T 1
+T 1
+T [3, 4]
+T

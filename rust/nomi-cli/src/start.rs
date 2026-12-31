@@ -8,6 +8,7 @@ use std::fs;
 use std::io;
 use std::path::Path;
 
+use nomi_cache::version::release;
 use nomi_compile::command::{is_flag, say, unknown_flag, Ended};
 use nomi_compile::std::locale_data;
 use nomi_host::words;
@@ -30,11 +31,14 @@ const AGENTS: &str = include_str!("start/agents.txt");
 /// What a workspace's root is told of a package there.
 const APART: &str = "a package goes in a directory of its own, as its members do";
 
-/// A build from source names no release that the package would need.
-fn manifest_text(name: &str, entries: &[String]) -> String {
+/// The manifest of the package `name`, which needs the `release` that writes it.
+/// A command that is built from its source is none.
+fn manifest_text(name: &str, release: Option<&str>, entries: &[String]) -> String {
     let entries: Vec<String> = entries.iter().map(|x| quote(x.as_bytes())).collect();
     let (name, entries) = (quote(name.as_bytes()), entries.join(", "));
-    format!("[package]\nname = {name}\nentry_points = [{entries}]\n")
+    let needs = release.map(|x| format!("nomi = {}\n", quote(x.as_bytes())));
+    let needs = needs.unwrap_or_default();
+    format!("[package]\nname = {name}\n{needs}entry_points = [{entries}]\n")
 }
 
 struct Command {
@@ -122,7 +126,10 @@ pub fn new(args: &[String]) -> Ended {
     make_directory(at).map_err(|why| command.failed(why))?;
     let (mut wrote, mut kept) = (Vec::new(), Vec::new());
     for (file, text) in [
-        (manifest::FILE, manifest_text(name, &["main".to_string()])),
+        (
+            manifest::FILE,
+            manifest_text(name, release(), &["main".to_string()]),
+        ),
         ("main.nomi", MAIN.to_string()),
         ("AGENTS.md", AGENTS.replace("{name}", name)),
     ] {
@@ -171,7 +178,7 @@ pub fn init(args: &[String]) -> Ended {
     };
     command.check_name(name)?;
     let entries = entries(here).map_err(|why| command.failed(why))?;
-    command.write(file, &manifest_text(name, &entries))?;
+    command.write(file, &manifest_text(name, release(), &entries))?;
     say(Standard::Output, "wrote nomi.toml");
     command.join_workspace(here)?;
     // A run takes the package's one entry point, and a file where there are
@@ -249,4 +256,18 @@ pub fn make_directory(dir: &Path) -> Result<(), String> {
         return Err(format!("mkdir {}: {why}", path.display()));
     }
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_package_needs_the_release_that_makes_it() {
+        let text = |release| manifest_text("kit", release, &["main".to_string()]);
+        let source = "[package]\nname = \"kit\"\nentry_points = [\"main\"]\n";
+        let released = "[package]\nname = \"kit\"\nnomi = \"v0.0.2\"\nentry_points = [\"main\"]\n";
+        assert_eq!(text(None), source);
+        assert_eq!(text(Some("v0.0.2")), released);
+    }
 }

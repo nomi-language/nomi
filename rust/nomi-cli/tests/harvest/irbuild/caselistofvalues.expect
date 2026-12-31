@@ -1,0 +1,57 @@
+# Programs that tests of the Go compiler and engine ran, and what each prints.
+# rust/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 1
+declared-cases 0
+failing 0
+C TestCaseOverListOfValues_Runs@aea24fc6
+A run main.nomi
+E 0
+N 0
+H 3aa356ae61564e62af6c3d5167e29cf3be65266dd5d9a406b30798440027da46
+S -- main.nomi 816 --
+S import std::io
+S
+S fn main()
+S     it = [1, 2] |> Iter.map(fn n -> n * 2)
+S     got = case [it]
+S         [p] -> p
+S         _ -> it
+S     end
+S     io.inspect(Iter.to_list(got))
+S     out = [1, 2]
+S         |> Iter.map(fn n ->
+S             r = 0..n
+S             held = case [r]
+S                 [p] -> p
+S                 _ -> r
+S             end
+S             Debug.inspect(held)
+S         end)
+S         |> String.join(",")
+S     io.print(out)
+S     counts = [1, 2]
+S         |> Iter.map(fn n ->
+S             each = [n, n] |> Iter.map(fn x -> x + 1)
+S             case [each, each]
+S                 [a, ..rest] -> Iter.count(a) + Iter.count(rest)
+S                 _ -> 0
+S             end
+S         end)
+S         |> Iter.to_list()
+S     io.inspect(counts)
+S     ms = [{"a" => 1}]
+S     io.inspect(case ms
+S         [m] -> Map.get(m, "a")
+S         _ -> None
+S     end)
+S end
+S
+S
+T [2, 4]
+T 0..1,0..2
+T [3, 3]
+T Some(1)
+T

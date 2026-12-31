@@ -1,0 +1,145 @@
+# Programs that tests of the Go compiler and engine ran, and what each prints.
+# rust/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 1
+declared-cases 0
+failing 0
+C TestIRSiblingGenericFn_CallsInstantiateInTheDeclaringFile@7c92b1c3
+A run main.nomi
+E 0
+N 0
+H aaa52a4814e96e4bcb30c85769bf6016f622d99e0c944f806296624dd4bdddb9
+S -- alpha.nomi 221 --
+S // A generic function zeta.nomi's generic `boxed` calls. This file is lowered
+S // before zeta.nomi, so the instance `boxed` asks for arrives after this
+S // file's own walk.
+S pub fn wrap<T>(x: T) -> List<T>
+S     [x, x, x]
+S end
+S
+S -- main.nomi 1266 --
+S // Calls to generic functions another file declares, file-qualified
+S // (`zeta.ident(4)`) and selectively imported (`ident("bare")`, and `run` for
+S // `apply`), at several type arguments, including a struct from each file.
+S // zulu.nomi and alpha.nomi are lowered in an order that makes some instances
+S // arrive after their declaring file's own walk.
+S import
+S     std::io
+S     alpha
+S     ping
+S     zeta
+S     zeta.{Tag, apply as run, ident}
+S     zulu
+S end
+S
+S pub struct Point
+S     x: Int
+S     y: Int
+S end
+S
+S impl Display for Point
+S     fn to_string(p: Point) -> String
+S         "(${p.x}, ${p.y})"
+S     end
+S end
+S
+S fn main()
+S     io.print(Int.to_string(zeta.ident(4)))
+S     io.print(ident("bare"))
+S     p = zeta.ident(Point{x: 1, y: 2})
+S     io.print("point ${p.x},${p.y}")
+S     tag = ident(Tag{name: "kit"})
+S     io.print("tag ${tag.name}")
+S     io.print("pair ${zeta.pair(7)}")
+S     io.print("apply ${zeta.apply(20, fn x -> x + 1)}")
+S     io.print(run("x", fn s -> "${s}!"))
+S     io.print(zeta.show(5))
+S     io.print(zeta.show(Point{x: 3, y: 4}))
+S     io.print("boxed ${zeta.boxed("b")}")
+S     io.print("boxed ${zeta.boxed(2)}")
+S     io.print("wrapped ${alpha.wrap(True)}")
+S     io.print(zulu.floats())
+S     io.print("ping ${ping.ping("p", 2)}")
+S     io.print("ping ${ping.ping(Point{x: 0, y: 1}, 1)}")
+S end
+S
+S -- ping.nomi 217 --
+S // One half of two files that import each other, whose generics call each
+S // other's at the same type argument.
+S import pong
+S
+S pub fn ping<T>(x: T, n: Int) -> List<T>
+S     if n <= 0 then [x] else pong.pong(x, n - 1)
+S end
+S
+S -- pong.nomi 131 --
+S // The other half of ping.nomi's import cycle.
+S import ping
+S
+S pub fn pong<T>(x: T, n: Int) -> List<T>
+S     [x, ..ping.ping(x, n)]
+S end
+S
+S -- zeta.nomi 580 --
+S // Generic functions main.nomi calls across the file boundary. `pair` calls
+S // this file's private generic `both`, which calls `ident`, and `boxed` calls
+S // alpha.nomi's `wrap`.
+S import alpha
+S
+S pub struct Tag
+S     name: String
+S end
+S
+S pub fn ident<T>(x: T) -> T
+S     x
+S end
+S
+S pub fn pair<T>(x: T) -> List<T>
+S     both(x, x)
+S end
+S
+S fn both<T>(a: T, b: T) -> List<T>
+S     [ident(a), ident(b)]
+S end
+S
+S pub fn apply<T, U>(x: T, f: (T) -> U) -> U
+S     f(x)
+S end
+S
+S pub fn show<T>(x: T) -> String where T: Display
+S     "<${Display.to_string(x)}>"
+S end
+S
+S pub fn boxed<T>(x: T) -> List<T>
+S     alpha.wrap(x)
+S end
+S
+S -- zulu.nomi 261 --
+S // Lowered after zeta.nomi, so the instance of `boxed` it asks for is built
+S // after zeta.nomi's walk, and that instance's own call to alpha.nomi's `wrap`
+S // arrives after alpha.nomi's.
+S import zeta
+S
+S pub fn floats() -> String
+S     "floats ${zeta.boxed(1.5)}"
+S end
+S
+S
+T 4
+T bare
+T point 1,2
+T tag kit
+T pair [7, 7]
+T apply 21
+T x!
+T <5>
+T <(3, 4)>
+T boxed [b, b, b]
+T boxed [2, 2, 2]
+T wrapped [True, True, True]
+T floats [1.5, 1.5, 1.5]
+T ping [p, p, p]
+T ping [(0, 1), (0, 1)]
+T

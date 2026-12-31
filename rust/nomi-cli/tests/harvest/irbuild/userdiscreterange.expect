@@ -1,0 +1,120 @@
+# Programs that tests of the Go compiler and engine ran, and what each prints.
+# rust/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 2
+declared-cases 0
+failing 0
+C TestIRRangeOverSiblingDiscrete_Runs@3accdfa1
+A run main.nomi
+E 0
+N 0
+H 866bce9ebadd7b7bea1f750232d6faf7a2047cfe9a0e58aecf9e744cc78f1ac4
+S -- ids.nomi 260 --
+S pub type Id Int end
+S
+S derive Equatable for Id
+S derive Comparable for Id
+S derive Debug for Id
+S
+S impl Discrete for Id
+S     fn next(Id(n)) -> Option<Id>
+S         Some(Id(n + 1))
+S     end
+S
+S     fn steps_between(Id(a), Id(b)) -> Option<Int>
+S         Some(b - a)
+S     end
+S end
+S
+S -- main.nomi 234 --
+S import
+S     std::io
+S     ids.Id
+S end
+S
+S fn total(xs: Iter<Id>) -> Int
+S     Iter.count(xs)
+S end
+S
+S fn main()
+S     io.inspect(Id(1)..Id(4) |> Iter.to_list())
+S     io.inspect(Iter.known_count(Id(1)..=Id(4)))
+S     io.inspect(total(Id(2)..Id(4)))
+S end
+S
+S
+T [Id(1), Id(2), Id(3)]
+T Some(4)
+T 2
+T
+C TestIRRangeOverUserDiscrete_Runs@db043711
+A run entry.nomi
+E 0
+N 0
+H 6cc74f82aa5c6176e990c441ffd573170b26e477943972d09aebbaf5fea2155d
+S -- entry.nomi 1083 --
+S import std::io
+S
+S type Id Int end
+S
+S derive Equatable for Id
+S derive Comparable for Id
+S
+S impl Discrete for Id
+S     fn next(Id(n)) -> Option<Id>
+S         Some(Id(n + 1))
+S     end
+S
+S     fn steps_between(Id(a), Id(b)) -> Option<Int>
+S         Some(b - a)
+S     end
+S end
+S
+S type Lap Int end
+S
+S derive Equatable for Lap
+S derive Comparable for Lap
+S
+S impl Discrete for Lap
+S     fn next(Lap(n)) -> Option<Lap>
+S         if n >= 5 then None else Some(Lap(n + 1))
+S     end
+S end
+S
+S fn val(Id(n)) -> Int
+S     n
+S end
+S
+S fn total(xs: Iter<Id>) -> Int
+S     Iter.count(xs)
+S end
+S
+S fn laps(xs: Iter<Lap>) -> (Int, Option<Int>)
+S     (Iter.count(xs), Iter.known_count(xs))
+S end
+S
+S fn main()
+S     io.inspect(Id(1)..Id(4) |> Iter.map(fn i -> val(i)) |> Iter.to_list())
+S     io.inspect(Iter.zip([1, 2], Id(1)..Id(4)) |> Iter.count())
+S     io.inspect(Iter.known_count(Id(1)..=Id(4)))
+S     io.inspect(Iter.count(Id(1)..=Id(4)))
+S     io.inspect(total(Id(2)..Id(4)))
+S     io.inspect(Lap(1)..Lap(9) |> Iter.to_list())
+S     io.inspect(Lap(1)..Lap(3) |> Iter.count())
+S     io.inspect(Iter.known_count(Lap(1)..Lap(3)))
+S     io.inspect(laps(Lap(2)..=Lap(4)))
+S end
+S
+S
+T [1, 2, 3]
+T 2
+T Some(4)
+T 4
+T 2
+T [Lap(1), Lap(2), Lap(3), Lap(4), Lap(5)]
+T 2
+T None
+T (3, None)
+T

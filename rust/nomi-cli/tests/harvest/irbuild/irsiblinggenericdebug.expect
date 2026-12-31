@@ -1,0 +1,85 @@
+# Programs that tests of the Go compiler and engine ran, and what each prints.
+# rust/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 1
+declared-cases 0
+failing 0
+C TestIRSiblingGenericDebug_InstanceImplsAreTheOwnersInstances@03294879
+A run main.nomi
+E 0
+N 0
+H 03360c3a2d9c6d82ea8fd427afacadf903c65009a0c6ef19916283f20c9f4b32
+S -- main.nomi 981 --
+S // Debug.inspect and Display of instances of generic types span.nomi declares.
+S // Each call reaches the impl span.nomi's gen built for that instantiation,
+S // directly, inside a tuple or record, and per element of a list.
+S import
+S     std::io
+S     span
+S     span.Tree
+S end
+S
+S fn main()
+S     io.print(Debug.inspect(span.Span{start: 1, stop: 2}))
+S     io.print(Debug.inspect(span.Span{start: "a", stop: "b"}))
+S     io.print(Debug.inspect(Tree.Node(3)))
+S     leaf: Tree<String> = Tree.Leaf
+S     io.print(Debug.inspect(leaf))
+S     io.print(Debug.inspect(span.Tagged{tag: 1}))
+S     io.print(Display.to_string(span.Tagged{tag: 7}))
+S     io.print("${span.Tagged{tag: "x"}}")
+S     io.print(Debug.inspect((span.Span{start: 1, stop: 2}, 9)))
+S     io.print(Debug.inspect({s: span.Tagged{tag: 1}}))
+S     io.print(Debug.inspect([span.Span{start: 1, stop: 2}]))
+S     io.print(Debug.inspect([span.Span{start: "p", stop: "q"}]))
+S     io.print("${[span.Tagged{tag: 1}]}")
+S     io.print("${[span.Tagged{tag: "s"}]}")
+S end
+S
+S -- span.nomi 543 --
+S // Generic types main.nomi renders with Debug.inspect and Display: `Span` and
+S // `Tree` through the universal Debug the front end supplies, and `Tagged`
+S // through impls written here.
+S pub struct Span<T>
+S     start: T
+S     stop:  T
+S end
+S
+S pub enum Tree<T>
+S     Leaf
+S     Node T
+S end
+S
+S pub struct Tagged<T>
+S     tag: T
+S end
+S
+S impl Debug for Tagged<T>
+S     fn inspect(_: Tagged<T>) -> String
+S         "tagged"
+S     end
+S end
+S
+S impl Display for Tagged<T> where T: Display
+S     fn to_string(t: Tagged<T>) -> String
+S         "#" + Display.to_string(t.tag)
+S     end
+S end
+S
+S
+T Span{start: 1, stop: 2}
+T Span{start: "a", stop: "b"}
+T Node(3)
+T Leaf
+T tagged
+T #7
+T #x
+T (Span{start: 1, stop: 2}, 9)
+T {s: tagged}
+T [Span{start: 1, stop: 2}]
+T [Span{start: "p", stop: "q"}]
+T [#1]
+T [#s]
+T

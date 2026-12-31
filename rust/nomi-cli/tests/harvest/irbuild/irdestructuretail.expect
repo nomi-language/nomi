@@ -1,0 +1,106 @@
+# Programs that tests of the Go compiler and engine ran, and what each prints.
+# rust/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 2
+declared-cases 1
+failing 0
+C TestIRDestructureTail_EndsABodyWithUnit@6f6e8f9b
+A run main.nomi
+E 0
+N 0
+H 85dd21dfaea463929f51da9591516281fd8628448f407bc23a0ad3dea4dac28b
+S -- main.nomi 696 --
+S import std::io
+S
+S struct Point
+S   x: Int
+S   y: Int
+S end
+S
+S fn make(n: Int) -> (Int, Int)
+S   io.print("make ${n}")
+S   (n, n + 1)
+S end
+S
+S fn point() -> Point
+S   io.print("point")
+S   Point{x: 1, y: 2}
+S end
+S
+S fn tuple_tail()
+S   (_, _) = make(20)
+S end
+S
+S fn struct_tail()
+S   {x: _, y: _} = point()
+S end
+S
+S fn named_struct_tail()
+S   Point{x: _, y: _} = point()
+S end
+S
+S fn arm_tail(flag: Bool)
+S   if flag then
+S     (_, _) = make(1)
+S   else
+S     (_, _) = make(2)
+S   end
+S end
+S
+S fn block_tail()
+S   begin
+S     io.print("in block")
+S     (_, _) = make(3)
+S   end
+S end
+S
+S fn main()
+S   tuple_tail()
+S   struct_tail()
+S   named_struct_tail()
+S   arm_tail(True)
+S   arm_tail(False)
+S   block_tail()
+S   f = fn ->
+S     (_, _) = make(4)
+S   end
+S   f()
+S   (_, _) = make(5)
+S end
+S
+S
+T make 20
+T point
+T point
+T make 1
+T make 2
+T in block
+T make 3
+T make 4
+T make 5
+T
+C TestIRDestructureTail_EndsATestBody@b6f9a7a0
+A test --all --timeout 0 shapes_test.nomi
+E 0
+N 1
+H 1ff079de97b501a15de25ff5527a3b7960d1adc13521a6bef8b7ff0198008944
+S -- shapes_test.nomi 168 --
+S import std::io
+S
+S fn make(n: Int) -> (Int, Int)
+S   io.print("make ${n}")
+S   (n, n + 1)
+S end
+S
+S test "a test body ending in a destructure"
+S   assert True
+S   (_, _) = make(6)
+S end
+S
+S
+T ok shapes_test.nomi :: a test body ending in a destructure
+T   make 6
+T test result: ok. 1 passed, 0 failed
+T

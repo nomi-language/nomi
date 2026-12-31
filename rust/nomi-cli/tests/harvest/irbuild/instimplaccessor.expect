@@ -1,0 +1,91 @@
+# Programs that tests of the Go compiler and engine ran, and what each prints.
+# rust/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 1
+declared-cases 0
+failing 0
+C TestInstImplAccessors_DefaultsTheCallerCannotNameFill@03e18e2c
+A run main.nomi
+E 0
+N 0
+H 491f29d2ecc80d218f0a55ba6fbe796fa178281294217d08ffaf6ac4263cc415
+S -- lib.nomi 893 --
+S import std::duration.Duration
+S
+S // A generic type whose constructor has a default the caller's file cannot
+S // name (`Duration`), before a trailing function.
+S pub struct Box<A>
+S     size:    Int
+S     wait:    Duration
+S     handler: (A) -> Int
+S
+S     pub fn new(
+S         kind:    String,
+S         size:    Int = 1,
+S         wait:    Duration = Duration.minutes(5),
+S         handler: (A) -> Int,
+S     ) -> Box<A>
+S         _ = kind
+S         Box{size:, wait:, handler:}
+S     end
+S
+S     pub fn wait_seconds(box: Box<A>) -> Int
+S         Duration.as_seconds(box.wait)
+S     end
+S end
+S
+S pub interface Named
+S     fn name(value: self) -> String
+S end
+S
+S // A monomorphic constructor whose first parameter is an interface.
+S pub struct Greeter
+S     greeting: String
+S
+S     pub fn new(who: Named, greeting: String = "hello", punct: String = "!") -> Greeter
+S         Greeter{greeting: "${greeting}, ${Named.name(who)}${punct}"}
+S     end
+S end
+S
+S -- main.nomi 968 --
+S // Type-qualified calls into another file's impl functions, none of which
+S // this file could lower before (instimplaccessor.go, qualEraseSlotted): a
+S // generic type's constructor skipping a default that names `Duration`,
+S // which this file never imports, positionally and by name; and a concrete
+S // value entering an interface-typed parameter, with defaults left out.
+S import lib.{Box, Greeter, Named}
+S
+S struct Cat
+S     nick: String
+S end
+S
+S impl Named for Cat
+S     fn name(cat: Cat) -> String
+S         cat.nick
+S     end
+S end
+S
+S fn double(n: Int) -> Int
+S     n * 2
+S end
+S
+S fn main()
+S     a = Box.new("a", double)
+S     dbg (a.size, Box.wait_seconds(a), a.handler(4))
+S     b = Box.new("b", size: 3, double)
+S     dbg (b.size, Box.wait_seconds(b), b.handler(5))
+S     c = Box.new("c", size: 2, fn s: String -> String.length(s))
+S     dbg (c.size, Box.wait_seconds(c), c.handler("four"))
+S     dbg Greeter.new(Cat{nick: "Tom"}).greeting
+S     dbg Greeter.new(Cat{nick: "Tom"}, punct: "?").greeting
+S end
+S
+S
+T dbg line 24: (a.size, Box.wait_seconds(a), a.handler(4)) = (1, 300, 8)
+T dbg line 26: (b.size, Box.wait_seconds(b), b.handler(5)) = (3, 300, 10)
+T dbg line 28: (c.size, Box.wait_seconds(c), c.handler("four")) = (2, 300, 4)
+T dbg line 29: Greeter.new(Cat{nick: "Tom"}).greeting = "hello, Tom!"
+T dbg line 30: Greeter.new(Cat{nick: "Tom"}, punct: "?").greeting = "hello, Tom?"
+T

@@ -1,0 +1,46 @@
+# Programs that tests of the Go compiler and engine ran, and what each prints.
+# rust/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 1
+declared-cases 2
+failing 1
+C TestIRPatternAssert_APipeBindingCarriesItsStages@e8dd19d0
+A test --all --timeout 0 pipe_test.nomi
+E 1
+N 2
+H 0ce367dc3f762caef091cd7a3c48f61fd9b41f59ee2110f52279e8bcc8f3744d
+S -- pipe_test.nomi 231 --
+S fn parse(s: String) -> Result<Int, String>
+S   Err("not a number: " + s)
+S end
+S
+S fn one() -> Result<Int, String>
+S   Ok(1)
+S end
+S
+S test "retained"
+S   assert Ok(_) = one()
+S end
+S
+S test "a pipe binding"
+S   r = "x" |> parse()
+S   assert Ok(_) = r
+S end
+S
+S
+T ok pipe_test.nomi :: retained
+T FAIL pipe_test.nomi :: a pipe binding
+T   line 15: pattern did not match
+T     assert Ok(_) = r
+T     defined as:
+T       "x" |> parse()
+T     pipeline values:
+T       "x"
+T         = "x"
+T       "x" |> parse()
+T         = Err("not a number: x")
+T     actual: Err("not a number: x")
+T test result: FAILED. 1 passed, 1 failed
+T

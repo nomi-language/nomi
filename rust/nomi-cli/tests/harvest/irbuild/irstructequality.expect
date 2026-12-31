@@ -1,0 +1,142 @@
+# Programs that tests of the Go compiler and engine ran, and what each prints.
+# rust/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 4
+declared-cases 0
+failing 0
+C TestIRStructEquality_FloatFieldsAndInequality@cd521375
+A run main.nomi
+E 0
+N 0
+H 8b38ffc69c610c381d8a77cb3c1ea1bbe919a71adde00d12a735e36efd7e8217
+S -- main.nomi 529 --
+S import std::io
+S struct Reading
+S   label: String
+S   value: Float
+S end
+S fn same?(a: Reading, b: Reading) -> Bool
+S     a == b
+S end
+S fn main()
+S   nan = 0.0 / 0.0
+S   io.print(same?(Reading{label: "a", value: nan}, Reading{label: "a", value: nan}))
+S   io.print(Reading{label: "a", value: 0.0} != Reading{label: "a", value: -0.0})
+S   io.print(Reading{label: "a", value: 1.0} != Reading{label: "b", value: 1.0})
+S   m = {Reading{label: "a", value: 1.0} => 1, Reading{label: "b", value: 2.0} => 2, Reading{label: "a", value: 1.0} => 3}
+S   _ = dbg m
+S end
+S
+S
+T True
+T False
+T True
+T dbg line 15: m = {Reading{label: "a", value: 1.0} => 3, Reading{label: "b", value: 2.0} => 2}
+T
+C TestIRStructEquality_HandWrittenImplIsCalled@96489057
+A run main.nomi
+E 0
+N 0
+H 70752f18de988f11b53b6beff9d4b8dcbd66f56346382cb477612eec9e32870b
+S -- main.nomi 348 --
+S import std::io
+S struct Loose
+S   id: Int
+S   note: String
+S end
+S impl Equatable for Loose
+S   fn equal?(a: Loose, b: Loose) -> Bool
+S       a.id == b.id
+S   end
+S end
+S fn same?(a: Loose, b: Loose) -> Bool
+S     a == b
+S end
+S fn main()
+S   io.print(same?(Loose{id: 1, note: "x"}, Loose{id: 1, note: "y"}))
+S   io.print(Loose{id: 1, note: "x"} != Loose{id: 2, note: "x"})
+S end
+S
+S
+T True
+T True
+T
+C TestIRStructEquality_ImplRecursesIntoItsOwnTypeFields@f9e54e09
+A run main.nomi
+E 0
+N 0
+H 9a57caf7bde0b8ff8c8b197e1eca1761ca3c5f675864858917f6fa4c4db085b7
+S -- main.nomi 992 --
+S import std::io
+S enum Tree
+S   Leaf
+S   Node(Tree, Int)
+S end
+S impl Equatable for Tree
+S   fn equal?(a: Tree, b: Tree) -> Bool
+S     case (a, b)
+S       (.Leaf, .Leaf) -> True
+S       (.Node(l, x), .Node(r, y)) -> x == y and l == r
+S       _ -> False
+S     end
+S   end
+S end
+S impl Comparable for Tree
+S   fn compare(a: Tree, b: Tree) -> Ordering
+S     case (a, b)
+S       (.Leaf, .Leaf) -> Ordering.Equal
+S       (.Leaf, _) -> Ordering.Less
+S       (_, .Leaf) -> Ordering.Greater
+S       (.Node(l, _), .Node(r, _)) -> if l < r then Ordering.Less else if l > r then Ordering.Greater else Ordering.Equal
+S     end
+S   end
+S end
+S impl Hashable for Tree
+S   fn hash(t: Tree) -> Int
+S     case t
+S       .Node(l, n) -> Hashable.hash(l) * 31 + n
+S       .Leaf -> 1
+S     end
+S   end
+S end
+S fn main()
+S   one = Tree.Node(Tree.Leaf, 1)
+S   two = Tree.Node(Tree.Node(Tree.Leaf, 2), 1)
+S   io.print(one == Tree.Node(Tree.Leaf, 1))
+S   io.print(one == two)
+S   io.print(two != Tree.Node(Tree.Node(Tree.Leaf, 3), 1))
+S   io.print(one < two)
+S   io.print(Hashable.hash(two))
+S end
+S
+S
+T True
+T False
+T True
+T True
+T 1024
+T
+C TestIRStructEquality_TourPoints@8c3000dd
+A run main.nomi
+E 0
+N 0
+H 21a4d30d1a44789ef5c7ae1f3a29aa4c38146ec8530dfcd9c9d9e1ca5f3ae4d0
+S -- main.nomi 176 --
+S struct Point
+S   x: Int
+S   y: Int
+S end
+S
+S fn main()
+S   dbg Point{x: 1, y: 2} == Point{x: 1, y: 2}
+S   dbg Point{x: 1, y: 2} == Point{x: 1, y: 3}
+S   dbg {Point{x: 1, y: 2} => "home"}
+S end
+S
+S
+T dbg line 7: Point{x: 1, y: 2} == Point{x: 1, y: 2} = True
+T dbg line 8: Point{x: 1, y: 2} == Point{x: 1, y: 3} = False
+T dbg line 9: {Point{x: 1, y: 2} => "home"} = {Point{x: 1, y: 2} => "home"}
+T

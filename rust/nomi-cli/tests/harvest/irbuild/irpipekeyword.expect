@@ -1,0 +1,206 @@
+# Programs that tests of the Go compiler and engine ran, and what each prints.
+# rust/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 3
+declared-cases 0
+failing 0
+C TestIRPipeKeyword_BareStagesAndFollowingCalls@39f01e8d
+A run main.nomi
+E 0
+N 0
+H cfc4f6e630de52bbbf9e1482a1e77d74c0f26b1d2b39ae3b9f2e956661311b0a
+S -- main.nomi 340 --
+S import std::io
+S fn choose(b: Bool) -> String
+S   b |> if then
+S       "yes"
+S   else
+S       "no"
+S   end |> String.lowercase()
+S end
+S fn describe(m: Option<Int>) -> Int
+S   m |> case
+S       Some(n) -> n + 1
+S       None -> 0
+S   end
+S end
+S fn main()
+S   io.print(choose(True))
+S   io.print(choose(False))
+S   io.print(describe(Some(41)))
+S   io.print(describe(None))
+S end
+S
+S
+T yes
+T no
+T 42
+T 0
+T
+C TestIRPipeKeyword_CompletePrograms@aa546a45
+A run main.nomi
+E 0
+N 0
+H b5d98b7f1879a430d4baec0d61ad25e3a60925301febe6c54fe1384d1efc4c42
+S -- main.nomi 338 --
+S import std::io
+S fn mark(s: String) -> String
+S     io.print(s)
+S     return s
+S end
+S fn main()
+S   label = mark("Ada")
+S     |> if String.contains?("A") then
+S       "initialed"
+S     else
+S       "plain"
+S     end
+S   io.print(label)
+S   number = Some(mark("value"))
+S     |> case
+S       Some(s) -> "some ${s}"
+S       None -> "empty"
+S     end
+S   io.print(number)
+S end
+S
+S
+T Ada
+T initialed
+T value
+T some value
+T
+C TestIRPipeKeyword_RegionsTakeTheStagesRecordedType@fcd5d8ee
+A run main.nomi
+E 0
+N 0
+H 72b090cf06f35f30b5e1a345d960051594b1244076da6e4881d367893783c166
+S -- main.nomi 1908 --
+S import std::io
+S
+S fn id(n: Int) -> Int
+S     n
+S end
+S
+S fn zero?(n: Int) -> Bool
+S     n == 0
+S end
+S
+S fn by_case(n: Int) -> List<Int>
+S     region = n |> case
+S         0 -> [0]
+S         _ -> Iter.filter(0..n, fn x -> Int.remainder(x, 2) == 0)
+S     end
+S
+S     Iter.to_list(region)
+S end
+S
+S fn by_if(n: Int) -> List<Int>
+S     region = (n == 0) |> if then
+S         [0]
+S     else
+S         Iter.filter(0..n, fn x -> Int.remainder(x, 2) == 0)
+S     end
+S
+S     Iter.to_list(region)
+S end
+S
+S fn by_prefixed_case(n: Int) -> List<Int>
+S     region = n |> case id()
+S         0 -> Vector[0]
+S         _ -> Iter.filter(0..n, fn x -> Int.remainder(x, 2) == 0)
+S     end
+S
+S     Iter.to_list(region)
+S end
+S
+S fn by_middle_if(n: Int) -> List<Int>
+S     n
+S     |> if zero?() then
+S         Set[0]
+S     else
+S         Iter.filter(0..n, fn x -> Int.remainder(x, 2) == 0)
+S     end
+S     |> Iter.to_list()
+S end
+S
+S fn by_last_case(n: Int) -> List<Int>
+S     region = n |> id() |> case
+S         0 -> [0]
+S         _ -> Iter.filter(0..n, fn x -> Int.remainder(x, 2) == 0)
+S     end
+S
+S     Iter.to_list(region)
+S end
+S
+S fn shown(n: Int) -> String
+S     d: Display = n |> case
+S         0 -> n
+S         _ -> "many"
+S     end
+S
+S     Display.to_string(d)
+S end
+S
+S fn shown_if(n: Int) -> String
+S     d: Display = n |> if zero?() then n else "many"
+S     Display.to_string(d)
+S end
+S
+S fn joined(n: Int) -> Int
+S     p: PositiveInt = 5
+S
+S     region = n |> case
+S         0 -> p
+S         _ -> n
+S     end
+S
+S     region + 1
+S end
+S
+S fn each(n: Int)
+S     n |> case
+S         0 -> io.print(Iter.to_list([0]))
+S         _ -> io.print(Iter.to_list(Iter.filter(0..n, fn x -> Int.remainder(x, 2) == 0)))
+S     end
+S end
+S
+S fn main()
+S     for_each = fn n: Int ->
+S         io.print(by_case(n))
+S         io.print(by_if(n))
+S         io.print(by_prefixed_case(n))
+S         io.print(by_middle_if(n))
+S         io.print(by_last_case(n))
+S         io.print(shown(n))
+S         io.print(shown_if(n))
+S         io.print(joined(n))
+S         each(n)
+S     end
+S
+S     for_each(0)
+S     for_each(7)
+S end
+S
+S
+T [0]
+T [0]
+T [0]
+T [0]
+T [0]
+T 0
+T 0
+T 6
+T [0]
+T [0, 2, 4, 6]
+T [0, 2, 4, 6]
+T [0, 2, 4, 6]
+T [0, 2, 4, 6]
+T [0, 2, 4, 6]
+T many
+T many
+T 8
+T [0, 2, 4, 6]
+T

@@ -1,0 +1,48 @@
+# Programs that tests of the Go compiler and engine ran, and what each prints.
+# rust/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 1
+declared-cases 0
+failing 0
+C TestIRMapOfIters_Runs@6f062b4e
+A run entry.nomi
+E 0
+N 0
+H be0dab91e67e4e6c37074df6d233ecfbe2cf8165b3b48af04ea015215cbcfa03
+S -- entry.nomi 699 --
+S import std::io
+S
+S struct Node
+S     f: Map<String, Iter<Int>>
+S end
+S
+S fn total(d: Node, key: String) -> Int
+S     case Map.get(d.f, key)
+S         Some(it) -> it |> Iter.reduce(0, fn acc, n -> acc + n)
+S         None -> -1
+S     end
+S end
+S
+S fn main()
+S     empty: Map<String, Iter<Int>> = {}
+S     io.inspect(Map.size(Node{f: empty}.f))
+S     runs: Map<String, Iter<Int>> = {"a" => [1, 2, 3] |> Iter.map(fn x -> x), "b" => (1..=4) |> Iter.filter(fn x -> x > 1)}
+S     n = Node{f: runs}
+S     io.inspect(Map.size(n.f))
+S     io.inspect(total(n, "a"))
+S     io.inspect(total(n, "b"))
+S     io.inspect(total(n, "c"))
+S     nested: Map<String, Map<String, Iter<Int>>> = {"x" => runs}
+S     io.inspect(Map.keys(nested) |> Iter.to_list())
+S end
+S
+S
+T 0
+T 2
+T 6
+T 9
+T -1
+T ["x"]
+T

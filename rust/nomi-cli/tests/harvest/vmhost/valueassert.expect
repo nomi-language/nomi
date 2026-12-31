@@ -1,0 +1,237 @@
+# Programs that tests of the Go compiler and engine ran, and what each prints.
+# rust/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 3
+declared-cases 8
+failing 1
+C TestRun_AFailedAssertionBoundInMainEndsTheProgram@0350d849
+A run main.nomi
+E 1
+N 0
+H 2ae1d6373298ee1b0b5b3fa7b06941c838d92a323eadaf75887d62f37481e30e
+S -- main.nomi 138 --
+S import std::assertions.AssertionFailure
+S
+S fn main() -> Result<Unit, AssertionFailure>
+S   n = 0
+S   ok = assert n > 1
+S   dbg(ok)
+S   Ok(Unit)
+S end
+S
+S
+T --- stderr ---
+T   line 5: assertion failed
+T     assert n > 1
+T     values:
+T       n
+T         = 0
+T
+C TestRun_AnAssertionAsAValueInAFunction@df673f49
+A run main.nomi
+E 0
+N 0
+H 92b4f65486562fa2f8ef938ee03de3d31b68002349b891698ce6a82875ace62f
+S -- main.nomi 1493 --
+S import std::assertions.AssertionFailure
+S
+S fn stmt(x: Bool) -> Result<Int, AssertionFailure>
+S   assert x
+S   Ok(1)
+S end
+S
+S fn bind(x: Bool) -> Result<Bool, AssertionFailure>
+S   ok = assert x
+S   Ok(ok)
+S end
+S
+S fn typed(x: Bool) -> Result<Bool, AssertionFailure>
+S   ok: Bool = refute x
+S   Ok(ok)
+S end
+S
+S fn wild(x: Bool) -> Result<Int, AssertionFailure>
+S   _ = assert x
+S   Ok(2)
+S end
+S
+S fn some(m: Option<Int>) -> Result<Int, AssertionFailure>
+S   Some(n) = assert m else
+S     return Ok(0)
+S   end
+S   Ok(n)
+S end
+S
+S fn blk(x: Bool) -> Result<Bool, AssertionFailure>
+S   ok = begin
+S     assert x
+S   end
+S   Ok(ok)
+S end
+S
+S fn iff(c: Bool, x: Bool) -> Result<Bool, AssertionFailure>
+S   ok = if c then
+S     assert x
+S   else
+S     False
+S   end
+S   Ok(ok)
+S end
+S
+S fn cas(c: Bool, x: Bool) -> Result<Bool, AssertionFailure>
+S   ok = case c
+S     True -> assert x
+S     False -> False
+S   end
+S   Ok(ok)
+S end
+S
+S fn tail(r: Result<Int, AssertionFailure>) -> Result<Int, AssertionFailure>
+S   assert r
+S end
+S
+S fn show<T>(r: Result<T, AssertionFailure>) -> String
+S   case r
+S     Ok(_) -> "Ok"
+S     Err(f) -> "Err(line ${Int.to_string(f.line)})"
+S   end
+S end
+S
+S fn main()
+S   dbg(stmt(True))
+S   dbg(show(stmt(False)))
+S   dbg(bind(True))
+S   dbg(show(bind(False)))
+S   dbg(typed(False))
+S   dbg(show(typed(True)))
+S   dbg(wild(True))
+S   dbg(show(wild(False)))
+S   dbg(some(Some(3)))
+S   dbg(show(some(None)))
+S   dbg(blk(True))
+S   dbg(show(blk(False)))
+S   dbg(iff(True, True))
+S   dbg(iff(False, False))
+S   dbg(show(iff(True, False)))
+S   dbg(cas(True, True))
+S   dbg(show(cas(True, False)))
+S   dbg(tail(Ok(4)))
+S end
+S
+S
+T dbg line 66: stmt(True) = Ok(1)
+T dbg line 67: show(stmt(False)) = "Err(line 4)"
+T dbg line 68: bind(True) = Ok(True)
+T dbg line 69: show(bind(False)) = "Err(line 9)"
+T dbg line 70: typed(False) = Ok(False)
+T dbg line 71: show(typed(True)) = "Err(line 14)"
+T dbg line 72: wild(True) = Ok(2)
+T dbg line 73: show(wild(False)) = "Err(line 19)"
+T dbg line 74: some(Some(3)) = Ok(3)
+T dbg line 75: show(some(None)) = "Err(line 24)"
+T dbg line 76: blk(True) = Ok(True)
+T dbg line 77: show(blk(False)) = "Err(line 32)"
+T dbg line 78: iff(True, True) = Ok(True)
+T dbg line 79: iff(False, False) = Ok(False)
+T dbg line 80: show(iff(True, False)) = "Err(line 39)"
+T dbg line 81: cas(True, True) = Ok(True)
+T dbg line 82: show(cas(True, False)) = "Err(line 48)"
+T dbg line 83: tail(Ok(4)) = Ok(4)
+T
+C TestTest_AnAssertionAsAValueInATestBody@a9bc4e0b
+A test --all --timeout 0 main.nomi
+E 1
+N 8
+H 1c224100cb79cbc877cfff57a5c29883c6b8eca35afbbcf038ff107096ce48d2
+S -- main.nomi 877 --
+S fn flag?(b: Bool) -> Bool
+S   b
+S end
+S
+S once ready = flag?(True)
+S
+S test "discarded"
+S   _ = assert flag?(True)
+S   _ = assert flag?(False)
+S end
+S
+S test "annotated"
+S   o: Bool = refute flag?(False)
+S   r: Result<Int, String> = assert Ok(2)
+S   assert o == False
+S   assert r == Ok(2)
+S end
+S
+S test "destructured"
+S   Some(n) = assert Some(1) else
+S     return
+S   end
+S   assert n == 1
+S   none: Option<Int> = None
+S   Some(_m) = assert none else
+S     return
+S   end
+S end
+S
+S test "block tail"
+S   v = begin
+S     assert flag?(True)
+S   end
+S   assert v
+S end
+S
+S test "if arm"
+S   w = if flag?(True) then
+S     assert flag?(False)
+S   else
+S     False
+S   end
+S   assert w
+S end
+S
+S test "case arm"
+S   w = case flag?(True)
+S     True -> refute flag?(True)
+S     False -> False
+S   end
+S   refute w
+S end
+S
+S test "leading in an arm"
+S   w = if flag?(True) then
+S     assert flag?(True)
+S     7
+S   else
+S     0
+S   end
+S   assert w == 7
+S end
+S
+S test "bare once"
+S   assert ready
+S end
+S
+S
+T FAIL main.nomi :: discarded
+T   line 9: assertion failed
+T     assert flag?(False)
+T ok main.nomi :: annotated
+T FAIL main.nomi :: destructured
+T   line 25: assertion failed
+T     assert none
+T     defined as:
+T       None
+T     actual: None
+T ok main.nomi :: block tail
+T FAIL main.nomi :: if arm
+T   line 39: assertion failed
+T     assert flag?(False)
+T FAIL main.nomi :: case arm
+T   line 48: refute failed
+T     refute flag?(True)
+T ok main.nomi :: leading in an arm
+T ok main.nomi :: bare once
+T test result: FAILED. 4 passed, 4 failed
+T

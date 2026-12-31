@@ -1,0 +1,39 @@
+# Programs that tests of the Go compiler and engine ran, and what each prints.
+# rust/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 1
+declared-cases 0
+failing 0
+C TestStdTypes_AProgramHoldsAStdTypeDeclaredInNomi@ef19bf86
+A run main.nomi
+E 0
+N 0
+H 4a304c629a821d8e762acc899565892142cbb7775fd36d8835244839ee822d3b
+S -- main.nomi 506 --
+S import std::io
+S import std::json.{Json, ToJson, FromJson}
+S import std::testing
+S
+S fn main()
+S     c = Json.Case.Camel
+S     io.print(Display.to_string(c))
+S     io.print(c == Json.Case.Snake)
+S     to = ToJson.Options{rename_all: c}
+S     io.print(to == ToJson.Options{rename_all: Json.Case.Camel})
+S     from = FromJson.Options{rename_all: Json.Case.Kebab}
+S     io.print(from.rename_all)
+S     cases: List<Json.Case> = [Json.Case.Snake, c]
+S     io.print(cases)
+S     io.print(testing.Clock.Virtual == testing.Clock.System)
+S end
+S
+S
+T Camel
+T False
+T True
+T Kebab
+T [Snake, Camel]
+T False
+T

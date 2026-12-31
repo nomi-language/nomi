@@ -1,0 +1,80 @@
+# Programs that tests of the Go compiler and engine ran, and what each prints.
+# rust/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 3
+declared-cases 20
+failing 2
+C TestSubtestRowsCountAsCases_AFailureAfterTheRows@19c1b164
+A test --all --timeout 0 rows_test.nomi
+E 1
+N 4
+H 7aaeb94edcf3241a3f7a541bc220795e72af84c4b779b4c2894a59255d62372c
+S -- rows_test.nomi 101 --
+S test "rows then assert"
+S     subtests [1, 2, 3], n
+S         assert n > 0
+S     end
+S     assert 1 == 2
+S end
+S
+S
+T FAIL rows_test.nomi :: rows then assert
+T   line 5: assertion failed
+T     assert 1 == 2
+T test result: FAILED. 3 passed, 1 failed
+T
+C TestSubtestRowsCountAsCases_OneFailingRow@a05053d0
+A test --all --timeout 0 rows_test.nomi
+E 1
+N 9
+H 97f579ac0a9b3ece6d95b171bdb1615e21a528599080164b3be20c4878a52192
+S -- rows_test.nomi 76 --
+S test "squares"
+S     subtests 1..=9, n
+S         assert n * n != 49
+S     end
+S end
+S
+S
+T FAIL rows_test.nomi :: squares
+T   subtest 7: line 3: assertion failed
+T     assert n * n != 49
+T     values:
+T       n * n
+T         = 49
+T   1 of 9 subtests failed
+T test result: FAILED. 8 passed, 1 failed
+T
+C TestSubtestRowsCountAsCases_TwoTablesInOneTest@4fd8a49e
+A test --all --timeout 0 rows_test.nomi
+E 0
+N 7
+H 363a72581b80d4034d0af46f8911fe16402abf5d7a1dcba6553e85e453dd43dd
+S -- rows_test.nomi 245 --
+S test "two tables"
+S     subtests [1, 2, 3], n
+S         assert n > 0
+S     end
+S     subtests ["a", "b"], s
+S         assert s != ""
+S     end
+S end
+S
+S test "one row"
+S     subtests [1], n
+S         assert n == 1
+S     end
+S end
+S
+S test "plain"
+S     assert 1 + 1 == 2
+S end
+S
+S
+T ok rows_test.nomi :: two tables (5 cases)
+T ok rows_test.nomi :: one row (1 case)
+T ok rows_test.nomi :: plain
+T test result: ok. 7 passed, 0 failed
+T

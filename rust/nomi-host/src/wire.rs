@@ -194,14 +194,10 @@ fn send(
     to: Option<Shared<Writer>>,
     written: Result<Vec<u8>, String>,
 ) -> Result<Reply, Halt> {
-    let octets = match (written, to) {
-        (Err(why), _) => return answer(Tried::<(), _>(Err(why))),
-        (Ok(octets), None) => return answer(Tried::<_, ()>(Ok(text(&octets)?))),
-        (Ok(octets), Some(to)) => Writing::start(to, octets, Then::Nothing)?,
-    };
-    match octets {
-        Ok(writing) => begin(cx, Write(writing)),
-        Err(error) => answer(Tried::<(), _>(Err(error.says()?))),
+    match (written, to) {
+        (Err(why), _) => answer(Tried::<(), _>(Err(why))),
+        (Ok(octets), None) => answer(Tried::<_, ()>(Ok(text(&octets)?))),
+        (Ok(octets), Some(to)) => begin(cx, Write(Writing::of(to, octets, Then::Nothing))),
     }
 }
 

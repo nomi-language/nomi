@@ -1,0 +1,1900 @@
+# Programs that tests of the Go compiler and engine ran, and what each prints.
+# rust/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 36
+declared-cases 0
+failing 0
+C TestSubtype_ATupleComputedWhenTheProgramRunsDoesNotCompile@06ddf395
+A run main.nomi
+E 1
+N 0
+H 9b42b44a5a52b7cbba0f10bd55d536cb2b89da237a29d97e323adf1200af6d5c
+S -- main.nomi 495 --
+S subtype Asc (Int, Int)
+S     when fn p -> p.first <= p.second
+S end
+S
+S subtype Tight Asc
+S     when fn p -> p.second - p.first < 3
+S end
+S
+S subtype Sorted2<T> (T, T) where T: Comparable
+S     when fn p -> p.first <= p.second
+S end
+S
+S type Ordered (Int, Int)
+S     when fn p -> p.first <= p.second
+S end
+S
+S type Held Asc end
+S
+S struct Span
+S     ends:  Asc
+S     label: String
+S end
+S
+S fn width(Asc(low, high): Asc) -> Int
+S     high - low
+S end
+S
+S fn unit() -> Asc
+S     (0, 1)
+S end
+S
+S fn main()
+S     n = 1
+S     a: Asc = (2, n)
+S     dbg a
+S end
+S
+S
+T --- stderr ---
+T error: Asc is a subtype: a literal of it is checked when the program is compiled, so each of its elements is a literal, and `n` is not
+T   --> main.nomi:34:18
+T    |
+T 34 |     a: Asc = (2, n)
+T    |                  ^
+T    = help: build an Asc from values known only when the program runs with `Asc.option_from(...)`, an `Option<Asc>`, which checks `fn p -> p.first <= p.second`
+T    = help: or test a value with the pattern `Asc(name)`: in a `case` arm, as `if Asc(name) = value`, or as `value is Asc(_)`
+T
+C TestSubtype_ATupleComputedWhenTheProgramRunsDoesNotCompile@089381cf
+A run main.nomi
+E 1
+N 0
+H d9b0532cf4147e8c7a964c548c5f895672c6561ae016b0f7cb655315007a2b7d
+S -- main.nomi 504 --
+S subtype Asc (Int, Int)
+S     when fn p -> p.first <= p.second
+S end
+S
+S subtype Tight Asc
+S     when fn p -> p.second - p.first < 3
+S end
+S
+S subtype Sorted2<T> (T, T) where T: Comparable
+S     when fn p -> p.first <= p.second
+S end
+S
+S type Ordered (Int, Int)
+S     when fn p -> p.first <= p.second
+S end
+S
+S type Held Asc end
+S
+S struct Span
+S     ends:  Asc
+S     label: String
+S end
+S
+S fn width(Asc(low, high): Asc) -> Int
+S     high - low
+S end
+S
+S fn unit() -> Asc
+S     (0, 1)
+S end
+S
+S fn main()
+S     n = 1
+S     dbg Span{ends: (2, n), label: "s"}
+S end
+S
+S
+T --- stderr ---
+T error: Asc is a subtype: a literal of it is checked when the program is compiled, so each of its elements is a literal, and `n` is not
+T   --> main.nomi:34:24
+T    |
+T 34 |     dbg Span{ends: (2, n), label: "s"}
+T    |                        ^
+T    = help: build an Asc from values known only when the program runs with `Asc.option_from(...)`, an `Option<Asc>`, which checks `fn p -> p.first <= p.second`
+T    = help: or test a value with the pattern `Asc(name)`: in a `case` arm, as `if Asc(name) = value`, or as `value is Asc(_)`
+T
+C TestSubtype_ATupleComputedWhenTheProgramRunsDoesNotCompile@15cb57c6
+A run main.nomi
+E 1
+N 0
+H 87e1b7f45e9b210c0ef8ce00976a6388f5f77a2d3681b20381c654e8a1d085da
+S -- main.nomi 485 --
+S subtype Asc (Int, Int)
+S     when fn p -> p.first <= p.second
+S end
+S
+S subtype Tight Asc
+S     when fn p -> p.second - p.first < 3
+S end
+S
+S subtype Sorted2<T> (T, T) where T: Comparable
+S     when fn p -> p.first <= p.second
+S end
+S
+S type Ordered (Int, Int)
+S     when fn p -> p.first <= p.second
+S end
+S
+S type Held Asc end
+S
+S struct Span
+S     ends:  Asc
+S     label: String
+S end
+S
+S fn width(Asc(low, high): Asc) -> Int
+S     high - low
+S end
+S
+S fn unit() -> Asc
+S     (0, 1)
+S end
+S
+S fn main()
+S     n = 1
+S     dbg Tight(2, n)
+S end
+S
+S
+T --- stderr ---
+T error: Tight is a subtype: a literal of it is checked when the program is compiled, so each of its elements is a literal, and `n` is not
+T   --> main.nomi:34:18
+T    |
+T 34 |     dbg Tight(2, n)
+T    |                  ^
+T    = help: build a Tight from values known only when the program runs with `Tight.option_from(...)`, an `Option<Tight>`, which checks `fn p -> p.second - p.first < 3`
+T    = help: or test a value with the pattern `Tight(name)`: in a `case` arm, as `if Tight(name) = value`, or as `value is Tight(_)`
+T
+C TestSubtype_ATupleComputedWhenTheProgramRunsDoesNotCompile@43850e52
+A run main.nomi
+E 1
+N 0
+H b42e2007bbd2404146ca49f7c61a8875f96ee974e9a713fb7cf66f2532a106cd
+S -- main.nomi 502 --
+S subtype Asc (Int, Int)
+S     when fn p -> p.first <= p.second
+S end
+S
+S subtype Tight Asc
+S     when fn p -> p.second - p.first < 3
+S end
+S
+S subtype Sorted2<T> (T, T) where T: Comparable
+S     when fn p -> p.first <= p.second
+S end
+S
+S type Ordered (Int, Int)
+S     when fn p -> p.first <= p.second
+S end
+S
+S type Held Asc end
+S
+S struct Span
+S     ends:  Asc
+S     label: String
+S end
+S
+S fn width(Asc(low, high): Asc) -> Int
+S     high - low
+S end
+S
+S fn unit() -> Asc
+S     (0, 1)
+S end
+S
+S fn main()
+S     n = 1
+S     t = (2, n)
+S     t |> Asc() |> dbg
+S end
+S
+S
+T --- stderr ---
+T error: Asc() takes a literal: Asc is a subtype, and a (Int, Int) computed when the program runs may not satisfy its rule
+T   --> main.nomi:35:5
+T    |
+T 35 |     t |> Asc() |> dbg
+T    |     ^
+T    = help: check the value with `Asc.option_from(...)`, which is `Some` when it satisfies `fn p -> p.first <= p.second` and `None` when not
+T    = help: or test it with the pattern `Asc(name)`: in a `case` arm, as `if Asc(name) = value`, or as `value is Asc(_)`
+T
+C TestSubtype_ATupleComputedWhenTheProgramRunsDoesNotCompile@592e8651
+A run main.nomi
+E 1
+N 0
+H f9e84a1a2b12cbd56ebb1f5510e2c18e2f4d6edc4ff6c9b40678bdaedff77f1b
+S -- main.nomi 489 --
+S subtype Asc (Int, Int)
+S     when fn p -> p.first <= p.second
+S end
+S
+S subtype Tight Asc
+S     when fn p -> p.second - p.first < 3
+S end
+S
+S subtype Sorted2<T> (T, T) where T: Comparable
+S     when fn p -> p.first <= p.second
+S end
+S
+S type Ordered (Int, Int)
+S     when fn p -> p.first <= p.second
+S end
+S
+S type Held Asc end
+S
+S struct Span
+S     ends:  Asc
+S     label: String
+S end
+S
+S fn width(Asc(low, high): Asc) -> Int
+S     high - low
+S end
+S
+S fn unit() -> Asc
+S     (0, 1)
+S end
+S
+S fn main()
+S     n = 1
+S     dbg Ordered((2, n))
+S end
+S
+S
+T --- stderr ---
+T error: Ordered(...) takes a literal: Ordered is a validated type, and a value computed when the program runs may not satisfy its rule `fn p -> p.first <= p.second`
+T   --> main.nomi:34:21
+T    |
+T 34 |     dbg Ordered((2, n))
+T    |                     ^
+T    = help: check the value with `Ordered.option_from((2, n))`, an `Option<Ordered>`
+T
+C TestSubtype_ATupleComputedWhenTheProgramRunsDoesNotCompile@6d285309
+A run main.nomi
+E 1
+N 0
+H c21975f3923e04fcc961ae3ec09111eee5beae1bcca00f787e737e361544295b
+S -- main.nomi 487 --
+S subtype Asc (Int, Int)
+S     when fn p -> p.first <= p.second
+S end
+S
+S subtype Tight Asc
+S     when fn p -> p.second - p.first < 3
+S end
+S
+S subtype Sorted2<T> (T, T) where T: Comparable
+S     when fn p -> p.first <= p.second
+S end
+S
+S type Ordered (Int, Int)
+S     when fn p -> p.first <= p.second
+S end
+S
+S type Held Asc end
+S
+S struct Span
+S     ends:  Asc
+S     label: String
+S end
+S
+S fn width(Asc(low, high): Asc) -> Int
+S     high - low
+S end
+S
+S fn unit() -> Asc
+S     (0, 1)
+S end
+S
+S fn main()
+S     n = 1
+S     dbg width((2, n))
+S end
+S
+S
+T --- stderr ---
+T error: Asc is a subtype: a literal of it is checked when the program is compiled, so each of its elements is a literal, and `n` is not
+T   --> main.nomi:34:19
+T    |
+T 34 |     dbg width((2, n))
+T    |                   ^
+T    = help: build an Asc from values known only when the program runs with `Asc.option_from(...)`, an `Option<Asc>`, which checks `fn p -> p.first <= p.second`
+T    = help: or test a value with the pattern `Asc(name)`: in a `case` arm, as `if Asc(name) = value`, or as `value is Asc(_)`
+T
+C TestSubtype_ATupleComputedWhenTheProgramRunsDoesNotCompile@91ce4d65
+A run main.nomi
+E 1
+N 0
+H c70425523704253cce1c6019420e5507755e77c5cf4acee15c266226b753582c
+S -- main.nomi 505 --
+S subtype Asc (Int, Int)
+S     when fn p -> p.first <= p.second
+S end
+S
+S subtype Tight Asc
+S     when fn p -> p.second - p.first < 3
+S end
+S
+S subtype Sorted2<T> (T, T) where T: Comparable
+S     when fn p -> p.first <= p.second
+S end
+S
+S type Ordered (Int, Int)
+S     when fn p -> p.first <= p.second
+S end
+S
+S type Held Asc end
+S
+S struct Span
+S     ends:  Asc
+S     label: String
+S end
+S
+S fn width(Asc(low, high): Asc) -> Int
+S     high - low
+S end
+S
+S fn unit() -> Asc
+S     (0, 1)
+S end
+S
+S fn main()
+S     n = 1
+S     t = (2, n)
+S     a: Asc = t
+S     dbg a
+S end
+S
+S
+T --- stderr ---
+T error: type mismatch: expected Asc, got (Int, Int)
+T   --> main.nomi:35:14
+T    |
+T 35 |     a: Asc = t
+T    |              ^
+T    = help: Asc is a subtype of (Int, Int); check the value with `Asc.option_from(...)`, which is `Some` when it satisfies `fn p -> p.first <= p.second` and `None` when not
+T
+C TestSubtype_ATupleComputedWhenTheProgramRunsDoesNotCompile@9255fc8a
+A run main.nomi
+E 1
+N 0
+H 0bd57515e736f88aa7da0291fa46abeab1a7fab8fad902ec2cbec86b3e06ec61
+S -- main.nomi 495 --
+S subtype Asc (Int, Int)
+S     when fn p -> p.first <= p.second
+S end
+S
+S subtype Tight Asc
+S     when fn p -> p.second - p.first < 3
+S end
+S
+S subtype Sorted2<T> (T, T) where T: Comparable
+S     when fn p -> p.first <= p.second
+S end
+S
+S type Ordered (Int, Int)
+S     when fn p -> p.first <= p.second
+S end
+S
+S type Held Asc end
+S
+S struct Span
+S     ends:  Asc
+S     label: String
+S end
+S
+S fn width(Asc(low, high): Asc) -> Int
+S     high - low
+S end
+S
+S fn unit() -> Asc
+S     (0, 1)
+S end
+S
+S fn main()
+S     n = 1
+S     t = (2, n)
+S     dbg Asc(t)
+S end
+S
+S
+T --- stderr ---
+T error: Asc(...) takes a literal: Asc is a subtype, and a (Int, Int) computed when the program runs may not satisfy its rule
+T   --> main.nomi:35:13
+T    |
+T 35 |     dbg Asc(t)
+T    |             ^
+T    = help: check the value with `Asc.option_from(...)`, which is `Some` when it satisfies `fn p -> p.first <= p.second` and `None` when not
+T    = help: or test it with the pattern `Asc(name)`: in a `case` arm, as `if Asc(name) = value`, or as `value is Asc(_)`
+T
+C TestSubtype_ATupleComputedWhenTheProgramRunsDoesNotCompile@b41b3815
+A run main.nomi
+E 1
+N 0
+H e51e22b81b5f09cc43c42f7593acc8674329c19f1efdc475f5ee7e9e8731e23d
+S -- main.nomi 485 --
+S subtype Asc (Int, Int)
+S     when fn p -> p.first <= p.second
+S end
+S
+S subtype Tight Asc
+S     when fn p -> p.second - p.first < 3
+S end
+S
+S subtype Sorted2<T> (T, T) where T: Comparable
+S     when fn p -> p.first <= p.second
+S end
+S
+S type Ordered (Int, Int)
+S     when fn p -> p.first <= p.second
+S end
+S
+S type Held Asc end
+S
+S struct Span
+S     ends:  Asc
+S     label: String
+S end
+S
+S fn width(Asc(low, high): Asc) -> Int
+S     high - low
+S end
+S
+S fn unit() -> Asc
+S     (0, 1)
+S end
+S
+S fn main()
+S     n = 1
+S     dbg Asc((2, n))
+S end
+S
+S
+T --- stderr ---
+T error: Asc is a subtype: a literal of it is checked when the program is compiled, so each of its elements is a literal, and `n` is not
+T   --> main.nomi:34:17
+T    |
+T 34 |     dbg Asc((2, n))
+T    |                 ^
+T    = help: build an Asc from values known only when the program runs with `Asc.option_from(...)`, an `Option<Asc>`, which checks `fn p -> p.first <= p.second`
+T    = help: or test a value with the pattern `Asc(name)`: in a `case` arm, as `if Asc(name) = value`, or as `value is Asc(_)`
+T
+C TestSubtype_ATupleComputedWhenTheProgramRunsDoesNotCompile@d20549e1
+A run main.nomi
+E 1
+N 0
+H 66ab117709bbaf91fd24a8d168c0cc0a7b87705bfbc1af698e1e413242a258d0
+S -- main.nomi 499 --
+S subtype Asc (Int, Int)
+S     when fn p -> p.first <= p.second
+S end
+S
+S subtype Tight Asc
+S     when fn p -> p.second - p.first < 3
+S end
+S
+S subtype Sorted2<T> (T, T) where T: Comparable
+S     when fn p -> p.first <= p.second
+S end
+S
+S type Ordered (Int, Int)
+S     when fn p -> p.first <= p.second
+S end
+S
+S type Held Asc end
+S
+S struct Span
+S     ends:  Asc
+S     label: String
+S end
+S
+S fn width(Asc(low, high): Asc) -> Int
+S     high - low
+S end
+S
+S fn unit() -> Asc
+S     (0, 1)
+S end
+S
+S fn main()
+S     n = 1
+S     t = (2, n)
+S     dbg Ordered(t)
+S end
+S
+S
+T --- stderr ---
+T error: Ordered(...) takes a literal: Ordered is a validated type, and a (Int, Int) computed when the program runs may not satisfy its rule `fn p -> p.first <= p.second`
+T   --> main.nomi:35:17
+T    |
+T 35 |     dbg Ordered(t)
+T    |                 ^
+T    = help: check the value with `Ordered.option_from(t)`, an `Option<Ordered>`
+T
+C TestSubtype_ATupleComputedWhenTheProgramRunsDoesNotCompile@e5f222ca
+A run main.nomi
+E 1
+N 0
+H 5f8cbb5417b7bd441e038e5ab834ad8619bd1c845ff13fd2196f6eed35abfec5
+S -- main.nomi 487 --
+S subtype Asc (Int, Int)
+S     when fn p -> p.first <= p.second
+S end
+S
+S subtype Tight Asc
+S     when fn p -> p.second - p.first < 3
+S end
+S
+S subtype Sorted2<T> (T, T) where T: Comparable
+S     when fn p -> p.first <= p.second
+S end
+S
+S type Ordered (Int, Int)
+S     when fn p -> p.first <= p.second
+S end
+S
+S type Held Asc end
+S
+S struct Span
+S     ends:  Asc
+S     label: String
+S end
+S
+S fn width(Asc(low, high): Asc) -> Int
+S     high - low
+S end
+S
+S fn unit() -> Asc
+S     (0, 1)
+S end
+S
+S fn main()
+S     n = 1
+S     dbg Sorted2(2, n)
+S end
+S
+S
+T --- stderr ---
+T error: Sorted2 is a subtype: a literal of it is checked when the program is compiled, so each of its elements is a literal, and `n` is not
+T   --> main.nomi:34:20
+T    |
+T 34 |     dbg Sorted2(2, n)
+T    |                    ^
+T    = help: build a Sorted2 from values known only when the program runs with `Sorted2.option_from(...)`, an `Option<Sorted2<Int>>`, which checks `fn p -> p.first <= p.second`
+T    = help: or test a value with the pattern `Sorted2(name)`: in a `case` arm, as `if Sorted2(name) = value`, or as `value is Sorted2(_)`
+T
+C TestSubtype_ATupleComputedWhenTheProgramRunsDoesNotCompile@f2858413
+A run main.nomi
+E 1
+N 0
+H d42023d5950e78211919609feeaaddad0a6e29fc1839254d2ec49aa828e8391e
+S -- main.nomi 483 --
+S subtype Asc (Int, Int)
+S     when fn p -> p.first <= p.second
+S end
+S
+S subtype Tight Asc
+S     when fn p -> p.second - p.first < 3
+S end
+S
+S subtype Sorted2<T> (T, T) where T: Comparable
+S     when fn p -> p.first <= p.second
+S end
+S
+S type Ordered (Int, Int)
+S     when fn p -> p.first <= p.second
+S end
+S
+S type Held Asc end
+S
+S struct Span
+S     ends:  Asc
+S     label: String
+S end
+S
+S fn width(Asc(low, high): Asc) -> Int
+S     high - low
+S end
+S
+S fn unit() -> Asc
+S     (0, 1)
+S end
+S
+S fn main()
+S     n = 1
+S     dbg Asc(2, n)
+S end
+S
+S
+T --- stderr ---
+T error: Asc is a subtype: a literal of it is checked when the program is compiled, so each of its elements is a literal, and `n` is not
+T   --> main.nomi:34:16
+T    |
+T 34 |     dbg Asc(2, n)
+T    |                ^
+T    = help: build an Asc from values known only when the program runs with `Asc.option_from(...)`, an `Option<Asc>`, which checks `fn p -> p.first <= p.second`
+T    = help: or test a value with the pattern `Asc(name)`: in a `case` arm, as `if Asc(name) = value`, or as `value is Asc(_)`
+T
+C TestSubtype_ATupleComputedWhenTheProgramRunsDoesNotCompile@f534dca7
+A run main.nomi
+E 1
+N 0
+H bddde64a3c864325b552da514936ef3fc768222bf4b2524b2d078586bcb9131c
+S -- main.nomi 487 --
+S subtype Asc (Int, Int)
+S     when fn p -> p.first <= p.second
+S end
+S
+S subtype Tight Asc
+S     when fn p -> p.second - p.first < 3
+S end
+S
+S subtype Sorted2<T> (T, T) where T: Comparable
+S     when fn p -> p.first <= p.second
+S end
+S
+S type Ordered (Int, Int)
+S     when fn p -> p.first <= p.second
+S end
+S
+S type Held Asc end
+S
+S struct Span
+S     ends:  Asc
+S     label: String
+S end
+S
+S fn width(Asc(low, high): Asc) -> Int
+S     high - low
+S end
+S
+S fn unit() -> Asc
+S     (0, 1)
+S end
+S
+S fn main()
+S     n = 1
+S     dbg Ordered(2, n)
+S end
+S
+S
+T --- stderr ---
+T error: Ordered is a validated type: a literal of it is checked when the program is compiled, so each of its elements is a literal, and `n` is not
+T   --> main.nomi:34:20
+T    |
+T 34 |     dbg Ordered(2, n)
+T    |                    ^
+T    = help: build an Ordered from values known only when the program runs with `Ordered.option_from(...)`, an `Option<Ordered>`, which checks `fn p -> p.first <= p.second`
+T
+C TestSubtype_ATupleComputedWhenTheProgramRunsDoesNotCompile@f90c6ff3
+A run main.nomi
+E 1
+N 0
+H a94762b0de46fe4802c707201fe9bada3ff5311926212595c05c13ddaeb745a4
+S -- main.nomi 505 --
+S subtype Asc (Int, Int)
+S     when fn p -> p.first <= p.second
+S end
+S
+S subtype Tight Asc
+S     when fn p -> p.second - p.first < 3
+S end
+S
+S subtype Sorted2<T> (T, T) where T: Comparable
+S     when fn p -> p.first <= p.second
+S end
+S
+S type Ordered (Int, Int)
+S     when fn p -> p.first <= p.second
+S end
+S
+S type Held Asc end
+S
+S struct Span
+S     ends:  Asc
+S     label: String
+S end
+S
+S fn width(Asc(low, high): Asc) -> Int
+S     high - low
+S end
+S
+S fn unit() -> Asc
+S     (0, 1)
+S end
+S
+S fn main()
+S     n = 1
+S     xs: List<Asc> = [(2, n)]
+S     dbg xs
+S end
+S
+S
+T --- stderr ---
+T error: Asc is a subtype: a literal of it is checked when the program is compiled, so each of its elements is a literal, and `n` is not
+T   --> main.nomi:34:26
+T    |
+T 34 |     xs: List<Asc> = [(2, n)]
+T    |                          ^
+T    = help: build an Asc from values known only when the program runs with `Asc.option_from(...)`, an `Option<Asc>`, which checks `fn p -> p.first <= p.second`
+T    = help: or test a value with the pattern `Asc(name)`: in a `case` arm, as `if Asc(name) = value`, or as `value is Asc(_)`
+T
+C TestSubtype_ATupleSubtypesLiteralsRun@90b6d484
+A run main.nomi
+E 0
+N 0
+H 42688264986afc0418235a34124751cc9a2555b1cefb14a07c18426dc3b67ec6
+S -- main.nomi 1382 --
+S import std::io
+S
+S subtype Asc (Int, Int)
+S     when fn p -> p.first <= p.second
+S end
+S
+S subtype Tight Asc
+S     when fn p -> p.second - p.first < 3
+S end
+S
+S subtype Sorted2<T> (T, T) where T: Comparable
+S     when fn p -> p.first <= p.second
+S end
+S
+S type Ordered (Int, Int)
+S     when fn p -> p.first <= p.second
+S end
+S
+S type Held Asc end
+S
+S struct Span
+S     ends:  Asc
+S     label: String
+S end
+S
+S fn width(Asc(low, high): Asc) -> Int
+S     high - low
+S end
+S
+S fn unit() -> Asc
+S     (0, 1)
+S end
+S
+S fn main()
+S     io.inspect(Asc((1, 2)))
+S     io.inspect(Asc(1, 2))
+S     a: Asc = (3, 4)
+S     io.inspect(a)
+S     io.inspect(Asc(a))
+S     io.inspect(width((5, 9)))
+S     io.inspect(Span{ends: (1, 2), label: "s"})
+S     io.inspect(unit())
+S     xs: List<Asc> = [(1, 2), (3, 3)]
+S     io.inspect(xs)
+S     m: Map<String, Asc> = {"k" => (0, 0)}
+S     io.inspect(m)
+S     o: Option<Asc> = Some((1, 2))
+S     io.inspect(o)
+S     s = Span{ends: (1, 2), label: "s"}
+S     io.inspect({..s, ends: (2, 5)})
+S     io.inspect(Tight((1, 2)))
+S     io.inspect(Tight(1, 2))
+S     t: Tight = (4, 5)
+S     io.inspect(t)
+S     io.inspect(Sorted2(("a", "b")))
+S     io.inspect(Sorted2(1, 2))
+S     g: Sorted2<Float> = (1.0, 2.5)
+S     io.inspect(g)
+S     io.inspect(Ordered((1, 2)))
+S     io.inspect(Ordered(1, 2))
+S     io.inspect(Held((1, 2)))
+S     nested: (Asc, Asc) = ((1, 2), (3, 4))
+S     io.inspect(nested)
+S     io.inspect(Asc.option_from((2, 1)))
+S     io.inspect(Asc.option_from((1, 1)))
+S end
+S
+S
+T (1, 2)
+T (1, 2)
+T (3, 4)
+T (3, 4)
+T 4
+T Span{ends: (1, 2), label: "s"}
+T (0, 1)
+T [(1, 2), (3, 3)]
+T {"k" => (0, 0)}
+T Some((1, 2))
+T Span{ends: (2, 5), label: "s"}
+T (1, 2)
+T (1, 2)
+T (4, 5)
+T ("a", "b")
+T (1, 2)
+T (1.0, 2.5)
+T Ordered(1, 2)
+T Ordered(1, 2)
+T Held((1, 2))
+T ((1, 2), (3, 4))
+T None
+T Some((1, 1))
+T
+C TestSubtype_NoRouteBuildsATupleThatBreaksItsRule@0398e2b1
+A run main.nomi
+E 1
+N 0
+H 667de50fae1e351c068e4e018ceaafa408cfd1a10c25a64ecd3e317c53f60fbb
+S -- main.nomi 485 --
+S subtype Asc (Int, Int)
+S     when fn p -> p.first <= p.second
+S end
+S
+S subtype Tight Asc
+S     when fn p -> p.second - p.first < 3
+S end
+S
+S subtype Sorted2<T> (T, T) where T: Comparable
+S     when fn p -> p.first <= p.second
+S end
+S
+S type Ordered (Int, Int)
+S     when fn p -> p.first <= p.second
+S end
+S
+S type Held Asc end
+S
+S struct Span
+S     ends:  Asc
+S     label: String
+S end
+S
+S fn width(Asc(low, high): Asc) -> Int
+S     high - low
+S end
+S
+S fn unit() -> Asc
+S     (0, 1)
+S end
+S
+S fn main()
+S     a: Asc = (2, 1)
+S     dbg a
+S end
+S
+S
+T --- stderr ---
+T error: this Asc literal breaks its rule: `fn p -> p.first <= p.second` is false
+T   --> main.nomi:33:14
+T    |
+T 33 |     a: Asc = (2, 1)
+T    |              ^^^^^^
+T    = help: a literal is checked when the program is compiled; a value known only when it runs goes through `Asc.option_from(...)`, an `Option<Asc>`
+T
+C TestSubtype_NoRouteBuildsATupleThatBreaksItsRule@09edf4e6
+A run main.nomi
+E 1
+N 0
+H 5e6ecf742454dcfb64791a06326a68eb9ead028b648e183301d660f51afc0942
+S -- main.nomi 507 --
+S subtype Asc (Int, Int)
+S     when fn p -> p.first <= p.second
+S end
+S
+S subtype Tight Asc
+S     when fn p -> p.second - p.first < 3
+S end
+S
+S subtype Sorted2<T> (T, T) where T: Comparable
+S     when fn p -> p.first <= p.second
+S end
+S
+S type Ordered (Int, Int)
+S     when fn p -> p.first <= p.second
+S end
+S
+S type Held Asc end
+S
+S struct Span
+S     ends:  Asc
+S     label: String
+S end
+S
+S fn width(Asc(low, high): Asc) -> Int
+S     high - low
+S end
+S
+S fn unit() -> Asc
+S     (0, 1)
+S end
+S
+S fn main()
+S     m: Map<String, Asc> = {"k" => (2, 1)}
+S     dbg m
+S end
+S
+S
+T --- stderr ---
+T error: this Asc literal breaks its rule: `fn p -> p.first <= p.second` is false
+T   --> main.nomi:33:35
+T    |
+T 33 |     m: Map<String, Asc> = {"k" => (2, 1)}
+T    |                                   ^^^^^^
+T    = help: a literal is checked when the program is compiled; a value known only when it runs goes through `Asc.option_from(...)`, an `Option<Asc>`
+T
+C TestSubtype_NoRouteBuildsATupleThatBreaksItsRule@1b82e692
+A run main.nomi
+E 1
+N 0
+H 77d8f38eb6ad18a41c1b0177122e6e0d469dc309e83d2007f83fbd2d6b075faa
+S -- main.nomi 476 --
+S subtype Asc (Int, Int)
+S     when fn p -> p.first <= p.second
+S end
+S
+S subtype Tight Asc
+S     when fn p -> p.second - p.first < 3
+S end
+S
+S subtype Sorted2<T> (T, T) where T: Comparable
+S     when fn p -> p.first <= p.second
+S end
+S
+S type Ordered (Int, Int)
+S     when fn p -> p.first <= p.second
+S end
+S
+S type Held Asc end
+S
+S struct Span
+S     ends:  Asc
+S     label: String
+S end
+S
+S fn width(Asc(low, high): Asc) -> Int
+S     high - low
+S end
+S
+S fn unit() -> Asc
+S     (0, 1)
+S end
+S
+S fn main()
+S     dbg Held((2, 1))
+S end
+S
+S
+T --- stderr ---
+T error: this Asc literal breaks its rule: `fn p -> p.first <= p.second` is false
+T   --> main.nomi:33:14
+T    |
+T 33 |     dbg Held((2, 1))
+T    |              ^^^^^^
+T    = help: a literal is checked when the program is compiled; a value known only when it runs goes through `Asc.option_from(...)`, an `Option<Asc>`
+T
+C TestSubtype_NoRouteBuildsATupleThatBreaksItsRule@255e3029
+A run main.nomi
+E 1
+N 0
+H 15d35632fe2d6dc64caaa50b3adf0ee94e7907162a3dfc6abfd94716b3d5c60d
+S -- main.nomi 475 --
+S subtype Asc (Int, Int)
+S     when fn p -> p.first <= p.second
+S end
+S
+S subtype Tight Asc
+S     when fn p -> p.second - p.first < 3
+S end
+S
+S subtype Sorted2<T> (T, T) where T: Comparable
+S     when fn p -> p.first <= p.second
+S end
+S
+S type Ordered (Int, Int)
+S     when fn p -> p.first <= p.second
+S end
+S
+S type Held Asc end
+S
+S struct Span
+S     ends:  Asc
+S     label: String
+S end
+S
+S fn width(Asc(low, high): Asc) -> Int
+S     high - low
+S end
+S
+S fn unit() -> Asc
+S     (0, 1)
+S end
+S
+S fn main()
+S     dbg Tight(1, 9)
+S end
+S
+S
+T --- stderr ---
+T error: this Tight literal breaks its rule: `fn p -> p.second - p.first < 3` is false
+T   --> main.nomi:33:9
+T    |
+T 33 |     dbg Tight(1, 9)
+T    |         ^^^^^^^^^^^
+T    = help: a literal is checked when the program is compiled; a value known only when it runs goes through `Tight.option_from(...)`, an `Option<Tight>`
+T
+C TestSubtype_NoRouteBuildsATupleThatBreaksItsRule@2c477835
+A run main.nomi
+E 1
+N 0
+H 11817ef0da01fc684a9b3f15a2e74c10059590b274c52f1c21851551beb6aad3
+S -- main.nomi 477 --
+S subtype Asc (Int, Int)
+S     when fn p -> p.first <= p.second
+S end
+S
+S subtype Tight Asc
+S     when fn p -> p.second - p.first < 3
+S end
+S
+S subtype Sorted2<T> (T, T) where T: Comparable
+S     when fn p -> p.first <= p.second
+S end
+S
+S type Ordered (Int, Int)
+S     when fn p -> p.first <= p.second
+S end
+S
+S type Held Asc end
+S
+S struct Span
+S     ends:  Asc
+S     label: String
+S end
+S
+S fn width(Asc(low, high): Asc) -> Int
+S     high - low
+S end
+S
+S fn unit() -> Asc
+S     (0, 1)
+S end
+S
+S fn main()
+S     dbg Tight((1, 9))
+S end
+S
+S
+T --- stderr ---
+T error: this Tight literal breaks its rule: `fn p -> p.second - p.first < 3` is false
+T   --> main.nomi:33:15
+T    |
+T 33 |     dbg Tight((1, 9))
+T    |               ^^^^^^
+T    = help: a literal is checked when the program is compiled; a value known only when it runs goes through `Tight.option_from(...)`, an `Option<Tight>`
+T
+C TestSubtype_NoRouteBuildsATupleThatBreaksItsRule@33e9c556
+A run main.nomi
+E 1
+N 0
+H fd4e1e1778590b392df223a3af796ecb32834d0dd2ec76711b28965c395274f7
+S -- main.nomi 505 --
+S subtype Asc (Int, Int)
+S     when fn p -> p.first <= p.second
+S end
+S
+S subtype Tight Asc
+S     when fn p -> p.second - p.first < 3
+S end
+S
+S subtype Sorted2<T> (T, T) where T: Comparable
+S     when fn p -> p.first <= p.second
+S end
+S
+S type Ordered (Int, Int)
+S     when fn p -> p.first <= p.second
+S end
+S
+S type Held Asc end
+S
+S struct Span
+S     ends:  Asc
+S     label: String
+S end
+S
+S fn width(Asc(low, high): Asc) -> Int
+S     high - low
+S end
+S
+S fn unit() -> Asc
+S     (0, 1)
+S end
+S
+S fn unit2() -> Asc
+S     (2, 1)
+S end
+S
+S fn main()
+S     dbg unit2()
+S end
+S
+S
+T --- stderr ---
+T error: this Asc literal breaks its rule: `fn p -> p.first <= p.second` is false
+T   --> main.nomi:33:5
+T    |
+T 33 |     (2, 1)
+T    |     ^^^^^^
+T    = help: a literal is checked when the program is compiled; a value known only when it runs goes through `Asc.option_from(...)`, an `Option<Asc>`
+T
+C TestSubtype_NoRouteBuildsATupleThatBreaksItsRule@5f52754e
+A run main.nomi
+E 1
+N 0
+H 75c581476875c2dd3e15922477648fc7d4c848d76936f7a6fc66e5f29072c549
+S -- main.nomi 483 --
+S subtype Asc (Int, Int)
+S     when fn p -> p.first <= p.second
+S end
+S
+S subtype Tight Asc
+S     when fn p -> p.second - p.first < 3
+S end
+S
+S subtype Sorted2<T> (T, T) where T: Comparable
+S     when fn p -> p.first <= p.second
+S end
+S
+S type Ordered (Int, Int)
+S     when fn p -> p.first <= p.second
+S end
+S
+S type Held Asc end
+S
+S struct Span
+S     ends:  Asc
+S     label: String
+S end
+S
+S fn width(Asc(low, high): Asc) -> Int
+S     high - low
+S end
+S
+S fn unit() -> Asc
+S     (0, 1)
+S end
+S
+S fn main()
+S     dbg Sorted2(("b", "a"))
+S end
+S
+S
+T --- stderr ---
+T error: this Sorted2<String> literal breaks its rule: `fn p -> p.first <= p.second` is false
+T   --> main.nomi:33:17
+T    |
+T 33 |     dbg Sorted2(("b", "a"))
+T    |                 ^^^^^^^^^^
+T    = help: a literal is checked when the program is compiled; a value known only when it runs goes through `Sorted2.option_from(...)`, an `Option<Sorted2<String>>`
+T
+C TestSubtype_NoRouteBuildsATupleThatBreaksItsRule@7183dacc
+A run main.nomi
+E 1
+N 0
+H 76ed8c6b7843f34dcdb6f60966057a973a1208f175bbf591ec78fb191153b2af
+S -- main.nomi 473 --
+S subtype Asc (Int, Int)
+S     when fn p -> p.first <= p.second
+S end
+S
+S subtype Tight Asc
+S     when fn p -> p.second - p.first < 3
+S end
+S
+S subtype Sorted2<T> (T, T) where T: Comparable
+S     when fn p -> p.first <= p.second
+S end
+S
+S type Ordered (Int, Int)
+S     when fn p -> p.first <= p.second
+S end
+S
+S type Held Asc end
+S
+S struct Span
+S     ends:  Asc
+S     label: String
+S end
+S
+S fn width(Asc(low, high): Asc) -> Int
+S     high - low
+S end
+S
+S fn unit() -> Asc
+S     (0, 1)
+S end
+S
+S fn main()
+S     dbg Asc(2, 1)
+S end
+S
+S
+T --- stderr ---
+T error: this Asc literal breaks its rule: `fn p -> p.first <= p.second` is false
+T   --> main.nomi:33:9
+T    |
+T 33 |     dbg Asc(2, 1)
+T    |         ^^^^^^^^^
+T    = help: a literal is checked when the program is compiled; a value known only when it runs goes through `Asc.option_from(...)`, an `Option<Asc>`
+T
+C TestSubtype_NoRouteBuildsATupleThatBreaksItsRule@75945e99
+A run main.nomi
+E 1
+N 0
+H 6484ddc0fbc55b43221bd9e558380d9c27e57625f1cdfabc7cb1f0bbf56eccad
+S -- main.nomi 477 --
+S subtype Asc (Int, Int)
+S     when fn p -> p.first <= p.second
+S end
+S
+S subtype Tight Asc
+S     when fn p -> p.second - p.first < 3
+S end
+S
+S subtype Sorted2<T> (T, T) where T: Comparable
+S     when fn p -> p.first <= p.second
+S end
+S
+S type Ordered (Int, Int)
+S     when fn p -> p.first <= p.second
+S end
+S
+S type Held Asc end
+S
+S struct Span
+S     ends:  Asc
+S     label: String
+S end
+S
+S fn width(Asc(low, high): Asc) -> Int
+S     high - low
+S end
+S
+S fn unit() -> Asc
+S     (0, 1)
+S end
+S
+S fn main()
+S     dbg width((2, 1))
+S end
+S
+S
+T --- stderr ---
+T error: this Asc literal breaks its rule: `fn p -> p.first <= p.second` is false
+T   --> main.nomi:33:15
+T    |
+T 33 |     dbg width((2, 1))
+T    |               ^^^^^^
+T    = help: a literal is checked when the program is compiled; a value known only when it runs goes through `Asc.option_from(...)`, an `Option<Asc>`
+T
+C TestSubtype_NoRouteBuildsATupleThatBreaksItsRule@77ab0bf6
+A run main.nomi
+E 1
+N 0
+H d47c52a341742d83caa34dde388a17f2e0777fe7831c6b04d8e8979521584d67
+S -- main.nomi 503 --
+S subtype Asc (Int, Int)
+S     when fn p -> p.first <= p.second
+S end
+S
+S subtype Tight Asc
+S     when fn p -> p.second - p.first < 3
+S end
+S
+S subtype Sorted2<T> (T, T) where T: Comparable
+S     when fn p -> p.first <= p.second
+S end
+S
+S type Ordered (Int, Int)
+S     when fn p -> p.first <= p.second
+S end
+S
+S type Held Asc end
+S
+S struct Span
+S     ends:  Asc
+S     label: String
+S end
+S
+S fn width(Asc(low, high): Asc) -> Int
+S     high - low
+S end
+S
+S fn unit() -> Asc
+S     (0, 1)
+S end
+S
+S fn main()
+S     xs: List<Asc> = [(1, 2), (2, 1)]
+S     dbg xs
+S end
+S
+S
+T --- stderr ---
+T error: this Asc literal breaks its rule: `fn p -> p.first <= p.second` is false
+T   --> main.nomi:33:30
+T    |
+T 33 |     xs: List<Asc> = [(1, 2), (2, 1)]
+T    |                              ^^^^^^
+T    = help: a literal is checked when the program is compiled; a value known only when it runs goes through `Asc.option_from(...)`, an `Option<Asc>`
+T
+C TestSubtype_NoRouteBuildsATupleThatBreaksItsRule@794af3d2
+A run main.nomi
+E 1
+N 0
+H ca9fd2859ce42646fd2bdda67f6219d91ac07085be9fb2ae4c140a3fd882d4d3
+S -- main.nomi 487 --
+S subtype Asc (Int, Int)
+S     when fn p -> p.first <= p.second
+S end
+S
+S subtype Tight Asc
+S     when fn p -> p.second - p.first < 3
+S end
+S
+S subtype Sorted2<T> (T, T) where T: Comparable
+S     when fn p -> p.first <= p.second
+S end
+S
+S type Ordered (Int, Int)
+S     when fn p -> p.first <= p.second
+S end
+S
+S type Held Asc end
+S
+S struct Span
+S     ends:  Asc
+S     label: String
+S end
+S
+S fn width(Asc(low, high): Asc) -> Int
+S     high - low
+S end
+S
+S fn unit() -> Asc
+S     (0, 1)
+S end
+S
+S fn main()
+S     t: Tight = (2, 1)
+S     dbg t
+S end
+S
+S
+T --- stderr ---
+T error: this Tight literal breaks the rule of Asc, a supertype of it: `fn p -> p.first <= p.second` is false
+T   --> main.nomi:33:16
+T    |
+T 33 |     t: Tight = (2, 1)
+T    |                ^^^^^^
+T    = help: a literal is checked when the program is compiled; a value known only when it runs goes through `Tight.option_from(...)`, an `Option<Tight>`
+T
+C TestSubtype_NoRouteBuildsATupleThatBreaksItsRule@7a28768b
+A run main.nomi
+E 1
+N 0
+H 147f07b775b2e1d14fb8746a267d50f96f02683356f942bf2ae51e001552b730
+S -- main.nomi 479 --
+S subtype Asc (Int, Int)
+S     when fn p -> p.first <= p.second
+S end
+S
+S subtype Tight Asc
+S     when fn p -> p.second - p.first < 3
+S end
+S
+S subtype Sorted2<T> (T, T) where T: Comparable
+S     when fn p -> p.first <= p.second
+S end
+S
+S type Ordered (Int, Int)
+S     when fn p -> p.first <= p.second
+S end
+S
+S type Held Asc end
+S
+S struct Span
+S     ends:  Asc
+S     label: String
+S end
+S
+S fn width(Asc(low, high): Asc) -> Int
+S     high - low
+S end
+S
+S fn unit() -> Asc
+S     (0, 1)
+S end
+S
+S fn main()
+S     dbg Ordered((2, 1))
+S end
+S
+S
+T --- stderr ---
+T error: this Ordered literal breaks its rule: `fn p -> p.first <= p.second` is false
+T   --> main.nomi:33:17
+T    |
+T 33 |     dbg Ordered((2, 1))
+T    |                 ^^^^^^
+T    = help: a literal is checked when the program is compiled; a value known only when it runs goes through `Ordered.option_from(...)`, an `Option<Ordered>`
+T
+C TestSubtype_NoRouteBuildsATupleThatBreaksItsRule@9750cf74
+A run main.nomi
+E 1
+N 0
+H adf029f1210df7f710aee9bd5e64d9921de9eaa7e2ad566c3e6e69e3dfeb6002
+S -- main.nomi 477 --
+S subtype Asc (Int, Int)
+S     when fn p -> p.first <= p.second
+S end
+S
+S subtype Tight Asc
+S     when fn p -> p.second - p.first < 3
+S end
+S
+S subtype Sorted2<T> (T, T) where T: Comparable
+S     when fn p -> p.first <= p.second
+S end
+S
+S type Ordered (Int, Int)
+S     when fn p -> p.first <= p.second
+S end
+S
+S type Held Asc end
+S
+S struct Span
+S     ends:  Asc
+S     label: String
+S end
+S
+S fn width(Asc(low, high): Asc) -> Int
+S     high - low
+S end
+S
+S fn unit() -> Asc
+S     (0, 1)
+S end
+S
+S fn main()
+S     dbg Sorted2(2, 1)
+S end
+S
+S
+T --- stderr ---
+T error: this Sorted2<Int> literal breaks its rule: `fn p -> p.first <= p.second` is false
+T   --> main.nomi:33:9
+T    |
+T 33 |     dbg Sorted2(2, 1)
+T    |         ^^^^^^^^^^^^^
+T    = help: a literal is checked when the program is compiled; a value known only when it runs goes through `Sorted2.option_from(...)`, an `Option<Sorted2<Int>>`
+T
+C TestSubtype_NoRouteBuildsATupleThatBreaksItsRule@b5ec8c51
+A run main.nomi
+E 1
+N 0
+H e641a5b65ef81ab005b3905af33437dcbe42f19a2db14d2df1526c785ef52b84
+S -- main.nomi 499 --
+S subtype Asc (Int, Int)
+S     when fn p -> p.first <= p.second
+S end
+S
+S subtype Tight Asc
+S     when fn p -> p.second - p.first < 3
+S end
+S
+S subtype Sorted2<T> (T, T) where T: Comparable
+S     when fn p -> p.first <= p.second
+S end
+S
+S type Ordered (Int, Int)
+S     when fn p -> p.first <= p.second
+S end
+S
+S type Held Asc end
+S
+S struct Span
+S     ends:  Asc
+S     label: String
+S end
+S
+S fn width(Asc(low, high): Asc) -> Int
+S     high - low
+S end
+S
+S fn unit() -> Asc
+S     (0, 1)
+S end
+S
+S fn main()
+S     o: Option<Asc> = Some((2, 1))
+S     dbg o
+S end
+S
+S
+T --- stderr ---
+T error: this Asc literal breaks its rule: `fn p -> p.first <= p.second` is false
+T   --> main.nomi:33:27
+T    |
+T 33 |     o: Option<Asc> = Some((2, 1))
+T    |                           ^^^^^^
+T    = help: a literal is checked when the program is compiled; a value known only when it runs goes through `Asc.option_from(...)`, an `Option<Asc>`
+T
+C TestSubtype_NoRouteBuildsATupleThatBreaksItsRule@b7625520
+A run main.nomi
+E 1
+N 0
+H 9a091e7e226f8e0760b9d16db8ef32fc387f9393690986fd2a883eb7b555e450
+S -- main.nomi 475 --
+S subtype Asc (Int, Int)
+S     when fn p -> p.first <= p.second
+S end
+S
+S subtype Tight Asc
+S     when fn p -> p.second - p.first < 3
+S end
+S
+S subtype Sorted2<T> (T, T) where T: Comparable
+S     when fn p -> p.first <= p.second
+S end
+S
+S type Ordered (Int, Int)
+S     when fn p -> p.first <= p.second
+S end
+S
+S type Held Asc end
+S
+S struct Span
+S     ends:  Asc
+S     label: String
+S end
+S
+S fn width(Asc(low, high): Asc) -> Int
+S     high - low
+S end
+S
+S fn unit() -> Asc
+S     (0, 1)
+S end
+S
+S fn main()
+S     dbg Asc((2, 1))
+S end
+S
+S
+T --- stderr ---
+T error: this Asc literal breaks its rule: `fn p -> p.first <= p.second` is false
+T   --> main.nomi:33:13
+T    |
+T 33 |     dbg Asc((2, 1))
+T    |             ^^^^^^
+T    = help: a literal is checked when the program is compiled; a value known only when it runs goes through `Asc.option_from(...)`, an `Option<Asc>`
+T
+C TestSubtype_NoRouteBuildsATupleThatBreaksItsRule@c784e492
+A run main.nomi
+E 1
+N 0
+H 95183731b82244dfe2d8a7830d0634b899c5ed9dafab30ab81577880a4f32aab
+S -- main.nomi 494 --
+S subtype Asc (Int, Int)
+S     when fn p -> p.first <= p.second
+S end
+S
+S subtype Tight Asc
+S     when fn p -> p.second - p.first < 3
+S end
+S
+S subtype Sorted2<T> (T, T) where T: Comparable
+S     when fn p -> p.first <= p.second
+S end
+S
+S type Ordered (Int, Int)
+S     when fn p -> p.first <= p.second
+S end
+S
+S type Held Asc end
+S
+S struct Span
+S     ends:  Asc
+S     label: String
+S end
+S
+S fn width(Asc(low, high): Asc) -> Int
+S     high - low
+S end
+S
+S fn unit() -> Asc
+S     (0, 1)
+S end
+S
+S fn main()
+S     dbg Span{ends: (2, 1), label: "s"}
+S end
+S
+S
+T --- stderr ---
+T error: this Asc literal breaks its rule: `fn p -> p.first <= p.second` is false
+T   --> main.nomi:33:20
+T    |
+T 33 |     dbg Span{ends: (2, 1), label: "s"}
+T    |                    ^^^^^^
+T    = help: a literal is checked when the program is compiled; a value known only when it runs goes through `Asc.option_from(...)`, an `Option<Asc>`
+T
+C TestSubtype_NoRouteBuildsATupleThatBreaksItsRule@cae904ea
+A run main.nomi
+E 1
+N 0
+H f764a58ffdb8614a2b4e26564cc8add818b72105056e8a9992284db2b2242edf
+S -- main.nomi 522 --
+S subtype Asc (Int, Int)
+S     when fn p -> p.first <= p.second
+S end
+S
+S subtype Tight Asc
+S     when fn p -> p.second - p.first < 3
+S end
+S
+S subtype Sorted2<T> (T, T) where T: Comparable
+S     when fn p -> p.first <= p.second
+S end
+S
+S type Ordered (Int, Int)
+S     when fn p -> p.first <= p.second
+S end
+S
+S type Held Asc end
+S
+S struct Span
+S     ends:  Asc
+S     label: String
+S end
+S
+S fn width(Asc(low, high): Asc) -> Int
+S     high - low
+S end
+S
+S fn unit() -> Asc
+S     (0, 1)
+S end
+S
+S fn main()
+S     s = Span{ends: (1, 2), label: "s"}
+S     dbg {..s, ends: (2, 1)}
+S end
+S
+S
+T --- stderr ---
+T error: this Asc literal breaks its rule: `fn p -> p.first <= p.second` is false
+T   --> main.nomi:34:21
+T    |
+T 34 |     dbg {..s, ends: (2, 1)}
+T    |                     ^^^^^^
+T    = help: a literal is checked when the program is compiled; a value known only when it runs goes through `Asc.option_from(...)`, an `Option<Asc>`
+T
+C TestSubtype_NoRouteBuildsATupleThatBreaksItsRule@dbab08a3
+A run main.nomi
+E 1
+N 0
+H a8877c054f937c45714c9b633ca342d8f81b811f386caff873ce4d5ed7f7f473
+S -- main.nomi 502 --
+S subtype Asc (Int, Int)
+S     when fn p -> p.first <= p.second
+S end
+S
+S subtype Tight Asc
+S     when fn p -> p.second - p.first < 3
+S end
+S
+S subtype Sorted2<T> (T, T) where T: Comparable
+S     when fn p -> p.first <= p.second
+S end
+S
+S type Ordered (Int, Int)
+S     when fn p -> p.first <= p.second
+S end
+S
+S type Held Asc end
+S
+S struct Span
+S     ends:  Asc
+S     label: String
+S end
+S
+S fn width(Asc(low, high): Asc) -> Int
+S     high - low
+S end
+S
+S fn unit() -> Asc
+S     (0, 1)
+S end
+S
+S fn main()
+S     n: (Asc, Asc) = ((1, 2), (2, 1))
+S     dbg n
+S end
+S
+S
+T --- stderr ---
+T error: this Asc literal breaks its rule: `fn p -> p.first <= p.second` is false
+T   --> main.nomi:33:30
+T    |
+T 33 |     n: (Asc, Asc) = ((1, 2), (2, 1))
+T    |                              ^^^^^^
+T    = help: a literal is checked when the program is compiled; a value known only when it runs goes through `Asc.option_from(...)`, an `Option<Asc>`
+T
+C TestSubtype_NoRouteBuildsATupleThatBreaksItsRule@e5396bd7
+A run main.nomi
+E 1
+N 0
+H a01a87d3e197a29b8f7bf009c55f7e278401e57897b56eb8ff90579eec26899a
+S -- main.nomi 477 --
+S subtype Asc (Int, Int)
+S     when fn p -> p.first <= p.second
+S end
+S
+S subtype Tight Asc
+S     when fn p -> p.second - p.first < 3
+S end
+S
+S subtype Sorted2<T> (T, T) where T: Comparable
+S     when fn p -> p.first <= p.second
+S end
+S
+S type Ordered (Int, Int)
+S     when fn p -> p.first <= p.second
+S end
+S
+S type Held Asc end
+S
+S struct Span
+S     ends:  Asc
+S     label: String
+S end
+S
+S fn width(Asc(low, high): Asc) -> Int
+S     high - low
+S end
+S
+S fn unit() -> Asc
+S     (0, 1)
+S end
+S
+S fn main()
+S     dbg Ordered(2, 1)
+S end
+S
+S
+T --- stderr ---
+T error: this Ordered literal breaks its rule: `fn p -> p.first <= p.second` is false
+T   --> main.nomi:33:9
+T    |
+T 33 |     dbg Ordered(2, 1)
+T    |         ^^^^^^^^^^^^^
+T    = help: a literal is checked when the program is compiled; a value known only when it runs goes through `Ordered.option_from(...)`, an `Option<Ordered>`
+T
+C TestSubtype_NoRouteBuildsATupleThatBreaksItsRule@e81acef8
+A run main.nomi
+E 1
+N 0
+H 6cd9f5cb8ae593a96ffe385b668b9f5e174a4aed497d7521c048106be3e97c06
+S -- main.nomi 535 --
+S subtype Asc (Int, Int)
+S     when fn p -> p.first <= p.second
+S end
+S
+S subtype Tight Asc
+S     when fn p -> p.second - p.first < 3
+S end
+S
+S subtype Sorted2<T> (T, T) where T: Comparable
+S     when fn p -> p.first <= p.second
+S end
+S
+S type Ordered (Int, Int)
+S     when fn p -> p.first <= p.second
+S end
+S
+S type Held Asc end
+S
+S struct Span
+S     ends:  Asc
+S     label: String
+S end
+S
+S fn width(Asc(low, high): Asc) -> Int
+S     high - low
+S end
+S
+S fn unit() -> Asc
+S     (0, 1)
+S end
+S
+S fn main()
+S     s = Span{ends: (1, 2), label: "s"}
+S     dbg Struct.update(s, {ends: (2, 1)})
+S end
+S
+S
+T --- stderr ---
+T error: this Asc literal breaks its rule: `fn p -> p.first <= p.second` is false
+T   --> main.nomi:34:33
+T    |
+T 34 |     dbg Struct.update(s, {ends: (2, 1)})
+T    |                                 ^^^^^^
+T    = help: a literal is checked when the program is compiled; a value known only when it runs goes through `Asc.option_from(...)`, an `Option<Asc>`
+T
+C TestSubtype_NoRouteBuildsATupleThatBreaksItsRule@f075e630
+A run main.nomi
+E 1
+N 0
+H 49e0b170e6c7d92ccb63bd885572b196d40bc11e3f8688ed09710b87b432f614
+S -- main.nomi 500 --
+S subtype Asc (Int, Int)
+S     when fn p -> p.first <= p.second
+S end
+S
+S subtype Tight Asc
+S     when fn p -> p.second - p.first < 3
+S end
+S
+S subtype Sorted2<T> (T, T) where T: Comparable
+S     when fn p -> p.first <= p.second
+S end
+S
+S type Ordered (Int, Int)
+S     when fn p -> p.first <= p.second
+S end
+S
+S type Held Asc end
+S
+S struct Span
+S     ends:  Asc
+S     label: String
+S end
+S
+S fn width(Asc(low, high): Asc) -> Int
+S     high - low
+S end
+S
+S fn unit() -> Asc
+S     (0, 1)
+S end
+S
+S fn main()
+S     g: Sorted2<Float> = (2.0, 1.5)
+S     dbg g
+S end
+S
+S
+T --- stderr ---
+T error: this Sorted2<Float> literal breaks its rule: `fn p -> p.first <= p.second` is false
+T   --> main.nomi:33:25
+T    |
+T 33 |     g: Sorted2<Float> = (2.0, 1.5)
+T    |                         ^^^^^^^^^^
+T    = help: a literal is checked when the program is compiled; a value known only when it runs goes through `Sorted2.option_from(...)`, an `Option<Sorted2<Float>>`
+T

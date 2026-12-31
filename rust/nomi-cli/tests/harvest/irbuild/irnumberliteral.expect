@@ -1,0 +1,244 @@
+# Programs that tests of the Go compiler and engine ran, and what each prints.
+# rust/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 5
+declared-cases 0
+failing 0
+C TestIRBytes_LiteralIsAByteConstant@a21063a1
+A run main.nomi
+E 0
+N 0
+H 38a407cd7d38b41132709485046d7817571b73c32433877751399e229ce11ce2
+S -- main.nomi 60 --
+S import std::io
+S fn main()
+S  b: Byte = 0x81
+S  io.inspect(b)
+S end
+S
+S
+T 129
+T
+C TestIRBytes_Literals@84e4789c
+A run main.nomi
+E 0
+N 0
+H c2a80c2a1f34cc04165878693b5c12e49cfbf0c014996f75d4f8efd9e5fbb8a4
+S -- main.nomi 809 --
+S import std::io
+S struct Header
+S  tag: Byte
+S  length: Int
+S end
+S fn marker() -> Byte
+S     0xFF
+S end
+S fn name(b: Byte) -> String
+S  case b
+S   0x00 -> "nul"
+S   0x7F -> "del"
+S   _ -> "other"
+S  end
+S end
+S fn main()
+S  b: Byte = 0x81
+S  bytes: List<Byte> = [0x81, 0x00, 10]
+S  header = Header{tag: 7, length: 300}
+S  io.inspect(b)
+S  io.inspect(bytes)
+S  io.inspect(header)
+S  io.inspect(marker())
+S  io.inspect(name(0x7F))
+S  io.inspect(name(b))
+S  io.inspect(b == 0x81)
+S  io.inspect(0x80 == b)
+S  io.inspect(b &&& 0x7F)
+S  io.inspect(0x0F ||| b)
+S  io.inspect(bytes == [0x81, 0x00, 0x0A])
+S  io.inspect(Bytes.from_list([104, 105]) |> Bytes.to_string())
+S  io.inspect(case Some(b)
+S   Some(0x81) -> "some"
+S   _ -> "none"
+S  end)
+S  io.inspect(case (b, 1)
+S   (0x81, 1) -> "pair"
+S   _ -> "other"
+S  end)
+S  io.inspect(bytes |> Iter.map(fn x -> x &&& 0x80) |> Iter.to_list())
+S end
+S
+S
+T 129
+T [129, 0, 10]
+T Header{tag: 7, length: 300}
+T 255
+T "del"
+T "other"
+T True
+T False
+T 1
+T 143
+T True
+T Ok("hi")
+T "some"
+T "pair"
+T [128, 0, 0]
+T
+C TestIRNumberLiterals_AreConstantsOfTheirType@d8ec7ad6
+A run main.nomi
+E 0
+N 0
+H 62abfea7a95d3082e9d711ddb666d908363aa2f0eff3e280f5c2eca2be1dc3a9
+S -- main.nomi 92 --
+S import std::io
+S fn main()
+S  x: Float = 3
+S  d: Decimal = 1.50
+S  io.inspect(x)
+S  io.inspect(d)
+S end
+S
+S
+T 3.0
+T 1.50d
+T
+C TestIRNumberLiterals_TakeTheTypeOfTheLiteralBesideThem@626e9dad
+A run main.nomi
+E 0
+N 0
+H f2633310cc269a9b8c3dce80414ccf0d8e27bc87b0c1df0521aba5f20d6d78a2
+S -- main.nomi 332 --
+S import std::io
+S fn main()
+S  n: Decimal = 1.50d
+S  io.inspect(1d / 4)
+S  io.inspect(1 + 1.50d)
+S  io.inspect(0.5 + 1d)
+S  io.inspect((1 + 2) * 1.5d)
+S  io.inspect(1 + 2.5)
+S  io.inspect(1 == 1.0)
+S  io.inspect(2 < 1.5d)
+S  io.inspect(7 / 2)
+S  io.inspect(Add.add<Float>(1, 2))
+S  io.inspect(Divide.divide(n, 4))
+S  io.inspect(n |> Multiply.multiply(2))
+S end
+S
+S
+T 0.25d
+T 2.50d
+T 1.5d
+T 4.5d
+T 3.5
+T True
+T False
+T 3
+T 3.0
+T 0.375d
+T 3.00d
+T
+C TestIRNumberLiterals_TakeTheTypeTheirPositionExpects@21c559d1
+A run main.nomi
+E 0
+N 0
+H 8fa09e7149f28144658e1f981e4d0b85bc0a73b74412de684828966658062f6a
+S -- main.nomi 1133 --
+S import std::io
+S struct Price
+S  amount: Decimal
+S  weight: Float
+S end
+S fn half() -> Float
+S  7 / 2
+S end
+S fn scale(x: Float, by: Float = 2) -> Float
+S  x * by
+S end
+S fn same<T>(a: T) -> T
+S  a
+S end
+S fn pick<T>(_a: T, b: T) -> T
+S  b
+S end
+S fn kind(x: Float) -> String
+S  case x
+S   0 -> "zero"
+S   _ -> "other"
+S  end
+S end
+S fn cents(d: Decimal) -> String
+S  case d
+S   0.25 -> "quarter"
+S   _ -> "other"
+S  end
+S end
+S fn main()
+S  x: Float = 2.5
+S  n: Decimal = 1.50d
+S  d: Decimal = 1.50
+S  w: Decimal = 4.0
+S  f: Float = 2
+S  io.inspect(d)
+S  io.inspect(w)
+S  io.inspect(f)
+S  io.inspect(half())
+S  io.inspect(scale(1.5))
+S  io.inspect(Price{amount: 3, weight: 1})
+S  io.inspect([x, 2])
+S  o: Option<Decimal> = Some(1)
+S  io.inspect(o)
+S  io.inspect(same<Float>(2))
+S  io.inspect(if x > 1 then x else 0)
+S  io.inspect(kind(0.0))
+S  io.inspect(cents(0.25d))
+S  io.inspect(n * 2)
+S  io.inspect(2 * n)
+S  io.inspect(n + 0.5)
+S  io.inspect(n / 4)
+S  io.inspect(x / 2)
+S  io.inspect(n == 1.5)
+S  io.inspect(n > 0)
+S  io.inspect(0 < x)
+S  g: Float = -(1 + 2) / 4
+S  io.inspect(g)
+S  h: Decimal = 7 / 2
+S  io.inspect(h)
+S  io.inspect(pick(n, 2))
+S  io.inspect(pick(2, n))
+S  p: PositiveFloat = 3
+S  io.inspect(p)
+S  io.inspect(7 / 2)
+S  io.inspect(2.5)
+S end
+S
+S
+T 1.50d
+T 4.0d
+T 2.0
+T 3.5
+T 3.0
+T Price{amount: 3d, weight: 1.0}
+T [2.5, 2.0]
+T Some(1d)
+T 2.0
+T 2.5
+T "zero"
+T "quarter"
+T 3.00d
+T 3.00d
+T 2.00d
+T 0.375d
+T 1.25
+T True
+T True
+T True
+T -0.75
+T 3.5d
+T 2d
+T 1.50d
+T 3.0
+T 3
+T 2.5
+T
