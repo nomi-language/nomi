@@ -139,6 +139,10 @@ fn a_workspace_that_loses_a_member() {
         matches!(&in_manifest[..], [(0, x)] if x.starts_with("this package is under the workspace")),
         "{in_manifest:?}"
     );
+    // The edit of the workspace that lists it is not offered yet. This fails
+    // once it is, and then holds the edit.
+    session.shown = session.last[&at_main].clone();
+    assert_eq!(fixes(&mut session, &at_main, 0), [json!(null); 0]);
     folder.write("nomi-workspace.toml", LISTED);
     session.on_disk(&[(&uri, 2)]);
     session.rest();

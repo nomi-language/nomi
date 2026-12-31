@@ -179,3 +179,69 @@ fn a_request_that_is_canceled() {
     let found = session.ask("textDocument/hover", params(&uri, (3, 5)));
     assert!(found.unwrap().to_string().contains("area"));
 }
+
+/// An error that names another place has it as a place for a client that shows
+/// those, and in its message for any other.
+#[test]
+fn what_a_client_can_show() {
+    let text = "fn count() -> Int\n    \"three\"\nend\n\nfn main()\n    _ = count()\nend\n";
+    let folder = Folder::new("related", &[("main.nomi", text)]);
+    let uri = folder.uri("main.nomi");
+    for takes_related in [true, false] {
+        let mut session = Session::start();
+        let publish = json!({"publishDiagnostics": {"relatedInformation": takes_related}});
+        let capabilities = json!({"textDocument": publish});
+        let of = json!({"rootUri": uri::of(&folder.0), "capabilities": capabilities});
+        session.ask("initialize", of).unwrap();
+        session.tell("initialized", json!({}));
+        session.open(&uri, text);
+        session.published(&uri);
+        let found = &session.last[&uri][0];
+        let places = found["relatedInformation"].as_array().map_or(0, Vec::len);
+        let message = found["message"].as_str().unwrap();
+        assert_eq!(
+            (places > 0, message.contains("note: ")),
+            (takes_related, !takes_related),
+            "{found}"
+        );
+    }
+}
+
+/// The range of each name of an outline holds the name and what is below it.
+/// An editor refuses an outline where one does not.
+#[test]
+fn the_outlines_of_std() {
+    fn holds(outer: &Value, inner: &Value) -> bool {
+        let place = |x: &Value| (x["line"].as_u64(), x["character"].as_u64());
+        place(&outer["start"]) <= place(&inner["start"])
+            && place(&inner["end"]) <= place(&outer["end"])
+    }
+    fn look(path: &Path, all: &Value) -> usize {
+        let one = |x: &Value| {
+            assert!(holds(&x["range"], &x["selectionRange"]), "{path:?}: {x}");
+            let below = x["children"].as_array().into_iter().flatten();
+            for y in below {
+                assert!(holds(&x["range"], &y["range"]), "{path:?}: {y} in {x}");
+            }
+            1 + look(path, &x["children"])
+        };
+        all.as_array().into_iter().flatten().map(one).sum()
+    }
+    let std = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../std");
+    let folder = Folder::new("outlines", &[]);
+    let mut session = Session::here(&folder.0, LIMIT);
+    let mut names = 0;
+    for file in fs::read_dir(std).unwrap() {
+        let path = file.unwrap().path();
+        if path.extension().is_none_or(|x| x != "nomi") {
+            continue;
+        }
+        let text = fs::read_to_string(&path).unwrap();
+        let uri = folder.uri(path.file_name().unwrap().to_str().unwrap());
+        session.open(&uri, &text);
+        let found = session.ask("textDocument/documentSymbol", params(&uri, (0, 0)));
+        names += look(&path, &found.unwrap());
+        session.close(&uri);
+    }
+    assert!(names > 1000, "{names}");
+}

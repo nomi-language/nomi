@@ -1173,11 +1173,13 @@ streams. `Session::here` has the server in the test's process, for what is said
 once it has nothing left to do and for a request that does not wait. A test
 waits for a message, and never for a time. `edits`, `disk`, `manifests`,
 `lowered`, `std_files` and `protocol` each hold one part.
+
 `rust/nomi-lsp/tests/cases/questions.txt` has programs, each with questions and
 what the server says to them, and `the_answers_are_those_of_the_cases`
 (`rust/nomi-lsp/tests/export/cases.rs`) requires those answers with no Go. The
 module's doc has the form. Most of the programs are the small ones that the Go
-server's tests ask about. They were taken from a whole export by the kind of
+server's tests ask about, and each of those tests that asks one thing of one text
+has some. The others were taken from a whole export by the kind of
 question, by the reason for which an answer is another than Go's, and until they
 reached all but some thirty of the regions of `nomi-lsp`, `nomi-hover`,
 `nomi-complete` and `nomi-query` that the export's `snippets`, `edits`, `broken`

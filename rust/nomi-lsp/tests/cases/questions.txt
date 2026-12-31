@@ -20206,6 +20206,387 @@ source
 definition
 |11:14 => ["<std>/json.nomi:434:15-434:21"]
 |
+== snippets lsp/TestFindDefinition_OnStdlibImplMethodResolvesToInterfaceMethod/01
+source
+|{"base":"std","document":"ranges.nomi","no_create":true,"no_related":true,"snippets":false}
+|// OPEN: ranges.nomi
+|import
+|    bool.Bool.{self, False, True}
+|    comparable.Comparable
+|    contains.Contains
+|    debug.Debug
+|    discrete.Discrete
+|    display.Display
+|    int.Int
+|    iter.Iter
+|    lists.List
+|    option.Option.{self, None, Some}
+|    steppable.Steppable
+|    strings.String
+|end
+|
+|//# Ranges: `1..5` holds 1 to 4, `1..=5` holds 1 to 5, and `Range.from(n)`
+|//# has no end. A range's own functions are `contains?`, `start`, `stop`,
+|//# `inclusive?`, `bounded?`, `from`, `naturals` and `step_by`.
+|//#
+|//# A range over a type that implements `Discrete`, such as `Int`, is also
+|//# an `Iter`, so every `Iter` function works on it: `Iter.to_list(1..=3)`
+|//# is `[1, 2, 3]` and `Iter.count(1..5)` is 4. An unbounded range is
+|//# `Iter.infinite?`. Limit it with `Iter.take` or `Iter.take_while`
+|//# before collecting it: `Iter.to_list` of one never finishes, which is a
+|//# compile error where the compiler can see the range is unbounded and an
+|//# error when the program runs otherwise. `Iter.known_count(r)` is
+|//# `Some(n)` for a bounded range and `None` for an unbounded one.
+|
+|/// A range of values of a `Comparable` type. A range literal makes one:
+|/// `1..5`, `"a".."z"` and `0.0..=1.0` hold their start, their end and
+|/// whether the range includes its end. A range from `Range.from(n)` or
+|/// `Range.naturals()` has no end.
+|///
+|/// A `Range<T>` is an `Iter<T>` when `T` is also `Discrete`. A range over
+|/// any other comparable type, such as `Float` or `String`, still answers
+|/// `contains?`.
+|//! assert Iter.to_list(1..=3) == [1, 2, 3]
+|//! assert Iter.count(1..5) == 4
+|//! assert Range.from(10) |> Iter.take(3) |> Iter.to_list() == [10, 11, 12]
+|//! assert Iter.known_count(1..5) == Some(4)
+|//! assert Iter.known_count(Range.from(1)) == None
+|//
+|pub opaque struct Range<T> where T: Comparable
+|    start:     T
+|    stop:      Option<T>
+|    inclusive: Bool
+|
+|    /// Returns the range that starts at `n` and has no end, a ClosedRange of
+|    /// `n`'s type. Where a `ClosedRange<NonNegativeInt>` is expected,
+|    /// `Range.from(2)` is one, and its literal start is checked when the
+|    /// program is compiled. As an iterator it is `Iter.infinite?`: limit
+|    /// it with `Iter.take` before `Iter.to_list` or any other function that
+|    /// must reach the end, which never finishes on it. An Int has no largest
+|    /// value, so the range goes on past 64 bits.
+|    //! assert Range.contains?(Range.from(1), 100)
+|    //! refute Range.bounded?(Range.from(1))
+|    //! assert Iter.infinite?(Range.from(1))
+|    //! assert Range.from(1) |> Range.step_by(2) |> Iter.infinite?()
+|    //! top = 9_223_372_036_854_775_807
+|    //! assert Range.from(top) |> Iter.take(2) |> Iter.to_list() == [top, top + 1]
+|    //! assert Range.contains?(Range.from(0.5), 2.25)
+|    //! refute Range.contains?(Range.from("m"), "a")
+|    //
+|    pub fn from<T>(n: T) -> ClosedRange<T> where T: Comparable
+|        must ClosedRange.option_from(Range{start: n, stop: None, inclusive: False})
+|    end
+|
+|    /// Returns the range of Ints that starts at 0 and has no end. Limit it
+|    /// with `Iter.take` before collecting it.
+|    //! assert Range.contains?(Range.naturals(), 0)
+|    //! refute Range.contains?(Range.naturals(), -1)
+|    //! assert Range.naturals() |> Iter.take(3) |> Iter.to_list() == [0, 1, 2]
+|    //
+|    pub fn naturals() -> ClosedRange<Int>
+|        Range.from(0)
+|    end
+|
+|    /// Returns a lazy `Iter` that walks the range in steps of `by`.
+|    ///
+|    /// A range iterates by itself only when its type is `Discrete`.
+|    /// `step_by` walks any range whose type is `Steppable` by the step's
+|    /// type: a `Range<Int>` steps by an `Int`, a `Range<Decimal>` by a
+|    /// `Decimal`, exactly, and a calendar type steps by `Days` when it
+|    /// implements `Steppable<Days>`.
+|    ///
+|    /// The walk goes the way `by` moves the start. A step that moves it down
+|    /// counts down from the start to the end, so `Range.step_by(5..=1, -1)`
+|    /// is 5, 4, 3, 2, 1, and `5..1` leaves out 1 as any exclusive range
+|    /// leaves out its end. A range whose end lies the other way from the
+|    /// step yields nothing (`Range.step_by(1..=5, -1)`), and so does a step
+|    /// that does not move. A plain `5..=1` is empty: only a step counts down.
+|    //! assert 1.0d..=1.3d
+|    //!     |> Range.step_by(0.1d)
+|    //!     |> Iter.to_list()
+|    //!     |> List.equal?([1.0d, 1.1d, 1.2d, 1.3d])
+|    //!
+|    //! assert 5..=1 |> Range.step_by(-1) |> Iter.to_list() == [5, 4, 3, 2, 1]
+|    //! assert 10..0 |> Range.step_by(-3) |> Iter.to_list() == [10, 7, 4, 1]
+|    //! assert 1..=5 |> Range.step_by(-1) |> Iter.to_list() == []
+|    //! assert 1..=5 |> Range.step_by(0) |> Iter.to_list() == []
+|    //! assert 5..=1 |> Iter.to_list() == []
+|    //
+|    pub fn step_by<T, S>(r: Range<T>, by: S) -> Iter<T> where T: Comparable and Steppable<S>
+|        StepByRange{range: r, by:}
+|    end
+|
+|    /// True if the range has an end. Check it before passing a range that
+|    /// may be unbounded to `Iter.to_list`.
+|    //! assert Range.bounded?(1..5)
+|    //! refute Range.bounded?(Range.from(1))
+|    //
+|    pub fn bounded?<T>(r: Range<T>) -> Bool
+|        case r.stop
+|            Some(_) -> True
+|            None    -> False
+|        end
+|    end
+|
+|    /// The value the range starts at, which it always contains unless it is
+|    /// empty.
+|    //! assert Range.start(2..5) == 2
+|    //! assert Range.start(Range.from(7)) == 7
+|    //
+|    pub fn start<T>(r: Range<T>) -> T
+|        r.start
+|    end
+|
+|    /// The range's end, `None` for an unbounded range. Whether the range
+|    /// holds it is `Range.inclusive?`. `BoundedRange.stop` returns the
+|    /// end itself.
+|    //! assert Range.stop(2..5) == Some(5)
+|    //! assert Range.stop(2..=5) == Some(5)
+|    //! assert Range.stop(Range.from(7)) == None
+|    //
+|    pub fn stop<T>(r: Range<T>) -> Option<T>
+|        r.stop
+|    end
+|
+|    /// Whether the range holds its end: `True` for `a..=b`, `False` for
+|    /// `a..b` and for an unbounded range, which has no end to hold.
+|    //! assert Range.inclusive?(2..=5)
+|    //! refute Range.inclusive?(2..5)
+|    //! refute Range.inclusive?(Range.from(7))
+|    //
+|    pub fn inclusive?<T>(r: Range<T>) -> Bool
+|        r.inclusive
+|    end
+|end
+|
+|/// A range that holds at least one value: `a..b` with `a < b`, `a..=b` with
+|/// `a <= b`, or an unbounded `Range.from(n)`. It is the parent of
+|/// `ClosedRange` and `BoundedRange`, so an error for a backward literal
+|/// names this rule. A Float range with a NaN end holds nothing, since no
+|/// value is `<=` NaN, so it is no NonEmptyRange. It is in the prelude.
+|//! import std::float.Float
+|//!
+|//! r: NonEmptyRange<Int> = 3..4
+|//! assert Range.contains?(r, Range.start(r))
+|//! assert NonEmptyRange.option_from(4..4) == None
+|//! assert NonEmptyRange.option_from(4..=4) == Some(4..=4)
+|//! assert NonEmptyRange.option_from(0.0..=Float.nan()) == None
+|//
+|pub subtype NonEmptyRange<T> Range<T> where T: Comparable
+|    when fn r ->
+|        Range.contains?(r, Range.start(r))
+|    end
+|end
+|
+|/// A non-empty range that holds its end, `a..=b` with `a <= b`, or an
+|/// unbounded `Range.from(n)`, which has no end. It is what `clamp` takes: a
+|/// value past an exclusive end has no last value in the range to go to. It
+|/// is in the prelude.
+|//! assert Int.clamp(15, 0..=10) == 10
+|//! assert ClosedRange.option_from(0..10) == None
+|//! assert ClosedRange.option_from(Range.from(0)) == Some(Range.from(0))
+|//
+|pub subtype ClosedRange<T> NonEmptyRange<T> where T: Comparable
+|    when fn r ->
+|        Range.inclusive?(r) or not Range.bounded?(r)
+|    end
+|end
+|
+|/// A non-empty range with an end, `a..b` with `a < b` or `a..=b` with
+|/// `a <= b`. It is what `random` draws from. It is in the prelude.
+|//! assert BoundedRange.option_from(1..=6) == Some(1..=6)
+|//! assert BoundedRange.option_from(Range.from(1)) == None
+|//
+|pub subtype BoundedRange<T> NonEmptyRange<T> where T: Comparable
+|    when fn r -> Range.bounded?(r)
+|
+|    /// The range's end, which a BoundedRange has: `Range.stop` with no
+|    /// `Option`. Whether the range holds it is `Range.inclusive?`.
+|    //! assert BoundedRange.stop(2..5) == 5
+|    //! assert BoundedRange.stop(2..=5) == 5
+|    //
+|    pub fn stop<T>(r: BoundedRange<T>) -> T where T: Comparable
+|        must Range.stop(r)
+|    end
+|end
+|
+|impl Contains for Range<T> where T: Comparable
+|    /// Whether `x` is in the range: two comparisons. An exclusive range
+|    /// leaves out its end, and an unbounded range checks only the start.
+|    //! assert Range.contains?(1..5, 1)
+|    //! assert Range.contains?(1..5, 3)
+|    //! refute Range.contains?(1..5, 5)
+|    //! refute Range.contains?(1..5, 0)
+|    //! assert Range.contains?(1..=5, 5)
+|    //! refute Range.contains?(1..=5, 6)
+|    //! assert Range.contains?(1.25d..=2.50d, 1.50d)
+|    //
+|    fn contains?(c: Range<T>, x: T) -> Bool
+|        case c.stop
+|            Some(e) ->
+|                if c.inclusive then
+|                    x >= c.start and x <= e
+|                else
+|                    x >= c.start and x < e
+|                end
+|
+|            None ->
+|                x >= c.start
+|        end
+|    end
+|end
+|
+|impl Display for Range<T> where T: Debug
+|    // Use Debug for endpoints so every comparable value can be rendered, even
+|    // if it has no user-facing Display impl.
+|    /// The range as its literal, each endpoint in its `Debug` form:
+|    /// `start..end`, `start..=end`, or `start..` for an unbounded range.
+|    /// `Debug` renders a range the same way.
+|    //! assert Display.to_string(1..5) == "1..5"
+|    //! assert Display.to_string("a"..="z") == "\"a\"..=\"z\""
+|    //! assert Display.to_string(Range.from(3)) == "3.."
+|    //! assert Debug.inspect(1..=5) == Display.to_string(1..=5)
+|    //
+|    fn to_string(r: Range<T>) -> String
+|        start_str = Debug.inspect(r.start)
+|
+|        case r.stop
+|            Some(e) ->
+|                sep = if r.inclusive then "..=" else ".."
+|                start_str + sep + Debug.inspect(e)
+|
+|            None ->
+|                start_str + ".."
+|        end
+|    end
+|end
+|
+|impl Debug for Range<T> where T: Debug
+|    fn inspect(r: Range<T>) -> String
+|        to_string(r)
+|    end
+|end
+|
+|opaque struct StepByRange<T, S> where T: Comparable
+|    range: Range<T>
+|    by:    S
+|end
+|
+|impl Iter for StepByRange<T, S> where T: Comparable and Steppable<S>
+|    fn each_while?(s: StepByRange<T, S>, yield: (T) -> Bool) -> Bool
+|        r = s.range
+|        step = T.step_by(r.start, s.by)
+|
+|        // The walk goes the way the step goes: down to the end when it moves
+|        // the start down, up to it otherwise.
+|        down =
+|            case step
+|                Some(next) -> next < r.start
+|                None       -> False
+|            end
+|
+|        in_bounds =
+|            case r.stop
+|                Some(e) ->
+|                    if down and r.inclusive then
+|                        r.start >= e
+|                    else if down then
+|                        r.start > e
+|                    else if r.inclusive then
+|                        r.start <= e
+|                    else
+|                        r.start < e
+|                    end
+|
+|                None ->
+|                    True
+|            end
+|
+|        if in_bounds == False then
+|            True
+|        else
+|            case step
+|                // No further step exists (the element type saturated): `r.start` is
+|                // the last element.
+|                None ->
+|                    yield(r.start)
+|
+|                Some(next) ->
+|                    moved = next < r.start or next > r.start
+|
+|                    if moved == False then
+|                        // A zero step would spin forever; stop without emitting, which is
+|                        // what the pull form's `None` meant here.
+|                        True
+|                    else
+|                        if yield(r.start) then
+|                            each_while?(StepByRange{
+|                                range: Range{
+|                                    start:     next,
+|                                    stop:      r.stop,
+|                                    inclusive: r.inclusive,
+|                                },
+|                                by: s.by,
+|                            }, yield)
+|                        else
+|                            False
+|                        end
+|                    end
+|            end
+|        end
+|    end
+|end
+|
+|// `infinite?` is returned by the Range's view rather than written here: an
+|// unbounded Range is endless, a rule over Int that a body generic in `T`
+|// cannot state.
+|impl Iter for Range<T> where T: Discrete
+|    fn known_count(r: Range<T>) -> Option<Int>
+|        case r.stop
+|            Some(e) ->
+|                if r.start > e then
+|                    Some(0)
+|                else
+|                    case Discrete.steps_between(r.start, e)
+|                        Some(n) -> Some(if r.inclusive then n + 1 else n)
+|                        None    -> None
+|                    end
+|                end
+|
+|            None ->
+|                None
+|        end
+|    end
+|
+|    fn each_while?(r: Range<T>, yield: (T) -> Bool) -> Bool
+|        done =
+|            case r.stop
+|                Some(e) -> if r.inclusive then r.start > e else r.start >= e
+|                None    -> False
+|            end
+|
+|        if done then
+|            True
+|        else
+|            case Discrete.next(r.start)
+|                // The element type saturated: `r.start` is the last element.
+|                None ->
+|                    yield(r.start)
+|
+|                Some(next) ->
+|                    if yield(r.start) then
+|                        each_while?(Range{start: next, stop: r.stop, inclusive: r.inclusive}, yield)
+|                    else
+|                        False
+|                    end
+|            end
+|        end
+|    end
+|end
+|
+definition
+|238:8 => ["display.nomi:31:8-31:17"]
+|
 == snippets lsp/TestFindDefinition_OnStdlibModuleFunctionResolvesToStdlibFile/01
 source
 |{"base":"","document":"test.nomi","no_create":true,"no_related":true,"snippets":false}
@@ -45773,8 +46154,8 @@ tokens
 |
 == snippets lsp/TestShebangFile_PositionsAreUnshifted/01
 source
-|{"base":"","document":"shebang_script.nomi","no_create":true,"no_related":true,"snippets":false}
-|// OPEN: shebang_script.nomi
+|{"base":"","document":"main.nomi","no_create":true,"no_related":true,"snippets":false}
+|// FILE: main.nomi
 |#!/usr/bin/env nomi
 |import std::io
 |
@@ -45785,6 +46166,20 @@ source
 |fn main()
 |    io.print(double("x"))
 |end
+|// OPEN: main.nomi
+|#!/usr/bin/env nomi
+|import std::io
+|
+|fn double(n: Int) -> Int
+|    n + n
+|end
+|
+|fn main()
+|    io.print(double("x"))
+|end
+|
+diagnostics
+|document => [{"code":"argument-type-mismatch","message":"argument 1: expected Int, got String","range":"9:21-9:24","severity":1,"source":"nomi-type"}]
 |
 hover
 |4:5 => {"range":"4:4-4:10","text":"```nomi\nfn double(n: Int) -> Int\n```"}
@@ -45800,6 +46195,35 @@ tokens
 |  ["8:4-8:8","function"]
 |  ["9:8-9:13","function"]
 |  ["9:14-9:20","function"]
+|
+== snippets lsp/TestSignatureHelpCarriesAnInterfaceMethodDoc/01
+source
+|{"base":"","document":"main.nomi","no_create":true,"no_related":true,"snippets":false}
+|// FILE: main.nomi
+|import std::html.OptionalAttribute
+|
+|pub fn has?<C>(c: C, x: Int) -> Bool where C: Contains<Int>, C: OptionalAttribute
+|    _ = OptionalAttribute.attribute(c)
+|    Contains.contains?(c, x)
+|end
+|// OPEN: main.nomi
+|import std::html.OptionalAttribute
+|
+|pub fn has?<C>(c: C, x: Int) -> Bool where C: Contains<Int>, C: OptionalAttribute
+|    _ = OptionalAttribute.attribute(c)
+|    Contains.contains?(c, x)
+|end
+|
+signature
+|4:37 => {"active":0,"parameter":0,"signatures":[{"doc":"The attribute's value, `Some(\"\")` for a bare attribute, or `None` to\nleave it out.","label":"fn attribute(value: self) -> Option<String>","parameters":["value: self"]}]}
+|5:24 => {"active":0,"parameter":0,"signatures":[{"label":"fn contains?(c: self, x: T) -> Bool","parameters":["c: self","x: T"]}]}
+|
+diagnostics
+|document => []
+|
+hover
+|4:27 => {"range":"4:27-4:36","text":"```nomi\nfn attribute(value: self) -> Option<String>\n```\n\n*interface* `OptionalAttribute`\n\nThe attribute's value, `Some(\"\")` for a bare attribute, or `None` to\nleave it out."}
+|5:14 => {"range":"5:14-5:23","text":"```nomi\nfn contains?(c: self, x: T) -> Bool\n```"}
 |
 == snippets lsp/TestSignatureHelpParamTypeFromDefault/01
 source
@@ -45968,6 +46392,389 @@ source
 |
 diagnostics
 |document => []
+|
+== snippets lsp/TestStdMap_ServerFixAllKeepsSomeImport/01
+source
+|{"base":"std","document":"maps.nomi","no_create":true,"no_related":true,"snippets":false}
+|// OPEN: maps.nomi
+|import
+|    add.Add
+|    averageable.Averageable
+|    bool.Bool
+|    comparable.Comparable
+|    contains.Contains
+|    debug.Debug
+|    display.Display
+|    equatable.Equatable
+|    hashable.Hashable
+|    int.{Int, NonNegativeInt, PositiveInt}
+|    iter.Iter
+|    lists.{List, NonEmptyList}
+|    option.Option.{self, None, Some}
+|    strings.String
+|    summable.Summable
+|end
+|
+|//# A `Map<K, V>` holds values under keys, written
+|//# `{"ann" => 31, "bo" => 12}`. It is immutable: `Map.put` and `Map.remove`
+|//# return a new map. A map keeps its entries in the order their keys were
+|//# first added, and every function here keeps that order. Two maps are `==`
+|//# when they hold the same entries, in any order.
+|//#
+|//# `Map.get` reads a key and returns an `Option`, since the key may be
+|//# missing. `a + b` is `Map.merge(a, b)`: the right-hand map wins on a
+|//# shared key.
+|//#
+|//# ## Map and Iter
+|//#
+|//# A map iterates as its `(key, value)` pairs, so every
+|//# [`Iter`](/reference/iter/) function works on one. A function passed to
+|//# it takes one pair: `Iter.each(ages, fn (name, age) -> ...)`.
+|//# `Iter.filter` and `Iter.map` give an `Iter` of pairs, and
+|//# `Iter.to_map()` collects it into a map. `Map.map_values` and
+|//# `Map.map_keys` change one half of each pair and keep the other.
+|//# `Map.size` is the number of entries, which the map keeps; `Iter.count`
+|//# returns the same.
+|
+|/// An immutable map from keys of type `K` to values of type `V`, in the
+|/// order the keys were first added. `a + b` is `Map.merge(a, b)`.
+|//! ages = {"ann" => 31, "bo" => 12, "cy" => 19}
+|//!
+|//! // Iter.filter gives an Iter<(K, V)>; Iter.to_map collects it into a Map.
+|//! adults =
+|//!     ages
+|//!     |> Iter.filter(fn (_, age) -> age > 18)
+|//!     |> Iter.to_map()
+|//!
+|//! assert adults == {"ann" => 31, "cy" => 19}
+|//! assert Map.keys(adults) == ["ann", "cy"]
+|//
+|pub host type Map<K, V>
+|    /// Gets a value by key. Returns Some(value) if the key is present, None
+|    /// otherwise. When the program guarantees the key is there, as it does
+|    /// for a key it took from the map itself, `must Map.get(m, key)` returns the
+|    /// value and traps on a missing key.
+|    //! assert Map.get({"a" => 1, "b" => 2}, "a") == Some(1)
+|    //! assert Map.get({"a" => 1, "b" => 2}, "z") == None
+|    //! assert must Map.get({"a" => 1, "b" => 2}, "b") == 2
+|    //
+|    pub host fn get<K, V>(m: Map<K, V>, key: K) -> Option<V>
+|
+|    /// Returns a new map with `value` under `key`. A new key goes at the
+|    /// end; a key the map already holds keeps its place. It copies one path
+|    /// of the map's tree, O(log32 n), or writes in place when the compiler
+|    /// proves nothing reads `m` again. The result holds `key`, so it is a
+|    /// NonEmptyMap whatever `m` held.
+|    //! assert Map.put({"a" => 1}, "b", 2) == {"a" => 1, "b" => 2}
+|    //! assert Map.put({"a" => 1}, "a", 9) == {"a" => 9}
+|    //! empty: Map<String, Int> = {}
+|    //! assert Map.put(empty, "a", 1) |> NonEmptyMap.first_entry() == ("a", 1)
+|    //
+|    pub host fn put<K, V>(m: Map<K, V>, key: K, value: V) -> NonEmptyMap<K, V>
+|
+|    /// Returns a new map with the key removed, or the same map if the key
+|    /// is absent.
+|    //! assert Map.remove({"a" => 1, "b" => 2}, "a") == {"b" => 2}
+|    //! assert Map.remove({"a" => 1}, "z") == {"a" => 1}
+|    //
+|    pub host fn remove<K, V>(m: Map<K, V>, key: K) -> Map<K, V>
+|
+|    /// Merges two maps: `a`'s keys, then the keys only `b` holds. On a key
+|    /// both hold, `b`'s value wins. `a + b` is the same call.
+|    //! assert Map.merge({"a" => 1}, {"a" => 9, "b" => 2}) == {"a" => 9, "b" => 2}
+|    //
+|    pub host fn merge<K, V>(a: Map<K, V>, b: Map<K, V>) -> Map<K, V>
+|
+|    /// Merges two maps, combining the values of a key both hold:
+|    /// `combine(a_value, b_value)` is its value in the result. A key only
+|    /// one map holds keeps its value. The order is `Map.merge`'s: `a`'s
+|    /// keys, then the keys only `b` holds, in `b`'s order.
+|    //! assert Map.merge_with({"a" => 1, "b" => 2}, {"b" => 10, "c" => 3}, Int.add) == {
+|    //!     "a" => 1,
+|    //!     "b" => 12,
+|    //!     "c" => 3,
+|    //! }
+|    //!
+|    //! assert Map.merge_with({"x" => [1]}, {"x" => [2]}, fn a, b -> a + b) == {"x" => [1, 2]}
+|    //
+|    pub fn merge_with<K, V>(a: Map<K, V>, b: Map<K, V>, combine: (V, V) -> V) -> Map<K, V>
+|        Iter.reduce(b, a, fn merged, (key, value) ->
+|            case Map.get(a, key)
+|                Some(mine) -> Map.put(merged, key, combine(mine, value))
+|                None       -> Map.put(merged, key, value)
+|            end
+|        end)
+|    end
+|
+|    /// Changes the value under `key` to `f` of it. When `key` is missing,
+|    /// `f` is applied to `default`, and the key is added at the end. So
+|    /// `default` is the value a missing key is taken to have, and counting
+|    /// one more is `Map.update(counts, word, 0, fn n -> n + 1)`; counting
+|    /// every value of an iteration is `Iter.frequencies`. Elixir's `Map.update`
+|    /// differs: it stores a missing key's default unchanged. The result
+|    /// holds `key`, so it is a NonEmptyMap.
+|    //! assert Map.update({"a" => 1}, "a", 0, fn n -> n + 1) == {"a" => 2}
+|    //! assert Map.update({"a" => 1}, "b", 0, fn n -> n + 1) == {"a" => 1, "b" => 1}
+|    //
+|    pub fn update<K, V>(m: Map<K, V>, key: K, default: V, f: (V) -> V) -> NonEmptyMap<K, V>
+|        before = Map.get(m, key) |> Option.with_default(default)
+|        Map.put(m, key, f(before))
+|    end
+|
+|    /// Returns the first key-value pair and the map without it, or None if
+|    /// the map is empty.
+|    //! assert Map.map_next({"a" => 1}) == Some((("a", 1), {}))
+|    //
+|    pub host fn map_next<K, V>(m: Map<K, V>) -> Option<((K, V), Map<K, V>)>
+|
+|    /// Returns the number of entries in the map. O(1): a Map keeps its size.
+|    //! assert Map.size({"a" => 1, "b" => 2}) == 2
+|    //! m: Map<String, Int> = {}
+|    //! assert Map.size(m) == 0
+|    //
+|    pub host fn size<K, V>(m: Map<K, V>) -> NonNegativeInt
+|
+|    /// Returns all keys as a list, in insertion order.
+|    //! assert Map.keys({"a" => 1, "b" => 2}) == ["a", "b"]
+|    //
+|    pub fn keys<K, V>(m: Map<K, V>) -> List<K>
+|        Iter.map(m, fn (k, _) -> k) |> Iter.to_list()
+|    end
+|
+|    /// Returns all values as a list, in insertion order of the keys.
+|    //! assert Map.values({"a" => 1, "b" => 2}) == [1, 2]
+|    //
+|    pub fn values<K, V>(m: Map<K, V>) -> List<V>
+|        Iter.map(m, fn (_, v) -> v) |> Iter.to_list()
+|    end
+|
+|    /// Applies `f` to each value. Keys are unchanged.
+|    //! assert Map.map_values({"a" => 1, "b" => 2}, fn n -> n * 10) == {"a" => 10, "b" => 20}
+|    //
+|    pub fn map_values<K, V, U>(m: Map<K, V>, f: (V) -> U) -> Map<K, U>
+|        Iter.map(m, fn (k, v) -> (k, f(v))) |> Iter.to_map()
+|    end
+|
+|    /// Applies `f` to each key. When two keys become the same key, the later
+|    /// entry's value is kept.
+|    //! assert Map.map_keys({"a" => 1, "b" => 2}, fn text -> text + "!") == {"a!" => 1, "b!" => 2}
+|    //! assert Map.map_keys({"a" => 1, "b" => 2}, fn _ -> "k") == {"k" => 2}
+|    //
+|    pub fn map_keys<K, V, J>(m: Map<K, V>, f: (K) -> J) -> Map<J, V>
+|        Iter.map(m, fn (k, v) -> (f(k), v)) |> Iter.to_map()
+|    end
+|end
+|
+|impl Contains for Map<K, V>
+|    /// True if `x` is a key of the map: a hash lookup. A value is not a key.
+|    //! assert Map.contains?({"a" => 1}, "a")
+|    //! refute Map.contains?({"a" => 1}, "z")
+|    //! refute Map.contains?({"a" => "b"}, "b")
+|    //! empty: Map<String, Int> = {}
+|    //! refute Map.contains?(empty, "a")
+|    //
+|    fn contains?(c: Map<K, V>, x: K) -> Bool
+|        Map.get(c, x) |> Option.some?()
+|    end
+|end
+|
+|impl Iter for Map<K, V>
+|    // Host-side: the push loop reads the insertion-ordered entries once, so a
+|    // full walk costs one sort instead of one O(log n) delete per element.
+|    host fn each_while?(m: Map<K, V>, yield: ((K, V)) -> Bool) -> Bool
+|
+|    // A Map stores its entry count, so report it directly (O(1)).
+|    fn known_count(m: Map<K, V>) -> Option<Int>
+|        Some(size(m))
+|    end
+|end
+|
+|impl Display for Map<K, V> where K: Display, V: Display
+|    fn to_string(value: Map<K, V>) -> String
+|        // Render `{k1 => v1, k2 => v2}`, or `{}` when empty, as a map literal
+|        // is written. Entries follow the map's insertion order.
+|        if Map.size(value) == 0 then
+|            "{}"
+|        else
+|            body =
+|                value
+|                |> Iter.map(fn (k, v) -> "${k} => ${v}")
+|                |> String.join(", ")
+|
+|            "{" + body + "}"
+|        end
+|    end
+|end
+|
+|impl Debug for Map<K, V> where K: Debug, V: Debug
+|    fn inspect(value: Map<K, V>) -> String
+|        if Map.size(value) == 0 then
+|            "{}"
+|        else
+|            body =
+|                value
+|                |> Iter.map(fn (k, v) -> Debug.inspect(k) + " => " + Debug.inspect(v))
+|                |> String.join(", ")
+|
+|            "{" + body + "}"
+|        end
+|    end
+|end
+|
+|impl Equatable for Map<K, V>
+|    // Map is Hashable but not Comparable: there is no natural total order
+|    // for maps.
+|    /// Whether the two maps hold the same keys, each with an equal value,
+|    /// whatever order their entries were put in. The machine compares the
+|    /// entries, so the keys and values need equality of their own.
+|    host fn equal?(a: Map<K, V>, b: Map<K, V>) -> Bool
+|end
+|
+|impl Hashable for Map<K, V> where K: Hashable, V: Hashable
+|    /// The hash a Map key of this type takes: each entry's key and value
+|    /// mixed together, the entries added, so two maps `==` calls equal
+|    /// hash alike whatever order their entries were put in. It is keyed by
+|    /// the run, so it may differ between runs.
+|    host fn hash(m: Map<K, V>) -> Int
+|end
+|
+|impl Add<Map<K, V>, Map<K, V>> for Map<K, V>
+|    /// `a + b` is `Map.merge(a, b)`: the right-hand map wins on a shared key.
+|    //! assert {"a" => 1} + {"a" => 9, "b" => 2} == {"a" => 9, "b" => 2}
+|    //! empty: Map<String, Int> = {}
+|    //! assert empty + {"a" => 1} == {"a" => 1}
+|    //
+|    fn add(a: Map<K, V>, rhs: Map<K, V>) -> Map<K, V>
+|        Map.merge(a, rhs)
+|    end
+|end
+|
+|impl Summable for Map<K, V>
+|    /// The sum of no Maps: the empty Map. Summing Maps merges them in order
+|    /// with `+`, so on a shared key the later map's value wins.
+|    //! empty: Map<String, Int> = Map.empty_sum()
+|    //! assert Map.size(empty) == 0
+|    //! assert {"a" => 1} + Map.empty_sum() == {"a" => 1}
+|    //! assert Iter.sum([{"a" => 1}, {"a" => 9, "b" => 2}]) == {"a" => 9, "b" => 2}
+|    //
+|    fn empty_sum() -> Map<K, V>
+|        {}
+|    end
+|end
+|
+|/// A Map with at least one entry. A literal is checked when the program is
+|/// compiled, so `{}` where a NonEmptyMap is expected is an error before the
+|/// program runs; `NonEmptyMap.option_from(m)` checks a Map computed at run
+|/// time, and `Map.put(m, key, value)` builds one from any Map.
+|/// Its keys and values are NonEmptyLists, and its first and last entries
+|/// are plain values, not `Option`s. A NonEmptyMap is a Map and passes
+|/// wherever one is expected. It is in the prelude.
+|//! ages: NonEmptyMap<String, Int> = {"ann" => 31, "bo" => 12}
+|//! assert NonEmptyMap.first_entry(ages) == ("ann", 31)
+|//! assert NonEmptyList.max(NonEmptyMap.values(ages)) == 31
+|//! assert Map.get(ages, "bo") == Some(12)
+|//!
+|//! none: Map<String, Int> = {}
+|//! assert NonEmptyMap.option_from(none) == None
+|//
+|pub subtype NonEmptyMap<K, V> Map<K, V>
+|    when fn m -> Map.size(m) > 0
+|
+|    /// A NonEmptyMap of `key` mapped to `value`, then the entries of
+|    /// `rest`, which may be empty; `rest`'s value wins if it holds `key`.
+|    //! assert NonEmptyMap.of("a", 1, {"b" => 2}) == {"a" => 1, "b" => 2}
+|    //
+|    pub fn of<K, V>(key: K, value: V, rest: Map<K, V>) -> NonEmptyMap<K, V>
+|        must NonEmptyMap.option_from(Map.merge({key => value}, rest))
+|    end
+|
+|    /// The number of entries, at least one. O(1).
+|    //! assert NonEmptyMap.size({"a" => 1}) == 1
+|    //
+|    pub fn size<K, V>(m: NonEmptyMap<K, V>) -> PositiveInt
+|        Iter.count(m)
+|    end
+|
+|    /// The entry inserted first.
+|    //! assert NonEmptyMap.first_entry({"a" => 1, "b" => 2}) == ("a", 1)
+|    //
+|    pub fn first_entry<K, V>(m: NonEmptyMap<K, V>) -> (K, V)
+|        must Iter.first(m)
+|    end
+|
+|    /// The entry inserted last.
+|    //! assert NonEmptyMap.last_entry({"a" => 1, "b" => 2}) == ("b", 2)
+|    //
+|    pub fn last_entry<K, V>(m: NonEmptyMap<K, V>) -> (K, V)
+|        must Iter.last(m)
+|    end
+|
+|    /// The entry `key` ranks largest; the first of several equal ones.
+|    //! assert NonEmptyMap.max_by({"a" => 3, "b" => 9}, fn (_, v) -> v) == ("b", 9)
+|    //
+|    pub fn max_by<K, V, C>(m: NonEmptyMap<K, V>, key: ((K, V)) -> C) -> (K, V) where C: Comparable
+|        must Iter.max_by(m, key)
+|    end
+|
+|    /// The entry `key` ranks smallest; the first of several equal ones.
+|    //! assert NonEmptyMap.min_by({"a" => 3, "b" => 9}, fn (_, v) -> v) == ("a", 3)
+|    //
+|    pub fn min_by<K, V, C>(m: NonEmptyMap<K, V>, key: ((K, V)) -> C) -> (K, V) where C: Comparable
+|        must Iter.min_by(m, key)
+|    end
+|
+|    /// The arithmetic mean of `key` of each entry, rounded as `Iter.mean_by`
+|    /// rounds; a value, since there is at least one entry.
+|    //! assert NonEmptyMap.mean_by({"a" => 1, "b" => 2}, fn (_, v) -> v) == 1.5
+|    //
+|    pub fn mean_by<K, V, N, R>(
+|        m:   NonEmptyMap<K, V>,
+|        key: ((K, V)) -> N,
+|    ) -> R where N: Averageable<R>
+|        must Iter.mean_by(m, key)
+|    end
+|
+|    /// The keys, in insertion order.
+|    //! assert NonEmptyMap.keys({"a" => 1, "b" => 2}) == ["a", "b"]
+|    //
+|    pub fn keys<K, V>(m: NonEmptyMap<K, V>) -> NonEmptyList<K>
+|        must NonEmptyList.option_from(Map.keys(m))
+|    end
+|
+|    /// The values, in insertion order.
+|    //! assert NonEmptyMap.values({"a" => 1, "b" => 2}) == [1, 2]
+|    //
+|    pub fn values<K, V>(m: NonEmptyMap<K, V>) -> NonEmptyList<V>
+|        must NonEmptyList.option_from(Map.values(m))
+|    end
+|
+|    /// Applies `f` to each value, keeping the keys.
+|    //! assert NonEmptyMap.map_values({"a" => 1}, fn n -> n * 2) == {"a" => 2}
+|    //
+|    pub fn map_values<K, V, U>(m: NonEmptyMap<K, V>, f: (V) -> U) -> NonEmptyMap<K, U>
+|        must NonEmptyMap.option_from(Map.map_values(m, f))
+|    end
+|
+|    /// Applies `f` to each key, as `Map.map_keys` does; keys that become one
+|    /// keep the later entry's value, and at least one entry is left.
+|    //! assert NonEmptyMap.map_keys({"a" => 1, "b" => 2}, fn _ -> "k") == {"k" => 2}
+|    //
+|    pub fn map_keys<K, V, J>(m: NonEmptyMap<K, V>, f: (K) -> J) -> NonEmptyMap<J, V>
+|        must NonEmptyMap.option_from(Map.map_keys(m, f))
+|    end
+|
+|    /// The entries of `a`, then those of `b`, which may be empty; `b`'s
+|    /// value wins on a shared key. The spread `{..a, ..b}` is a NonEmptyMap
+|    /// too, with the non-empty map on either side.
+|    //! assert NonEmptyMap.merge({"a" => 1}, {"a" => 5, "b" => 2}) == {"a" => 5, "b" => 2}
+|    //
+|    pub fn merge<K, V>(a: NonEmptyMap<K, V>, b: Map<K, V>) -> NonEmptyMap<K, V>
+|        must NonEmptyMap.option_from(Map.merge(a, b))
+|    end
+|end
+|
+code_action
+|{"at":"1:1-1:1","only":["source.fixAll"]} => []
 |
 == snippets lsp/TestStructDestructure_PunningHasNoFieldCollision/01
 source
