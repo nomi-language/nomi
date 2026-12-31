@@ -490,7 +490,7 @@ impl<'a> Checker<'_, 'a> {
         self.body.ret = Some(ty.ret).filter(|&x| *self.kind(x) != TypeKind::Unknown);
         if let (Some(have), Some(want)) = (body(self), self.body.ret) {
             if !self.assignable(want, have) && !self.fits(want, have) {
-                let (want, have) = (self.resolved(want), self.resolved(have));
+                let (want, have) = (self.told(want), self.told(have));
                 if self.is_refused(want) || self.is_refused(have) {
                     return;
                 }

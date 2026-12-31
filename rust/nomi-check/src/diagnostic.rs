@@ -724,8 +724,13 @@ pub enum Problem {
     NoLiteralHandler {
         name: Name,
     },
-    NothingToUnwrap {
-        what: &'static str,
+    /// A `try` of a value that is no `Option` and no `Result`.
+    TryOfPlain {
+        ty: TypeId,
+    },
+    /// A `must` of one, as it is written.
+    MustOfPlain {
+        value: Box<str>,
         ty: TypeId,
     },
     BadExit(BadExit),
@@ -1578,8 +1583,12 @@ impl Problem {
                      with `fn from_fragments(fragments: List<Fragment<I>>) -> R`"
                 )
             }
-            Problem::NothingToUnwrap { what, ty } => format!(
-                "`{what}` requires a Result or Option, got {}",
+            Problem::TryOfPlain { ty } => format!(
+                "`try` requires a Result or Option, got {}",
+                program.display(*ty)
+            ),
+            Problem::MustOfPlain { value, ty } => format!(
+                "`must` unwraps a Result or an Option, and `{value}` is {}",
                 program.display(*ty)
             ),
             Problem::BadExit(x) => x.message(program),

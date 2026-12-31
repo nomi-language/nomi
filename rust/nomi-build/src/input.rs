@@ -297,7 +297,10 @@ pub struct Impl {
 
 #[derive(Clone, Debug)]
 pub struct Once {
+    /// As a reader of it writes it: `seed`, or `Port.first` in a type.
     pub name: Str,
+    /// What names the function that computes it, `once seed`, and the only one
+    /// of its file.
     pub path: Str,
     pub file: FileId,
     pub pos: Point,

@@ -159,6 +159,7 @@ impl<'a> Checker<'_, 'a> {
         }
         let (what, at) = (what.into(), at.into());
         let help = self.unfit(&what, at.node, want, have);
+        let (want, have) = (self.told(want), self.told(have));
         let problem = Problem::Mismatch { what, want, have };
         let mut found = Diagnostic::new(self.file(), at.at, problem);
         found.help = help;

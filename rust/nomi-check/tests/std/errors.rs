@@ -590,3 +590,82 @@ fn a_place_says_that_nothing_decided_its_type() {
     found.dedup();
     assert_eq!(found, [false, true]);
 }
+
+/// In a default, a message has the interface's name for the type of `self`.
+#[test]
+fn a_default_names_its_interface_for_self() {
+    let text = "fn shown(x: Display) -> String
+    Display.to_string(x)
+end
+
+interface Scale
+    fn format(scale: self) -> String
+        shown(scale)
+    end
+
+    fn many(scale: self) -> Int
+        n: Int = [scale]
+        n
+    end
+
+    fn text(scale: self) -> String
+        scale
+    end
+
+    fn got(scale: self) -> Int
+        must scale
+        1
+    end
+
+    fn cased(scale: self) -> Int
+        case scale
+            Ok(_) -> 1
+        end
+    end
+end
+";
+    let found = errors(text);
+    let want = [
+        "7:15 argument 1: expected Display, got Scale",
+        "11:18 type mismatch: expected Int, got List<Scale>",
+        "16:9 return type mismatch: expected String, got Scale",
+        "20:9 `must` unwraps a Result or an Option, and `scale` is Scale",
+        "26:13 enum pattern requires an enum type, got Scale",
+    ];
+    assert_eq!(found, want);
+}
+
+/// A typed literal is checked with the program, so nothing unwraps one.
+#[test]
+fn a_typed_literal_taken_for_a_result_gets_a_hint() {
+    let text = "import std::url.Url
+
+fn cased?(v: String) -> Bool
+    case Url\"https://example.com/${v}\"
+        Ok(_) -> True
+    end
+end
+
+fn needed(v: String) -> Url
+    must Url\"https://example.com/${v}\"
+end
+
+fn tried(v: String) -> Result<Url, String>
+    Ok(try Url\"https://example.com/${v}\")
+end
+";
+    let program = checked(&[], text);
+    let found = program.diagnostics.iter().map(|x| {
+        let message = x.problem.message(&program);
+        format!("{message}; {}", x.hints(&program).join("; "))
+    });
+    let want = [
+        "enum pattern requires an enum type, got Url; a `Url` literal is a Url, not a Result: it \
+         is checked when the program is checked",
+        "`must` unwraps a Result or an Option, and `Url\"https://example.com/${v}\"` is Url; \
+         remove the `must`: the value is not wrapped",
+        "`try` requires a Result or Option, got Url; a `Url` literal is checked when the program \
+         is checked, so this one is already a Url: remove the `try`",
+    ];
+    assert_eq!(found.collect::<Vec<_>>(), want);
+}

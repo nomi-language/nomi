@@ -536,6 +536,16 @@ impl<'a> Checker<'_, 'a> {
         Some((types.param(this), types.named(interface, &args)))
     }
 
+    /// `ty` as a message says it: in an interface's default, a `self` is one of
+    /// the interface.
+    pub(super) fn told(&mut self, ty: TypeId) -> TypeId {
+        let ty = self.resolved(ty);
+        let (Some((_, param)), Some((_, whole))) = (self.body.interface, self.this()) else {
+            return ty;
+        };
+        self.program().types.substitute(ty, &[param], &[whole])
+    }
+
     /// Reports that `ty` has no impl of an operator's `interface`.
     fn no_operator(
         &mut self,
@@ -546,8 +556,7 @@ impl<'a> Checker<'_, 'a> {
     ) {
         if let TypeKind::Param(_) | TypeKind::Func(_) = self.kind(ty) {
             let interface = self.name_of(interface);
-            let this = self.this().filter(|x| x.0 == ty);
-            let ty = this.map_or(ty, |x| x.1);
+            let ty = self.told(ty);
             self.problem(pos, Problem::NoOperator { interface, ty, op });
             return;
         }
@@ -895,7 +904,7 @@ impl<'a> Checker<'_, 'a> {
         match &stage.kind {
             NodeKind::Unwrap(x) => {
                 let ty = self.pipe(left, &x.expr, None);
-                return self.payload(stage, ty);
+                return self.payload(stage, Some(left), &x.expr, ty);
             }
             NodeKind::Unary(x) if x.op.0 == "not" => {
                 let ty = self.pipe(left, &x.right, None);

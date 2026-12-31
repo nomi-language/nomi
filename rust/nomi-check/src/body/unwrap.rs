@@ -23,8 +23,15 @@ impl<'a> Checker<'_, 'a> {
         None
     }
 
-    /// The value of a `must` over a value of `ty`.
-    pub(super) fn payload(&mut self, node: &'a Node, ty: Ty) -> Ty {
+    /// The value of a `must` over a value of `ty`, which `value` made: that,
+    /// given what `piped` is, when the `must` is a stage.
+    pub(super) fn payload(
+        &mut self,
+        node: &'a Node,
+        piped: Option<&Node>,
+        value: &Node,
+        ty: Ty,
+    ) -> Ty {
         let ty = ty?;
         let held = self.held(ty);
         let failure = match &held {
@@ -39,8 +46,19 @@ impl<'a> Checker<'_, 'a> {
                 Some(value)
             }
             None => {
-                let ty = self.resolved(ty);
-                self.problem(node.head.pos, Problem::NothingToUnwrap { what: "must", ty });
+                let ty = self.told(ty);
+                let mut value = self.written(value);
+                if let Some(piped) = piped {
+                    value = format!("{} |> {value}", self.written(piped)).into();
+                }
+                let help = match self.is(Some(ty), Item::Bool) {
+                    true => format!(
+                        "to stop the program when `{value}` is False, write `assert {value}`"
+                    ),
+                    false => "remove the `must`: the value is not wrapped".into(),
+                };
+                let problem = Problem::MustOfPlain { value, ty };
+                self.problem_helped(node.head.pos, problem, Some(help), None);
                 None
             }
         }
@@ -68,9 +86,9 @@ impl<'a> Checker<'_, 'a> {
         let ty = ty?;
         let pos = node.head.pos;
         let Some((from, args)) = self.held(ty) else {
-            let ty = self.resolved(ty);
+            let ty = self.told(ty);
             let help = self.already(node, ty);
-            let problem = Problem::NothingToUnwrap { what: "try", ty };
+            let problem = Problem::TryOfPlain { ty };
             self.problem_helped(pos, problem, help, None);
             return None;
         };

@@ -114,6 +114,8 @@ impl<'a> World<'a> {
                 match decl.kind {
                     DeclKind::Once => {
                         let path = path(&mut taken, of.file, format!("once {own}"));
+                        let owner = owner.split('<').next().unwrap_or_default();
+                        let name = format!("{owner}.{name}").into();
                         add_once(t, index, (item, decl), name, path, open);
                     }
                     _ => {

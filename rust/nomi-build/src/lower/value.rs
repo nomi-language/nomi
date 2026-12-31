@@ -1128,8 +1128,18 @@ impl Builder<'_> {
         Val { t: dst, ty }
     }
 
-    fn by_value(&mut self, at: Point, op: body::CompareOp, l: &Expr, r: &Expr) -> Result<Val> {
-        let (lhs, rhs) = self.operands(l, r, None, true)?;
+    /// Whether `l` and `r`, compared as values of `of`, are as `op` says.
+    pub(super) fn by_value(
+        &mut self,
+        at: Point,
+        op: body::CompareOp,
+        of: Ty,
+        l: &Expr,
+        r: &Expr,
+    ) -> Result<Val> {
+        let of = self.plain(of);
+        let of = (of != self.plain(l.ty)).then_some((of, of));
+        let (lhs, rhs) = self.operands(l, r, of, true)?;
         self.compared(at, op, lhs, rhs)
     }
 
@@ -1144,13 +1154,7 @@ impl Builder<'_> {
     ) -> Result<(Val, Val)> {
         let lhs = match of {
             Some((ty, _)) => self.want(l, ty)?,
-            None => match self.plain(r.ty) {
-                // One beside a value of an interface is held as one.
-                ty if matches!(&*self.tables.kind(ty), Type::Dyn(..) | Type::Both(_)) => {
-                    self.want(l, ty)?
-                }
-                _ => self.lower(l)?,
-            },
+            None => self.lower(l)?,
         };
         let rhs = self.want(r, of.map_or(lhs.ty, |(_, ty)| ty))?;
         if compared && self.watching() {
@@ -1360,7 +1364,7 @@ impl Builder<'_> {
             // One whose operand never answers is not worked out.
             ExprKind::Arith(_, l, r)
             | ExprKind::Operator(_, _, l, r)
-            | ExprKind::Compare(_, l, r)
+            | ExprKind::Compare(_, _, l, r)
                 if [l, r].iter().any(|e| self.is(e.ty, &Type::Never)) =>
             {
                 let mut v = self.lower(l)?;
@@ -1380,7 +1384,7 @@ impl Builder<'_> {
             ExprKind::Arith(op, l, r) => self.arith(at, *op, l, r),
             ExprKind::Join(l, r) => self.join(at, l, r),
             ExprKind::Operator(using, callee, l, r) => self.operator(e, *using, callee, l, r),
-            ExprKind::Compare(op, l, r) => self.by_value(at, *op, l, r),
+            ExprKind::Compare(op, of, l, r) => self.by_value(at, *op, *of, l, r),
             ExprKind::Is(value, pattern) => self.is_test(at, value, pattern),
             ExprKind::Call(call) => self.call(e, call),
             ExprKind::Make(m) => self.make_value(e, self.plain(e.ty), m),

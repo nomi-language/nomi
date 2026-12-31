@@ -250,8 +250,9 @@ pub enum ExprKind {
     Join(Box<Expr>, Box<Expr>),
     /// An operator an impl answers, and what its answer is used for.
     Operator(OperatorUse, Callee, Box<Expr>, Box<Expr>),
-    /// By value: structural equality, or the order of numbers and strings.
-    Compare(CompareOp, Box<Expr>, Box<Expr>),
+    /// By value: structural equality, or the order of numbers and strings. The
+    /// type is the one the two are compared as, the wider of theirs.
+    Compare(CompareOp, Ty, Box<Expr>, Box<Expr>),
     /// `value is pattern`
     Is(Box<Expr>, Box<Pattern>),
     Call(Box<Call>),

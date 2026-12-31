@@ -159,7 +159,7 @@ impl<'a> Checker<'_, 'a> {
             }
             NodeKind::Unwrap(x) => {
                 let ty = self.expr(&x.expr);
-                self.payload(node, ty)
+                self.payload(node, None, &x.expr, ty)
             }
             NodeKind::Todo(_) | NodeKind::Unreachable(_) => self.never(),
             NodeKind::ConcurrentBlock(x) => self.concurrent(pos, x.scope.as_deref(), &x.body),
