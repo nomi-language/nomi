@@ -25,6 +25,7 @@ impl Rules<'_, '_> {
         let mut within: HashMap<NodeId, &'static str> = HashMap::default();
         let mut found = Vec::new();
         for node in self.tree() {
+            stands.insert(node.head.id);
             walk(node.view(), &mut |head, shape| {
                 let mut stand = |x: Option<&Node>| stands.extend(x.map(|x| x.head.id));
                 // `ok = (assert x)` makes an operand of it.

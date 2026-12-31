@@ -752,6 +752,9 @@ impl Infer {
         have: TypeId,
     ) -> Vec<Answer> {
         let mut found = self.candidates(program, interface, have);
+        if let Some((decl, _)) = program.types.as_named(have) {
+            program.demanded.insert((decl, interface));
+        }
         found.retain(|x| {
             let before = self.snapshot();
             let is_for = self.unify(program, Mode::Same, x.receiver, have).is_ok()
@@ -773,7 +776,6 @@ impl Infer {
         let Some((decl, _)) = program.types.as_named(have) else {
             return Vec::new();
         };
-        program.demanded.insert((decl, interface));
         let ids = program.answers.get(&(decl, interface)).cloned();
         let mut out = Vec::new();
         for id in ids.unwrap_or_default() {

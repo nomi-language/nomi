@@ -241,6 +241,8 @@ fn positions(pattern: &Node) -> Vec<Pos> {
 /// The names a file writes that are read by their spelling.
 #[derive(Default)]
 struct Words {
+    /// Every one that stands alone.
+    alone: HashSet<String>,
     /// The ones before a dot, with each start of a longer one.
     heads: HashSet<String>,
     /// The ones that stand for nothing where they are, by where: in a part
@@ -287,6 +289,7 @@ impl Words {
                 out.short.extend(at.head.map(|x| x.pos));
             }
             if let (Some(name), Some(of)) = (name, at.head) {
+                out.alone.insert(name.to_string());
                 if rules.means(of.pos).is_none() && !known.undefined.contains(&of.pos) {
                     out.unreached
                         .entry(name.to_string())
@@ -442,12 +445,24 @@ impl<'a> Rules<'_, 'a> {
                 let other = self.imported(x.bound);
                 other == Some((name, target))
             });
+            // Two names of one thing are each read by their own spelling.
+            let renamed = all.iter().any(|x| {
+                let other = self.imported(x.bound);
+                other.is_some_and(|x| x.0 != name && x.1 == target)
+            });
             let read = targets.contains(&target) && !again;
-            if read && !self.is_variant(target) {
+            if read && !renamed && !self.is_variant(target) {
                 continue;
             }
             let words = words.get_or_insert_with(|| Words::of(self, known));
-            let read = read && self.names(target, &words.short);
+            let read = read
+                && match renamed {
+                    true => {
+                        let text = self.program().text(name);
+                        words.alone.contains(text) || words.heads.contains(text)
+                    }
+                    false => self.names(target, &words.short),
+                };
             if read || !again && words.read(self.program().text(name)) {
                 continue;
             }

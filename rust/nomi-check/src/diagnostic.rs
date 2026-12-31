@@ -793,7 +793,7 @@ pub enum Problem {
         /// says.
         of: Box<str>,
         open: Vec<Name>,
-        literal: &'static str,
+        literal: Box<str>,
         /// The literal's type, with the type parameters in it.
         ty: TypeId,
         fill: Vec<Name>,

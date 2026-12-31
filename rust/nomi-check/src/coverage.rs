@@ -12,6 +12,8 @@ pub enum Coverage {
         place: &'static str,
         of: Box<str>,
         values: Vec<Box<str>>,
+        /// Whether each is a variant.
+        variants: bool,
     },
     /// Values without an end, which only `_` is for.
     NeedsRest {
@@ -51,7 +53,9 @@ impl Coverage {
 
     pub(crate) fn message(&self, program: &Program) -> String {
         match self {
-            Coverage::Missing { place, of, values } => {
+            Coverage::Missing {
+                place, of, values, ..
+            } => {
                 format!(
                     "non-exhaustive {place} on {of}: missing {}",
                     values.join(", ")

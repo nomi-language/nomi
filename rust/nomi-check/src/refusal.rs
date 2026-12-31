@@ -33,7 +33,11 @@ pub enum Refusal {
     /// A variant shaped like a struct, named where it is not built.
     NotAFunction { label: Box<str> },
     /// Arguments beside the value a pipe passes.
-    Piped { label: Box<str>, more: usize },
+    Piped {
+        label: Box<str>,
+        more: usize,
+        record: bool,
+    },
     /// A struct that is not given one record.
     TakesRecord { whole: Name, got: usize },
     /// A type whose values only its own file makes. `by` is the function of
@@ -133,8 +137,13 @@ impl Refusal {
                 text(whole),
                 over.shown(program).1
             ),
-            Refusal::Piped { label, more } => {
-                format!("{label} takes the piped value as its only argument, got {more} more")
+            Refusal::Piped {
+                label,
+                more,
+                record,
+            } => {
+                let what = if *record { "record" } else { "value" };
+                format!("{label} takes the piped {what} as its only argument, got {more} more")
             }
             Refusal::TakesRecord { whole, got } => {
                 let whole = text(whole);

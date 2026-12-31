@@ -3,13 +3,15 @@
 //! messages of both.
 
 use nomi_syntax::ast::{
-    ConjunctionType, FuncDef, ImplBlock, Node, NodeId, NodeKind, TestDecl, TypeDef,
+    ConjunctionType, FuncDef, GenericType, ImplBlock, Node, NodeId, NodeKind, TestDecl, TypeDef,
 };
 use nomi_syntax::token::Pos;
 
 use crate::arena::{FileId, ImplId, TypeId};
-use crate::diagnostic::Problem;
+use crate::diagnostic::{Diagnostic, Problem};
 use crate::known::Item;
+use crate::lack::Lack;
+use crate::program::DeclKind;
 use crate::rules::decls::{base_name, InBody, Misdeclared};
 use crate::rules::At;
 
@@ -27,20 +29,22 @@ impl<'a> Checker<'_, 'a> {
         types.get(&(file, node)).copied()
     }
 
-    /// Reports each `A and B` of `file` that no value is, and each type over
-    /// a subtype that stands in a body.
+    /// Reports each `A and B` of `file` that no value is, each argument of an
+    /// alias that lacks what the alias asks of it, and each type over a subtype
+    /// that stands in a body.
     pub(super) fn declared_types(&mut self, file: FileId) {
         self.body.env = self.declared.file_env(file);
         let nodes = self.declared.nodes(file);
-        let mut joined = Vec::new();
         nodes.walk(&mut |at| {
+            if let Some(x) = at.cast::<GenericType>() {
+                self.alias_bounds(file, x);
+            }
             let found = at.cast::<ConjunctionType>();
-            joined.extend(found);
+            if let Some(x) = found {
+                self.joined(file, x);
+            }
             found.is_none()
         });
-        for x in joined {
-            self.joined(file, x);
-        }
         let mut found = Vec::new();
         let has_bodies = |x: At<'_>| {
             x.cast::<FuncDef>().is_some()
@@ -71,6 +75,46 @@ impl<'a> Checker<'_, 'a> {
     fn wraps_subtype(&mut self, ty: TypeId) -> bool {
         let inner = self.inner_of(ty);
         inner.is_some_and(|x| self.program().is_subtype(x))
+    }
+
+    /// Holds the arguments of an alias to the bounds of its parameters. Its
+    /// target has no place for a bound, so nothing asks for one later.
+    fn alias_bounds(&mut self, file: FileId, x: &GenericType) {
+        let (module, name) = match x.name.rsplit_once('.') {
+            Some((module, name)) => (Some(module), name),
+            None => (None, &*x.name),
+        };
+        let found = self.declared.type_named(&self.body.env, module, name);
+        let alias = found.filter(|&x| self.declared.program.decls[x].kind == DeclKind::Alias);
+        let Some(alias) = alias else {
+            return;
+        };
+        let params = self.declared.own_params(alias).to_vec();
+        if params.len() != x.params.len() {
+            return;
+        }
+        for (param, node) in params.into_iter().zip(&x.params) {
+            let ty = self.written_type(file, node.head.id);
+            let Some(ty) = ty.filter(|&x| !self.program().types.has_params(x)) else {
+                continue;
+            };
+            let of = &self.program().types.params[param];
+            let (param, bounds) = (of.name, of.bounds.clone());
+            for &bound in bounds.iter() {
+                if !self.meets(ty, bound) {
+                    let lack = Lack::Alias {
+                        ty,
+                        param,
+                        bound,
+                        alias,
+                    };
+                    let help = self.remedy(&lack);
+                    let found = Diagnostic::new(file, node.head.pos, Problem::Lack(lack));
+                    let found = found.helped(help, None);
+                    self.program().diagnostics.push(found);
+                }
+            }
+        }
     }
 
     fn joined(&mut self, file: FileId, x: &ConjunctionType) {

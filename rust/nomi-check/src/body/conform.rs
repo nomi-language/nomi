@@ -180,7 +180,7 @@ impl<'a> Checker<'_, 'a> {
             help = Some(format!(
                 "interface '{}{args}' requires `{}`",
                 program.text(program.decls[of.interface].name),
-                program.signature(decl, member, has)
+                program.signature(decl, member, has, |x| program.display(x))
             ));
         }
         let what = Nonconforming {

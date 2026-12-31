@@ -630,7 +630,7 @@ impl<'a> Checker<'_, 'a> {
         for row in &rows {
             let covers = match &*row[0] {
                 Cover::All => true,
-                Cover::Misfit => known && !ty.is_some_and(|x| self.is_open_ended(x)),
+                Cover::Misfit => known,
                 Cover::Built(..) | Cover::Items { .. } => {
                     known && !(0..builds.len()).any(|i| row[0].parts(i, &builds[i]).is_some())
                 }
@@ -757,7 +757,15 @@ impl<'a> Checker<'_, 'a> {
         let Some(ty) = ty.map(|x| self.resolved(x)) else {
             return;
         };
-        let Some(value) = self.misses(covers, Some(ty)) else {
+        // A number or a text needs a `_` even beside an arm in error.
+        let value = match self.is_open_ended(ty) {
+            true => {
+                let fit = covers.iter().filter(|x| !matches!(x, Cover::Misfit));
+                self.misses(&fit.cloned().collect::<Vec<_>>(), Some(ty))
+            }
+            false => self.misses(covers, Some(ty)),
+        };
+        let Some(value) = value else {
             return;
         };
         let what = if let Some(Shape::Enum { variants }) = self.shape_of(ty) {
@@ -784,13 +792,23 @@ impl<'a> Checker<'_, 'a> {
             }
             let of = self.named(ty).map(|x| self.name_of(x.0));
             let of = of.map_or("".into(), |x| self.text(x).into());
-            Coverage::Missing { place, of, values }
+            Coverage::Missing {
+                place,
+                of,
+                values,
+                variants: true,
+            }
         } else if *value == *"_" {
             Coverage::NeedsRest { place }
         } else {
             let of = self.program().display(ty).into();
             let values = vec![value];
-            Coverage::Missing { place, of, values }
+            Coverage::Missing {
+                place,
+                of,
+                values,
+                variants: false,
+            }
         };
         self.problem(at, Problem::Coverage(what));
     }

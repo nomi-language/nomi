@@ -429,10 +429,12 @@ impl<'a> Checker<'_, 'a> {
         let name: Box<str> = spelled(head).into();
         let end = pos.right(name.len());
         let written = self.written(node);
-        let bare = written.strip_prefix(&*name).map(Box::from);
+        let bare = written.strip_prefix(&*name);
         let title = format!("Remove `{name}`");
         let one_line = node.head.span.end.line == pos.line;
-        let bare = bare.filter(|_| one_line);
+        // One that nomi fmt would break is not shown.
+        let bare = bare.filter(|x| one_line && x.chars().count() <= 100);
+        let bare = bare.map(Box::from);
         let what = Misshapen::NamedLiteral { kind, name, bare };
         self.misshapen_fix(pos, what, title, (pos, end, String::new()));
     }
@@ -534,8 +536,15 @@ impl<'a> Checker<'_, 'a> {
             let have = self.expr_as(node, item);
             if let Some(have) = have {
                 if !self.unify(Mode::Assign, item, have) {
-                    let part = "element";
-                    self.mismatch(Misfit::Entry { owner, part }, node, item, have);
+                    // A subtype's literal is one of what it is a subtype of.
+                    let what = match self.program().is_subtype(target.whole) {
+                        true => Misfit::At(part_misfits(kind).0),
+                        false => Misfit::Entry {
+                            owner,
+                            part: "element",
+                        },
+                    };
+                    self.mismatch(what, node, item, have);
                 }
             }
         }

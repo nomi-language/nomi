@@ -5,6 +5,7 @@ use crate::diagnostic::joined;
 use crate::misfit::{article, with_article};
 use crate::names::Name;
 use crate::program::Program;
+use crate::unproven::Ruled;
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Mispattern {
@@ -56,9 +57,10 @@ pub enum Mispattern {
         name: Name,
         owner: Name,
     },
-    /// It names another type than the value's.
+    /// It names another type than the value's, `of` when it is a declared one.
     NamesOther {
         named: Box<str>,
+        of: Option<TypeId>,
         ty: TypeId,
     },
     /// `Mood.Blue`, for a value of another enum. `of` is what `Mood` is.
@@ -71,6 +73,11 @@ pub enum Mispattern {
     QualifiedByNoType {
         qualifier: Box<str>,
         what: Box<str>,
+    },
+    /// `Port(a, b)`, where `of`, the type `named`, is over no tuple.
+    NoTuple {
+        named: Box<str>,
+        of: TypeId,
     },
     NamesOtherStruct {
         named: Box<str>,
@@ -173,10 +180,13 @@ impl Mispattern {
                 let (name, owner) = (text(name), text(owner));
                 format!("bare variant '{name}' in pattern position; use '.{name}' (or '{owner}.{name}')")
             }
-            Mispattern::NamesOther { named, ty } => {
+            Mispattern::NamesOther { named, of, ty } => {
+                let both = of.map(|of| program.display_both(of, *ty));
+                let both = both.filter(|_| of.is_some_and(|x| shown(&x) == shown(ty)));
+                let (named, ty) = both.unwrap_or_else(|| (named.to_string(), shown(ty)));
                 format!(
                     "pattern names {named}, but the value is {}",
-                    with_article(&shown(ty))
+                    with_article(&ty)
                 )
             }
             Mispattern::QualifiedByOther { written, of, whole } => {
@@ -188,6 +198,19 @@ impl Mispattern {
             }
             Mispattern::QualifiedByNoType { qualifier, what } => {
                 format!("`{qualifier}` is {what}, not a type")
+            }
+            Mispattern::NoTuple { named, of } => {
+                let of = Ruled::new(program, *of);
+                let is = if of.is_subtype() {
+                    "is a subtype of"
+                } else {
+                    "wraps"
+                };
+                format!(
+                    "{} {is} {}, which is not a tuple; match it as one value: `{named}(x)`",
+                    of.name,
+                    of.over()
+                )
             }
             Mispattern::NamesOtherStruct { named, ty } => {
                 format!(

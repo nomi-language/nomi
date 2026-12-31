@@ -880,6 +880,22 @@ No crate has a place for the rest yet:
   Student{x.first, x.second}` says that `x` is never read and that `x` is
   undefined, beside the error of the literal. (`nomi-check` says only the
   last.)
+- **The bound that a help adds is written without its module.** In a function
+  with `where T: Show`, a call of `b.Show.render` on a `T` is told to write
+  `where T: Show and Show`, which asks for one interface twice. It should be
+  `where T: Show and b.Show`. (`nomi-check` writes that.)
+- **`x = List` has the help of an opaque type.** It says that `List is opaque
+  outside its file: build one with a function that file exports`, where a
+  program writes `[1, 2]`. `Vector` and `Map` have the same. (`nomi-check`
+  gives no help there.)
+- **A hole for a type parameter lists every name as one that fits.** The help
+  of `Some(_)` says that the hole stands for a value of type `T` and that `add`,
+  a function, and `A`, a variant of another enum, are in scope with that type.
+  (`nomi-check` lists none.)
+- **An imported variant that nothing names is not said to be unused** where
+  another variant of its enum is written by its short form. With `import
+  shapes` and `import shapes.Shape.{Ring}`, a `.Dot(n)` in a pattern hides that
+  `Ring` is unused. With `{Ring, Dot}` in the braces Go says it.
 
 ## Tasks (`nomi-vm`)
 
@@ -960,6 +976,12 @@ No crate has a place for the rest yet:
   (`typeInstSizeCap`) holds for a program's own types and for no List or Map.
   It should refuse the program, as it does when both are structs of the
   program. (`nomi-build` limits every type, and refuses it.)
+- **A `break` or a `continue` outside a loop is an internal compiler error when
+  it is the last statement of its function.** `fn stop() -> Int` with the body
+  `break 0`, which nothing calls, is refused with `lowerNode reached with
+  *ast.Break, which is no expression`. It should have the error that the same
+  function has with a statement after the `break`: that no callback of an
+  iteration can catch it. (`nomi-check` gives that error at the keyword.)
 
 ## The debug adapter (`nomi-dap`)
 

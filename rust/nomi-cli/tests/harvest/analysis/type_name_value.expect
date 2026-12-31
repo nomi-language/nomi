@@ -226,7 +226,7 @@ C TestTypeName_AsATestBodysLastStatementIsRejected@cf3635c6
 A check main.nomi
 E 1
 N 0
-H 1f9ea19785e538d3e172edef4c5d0f5ebcbabf180bc6ab67bc5a75996f4f479f
+H 61b0562dbe1a8fd678c81f0edda556d1dc8e030b0075833c1edd67f935772a8e
 S -- main.nomi 198 --
 S struct Point
 S   x: Int
@@ -259,7 +259,6 @@ T   --> main.nomi:22:3
 T    |
 T 22 |   Map
 T    |   ^^^
-T    = help: Map is opaque outside its file: build one with a function that file exports
 T
 C TestTypeName_AsAValueIsRejected@4d8f6b30
 A check main.nomi
@@ -664,7 +663,7 @@ C TestTypeName_AsAValueIsRejected@c6e21a7e
 A check main.nomi
 E 1
 N 0
-H 8c8c7e96bed480cdc87316b0252a80a5680500e2ad20dc8f2a9c4732a168174f
+H ad5f8a8484f30e88000e27bceae468093a225846d95593c65edfa712ce85b631
 S -- main.nomi 198 --
 S struct Point
 S   x: Int
@@ -697,7 +696,6 @@ T   --> main.nomi:21:7
 T    |
 T 21 |   x = List
 T    |       ^^^^
-T    = help: List is opaque outside its file: build one with a function that file exports
 T
 C TestTypeName_AsAValueIsRejected@ca3e3de0
 A check main.nomi
@@ -742,7 +740,7 @@ C TestTypeName_AsAValueIsRejected@cc3427bc
 A check main.nomi
 E 1
 N 0
-H aa263cb737eba15276079207a8f324f7a17c3c4063c3e8949b554e822c705573
+H 64cab370b8ca82a9d5f216c1efcba5d20e992ddd78c037e9493324fd5f352443
 S -- main.nomi 200 --
 S struct Point
 S   x: Int
@@ -775,7 +773,6 @@ T   --> main.nomi:21:7
 T    |
 T 21 |   x = Vector
 T    |       ^^^^^^
-T    = help: Vector is opaque outside its file: build one with a function that file exports
 T
 C TestTypeName_AsAValueIsRejected@e0191ed0
 A check main.nomi
