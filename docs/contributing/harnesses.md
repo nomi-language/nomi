@@ -541,22 +541,21 @@ fails on an operation it does not know.
 
 ### Fuzz targets
 
-Three crates have a fuzz target, each in its `tests/fuzz.rs`. A target has the
-name of the Go one whose saved inputs it reads from
-`vmhost/testdata/fuzz/<Target>/`, and holds the same rule. In each, a panic
-breaks the rule too.
+Three crates have a fuzz target. A target has the name of the Go one whose
+saved inputs it reads from `vmhost/testdata/fuzz/<Target>/`, and holds the same
+rule. In each, a panic breaks the rule too.
 
-- `FuzzFormatKeepsMeaning` (`nomi-format`): the formatted text parses to the
-  same tree, has the same comments, formats to itself, and gets the same
-  errors from the checker. `GAPS` lists the known breaks, and a test fails
-  for an entry that breaks nothing.
-- `FuzzFrontEndAcceptsSoItLowers` (`nomi-compile`): a program that is refused
-  has an error with a place. One that is taken has a type for each value and
-  no function that is left out.
-- `FuzzLoweredProgramsRun` (`nomi-vm`): the engine runs what is lowered to an
-  end of the program's own, and a program that has to end does so within a
-  number of steps. It does the same when each update makes a new value
-  (`Program::copying`), and from the image that `nomi build` writes.
+- `FuzzFormatKeepsMeaning` (`rust/nomi-format/tests/fuzz.rs`): the formatted
+  text parses to the same tree, has the same comments, formats to itself, and
+  gets the same errors from the checker. `GAPS` lists the known breaks, and a
+  test fails for an entry that breaks nothing.
+- `FuzzFrontEndAcceptsSoItLowers` (`rust/nomi-compile/tests/fuzz.rs`): a
+  program that is refused has an error with a place. One that is taken has a
+  type for each value and no function that is left out.
+- `FuzzLoweredProgramsRun` (`rust/nomi-vm/tests/fuzz.rs`): the engine runs what
+  is lowered to an end of the program's own, and a program that has to end does
+  so within a number of steps. It does the same when each update makes a new
+  value (`Program::copying`), and from the image that `nomi build` writes.
 
 A target is an ordinary test. It replays the saved inputs, and then makes new
 ones, each from its number: programs that a generator writes by their types,
