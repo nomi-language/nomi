@@ -9,7 +9,7 @@
 //! what else its result may depend on. A test that failed or was blocked has
 //! none.
 //!
-//! A pass also names the program that it is of ([`super::kept`]). While that is
+//! A pass also names the program that it is of (`super::kept`). While that is
 //! the same so are the three, and nothing has to be compiled to compare them.
 
 use std::collections::BTreeMap;

@@ -7,10 +7,10 @@
 //! Such an error is one of the compiler's, so when there is no other the status
 //! is 3.
 //!
-//! The programs are checked on several threads ([`super::ahead`]) and told of
+//! The programs are checked on several threads (`super::ahead`) and told of
 //! in order. Nothing of them runs, so none can change what another is read
 //! from. One that passed before with nothing to say of it, and that is the same
-//! ([`super::kept`]), is not checked again.
+//! (`super::kept`), is not checked again.
 
 use std::collections::{BTreeSet, HashMap, HashSet};
 use std::path::{Path, PathBuf};

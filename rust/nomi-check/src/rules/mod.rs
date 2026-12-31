@@ -3,7 +3,7 @@
 //! What such a rule needs of a call, a name or an operator is in the tables
 //! the body stage filled, so nothing here works out a type or a callee. Each
 //! rule is a module with its own messages. One that asks something of every
-//! node of a file goes over the file's [`Nodes`], which `Declaring::nodes`
+//! node of a file goes over the file's `Nodes`, which `Declaring::nodes`
 //! makes once. Only one that carries something down from a node to what it
 //! holds walks the tree.
 //!

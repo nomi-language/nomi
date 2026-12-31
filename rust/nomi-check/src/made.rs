@@ -7,7 +7,7 @@
 //!
 //! - [`Impl`](crate::program::Impl): the interface, the type and the
 //!   functions, and where the impl came from
-//!   ([`ImplOrigin`](crate::program::ImplOrigin)). The interface decides
+//!   ([`ImplOrigin`]). The interface decides
 //!   which question the function answers.
 //! - [`ImplHead`](crate::program::ImplHead): the type parameters, the type
 //!   with them, and the interface's arguments.

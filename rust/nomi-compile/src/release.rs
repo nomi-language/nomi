@@ -88,7 +88,7 @@ impl Releases {
         format!("{root}/download/{version}/nomi_{version}_{end}")
     }
 
-    /// The files of an [`archive`](Releases::archive).
+    /// The files of an archive.
     pub fn files(&self, version: &str, target: &str, part: &str) -> Result<Vec<File>, String> {
         let url = self.archive(version, target, part);
         let sums = self.file(version, "checksums.txt");
