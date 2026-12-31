@@ -171,6 +171,63 @@ fn shape(said: &str) -> String {
     out
 }
 
+/// What the commands say of the artifact cache, when a variable asks for it, is
+/// the same but for what only Go knows ([`told`]).
+#[test]
+fn the_cache_is_told_of_in_gos_lines() -> Result<(), String> {
+    let Some(go) = std::env::var_os("NOMI_GO") else {
+        return Ok(());
+    };
+    let sides = [Path::new(&go), Path::new(env!("CARGO_BIN_EXE_nomi-rs"))];
+    let set = "NOMI_ARTIFACT_CACHE= NOMI_DEBUG_ARTIFACT_CACHE=1";
+    let check = format!("{set} check dist/kept/halves.nomi");
+    let test = format!("{set} test --changed dist/kept");
+    let pass = format!("{set} test --changed many/b/b_test.nomi");
+    let other = "put dist/kept/halves.txt dist/kept/halves.nomi";
+    for (i, (line, says)) in [
+        (check.clone(), ": stored"),
+        (format!("{check} && {check}"), ": hit"),
+        (test.clone(), ": ran: no stored pass"),
+        (format!("{pass} && {pass} && {pass}"), " cases unchanged"),
+        (format!("{test} && {other} && {test}"), ": ran: "),
+        (format!("{set} test --all dist/kept"), ": stored"),
+        ("NOMI_DEBUG_ARTIFACT_CACHE=1 check hello.nomi".into(), ""),
+        ("NOMI_ARTIFACT_CACHE= check hello.nomi".into(), ""),
+    ]
+    .iter()
+    .enumerate()
+    {
+        let said = sides.map(|nomi| told(&run(nomi, line, 2000 + i)));
+        let [go, rust] = said.each_ref();
+        let is_said = match says.is_empty() {
+            true => rust.is_empty(),
+            false => rust.iter().any(|x| x.contains(says)),
+        };
+        if go != rust || !is_said {
+            return Err(format!("{line}\n---- Go\n{go:#?}\n---- Rust\n{rust:#?}"));
+        }
+    }
+    Ok(())
+}
+
+/// What the last command of a line said of the cache, as far as both say it:
+/// `nomi-rs` has no record of a program's files.
+fn told(said: &str) -> Vec<String> {
+    let last = said.rsplit("(stderr)\n").next().unwrap_or_default();
+    let lines = last.lines().filter(|x| x.starts_with("artifact cache: "));
+    let lines = lines.filter(|x| !x.contains(" (files): "));
+    let cut = |line: &str| {
+        // Go says which file, effect, function or setting.
+        let cuts = [": miss: ", " (passes): found", ": ran: "];
+        let mut cuts = cuts.iter().filter(|_| !line.ends_with("no stored pass"));
+        let cut = cuts.find_map(|cut| Some(line.split_once(cut)?.0.to_string() + cut));
+        cut.unwrap_or_else(|| line.to_string())
+    };
+    // Go looks for the passes once it has loaded the file, and `nomi-rs` before.
+    let lines: BTreeSet<String> = lines.map(cut).collect();
+    lines.into_iter().collect()
+}
+
 /// The machine code of a module is written once: a second process that compiled
 /// it again would have put another file in the place of the first.
 #[test]

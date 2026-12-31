@@ -1398,6 +1398,17 @@ records (`programs-rs`), and its doc comment says what names one. No image is
 kept, so a file with one test to run is compiled whole.
 `rust/nomi-compile/tests/kept.rs` counts the programs that each command checks.
 
+`NOMI_DEBUG_ARTIFACT_CACHE=1` has `nomi-rs` say what came of each record, in the
+lines of `nomi` where it has the same event: `miss:`, `hit`, `stored` and `not
+stored:` of a program, and of a test file's passes `none:`, `found`, `loaded:`,
+`answered from the record:` and why each test ran. It has no records of a
+program's files, so no `(files)` line and nothing of a relink. A record of a
+program is named by the files' text, so a changed file is `miss: no record`. A
+test that ran has no name of the effect or the function that made it run, since
+a pass has one sum of all of a test's code. `nomi-rs run` looks for no record
+and says nothing. `the_cache_is_told_of_in_gos_lines`
+(`rust/nomi-cli/tests/commands/main.rs`) compares the lines that both have.
+
 The machine code of a program's WebAssembly modules is in the artifact cache
 too, under `wasm`, in a directory for each build of the command
 (`nomi_project::artifacts::modules`). wasmtime's own cache keeps it there and

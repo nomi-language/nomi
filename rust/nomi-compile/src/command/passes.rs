@@ -22,6 +22,8 @@ use nomi_image::TestCase;
 use nomi_project::artifacts::{build, Record};
 use nomi_project::cache::hex;
 
+use super::kept::UNREADABLE;
+
 /// The tests of a file that a run is to run.
 #[derive(Clone, Copy, Default, PartialEq, Eq)]
 pub enum Which {
@@ -101,8 +103,13 @@ impl Passes {
     /// program carries `locales`. None when nothing is to be kept.
     pub fn of(file: &Path, which: Which, limit: Option<Duration>, locales: &str) -> Option<Passes> {
         let key = format!("{HEAD}\n{}\n{}", build()?, file.display());
-        let record = Record::of(KIND, key.as_bytes())?;
-        let was = read(&record.read().unwrap_or_default()).unwrap_or_default();
+        let record = Record::of(KIND, key.as_bytes(), format!("{} (passes)", file.display()))?;
+        let was = { record.read() }.and_then(|x| read(&x).ok_or(UNREADABLE.to_string()));
+        record.log(&match &was {
+            Ok(_) => "found".to_string(),
+            Err(why) => format!("none: {why}"),
+        });
+        let was = was.unwrap_or_default();
         Some(Passes {
             record,
             which,
@@ -123,13 +130,25 @@ impl Passes {
         sum(&format!("{program} {:?}", self.limit))
     }
 
+    /// Says `what` came of the record ([`Record::log`]).
+    pub fn log(&self, what: &str) {
+        self.record.log(what);
+    }
+
     /// The pass of the test called `name` in the program with the sum
-    /// `program`, when the test does not run. Its code is that of the pass,
-    /// since the pass is of that program.
-    pub fn unchanged(&self, name: &str, program: &str) -> Option<&Pass> {
-        let pass = self.was.get(&sum(name))?;
-        let is_it = pass.of == self.of_program(program);
-        (is_it && self.leaves(!pass.has_effects)).then_some(pass)
+    /// `program`, when the test does not run, or why there is none. Its code is
+    /// that of the pass, since the pass is of that program.
+    pub fn unchanged(&self, name: &str, program: &str) -> Result<&Pass, String> {
+        let Some(pass) = self.was.get(&sum(name)) else {
+            return Err(format!("{name} has no stored pass"));
+        };
+        if pass.of != self.of_program(program) {
+            return Err("its passes were not decided on the kept program".to_string());
+        }
+        match self.leaves(!pass.has_effects) {
+            true => Ok(pass),
+            false => Err(format!("{name} has effects")),
+        }
     }
 
     /// Whether a test with the code of a pass does not run.
@@ -159,18 +178,27 @@ impl Passes {
             has_effects: !is_pure,
             rows: 0,
         };
-        let decided = match self.was.get(&sum(name)) {
-            _ if self.which == Which::All => Decided::All,
-            _ if !self.leaves(is_pure) => Decided::Effects,
-            None => Decided::New,
-            Some(was) if was.functions != pass.functions => Decided::Changed,
-            Some(was) if was.lines != pass.lines => Decided::Moved,
-            Some(was) if was.setting != pass.setting => Decided::Changed,
+        let (decided, why) = match self.was.get(&sum(name)) {
+            _ if self.which == Which::All => return (pass, Decided::All),
+            _ if !self.leaves(is_pure) => (Decided::Effects, "ran: it has effects or reads a hash"),
+            None => (Decided::New, "ran: no stored pass"),
+            Some(was) if was.functions != pass.functions => {
+                (Decided::Changed, "ran: its code changed")
+            }
+            Some(was) if was.lines != pass.lines => (
+                Decided::Moved,
+                "ran: an assertion whose failure is a value moved",
+            ),
+            Some(was) if was.setting != pass.setting => (
+                Decided::Changed,
+                "ran: its settings changed (its group's clock, --timeout or the locales)",
+            ),
             Some(was) => {
                 pass.rows = was.rows;
-                Decided::Unchanged
+                (Decided::Unchanged, "unchanged")
             }
         };
+        self.log(&format!("{name}: {why}"));
         (pass, decided)
     }
 

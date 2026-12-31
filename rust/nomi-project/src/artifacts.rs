@@ -8,6 +8,7 @@
 //! command cannot read or write is as good as none.
 
 use std::fs;
+use std::io::{ErrorKind, Write};
 use std::path::{Path, PathBuf};
 use std::time::{Duration, UNIX_EPOCH};
 
@@ -19,6 +20,10 @@ use crate::disk::{self, PRIVATE};
 
 /// The variable that names the cache's directory, or is `off` for no cache.
 pub const VARIABLE: &str = "NOMI_ARTIFACT_CACHE";
+
+/// The variable that is `1` to have what comes of each record said on standard
+/// error, as the Go command says it.
+pub const DEBUG: &str = "NOMI_DEBUG_ARTIFACT_CACHE";
 
 /// How long a program's record is kept that nothing uses.
 const UNUSED_RECORD: Duration = Duration::from_secs(5 * 24 * 3600);
@@ -47,19 +52,34 @@ pub struct Record {
     /// The directory of its kind.
     kind: PathBuf,
     path: PathBuf,
+    /// What [`Record::log`] calls it.
+    label: String,
 }
 
 impl Record {
-    /// The record of `kind` that `key` names, in the user's cache.
-    pub fn of(kind: &str, key: &[u8]) -> Option<Record> {
+    /// The record of `kind` that `key` names, in the user's cache. `label` is
+    /// the file that it is of.
+    pub fn of(kind: &str, key: &[u8], label: String) -> Option<Record> {
         let kind = root()?.join(kind);
         let key = hex(&nomi_crypto::sha256(key));
         let path = kind.join(&key[..2]).join(&key);
-        Some(Record { kind, path })
+        Some(Record { kind, path, label })
     }
 
-    pub fn read(&self) -> Option<Vec<u8>> {
-        let data = fs::read(&self.path).ok()?;
+    /// Says `what` came of the record, when [`DEBUG`] asks for that.
+    pub fn log(&self, what: &str) {
+        if cache::set(DEBUG).is_some_and(|x| x == *"1") {
+            let line = format!("artifact cache: {}: {what}\n", self.label);
+            let _ = std::io::stderr().write_all(line.as_bytes());
+        }
+    }
+
+    /// What it holds, or why there is nothing.
+    pub fn read(&self) -> Result<Vec<u8>, String> {
+        let data = fs::read(&self.path).map_err(|why| match why.kind() {
+            ErrorKind::NotFound => "no record".to_string(),
+            _ => why.to_string(),
+        })?;
         // It is marked as used, once an hour.
         if age(&self.path).is_some_and(|x| x >= HOUR) {
             let file = fs::File::options().append(true).open(&self.path);
@@ -67,14 +87,16 @@ impl Record {
             // One that is not marked is pruned sooner.
             let _ = file.and_then(|x| x.set_modified(now));
         }
-        Some(data)
+        Ok(data)
     }
 
     /// Writes it, and once a day removes the old records of its kind.
     pub fn store(&self, data: &[u8]) {
-        if disk::replace(&self.path, data, PRIVATE).is_ok()
-            && age(&self.kind.join(cache::MARK)).is_none_or(|x| x >= DAY)
-        {
+        if let Err(why) = disk::replace(&self.path, data, PRIVATE) {
+            return self.log(&format!("not stored: {why}"));
+        }
+        self.log("stored");
+        if age(&self.kind.join(cache::MARK)).is_none_or(|x| x >= DAY) {
             prune_kind(&self.kind);
         }
     }
