@@ -38,7 +38,7 @@ pub struct Config {
     /// program has unless it says otherwise, "externalTerminal" or
     /// "internalConsole".
     pub console: String,
-    /// Whether a step goes through the code of the standard library.
+    /// Whether a step passes over the code of the standard library.
     pub just_my_code: bool,
     pub stops_on_entry: bool,
     pub no_debug: bool,

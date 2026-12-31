@@ -45,8 +45,6 @@
 //! server adds them. It has none for the value of a literal that only running
 //! code finds.
 //! It does not say what a conversion costs, which the checker does not record.
-//!
-//! The Go code (`internal/hoverdoc`) is the specification of the text.
 
 mod examples;
 mod flow;

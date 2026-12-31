@@ -180,7 +180,7 @@ fn has(name: &str, query: &[char]) -> bool {
     rest.next().is_none()
 }
 
-/// The files of Nomi below `folder`, but for those of [`is_skipped`]
+/// The files of Nomi below `folder`, but for those of `is_skipped`
 /// directories and of a standard library.
 pub fn files(folder: &Path) -> Vec<PathBuf> {
     let mut out = Vec::new();

@@ -276,7 +276,7 @@ impl Index {
     }
 
     /// Where in `s` the clusters from `start` up to `end` are, both clamped
-    /// as [`slice`] says. `s` is the string the index was made of.
+    /// as [`slice()`] says. `s` is the string the index was made of.
     pub fn range(&self, s: &[u8], start: i64, end: i64) -> Range<usize> {
         let clamp = |bound: i64| usize::try_from(bound.max(0)).unwrap_or(usize::MAX);
         let (start, end) = (clamp(start), clamp(end).min(self.count));

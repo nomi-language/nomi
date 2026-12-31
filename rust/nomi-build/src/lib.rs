@@ -128,6 +128,87 @@
 //! Some functions of std are an instruction, or a function of the host's,
 //! when they are called. `lower/routes.rs` is the one list of them.
 //!
+//! # Calls
+//!
+//! The checker says where each argument goes, in what order they are worked out
+//! and which parameters are left to their defaults ([`body::Call`]). An
+//! argument is made what its parameter takes as it is worked out. A few are
+//! converted once all are there: a collection that a call by its type's name
+//! views as a sequence, and a function given to std.
+//!
+//! The defaults come after the written arguments, in the order of the
+//! parameters. A default may read any parameter before it. One of the same
+//! file is lowered at the call, and so is one that an impl's function has from
+//! its interface. One of another file or of std is a function of its own
+//! ([`lower::Item::Default`]) that takes the parameters before it. Where a
+//! value chooses the function that a call runs, it chooses the default too,
+//! since each impl may have its own.
+//!
+//! A function of an interface that an impl leaves out is a function for each
+//! type that takes it from there. In that function `self` is the type, so what
+//! it calls on `self` is found as in a function of the type's own.
+//!
+//! # Values of another type
+//!
+//! [`body::Step`] says where a value becomes one of another type, and
+//! `lower/convert.rs` says what the machine has to do for it. It is one of
+//! three things.
+//!
+//! - Nothing. The machine reads the value as either type, so only the type of
+//!   its temporary changes. A struct held as an interface is such a value: it
+//!   says itself which type it is. So is a list of those held as a list of the
+//!   interface, whatever its length.
+//! - A box. Some values do not say which impl answers for them: a list, a type
+//!   that wraps another, an enum that embeds one. Such a value is held with the
+//!   name of its type.
+//! - A value made again of its parts, when a part has to be boxed or embedded.
+//!   A `List<Circle>` is made again as a `List<Shape>` when `Shape` is an enum
+//!   that embeds `Circle`, and a function is wrapped in one that converts what
+//!   it takes and what it answers. A sequence is not walked for it: its
+//!   elements are converted as they are asked for.
+//!
+//! A subtype is none of these. Its value is its base's.
+//!
+//! # Operators, equality and rendering
+//!
+//! An operator is a call of the function that its record names, and so is
+//! `Equatable.equal?(a, b)` written out. The machine computes some of those
+//! functions itself: the arithmetic of numbers, the joining of texts and lists,
+//! and equality and order by value. `lower/routes.rs` says which.
+//!
+//! A type with no impl of its own is compared, hashed and shown by its shape.
+//! The machine then goes over the parts, and where a part's type has an impl it
+//! must call that one. For a rendering the instruction names it, one for each
+//! such type inside the value. For equality and hashes the module's tables name
+//! it ([`Builder::answers`]). A part held as an interface can be of any type
+//! that the program makes one of, so that list is filled in once all of them
+//! are known.
+//!
+//! # Function values
+//!
+//! A function that the program writes as a value keeps the app fields of the
+//! place that made it. One that the builder writes to stand between two others
+//! keeps none: it runs with the fields of whoever calls it, as the function it
+//! stands for does.
+//!
+//! # A type's own `each_while?`
+//!
+//! A source may go on to call `yield` after it has answered `False`. The
+//! machine's own view of a source guards against that: later calls do not reach
+//! the consumer. So an `each_while?` of an `impl Iter` starts by asking whether
+//! its `yield` is guarded, and walks its source through that view when it is
+//! not. However the function is called, it is guarded once.
+//!
+//! # Patterns
+//!
+//! One function lowers every pattern (`lower/pattern.rs`): an arm's, a
+//! binding's, a parameter's, one of `is` or of an assertion. What it cannot
+//! know from the pattern is in it already: the variant that a head names,
+//! whether a rule of a subtype has to hold, and whether the pattern matches
+//! every value ([`body::Pattern`]). A part is read only once the tests before
+//! it have held: what a variant holds after its tag, and an element after the
+//! length.
+//!
 //! # What is not built
 //!
 //! What the builder cannot lower is an [`input::Gap`] with its reason, for

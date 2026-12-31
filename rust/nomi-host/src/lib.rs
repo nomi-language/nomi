@@ -11,10 +11,9 @@
 //! the program's or some time to pass answers [`Reply::Ask`], and goes on when
 //! the engine has what it asked for (`ask`).
 //!
-//! What each answers is what the Go function its name is bound to answers
-//! (internal/stdlibbindings/bindings.go). `tests/cases.rs` checks that
-//! against answers the Go functions wrote (`hostPrefixes` in
-//! internal/stdlibadapters/hostexport_test.go names the modules), scripts of
+//! `tests/cases.rs` checks what they answer against answers that the Go
+//! functions of the same names wrote (`hostPrefixes` in
+//! internal/stdlibadapters/hostexport_test.go names the modules). Scripts of
 //! file operations hold `files`, and the recorded programs of `nomi-vm` hold
 //! the others with an effect. No record starts a program of the operating
 //! system, so unit tests hold that part of `processes`. A function `find` does
@@ -35,6 +34,48 @@
 //! answer for them. `system` is what the machine is, and `terminal` what the
 //! standard streams are when they are the process's own. A function that can
 //! fail for a reason of the world answers an `IoError`.
+//!
+//! # A new host function
+//!
+//! 1. Declare it as a `host fn` in `std/<module>.nomi`. One that only std is to
+//!    call goes without `pub`, in the module's own `host` module
+//!    (`std/csv/host.nomi`) when there are several.
+//! 2. Name it in the `pure`, `localized` or `acting` function of the file here
+//!    that has the job. A closure reads each argument as the type it asks for
+//!    (`value::Arg`), and a value of another type is a fault.
+//! 3. Say what it is to an effect list, in a line of `crossings.txt`
+//!    (nomi-effects crate doc, "What a host function is").
+//! 4. Add its cases to `tests/cases`.
+//!
+//! An `Int` has no largest. A function that takes an `i64` needs a parameter of
+//! the type `Int64`, or of another that holds none larger. One that takes a
+//! plain `Int` says what a large one means: an error, or as much as the largest
+//! that it can use (`Int::saturated`), as a wait of longer than any clock
+//! counts does.
+//!
+//! # What a call acts through
+//!
+//! A program's files are behind one value, a [`FileSystem`]. `fs/host.here`
+//! answers that of the running call, and every other operation acts through the
+//! one that it is handed. So a path is confined in one place, the file system
+//! that a `Dir` holds, and a test's sandbox takes the place of the disk for all
+//! of std. The disk and the sandbox answer alike, and
+//! `std::fs::testing.conformance` holds each to the same rules. The programs
+//! that a test fakes and the display come from the running call too
+//! ([`Context`]).
+//!
+//! A stream is read and written by one operation at a time, and another waits
+//! for its turn. Nothing of a stream goes on when nobody reads it.
+//!
+//! What failed in the system is sorted in one place, `io_error` for a file or a
+//! stream and `connection::parts` for the network, so one reason is one variant
+//! of `io.Error` or of `net.Error` wherever it comes up.
+//!
+//! `csv` and `xml` have one reader each, for a text that the program holds and
+//! for one that comes over a `Reader`. The first is read in one call and is
+//! pure. A place in an error is a line and a column in characters. An XML
+//! document with a DOCTYPE is refused unless the program allows it, and then
+//! nothing that it declares is read.
 //!
 //! # The network
 //!

@@ -1,6 +1,25 @@
-//! The line diff a failed `assert actual == expected` over two Strings shows
-//! in place of their values (rt/stringdiff.go), which describes the format,
-//! and the unified diff that `nomi fmt -d` prints.
+//! The line diff that a failed `assert actual == expected` over two Strings
+//! shows in place of their values, when either has a line break, and the
+//! unified diff that `nomi fmt -d` prints.
+//!
+//! ```text
+//! expected """ ... """ (-) and actual run.output (+) differ
+//!
+//!     12   │ What is the starting balance?
+//!     13 - │ Your starting balance: 500
+//!        + │ Your starting balance is 500
+//!          │   ... 4 lines match ...
+//! ```
+//!
+//! The left operand is the actual value and the right one the expected. A line
+//! has its number in the source when the expected side is a literal, and a line
+//! that only the actual side has has none. The marker has a column of its own,
+//! so a text that starts with spaces reads as it is.
+//!
+//! What cannot be seen is written out: a changed line that ends in whitespace
+//! ends in `$`, with a tab there as `\t`, a carriage return is `\r`, an empty
+//! line is `(empty line)`, and a last line that alone lacks its newline says so
+//! below it. All of it is text, so it reads the same without color.
 
 use crate::codepoint;
 use crate::color::{paint, DIM, GREEN, RED};

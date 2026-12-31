@@ -19,9 +19,8 @@
 //! A program with syntax errors is asked like any other. What the parser
 //! passed over has no node and no name.
 //!
-//! The answers are Go's (`FileAnalysis.SymbolAt` and `ScopeAt`, `SpellType`,
-//! and the language server's references), and the checker's tests compare them
-//! for every program of the export (`nomi-check/tests/std/editor.rs`).
+//! The checker's tests compare the answers with those of the Go checker for
+//! every program of its export (`nomi-check/tests/std/editor.rs`).
 //!
 //! A question looks through a whole table when no key leads to its answer.
 //! The largest has some ten thousand entries, so that takes well under a

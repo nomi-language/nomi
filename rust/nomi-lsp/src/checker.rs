@@ -15,7 +15,7 @@
 //! # The file that was edited
 //!
 //! It is checked before its program is, with the bodies of no other file, and
-//! what that finds is published at once ([`Checker::early`]). A few kinds of
+//! what that finds is published at once (`Checker::early`). A few kinds of
 //! problem depend on other bodies too, and [`diagnostics::needs_others`] lists
 //! them. The check of the whole program comes behind it and says the rest.
 //!

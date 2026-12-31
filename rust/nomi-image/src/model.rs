@@ -1,5 +1,5 @@
 //! The graph: one type per record the image holds, with its fields in the
-//! order the image writes them. `internal/ir` says what each means.
+//! order the image writes them, and what each means.
 
 use crate::wire::{codes, record, tagged, List, Reader, Result, Wire, Writer};
 
@@ -51,8 +51,8 @@ ids! {
 }
 
 /// A string, by its place in `Image::strings`. Each string is there once, so
-/// two ids are equal when their strings are. Where Go's field is "" for
-/// none, the id is the empty string's.
+/// two ids are equal when their strings are. A string that is not there is the
+/// empty one.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash, PartialOrd, Ord)]
 pub struct StrId(pub u32);
 
@@ -136,6 +136,7 @@ record! {
 }
 
 record! {
+    /// An impl's function, by the parts of its name.
     ImplFunc {
         ty: StrId,
         interface: StrId,
@@ -347,6 +348,7 @@ record! {
 }
 
 record! {
+    /// One `test`.
     TestCase {
         /// The name the report prints, with its groups' names.
         name: StrId,
@@ -473,6 +475,7 @@ impl Wire for Func {
 }
 
 record! {
+    /// A parameter: a declaration, and the temporary that a call fills.
     Param {
         sym: SymbolId,
         temp: Temp,
@@ -481,6 +484,7 @@ record! {
 }
 
 record! {
+    /// Instructions that run in order, and what ends them.
     Block {
         pos: Pos,
         label: StrId,
@@ -542,6 +546,7 @@ record! {
 }
 
 record! {
+    /// What a stage was written as, and what it came to.
     PipeStage {
         text: StrId,
         temp: Temp,
@@ -581,6 +586,7 @@ tagged! {
 }
 
 record! {
+    /// Goes to a block.
     Jump {
         pos: Pos,
         target: BlockId,
@@ -588,6 +594,7 @@ record! {
 }
 
 record! {
+    /// Goes to one of two blocks by a Bool.
     Branch {
         pos: Pos,
         cond: Temp,
@@ -597,6 +604,7 @@ record! {
 }
 
 record! {
+    /// Ends the function.
     Return {
         pos: Pos,
         val: Temp,
@@ -655,6 +663,7 @@ tagged! {
 }
 
 record! {
+    /// One operation on numbers. Division, a remainder and a shift can fault.
     Arith {
         pos: Pos,
         dst: Temp,
@@ -669,11 +678,13 @@ record! {
 }
 
 codes! {
+    /// `And` to `Shr` are of Ints alone. `Shr` keeps the sign.
     ArithOp {
         Add = 1,
         Sub = 2,
         Mul = 3,
         Div = 4,
+        /// `remainder`, a function in Nomi.
         Rem = 5,
         Neg = 6,
         And = 7,
@@ -686,6 +697,7 @@ codes! {
 }
 
 codes! {
+    /// Which numbers, since each kind has its own arithmetic.
     Domain {
         Int = 1,
         Float = 2,
@@ -694,7 +706,9 @@ codes! {
 }
 
 codes! {
+    /// What an Int operation answers past 64 bits.
     Overflow {
+        /// The exact answer, at any size: what an operator gives.
         Exact = 1,
         /// The exact answer's low 64 bits.
         Wraps = 2,
@@ -702,6 +716,8 @@ codes! {
 }
 
 record! {
+    /// Runs a function with the values of `args`, which the compiler has put in
+    /// the order of the parameters, with the defaults among them.
     Call {
         pos: Pos,
         dst: Temp,
@@ -714,6 +730,7 @@ record! {
         /// is only in an image made for the effect walk.
         key_at: i64,
         args: List<Temp>,
+        /// Its answer is the function's own, so the frame can go.
         tail: bool,
         /// The callee's body is the host's.
         crosses: bool,
@@ -725,13 +742,18 @@ codes! {
     /// to no image. Here it is a dispatched call that no value chooses the
     /// impl of.
     CalleeForm {
+        /// One declaration, which the compiler found.
         Direct = 1,
+        /// An interface's function, whose impl a value chooses as the program
+        /// runs.
         Dispatched = 2,
+        /// A function value.
         Indirect = 3,
     }
 }
 
 record! {
+    /// Joins Strings in order.
     Concat {
         pos: Pos,
         dst: Temp,
@@ -739,13 +761,16 @@ record! {
     }
 }
 
-/// Registers `call` to run when the function leaves.
+/// Registers `call` to run when its scope ends, or at any exit from the
+/// function before that. Its operands are read here, its answer is dropped, and
+/// of several the last registered runs first.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Defer {
     pub pos: Pos,
     /// Unique within the function.
     pub id: i64,
-    /// The call runs only on an error exit.
+    /// The call runs only on an error exit: a fault, or a return of an `Err` or
+    /// a `None`.
     pub on_error: bool,
     pub call: Call,
 }
@@ -781,7 +806,8 @@ impl Wire for Defer {
 }
 
 record! {
-    /// Runs the call `Defer` registered under `id`, at a normal exit.
+    /// The normal end of the scope of the `Defer` with this `id`: runs its
+    /// call, or drops it when it is for an error alone.
     RunDefer {
         pos: Pos,
         id: i64,
@@ -789,6 +815,8 @@ record! {
 }
 
 record! {
+    /// Makes a closure. A capture is the value that a temporary has now, so
+    /// nothing that runs later changes one.
     FuncValue {
         pos: Pos,
         dst: Temp,
@@ -804,12 +832,15 @@ record! {
 }
 
 record! {
+    /// Judges a subject. A failed one ends the test, and the report has the
+    /// rows that `Record`s before it kept.
     Assert {
         pos: Pos,
         /// Written by `check` alone.
         dst: Temp,
         subj: Temp,
         kw: AssertKeyword,
+        /// The assertion, as the source has it.
         text: StrId,
         /// The failure edge of `assert pattern = value`: it always fails.
         mismatch: bool,
@@ -820,9 +851,12 @@ record! {
 }
 
 codes! {
+    /// What the subject is held to.
     AssertKeyword {
         Assert = 1,
+        /// Holds when the subject does not.
         Refute = 2,
+        /// `check`, which answers a `Result` and ends nothing.
         Check = 3,
     }
 }
@@ -838,6 +872,7 @@ record! {
 }
 
 record! {
+    /// A pipeline up to one of its stages, and what that came to.
     AssertStage {
         text: StrId,
         val: Temp,
@@ -860,13 +895,18 @@ record! {
 }
 
 codes! {
+    /// Which block of the report the row is in.
     RecordKind {
+        /// A part of the assertion.
         Operand = 1,
+        /// A pipeline up to one of its stages.
         Stage = 2,
     }
 }
 
 record! {
+    /// A function of `Iter`, which the engine runs itself. Its source, if it
+    /// has one, is the first of `args`.
     Iter {
         pos: Pos,
         dst: Temp,
@@ -879,6 +919,9 @@ record! {
 }
 
 codes! {
+    /// `From` to `Graphemes` make a sequence. `Map` to `Zip`, `Scan` and
+    /// `Windows` take one and answer another, and run nothing yet. The rest
+    /// take values from one.
     IterOp {
         /// A collection seen as a sequence.
         View = 1,
@@ -952,6 +995,7 @@ codes! {
 }
 
 record! {
+    /// Asks how two values stand, and answers a Bool.
     Compare {
         pos: Pos,
         dst: Temp,
@@ -1079,13 +1123,22 @@ record! {
 }
 
 codes! {
+    /// The question.
     MatchKind {
+        /// Whether it equals `arg`. Two Decimals of unlike scale can be equal.
         Lit = 1,
+        /// Whether it is one variant of an enum.
         Variant = 2,
+        /// Whether a List has exactly `idx` elements.
         ListLen = 3,
+        /// Whether a List has `idx` elements or more: a pattern with a `..`. It
+        /// is never asked for none, which every list has.
         ListMin = 4,
+        /// Whether a String starts with `arg`.
         StrPrefix = 5,
+        /// As `ListLen`, of a Vector.
         VectorLen = 6,
+        /// As `ListMin`, of a Vector.
         VectorMin = 7,
     }
 }
@@ -1098,6 +1151,7 @@ record! {
 }
 
 record! {
+    /// The other Bool.
     Not {
         pos: Pos,
         dst: Temp,
@@ -1106,7 +1160,8 @@ record! {
 }
 
 record! {
-    /// Reads a part of a value.
+    /// Reads a part of a value. A part that not every value has, such as an
+    /// element or a payload, is read only behind the `Match` that found it.
     Proj {
         pos: Pos,
         dst: Temp,
@@ -1128,8 +1183,11 @@ record! {
 }
 
 codes! {
+    /// Which part.
     ProjKind {
+        /// A declared field of a struct. `sym` is the field's own declaration.
         Field = 1,
+        /// A field of an anonymous struct, by its name.
         RecordField = 2,
         /// A tuple's component.
         Slot = 3,
@@ -1147,7 +1205,10 @@ codes! {
         StrSuffix = 9,
         /// A Vector's element, from the end when `idx` is negative.
         VectorElem = 10,
+        /// A Vector from `idx` on, without its last `drop` elements. It shares
+        /// the whole one's elements.
         VectorSlice = 11,
+        /// The same of a List, whose cells are made again.
         ListSlice = 12,
     }
 }
@@ -1175,15 +1236,19 @@ record! {
 }
 
 codes! {
+    /// What is built.
     MakeKind {
+        /// The fields are in the order of the declaration.
         Struct = 1,
         Record = 2,
         Variant = 3,
         Distinct = 4,
         Tuple = 5,
+        /// The elements, on `tail`.
         List = 6,
         Set = 7,
         Vector = 8,
+        /// In the order of the source, in which they were computed.
         Map = 9,
         /// Either operand may be `NONE`.
         Range = 10,
@@ -1195,7 +1260,8 @@ codes! {
 }
 
 record! {
-    /// Declares a temporary the arms of a branch write.
+    /// Declares a temporary that more than one block writes. Nothing reads it
+    /// before one has.
     Slot {
         pos: Pos,
         slot: Temp,
@@ -1204,6 +1270,7 @@ record! {
 }
 
 record! {
+    /// Changes the app fields in force.
     Store {
         pos: Pos,
         kind: StoreKind,
@@ -1214,6 +1281,7 @@ record! {
 
 codes! {
     StoreKind {
+        /// Gives one field a value, for the rest of the block.
         AppField = 0,
         /// Restores the app fields a `RefKind::Scope` read.
         Scope = 1,
@@ -1234,10 +1302,15 @@ record! {
 
 codes! {
     RefKind {
+        /// A parameter.
         Local = 1,
+        /// A `once`, which the first read of it computes.
         Once = 2,
+        /// A field of the application, as it is in force here.
         AppField = 3,
+        /// A function as a value.
         Func = 4,
+        /// A type as a value.
         TypeWitness = 5,
         /// The app fields in force, for a `StoreKind::Scope` to restore.
         Scope = 6,
@@ -1245,6 +1318,8 @@ codes! {
 }
 
 record! {
+    /// Gives one temporary what another has, as each arm of an `if` gives its
+    /// value to the temporary of the whole.
     Copy {
         pos: Pos,
         dst: Temp,
@@ -1271,12 +1346,17 @@ codes! {
     RenderKind {
         /// An assertion report's row.
         Row = 1,
+        /// `${...}`, `io.print` and `Display.to_string`. A String reads as
+        /// itself.
         Display = 2,
+        /// `Debug.inspect`, `dbg` and `io.inspect`.
         Debug = 3,
     }
 }
 
 record! {
+    /// The impl that renders each part of one type. Where a part stands says
+    /// its type first, since a value of an `embeds` enum is the embedded one.
     PartImpl {
         ty: StrId,
         /// The instance of a generic type, or "".
@@ -1286,6 +1366,8 @@ record! {
 }
 
 record! {
+    /// Goes on when `src` is an `Ok` or a `Some`. Else the function returns it,
+    /// or the test fails of it, with `text` in the report.
     Try {
         pos: Pos,
         src: Temp,
@@ -1294,6 +1376,8 @@ record! {
 }
 
 record! {
+    /// A `todo` that is reached: always a fault. `dst` has the type its place
+    /// asks for and is never written.
     Todo {
         pos: Pos,
         dst: Temp,
@@ -1302,7 +1386,8 @@ record! {
 }
 
 record! {
-    /// Runs the rows of a `subtests` table: `row` with each.
+    /// Runs the rows of a `subtests` table: `row` with each. A failed assertion
+    /// ends its row alone, and the failed rows are one failure after the last.
     Subtests {
         pos: Pos,
         rows: Temp,
@@ -1334,6 +1419,8 @@ codes! {
 }
 
 record! {
+    /// An `unreachable` that is reached: always a fault, with a `dst` as
+    /// `Todo`'s.
     Unreachable {
         pos: Pos,
         dst: Temp,

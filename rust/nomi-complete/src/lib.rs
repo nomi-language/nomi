@@ -36,8 +36,6 @@
 //!
 //! The signature and the documentation of an item are its hover's
 //! (`nomi_hover::described`).
-//!
-//! The Go code (`internal/completion`) is the specification of the items.
 
 mod arguments;
 mod bodies;

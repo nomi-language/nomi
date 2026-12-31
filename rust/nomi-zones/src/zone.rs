@@ -6,8 +6,14 @@ use crate::civil::{Date, Naive};
 use nomi_num::Int;
 
 /// The database, written by `TestZoneTables`
-/// (internal/stdlibadapters/zoneexport_test.go), which says how it is laid
-/// out. Every number in it is big-endian.
+/// (internal/stdlibadapters/zoneexport_test.go).
+///
+/// It is the release's name in 8 octets, filled up with zeros, then how many
+/// names there are, then a row for each name in order: where the name begins,
+/// its length, where its rules begin, and their length. The names follow, and
+/// then the rules, which the names of one zone share. Each number is 4 octets,
+/// big-endian. A zone's rules are the 64-bit part of its TZif file (RFC 8536),
+/// from the counts of its header.
 static ZONES: &[u8] = include_bytes!("zones.bin");
 
 /// The octets before the index: the release, and how many names there are.

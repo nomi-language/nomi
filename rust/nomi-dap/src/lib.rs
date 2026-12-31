@@ -1,9 +1,26 @@
-//! A debug adapter: `nomi dap` with no Go. It speaks the Debug Adapter
-//! Protocol, compiles the program that a client launches (`nomi-compile`) and
-//! runs it in this process under `nomi-vm`'s debugger. What it answers is what
-//! the Go adapter answers (`internal/dap`, whose package documentation has the
-//! protocol's rules), and the recorded conversations of that package's tests
-//! hold it to that (`tests/conversations.rs`).
+//! A debug adapter, `nomi dap`: it speaks the Debug Adapter Protocol on its
+//! standard input and output, compiles the program that a client launches
+//! (`nomi-compile`) and runs it in this process under `nomi-vm`'s debugger. The
+//! editor extensions start it. `tests/conversations.rs` holds it to recorded
+//! conversations.
+//!
+//! # A launch
+//!
+//! A session is one launch of one program. `"mode": "run"` runs the `main` of a
+//! file, or of a package with one entry point. `"mode": "test"` runs a file's
+//! tests, or with `line` the test, the group or the example there, as `nomi
+//! test --line` does.
+//!
+//! What the program writes comes to the client as events. A program that is run
+//! has a terminal that the client opens, if it can, since the debug console has
+//! no input to give. The client runs `nomi dap-terminal <socket>` there, which
+//! connects back and carries the two ways (`terminal`).
+//!
+//! The program is lowered with what a debugger needs: a mark before each
+//! statement, arm, turn of a loop and stage of a pipeline, and each name with
+//! its type and where it can be read. A stop is at a mark. The parts of a value
+//! are read off it as it is held, with no code of the program's run, and by the
+//! names that Nomi reads them by, `first` and `second` for a tuple's.
 //!
 //! # One thread
 //!
