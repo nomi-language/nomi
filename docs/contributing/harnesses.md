@@ -384,6 +384,10 @@ history file and what a terminal shows.
 of a project, the edits between requests, and each request with its answer, where
 `<project>` is the project's directory.
 
+`rust/nomi-cli/tests/images` builds each program of its directory `programs` and
+runs it. It must print what `nomi run` prints, and its compiled program has at most
+as many bytes as the list beside it says.
+
 No test asks a real host for a release. The tests of a downloaded engine and of
 `nomi upgrade` have a host of releases at a port of this machine
 (`rust/nomi-compile/tests/release/mod.rs`). What only a release carries for Zed

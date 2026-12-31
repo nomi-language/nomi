@@ -308,11 +308,12 @@ prefixed with their file's name (`ModelsUser`, `OrdersUser`).
 
 ### Caches: `nomi cache`
 
-`nomi run`, `nomi check`, `nomi test` and `nomi build` keep each program
-they check and compile, and the next command over the same files reads it
-instead: an unchanged program of 50,000 lines runs in about 0.06 s
-instead of 2 s. `nomi` keeps four caches, and `nomi cache` prints where
-each is and its size:
+`nomi check` and `nomi test` keep what they found of each program, so a
+program with nothing wrong in it is not checked again while its files are the
+same, and a test that would pass again is skipped ([Unchanged
+tests](#unchanged-tests)). A command that runs a program compiles it each
+time. `nomi` keeps four caches, and `nomi cache` prints where each is and its
+size:
 
 ```console
 $ nomi cache
@@ -325,7 +326,7 @@ std        /Users/me/.cache/nomi/std                1.2 MiB
 | Cache | What it holds | Moved by |
 |---|---|---|
 | `packages` | Each repository fetched for a project's dependencies ([Dependencies](#dependencies)). | `NOMI_PACKAGE_CACHE` |
-| `artifacts` | Kept programs, compiled WebAssembly modules and the standard library's artifacts. | `NOMI_ARTIFACT_CACHE`, and `NOMI_ARTIFACT_CACHE=off` keeps nothing |
+| `artifacts` | What was found of each program and the tests that passed, and compiled WebAssembly modules. | `NOMI_ARTIFACT_CACHE`, and `NOMI_ARTIFACT_CACHE=off` keeps nothing |
 | `runners` | The engines `nomi build` downloads for other platforms ([The engine](#the-engine-a-program-is-written-into)). | `NOMI_RUNNER_CACHE_ROOT` |
 | `std` | The standard library's source, for go-to-definition ([The language server](#the-language-server)). | `NOMI_STD_CACHE_ROOT` |
 
@@ -339,8 +340,8 @@ used for a while on its own.
 - `nomi cache prune [name]` removes now what nothing has used for long
   enough, and keeps what recent commands use.
 
-`NOMI_DEBUG_ARTIFACT_CACHE=1` says on standard error why a command read
-or kept no program.
+`NOMI_DEBUG_ARTIFACT_CACHE=1` says on standard error what came of each
+record of the artifact cache.
 
 ## Projects
 
@@ -1828,7 +1829,7 @@ $ nomi-vm app.nomic [args...]
 $ nomi run app.nomic [args...]
 ```
 
-The file holds all of std, about 3 MB. A `nomi-vm` refuses a program written
+A `nomi-vm` refuses a program written
 in another program format, and says which `nomi` wrote it.
 
 #### `nomi build-vm`
@@ -1860,7 +1861,7 @@ browser. The default folder is `<name>-web`:
 
 The page needs a server: `python3 -m http.server -d hello-web` serves one
 locally. A program that uses `std::compiler` is refused. Serve `app.wasm` as `Content-Type: application/wasm`, compressed
-with brotli or gzip (a hello world is 11.5 MB, 2.3 MB with brotli), as
+with brotli or gzip (a hello world is 8.2 MB, 1.9 MB with brotli), as
 Cloudflare Pages, Netlify and Vercel do. The page has no inline script,
 so it works under a strict `script-src`.
 
@@ -2003,6 +2004,7 @@ every locale.
   A `Locale"…"` literal of one is a compile error.
   [`Locale.available`](/reference/locale/#localeavailable) has the lookup
   rules.
+- A built program carries only the parts of the data it reaches.
 - `std::calendar` carries the IANA time zone database, so zone lookups
   work on every host without the system's tzdata.
 
@@ -2217,7 +2219,7 @@ behave.
 | `NOMI_DIAGNOSTICS` | `short` prints each diagnostic as one `path:line:col: message` line, for every command. |
 | `NOMI_ALL_CALLS` | Any value prints every call the effects lists refuse, as `--all-calls` does ([When it is checked](#when-it-is-checked)). |
 | `NOMI_DEBUG_LOWERING` | `1` adds the compiler's own reason to each "not supported yet" error, for a bug report ([When code cannot run yet](#when-code-cannot-run-yet)). |
-| `NOMI_DEBUG_ARTIFACT_CACHE` | `1` says on standard error why a command read or kept no program, and why each test ran ([Caches](#caches-nomi-cache)). |
+| `NOMI_DEBUG_ARTIFACT_CACHE` | `1` says on standard error what came of each record of the artifact cache, and why each test ran ([Caches](#caches-nomi-cache)). |
 | `NOMI_ENV` | `nomi test` sets it to `test` unless it is set ([The test environment](#the-test-environment)). |
 | `NOMI_PROFILE` | `1` profiles a run, of `nomi run` or of an executable `nomi build` wrote, as `--profile` does. A file name also writes the profile there ([`--profile`](#where-the-time-goes---profile)). |
 | `NOMI_HASH_SEED` | Fixes the seed a run keys its hashes by, which it otherwise draws at random, to reproduce a run that printed a hash. Whoever knows a fixed seed can choose keys that collide. |

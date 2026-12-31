@@ -295,8 +295,9 @@ looked for.
 
 ## Windows
 
-A release has an amd64 build for Windows. Neither it nor a program built for
-Windows has been tried there yet.
+A release has an amd64 build for Windows. A program there cannot use files on
+the disk or start another program yet
+([feature status](feature-status.md#platforms)).
 
 The PowerShell script of step 1 above runs in Windows PowerShell 5.1 and
 PowerShell 7 with no change to the execution policy. It needs Windows 10 version 1803 or later, for the
@@ -313,13 +314,5 @@ since `nomi` carries the standard library's sources as they are checked out.
 Where Windows differs:
 
 - `nomi build` with no `-o` writes `<entry>.exe`.
-- Paths in a Nomi program use `/`, and std::fs also takes `\`; a drive is
-  `C:/Users`.
-- Through a std::fs `Dir` on the disk, a `..` after a symlink is taken off
-  the path's text before the link is followed. With `up` a link,
-  `sub/up/../a.txt` is `sub/a.txt`, which is `NotFound` when missing. On
-  macOS, Linux and in memory the link is followed first, and the path is
-  `InvalidPath` when its `..` then leads outside. Neither answer leaves the
-  directory.
-- The debugger's integrated terminal needs Windows 10 version 1803 or later
-  (it connects over a Unix socket).
+- The debugger runs a program in the debug console, not in the integrated
+  terminal.

@@ -67,8 +67,8 @@ through it.
   is parked, and no thread is held for it.
   [`rust/PARKING.md`](../../rust/PARKING.md) has the design and what it measures.
 - **Locale data.** [`nomi-cldr`](../../rust/nomi-cldr/src/lib.rs) writes
-  `rust/nomi-locale/data` from a release of CLDR. A program carries the data of the
-  locales its `nomi.toml` lists.
+  `rust/nomi-locale/data` from a release of CLDR. A built program carries what it
+  reads of that, for the locales its `nomi.toml` lists.
 
 ## The command
 
@@ -83,7 +83,8 @@ the servers in their own crates.
 - `nomi test` prints with [`nomi-report`](../../rust/nomi-report/src/lib.rs). It
   keeps the passes of each test file and leaves out a test that would pass
   again.
-- `nomi build` attaches the image to the engine's binary for the target, which
+- `nomi build` cuts the image down to the functions that `main` reaches
+  (`rust/nomi-image/src/prune.rs`) and attaches it to the engine's binary for the target, which
   `rust/nomi-compile/src/command/engine.rs` finds: beside `nomi`, or in the
   archives of the release that `nomi` is of. `--web` and `--target wasip1/wasm`
   put it into one of the engine's WebAssembly modules,
