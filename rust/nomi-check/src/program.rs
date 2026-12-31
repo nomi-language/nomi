@@ -689,9 +689,15 @@ impl Program {
     }
 
     /// [`Program::lookup`] of a name in an expression, where an import that
-    /// finds nothing hides no name: it is the answer when there is no other.
-    pub fn lookup_value(&self, scope: ScopeId, name: Name) -> Option<&Binding> {
-        let mut all = self.bindings(scope, name);
+    /// finds nothing hides no name: it is the answer when there is no other. A
+    /// declaration that `is_seen` answers false of is passed over.
+    pub fn lookup_value(
+        &self,
+        scope: ScopeId,
+        name: Name,
+        is_seen: impl Fn(&Binding) -> bool,
+    ) -> Option<&Binding> {
+        let mut all = self.bindings(scope, name).filter(|x| is_seen(x));
         let first = all.next()?;
         if first.target != Target::Unresolved {
             return Some(first);
