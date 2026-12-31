@@ -10,7 +10,8 @@
 //!
 //! The second test runs the scripts of file operations of `cases/files.txt`,
 //! which are written in the same way, each on a disk's directory or a sandbox
-//! of its own.
+//! of its own. Their answers are those of macOS, and [`on_linux`] has the ones
+//! that Linux gives otherwise.
 
 use std::collections::BTreeMap;
 use std::task::Waker;
@@ -178,7 +179,12 @@ fn every_script_of_file_operations_agrees() {
             line.replace(theirs, ours)
         });
         let case = Case::read(&ours).unwrap_or_else(|| panic!("line {}: {line}", number + 1));
-        let want = Case::read(&line).expect("the same line").want;
+        let theirs = Case::read(&line).expect("the same line");
+        let is_linux = cfg!(target_os = "linux") && script.starts_with("disk");
+        let want = match is_linux {
+            true => on_linux(&theirs),
+            false => theirs.want,
+        };
         let args: Vec<Value> = case
             .args
             .iter()
@@ -217,6 +223,7 @@ fn every_script_of_file_operations_agrees() {
                 .iter()
                 .fold(text, |text, (theirs, ours)| text.replace(ours, theirs));
             match case.name.ends_with("metadata") {
+                true if is_linux => of_any_directory(&steady_metadata(&text)),
                 true => steady_metadata(&text),
                 false => text,
             }
@@ -274,26 +281,127 @@ fn kept_or_text(name: &str, value: &Value, kept: &mut Vec<Value>) -> String {
     }
 }
 
-/// The text of a file's metadata, with what differs between runs made one.
-fn steady_metadata(text: &str) -> String {
-    let (ok, some) = ("rresults.Result#Ok([", "roption.Option#Some(i");
-    let Some(inner) = text.strip_prefix(ok) else {
+/// What Linux answers a call that macOS answers as its case has it. std::fs
+/// reads no time of creation there, a symlink has every permission, the group
+/// with the number 0 has another name, and what may not be moved (`.`) is busy.
+fn on_linux(case: &Case) -> Result<String, String> {
+    let hex = |text: &str| -> String { text.bytes().map(|b| format!("{b:02x}")).collect() };
+    let text = case.want.clone()?;
+    if case.name.ends_with("owner_name") {
+        return Ok(text.replace(&hex("wheel"), &hex("root")));
+    }
+    if case.name.ends_with("rename") {
+        // A sandbox's own path is its `.`.
+        let itself = [".", "/ROOT/site"].map(|path| format!("s{}", hex(path)));
+        return Ok(match itself.contains(&case.args[1]) {
+            true => text.replace(&hex("EINVAL"), &hex("EBUSY")),
+            false => text,
+        });
+    }
+    if !case.name.ends_with("metadata") {
+        return Ok(text);
+    }
+    let text = of_any_directory(&text);
+    Ok(with_fields(&text, |kind, n, field| match n {
+        3 if kind == LINK => "roption.Option#Some(i511)".to_owned(),
+        6 => "roption.Option#None()".to_owned(),
+        _ => field.to_owned(),
+    }))
+}
+
+/// The text of metadata without what a file system makes up for a directory:
+/// its size, and how many names it has.
+fn of_any_directory(text: &str) -> String {
+    with_fields(text, |kind, n, field| match (kind, n) {
+        (DIRECTORY, 1 | 7) => "roption.Option#Some(~)".to_owned(),
+        _ => field.to_owned(),
+    })
+}
+
+/// The first field of the metadata of a directory, and of a symlink.
+const DIRECTORY: &str = "roption.Option#Some(i1)";
+const LINK: &str = "roption.Option#Some(i2)";
+
+/// The text of a file's metadata with each field as `of` has it, which is given
+/// the first one, the field's number and its text.
+fn with_fields(text: &str, of: impl Fn(&str, usize, &str) -> String) -> String {
+    let (ok, end) = ("rresults.Result#Ok([", "])");
+    let inner = text.strip_prefix(ok).and_then(|x| x.strip_suffix(end));
+    let Some(inner) = inner else {
         return text.to_owned();
     };
-    let link = inner.starts_with("roption.Option#Some(i2)");
-    let steady = |(n, field): (usize, &str)| {
-        let Some((value, end)) = field.strip_prefix(some).and_then(|f| f.split_once(')')) else {
+    let kind = inner.split(',').next().unwrap_or_default();
+    let fields = inner.split(',').enumerate();
+    let fields: Vec<String> = fields.map(|(n, field)| of(kind, n, field)).collect();
+    format!("{ok}{}{end}", fields.join(","))
+}
+
+/// The answers are of a run on Linux.
+#[test]
+fn what_linux_answers_is_known_from_what_macos_does() {
+    let some = |x: &str| format!("roption.Option#Some({x})");
+    let metadata = |fields: [&str; 12]| {
+        let fields = fields.map(|x| match x {
+            "" => "roption.Option#None()".to_owned(),
+            x => some(x),
+        });
+        format!("rresults.Result#Ok([{}])", fields.join(","))
+    };
+    let answer = |name: &str, args: &str, want: &str| {
+        let line = format!(r#"{{"name":"fs/host.{name}","args":[{args}],"want":"{want}"}}"#);
+        on_linux(&Case::read(&in_digits(&line)).unwrap()).unwrap()
+    };
+    let of = |kind, size, mode, made, names| {
+        metadata([
+            kind, size, "~", mode, "~", "~", made, names, "~", "~", "~", "~",
+        ])
+    };
+    for (macos, linux) in [
+        (
+            of("i0", "i6", "i420", "~", "i1"),
+            of("i0", "i6", "i420", "", "i1"),
+        ),
+        (
+            of("i1", "i64", "i493", "~", "i2"),
+            of("i1", "~", "i493", "", "~"),
+        ),
+        (
+            of("i2", "i9", "i493", "~", "i1"),
+            of("i2", "i9", "i511", "", "i1"),
+        ),
+    ] {
+        assert_eq!(answer("link_metadata", r#""@0","s'd'""#, &macos), linux);
+    }
+    let directory = of("i1", "i4096", "i493", "", "i2");
+    assert_eq!(of_any_directory(&directory), of("i1", "~", "i493", "", "~"));
+
+    let group = |name: &str| some(&format!("s'{name}'"));
+    let named = answer("owner_name", r#""@0","i0","ttrue""#, &group("wheel"));
+    assert_eq!(named, json::in_hexadecimal(&group("root")));
+
+    let failed =
+        |code: &str| format!("rresults.Result#Err(rio.Error#Other(s'rename',s'd/b',s'{code}'))");
+    for (from, code) in [(".", "EBUSY"), ("/ROOT/site", "EBUSY"), ("d", "EINVAL")] {
+        let args = format!(r#""@0","s'{from}'","s'd/b'""#);
+        let moved = answer("rename", &args, &failed("EINVAL"));
+        assert_eq!(moved, json::in_hexadecimal(&failed(code)), "{from}");
+    }
+}
+
+/// The text of a file's metadata, with what differs between runs made one.
+fn steady_metadata(text: &str) -> String {
+    with_fields(text, |kind, n, field| {
+        let value = field.strip_prefix("roption.Option#Some(i");
+        let Some(value) = value.and_then(|x| x.strip_suffix(')')) else {
             return field.to_owned();
         };
         let value: u64 = value.parse().unwrap_or(0);
         let now = matches!(n, 2 | 4..=6) && value > 1_750_000_000_000_000_000;
-        match now || n == 1 && link && value > 20 || n >= 8 {
-            true => format!("roption.Option#Some(~){end}"),
+        match now || n == 1 && kind == LINK && value > 20 || n >= 8 {
+            true => "roption.Option#Some(~)".to_owned(),
             false => field.to_owned(),
         }
-    };
-    let fields: Vec<String> = inner.split(',').enumerate().map(steady).collect();
-    format!("{ok}{}", fields.join(","))
+    })
 }
 
 /// A line's text with its Strings as they are, to be read by a person.
