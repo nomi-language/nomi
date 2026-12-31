@@ -4,7 +4,8 @@
 //!
 //! A program that the checker has no error in is lowered too, and each
 //! function that the image would be without is an error at its declaration.
-//! Such an error is one of nomi-rs, so when there is no other the status is 3.
+//! Such an error is one of the compiler's, so when there is no other the status
+//! is 3.
 //!
 //! The programs are checked on several threads ([`super::ahead`]) and told of
 //! in order. Nothing of them runs, so none can change what another is read
@@ -206,7 +207,7 @@ pub(super) fn refuse(missing: Vec<Missing>) -> Result<(), Unmade> {
 #[derive(Default)]
 pub(super) struct Failed {
     files: HashSet<PathBuf>,
-    /// One is wrong, and not only more than nomi-rs lowers.
+    /// One is wrong, and not only more than the compiler lowers.
     is_wrong: bool,
     /// The errors that were printed.
     said: HashSet<String>,

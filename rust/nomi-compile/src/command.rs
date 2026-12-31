@@ -1,7 +1,6 @@
 //! The commands of `nomi` that load a program or format one: `run`, `test`,
-//! `check`, `build`, `build-vm`, `effects` and `fmt`. Each does what `cmd/nomi` does for the same
-//! words (docs/tooling.md), with the same output and the same status. The
-//! binary `nomi-rs` (`nomi-cli`) has the table of every command.
+//! `check`, `build`, `build-vm`, `effects` and `fmt`. Each does what
+//! docs/tooling.md says of it. `nomi-cli` has the table of every command.
 //!
 //! Each command reads its own words, in the module of its name. `files` finds
 //! the files that a path names, and `program` makes the image of one. A flag
@@ -98,9 +97,9 @@ fn takes_all_calls(word: &str) -> bool {
     is_it
 }
 
-/// The refusal of what the Go command does and this one does not.
+/// The refusal of what the command does not do on this machine, or at all.
 pub fn refused(cmd: &str, what: &str) -> String {
-    format!("{cmd}: nomi-rs does not support {what}")
+    format!("{cmd}: this nomi does not support {what}")
 }
 
 /// The words of a command, from the first.

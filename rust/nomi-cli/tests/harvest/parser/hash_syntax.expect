@@ -399,14 +399,14 @@ C TestReturnArrow@77c74e68
 A check main.nomi
 E 1
 N 0
-H 64ba3a3f6527dc01c9a8bf4dc2df07599a4f6bc015757dcac58d36d2b5d4193d
+H f30dd8ad01030a98d79c31e94406eb600f9e3f4dc9b7739c1739f18bb04e1ee0
 S -- main.nomi 24 --
 S pub host fn now() -> Int
 S
 T --- stderr ---
 T nomi check: nomi: no host table answers 1 `host` declaration:
 T   - now	(entry:1:13)
-T `nomi` answers only the standard library's `host` declarations; a Go program that embeds Nomi answers its own from a host table passed with vmhost.WithHosts.
+T `nomi` answers only the standard library's `host` declarations; a program with an `export fn` that is built with --no-vm or --target wasip1/wasm has its own answered by the host that loads it.
 T
 C TestReturnArrow@aea7b89d
 A check main.nomi

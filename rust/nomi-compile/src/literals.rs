@@ -41,11 +41,9 @@ use nomi_vm::{held, Evaluator, Stopped};
 
 use crate::world::World;
 
-/// How many instructions one function may take. Go counts calls and turns of
-/// a loop, a million of them, and that is what a message says. A turn takes
-/// up to some tens of instructions.
+/// How many instructions one function may take. A turn of a loop takes up to
+/// some tens of them.
 const STEPS: u64 = 50_000_000;
-const SAID_STEPS: &str = "1000000 steps";
 
 const INVALID: &str = "invalid-literal";
 const SEEDED: &str = "seeded-hash";
@@ -367,7 +365,7 @@ impl Pass<'_, '_> {
                 return not_run(code, why, hint);
             }
             Err(Unvalued::OverSteps) => {
-                let why = format!("did not finish within {SAID_STEPS}");
+                let why = format!("did not finish within {STEPS} steps");
                 return not_run(INVALID, why, instead);
             }
             Err(Unvalued::Failed(why)) => {
@@ -475,7 +473,7 @@ impl Pass<'_, '_> {
             Err(Unvalued::Lacks(_)) => return None,
             Err(Unvalued::Failed(why)) => return not_run(format!("failed: {why}")),
             Err(Unvalued::OverSteps) => {
-                return not_run(format!("did not finish within {SAID_STEPS}"));
+                return not_run(format!("did not finish within {STEPS} steps"));
             }
             Err(Unvalued::Barred(what)) => {
                 let (decl, name) = self.check_of(file, of)?;

@@ -13919,13 +13919,13 @@ does
 |  - add	(entry:6:9)
 |  - double	(entry:7:13)
 |  - greeting.greet	(greeting.nomi:1:13)
-|`nomi` answers only the standard library's `host` declarations; a Go program that embeds Nomi answers its own from a host table passed with vmhost.WithHosts.
+|`nomi` answers only the standard library's `host` declarations; a program with an `export fn` that is built with --no-vm or --target wasip1/wasm has its own answered by the host that loads it.
 |
 |(status Some(1))
 |
 == host-fn check --format json dist/hosted/main.nomi
 does
-|{"type":"diagnostic","file":"<dir>/dist/hosted/main.nomi","severity":"error","message":"nomi: no host table answers 3 `host` declarations:\n  - add\t(entry:6:9)\n  - double\t(entry:7:13)\n  - greeting.greet\t(greeting.nomi:1:13)\n`nomi` answers only the standard library's `host` declarations; a Go program that embeds Nomi answers its own from a host table passed with vmhost.WithHosts."}
+|{"type":"diagnostic","file":"<dir>/dist/hosted/main.nomi","severity":"error","message":"nomi: no host table answers 3 `host` declarations:\n  - add\t(entry:6:9)\n  - double\t(entry:7:13)\n  - greeting.greet\t(greeting.nomi:1:13)\n`nomi` answers only the standard library's `host` declarations; a program with an `export fn` that is built with --no-vm or --target wasip1/wasm has its own answered by the host that loads it."}
 |{"type":"file","file":"<dir>/dist/hosted/main.nomi","status":"failed"}
 |{"type":"summary","files":1,"failed":1,"diagnostics":1}
 |
@@ -13941,7 +13941,7 @@ does
 |  - add	(entry:6:9)
 |  - double	(entry:7:13)
 |  - greeting.greet	(greeting.nomi:1:13)
-|`nomi` answers only the standard library's `host` declarations; a Go program that embeds Nomi answers its own from a host table passed with vmhost.WithHosts.
+|`nomi` answers only the standard library's `host` declarations; a program with an `export fn` that is built with --no-vm or --target wasip1/wasm has its own answered by the host that loads it.
 |
 |(status Some(1))
 |
@@ -13953,7 +13953,7 @@ does
 |  - add	(entry:6:9)
 |  - double	(entry:7:13)
 |  - greeting.greet	(greeting.nomi:1:13)
-|`nomi` answers only the standard library's `host` declarations; a Go program that embeds Nomi answers its own from a host table passed with vmhost.WithHosts.
+|`nomi` answers only the standard library's `host` declarations; a program with an `export fn` that is built with --no-vm or --target wasip1/wasm has its own answered by the host that loads it.
 |
 |(status Some(1))
 |
@@ -13963,7 +13963,7 @@ does
 |  - add	(entry:6:9)
 |  - double	(entry:7:13)
 |  - greeting.greet	(greeting.nomi:1:13)
-|`nomi` answers only the standard library's `host` declarations; a Go program that embeds Nomi answers its own from a host table passed with vmhost.WithHosts.
+|`nomi` answers only the standard library's `host` declarations; a program with an `export fn` that is built with --no-vm or --target wasip1/wasm has its own answered by the host that loads it.
 |test result: FAILED. 0 passed, 1 failed
 |
 |(stderr)
@@ -13972,7 +13972,7 @@ does
 |
 == host-fn test --format json dist/hosted
 does
-|{"type":"file","file":"<dir>/dist/hosted/main.nomi","name":"dist/hosted/main.nomi","status":"failed","message":"nomi: no host table answers 3 `host` declarations:\n  - add\t(entry:6:9)\n  - double\t(entry:7:13)\n  - greeting.greet\t(greeting.nomi:1:13)\n`nomi` answers only the standard library's `host` declarations; a Go program that embeds Nomi answers its own from a host table passed with vmhost.WithHosts.","report":"FAIL dist/hosted/main.nomi: nomi: no host table answers 3 `host` declarations:\n  - add\t(entry:6:9)\n  - double\t(entry:7:13)\n  - greeting.greet\t(greeting.nomi:1:13)\n`nomi` answers only the standard library's `host` declarations; a Go program that embeds Nomi answers its own from a host table passed with vmhost.WithHosts.\n"}
+|{"type":"file","file":"<dir>/dist/hosted/main.nomi","name":"dist/hosted/main.nomi","status":"failed","message":"nomi: no host table answers 3 `host` declarations:\n  - add\t(entry:6:9)\n  - double\t(entry:7:13)\n  - greeting.greet\t(greeting.nomi:1:13)\n`nomi` answers only the standard library's `host` declarations; a program with an `export fn` that is built with --no-vm or --target wasip1/wasm has its own answered by the host that loads it.","report":"FAIL dist/hosted/main.nomi: nomi: no host table answers 3 `host` declarations:\n  - add\t(entry:6:9)\n  - double\t(entry:7:13)\n  - greeting.greet\t(greeting.nomi:1:13)\n`nomi` answers only the standard library's `host` declarations; a program with an `export fn` that is built with --no-vm or --target wasip1/wasm has its own answered by the host that loads it.\n"}
 |{"type":"summary","passed":0,"failed":1,"blocked":0}
 |
 |(stderr)
@@ -13987,7 +13987,7 @@ does
 |  - add	(entry:6:9)
 |  - double	(entry:7:13)
 |  - greeting.greet	(greeting.nomi:1:13)
-|`nomi` answers only the standard library's `host` declarations; a Go program that embeds Nomi answers its own from a host table passed with vmhost.WithHosts.
+|`nomi` answers only the standard library's `host` declarations; a program with an `export fn` that is built with --no-vm or --target wasip1/wasm has its own answered by the host that loads it.
 |
 |(status Some(1))
 |
@@ -13999,7 +13999,7 @@ does
 |  - add	(entry:6:9)
 |  - double	(entry:7:13)
 |  - greeting.greet	(greeting.nomi:1:13)
-|`nomi` answers only the standard library's `host` declarations; a Go program that embeds Nomi answers its own from a host table passed with vmhost.WithHosts.
+|`nomi` answers only the standard library's `host` declarations; a program with an `export fn` that is built with --no-vm or --target wasip1/wasm has its own answered by the host that loads it.
 |
 |(status Some(1))
 |
@@ -14011,7 +14011,7 @@ does
 |  - add	(entry:6:9)
 |  - double	(entry:7:13)
 |  - greeting.greet	(greeting.nomi:1:13)
-|`nomi` answers only the standard library's `host` declarations; a Go program that embeds Nomi answers its own from a host table passed with vmhost.WithHosts.
+|`nomi` answers only the standard library's `host` declarations; a program with an `export fn` that is built with --no-vm or --target wasip1/wasm has its own answered by the host that loads it.
 |
 |(status Some(1))
 |
