@@ -7,7 +7,7 @@ use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 use std::time::{SystemTime, UNIX_EPOCH};
 
 use nomi_compile::cases::declares;
-use nomi_compile::command::program::{checked, read_std, For, Unmade};
+use nomi_compile::command::program::{checked, For, Unmade};
 use nomi_compile::load::{self, Loaded, Reading, Unread};
 use nomi_compile::std::{locale_data, shared};
 use nomi_host::{Display, FileSystem, Standard};
@@ -15,8 +15,8 @@ use nomi_project::Settings;
 use nomi_report::{Case, Reporter};
 use nomi_syntax::ast::NodeKind;
 use nomi_syntax::token::Pos;
-use nomi_text::quote::quote;
 use nomi_vm::{run_on, run_unit, Cases, Clock, Host, Outcome, Program, Unit};
+use nomi_web::reference::{loaded, TEST};
 use serde_json::{json, Value};
 
 use crate::block::{sections, with_sections, Block, ROOT};
@@ -311,8 +311,7 @@ impl Written {
 }
 
 /// Runs one of the editors of std's reference: `body`, after the imports
-/// `context`, as a test at the end of the text of a module (`StdlibReference`
-/// in vmhost).
+/// `context`, as a test of a module.
 pub fn reference(module: &str, body: &str, context: &str) -> Value {
     match reference_cases(module, body, context) {
         Err(why) => refused(&why.lines()),
@@ -331,37 +330,8 @@ pub fn reference(module: &str, body: &str, context: &str) -> Value {
     }
 }
 
-/// What the test of an editor of std's reference is called.
-const REFERENCE: &str = "reference";
-
 fn reference_cases(module: &str, body: &str, context: &str) -> Result<Cases, Unmade> {
-    let module = module.strip_prefix("std/").unwrap_or(module);
-    let module = module.strip_suffix(".nomi").unwrap_or(module);
-    let mut loaded = read_std(&format!("std/{module}"))?;
-    let sources = &mut loaded.sources;
-    let Some(entry) = sources.entry else {
-        let name = quote(module.as_bytes());
-        return Err(Unmade::Other(format!("unknown stdlib module {name}")));
-    };
-    let indented = |text: &str| {
-        let lines = text.trim_end_matches('\n').split('\n');
-        lines.map(|x| format!("  {x}\n")).collect::<String>()
-    };
-    let context = match context.trim() {
-        "" => String::new(),
-        context => indented(context),
-    };
-    let own = sources[entry].text.trim_end_matches('\n');
-    let text = format!(
-        "{own}\n\ntest \"{REFERENCE}\"\n{context}{}end\n",
-        indented(body)
-    );
-    let why = sources.replace(entry, &text).err();
-    if let Some(why) = why {
-        let why = why.at(Pos::default());
-        return Err(Unmade::Other(format!("std/{module}.nomi:{why}")));
-    }
-    let made = made_of(loaded)?;
+    let made = made_of(loaded(module, body, context)?)?;
     let unit = Unit {
         program: made.program,
         main: false,
@@ -370,7 +340,7 @@ fn reference_cases(module: &str, body: &str, context: &str) -> Result<Cases, Unm
         display: Some(Display::on(Recorder::default())),
         stopper: Default::default(),
     };
-    let only = Some(vec![REFERENCE.to_string()]);
+    let only = Some(vec![TEST.to_string()]);
     let ran = run_unit(&unit, only, None, u64::MAX, Clock::Real);
     ran.map_err(|x| Unmade::Other(x.outcome.end().1.unwrap_or_default()))
 }
