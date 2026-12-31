@@ -1,14 +1,15 @@
 //! Holds the lexer and the parser to Go's.
 //!
 //! `TestSyntaxExport` (internal/parser/syntax_export_test.go) writes the
-//! inputs and what the Go front end answers for each. This test reads the
-//! directory NOMI_SYNTAX_CASES names and requires the same answers. Without
-//! the variable it checks nothing and says so.
+//! inputs and what the Go front end answers for each. `cases` holds a sample
+//! of them, with a digest of each answer for the repository's own files
+//! (`sources`). These tests require the same answers, or those of the
+//! directory that NOMI_SYNTAX_CASES names.
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::fmt::Write;
 use std::fs;
-use std::path::{Path, PathBuf};
+use std::path::Path;
 use std::time::Instant;
 
 use nomi_syntax::ast::{declared, Head, ItemComments, Trivia, TriviaKind};
@@ -18,77 +19,39 @@ use nomi_syntax::parser::{parse_all, parse_file, parse_resilient};
 use nomi_syntax::shape::{Field, Shape, View};
 use nomi_syntax::token::{Pos, Token};
 
-/// One input: its population, its name and its files' path without the
-/// extension.
-struct Input {
-    population: String,
-    name: String,
-    base: PathBuf,
-}
+#[allow(dead_code)]
+#[path = "../../nomi-text/tests/json/mod.rs"]
+mod json;
+mod sources;
+use sources::{Answer, Input};
 
-impl Input {
-    fn read(&self, extension: &str) -> Vec<u8> {
-        let path = self.base.with_extension(extension);
-        fs::read(&path).unwrap_or_else(|e| panic!("{}: {e}", path.display()))
+fn inputs() -> Vec<Input> {
+    let mut inputs = sources::inputs("NOMI_SYNTAX_CASES", &["tokens", "syntax"]);
+    // A byte that is not UTF-8, which Go keeps in a comment, counts as the
+    // U+FFFD it is here.
+    for answer in inputs.iter_mut().flat_map(|x| x.answers.values_mut()) {
+        if let Answer::Text(text) = answer {
+            *text = String::from_utf8_lossy(text).into_owned().into_bytes();
+        }
     }
-}
-
-fn inputs(dir: &Path) -> Vec<Input> {
-    let index = fs::read_to_string(dir.join("index.txt")).expect("the cases' index.txt");
-    let inputs: Vec<Input> = index
-        .lines()
-        .enumerate()
-        .map(|(n, line)| {
-            let (population, name) = line.split_once('\t').expect("a population and a name");
-            Input {
-                population: population.to_string(),
-                name: name.to_string(),
-                base: dir.join(n.to_string()),
-            }
-        })
-        .collect();
-    assert!(!inputs.is_empty(), "index.txt lists no input");
     inputs
 }
 
-fn cases() -> Option<Vec<Input>> {
-    match std::env::var_os("NOMI_SYNTAX_CASES") {
-        Some(dir) => Some(inputs(Path::new(&dir))),
-        None => {
-            println!("skipped: NOMI_SYNTAX_CASES names no directory of cases");
-            None
-        }
-    }
-}
-
-/// Requires `answer` to give each input's file `extension`, and prints the
-/// first differing line of the first ten inputs that differ. A byte that is
-/// not UTF-8, which Go keeps in a comment, counts as the U+FFFD it is here.
-fn compare(what: &str, inputs: &[Input], extension: &str, answer: impl Fn(&[u8]) -> String) {
+/// Requires `answer` to give each input's answer `what`, and prints the first
+/// differing line of the first ten inputs that differ.
+fn compare(what: &str, inputs: &[Input], answer: impl Fn(&[u8]) -> String) {
     let mut counts: BTreeMap<&str, usize> = BTreeMap::new();
     let mut differ = 0;
     for input in inputs {
         *counts.entry(&input.population).or_default() += 1;
-        let got = answer(&input.read("src"));
-        let want = input.read(extension);
-        let want = String::from_utf8_lossy(&want);
-        if got == want {
+        let got = answer(&input.source);
+        let want = &input.answers[what];
+        if want.is(got.as_bytes()) {
             continue;
         }
         differ += 1;
         if differ <= 10 {
-            let (mut got, mut want) = (got.lines(), want.lines());
-            let mut number = 0;
-            let (g, w) = loop {
-                number += 1;
-                let pair = (got.next(), want.next());
-                if pair.0 != pair.1 || pair.0.is_none() {
-                    break pair;
-                }
-            };
-            println!("{} ({}), line {number}:", input.name, input.base.display());
-            println!("  Go   {}", w.unwrap_or("(nothing)"));
-            println!("  Rust {}", g.unwrap_or("(nothing)"));
+            want.show(input, what, got.as_bytes());
         }
     }
     println!(
@@ -100,10 +63,7 @@ fn compare(what: &str, inputs: &[Input], extension: &str, answer: impl Fn(&[u8])
 
 #[test]
 fn tokens_agree() {
-    let Some(inputs) = cases() else { return };
-    compare("tokens", &inputs, "tokens", |source| {
-        dump_tokens(&lex(source))
-    });
+    compare("tokens", &inputs(), |source| dump_tokens(&lex(source)));
 }
 
 /// The dump `dumpTokens` writes.
@@ -145,14 +105,16 @@ fn quoted(s: &str) -> String {
     format!("\"{escaped}\"")
 }
 
-/// Prints how long lexing and parsing every tracked file takes, for the same
-/// files the Go test times.
+/// Prints how long lexing and parsing the repository's texts takes. With the
+/// Go test's directory they are the files it times.
 #[test]
 fn time_files() {
-    let Some(inputs) = cases() else { return };
-    let files = inputs.iter().filter(|x| x.population == "file");
-    let sources: Vec<Vec<u8>> = files.map(|x| x.read("src")).collect();
-    let bytes: usize = sources.iter().map(Vec::len).sum();
+    let inputs = inputs();
+    let files = inputs
+        .iter()
+        .filter(|x| ["file", "repository"].contains(&&*x.population));
+    let sources: Vec<&[u8]> = files.map(|x| &*x.source).collect();
+    let bytes: usize = sources.iter().map(|x| x.len()).sum();
     let start = Instant::now();
     let accepted = sources
         .iter()
@@ -169,14 +131,10 @@ fn time_files() {
 /// deepest nesting the parser reads than a test's thread has.
 #[test]
 fn trees_and_errors_agree() {
-    let Some(inputs) = cases() else { return };
+    let inputs = inputs();
     let compared = std::thread::Builder::new()
         .stack_size(64 << 20)
-        .spawn(move || {
-            compare("syntax", &inputs, "syntax", |source| {
-                dump_syntax(&lex(source))
-            })
-        })
+        .spawn(move || compare("syntax", &inputs, |source| dump_syntax(&lex(source))))
         .expect("a thread");
     assert!(compared.join().is_ok(), "syntax differs");
 }
@@ -292,7 +250,8 @@ const NOT_HERE: &[&str] = &[
     "stepCell",
 ];
 
-/// Requires each type to have the fields Go's has, in Go's order.
+/// Requires each type to have the fields Go's has, in Go's order. Only the Go
+/// test's directory says what those are: this ends with the Go front end.
 #[test]
 fn types_agree() {
     let Some(dir) = std::env::var_os("NOMI_SYNTAX_CASES") else {
