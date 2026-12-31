@@ -173,3 +173,5 @@ analysis/subtype_rule_call/TestNarrowing_ACallOfASubtypesRuleUsesItsImport@57e55
 analysis/default_type_args_endless/TestDefaultTypeArgs_EndlessDefaultsAcrossFiles@749153b8 :: defaults that never end are said at the other type
 analysis/annotation_help/TestAnnotationHelp_NamesTheAnnotation@81e4e820 :: function types that differ in what they give join in a list
 analysis/diagnostic_shape/TestDiagnosticShape_UndeterminedLambdaParameter@573ecf63 :: the errors of a lambda whose parameter nothing says are not said
+analysis/written_impl_route/TestWrittenImplRoute_EveryRouteAsksTheWhereClause@29c9a6da :: the note of a second place that asks for an impl is said three times
+analysis/written_impl_route/TestWrittenImplRoute_EveryRouteAsksTheWhereClause@e24aa6d0 :: what the impl of a list's element lacks is said at the function's name

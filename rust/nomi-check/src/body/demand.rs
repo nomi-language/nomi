@@ -513,7 +513,8 @@ impl<'a> Checker<'_, 'a> {
         // The impl's own bounds ask a part for more than it has. No impl is
         // missing for a part without a name, so the whole is what is named.
         let named = matches!(self.kind(base), TypeKind::Named(..));
-        let mut of_parts = named || splits;
+        let equal = matches!(item, Some(Item::Equatable | Item::Hashable));
+        let mut of_parts = named || splits && equal;
         for of in &found {
             let nameless = matches!(
                 self.kind(of.ty),
@@ -526,9 +527,10 @@ impl<'a> Checker<'_, 'a> {
             of_parts &= named || of.interface != interface;
         }
         if of_parts && !found.is_empty() {
+            let pos = if named { site.start.start } else { site.pos };
             for of in found {
                 let lack = self.lack_of(of, &Asks::Bound, false);
-                self.lack(site.pos, lack);
+                self.lack(pos, lack);
             }
             return false;
         }
@@ -1097,10 +1099,6 @@ impl<'a> Checker<'_, 'a> {
             let again = key(a) == key(b);
             if let (true, Problem::Lack(Lack::Impl { asks, .. })) = (again, &b.problem) {
                 let end = Pos::default();
-                let is_said = |x: &Related| (x.file, x.pos) == (b.file, b.pos);
-                if a.related.iter().any(is_said) {
-                    return again;
-                }
                 a.related.push(Related {
                     file: b.file,
                     pos: b.pos,

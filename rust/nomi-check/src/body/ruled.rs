@@ -11,6 +11,7 @@ use crate::elaborate::{Ruled, Step, StepKind};
 use crate::infer::Mode;
 use crate::misfit::Misfit;
 use crate::program::{Meaning, Shape};
+use crate::source::Extent;
 use crate::unproven::Unproven;
 
 use super::block::ungrouped;
@@ -119,7 +120,11 @@ impl<'a> Checker<'_, 'a> {
         let places = [part.head.pos, starts_at(part)];
         let mut told = self.program().diagnostics.iter().rev();
         if !told.any(|x| x.file == file && places.contains(&x.pos)) {
-            self.problem(at.head.pos, Problem::Unproven(what));
+            let extent: Extent = match what {
+                Unproven::Part { .. } | Unproven::Field { .. } => at.head.pos.into(),
+                _ => at.into(),
+            };
+            self.problem(extent, Problem::Unproven(what));
         }
     }
 

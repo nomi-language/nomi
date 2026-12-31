@@ -59,7 +59,7 @@ impl<'a> Checker<'_, 'a> {
     pub(super) fn placed(&mut self, node: &'a Node, ty: Ty, want: TypeId) -> Ty {
         let mut ty = self.ranged(node, ty);
         // Its type is one of the things that say what its value can be.
-        self.record(node, ty);
+        self.found(node.head.id, ty);
         let proven = self.proven(node, ty, want);
         ty = proven
             .or_else(|| self.callback_passed(node, ty, want))

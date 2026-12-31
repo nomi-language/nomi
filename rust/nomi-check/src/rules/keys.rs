@@ -102,7 +102,7 @@ impl<'a> Rules<'_, 'a> {
                 };
                 let written = match &constant {
                     Constant::Text(x) => super::tests::quoted(x),
-                    _ => self.declared.sources[self.file].written(bare(key)).into(),
+                    _ => self.declared.sources[self.file].written(bare(key)),
                 };
                 found.push((collection, written.into(), key, first));
             }
