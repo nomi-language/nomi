@@ -95,6 +95,12 @@ pub(crate) fn finds(name: &str) -> Option<Finds> {
     })
 }
 
+/// Whether something answers the calls of std's `host fn` that the image names
+/// `name`.
+pub fn is_answered(name: &str) -> bool {
+    find(name).is_ok()
+}
+
 pub(crate) fn find(name: &str) -> Result<Intrinsic, Halt> {
     if let Some(finds) = finds(name) {
         return Ok(Arc::new(move |cx, _, mut args| {

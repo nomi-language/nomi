@@ -232,6 +232,18 @@ impl Builder<'_> {
             .then(|| Route::Host(format!("{owner}.{name}")))
     }
 
+    /// The function of the host's that a call of `decl` is made to. None when
+    /// `decl` has a body that is called, or when an operation of the machine's
+    /// stands for the call.
+    pub fn host_function(&self, decl: &FnDecl) -> Option<String> {
+        match self.route(decl) {
+            Some(Route::Host(name) | Route::Order(name)) => Some(name),
+            Some(Route::Hash) => Some(HASH.to_string()),
+            Some(_) => None,
+            None => decl.host.then(|| self.host_name(decl)),
+        }
+    }
+
     /// How `Range.contains?` is lowered, if `decl` is it.
     pub(super) fn within(&self, decl: &FnDecl) -> Option<Route> {
         let shared = names::shared(&self.tables.file(decl.file).module);

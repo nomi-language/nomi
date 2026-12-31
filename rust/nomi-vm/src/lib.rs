@@ -477,6 +477,7 @@ pub use engine::engine;
 pub use evaluate::{held, Evaluator, Standing, Stopped};
 pub use inputs::{Input, Inputs};
 pub use instance::{Answer, Exported, Instance, Unanswered};
+pub use intrinsics::is_answered;
 pub use json::Json;
 pub use manifest::run_listed_tests;
 pub use nomi_host::Standard;
