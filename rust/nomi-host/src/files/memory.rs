@@ -95,7 +95,7 @@ struct Node {
 
 /// One handle's lock on the bytes from `start` up to `end`.
 #[derive(Clone, Copy)]
-struct Held {
+pub(super) struct Held {
     handle: usize,
     start: i64,
     end: i64,
@@ -677,34 +677,37 @@ impl Opened for Random {
 
     fn lock(&mut self, lock: Lock, start: i64, length: i64) -> Did<bool> {
         let _state = self.handle.memory.state();
-        let end = match length {
-            0 => i64::MAX,
-            length => start.saturating_add(length),
-        };
-        let wanted = Held {
-            handle: self.handle.number,
-            start,
-            end,
-            exclusive: lock == Lock::Exclusive,
-        };
-        Ok(set_lock(&mut locked(&self.node).locks, wanted, lock))
+        let locks = &mut locked(&self.node).locks;
+        Ok(hold(locks, self.handle.number, lock, start, length))
     }
 
     fn close(&mut self) -> Did<()> {
-        let held = Held {
-            handle: self.handle.number,
-            start: 0,
-            end: i64::MAX,
-            exclusive: false,
-        };
-        set_lock(&mut locked(&self.node).locks, held, Lock::None);
+        let locks = &mut locked(&self.node).locks;
+        hold(locks, self.handle.number, Lock::None, 0, 0);
         self.handle.close()
     }
 }
 
-/// Makes a handle's lock on some bytes what is wanted, unless another
-/// handle's is in the way. What the handle holds on other bytes stays.
-fn set_lock(locks: &mut Vec<Held>, wanted: Held, lock: Lock) -> bool {
+/// Makes the lock of `handle` on some bytes of a file `lock`, unless another
+/// handle's is in the way. What the handle holds on other bytes stays. A
+/// `length` of 0 is every byte from `start` on.
+pub(super) fn hold(
+    locks: &mut Vec<Held>,
+    handle: usize,
+    lock: Lock,
+    start: i64,
+    length: i64,
+) -> bool {
+    let end = match length {
+        0 => i64::MAX,
+        length => start.saturating_add(length),
+    };
+    let wanted = Held {
+        handle,
+        start,
+        end,
+        exclusive: lock == Lock::Exclusive,
+    };
     let meets = |held: &Held| held.start < wanted.end && wanted.start < held.end;
     let own = |held: &Held| held.handle == wanted.handle;
     let blocks = |held: &Held| !own(held) && meets(held) && (wanted.exclusive || held.exclusive);

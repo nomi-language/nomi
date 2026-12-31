@@ -130,8 +130,10 @@ pub(crate) struct Scheduler {
     /// No program runs, or it is over.
     over: bool,
     shuffled: Option<u64>,
-    /// When what still runs is stopped.
+    /// When what still runs is given up.
     deadline: Option<Instant>,
+    /// When the main line is canceled, and then unwinds.
+    stops_at: Option<Instant>,
     pub(crate) threads: Threads,
 }
 
@@ -153,6 +155,8 @@ pub(crate) enum Pick {
     OverBudget,
     /// The main line was not over by its deadline.
     OverTime,
+    /// The time has come to cancel the main line.
+    Cancel,
     /// Nothing else can run before so much time has passed, or with `None`
     /// before a worker is done with what it holds.
     Later(Option<Duration>),
@@ -199,6 +203,7 @@ impl Scheduler {
             // Xorshift stays at 0.
             shuffled: pace.shuffled.map(|seed| seed.max(1)),
             deadline: None,
+            stops_at: None,
             threads: Threads::default(),
         }
     }
@@ -340,6 +345,10 @@ impl Scheduler {
                 _ => Pick::OverTime,
             };
         }
+        if self.stops_at.is_some_and(|at| at <= Instant::now()) {
+            self.stops_at = None;
+            return Pick::Cancel;
+        }
         if let Some((id, alarm)) = self.due() {
             return Pick::Alarm(id, alarm);
         }
@@ -358,6 +367,11 @@ impl Scheduler {
             }
             None => Pick::Stuck,
         }
+    }
+
+    /// Has the main line canceled after this long, or never.
+    pub(crate) fn stop_after(&mut self, limit: Option<Duration>) {
+        self.stops_at = limit.and_then(|limit| Instant::now().checked_add(limit));
     }
 
     /// How long ago the deadline was.
@@ -497,9 +511,12 @@ impl Scheduler {
         let timer = self.timers.first_key_value();
         let timer = timer.filter(|_| !matches!(self.time, Time::Virtual(_)));
         let timer = timer.map(|(&(at, _), _)| Duration::from_nanos(at.saturating_sub(self.now())));
-        let by = self.deadlines.first();
-        let by = by.map(|(by, _)| by.saturating_duration_since(Instant::now()));
-        [timer, by].into_iter().flatten().min()
+        let by = self.deadlines.first().map(|&(by, _)| by);
+        let left = |at: Instant| at.saturating_duration_since(Instant::now());
+        [timer, by.map(left), self.stops_at.map(left)]
+            .into_iter()
+            .flatten()
+            .min()
     }
 
     /// The next time of the machine's at which something is to be done. No
@@ -513,7 +530,10 @@ impl Scheduler {
             Time::Virtual(_) | Time::Moved(_) => None,
         };
         let by = self.deadlines.first().map(|&(by, _)| by);
-        [timer, by, self.deadline].into_iter().flatten().min()
+        [timer, by, self.deadline, self.stops_at]
+            .into_iter()
+            .flatten()
+            .min()
     }
 
     /// Whether an idle worker can do anything. By a clock that is not the

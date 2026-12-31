@@ -562,7 +562,7 @@ fn allowed(
 }
 
 /// What is wrong with the form of `name` as an effect.
-fn effect_problem(name: &str) -> Option<&'static str> {
+pub fn effect_problem(name: &str) -> Option<&'static str> {
     if name.starts_with("host:") {
         return Some(
             "names a function an embedding Go program supplies, which only that program can allow",

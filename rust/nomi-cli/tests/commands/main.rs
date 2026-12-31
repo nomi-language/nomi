@@ -445,8 +445,8 @@ fn said(nomi: &Path, line: &str, i: usize) -> std::io::Result<String> {
             _ => nomi.to_path_buf(),
         };
         if words.first() == Some(&"build") {
-            // Go's command has no page on the Rust engine.
-            if !words.contains(&"--web") {
+            // Go's command writes neither of these for the Rust engine.
+            if !words.contains(&"--web") && !words.contains(&"--no-vm") {
                 env.push(("NOMI_ENGINE", "rust".to_string()));
             }
             env.push(("NOMI_ENGINE_BIN", engine().display().to_string()));

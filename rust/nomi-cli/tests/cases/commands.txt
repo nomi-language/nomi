@@ -290,6 +290,18 @@ does
 |                                        build a folder that runs the program in a browser,
 |                                        with the files of its web/ folder (or --static's)
 |                                        copied in
+|  nomi build-vm [--target <os>/<arch>] [--compiler | --no-network] [-o <out>]
+|                                        write nomi-vm itself, with no program (default nomi-vm);
+|                                        --no-network writes the smaller one for programs
+|                                        that make no network or WebAssembly call, and
+|                                        --compiler the one that runs programs importing
+|                                        std::compiler
+|  nomi build-vm --reactor [--compiler | --no-network] [-o <out>]
+|                                        write the WASI reactor with no program (default nomi-vm-reactor.wasm),
+|                                        which a runner instantiates per .nomic and hands it
+|                                        through nomi_load, with nomi-wasi.js (and its types,
+|                                        nomi-wasi.d.ts) beside it: the loader that runs .nomic
+|                                        programs in it in a browser or Node
 |  nomi lsp [--stdio]                    serve the Language Server Protocol on stdin and
 |                                        stdout, for an editor
 |  nomi dap                              serve the Debug Adapter Protocol on stdin and
@@ -445,6 +457,18 @@ does
 |                                        build a folder that runs the program in a browser,
 |                                        with the files of its web/ folder (or --static's)
 |                                        copied in
+|  nomi build-vm [--target <os>/<arch>] [--compiler | --no-network] [-o <out>]
+|                                        write nomi-vm itself, with no program (default nomi-vm);
+|                                        --no-network writes the smaller one for programs
+|                                        that make no network or WebAssembly call, and
+|                                        --compiler the one that runs programs importing
+|                                        std::compiler
+|  nomi build-vm --reactor [--compiler | --no-network] [-o <out>]
+|                                        write the WASI reactor with no program (default nomi-vm-reactor.wasm),
+|                                        which a runner instantiates per .nomic and hands it
+|                                        through nomi_load, with nomi-wasi.js (and its types,
+|                                        nomi-wasi.d.ts) beside it: the loader that runs .nomic
+|                                        programs in it in a browser or Node
 |  nomi lsp [--stdio]                    serve the Language Server Protocol on stdin and
 |                                        stdout, for an editor
 |  nomi dap                              serve the Debug Adapter Protocol on stdin and
@@ -600,6 +624,18 @@ does
 |                                        build a folder that runs the program in a browser,
 |                                        with the files of its web/ folder (or --static's)
 |                                        copied in
+|  nomi build-vm [--target <os>/<arch>] [--compiler | --no-network] [-o <out>]
+|                                        write nomi-vm itself, with no program (default nomi-vm);
+|                                        --no-network writes the smaller one for programs
+|                                        that make no network or WebAssembly call, and
+|                                        --compiler the one that runs programs importing
+|                                        std::compiler
+|  nomi build-vm --reactor [--compiler | --no-network] [-o <out>]
+|                                        write the WASI reactor with no program (default nomi-vm-reactor.wasm),
+|                                        which a runner instantiates per .nomic and hands it
+|                                        through nomi_load, with nomi-wasi.js (and its types,
+|                                        nomi-wasi.d.ts) beside it: the loader that runs .nomic
+|                                        programs in it in a browser or Node
 |  nomi lsp [--stdio]                    serve the Language Server Protocol on stdin and
 |                                        stdout, for an editor
 |  nomi dap                              serve the Debug Adapter Protocol on stdin and
@@ -12555,7 +12591,109 @@ does
 does
 |
 |(stderr)
-|nomi build: nomi-rs does not support --no-vm
+|
+|(status Some(0))
+|(left hello.nomic)
+|(not text)
+|
+== build build --no-vm hello.nomi && run hello.nomic a b
+does
+|
+|(stderr)
+|
+|(status Some(0))
+|hello
+|
+|(stderr)
+|
+|(status Some(0))
+|(left hello.nomic)
+|(not text)
+|
+== build build --no-vm --target linux/amd64 hello.nomi
+does
+|
+|(stderr)
+|nomi build --no-vm: a compiled program runs on every target's nomi-vm, so it takes no --target
+|usage: nomi build [file|dir] [-o <out>] [--target <os>/<arch> | --web [--static <dir>] | --no-vm] [--allow-unsupported <class>]
+|
+|With no file or directory, it builds the package the current directory is
+|in: the one entry point its nomi.toml lists.
+|
+|(status Some(1))
+|
+== build build-vm --reactor hello.nomi
+does
+|
+|(stderr)
+|nomi build-vm: the reactor carries no program, so it takes no file (hello.nomi). A program with an `export fn` already builds a reactor: nomi build hello.nomi --target wasip1/wasm
+|usage: nomi build-vm [--target <os>/<arch>] [--compiler | --no-network] [-o <out>]
+|       nomi build-vm --reactor [--compiler | --no-network] [-o <out>]
+|
+|(status Some(1))
+|
+== build build-vm --reactor --target linux/amd64
+does
+|
+|(stderr)
+|nomi build-vm --reactor: the reactor is a WASI module, so it builds for wasip1/wasm, not linux/amd64
+|usage: nomi build-vm [--target <os>/<arch>] [--compiler | --no-network] [-o <out>]
+|       nomi build-vm --reactor [--compiler | --no-network] [-o <out>]
+|
+|(status Some(1))
+|
+== build build-vm --target linux
+does
+|
+|(stderr)
+|nomi build-vm: --target takes <os>/<arch>, such as linux/amd64; got "linux"
+|
+|(status Some(1))
+|
+== build build-vm -o
+does
+|
+|(stderr)
+|nomi build-vm: -o needs a value
+|usage: nomi build-vm [--target <os>/<arch>] [--compiler | --no-network] [-o <out>]
+|       nomi build-vm --reactor [--compiler | --no-network] [-o <out>]
+|
+|(status Some(1))
+|
+== build build-vm --nothing
+does
+|
+|(stderr)
+|nomi build-vm: unknown flag "--nothing"
+|usage: nomi build-vm [--target <os>/<arch>] [--compiler | --no-network] [-o <out>]
+|       nomi build-vm --reactor [--compiler | --no-network] [-o <out>]
+|
+|(status Some(1))
+|
+== build build-vm hello.nomi
+does
+|
+|(stderr)
+|nomi build-vm: the VM carries no program, so it takes no file (hello.nomi). nomi build hello.nomi writes the program with the VM
+|usage: nomi build-vm [--target <os>/<arch>] [--compiler | --no-network] [-o <out>]
+|       nomi build-vm --reactor [--compiler | --no-network] [-o <out>]
+|
+|(status Some(1))
+|
+== build help build-vm
+does
+|usage: nomi build-vm [--target <os>/<arch>] [--compiler | --no-network] [-o <out>]
+|       nomi build-vm --reactor [--compiler | --no-network] [-o <out>]
+|
+|(stderr)
+|
+|(status Some(0))
+|
+== build run dist/watch/endless/image.nomic
+does
+|
+|(stderr)
+|nomi run: dist/watch/endless/image.nomic ends inside its header
 |
 |(status Some(1))
 |
@@ -12563,7 +12701,7 @@ does
 does
 |
 |(stderr)
-|nomi build: nomi-rs does not support --target windows/amd64
+|nomi build: nomi-rs does not support --target windows/amd64: it has the engine of this machine and of WebAssembly, and no other
 |
 |(status Some(1))
 |

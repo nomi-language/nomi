@@ -115,13 +115,36 @@ impl From<Halt> for Stop {
     }
 }
 
+/// The text of each element of a JSON array, or `None` when `source` is no
+/// array.
+pub fn elements(source: &str) -> Option<Vec<&str>> {
+    let mut scanner = Scanner::of(source);
+    let mut found = Vec::new();
+    if scanner.next()? != b'[' {
+        return None;
+    }
+    scanner.at += 1;
+    let mut end = scanner.next()?;
+    let maker = Maker::new();
+    while end != b']' {
+        scanner.next()?;
+        let from = scanner.at;
+        scanner.value(&maker).ok()?.ok();
+        found.push(&source[from..scanner.at]);
+        end = scanner.next()?;
+        match end {
+            b',' => scanner.at += 1,
+            b']' => {}
+            _ => return None,
+        }
+    }
+    scanner.at += 1;
+    scanner.next().is_none().then_some(found)
+}
+
 /// `Json.decode`.
 pub(crate) fn decode(source: &str) -> Result<Tried<Value, DecodeError>, Halt> {
-    let mut scanner = Scanner {
-        source,
-        at: 0,
-        window: FIRST_WINDOW,
-    };
+    let mut scanner = Scanner::of(source);
     let wrong = |message: String, offset| Ok(Tried(Err(DecodeError::at(message, source, offset))));
     let end = source.len();
     if scanner.next().is_none() {
@@ -225,6 +248,14 @@ struct Scanner<'a> {
 }
 
 impl Scanner<'_> {
+    fn of(source: &str) -> Scanner<'_> {
+        Scanner {
+            source,
+            at: 0,
+            window: FIRST_WINDOW,
+        }
+    }
+
     /// Reads more into the window, unless it has the whole text.
     fn widen(&mut self) -> bool {
         let more = self.window < self.source.len();

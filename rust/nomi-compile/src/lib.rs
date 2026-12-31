@@ -50,6 +50,7 @@ mod sites;
 pub mod std;
 mod syntax;
 mod texts;
+pub mod typescript;
 pub mod world;
 
 use ::std::collections::BTreeMap;

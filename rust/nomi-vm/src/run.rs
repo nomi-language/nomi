@@ -222,7 +222,7 @@ impl Ending {
         }
     }
 
-    fn failed(report: String) -> Ending {
+    pub(crate) fn failed(report: String) -> Ending {
         Ending {
             status: 1,
             error: Some(report.clone()),
@@ -303,7 +303,7 @@ async fn boot_and_main(line: &mut MainLine) -> Result<Option<Ending>, Stop> {
 
 /// Runs a program's boot, when it has one. Answers how the program ended when
 /// that failed.
-async fn boot_run(line: &mut MainLine) -> Result<Option<Ending>, Stop> {
+pub(crate) async fn boot_run(line: &mut MainLine) -> Result<Option<Ending>, Stop> {
     let booting = line.world.program.boot().map_err(Stop::Halt)?;
     let Some((func, failure)) = booting else {
         return Ok(None);
@@ -317,7 +317,7 @@ async fn boot_run(line: &mut MainLine) -> Result<Option<Ending>, Stop> {
 }
 
 /// How a program ended that this stopped.
-fn faulted(place: &str, stop: Stop) -> Result<Ending, Stop> {
+pub(crate) fn faulted(place: &str, stop: Stop) -> Result<Ending, Stop> {
     match stop {
         Stop::Halt(Halt::Fault(fault)) => Ok(Ending::failed(format!("{place}{fault}"))),
         stop => Err(stop),
@@ -325,7 +325,7 @@ fn faulted(place: &str, stop: Stop) -> Result<Ending, Stop> {
 }
 
 /// Runs a program's `main`.
-async fn main_run(line: &mut MainLine) -> Result<Ending, Stop> {
+pub(crate) async fn main_run(line: &mut MainLine) -> Result<Ending, Stop> {
     let program = line.world.program.clone();
     let main = program.main().map_err(Stop::Halt)?;
     let result = match line.call(main, Vec::new()).await {

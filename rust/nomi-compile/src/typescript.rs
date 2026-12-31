@@ -1,5 +1,7 @@
 //! The TypeScript declarations of the types that cross as JSON, with every type
-//! that they reach (internal/webtypes).
+//! that they reach (internal/webtypes): the types of a program's files, which
+//! `nomi types` writes, and those of the functions that a page calls, which are
+//! in the `nomi.d.ts` of `nomi build --web` ([`for_page`]).
 //!
 //! It goes over the declarations twice. The first time finds what they reach
 //! and which type parameters some use of a type gives a `Presence`. The second
@@ -15,15 +17,20 @@ use nomi_check::arena::{DeclId, FileId, ParamId, TypeId};
 use nomi_check::known::Item;
 use nomi_check::made::Made;
 use nomi_check::program::{Field, ImplOrigin, Meaning, Program, Shape, Target, Variant};
-use nomi_check::types::TypeKind;
-use nomi_compile::load::Loaded;
-use nomi_syntax::ast::{Node, NodeKind, VariantKind, Visibility};
+use nomi_check::types::{FuncType, TypeKind};
+use nomi_syntax::ast::{FuncDef, Node, NodeKind, VariantKind, Visibility};
 use nomi_text::quote::quote;
 
-/// A program that has no error.
-pub struct Checked {
-    pub loaded: Loaded,
-    pub program: Program,
+use crate::load::Loaded;
+
+/// What an Int is in JavaScript.
+#[derive(Clone, Copy, PartialEq)]
+pub enum Ints {
+    /// A number, as `JSON.parse` gives it.
+    Number,
+    /// A number, or a `BigInt` for one past those that it holds, as `nomi.js`
+    /// gives it.
+    Exact,
 }
 
 /// How the JSON of a declared type is known.
@@ -57,7 +64,18 @@ struct Declared<'p> {
 /// A type parameter, by its declaration's place in [`Writer::all`].
 type Param = (usize, ParamId);
 
+/// What names a type: a declaration, by its place there, or a function that a
+/// page calls.
+#[derive(Clone, Copy)]
+struct Namer<'p> {
+    of: &'p Program,
+    at: Option<usize>,
+}
+
 pub struct Writer<'p> {
+    ints: Ints,
+    /// The names that no declaration has.
+    reserved: HashSet<String>,
     all: Vec<Declared<'p>>,
     of_file: HashMap<&'p Path, Vec<usize>>,
     /// The place of each type in `all`, by its path and its name: a file may
@@ -81,9 +99,121 @@ const DEEPEST: usize = 32;
 /// The one name of TypeScript that a written type uses.
 const RECORD: &str = "Record";
 
+/// `nomi.d.ts` for a program that exports nothing.
+const PAGE: &str = include_str!("../../nomi-page/web/nomi.d.ts");
+
+/// What stands in it for the calls of the functions that a program exports, and
+/// what their types come before.
+const ANY_CALL: &str = "  call(name: string, ...args: unknown[]): Promise<unknown>;\n";
+const PROGRAM: &str = "/** A program `load` started,";
+
+/// The names that it declares and those of the browser that it uses.
+const OF_PAGE: [&str; 11] = [
+    "NomiProgram",
+    "NomiExport",
+    "NomiLoadOptions",
+    "NomiRunOptions",
+    "NomiRunResult",
+    "Promise",
+    "URL",
+    "Element",
+    "HTMLCanvasElement",
+    "AbortSignal",
+    "Uint8Array",
+];
+
+/// The words that no parameter is called in TypeScript, and `name`, which the
+/// first of a call is.
+const TAKEN: [&str; 47] = [
+    "break",
+    "case",
+    "catch",
+    "class",
+    "const",
+    "continue",
+    "debugger",
+    "default",
+    "delete",
+    "do",
+    "else",
+    "enum",
+    "export",
+    "extends",
+    "false",
+    "finally",
+    "for",
+    "function",
+    "if",
+    "import",
+    "in",
+    "instanceof",
+    "new",
+    "null",
+    "return",
+    "super",
+    "switch",
+    "this",
+    "throw",
+    "true",
+    "try",
+    "typeof",
+    "var",
+    "void",
+    "while",
+    "with",
+    "yield",
+    "let",
+    "static",
+    "implements",
+    "interface",
+    "package",
+    "private",
+    "protected",
+    "public",
+    "await",
+    "name",
+];
+
+/// `nomi.d.ts` for a program whose entry file is called `entry`: what `nomi.js`
+/// has, with a `call` for each function that the program exports and the types
+/// that they name.
+pub fn for_page(entry: &str, loaded: &Loaded, program: &Program) -> String {
+    let mut writer = Writer::new([(loaded, program)], Ints::Exact);
+    writer.reserved.extend(OF_PAGE.map(str::to_string));
+    // As with the declarations, the first time finds what they reach.
+    writer.calls(loaded, program);
+    writer.name_all();
+    let calls = writer.calls(loaded, program);
+    let (declared, page) = (writer.declarations(), PAGE.replacen("PROGRAM", entry, 1));
+    if calls.is_empty() {
+        return page;
+    }
+    let page = page.replacen(ANY_CALL, &calls, 1);
+    page.replacen(PROGRAM, &format!("{declared}{PROGRAM}"), 1)
+}
+
+/// The name of a call's parameter that Nomi calls `name`, the `i`th.
+fn param_of_call(name: &str, i: usize) -> String {
+    if matches!(name, "" | "_") {
+        return format!("arg{}", i + 1);
+    }
+    let is_kept = |c: char| c == '_' || c == '$' || c.is_ascii_alphanumeric();
+    let kept = |c: char| if is_kept(c) { c } else { '_' };
+    let out: String = name.chars().map(kept).collect();
+    match TAKEN.contains(&&*out) {
+        true => out + "_",
+        false => out,
+    }
+}
+
 impl<'p> Writer<'p> {
-    pub fn new(programs: &'p [Checked]) -> Writer<'p> {
+    pub fn new(
+        programs: impl IntoIterator<Item = (&'p Loaded, &'p Program)>,
+        ints: Ints,
+    ) -> Writer<'p> {
         let mut out = Writer {
+            ints,
+            reserved: [RECORD.to_string()].into(),
             all: Vec::new(),
             of_file: HashMap::new(),
             places: HashMap::new(),
@@ -94,9 +224,9 @@ impl<'p> Writer<'p> {
             passed: HashMap::new(),
             names: HashMap::new(),
         };
-        for Checked { loaded, program } in programs {
+        for (loaded, program) in programs {
             for (&file, path) in &loaded.paths {
-                out.paths.insert((program, file), path);
+                out.paths.insert((program as *const Program, file), path);
                 if out.of_file.contains_key(&**path) {
                     continue;
                 }
@@ -144,9 +274,47 @@ impl<'p> Writer<'p> {
         }
     }
 
+    /// The `call` of each function that `program` exports, on a line of its own.
+    fn calls(&mut self, loaded: &'p Loaded, program: &'p Program) -> String {
+        let from = Namer {
+            of: program,
+            at: None,
+        };
+        let mut out = String::new();
+        for &file in loaded.paths.keys() {
+            for node in &loaded.sources[file].tree {
+                let NodeKind::FuncDef(func) = &node.kind else {
+                    continue;
+                };
+                let Some(ty) = exported(program, file, func) else {
+                    continue;
+                };
+                out += &format!("  call(name: {}", quoted(&func.name));
+                for (i, (param, &ty)) in func.params.iter().zip(&ty.params).enumerate() {
+                    let ty = self.written(from, ty, 0);
+                    out += &format!(", {}: {ty}", param_of_call(&param.name, i));
+                }
+                let is_unit = matches!(program.types.kind(ty.ret), TypeKind::Named(x, _) if program.known.is(*x, Item::Unit));
+                let result = match is_unit {
+                    true => "void".to_string(),
+                    false => self.written(from, ty.ret, 0),
+                };
+                out += &format!("): Promise<{result}>;\n");
+            }
+        }
+        out
+    }
+
     /// The text of every declaration that was reached, each with a blank line
     /// after it.
     pub fn finish(mut self) -> String {
+        self.name_all();
+        self.declarations()
+    }
+
+    /// Finds which parameters are given a `Presence`, and names each
+    /// declaration.
+    fn name_all(&mut self) {
         let mut next: Vec<Param> = self.present.iter().copied().collect();
         while let Some(param) = next.pop() {
             for &to in self.passed.get(&param).into_iter().flatten() {
@@ -155,7 +323,10 @@ impl<'p> Writer<'p> {
                 }
             }
         }
-        self.name_all();
+        self.name_each();
+    }
+
+    fn declarations(&mut self) -> String {
         let mut out = String::new();
         for at in self.order.clone() {
             let Declared {
@@ -182,7 +353,7 @@ impl<'p> Writer<'p> {
 
     /// Gives each declaration a name. Those that share one are each told apart
     /// by their file's name, then by its directories', as few as it takes.
-    fn name_all(&mut self) {
+    fn name_each(&mut self) {
         let mut groups: Vec<(String, Vec<usize>)> = Vec::new();
         for &at in &self.order {
             let base = self.all[at].name.replace('.', "");
@@ -191,9 +362,9 @@ impl<'p> Writer<'p> {
                 None => groups.push((base, vec![at])),
             }
         }
-        let is_alone = |x: &(String, Vec<usize>)| x.1.len() == 1 && x.0 != RECORD;
+        let is_alone = |x: &(String, Vec<usize>)| x.1.len() == 1 && !self.reserved.contains(&x.0);
         let (alone, shared): (Vec<_>, Vec<_>) = groups.into_iter().partition(is_alone);
-        let mut taken: HashSet<String> = [RECORD.to_string()].into();
+        let mut taken = self.reserved.clone();
         for (base, group) in alone {
             self.names.extend(group.iter().map(|&x| (x, base.clone())));
             taken.insert(base);
@@ -227,10 +398,11 @@ impl<'p> Writer<'p> {
             json,
             ..
         } = self.all[at];
+        let from = self.namer(at);
         let called = self.names.get(&at).cloned().unwrap_or_default();
         if json == Json::Alias {
             let target = alias_target(of, decl);
-            let target = target.map(|x| self.written(at, x, 1));
+            let target = target.map(|x| self.written(from, x, 1));
             let target = target.unwrap_or_else(|| UNKNOWN.into());
             return format!("export type {called} = {target};");
         }
@@ -273,7 +445,7 @@ impl<'p> Writer<'p> {
                     false => return one,
                 }
             }
-            Shape::Distinct { inner: Some(x), .. } => self.written(at, *x, 1),
+            Shape::Distinct { inner: Some(x), .. } => self.written(from, *x, 1),
             Shape::Distinct { inner: None, .. } | Shape::Host => quoted(name),
             _ => UNKNOWN.to_string(),
         };
@@ -291,7 +463,7 @@ impl<'p> Writer<'p> {
             },
             VariantKind::Positional | VariantKind::Embedded => {
                 let ty = held.embedded.or(held.data);
-                let ty = ty.map(|x| self.written(at, x, 1));
+                let ty = ty.map(|x| self.written(self.namer(at), x, 1));
                 ty.unwrap_or_else(|| UNKNOWN.into())
             }
         };
@@ -319,54 +491,67 @@ impl<'p> Writer<'p> {
             };
             let key = key(&renamed(of.text(field.name), rename));
             let mark = if is_optional { "?" } else { "" };
-            let ty = self.written(at, present.unwrap_or(field.ty), depth + 1);
+            let ty = self.written(self.namer(at), present.unwrap_or(field.ty), depth + 1);
             out.push(format!("{key}{mark}: {ty}"));
         }
         out
     }
 
-    /// `ty`, a type that the declaration `at` names, in TypeScript.
-    fn written(&mut self, at: usize, ty: TypeId, depth: usize) -> String {
+    fn namer(&self, at: usize) -> Namer<'p> {
+        Namer {
+            of: self.all[at].of,
+            at: Some(at),
+        }
+    }
+
+    /// `ty`, a type that `from` names, in TypeScript.
+    fn written(&mut self, from: Namer<'p>, ty: TypeId, depth: usize) -> String {
         if depth > DEEPEST {
             return UNKNOWN.to_string();
         }
-        let of = self.all[at].of;
+        let of = from.of;
         match of.types.kind(ty) {
             TypeKind::Param(x) => param_name(of, *x).to_string(),
             TypeKind::Tuple(items) => {
-                let items = items.iter().map(|&x| self.written(at, x, depth + 1));
+                let items = items.iter().map(|&x| self.written(from, x, depth + 1));
                 format!("[{}]", items.collect::<Vec<_>>().join(", "))
             }
             TypeKind::Named(decl, args) if is_std(of, *decl) => {
                 let is = match (std_form(of, *decl), &args[..]) {
                     (Std::Is(name), _) => return name.to_string(),
-                    (Std::Map, &[key, value]) if is_string(of, key) => {
-                        return format!("{RECORD}<string, {}>", self.written(at, value, depth + 1));
+                    (Std::Int, _) if self.ints == Ints::Exact => {
+                        return "number | bigint".to_string();
                     }
-                    (Std::List, &[item]) => return array(self.written(at, item, depth + 1)),
-                    (Std::OrNull, &[item]) => self.written(at, item, depth + 1),
+                    (Std::Int, _) => return "number".to_string(),
+                    (Std::Map, &[key, value]) if is_string(of, key) => {
+                        return format!(
+                            "{RECORD}<string, {}>",
+                            self.written(from, value, depth + 1)
+                        );
+                    }
+                    (Std::List, &[item]) => return array(self.written(from, item, depth + 1)),
+                    (Std::OrNull, &[item]) => self.written(from, item, depth + 1),
                     _ => return UNKNOWN.to_string(),
                 };
                 format!("{is} | null")
             }
             TypeKind::Named(decl, args) => match self.place(of, *decl) {
-                Some(to) => self.named(at, to, args, depth),
+                Some(to) => self.named(from, to, args, depth),
                 None => UNKNOWN.to_string(),
             },
             _ => UNKNOWN.to_string(),
         }
     }
 
-    /// The declaration `to` with the arguments `args`, that the declaration
-    /// `at` gives it.
-    fn named(&mut self, at: usize, to: usize, args: &[TypeId], depth: usize) -> String {
-        let of = self.all[at].of;
+    /// The declaration `to` with the arguments `args`, that `from` gives it.
+    fn named(&mut self, from: Namer<'p>, to: usize, args: &[TypeId], depth: usize) -> String {
+        let Namer { of, at } = from;
         let params = params(self.all[to].of, self.all[to].decl);
         if self.names.is_empty() {
             for (&arg, &param) in args.iter().zip(params) {
                 if argument_of(of, arg, Item::Presence).is_some() {
                     self.present.insert((to, param));
-                } else if let TypeKind::Param(from) = of.types.kind(arg) {
+                } else if let (Some(at), TypeKind::Param(from)) = (at, of.types.kind(arg)) {
                     self.passed
                         .entry((at, *from))
                         .or_default()
@@ -380,7 +565,7 @@ impl<'p> Writer<'p> {
             return name;
         }
         let args = (0..params.len()).map(|i| match args.get(i) {
-            Some(&arg) => self.written(at, arg, depth + 1),
+            Some(&arg) => self.written(from, arg, depth + 1),
             None => UNKNOWN.to_string(),
         });
         format!("{name}<{}>", args.collect::<Vec<_>>().join(", "))
@@ -403,6 +588,7 @@ impl<'p> Writer<'p> {
                 .is_some_and(|x| !matches!(self.all[x].json, Json::None | Json::Alias)),
             true => match std_form(of, *decl) {
                 Std::Is(name) => name != UNKNOWN,
+                Std::Int => true,
                 Std::Map => args.first().is_some_and(|&x| is_string(of, x)),
                 Std::List | Std::OrNull => true,
             },
@@ -445,6 +631,24 @@ fn declared<'p>(
         is_root,
         json,
     })
+}
+
+/// The type of `func`, in `file`, when it is exported.
+fn exported<'p>(of: &'p Program, file: FileId, func: &FuncDef) -> Option<&'p FuncType> {
+    let found = of
+        .module_scope(file)
+        .names
+        .get(&of.names.find(&func.name)?)?;
+    let Target::Decl(decl) = found.target else {
+        return None;
+    };
+    match of.meaning(decl) {
+        Meaning::Function(x) if func.export => match of.types.kind(x.ty) {
+            TypeKind::Func(ty) => Some(ty),
+            _ => None,
+        },
+        _ => None,
+    }
 }
 
 fn json_of(of: &Program, decl: DeclId) -> Json {
@@ -506,6 +710,7 @@ fn is_string(of: &Program, ty: TypeId) -> bool {
 /// What a type of std is in JSON.
 enum Std {
     Is(&'static str),
+    Int,
     /// The JSON of its one argument, or null.
     OrNull,
     List,
@@ -514,7 +719,8 @@ enum Std {
 
 fn std_form(of: &Program, decl: DeclId) -> Std {
     match of.known.item(decl) {
-        Some(Item::Int | Item::Float) => Std::Is("number"),
+        Some(Item::Int) => Std::Int,
+        Some(Item::Float) => Std::Is("number"),
         Some(
             Item::String
             | Item::Decimal

@@ -124,6 +124,9 @@ Add an entry whenever a port copies behavior that looks like a defect.
   directory with another.
 - `fs.list` names an entry that is not UTF-8 with one U+FFFD for a run of bad
   bytes, where its doc comment says one for each bad sequence.
+- `fs.list` of a file answers `Other` with the code `EBADF` in a WASI module
+  under wasmtime, where another system's answers `NotADirectory`. The host is
+  what says it, and the file should be looked at first.
 - `fs.set_times` keeps the low 64 bits of a time's nanoseconds, so one after
   the year 2262 becomes another time. It should be refused.
 - A sandbox takes `b.txt/../new` when `b.txt` is a file or is missing, and
@@ -1084,3 +1087,10 @@ No crate has a place for the rest yet:
   third is `a-1`, which the second has, and `slugger.slug` of
   `cmd/nomi-docgen` tries `a-1` again each time. It should try `a-2`.
   (`nomi-docgen` does.)
+
+## Compiled programs (`nomi-vm`)
+
+- **A `.nomic` file with bytes after its program is called truncated.** `nomi
+  run` and `nomi-vm` say that its header says fewer bytes than follow. Not
+  copied: Rust says what `nomi_load` says of one, `x.nomic has 1 bytes after
+  its program; a .nomic file ends with its program`.

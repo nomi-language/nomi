@@ -6,30 +6,22 @@
 //!
 //! A lock is one of the open file, which no other handle of the program has
 //! and which goes when it is closed (`F_OFD_SETLK`). `nix` makes that call on
-//! Linux and `ofd` on macOS. Another system has no locks, as with Go.
+//! Linux and `ofd` on macOS. A program on a WASI host keeps its own, and
+//! another system has none, as with Go. `system` has what is of one kind of
+//! system alone.
 
-use std::fs::{self, DirBuilder};
-use std::io::{Error, ErrorKind, Write};
-#[cfg(any(target_os = "linux", target_os = "macos"))]
-use std::os::fd::AsFd;
-use std::os::unix::ffi::{OsStrExt, OsStringExt};
-use std::os::unix::fs::{DirBuilderExt, FileExt, MetadataExt};
+use std::fs::DirBuilder;
+use std::io::{ErrorKind, Write};
 
-#[cfg(any(target_os = "linux", target_os = "macos"))]
-use nix::libc;
-use nix::sys::stat::{fchmodat, FchmodatFlags};
-use nix::unistd::{Gid, Group, Uid, User};
 use nomi_num::Int;
 use nomi_rt::{Halt, Shared, Str};
 use rustix::fs::{
-    chownat, linkat, readlinkat, renameat, symlinkat, utimensat, AtFlags, Dir, FileType, Mode,
-    OFlags, Stat, Timespec, Timestamps, UTIME_OMIT,
+    linkat, readlinkat, renameat, symlinkat, utimensat, AtFlags, Dir, FileType, Mode, OFlags, Stat,
+    Timespec, Timestamps, UTIME_OMIT,
 };
-use rustix::io::{retry_on_intr, Errno};
+use rustix::io::{pread, pwrite, retry_on_intr, Errno};
 
 use super::beneath::{entries, file_type, Fault, Place, Root, Slash, Stop};
-#[cfg(target_os = "macos")]
-use super::ofd::set_lock;
 use super::{
     escapes, parent_of, Access, Backend, Info, Kind, Lock, Opened, WriteMode, NO_TEMP_DIR,
 };
@@ -38,6 +30,14 @@ use crate::path::{clean, join};
 use crate::random;
 use crate::streams::Input;
 use crate::writers::Sink;
+
+#[cfg(any(target_os = "linux", target_os = "macos"))]
+pub(super) use system::flock;
+use system::{DirBuilderExt, OsStrExt, OsStringExt};
+
+#[cfg_attr(unix, path = "disk/unix.rs")]
+#[cfg_attr(target_os = "wasi", path = "disk/wasi.rs")]
+mod system;
 
 type File = std::fs::File;
 
@@ -48,6 +48,7 @@ const DIR_MODE: Mode = Mode::from_raw_mode(0o755);
 type Word = [&'static str; 2];
 
 const OPEN: Word = ["open", "openat"];
+const READ_DIR: Word = ["readdirent", "readdirent"];
 const STAT: Word = ["stat", "statat"];
 const LSTAT: Word = ["lstat", "statat"];
 const MKDIR: Word = ["mkdir", "mkdirat"];
@@ -61,47 +62,6 @@ const CHTIMES: Word = ["chtimes", "chtimesat"];
 const LINK: Word = ["link", "linkat"];
 const CHOWN: Word = ["chown", "chownat"];
 const LCHOWN: Word = ["lchown", "lchownat"];
-
-/// The octets of a file's file system, those free, and those free to a user
-/// who is not root (internal/stdio/statfs_unix.go).
-fn usage(file: &File) -> rustix::io::Result<[u64; 3]> {
-    // The blocks of macOS's `fstatvfs` are numbers of 32 bits.
-    #[cfg(target_os = "linux")]
-    let is = rustix::fs::fstatvfs(file)?;
-    #[cfg(target_os = "linux")]
-    let size = is.f_frsize;
-    #[cfg(not(target_os = "linux"))]
-    let is = rustix::fs::fstatfs(file)?;
-    #[cfg(not(target_os = "linux"))]
-    let size = u64::from(is.f_bsize);
-    Ok([is.f_blocks, is.f_bfree, is.f_bavail].map(|blocks| blocks.wrapping_mul(size)))
-}
-
-/// What `F_OFD_SETLK` is given to make a lock on some octets this one. A
-/// `length` of 0 is every octet from `start` on.
-#[cfg(any(target_os = "linux", target_os = "macos"))]
-pub(super) fn flock(lock: Lock, start: i64, length: i64) -> libc::flock {
-    let kind = match lock {
-        Lock::None => libc::F_UNLCK,
-        Lock::Shared => libc::F_RDLCK,
-        Lock::Exclusive => libc::F_WRLCK,
-    };
-    libc::flock {
-        l_type: kind as _,
-        l_whence: libc::SEEK_SET as _,
-        l_start: start as _,
-        l_len: length as _,
-        l_pid: 0,
-    }
-}
-
-#[cfg(target_os = "linux")]
-fn set_lock(file: impl AsFd, lock: Lock, start: i64, length: i64) -> std::io::Result<()> {
-    use nix::fcntl::{fcntl, FcntlArg};
-
-    let set = fcntl(file, FcntlArg::F_OFD_SETLK(&flock(lock, start, length)));
-    set.map(drop).map_err(Error::from)
-}
 
 #[derive(Clone)]
 pub(crate) enum Disk {
@@ -199,15 +159,7 @@ impl Disk {
     }
 
     fn chmod(&self, native: &str, mode: u32) -> Result<(), Fault> {
-        let mode = nix::sys::stat::Mode::from_bits_truncate(mode as _);
-        self.at(native, Slash::Directory, |place| {
-            let follow = match place.followed()?.is_empty() {
-                true => FchmodatFlags::FollowSymlink,
-                false => FchmodatFlags::NoFollowSymlink,
-            };
-            // `rustix` has no call on Linux that leaves a link alone.
-            fchmodat(place.dir, place.name, mode, follow).map_err(|error| Error::from(error).into())
-        })
+        self.at(native, Slash::Directory, |place| system::chmod(place, mode))
     }
 
     /// Go does not rename over a directory, even an empty one.
@@ -404,13 +356,13 @@ impl Opened for Named {
         let mut octets = vec![0; max];
         let mut read = 0;
         while read < max {
-            match self.file.read_at(&mut octets[read..], at + read as u64) {
+            match pread(&self.file, &mut octets[read..], at + read as u64) {
                 Ok(0) => break,
                 Ok(count) => read += count,
-                Err(error) if error.kind() == ErrorKind::Interrupted => {}
+                Err(Errno::INTR) => {}
                 // What was read before it is answered.
                 Err(_) if read > 0 => break,
-                Err(error) => return self.did("read", Err(error)),
+                Err(error) => return self.did("read", Err(error.into())),
             }
         }
         octets.truncate(read);
@@ -418,7 +370,16 @@ impl Opened for Named {
     }
 
     fn write_at(&mut self, _: i64, at: u64, octets: &[u8]) -> Did<()> {
-        self.did("write", self.file.write_all_at(octets, at))
+        let mut wrote = 0;
+        while wrote < octets.len() {
+            match pwrite(&self.file, &octets[wrote..], at + wrote as u64) {
+                Ok(0) => return self.did("write", Err(ErrorKind::WriteZero.into())),
+                Ok(count) => wrote += count,
+                Err(Errno::INTR) => {}
+                Err(error) => return self.did("write", Err(error.into())),
+            }
+        }
+        Ok(())
     }
 
     fn truncate(&mut self, _: i64, size: u64) -> Did<()> {
@@ -439,26 +400,8 @@ impl Opened for Named {
         self.did("sync", done)
     }
 
-    #[cfg(any(target_os = "linux", target_os = "macos"))]
     fn lock(&mut self, lock: Lock, start: i64, length: i64) -> Did<bool> {
-        loop {
-            return match set_lock(self.file.as_fd(), lock, start, length) {
-                Ok(()) => Ok(true),
-                Err(error) if error.kind() == ErrorKind::Interrupted => continue,
-                Err(error) if error.kind() == ErrorKind::WouldBlock => Ok(false),
-                // What some systems say of a lock another handle has.
-                Err(error) if Errno::from_io_error(&error) == Some(Errno::ACCESS) => Ok(false),
-                failed => self.did("lock", failed.map(|()| false)),
-            };
-        }
-    }
-
-    #[cfg(not(any(target_os = "linux", target_os = "macos")))]
-    fn lock(&mut self, _: Lock, _: i64, _: i64) -> Did<bool> {
-        Err(IoError::Unsupported {
-            operation: "File.lock",
-            target: std::env::consts::OS,
-        })
+        system::lock(self, lock, start, length)
     }
 
     fn close(&mut self) -> Did<()> {
@@ -516,8 +459,9 @@ impl Backend for Disk {
     }
 
     fn list(&self, path: &str) -> Did<Vec<(Vec<u8>, Kind)>> {
-        let read = Dir::new(self.opened(path)?).and_then(|mut dir| entries(&mut dir));
-        let read = read.map_err(|error| self.failure(OPEN, path, &error.into()))?;
+        let failed = |word, error: Errno| self.failure(word, path, &error.into());
+        let mut dir = Dir::new(self.opened(path)?).map_err(|error| failed(OPEN, error))?;
+        let read = entries(&mut dir).map_err(|error| failed(READ_DIR, error))?;
         let entries = read.into_iter().map(|(name, kind)| (name, kind_of(kind)));
         let mut entries: Vec<_> = entries.collect();
         entries.sort_by(|a, b| a.0.cmp(&b.0));
@@ -600,17 +544,18 @@ impl Backend for Disk {
             true => device & u64::from(u32::MAX),
             false => device,
         };
+        let [modified, accessed, changed] = system::times(&info);
         Ok(Info {
             kind: kind_of(file_type(&info)),
             size: info.st_size.unsigned_abs(),
-            mode: (info.st_mode & 0o7777).into(),
-            modified: moment(info.st_mtime as _, info.st_mtime_nsec as _),
-            accessed: Some(moment(info.st_atime as _, info.st_atime_nsec as _)),
-            changed: Some(moment(info.st_ctime as _, info.st_ctime_nsec as _)),
+            mode: system::mode(&info),
+            modified,
+            accessed: Some(accessed),
+            changed: Some(changed),
             created: created(&info),
-            links: Some(info.st_nlink.into()),
+            links: Some(info.st_nlink as _),
             id: Some((device, info.st_ino)),
-            owner: Some((info.st_uid.into(), info.st_gid.into())),
+            owner: system::owner(&info),
         })
     }
 
@@ -676,24 +621,23 @@ impl Backend for Disk {
     }
 
     fn set_owner(&self, path: &str, owner: (u32, u32), follow: bool) -> Did<()> {
-        // The last number is none, and leaves the owner as it is.
-        let given = |id: &u32| *id != u32::MAX;
-        let user = Some(owner.0).filter(given).map(rustix::fs::Uid::from_raw);
-        let group = Some(owner.1).filter(given).map(rustix::fs::Gid::from_raw);
-        let set = self.at(&self.native(path)?, Slash::Directory, |place| {
-            let flags = match follow {
-                true => place.followed()?,
-                false => AtFlags::SYMLINK_NOFOLLOW,
+        if let Some(target) = system::OWNERLESS {
+            let operation = if follow {
+                "fs.set_owner"
+            } else {
+                "fs.set_link_owner"
             };
-            done(|| chownat(place.dir, place.name, user, group, flags))
+            return Err(IoError::Unsupported { operation, target });
+        }
+        let set = self.at(&self.native(path)?, Slash::Directory, |place| {
+            system::chown(place, owner, follow)
         });
         let word = if follow { CHOWN } else { LCHOWN };
         set.map_err(|fault| self.failure(word, path, &fault))
     }
 
     fn disk_usage(&self, path: &str) -> Did<[u64; 3]> {
-        let usage = usage(&self.opened(path)?);
-        usage.map_err(|error| IoError::of("statfs", path, &Error::from(error)))
+        system::usage(path, &self.opened(path)?)
     }
 
     fn owner_name(&self, id: u32, group: bool) -> Did<Option<String>> {
@@ -701,17 +645,7 @@ impl Backend for Disk {
         if let Disk::Under(_) = self {
             return Ok(None);
         }
-        // One that cannot be looked up has no name.
-        Ok(match group {
-            true => Group::from_gid(Gid::from_raw(id))
-                .ok()
-                .flatten()
-                .map(|group| group.name),
-            false => User::from_uid(Uid::from_raw(id))
-                .ok()
-                .flatten()
-                .map(|user| user.name),
-        })
+        Ok(system::owner_name(id, group))
     }
 
     fn within(&self, path: &str) -> Did<Box<dyn Backend>> {
@@ -736,7 +670,7 @@ impl Backend for Disk {
         if let Disk::Under(_) = self {
             return Err(NO_TEMP_DIR);
         }
-        let base = self.temp_dir()?;
+        let base = system::temp_dir(self.temp_dir()?)?;
         let slash = if base.ends_with('/') { "" } else { "/" };
         let mut tries = 0;
         loop {
@@ -761,10 +695,8 @@ impl Backend for Disk {
         // `$PWD` keeps the symlinks a shell went through.
         let shell = std::env::var_os("PWD").filter(|dir| dir.as_bytes().starts_with(b"/"));
         let same = |dir: &std::ffi::OsString| {
-            let [Ok(here), Ok(there)] = [".".as_ref(), dir.as_os_str()].map(fs::metadata) else {
-                return false;
-            };
-            (here.dev(), here.ino()) == (there.dev(), there.ino())
+            let info = |dir: &[u8]| rustix::fs::stat(dir).map(|x| (x.st_dev, x.st_ino));
+            info(b".").is_ok_and(|here| info(dir.as_bytes()) == Ok(here))
         };
         let dir = match shell.filter(same) {
             Some(dir) => Ok(dir),
@@ -784,6 +716,8 @@ fn said(path: Vec<u8>) -> Did<String> {
 
 #[cfg(test)]
 mod tests {
+    use std::fs;
+
     use super::*;
 
     #[test]
@@ -806,6 +740,7 @@ mod tests {
 
     #[cfg(any(target_os = "linux", target_os = "macos"))]
     mod locks {
+        use std::fs;
         use std::sync::Mutex;
 
         use super::*;
@@ -936,7 +871,7 @@ mod tests {
 
     #[test]
     fn a_file_that_may_not_be_opened_has_its_times_set() {
-        use std::os::unix::fs::PermissionsExt;
+        use std::os::unix::fs::{MetadataExt, PermissionsExt};
         let name = format!("nomi-times-{}", std::process::id());
         let path = std::env::temp_dir().join(name);
         fs::write(&path, "text").unwrap();

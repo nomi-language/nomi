@@ -1,7 +1,8 @@
 // Runs a program that `nomi build --web` wrote, where it runs: in its worker,
 // or on the page's own thread. The scripts beside this one run the pictures of
 // nomi-lang.org too, and a program is stepped as one of those, whether or not
-// it draws (display.mjs).
+// it draws (display.mjs). One whose exported functions the page calls is
+// stepped here.
 
 import { Nomi } from "./module.mjs";
 import { start } from "./display.mjs";
@@ -15,16 +16,13 @@ const STOPPED = "the program stopped the Nomi runtime: ";
  * input, or null at its end, when `init.stdinKind` is "callback". A page that
  * hands over a canvas sets `globalThis.nomiDisplay` to its `context` and a
  * `stage` function first, and finds there what it calls with what its reader
- * does.
+ * does. In the mode "call" the page calls what the program exports.
  */
 export async function runProgram(init, post, requestLine) {
-  if (init.mode === "call") {
-    // The engine runs a program's `main` and has no way to call the rest.
-    return post({ type: "failed", message: "load: this engine cannot call a program's exported functions; run() runs its main" });
-  }
   const nomi = await Nomi.load(init.module);
   nomi.start();
   put(nomi.wasi, "app.image", init.image);
+  if (init.mode === "call") return serve(nomi, init, post);
   const files = Object.entries(init.files ?? {});
   files.forEach(([, data], i) => put(nomi.wasi, `files/${i}`, data));
   const screen = globalThis.nomiDisplay;
@@ -73,6 +71,46 @@ export async function runProgram(init, post, requestLine) {
   // An engine that stopped has no status, and holds no files any more.
   if (status === undefined) return end(2, error);
   end(status, error, { files: filesOf(nomi) });
+}
+
+/**
+ * Starts the program for the page to call what it exports, and hands
+ * `globalThis.nomiServe` its `exports` and the function that calls one, or the
+ * `error` of a program that did not start. The page's script makes one call at
+ * a time. The program's tasks go on between two calls.
+ */
+async function serve(nomi, { args, env }, post) {
+  let timer, settle, broken;
+  const ask = (request) => {
+    try {
+      return broken ?? nomi.ask(request);
+    } catch (error) {
+      const why = STOPPED + error.message;
+      broken = { error: why, answer: { error: why } };
+      return broken;
+    }
+  };
+  const step = () => {
+    clearTimeout(timer);
+    const { shown = [], answer, again, idle } = ask({ op: "serve-pump" });
+    for (const [kind, text] of shown) post({ type: "output", fd: kind === "warned" ? 2 : 1, text });
+    if (answer) settle(answer);
+    if (again || idle != null) timer = setTimeout(step, idle ?? 0);
+  };
+  const answer = (request) =>
+    new Promise((done, failed) => {
+      settle = ({ ok, error }) => (error === undefined ? done(ok) : failed(new Error(error)));
+      const { error } = ask(request);
+      if (error === undefined) step();
+      else settle({ error });
+    });
+  try {
+    await answer({ op: "serve", args, env });
+  } catch ({ message }) {
+    return globalThis.nomiServe({ error: message });
+  }
+  const exports = JSON.stringify(ask({ op: "exports" }));
+  globalThis.nomiServe({ exports, call: (name, args) => answer({ op: "call", name, args }) });
 }
 
 /** Every file that the program's file system holds, by its path. */

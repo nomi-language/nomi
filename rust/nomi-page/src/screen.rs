@@ -6,6 +6,7 @@ use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 use nomi_host::{Input, Screen, Shown, Standard};
 use nomi_rt::Value;
 use nomi_vm::Sink;
+use serde_json::{json, Value as Json};
 
 use crate::text;
 
@@ -123,6 +124,12 @@ impl Live {
     /// What was written and shown since this was last asked.
     pub fn take(&self) -> Vec<(&'static str, String)> {
         std::mem::take(&mut locked(&self.stage).shown)
+    }
+
+    /// The same with what was written last, as the page's script is told it.
+    pub fn shown(&self) -> Json {
+        self.tell(self.written.take());
+        json!(self.take())
     }
 
     pub fn is_waiting(&self) -> bool {

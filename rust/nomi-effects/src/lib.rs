@@ -19,6 +19,7 @@
 //!   For an editor that shows the manifest, [`Reach::unused`] has the names in
 //!   its lists that nothing needs, and [`Reach::needed_by`] the calls that need
 //!   one.
+//! - [`held_by_host`] holds a program to the lists of a host that loads it.
 //! - [`dependency`] is what `nomi add` and `nomi update` say of a dependency.
 //! - [`Cases`] says of each test alone whether its code decides its result,
 //!   what that code is, and whether it reaches a function.
@@ -46,6 +47,7 @@ mod edge;
 mod evaluate;
 mod fix;
 mod held;
+mod host;
 mod json;
 mod linked;
 pub mod lists;
@@ -69,11 +71,12 @@ pub use diagnostic::{Diagnostic, Related, Spot};
 pub use edge::{reach_text, Edge, Step};
 pub use evaluate::Evaluation;
 pub use fix::Fix;
+pub use host::{held_by_host, HostList};
 pub use marks::Mark;
 pub use names::{allows, is_listed, std_names};
 pub use program::{Charged, Declared, From, Home, Program, Syntax, Walked};
 pub use reach::{EntryReach, Reach, Why};
 pub use refusal::{refused, Refused, Undetermined, ALL_CALLS};
 pub use unused::{nothing_has, Unused};
-pub use walk::{lacks, main_roots, test_roots, Roots, Walk};
+pub use walk::{host_roots, lacks, main_roots, test_roots, Roots, Walk};
 pub use write::written;

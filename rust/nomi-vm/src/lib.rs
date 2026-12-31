@@ -157,6 +157,15 @@
 //! as it is written, and can be stopped. All of them run the same loop
 //! (`drive.rs`).
 //!
+//! # Calling a program
+//!
+//! An [`Instance`] (`instance.rs`) is a program that has booted and stays
+//! loaded, for a host to call the functions that it exports by name, any number
+//! of times. Its holder drives it as a session, or has it finish what was asked.
+//! Every call goes on in the one world, and one that runs past its limit is
+//! stopped as a [`Stopper`] stops a run. A page and a WASI reactor hold one
+//! each.
+//!
 //! # Debugging
 //!
 //! A [`Debugger`] prepares a program to be stopped and looked at, and holds
@@ -338,6 +347,7 @@ mod attached;
 mod capture;
 mod collections;
 mod compare;
+mod compiled;
 mod concurrency;
 mod control;
 mod debug;
@@ -349,6 +359,7 @@ mod fold;
 mod frame;
 mod function;
 mod inputs;
+mod instance;
 mod intrinsics;
 mod iter;
 mod json;
@@ -392,8 +403,11 @@ mod types;
 mod within;
 mod world;
 
-pub use attached::{attached_image, attached_trailer};
+pub use attached::{
+    attach_to_module, attached_image, attached_to_module, attached_trailer, section_length,
+};
 pub use capture::{CaptureView, ReplayView};
+pub use compiled::{compiled_head, compiled_image, compiled_program, COMPILED};
 pub use debug::{
     debug_over, read_path, Arrival, Breakpoint, Captured, Child, DebugSession, DebugThread,
     Debugged, Debuggee, Debugger, Decides, Exceptions, FrameId, FunctionBreakpoint, Hit, Inspected,
@@ -404,6 +418,7 @@ pub use drive::Pumped;
 pub use engine::engine;
 pub use evaluate::{held, Evaluator, Standing, Stopped};
 pub use inputs::{Input, Inputs};
+pub use instance::{Answer, Exported, Instance, Unanswered};
 pub use json::Json;
 pub use manifest::run_listed_tests;
 pub use nomi_host::Standard;
