@@ -4,3 +4,33 @@
 # rust/go-defects.md has it, and not the one that Go gives. Any other reason says
 # what the Rust compiler or engine does not do yet: the record has Go's answer,
 # and its line goes when the program comes out.
+
+# The note of an iterator that never ends points at the start of the pipe.
+vmhost/infinite_iter_agreement/TestInfiniteIterCheckAgreesWithTheRuntime@81b31870 :: Go is wrong: the note names Range.step_by and has the place of the pipe's first stage
+vmhost/infinite_iter_agreement/TestInfiniteIterCheckAgreesWithTheRuntime@9b5454f8 :: Go is wrong: the note names Range.step_by and has the place of the pipe's first stage
+vmhost/infinite_iter_agreement/TestInfiniteIterCheckAgreesWithTheRuntime@a86f78f3 :: Go is wrong: the note names Range.step_by and has the place of the pipe's first stage
+vmhost/infinite_iter_agreement/TestInfiniteIterCheckAgreesWithTheRuntime@e1e6aace :: Go is wrong: the note names Range.step_by and has the place of the pipe's first stage
+vmhost/infinite_iter_agreement/TestInfiniteIterCheckAgreesWithTheRuntime@f1cc04b6 :: Go is wrong: the note names Range.step_by and has the place of the pipe's first stage
+
+# The place, the order and the notes of an error.
+vmhost/refused_form/TestOpaque_ARefusedConstructionOfATypeWithARuleIsOneDiagnostic@e5c67b98 :: Go is wrong: the error of a call form in a dbg statement has the place of the statement
+vmhost/written_impl_bound/TestWrittenImplBound_StillAsksItsWhereClause@f95659c9 :: Go is wrong: the error has a note that points at the error itself
+vmhost/display_records/TestDisplayRecord_ATypedLiteralsFailureRendersByItsRecord@32a3b72c :: Go is wrong: a bad literal in a generic function is said after those below it
+irbuild/cotenant/TestCoTenant_APrivateIfaceFieldOfAPublicStructIsAFrontEndError@4b3bc2d7 :: of two files that import each other, the unused import of one is said before the exposed type of the other
+
+# The words of an error.
+vmhost/containercompare/TestLoad_OrderingOverAnAnonymousStructIsACompileError@60df2c00 :: says that an anonymous struct lacks Comparable as it does of any other type, and at the function's name
+vmhost/generic_chain/TestSubtype_AGenericRefusalNamesTheInstance@dcdcedaf :: shows a type parameter that nothing settles as _ and not by its name
+vmhost/secret_debug/TestSecretDebug_ACipherKeyHasNoDisplayAndNoToJson@6037ab58 :: names the module of PrivateKey, since another module of std, which the program does not load, has a type of the name with the impl
+vmhost/seeded_hash/TestSeededHash_CompileTimeChecksDoNotReadAHash@b6cb6a7a :: shows a rule of several lines as it is written and not as nomi fmt lays it out
+
+# An error that is not said.
+vmhost/lowering_gaps/TestFrontEndAcceptsSoItLowersRotating@cedde383 :: a binding whose type nothing settles is one error, and Go says a second one where it is read
+vmhost/subtype_checks/TestSubtype_AGenericSubtypesLiteralNeedsNoNameInScope@8c06df21 :: a literal of a generic subtype does not ask the type's where clause, so its rule has no body to run
+
+# What a program prints.
+vmhost/embeds_display/TestEmbedsEnum_AWrittenImplRendersItsEmbeddedValuesByPosition@aa82450b :: an embedded value inside a value held as Display or Debug is shown by its own type and not by the enum of its place
+vmhost/catalog_load/TestCatalogLoad_ABuiltProgramChecksAsTheProgramDoes@64b0ffa8 :: a run has the table of a phrase that no function it reaches uses, so a catalog's entry for it is taken
+
+# A module that only Go's tests have.
+vmhost/programstd/TestProgramStd_AStructHoldsAnActorOverItsFilesInterface@af83a7b7 :: std::_fixtures::actors is a module that Go's tests add to std, and nomi has none of the name
