@@ -1637,10 +1637,22 @@ a server can update.
 cargo run --release --manifest-path rust/Cargo.toml -p nomi-cli -- test tests/02-testing
 ```
 
-`nomi-rs build` attaches the image to the engine binary, `nomi-engine`. It takes
-the one `NOMI_ENGINE_BIN` names, then the one beside itself, then the one on
-`PATH`. A program that uses `std::compiler` is attached to the
-`nomi-engine-compiler` beside that one. `--image` writes the image alone.
+`nomi-rs build` attaches the image to the engine binary, `nomi-engine`, which
+`rust/nomi-compile/src/command/engine.rs` finds, for this machine or for
+another. `NOMI_ENGINE_BIN` names this machine's. A program that uses
+`std::compiler` is attached to `nomi-engine-compiler`. `--image` writes the
+image alone.
+
+No test asks a real host for a release. The tests of a downloaded engine and of
+`nomi upgrade` have a host of releases at a port of this machine
+(`rust/nomi-compile/tests/release/mod.rs`), and a command line of the tests has
+`NOMI_RELEASE_BASE_URL` at a port where nothing listens. What only a release
+carries for Zed and VS Code comes from the files that `NOMI_BUILD_ZED_WASM` and
+`NOMI_BUILD_VSIX` name when cargo builds `nomi-cli`, and
+`NOMI_BUILD_RELEASE=v0.0.1` builds a `nomi` that takes itself for that release's.
+With those set to any two files, and `NOMI_GO` naming a Go `nomi` built with the
+tags `nomi_vsix` and `nomi_zedwasm` over an overlay of the same two, the lines
+that hold `editor` compare what the two commands install.
 
 `rust/nomi-cli/tests/cases/commands.txt` has command lines, each with what
 `nomi-rs` does for it: its standard output, its standard error, its exit status,
@@ -1675,7 +1687,8 @@ cargo test --release --manifest-path rust/Cargo.toml -p nomi-cli --test live
 With `NOMI_GO` naming a built Go `nomi`, `a_line_does_the_same_as_in_go` runs each
 line with both commands and requires the same of them. `differ.txt` lists the
 lines that differ, each with its reason, and the test fails when that list is
-another. `the_summary_is_of_go` holds `src/help.txt` to what `nomi help` prints.
+another. The Go command may download no module and no toolchain there, so its
+`build-vm` for another platform fails.
 Both paths are absolute. Both commands have the commit that they were built from
 stamped into them, which may not be the same one, so the Go command is built
 without it, and a case has `unknown` where the Rust command names its own:

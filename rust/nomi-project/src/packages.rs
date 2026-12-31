@@ -35,6 +35,7 @@ use crate::problem::Problem;
 use crate::version::{Id, Release};
 use crate::Settings;
 
+pub use archive::Archive;
 pub(crate) use edit::written;
 pub use edit::{
     add, add_directory, outdated, remove, update, Added, Behind, Later, MovedIn, Removed, Updated,

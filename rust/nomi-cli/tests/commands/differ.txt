@@ -4,20 +4,18 @@
 # What only a debugger's own command line shows.
 dap-terminal missing.sock :: an error of the system is in Rust's words
 
-# Commands that are refused. The entries of help are held to Go's by
-# the_summary_is_of_go.
-help :: the commands that are refused have no entry
---help :: the commands that are refused have no entry
--h :: the commands that are refused have no entry
-help upgrade :: upgrade is refused
-upgrade --nothing :: upgrade is refused
+# Go's command is built here with no trace of a clone, so it says that it was
+# installed with `go install`.
+upgrade :: each says what updates the build that it is
+upgrade v0.0.1 :: each says what updates the build that it is
+HOME=./zed_old upgrade :: each says what updates the build that it is
+upgrade --check :: Go's error of a request names its address twice
 
-# Flags that are refused.
-build --target windows/amd64 hello.nomi :: both refuse the target, and Go's says to unset NOMI_ENGINE
-
-# VS Code's extension is VS Code's to remove.
-HOME=./home PATH=./nowhere editor uninstall vscode :: the Rust command runs no `code` that removes an extension
-HOME=./home PATH=./tools editor uninstall vscode :: the Rust command runs no `code` that removes an extension
+# The Rust command builds for another platform with an engine that is there,
+# and Go's with one that it compiles.
+NOMI_ENGINE_DIR=./engines build --target windows/amd64 hello.nomi :: Go's command writes the Rust engine for this machine alone
+NOMI_ENGINE_DIR=./engines build --target linux/amd64 hello.nomi :: Go's command writes the Rust engine for this machine alone
+NOMI_ENGINE_DIR=./engines build-vm --target linux/amd64 -o vm :: Go's command compiles its own nomi-vm, for which it has no modules here
 
 # Go's command reads std where it was built, and names its files there.
 run dist/starts/deadlock.nomi :: a file of std has its whole path in Go's report

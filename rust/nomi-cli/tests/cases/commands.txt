@@ -319,6 +319,11 @@ does
 |                                        replaces a Zed extension nomi did not write;
 |                                        install --installed, with no editor, is every
 |                                        editor that has Nomi support already
+|  nomi upgrade [--check] [<version>]    replace this nomi with the latest release,
+|                                        or the one named, checked against the
+|                                        release's checksums, then rewrite the
+|                                        editors' support nomi set up; --check
+|                                        prints what it would do
 |  nomi phrases accept <locale> <phrase> mark a locale's translation of a phrase
 |                                        current, recording the phrase's text as
 |                                        the source it was translated from
@@ -486,6 +491,11 @@ does
 |                                        replaces a Zed extension nomi did not write;
 |                                        install --installed, with no editor, is every
 |                                        editor that has Nomi support already
+|  nomi upgrade [--check] [<version>]    replace this nomi with the latest release,
+|                                        or the one named, checked against the
+|                                        release's checksums, then rewrite the
+|                                        editors' support nomi set up; --check
+|                                        prints what it would do
 |  nomi phrases accept <locale> <phrase> mark a locale's translation of a phrase
 |                                        current, recording the phrase's text as
 |                                        the source it was translated from
@@ -653,6 +663,11 @@ does
 |                                        replaces a Zed extension nomi did not write;
 |                                        install --installed, with no editor, is every
 |                                        editor that has Nomi support already
+|  nomi upgrade [--check] [<version>]    replace this nomi with the latest release,
+|                                        or the one named, checked against the
+|                                        release's checksums, then rewrite the
+|                                        editors' support nomi set up; --check
+|                                        prints what it would do
 |  nomi phrases accept <locale> <phrase> mark a locale's translation of a phrase
 |                                        current, recording the phrase's text as
 |                                        the source it was translated from
@@ -737,17 +752,102 @@ does
 |
 == command help upgrade
 does
+|usage: nomi upgrade [--check] [<version>]
+|
+|Replaces this nomi with the latest release, or with the release named, an
+|older one too, once the download matches the release's checksums. Then the
+|new nomi rewrites the Nomi support of each editor nomi editor install set
+|up from another version (it runs nomi editor install for each). --check prints this version, the latest release
+|and the editors an upgrade would rewrite, and changes nothing.
+|
+|A nomi installed by Homebrew or built from source is not replaced: upgrade
+|prints the command that updates it, rewrites the editors' support from this
+|nomi, and exits 1.
 |
 |(stderr)
-|nomi: nomi-rs does not support `nomi upgrade`: it downloads a release
 |
-|(status Some(1))
+|(status Some(0))
 |
 == command upgrade --nothing
 does
 |
 |(stderr)
-|nomi: nomi-rs does not support `nomi upgrade`: it downloads a release
+|nomi upgrade: unknown flag "--nothing"
+|usage: nomi upgrade [--check] [<version>]
+|
+|Replaces this nomi with the latest release, or with the release named, an
+|older one too, once the download matches the release's checksums. Then the
+|new nomi rewrites the Nomi support of each editor nomi editor install set
+|up from another version (it runs nomi editor install for each). --check prints this version, the latest release
+|and the editors an upgrade would rewrite, and changes nothing.
+|
+|A nomi installed by Homebrew or built from source is not replaced: upgrade
+|prints the command that updates it, rewrites the editors' support from this
+|nomi, and exits 1.
+|
+|(status Some(1))
+|
+== command upgrade
+does
+|
+|(stderr)
+|This nomi was built from source, so nomi upgrade does not replace it.
+|To update it, in the clone: git pull && make build-cli
+|
+|(status Some(1))
+|
+== command upgrade v0.0.1
+does
+|
+|(stderr)
+|This nomi was built from source, so nomi upgrade does not replace it.
+|To update it, in the clone: git pull && make build-cli
+|
+|(status Some(1))
+|
+== command upgrade v0.0.1 v0.0.2
+does
+|
+|(stderr)
+|nomi upgrade: unexpected argument "v0.0.2"
+|usage: nomi upgrade [--check] [<version>]
+|
+|Replaces this nomi with the latest release, or with the release named, an
+|older one too, once the download matches the release's checksums. Then the
+|new nomi rewrites the Nomi support of each editor nomi editor install set
+|up from another version (it runs nomi editor install for each). --check prints this version, the latest release
+|and the editors an upgrade would rewrite, and changes nothing.
+|
+|A nomi installed by Homebrew or built from source is not replaced: upgrade
+|prints the command that updates it, rewrites the editors' support from this
+|nomi, and exits 1.
+|
+|(status Some(1))
+|
+== command upgrade main
+does
+|
+|(stderr)
+|nomi upgrade: vmain is not a release version such as v0.0.1
+|
+|(status Some(1))
+|
+== command upgrade --check
+does
+|
+|(stderr)
+|nomi upgrade: finding the latest release: http://127.0.0.1:1/releases/latest: dial tcp 127.0.0.1:1: connect: connection refused
+|
+|(status Some(1))
+|
+== command HOME=./zed_old upgrade
+does
+|
+|(stderr)
+|This nomi was built from source, so nomi upgrade does not replace it.
+|To update it, in the clone: git pull && make build-cli
+|nomi upgrade: zed: this nomi carries no Zed extension: only a release build does, since the extension's WebAssembly is built with cargo.
+|From a clone of the repository, `make install-zed` builds and installs it.
 |
 |(status Some(1))
 |
@@ -11475,6 +11575,41 @@ does
 |
 |(status Some(1))
 |
+== editor HOME=./zed_other editor install zed && HOME=./zed_other editor install --force zed
+does
+|
+|(stderr)
+|this nomi carries no Zed extension: only a release build does, since the extension's WebAssembly is built with cargo.
+|From a clone of the repository, `make install-zed` builds and installs it.
+|
+|(status Some(1))
+|
+|(stderr)
+|this nomi carries no Zed extension: only a release build does, since the extension's WebAssembly is built with cargo.
+|From a clone of the repository, `make install-zed` builds and installs it.
+|
+|(status Some(1))
+|
+== editor HOME=./zed_old editor install zed && HOME=./zed_old editor
+does
+|
+|(stderr)
+|this nomi carries no Zed extension: only a release build does, since the extension's WebAssembly is built with cargo.
+|From a clone of the repository, `make install-zed` builds and installs it.
+|
+|(status Some(1))
+|helix   not installed
+|        <dir>/zed_old/.config/helix
+|nvim    not installed
+|        <dir>/zed_old/.local/share/nvim/site/pack/nomi/start/nomi
+|vscode  this nomi carries no extension; `make install-vscode` in a clone installs it
+|zed     installed from another version (v0.0.1 (1a2b3c4)); run `nomi editor install zed` again
+|        <dir>/zed_old/Library/Application Support/Zed/extensions/installed/nomi
+|
+|(stderr)
+|
+|(status Some(0))
+|
 == editor HOME=./zed_other PATH=./nowhere editor install --installed
 does
 |zed:
@@ -11559,21 +11694,32 @@ does
 |
 |(status Some(1))
 |
+== editor HOME=./home PATH=./tools editor install vscode
+does
+|
+|(stderr)
+|this nomi carries no VS Code extension: only a release build does, since the extension is built with Node.
+|From a clone of the repository, `make install-vscode` builds and installs it.
+|
+|(status Some(1))
+|
 == editor HOME=./home PATH=./nowhere editor uninstall vscode
 does
 |
 |(stderr)
-|nomi editor uninstall vscode: this command removes no VS Code extension; `code --uninstall-extension nomi-language.nomi` does
+|code is not on PATH. In VS Code, run "Shell Command: Install 'code' command in PATH",
+|then run this again.
 |
 |(status Some(1))
 |
 == editor HOME=./home PATH=./tools editor uninstall vscode
 does
+|run code --uninstall-extension nomi-language.nomi
+|code --uninstall-extension nomi-language.nomi
 |
 |(stderr)
-|nomi editor uninstall vscode: this command removes no VS Code extension; `code --uninstall-extension nomi-language.nomi` does
 |
-|(status Some(1))
+|(status Some(0))
 |
 == editor HOME=./home PATH=./nowhere editor install --installed
 does
@@ -12702,14 +12848,25 @@ does
 |
 |(status Some(1))
 |
-== build build --target windows/amd64 hello.nomi
+== build NOMI_ENGINE_DIR=./engines build --target windows/amd64 hello.nomi
 does
 |
 |(stderr)
-|nomi build: nomi-rs does not support --target windows/amd64: it has the engine of this machine and of WebAssembly, and no other
+|nomi build: <dir>/engines/windows_amd64/nomi-engine.exe is not an executable for windows/amd64
 |
 |(status Some(1))
 |
+== build NOMI_ENGINE_DIR=./engines build --target linux/amd64 hello.nomi
+does
+|
+|(stderr)
+|
+|(status Some(0))
+|(left hello)
+|(not text)
+|
+== build NOMI_ENGINE_DIR=./engines build-vm --target linux/amd64 -o vm
+does '\n(stderr)\n\n(status Some(0))\n(left vm)\n\u{7f}ELF\u{2}\u{1}\u{1}\u{0}\u{0}\u{0}\u{0}\u{0}\u{0}\u{0}\u{0}\u{0}\u{2}\u{0}>\u{0} an engine\n\n'
 == build build missing.nomi
 does
 |

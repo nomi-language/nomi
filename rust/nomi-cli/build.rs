@@ -1,5 +1,6 @@
 //! Lists the files that `nomi editor` writes for `src/editor/files.rs`, each
-//! with what is in it, and tells `src/version.rs` which commit this is.
+//! with what is in it, and tells `src/version.rs` which commit and which release
+//! this is.
 
 use std::fmt::Write;
 use std::path::{Path, PathBuf};
@@ -7,7 +8,7 @@ use std::process::Command;
 
 /// Each table, with the directory of the repository that its paths are from
 /// and what it has of it: what the `embed.go` there gives the Go command.
-const TABLES: [(&str, &str, &[&str]); 3] = [
+const TABLES: [(&str, &str, &[&str]); 4] = [
     (
         "HELIX",
         "editors/helix",
@@ -29,9 +30,32 @@ const TABLES: [(&str, &str, &[&str]); 3] = [
     (
         "GRAMMAR",
         "tree-sitter-nomi",
-        &["src/parser.c", "src/scanner.c", "src/tree_sitter"],
+        &[
+            "src/parser.c",
+            "src/scanner.c",
+            "src/tree_sitter",
+            "tree-sitter-nomi.wasm",
+        ],
+    ),
+    (
+        "ZED",
+        "editors/zed",
+        &["debug_adapter_schemas", "extension.toml", "languages"],
     ),
 ];
+
+/// What only a release carries, since it is built with other tools: each with
+/// the variable that names the file when this is built.
+const BUILT: [(&str, &str); 2] = [
+    // editors/vscode/nomi.vsix, which npm builds.
+    ("VSIX", "NOMI_BUILD_VSIX"),
+    // The WebAssembly of editors/zed, which cargo builds for wasm32-wasip2.
+    ("ZED_WASM", "NOMI_BUILD_ZED_WASM"),
+];
+
+/// The variable that names the release that this is built as. It is for the build
+/// of a release's archive alone: `nomi upgrade` replaces a `nomi` that has it.
+const RELEASE: &str = "NOMI_BUILD_RELEASE";
 
 fn main() -> Result<(), Box<dyn std::error::Error>> {
     let var = |name: &str| {
@@ -50,7 +74,22 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         }
         writeln!(out, "];")?;
     }
+    for (name, variable) in BUILT {
+        println!("cargo::rerun-if-env-changed={variable}");
+        let held = match var(variable).ok().filter(|x| !x.as_os_str().is_empty()) {
+            Some(path) => {
+                let path = path.canonicalize()?;
+                println!("cargo::rerun-if-changed={}", path.display());
+                format!("Some(include_bytes!({path:?}))")
+            }
+            None => "None".to_string(),
+        };
+        writeln!(out, "pub const {name}: Option<&[u8]> = {held};")?;
+    }
     std::fs::write(var("OUT_DIR")?.join("editors.rs"), out)?;
+    println!("cargo::rerun-if-env-changed={RELEASE}");
+    let release = std::env::var(RELEASE).unwrap_or_default();
+    println!("cargo::rustc-env={RELEASE}={release}");
     stamp(&repository)
 }
 

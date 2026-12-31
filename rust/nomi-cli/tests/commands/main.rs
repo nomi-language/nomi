@@ -35,7 +35,8 @@
 //!
 //! No request leaves this machine. The packages that a line names are of
 //! `example.com`, for which nothing listens at a port of this machine, and the
-//! package cache and the user's home are directories of the line's own. A line
+//! package cache and the user's home are directories of the line's own. Nothing
+//! listens where the lines look for a release of Nomi either. A line
 //! that starts the REPL is run here with no terminal, and `tests/repl` has its
 //! sessions, as `tests/mcp` has those of `mcp`.
 
@@ -71,6 +72,13 @@ const ARTIFACTS: (&str, &str) = ("NOMI_ARTIFACT_CACHE", "off");
 
 /// Where both sides look for the packages of `example.com`.
 const HOSTS: (&str, &str) = ("NOMI_TEST_PACKAGE_HOSTS", "example.com=http://127.0.0.1:1");
+
+/// Where both sides look for a release, which no line reaches.
+const RELEASES: (&str, &str) = ("NOMI_RELEASE_BASE_URL", "http://127.0.0.1:1/releases");
+
+/// Go's command builds its own `nomi-vm` with `go`, which has no modules in the
+/// line's home and would download them, and a toolchain too.
+const NO_DOWNLOADS: [(&str, &str); 2] = [("GOPROXY", "off"), ("GOTOOLCHAIN", "local")];
 
 /// How much text a file that was left is compared as. Of a longer one there is
 /// a sum.
@@ -302,20 +310,6 @@ fn a_module_is_compiled_in_one_process() -> std::io::Result<()> {
     std::fs::remove_dir_all(&dir)
 }
 
-/// What `nomi-rs help` leaves entries out of is what `nomi help` prints.
-#[test]
-fn the_summary_is_of_go() -> Result<(), String> {
-    let Some(go) = std::env::var_os("NOMI_GO") else {
-        return Ok(());
-    };
-    let said = Command::new(go).arg("help").output();
-    let said = said.map_err(|why| why.to_string())?.stdout;
-    match said == include_bytes!("../../src/help.txt") {
-        true => Ok(()),
-        false => Err("src/help.txt is not what `nomi help` prints".to_string()),
-    }
-}
-
 /// What the command `nomi` does with the words of `line`, the `i`th: all it
 /// prints, its statuses, and the files it leaves and removes.
 fn run(nomi: &Path, line: &str, i: usize) -> String {
@@ -385,7 +379,7 @@ fn said(nomi: &Path, line: &str, i: usize) -> std::io::Result<String> {
         let path = made.join(path);
         std::fs::create_dir_all(path.parent().unwrap_or(&made))?;
         std::fs::write(&path, text)?;
-        if text.starts_with("#!") {
+        if text.starts_with("#!") || text.starts_with("\x7fELF") {
             std::fs::set_permissions(&path, Permissions::from_mode(0o755))?;
         }
     }
@@ -400,7 +394,7 @@ fn said(nomi: &Path, line: &str, i: usize) -> std::io::Result<String> {
         let command = steps.next().unwrap_or_default();
         let (command, input) = command.split_once(" < ").unwrap_or((command, ""));
         let mut words = command.split_whitespace().peekable();
-        let env = [HOSTS, ARTIFACTS].map(|x| (x.0, x.1.to_string()));
+        let env = [HOSTS, ARTIFACTS, RELEASES].map(|x| (x.0, x.1.to_string()));
         let mut env = env.to_vec();
         while let Some(set) = words.peek().and_then(|x| x.split_once('=')) {
             if !set.0.chars().all(|c| c.is_ascii_uppercase() || c == '_') {
@@ -449,6 +443,7 @@ fn said(nomi: &Path, line: &str, i: usize) -> std::io::Result<String> {
             .env("NOMI_PACKAGE_CACHE", &cache)
             .env("HOME", &home)
             .env("NOMI_BROWSER", "none")
+            .envs(NO_DOWNLOADS)
             .env_remove("CC")
             // Each comes before the home, and names the user's own directory.
             .env_remove("XDG_CONFIG_HOME")

@@ -9,11 +9,11 @@
 use std::io::IsTerminal;
 use std::path::Path;
 use std::sync::{Mutex, PoisonError};
-use std::time::Duration;
 
 use nomi_compile::command::effects::{self, Reach};
 use nomi_compile::command::{say, Ended};
 use nomi_compile::load::fetch_with;
+use nomi_compile::release::{self, ANSWERS};
 use nomi_compile::std::locale_data;
 use nomi_project::packages::{command, fetch_locked, Answer, Host, Import, Session};
 use nomi_project::Settings;
@@ -21,9 +21,6 @@ use nomi_syntax::parser::imported;
 use nomi_vm::{write_standard, Standard};
 
 pub use command::{ADD, FETCH, OUTDATED, REMOVE, UPDATE};
-
-/// How long a server may take over a whole archive.
-const ANSWERS: Duration = Duration::from_secs(10 * 60);
 
 /// What this process does for a fetch.
 #[derive(Default)]
@@ -83,9 +80,13 @@ pub fn run(name: &str, args: &[String]) -> Ended {
 }
 
 /// Has the packages of each project fetched before it is loaded, or refused
-/// when nothing may be fetched. The output of a program that is kept has no
-/// line of a fetch in it: only a terminal is told of one.
+/// when nothing may be fetched. A build then fetches no engine either. The
+/// output of a program that is kept has no line of a fetch in it: only a
+/// terminal is told of one.
 pub fn fetch_before_a_load(is_offline: bool) {
+    if is_offline {
+        release::forbid();
+    }
     let host = Machine {
         logs: std::io::stderr().is_terminal(),
         ..Machine::default()
