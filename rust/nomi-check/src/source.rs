@@ -445,9 +445,9 @@ pub struct Sources {
     /// and the `Program` that it gives has only a part.
     pub stop: Option<Stop>,
     /// Whether the program has only the modules of std that it reaches. The
-    /// others are not parsed, the tables of its check have nothing of them, and
-    /// an impl in one is not one of its impls. What reads the whole of std, as
-    /// an editor does, has every one.
+    /// others are not parsed, and the tables of its check have nothing of them.
+    /// What reads the whole of std, as an editor does, has every one. What is
+    /// said of the program is the same either way.
     pub takes_part_of_std: bool,
     /// Whether the program is a text that is in no directory.
     pub is_loose: bool,

@@ -79,11 +79,10 @@ impl<'a> Checker<'_, 'a> {
     /// through: the type, or the interface whose default it is.
     fn owner_of(&mut self, decl: DeclId, name: &str) -> Option<DeclId> {
         let name = self.intern(name);
-        let provided = self.kept.provided.get(&(decl, name));
-        let provided = provided.map_or(&[][..], Vec::as_slice);
-        let written = provided.iter().any(|x| x.item.is_some());
-        let first = provided.first().and_then(|x| x.interface);
-        let several = provided.iter().any(|x| x.interface != first);
+        let provided = self.provided(decl, name);
+        let written = provided.clone().any(|x| x.item.is_some());
+        let first = provided.clone().next().and_then(|x| x.interface);
+        let several = provided.clone().any(|x| x.interface != first);
         let program = &self.declared.program;
         let member = |x: DeclId| program.members.get(&(x, name)).copied();
         if written {
@@ -130,8 +129,9 @@ impl<'a> Checker<'_, 'a> {
         if let Some(Shape::Enum { variants }) = program.type_decl(decl).map(|x| &x.shape) {
             names.extend(variants.iter().map(|&x| program.decls[x].name));
         }
-        let own = self.kept.provided.iter().filter(|x| x.0 .0 == decl);
-        names.extend(own.map(|x| x.0 .1));
+        let own = self.kept.provided.keys().filter(|x| x.0 == decl);
+        let own = own.map(|x| x.1);
+        names.extend(own.filter(|&x| self.provided(decl, x).next().is_some()));
         let members = program.members.iter().filter(|x| x.0 .0 == decl);
         names.extend(members.map(|x| x.0 .1));
         names.into_iter().map(|x| program.text(x)).collect()
@@ -396,10 +396,10 @@ impl<'a> Checker<'_, 'a> {
         let mut types: Vec<(&str, DeclId)> = types.collect();
         types.sort_unstable();
         for (owner, decl) in types {
-            let provided = self.kept.provided.get(&(decl, key));
-            let provided = provided.map_or(&[][..], Vec::as_slice);
             let own = program.members.get(&(decl, key)).copied();
-            let item = provided.iter().find_map(|x| Some((x.item?, x.interface)));
+            let item = self
+                .provided(decl, key)
+                .find_map(|x| Some((x.item?, x.interface)));
             let (member, interface) = match (item, own) {
                 (Some(x), _) => x,
                 (None, Some(x)) => (x, None),

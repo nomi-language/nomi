@@ -30,7 +30,7 @@ pub struct Program {
     /// that it does. The tables have nothing of them.
     pub(crate) absent: HashSet<FileId>,
     /// Those that it does not reach and has all the same, so that a message can
-    /// name one. The program itself has no type and no impl of them.
+    /// name one. What it reaches has no type and no impl of them.
     pub(crate) beyond: HashSet<FileId>,
     pub names: Names,
 
@@ -612,6 +612,12 @@ impl Program {
             .ids()
             .filter(|x| sources.is_std(*x) && !has.contains(x));
         self.absent = absent.collect();
+    }
+
+    /// Whether an impl in `to` is one for the file `from`. One that the program
+    /// does not reach is only for the other files that it does not.
+    pub(crate) fn reaches(&self, from: FileId, to: FileId) -> bool {
+        !self.beyond.contains(&to) || self.beyond.contains(&from)
     }
 
     /// Whether the tables have what `file` declares.

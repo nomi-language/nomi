@@ -17,7 +17,7 @@ use crate::names::Name;
 use crate::print::spelled;
 use crate::program::{DeclKind, Impl, ImplHead, ImplOrigin, Means, Program, Shape};
 use crate::related::Beside;
-use crate::scope::{dependencies_first, std_reached};
+use crate::scope::dependencies_first;
 use crate::source::{Package, Sources};
 use crate::types::{each_part, TypeKind, Types};
 
@@ -503,17 +503,14 @@ impl<'a> Coherence<'_, 'a> {
             let key = (name(interface), module(interface), of);
             groups.entry(key).or_default().push(id);
         }
-        let mut reached = None;
         for mut group in groups.into_values() {
             // std's impls are checked with std.
             let own = |x: &ImplId| !self.sources().is_std(self.block(*x).file);
             if group.len() < 2 || !group.iter().any(own) {
                 continue;
             }
-            if self.sources().takes_part_of_std {
-                let reached = reached.get_or_insert_with(|| std_reached(self.sources()));
-                group.retain(|x| own(x) || reached.contains(&self.block(*x).file));
-            }
+            let beyond = &self.program().beyond;
+            group.retain(|x| !beyond.contains(&self.block(*x).file));
             let args = |id| self.program().head(id).map(|x| x.args.clone());
             let mut instances: Vec<Instance> = Vec::new();
             for id in group {

@@ -1371,13 +1371,11 @@ impl<'a> Checker<'_, 'a> {
     /// or the first by the name of the interface that declares it.
     fn second_handler(&mut self, at: Pos, tag: DeclId, of: DeclId, interface: DeclId) -> bool {
         let handler = self.intern("from_fragments");
-        let provided = self.kept.provided.get(&(of, handler));
-        let provided = provided.map_or(&[][..], Vec::as_slice);
         let program = &self.declared.program;
         let named = |x: DeclId| program.decls[x].name;
         let declares = |x: DeclId| program.members.contains_key(&(x, handler));
-        let rivals = provided
-            .iter()
+        let rivals = self
+            .provided(of, handler)
             .filter(|x| x.interface != Some(interface) && x.interface.is_none_or(declares));
         let written = rivals.filter_map(|x| Some((x.interface.map(named), x.item?)));
         let first = written.min_by_key(|x| x.0.map(|x| program.text(x)));
