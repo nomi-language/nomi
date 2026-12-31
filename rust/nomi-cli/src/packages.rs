@@ -80,8 +80,9 @@ pub fn run(name: &str, args: &[String]) -> Ended {
 }
 
 /// Has the packages of each project fetched before it is loaded, or refused
-/// when nothing may be fetched, which a build's engine is then not either. The output of a program that is kept has no
-/// line of a fetch in it: only a terminal is told of one.
+/// when nothing may be fetched. A build then fetches no engine either. The
+/// output of a program that is kept has no line of a fetch in it: only a
+/// terminal is told of one.
 pub fn fetch_before_a_load(is_offline: bool) {
     if is_offline {
         release::forbid();

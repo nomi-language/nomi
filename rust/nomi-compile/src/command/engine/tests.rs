@@ -238,3 +238,17 @@ fn a_program_follows_an_engine_of_each_form() {
         assert_eq!(image, Ok(Some(b"image".to_vec())));
     }
 }
+
+#[test]
+fn a_target_that_no_engine_is_for_is_refused() {
+    let system = |target: &str| super::super::build::system("nomi build", target.to_string());
+    for target in SYSTEMS {
+        assert_eq!(system(target), Ok(target.to_string()));
+    }
+    let why = system("plan9/amd64").unwrap_err();
+    let want = "nomi build: there is no engine for plan9/amd64; the targets are darwin/arm64, \
+                darwin/amd64, linux/amd64, linux/arm64, windows/amd64 and wasip1/wasm";
+    assert_eq!(why, want);
+    let why = system("js/wasm").unwrap_err();
+    assert!(why.contains("nomi build --web"), "{why}");
+}

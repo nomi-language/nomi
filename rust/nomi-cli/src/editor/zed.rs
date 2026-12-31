@@ -127,6 +127,8 @@ mod tests {
         // A link is replaced, and what it led to is left.
         assert!(before.is_none_or(|x| x.join("extension.toml").exists()));
         assert_eq!(fs::read(dir.join("extension.wasm")).unwrap(), b"code");
+        let grammar = include_bytes!("../../../../tree-sitter-nomi/tree-sitter-nomi.wasm");
+        assert_eq!(fs::read(dir.join("grammars/nomi.wasm")).unwrap(), grammar);
         let entries = fs::read_dir(&dir).unwrap().flatten();
         let mut names: Vec<_> = entries
             .map(|x| x.file_name().into_string().unwrap())
