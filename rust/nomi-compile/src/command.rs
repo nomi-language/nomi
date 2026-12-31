@@ -6,7 +6,8 @@
 //! Each command reads its own words, in the module of its name. `files` finds
 //! the files that a path names, and `program` makes the image of one. A flag
 //! that is not here is refused by its name, and never ignored. `watch` runs a
-//! program or tests again on every change.
+//! program or tests again on every change. `kept` is how `check` and `test` know
+//! a program that they found nothing wrong with before.
 
 use nomi_text::quote::quote;
 use nomi_vm::{write_standard, Standard};
@@ -17,9 +18,11 @@ pub mod check;
 pub mod effects;
 pub mod files;
 pub mod fmt;
+mod kept;
 pub mod passes;
 mod program;
 pub(crate) use program::missing_of;
+pub use program::programs_checked;
 pub mod run;
 pub mod test;
 pub mod watch;

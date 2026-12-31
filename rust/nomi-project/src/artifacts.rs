@@ -9,7 +9,7 @@
 
 use std::fs;
 use std::path::{Path, PathBuf};
-use std::time::Duration;
+use std::time::{Duration, UNIX_EPOCH};
 
 use crate::cache::{
     self, age, directories_in, hex, is_hex, mark_pruned, prune_entries, Pruned, DAY, HOUR, UNUSED,
@@ -30,6 +30,14 @@ pub fn root() -> Option<PathBuf> {
         Some(dir) => Some(dir.into()),
         None => Some(cache::user_directory().ok()?.join("nomi/artifacts")),
     }
+}
+
+/// What tells this build of the command from another. Std and the engine are
+/// in it, so a record that names it need not name them.
+pub fn build() -> Option<String> {
+    let file = std::env::current_exe().ok()?.metadata().ok()?;
+    let made = file.modified().ok()?.duration_since(UNIX_EPOCH).ok()?;
+    Some(format!("{} {}", file.len(), made.as_nanos()))
 }
 
 /// The place of one record.

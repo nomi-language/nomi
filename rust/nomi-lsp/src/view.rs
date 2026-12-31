@@ -125,6 +125,7 @@ impl View {
             root: self.root.clone(),
             manifest: self.manifest.clone(),
             follows: self.follows.clone(),
+            basis: Arc::default(),
         }
     }
 

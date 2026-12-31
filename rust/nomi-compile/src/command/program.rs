@@ -2,6 +2,7 @@
 
 use std::collections::BTreeMap;
 use std::path::Path;
+use std::sync::atomic::{AtomicUsize, Ordering};
 
 use nomi_build::input::Gap;
 use nomi_check::arena::FileId;
@@ -113,7 +114,15 @@ pub struct Checked {
     paths: BTreeMap<FileId, String>,
 }
 
+static CHECKED: AtomicUsize = AtomicUsize::new(0);
+
+/// How many programs this process has checked.
+pub fn programs_checked() -> usize {
+    CHECKED.load(Ordering::Relaxed)
+}
+
 pub fn checked(loaded: Loaded) -> Result<Checked, Unmade> {
+    CHECKED.fetch_add(1, Ordering::Relaxed);
     let paths = names(&loaded, &|x| x.display().to_string());
     let entry = loaded.sources.entry.and_then(|x| paths.get(&x));
     let misplaced = entry.map(|x| misplaced(&loaded, x)).unwrap_or_default();

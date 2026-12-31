@@ -1390,6 +1390,13 @@ artifact cache. The records are of a kind of their own there (`passes-rs`),
 since Go's sums are of Go's encoding of a function. A record is of one build of
 `nomi-rs`, so a new build runs every test.
 
+`nomi-rs check` does not check a program again that passed with no warning and
+is the same, and `nomi-rs test` does not compile a file none of whose tests is
+to run. Both still read the program. `nomi_compile::command::kept` keeps the
+records (`programs-rs`), and its doc comment says what names one. No image is
+kept, so a file with one test to run is compiled whole.
+`rust/nomi-compile/tests/kept.rs` counts the programs that each command checks.
+
 `nomi_compile::command::program` holds each program to the lists of effects in
 its `nomi.toml` when it makes the image, for `run`, `test`, `check` and
 `build` alike. A program that no list holds is not walked. What `nomi update`
