@@ -144,17 +144,12 @@ pub fn with(line: &str, name: &str, value: &str) -> String {
     let named = format!("\"{name}\":");
     while at < bytes.len() {
         match bytes[at] {
-            _ if from.is_none() && depth == 1 && line[at..].starts_with(&named) => {
+            _ if from.is_none() && depth == 1 && bytes[at..].starts_with(named.as_bytes()) => {
                 at += named.len();
                 from = Some(at);
                 continue;
             }
-            quote @ (b'"' | b'\'') => {
-                at += 1;
-                while bytes[at] != quote {
-                    at += if bytes[at] == b'\\' { 2 } else { 1 };
-                }
-            }
+            b'"' | b'\'' => at = close_of(bytes, at),
             b'[' | b'{' => depth += 1,
             b']' | b'}' => depth -= 1,
             _ => {}
@@ -172,6 +167,23 @@ pub fn with(line: &str, name: &str, value: &str) -> String {
         at += 1;
     }
     panic!("not an object: {line:.200}")
+}
+
+/// Where the string or the text that starts at `at` has its last quote. A value
+/// that is a string can hold texts, `"s'a'"`, and those a `"`.
+fn close_of(bytes: &[u8], at: usize) -> usize {
+    let quote = bytes[at];
+    let mut to = at + 1;
+    while bytes[to] != quote {
+        let is_value = |x: u8| matches!(x, b's' | b'b') && !bytes[to - 2].is_ascii_alphanumeric();
+        let before = bytes[to - 1];
+        to = match bytes[to] {
+            b'\\' => to + 2,
+            b'\'' if to == at + 1 || is_value(before) => close_of(bytes, to) + 1,
+            _ => to + 1,
+        };
+    }
+    to
 }
 
 /// A text as a committed file has it ([`Json::Text`]).

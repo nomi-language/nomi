@@ -422,7 +422,7 @@ fn shown(arg: &Json) -> String {
             bits.clone()
         }
         Json::String(_) | Json::Text(_) => format!("{:?}", text(arg)),
-        Json::List(_) => format!("{:?}", texts(arg)),
+        Json::List(all) => format!("[{}]", all.iter().map(shown).collect::<Vec<_>>().join(", ")),
         _ => format!("{arg:?}"),
     }
 }

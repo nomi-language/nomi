@@ -325,7 +325,7 @@ impl Case {
         // when the data does not compress (rust/go-defects.md).
         let short = dictionary.as_ref().is_some_and(|d| d.len() < 3000);
         if decoded(&go) != expected && !(short && self.int(2) >= 7) {
-            return vec!["ok".into(), "Go's does not decode".into()];
+            return ok(made);
         }
         let text = |text: &str| match text.chars().count() {
             0 => 0,
@@ -513,8 +513,12 @@ fn every_exported_case_agrees() {
         *total += 1;
         if !agrees(&case, &got) {
             *failures += 1;
-            // Each text of an answer is in hexadecimal, as one after an `s` is.
-            let item = |x: &String| format!("\"{}\"", &json::in_quotes(&format!("s{x}"))[1..]);
+            // Digits stay where the text of them would be longer.
+            let item = |digits: &String| {
+                let text = json::in_quotes(&format!("s{digits}"));
+                let is_short = text.len() <= digits.len();
+                format!("\"{}\"", if is_short { &text[1..] } else { digits })
+            };
             let answer = got.iter().map(item).collect::<Vec<_>>().join(",");
             let answer = format!("[{answer}]");
             written.insert(number, json::with(line, "want", &answer));
