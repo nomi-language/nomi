@@ -669,7 +669,7 @@ C TestGenericChain_ARefusalNamesTheInstanceWritten@0653bce1
 A check main.nomi
 E 1
 N 0
-H da15dbbdf81b8fe0675e4f18f67f66bc10c96eb87885253e7344c9c6606ff564
+H 4615346c2e807e5a3142c1c0c0acc00d4f0e02199661ab60d3ce09fd36c8f2c2
 S -- main.nomi 681 --
 S type Short<T> List<T>
 S     when fn xs -> List.length(xs) < 4
@@ -722,7 +722,7 @@ T   --> main.nomi:42:15
 T    |
 T 42 |     _a = Flip(n)
 T    |               ^
-T    = help: check the value with `Flip.option_from(n)`, an `Option<Flip<A, B>>`
+T    = help: check the value with `Flip.option_from(n)`, an `Option<Flip<_, _>>`
 T
 C TestGenericChain_ARefusalNamesTheInstanceWritten@41d83bec
 A check main.nomi
@@ -787,7 +787,7 @@ C TestGenericChain_ARefusalNamesTheInstanceWritten@48b19e3e
 A check main.nomi
 E 1
 N 0
-H 08353dba5399d05a6388b9c8c9148aa2f7bf34d5acb187345d51304e1ef5568f
+H b28714f6a65d773670e59c41d033718c4c06abf8711c8cbfc3be342d64168b3c
 S -- main.nomi 677 --
 S type Short<T> List<T>
 S     when fn xs -> List.length(xs) < 4
@@ -835,7 +835,7 @@ S end
 S
 S
 T --- stderr ---
-T error: type mismatch: expected S2<T>, got Int
+T error: type mismatch: expected S2<_>, got Int
 T   --> main.nomi:42:10
 T    |
 T 42 |     _a = 5 |> S2()
@@ -845,7 +845,7 @@ C TestGenericChain_ARefusalNamesTheInstanceWritten@4c82f8e9
 A check main.nomi
 E 1
 N 0
-H 87ca279a9a6950fcad7bab5c77a5815db01af9a247731f2e3965a0c79434d6c5
+H fcf43c2734db313eb6674490bbbfcfd08bbf36e1d29caaafe9ee4040f1c3b8a2
 S -- main.nomi 673 --
 S type Short<T> List<T>
 S     when fn xs -> List.length(xs) < 4
@@ -893,7 +893,7 @@ S end
 S
 S
 T --- stderr ---
-T error: type mismatch: expected S2<T>, got Int
+T error: type mismatch: expected S2<_>, got Int
 T   --> main.nomi:42:13
 T    |
 T 42 |     _a = S2(5)
@@ -1139,7 +1139,7 @@ C TestGenericChain_ARefusalNamesTheInstanceWritten@d8ee9118
 A check main.nomi
 E 1
 N 0
-H 9c68e305b4ef2e5cd8a66d696348ba0fdf32ba4318849bd5ce45d63cf1d1ef7a
+H c91152e21bdcbfce3f2b0d482cc85d6c97fb8cb0daa79971855ff267fdb0e9d7
 S -- main.nomi 675 --
 S type Short<T> List<T>
 S     when fn xs -> List.length(xs) < 4
@@ -1187,7 +1187,7 @@ S end
 S
 S
 T --- stderr ---
-T error: type mismatch: expected Tiny<T>, got Int
+T error: type mismatch: expected Tiny<_>, got Int
 T   --> main.nomi:42:15
 T    |
 T 42 |     _a = Tiny(5)

@@ -128,7 +128,7 @@ C TestPositionalStructLit_Errors@5387e4e5
 A check main.nomi
 E 1
 N 0
-H a1bbb1e2d0b4de26b1403323bdda5a2c608a805219a78c7e5678675e8b77101a
+H 89151a859d12d2cb0c503c1e0e04291f8596d30111700baff72d6c1ff165332a
 S -- main.nomi 261 --
 S struct Student
 S   name: String
@@ -155,32 +155,11 @@ S end
 S
 S
 T --- stderr ---
-T error: parameter 'x' is never read
-T   --> main.nomi:20:26
-T    |
-T 20 |   s = apply(("a", 1), fn x -> Student{x.first, x.second})
-T    |                          ^
-T    = help: read it in the body, or prefix it with '_' if the function does not need it
-T
 T error: a struct literal names its fields; write `Student{name: x.first, score: x.second}`
 T   --> main.nomi:20:31
 T    |
 T 20 |   s = apply(("a", 1), fn x -> Student{x.first, x.second})
 T    |                               ^^^^^^^
-T
-T error: undefined variable 'x'
-T   --> main.nomi:20:39
-T    |
-T 20 |   s = apply(("a", 1), fn x -> Student{x.first, x.second})
-T    |                                       ^
-T    = help: did you mean 's'?
-T
-T error: undefined variable 'x'
-T   --> main.nomi:20:48
-T    |
-T 20 |   s = apply(("a", 1), fn x -> Student{x.first, x.second})
-T    |                                                ^
-T    = help: did you mean 's'?
 T
 C TestPositionalStructLit_Errors@99c74f03
 A check main.nomi

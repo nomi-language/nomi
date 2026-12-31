@@ -377,7 +377,7 @@ C TestTryBoundary_LambdaFlavorDisagreement@ed8ec310
 A check main.nomi
 E 1
 N 0
-H ace53d5c221d83f751a7be0d233395f746096250a258f2f55caceb9b87e5c427
+H 7177f18728be417f6fa69e361b430e9f6c3ad1b1a2ea37dae3c7f9323d9a715a
 S -- main.nomi 190 --
 S fn parse(n: Int) -> Result<Int, String>
 S   Ok(n)
@@ -394,7 +394,7 @@ S   end
 S end
 S
 T --- stderr ---
-T error: `try` on an Option cannot propagate out of a lambda whose result is Result<Int, ?1>: the lambda must produce an Option
+T error: `try` on an Option cannot propagate out of a lambda whose result is Result<Int, _>: the lambda must produce an Option
 T   --> main.nomi:10:9
 T    |
 T 10 |     b = try find(x)

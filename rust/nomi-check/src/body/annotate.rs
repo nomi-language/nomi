@@ -36,6 +36,11 @@ struct Written {
     ty: TypeId,
 }
 
+/// What the types `parts` are written as, and the types.
+fn apart(parts: Vec<Written>) -> (Vec<String>, Vec<TypeId>) {
+    parts.into_iter().map(|x| (x.text, x.ty)).unzip()
+}
+
 /// Several aliases would do, and nothing says which.
 struct Ambiguous;
 
@@ -388,15 +393,16 @@ impl<'a> Checker<'_, 'a> {
     /// The parameters of two functions must be the same.
     fn join_parts(&mut self, names: &Names, a: TypeId, b: TypeId) -> Join {
         let (one, other) = (self.kind(a).clone(), self.kind(b).clone());
-        let (texts, types) = match (&one, &other) {
+        let parts = match (&one, &other) {
             (TypeKind::Named(x, of), TypeKind::Named(y, with)) if x == y => {
                 let known = self.program().known.item(*x);
                 if !matches!(known, Some(Item::List | Item::Map)) {
                     return Ok(None);
                 }
-                let Some((texts, types)) = self.join_each(names, of, with)? else {
+                let Some(parts) = self.join_each(names, of, with)? else {
                     return Ok(None);
                 };
+                let (texts, types) = apart(parts);
                 let name = self.text(self.name_of(*x));
                 let text = format!("{name}<{}>", texts.join(", "));
                 let ty = self.program().types.named(*x, &types);
@@ -428,6 +434,7 @@ impl<'a> Checker<'_, 'a> {
             }
             _ => return Ok(None),
         };
+        let (texts, types) = apart(parts);
         let text = format!("({})", texts.join(", "));
         let ty = self.program().types.tuple(&types);
         Ok(Some(Written { text, ty }))
@@ -439,15 +446,14 @@ impl<'a> Checker<'_, 'a> {
         names: &Names,
         of: &[TypeId],
         with: &[TypeId],
-    ) -> Result<Option<(Vec<String>, Vec<TypeId>)>, Ambiguous> {
-        let (mut texts, mut types) = (Vec::new(), Vec::new());
+    ) -> Result<Option<Vec<Written>>, Ambiguous> {
+        let mut parts = Vec::new();
         for (&a, &b) in of.iter().zip(with) {
             let Some(part) = self.join(names, a, b)? else {
                 return Ok(None);
             };
-            texts.push(part.text);
-            types.push(part.ty);
+            parts.push(part);
         }
-        Ok(Some((texts, types)))
+        Ok(Some(parts))
     }
 }
