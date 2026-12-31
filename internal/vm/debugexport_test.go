@@ -4,9 +4,9 @@ package vm_test
 //
 // TestDebug_Export runs a script of debugger actions over each program of
 // exportedDebugs on this VM, and writes under the directory NOMI_EXPORT_DEBUG
-// names, for each: the program's image (`image`), the script (`script`) and
-// what a client saw (`seen`). rust/nomi-vm/tests/debugging.rs runs the same
-// scripts on the Rust engine and compares:
+// names, for each: the program (`source`), its image (`image`), the script
+// (`script`) and what a client saw (`seen`). rust/nomi-vm/tests/debugging.rs
+// runs the same scripts on the Rust engine and compares:
 //
 //	NOMI_EXPORT_DEBUG=<an empty directory> go test ./internal/vm -run '^TestDebug_Export$' -count=1
 //
@@ -567,7 +567,7 @@ func TestDebug_Export(t *testing.T) {
 				t.Fatal(err)
 			}
 			for name, data := range map[string][]byte{
-				"image": image, "script": []byte(x.script + "\n"), "seen": []byte(s.seen.String()),
+				"source": []byte(x.source), "image": image, "script": []byte(x.script + "\n"), "seen": []byte(s.seen.String()),
 			} {
 				if err := os.WriteFile(filepath.Join(dir, name), data, 0o644); err != nil {
 					t.Fatal(err)

@@ -1,0 +1,7 @@
+import std::io
+
+fn main()
+    io.print("start")
+    found = Iter.find([1, 2, 3], fn n -> if n == 2 then todo "two" else False)
+    io.inspect(found)
+end

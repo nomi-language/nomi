@@ -4,8 +4,12 @@
 //! otherwise, with what this adapter says there, under a `#` line that says
 //! why. `NOMI_DAP_BOTH=1` prints what both say.
 //!
-//! `NOMI_DAP_CONVERSATIONS` names the directory that the Go tests wrote, in
-//! this checkout: the paths in it are the checkout's.
+//! `cases/conversations.txt` holds them all, over the programs in `testdata`.
+//! A line `== name` starts each, and each other line is a step, a line of JSON
+//! with texts in quotes (`in_json` of nomi-text's `tests/json`). `$HERE` is this
+//! directory and `$ROOT` the checkout. `NOMI_DAP_CONVERSATIONS` names a
+//! directory that the Go tests wrote instead, in this checkout: the paths in it
+//! are the checkout's. `differs.txt` has the committed programs' paths.
 
 use std::collections::{HashMap, VecDeque};
 use std::fmt::Write as _;
@@ -19,6 +23,10 @@ use std::time::{Duration, Instant};
 
 use nomi_lsp::rpc;
 use serde_json::{json, Value};
+
+#[allow(dead_code)]
+#[path = "../../nomi-text/tests/json/mod.rs"]
+mod json;
 
 const BINARY: &str = env!("CARGO_BIN_EXE_nomi-dap");
 
@@ -34,14 +42,13 @@ const CHANCE: &str = "TestTravel_TheClockAndRandomnessReplayExactly-1";
 
 #[test]
 fn conversations() {
-    let Some(root) = std::env::var_os("NOMI_DAP_CONVERSATIONS").map(PathBuf::from) else {
-        println!("skipped: NOMI_DAP_CONVERSATIONS names no directory of conversations");
-        return;
+    let committed = json::committed("conversations.txt");
+    let committed = std::fs::read_to_string(committed).unwrap();
+    let files = match std::env::var_os(EXPORT) {
+        Some(root) => exported(Path::new(&root)),
+        None => conversations_in(&committed),
     };
-    let entries = std::fs::read_dir(&root).unwrap();
-    let mut files: Vec<PathBuf> = entries.map(|x| x.unwrap().path()).collect();
-    files.sort();
-    assert!(!files.is_empty(), "no conversation in {}", root.display());
+    assert!(!files.is_empty(), "no conversation");
 
     let next = AtomicUsize::new(0);
     let found = Mutex::new(Vec::new());
@@ -49,17 +56,16 @@ fn conversations() {
         for _ in 0..8 {
             scope.spawn(|| {
                 while let Some(file) = files.get(next.fetch_add(1, Ordering::Relaxed)) {
-                    let (steps, differ) = hold(file);
-                    found.lock().unwrap().push((steps, differ));
+                    found.lock().unwrap().push(hold(file));
                 }
             });
         }
     });
     let found = found.into_inner().unwrap();
-    let steps: usize = found.iter().map(|x| x.0).sum();
-    let other = found.iter().filter(|x| !x.1.is_empty()).count();
-    let mut differ: Vec<String> = found.into_iter().flat_map(|x| x.1).collect();
-    differ.sort();
+    let steps: usize = files.iter().map(|x| x.steps.len()).sum();
+    let other = found.iter().filter(|x| !x.is_empty()).count();
+    let mut differ: Vec<Differs> = found.into_iter().flatten().collect();
+    differ.sort_by(|a, b| a.what.cmp(&b.what));
     println!(
         "{} conversations, {steps} steps: {} the same, {other} different in {} steps",
         files.len(),
@@ -70,16 +76,108 @@ fn conversations() {
     let listed: Vec<&str> = listed
         .filter(|x| !x.is_empty() && !x.starts_with('#'))
         .collect();
-    let new = differ.iter().filter(|x| !listed.contains(&&***x));
-    let new: Vec<_> = new.collect();
-    let gone = listed.iter().filter(|x| !differ.iter().any(|d| d == *x));
+    let new = differ.iter().filter(|x| !listed.contains(&&*x.what));
+    // Go's answer at a step that is listed stays.
+    let lines = new.clone().filter_map(|x| Some((x.line, x.step.clone()?)));
+    if json::write(EXPORT, "conversations.txt", &committed, &lines.collect()) {
+        return;
+    }
+    let new: Vec<_> = new.map(|x| &x.what).collect();
+    let gone = listed
+        .iter()
+        .filter(|x| !differ.iter().any(|d| d.what == **x));
     let gone: Vec<_> = gone.collect();
     assert!(
         new.is_empty() && gone.is_empty(),
         "not listed:\n{}\nlisted, and does not differ:\n{}",
-        lines(&new),
-        lines(&gone)
+        text_of(&new),
+        text_of(&gone)
     );
+}
+
+const EXPORT: &str = "NOMI_DAP_CONVERSATIONS";
+
+struct Conversation {
+    name: String,
+    /// Where the adapter starts, which a message's paths are from.
+    directory: PathBuf,
+    /// Each step, with the number of its line in the committed file, from 0.
+    steps: Vec<(usize, Value)>,
+}
+
+/// A step that comes out otherwise.
+struct Differs {
+    what: String,
+    /// Its line in the committed file, and that line with what this adapter
+    /// says there.
+    line: usize,
+    step: Option<String>,
+}
+
+/// The conversations that a Go test wrote to `root`.
+fn exported(root: &Path) -> Vec<Conversation> {
+    let entries = std::fs::read_dir(root).unwrap();
+    let mut files: Vec<PathBuf> = entries.map(|x| x.unwrap().path()).collect();
+    files.sort();
+    let read = |file: &PathBuf| {
+        let text = std::fs::read_to_string(file).unwrap();
+        let steps = text.lines().map(|x| serde_json::from_str(x).unwrap());
+        Conversation {
+            name: file.file_stem().unwrap().to_str().unwrap().to_string(),
+            directory: checkout().join("internal/dap"),
+            steps: steps.enumerate().collect(),
+        }
+    };
+    files.iter().map(read).collect()
+}
+
+fn conversations_in(committed: &str) -> Vec<Conversation> {
+    let mut all: Vec<Conversation> = Vec::new();
+    for (at, line) in committed.lines().enumerate() {
+        if let Some(name) = line.strip_prefix("== ") {
+            all.push(Conversation {
+                name: name.to_string(),
+                directory: here(),
+                steps: Vec::new(),
+            });
+            continue;
+        }
+        let line = places()
+            .iter()
+            .fold(json::in_json(line), |line, x| line.replace(x.0, &x.1));
+        let step = serde_json::from_str(&line).unwrap();
+        all.last_mut().unwrap().steps.push((at, step));
+    }
+    all
+}
+
+/// The names that the committed file has for directories, the inner one first.
+fn places() -> [(&'static str, String); 2] {
+    [("$HERE", here()), ("$ROOT", checkout())].map(|(name, x)| (name, x.display().to_string()))
+}
+
+fn here() -> PathBuf {
+    checkout().join("rust/nomi-dap/tests")
+}
+
+/// The committed line of `step` with what this adapter says there.
+fn answered(step: &Value, mut seen: Vec<Value>) -> String {
+    let mut step = step.clone();
+    for message in seen.iter_mut().filter_map(Value::as_object_mut) {
+        message.remove("seq");
+        message.remove("request_seq");
+    }
+    if step["request"].is_string() {
+        step["response"] = seen.remove(0);
+    } else if step["wait"].is_string() {
+        step["seen"] = seen.into();
+    } else {
+        step = seen.remove(0);
+    }
+    let line = json::in_texts(&step.to_string());
+    places()
+        .iter()
+        .fold(line, |line, x| line.replace(&x.1, x.0))
 }
 
 fn checkout() -> PathBuf {
@@ -87,34 +185,33 @@ fn checkout() -> PathBuf {
     dir.canonicalize().unwrap()
 }
 
-fn lines(of: &[impl std::fmt::Display]) -> String {
+fn text_of(of: &[impl std::fmt::Display]) -> String {
     of.iter().fold(String::new(), |mut out, x| {
         writeln!(out, "{x}").unwrap();
         out
     })
 }
 
-/// Holds the conversation in `file`, and answers how many steps it has and a
-/// line for each that differs.
-fn hold(file: &Path) -> (usize, Vec<String>) {
-    let name = file.file_stem().unwrap().to_str().unwrap().to_string();
-    let text = std::fs::read_to_string(file).unwrap();
-    let steps: Vec<Value> = text
-        .lines()
-        .map(|x| serde_json::from_str(x).unwrap())
-        .collect();
-    let mut adapter = Adapter::start();
+/// Holds a conversation, and answers each step that differs.
+fn hold(conversation: &Conversation) -> Vec<Differs> {
+    let name = &conversation.name;
+    let mut adapter = Adapter::start(&conversation.directory);
     let mut names = (Names::default(), Names::default());
     let mut differ = Vec::new();
-    for (at, step) in steps.iter().enumerate() {
+    for (at, (line, step)) in conversation.steps.iter().enumerate() {
         let (mut want, seen) = adapter.take(step);
         let mut seen = match seen {
             Ok(seen) => seen,
             Err(why) => {
-                differ.push(format!("{name} step {}: {why}", at + 1));
+                differ.push(Differs {
+                    what: format!("{name} step {}: {why}", at + 1),
+                    line: *line,
+                    step: None,
+                });
                 break;
             }
         };
+        let said = seen.clone();
         if name == CHANCE {
             names.0.name(&mut want);
             names.1.name(&mut seen);
@@ -137,15 +234,20 @@ fn hold(file: &Path) -> (usize, Vec<String>) {
             message.unwrap_or_else(|| x.to_string())
         });
         let checkout = format!("{}/", checkout().display());
-        let mut what = what.replace(&checkout, "");
+        let what = what.replace(&checkout, "");
+        let mut what = what.replace("internal/dap/", "rust/nomi-dap/tests/");
         if let Some((end, _)) = what.char_indices().nth(LONGEST) {
             what.truncate(end);
             what += "…";
         }
-        differ.push(format!("{name} step {}: {what}", at + 1));
+        differ.push(Differs {
+            what: format!("{name} step {}: {what}", at + 1),
+            line: *line,
+            step: Some(answered(step, said)),
+        });
     }
     adapter.end();
-    (steps.len(), differ)
+    differ
 }
 
 /// Gives each value of a variable and each output a name, the same one to the same value.
@@ -231,10 +333,9 @@ struct Terminal {
 type Seen = Result<Vec<Value>, String>;
 
 impl Adapter {
-    /// Starts one where the Go tests run, which a message's paths are from.
-    fn start() -> Adapter {
+    fn start(directory: &Path) -> Adapter {
         let mut process = Command::new(BINARY)
-            .current_dir(checkout().join("internal/dap"))
+            .current_dir(directory)
             .stdin(Stdio::piped())
             .stdout(Stdio::piped())
             .spawn()

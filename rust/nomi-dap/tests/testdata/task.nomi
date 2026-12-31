@@ -1,0 +1,19 @@
+import
+    std::io
+    std::tasks.Task
+end
+
+fn work(n: Int) -> Int
+    r = n * 2
+    r
+end
+
+fn main()
+    v =
+        concurrent scope
+            t = Task.spawn(scope, fn -> work(21))
+            Task.await(t)
+        end
+
+    io.print("${v}")
+end

@@ -1,0 +1,9 @@
+import
+    std::io
+    geo
+end
+
+fn main()
+    c = geo.corner(3)
+    io.print("${c.x}")
+end

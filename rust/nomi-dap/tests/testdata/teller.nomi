@@ -1,0 +1,66 @@
+import std::io
+
+fn teller()
+    io.print("Welcome to the bank")
+    io.write("Name: ")
+    name = io.read_line() |> Result.with_default(None) |> Option.with_default("nobody")
+
+    io.print("Hello, ${name}")
+    io.write("Deposit: ")
+    io.print("noted")
+    amount = io.read_line() |> Result.with_default(None) |> Option.with_default("0")
+
+    io.print("Deposited ${amount}")
+end
+
+fn receipt() -> String
+    io.capture("", fn ->
+        io.print("receipt for one deposit")
+        "printed"
+    end).output
+end
+
+fn teller_with_receipt()
+    io.print("Receipt next")
+    _ = receipt()
+    io.print("Goodbye")
+end
+
+test "the teller greets and takes a deposit"
+    io.print("before the replay")
+
+    assert io.replay(
+        """
+        Welcome to the bank
+        Name:
+            > Ada
+        Hello, Ada
+        Deposit: noted
+            > 50
+        Deposited 50
+        """,
+        teller,
+    )
+end
+
+test "the teller prints a receipt"
+    assert io.replay(
+        """
+        Receipt next
+        Goodbye
+        """,
+        teller_with_receipt,
+    )
+end
+
+test "the teller has diverged"
+    assert io.replay(
+        """
+        Welcome to the bank
+        Name:
+            > Ada
+        Hello, Ada!
+        """,
+        teller,
+    )
+end
