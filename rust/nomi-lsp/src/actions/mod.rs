@@ -3,13 +3,13 @@
 //!
 //! A fix answers a diagnostic that the client sends with the request. It is
 //! for the problem that the diagnostic was published for, which is found again
-//! by its place and its message ([`Shown::is_of`]), so a fix is made from
+//! by its place and its message (`Shown::is_of`), so a fix is made from
 //! what the parser or the checker holds and never from a message. A problem
-//! that carries its own edit is offered as it is ([`fixes`]).
+//! that carries its own edit is offered as it is (`fixes`).
 //!
 //! Every edit is of the text that was checked. One that writes code writes a
 //! tree with the formatter, or puts pieces of the text together, and has the
-//! result formatted when the text before it was ([`Doc::rewritten`]).
+//! result formatted when the text before it was (`Doc::rewritten`).
 
 mod branches;
 mod code;

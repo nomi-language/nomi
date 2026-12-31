@@ -9,7 +9,8 @@ use crate::{Value, Values};
 /// be run again.
 pub struct Seq {
     pub kind: SeqKind,
-    /// The stage's function can answer a [`crate::Signal`].
+    /// The stage's function can answer [`Value::Skip`](crate::Value::Skip) or
+    /// [`Value::Stop`](crate::Value::Stop).
     pub signals: bool,
     /// What `kind` lists, in that order.
     pub operands: Values,

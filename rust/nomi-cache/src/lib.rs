@@ -6,6 +6,23 @@
 //! nothing of the compiler. The package cache is in `nomi-project`. [`disk`]
 //! writes what a cache or a project holds, and [`version`] is the version of the
 //! command.
+//!
+//! # When an entry goes
+//!
+//! One rule holds for every cache. An entry's time of change is its last use,
+//! and whoever reads one moves it, at most once an hour. A prune removes what
+//! nothing has used for two weeks ([`UNUSED`]), or for less where a kind says
+//! so. It runs once a day, when a cache is written to or marked, and `nomi
+//! cache prune` runs it now. It takes no lock: no age is less than an hour, so
+//! what a process has just used is not old.
+//!
+//! An entry is made beside its place under a name that starts with
+//! [`disk::TEMPORARY`], and is renamed there. So a reader finds a whole entry
+//! or none, and two processes that make the same one do no harm.
+//!
+//! A variable can name a cache's directory. `nomi cache` removes nothing from
+//! one that holds what no cache writes ([`foreign_entry`]), so a variable that
+//! names a project by mistake costs no files.
 
 pub mod artifacts;
 pub mod disk;
