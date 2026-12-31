@@ -405,7 +405,7 @@ impl Image {
     }
 }
 
-fn tables(module: &mut Module) -> [&mut List<DisplayImpl>; 4] {
+pub(crate) fn tables(module: &mut Module) -> [&mut List<DisplayImpl>; 4] {
     [
         &mut module.displays,
         &mut module.row_debugs,
@@ -414,7 +414,7 @@ fn tables(module: &mut Module) -> [&mut List<DisplayImpl>; 4] {
     ]
 }
 
-fn keep<T: Clone>(rows: &mut List<T>, stays: impl Fn(&T) -> bool) {
+pub(crate) fn keep<T: Clone>(rows: &mut List<T>, stays: impl Fn(&T) -> bool) {
     if !rows.iter().all(&stays) {
         let kept = rows.iter().filter(|x| stays(x)).cloned();
         *rows = List::from(kept.collect::<Vec<_>>());
@@ -447,12 +447,12 @@ fn placed<'x, K: Eq + Hash, T: Wire + 'x>(
 }
 
 #[cfg(test)]
-mod tests {
+pub(crate) mod tests {
     use super::*;
 
     /// An image of the functions `links`, each of which calls the one after it,
     /// at a line that is its place. `pad` strings come before the names.
-    fn image(pad: usize, links: &[&str]) -> Image {
+    pub(crate) fn image(pad: usize, links: &[&str]) -> Image {
         let mut out = Image::empty();
         out.strings
             .extend((0..pad).map(|x| x.to_string().into_bytes().into()));
@@ -521,7 +521,7 @@ mod tests {
     }
 
     /// Each function's linkage name and line, and what it calls.
-    fn calls(image: &Image) -> Vec<(&str, i32, &str)> {
+    pub(crate) fn calls(image: &Image) -> Vec<(&str, i32, &str)> {
         let link = |x: SymbolId| image.text(image[x].link);
         let of = image.funcs.iter().map(|func| {
             let callee = match &func.blocks[0].instrs[0] {

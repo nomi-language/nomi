@@ -264,8 +264,8 @@ pub(crate) struct Writer {
     pub out: Vec<u8>,
     last: Pos,
     file: Option<StrId>,
-    /// For the code of a function alone, which has no position, and whose
-    /// references are numbered in the order it makes them.
+    /// For what is written to be compared or to know what it names. It has no
+    /// position, and its references are numbered in the order it makes them.
     pub named: Option<Named>,
 }
 
@@ -275,6 +275,13 @@ impl Writer {
             named: Some(Named::default()),
             ..Writer::default()
         }
+    }
+
+    /// For what is written with its positions, to know what it names.
+    pub fn of_places() -> Writer {
+        let mut out = Writer::of_code();
+        out.named.get_or_insert_default().files = true;
+        out
     }
 
     pub fn uv(&mut self, mut v: u64) {
@@ -473,7 +480,10 @@ impl Wire for Pos {
     }
 
     fn write(&self, w: &mut Writer) {
-        if w.named.is_some() {
+        if let Some(named) = &mut w.named {
+            if named.files {
+                named.strings.of(self.file.0);
+            }
             return;
         }
         let same = w.file == Some(self.file);

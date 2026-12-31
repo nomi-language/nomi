@@ -1,0 +1,20 @@
+import
+    std::compiler
+    std::io
+end
+
+// The program that it runs has all of std and all of the locale data.
+fn main()
+    source = """
+        import std::io
+
+        fn main()
+            io.print(Int.format(1234567, Locale"pl"))
+        end
+        """
+
+    case compiler.run(source)
+        Ok(out)  -> io.write(out)
+        Err(why) -> io.print(why)
+    end
+end

@@ -1,0 +1,18 @@
+import
+    std::calendar.Date
+    std::io
+    std::money.Money
+end
+
+phrase paid(total: Money, day: Date, count: Int) `
+        .input {$count :integer}
+        .match $count
+        one {{{$count} book, {$total :currency currencyDisplay=name}, {$day :datetime weekday=short day=numeric}}}
+        *   {{{$count} books, {$total :currency}, {$day :date style=long}}}
+    `
+
+fn main()
+    day = must Date.new(2026, 1, 5)
+    io.print(Phrase.format(paid(Money"5 EUR", day, 1), Locale"en"))
+    io.print(Phrase.format(paid(Money"5 EUR", day, 2), Locale"en"))
+end

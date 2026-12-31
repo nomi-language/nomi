@@ -1,0 +1,9 @@
+import
+    std::calendar.{Date, DateFields}
+    std::io
+end
+
+fn main()
+    day = must Date.new(2026, 1, 5)
+    io.print(Date.format_fields(day, Locale"de", DateFields"yMMMMd"))
+end

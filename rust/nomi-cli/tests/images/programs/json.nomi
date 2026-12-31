@@ -1,0 +1,17 @@
+import
+    std::io
+    std::json.{FromJson, Json}
+end
+
+struct User
+    name: String
+    age:  Int
+end
+
+derive FromJson for User
+
+fn main() -> Result<Unit, Json.Error>
+    user: User = try Json.decode_as(`{"name": "Ada", "age": 36}`)
+    io.print("${user.name} is ${user.age}")
+    Ok(Unit)
+end
