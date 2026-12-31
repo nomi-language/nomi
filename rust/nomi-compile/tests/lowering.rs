@@ -311,3 +311,29 @@ end
     let want = "True True False True\nTrue False True\nTrue False\nTrue True\n";
     assert_eq!(ran(text), want);
 }
+
+#[test]
+fn a_collection_answers_its_hash_by_every_name_of_it() {
+    let text = r#"import std::io
+
+fn same?<T>(a: T, b: T) -> Bool where T: Hashable
+    T.hash(a) == T.hash(b)
+end
+
+fn hashed(xs: List<Hashable>) -> List<Int>
+    xs |> Iter.map(Hashable.hash) |> Iter.to_list()
+end
+
+fn main()
+    xs: List<Hashable> = [[1, 2], {"a" => 1}, Set[1], Vector[1, 2]]
+    ys: List<Hashable> = [[1, 2], {"a" => 1}, Set[1], Vector[1, 2]]
+    io.print("${hashed(xs) == hashed(ys)}")
+    io.print("${same?([1], [1])} ${same?([1], [2])}")
+    f: (List<Int>) -> Int = List.hash
+    io.print("${f([1, 2]) == Hashable.hash([1, 2])}")
+    all = [[1], [1]] |> Iter.map(List.hash) |> Iter.to_list()
+    io.print("${all == [List.hash([1]), Hashable.hash([1])]}")
+end
+"#;
+    assert_eq!(ran(text), "True\nTrue False\nTrue\nTrue\n");
+}

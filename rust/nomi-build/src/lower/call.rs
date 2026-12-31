@@ -2,7 +2,7 @@
 
 use nomi_image::*;
 
-use super::routes::Route;
+use super::routes::{Route, HASH};
 use super::value::reads_old;
 use super::{Builder, Instance, Item, Val};
 use crate::body::{self, *};
@@ -275,6 +275,10 @@ impl Builder<'_> {
             },
             _ => return format!("{module}.{}", decl.name),
         };
+        // The machine hashes every collection itself.
+        if matches!(&*owner, "List" | "Map" | "Set" | "Vector") && &*decl.name == "hash" {
+            return HASH.into();
+        }
         let bare = BARE.contains(&owner.as_str())
             || BARE_FUNCTIONS
                 .iter()
@@ -903,7 +907,7 @@ impl Builder<'_> {
             ("inspect", &[v]) => self.debug(at, v),
             ("equal?", &[l, r]) => self.compared(at, body::CompareOp::Eq, l, r),
             ("compare", &[l, r]) => self.order(at, l, r),
-            ("hash", &[v]) => Ok(self.host_call(at, "vm.hash_value", vec![v.t], returns, tail)),
+            ("hash", &[v]) => Ok(self.host_call(at, HASH, vec![v.t], returns, tail)),
             _ => self.of_record(at, method, ty, args, self.plain(returns)),
         }
     }
