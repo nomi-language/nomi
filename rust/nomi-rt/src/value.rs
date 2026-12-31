@@ -75,9 +75,8 @@ impl Default for Str {
 
 /// The texts of one ASCII character. A walk over a text gives one for most
 /// of its characters, and so has no memory to take or to free for them.
-static ONES: LazyLock<[Str; 128]> = LazyLock::new(|| {
-    std::array::from_fn(|octet| Str(Shared::new(char::from(octet as u8).into())))
-});
+static ONES: LazyLock<[Str; 128]> =
+    LazyLock::new(|| std::array::from_fn(|octet| Str(Shared::new(char::from(octet as u8).into()))));
 
 impl From<&str> for Str {
     #[inline]
@@ -209,6 +208,14 @@ impl Record {
 
     pub fn desc(&self) -> &TypeDesc {
         &self.desc
+    }
+
+    /// Whether it is a variant `tag` of the type that `desc` describes, or a
+    /// record of it, whose tag is 0. False says only that its descriptor is
+    /// another one.
+    #[inline(always)]
+    pub fn is_of(&self, desc: &Shared<TypeDesc>, tag: usize) -> bool {
+        Shared::ptr_eq(&self.desc, desc) && self.tag == tag
     }
 
     pub fn fields(&self) -> &[Value] {

@@ -3,8 +3,8 @@
 
 use nomi_image::{Func, Match, MatchKind, Proj, ProjKind, ValTypeId, VariantForm};
 use nomi_rt::{
-    equal_scalars, short_type_name, Equality, Halt, Record, RecordKind, Step, Str, Value,
-    VariantShape,
+    equal_scalars, short_type_name, Equality, Halt, Record, RecordKind, Shared, Step, Str,
+    TypeDesc, Value, VariantShape,
 };
 
 use crate::frame::Temps;
@@ -21,7 +21,47 @@ pub(crate) struct Projection {
     pub(crate) proj: Proj,
     /// The field it reads, or "".
     name: Str,
-    near: usize,
+    place: Option<Place>,
+}
+
+/// Where the records of one descriptor and tag keep a part.
+struct Place {
+    of: Shared<TypeDesc>,
+    tag: usize,
+    at: usize,
+}
+
+impl Place {
+    /// Where the static type of the subject keeps the part that `proj` reads,
+    /// when each of its records has it as a field of its own.
+    fn of(proj: &Proj, name: &str, desc: &Shared<TypeDesc>, variant: &str) -> Option<Place> {
+        let index = usize::try_from(proj.idx);
+        let (tag, at) = match (proj.kind, desc.kind) {
+            (ProjKind::Field | ProjKind::RecordField, RecordKind::Struct | RecordKind::Anon) => {
+                (0, desc.layout.index_of(name)?)
+            }
+            (ProjKind::Slot, RecordKind::Tuple) => {
+                let slot = index.ok().filter(|&at| at < desc.layout.fields.len());
+                (0, slot?)
+            }
+            (ProjKind::Payload, _) => {
+                let tag = desc.variant_index(variant)?;
+                let variant = desc.variants.get(tag)?;
+                match (variant.shape, name) {
+                    (VariantShape::Fields, name) if !name.is_empty() => {
+                        (tag, variant.layout.index_of(name)?)
+                    }
+                    (VariantShape::Positional | VariantShape::Embedded, "") if proj.idx == 0 => {
+                        (tag, 0)
+                    }
+                    _ => return None,
+                }
+            }
+            _ => return None,
+        };
+        let of = desc.clone();
+        Some(Place { of, tag, at })
+    }
 }
 
 impl Projection {
@@ -32,18 +72,17 @@ impl Projection {
         };
         let desc = program.temp_type(func, proj.subj);
         let desc = desc.and_then(|ty| program.desc(ty));
-        let layout = desc.and_then(|desc| match proj.kind {
-            ProjKind::Payload => {
-                let tag = desc.variant_index(program.str(proj.text))?;
-                Some(&desc.variants[tag].layout)
-            }
-            _ => Some(&desc.layout),
-        });
+        let variant = program.str(proj.text);
         Projection {
             proj: proj.clone(),
             name: name.clone(),
-            near: layout.and_then(|l| l.index_of(name)).unwrap_or(0),
+            place: desc.and_then(|desc| Place::of(proj, name, desc, variant)),
         }
+    }
+
+    /// Where the field it names is likely to stand in another layout.
+    fn near(&self) -> usize {
+        self.place.as_ref().map_or(0, |place| place.at)
     }
 }
 
@@ -101,8 +140,13 @@ pub(crate) fn project(
 
 #[inline]
 fn part(program: &Program, reading: &Projection, temps: &Temps<'_>) -> Result<Part, Halt> {
-    let Projection { proj, name, near } = reading;
+    let Projection { proj, name, place } = reading;
     let subject = temps.get(proj.subj)?;
+    if let (Some(place), Value::Record(record)) = (place, subject) {
+        if record.is_of(&place.of, place.tag) {
+            return Ok(Part::Field(place.at));
+        }
+    }
     let refuse = || wrong(proj.kind, subject);
     let beyond = || Halt::malformed(format!("{:?} past the end of {subject:?}", proj.kind));
     let index = usize::try_from(proj.idx);
@@ -113,8 +157,8 @@ fn part(program: &Program, reading: &Projection, temps: &Temps<'_>) -> Result<Pa
     let made = match proj.kind {
         ProjKind::Field | ProjKind::RecordField => {
             let record = record_of(&[RecordKind::Struct, RecordKind::Anon]).ok_or_else(refuse)?;
-            let at = record.layout().find(name, *near).map(Part::Field);
-            return at.ok_or_else(|| no_field(name, subject));
+            let at = record.layout().find(name, reading.near());
+            return at.map(Part::Field).ok_or_else(|| no_field(name, subject));
         }
         ProjKind::Slot => {
             let record = record_of(&[RecordKind::Tuple]).ok_or_else(refuse)?;
@@ -195,7 +239,7 @@ fn is_struct(record: &Record) -> bool {
 }
 
 fn payload(program: &Program, reading: &Projection, subject: &Value) -> Result<Part, Halt> {
-    let Projection { proj, name, near } = reading;
+    let Projection { proj, name, .. } = reading;
     let refuse = || wrong(proj.kind, subject);
     let Some(record) = subject.as_variant() else {
         // A value widened into an `embeds` variant is its own payload.
@@ -211,8 +255,8 @@ fn payload(program: &Program, reading: &Projection, subject: &Value) -> Result<P
         "" if record.payload().is_some() => Ok(Part::Field(0)),
         "" => whole_payload(record).map(Part::Made).ok_or_else(refuse),
         _ if record.variant_desc().map(|v| v.shape) == Some(VariantShape::Fields) => {
-            let at = record.layout().find(name, *near).map(Part::Field);
-            at.ok_or_else(|| no_field(name, subject))
+            let at = record.layout().find(name, reading.near());
+            at.map(Part::Field).ok_or_else(|| no_field(name, subject))
         }
         _ => Err(refuse()),
     }
