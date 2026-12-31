@@ -63,6 +63,9 @@ jobs:
       - name: Format
         if: ${{ !cancelled() }}
         run: STEPS=format ./scripts/check-full.sh
+      - name: Clippy
+        if: ${{ !cancelled() }}
+        run: cargo clippy --locked --manifest-path rust/Cargo.toml --workspace --all-targets --keep-going -- -D warnings
       - name: The tests of std
         if: ${{ !cancelled() }}
         run: cargo run --release --manifest-path rust/Cargo.toml -p nomi-cli -- test std

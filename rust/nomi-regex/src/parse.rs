@@ -746,13 +746,11 @@ impl<'p> Parser<'p> {
             }
             (Kind::Class(class), Kind::Literal(runes)) => append_literal(class, runes[0], flags),
             (Kind::Class(class), Kind::Class(more)) => class::append_class(class, more, false),
-            (Kind::Literal(old), Kind::Literal(new)) => {
-                if old[0] != new[0] || node.flags != flags {
-                    let mut class = Vec::new();
-                    append_literal(&mut class, old[0], node.flags);
-                    append_literal(&mut class, new[0], flags);
-                    node.kind = Kind::Class(class);
-                }
+            (Kind::Literal(old), Kind::Literal(new)) if old[0] != new[0] || node.flags != flags => {
+                let mut class = Vec::new();
+                append_literal(&mut class, old[0], node.flags);
+                append_literal(&mut class, new[0], flags);
+                node.kind = Kind::Class(class);
             }
             _ => {}
         }

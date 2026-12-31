@@ -1089,7 +1089,7 @@ impl<'a> Checker<'_, 'a> {
     ) -> (Vec<String>, Option<Fix>) {
         // Only a function that is piped is read for a help.
         let is_func = matches!(self.kind(have), TypeKind::Func(_));
-        let mut help = self.unfit(what, Some(value).filter(|_| is_func), want, have);
+        let mut help = self.unfit(what, is_func.then_some(value), want, have);
         let (before, shows) = self.stage_before(value, want, have);
         help.extend(before);
         let fix = shows.then(|| {

@@ -333,15 +333,13 @@ impl<'a> Declaring<'a> {
         }
         let shape = decl.and_then(|x| self.program.type_decl(x));
         let inner = match shape.map(|x| &x.shape) {
-            Some(Shape::Distinct { inner, .. }) => match *inner {
-                Some(inner) => {
-                    let params = shape.map_or(Vec::new(), |x| x.params.clone());
-                    let args = self.program.types.as_named(embedded);
-                    let args = args.map_or(Vec::new(), |x| x.1.to_vec());
-                    Some(self.program.types.substitute(inner, &params, &args))
-                }
-                None => return None,
-            },
+            Some(Shape::Distinct { inner, .. }) => {
+                let inner = (*inner)?;
+                let params = shape.map_or(Vec::new(), |x| x.params.clone());
+                let args = self.program.types.as_named(embedded);
+                let args = args.map_or(Vec::new(), |x| x.1.to_vec());
+                Some(self.program.types.substitute(inner, &params, &args))
+            }
             Some(Shape::Subtype { .. }) => self.program.parents(embedded).first().copied(),
             _ => None,
         };

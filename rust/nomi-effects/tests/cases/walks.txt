@@ -238,6 +238,7 @@ rows
 |reached	<root>/internal/irbuild/testdata/std_host_type_boundary.nomi:74:4 byte_of	call	<root>/internal/irbuild/testdata/std_host_type_boundary.nomi:88:4 main
 |reached	<root>/internal/irbuild/testdata/std_host_type_boundary.nomi:81:4 at_or	call	<root>/internal/irbuild/testdata/std_host_type_boundary.nomi:88:4 main
 |reached	<root>/internal/irbuild/testdata/std_host_type_boundary.nomi:88:4 main	root	-
+|reached	std/bytes.nomi:745:8 Equatable.equal? for Bytes	keys	<root>/internal/irbuild/testdata/std_host_type_boundary.nomi:88:4 main
 |refusal	<root>/internal/irbuild/testdata/std_host_type_boundary.nomi:88:4 main	the expression has effects:   main calls io.print
 == walk <root>/internal/irbuild/testdata/stdlib_scalars.nomi
 source ''
@@ -388,24 +389,14 @@ rows
 |reached	<root>/tests/01-foundations/standard_streams/streams.nomi:5:4 main failure	root	-
 |reached	std/bytes.nomi:105:8 Display.to_string for Byte	display	std/io.nomi:740:12 Writer.print
 |reached	std/bytes.nomi:711:8 Display.to_string for Bytes	display	std/io.nomi:740:12 Writer.print
-|reached	std/calendar.nomi:2474:8 Display.to_string for Weekday	display	std/io.nomi:740:12 Writer.print
-|reached	std/calendar.nomi:386:8 Display.to_string for Error	display	std/io.nomi:740:12 Writer.print
-|reached	std/currency.nomi:123:12 Currency.code	call	std/localize.nomi:102:8 Display.to_string for NumberParseError
-|reached	std/currency.nomi:186:8 Display.to_string for Error	display	std/io.nomi:740:12 Writer.print
-|reached	std/currency.nomi:226:8 Display.to_string for Currency	display	std/io.nomi:740:12 Writer.print
-|reached	std/duration.nomi:461:8 Display.to_string for Duration	display	std/io.nomi:740:12 Writer.print
+|reached	std/bytes.nomi:745:8 Equatable.equal? for Bytes	keys	<root>/tests/01-foundations/standard_streams/streams.nomi:5:4 main
 |reached	std/io.nomi:189:8 Display.to_string for Error	call	<root>/tests/01-foundations/standard_streams/streams.nomi:5:4 main failure
 |reached	std/io.nomi:257:4 code_text	call	std/io.nomi:189:8 Display.to_string for Error
 |reached	std/io.nomi:740:12 Writer.print	call	<root>/tests/01-foundations/standard_streams/streams.nomi:5:4 main
 |reached	std/io.nomi:963:10 once stdin	once	<root>/tests/01-foundations/standard_streams/streams.nomi:5:4 main
 |reached	std/io.nomi:975:10 once stdout	once	<root>/tests/01-foundations/standard_streams/streams.nomi:5:4 main
 |reached	std/io.nomi:978:10 once stderr	once	<root>/tests/01-foundations/standard_streams/streams.nomi:5:4 main
-|reached	std/literals.nomi:160:8 Display.to_string for LiteralError	display	std/io.nomi:740:12 Writer.print
-|reached	std/locale.nomi:330:8 Display.to_string for LoadError	display	std/io.nomi:740:12 Writer.print
-|reached	std/locale.nomi:350:8 Display.to_string for Error	display	std/io.nomi:740:12 Writer.print
-|reached	std/locale.nomi:396:8 Display.to_string for Locale	display	std/io.nomi:740:12 Writer.print
-|reached	std/localize.nomi:102:8 Display.to_string for NumberParseError	display	std/io.nomi:740:12 Writer.print
-|reached	std/regex.nomi:199:8 Display.to_string for Regex<C>	display	std/io.nomi:740:12 Writer.print
+|reached	std/strings.nomi:1124:8 Display.to_string for String	display	std/io.nomi:740:12 Writer.print
 |refusal	<root>/tests/01-foundations/standard_streams/streams.nomi:5:4 main	the expression has effects:   Writer.print calls io.Writer.write_text   main calls io.Reader.read_line   main calls io.Writer.write   main calls io.eprint   main calls io.ewrite   main calls io.print   main calls io.write   once stderr calls io.standard_error   once stdin calls io.standard_input   once stdout calls io.standard_output
 == walk <root>/tests/12-derives-and-standard-interfaces/generic_debug/main.nomi
 source ''
@@ -438,10 +429,10 @@ rows
 source ''
 rows
 |call	<root>/tests/16-concurrency/task_scope/app.nomi:23:15	tasks	Task.spawn	Task.spawn	call	false	reached from `main`; `main` calls `report`
-|call	<root>/tests/16-concurrency/task_scope/app.nomi:27:21	actors	actors/host.Slot.new	Actor<Int>.update	call	false	reached from `main`; `main` calls `report`; `report` makes a lambda, which counts whether or not it is called; `lambda` calls `put`
-|call	<root>/tests/16-concurrency/task_scope/app.nomi:31:21	actors	actors/host.Inbox.new	Actor<Int>.new	call	false	reached from `main`
+|call	<root>/tests/16-concurrency/task_scope/app.nomi:27:21	actors	actors/host.Slot.new	Actor.update	call	false	reached from `main`; `main` calls `report`; `report` makes a lambda, which counts whether or not it is called; `lambda` calls `put`
+|call	<root>/tests/16-concurrency/task_scope/app.nomi:31:21	actors	actors/host.Inbox.new	Actor.new	call	false	reached from `main`
 |call	<root>/tests/16-concurrency/task_scope/app.nomi:33:13	io	io.print	io.print	call	false	reached from `main`
-|call	<root>/tests/16-concurrency/task_scope/app.nomi:33:26	actors	actors/host.Slot.new	Actor<Int>.get	call	false	reached from `main`
+|call	<root>/tests/16-concurrency/task_scope/app.nomi:33:26	actors	actors/host.Slot.new	Actor.get	call	false	reached from `main`
 |eval	<root>/tests/16-concurrency/task_scope/app.nomi:22:8 report	effect	call calls actors/host.Inbox.put?
 |eval	<root>/tests/16-concurrency/task_scope/app.nomi:22:8 report	effect	call calls actors/host.Slot.new
 |eval	<root>/tests/16-concurrency/task_scope/app.nomi:22:8 report	effect	call calls actors/host.Slot.value
@@ -467,7 +458,7 @@ rows
 |eval	<root>/tests/16-concurrency/task_scope/app.nomi:26:4 put	effect	still_waiting? calls Slot.run
 |eval	<root>/tests/16-concurrency/task_scope/app.nomi:26:4 put	effect	withdraw calls actors/host.Slot.value
 |eval	<root>/tests/16-concurrency/task_scope/app.nomi:26:4 put	effect	withdraw calls actors/host.Slot.withdraw?
-|eval	<root>/tests/16-concurrency/task_scope/app.nomi:30:4 main	effect	Actor<Int>.new calls actors/host.Inbox.new
+|eval	<root>/tests/16-concurrency/task_scope/app.nomi:30:4 main	effect	Actor.new calls actors/host.Inbox.new
 |eval	<root>/tests/16-concurrency/task_scope/app.nomi:30:4 main	effect	ConcurrentScope.serve calls ConcurrentScope.start_serving?
 |eval	<root>/tests/16-concurrency/task_scope/app.nomi:30:4 main	effect	answer calls actors/host.Slot.refuse
 |eval	<root>/tests/16-concurrency/task_scope/app.nomi:30:4 main	effect	call calls actors/host.Inbox.put?
@@ -497,26 +488,26 @@ rows
 |reached	<root>/tests/16-concurrency/task_scope/app.nomi:27:28 lambda	value	<root>/tests/16-concurrency/task_scope/app.nomi:26:4 put
 |reached	<root>/tests/16-concurrency/task_scope/app.nomi:30:4 main	root	-
 |reached	<root>/tests/16-concurrency/task_scope/app.nomi:33:33 lambda	value	<root>/tests/16-concurrency/task_scope/app.nomi:30:4 main
-|reached	std/actors.nomi:220:12 Actor<Int>.new	call	<root>/tests/16-concurrency/task_scope/app.nomi:30:4 main
-|reached	std/actors.nomi:220:12 Actor<Int>.new default 3	call	<root>/tests/16-concurrency/task_scope/app.nomi:30:4 main
-|reached	std/actors.nomi:220:12 Actor<Int>.new default 4	call	<root>/tests/16-concurrency/task_scope/app.nomi:30:4 main
-|reached	std/actors.nomi:223:38 lambda	value	std/actors.nomi:220:12 Actor<Int>.new default 3
-|reached	std/actors.nomi:224:45 lambda	value	std/actors.nomi:220:12 Actor<Int>.new default 4
-|reached	std/actors.nomi:229:13 lambda	value	std/actors.nomi:220:12 Actor<Int>.new
+|reached	std/actors.nomi:220:12 Actor.new	call	<root>/tests/16-concurrency/task_scope/app.nomi:30:4 main
+|reached	std/actors.nomi:220:12 Actor.new default 3	call	<root>/tests/16-concurrency/task_scope/app.nomi:30:4 main
+|reached	std/actors.nomi:220:12 Actor.new default 4	call	<root>/tests/16-concurrency/task_scope/app.nomi:30:4 main
+|reached	std/actors.nomi:223:38 lambda	value	std/actors.nomi:220:12 Actor.new default 3
+|reached	std/actors.nomi:224:45 lambda	value	std/actors.nomi:220:12 Actor.new default 4
+|reached	std/actors.nomi:229:13 lambda	value	std/actors.nomi:220:12 Actor.new
 |reached	std/actors.nomi:230:56 lambda	value	std/actors.nomi:229:13 lambda
 |reached	std/actors.nomi:243:55 lambda	value	std/actors.nomi:229:13 lambda
-|reached	std/actors.nomi:247:71 lambda	value	std/actors.nomi:220:12 Actor<Int>.new
-|reached	std/actors.nomi:275:12 Actor<Int>.get	call	<root>/tests/16-concurrency/task_scope/app.nomi:30:4 main
-|reached	std/actors.nomi:276:26 lambda	value	std/actors.nomi:275:12 Actor<Int>.get
-|reached	std/actors.nomi:294:12 Actor<Int>.update	call	<root>/tests/16-concurrency/task_scope/app.nomi:26:4 put
-|reached	std/actors.nomi:295:26 lambda	value	std/actors.nomi:294:12 Actor<Int>.update
+|reached	std/actors.nomi:247:71 lambda	value	std/actors.nomi:220:12 Actor.new
+|reached	std/actors.nomi:275:12 Actor.get	call	<root>/tests/16-concurrency/task_scope/app.nomi:30:4 main
+|reached	std/actors.nomi:276:26 lambda	value	std/actors.nomi:275:12 Actor.get
+|reached	std/actors.nomi:294:12 Actor.update	call	<root>/tests/16-concurrency/task_scope/app.nomi:26:4 put
+|reached	std/actors.nomi:295:26 lambda	value	std/actors.nomi:294:12 Actor.update
 |reached	std/actors.nomi:615:8 Display.to_string for Error	display	<root>/tests/16-concurrency/task_scope/app.nomi:30:4 main
 |reached	std/actors.nomi:675:4 call	call	std/actors.nomi:700:4 attempted
 |reached	std/actors.nomi:675:4 call	call	std/actors.nomi:700:4 attempted
-|reached	std/actors.nomi:700:4 attempted	call	std/actors.nomi:275:12 Actor<Int>.get
-|reached	std/actors.nomi:700:4 attempted	call	std/actors.nomi:294:12 Actor<Int>.update
-|reached	std/actors.nomi:702:28 lambda	value	std/actors.nomi:275:12 Actor<Int>.get
-|reached	std/actors.nomi:702:28 lambda	value	std/actors.nomi:294:12 Actor<Int>.update
+|reached	std/actors.nomi:700:4 attempted	call	std/actors.nomi:275:12 Actor.get
+|reached	std/actors.nomi:700:4 attempted	call	std/actors.nomi:294:12 Actor.update
+|reached	std/actors.nomi:702:28 lambda	value	std/actors.nomi:275:12 Actor.get
+|reached	std/actors.nomi:702:28 lambda	value	std/actors.nomi:294:12 Actor.update
 |reached	std/actors.nomi:705:24 lambda	value	std/actors.nomi:700:4 attempted
 |reached	std/actors.nomi:705:24 lambda	value	std/actors.nomi:700:4 attempted
 |reached	std/actors.nomi:706:17 lambda	value	std/actors.nomi:705:24 lambda
@@ -555,14 +546,14 @@ rows
 |reached	std/actors.nomi:864:4 kept_on_trap	call	std/actors.nomi:842:4 answer
 |reached	std/actors.nomi:864:4 kept_on_trap	call	std/actors.nomi:855:4 unasked
 |reached	std/actors.nomi:880:4 shut	call	std/actors.nomi:247:71 lambda
-|reached	std/concurrency.nomi:132:8 ConcurrentScope.serve	call	std/actors.nomi:220:12 Actor<Int>.new
+|reached	std/concurrency.nomi:132:8 ConcurrentScope.serve	call	std/actors.nomi:220:12 Actor.new
 |reached	std/startup.nomi:61:12 Startup.scope	call	<root>/tests/16-concurrency/task_scope/app.nomi:15:8 boot
 |reached	std/tasks.nomi:403:4 report	call	std/actors.nomi:856:43 lambda
 |reached	std/vectors.nomi:132:12 Vector<Waiter>.remove_at	call	std/actors.nomi:814:4 without
 |refusal	<root>/tests/16-concurrency/task_scope/app.nomi:22:8 report	the expression has effects:   call calls actors/host.Inbox.put?   call calls actors/host.Slot.new   call calls actors/host.Slot.value   call calls actors/host.Slot.wait?   hand_over calls actors/host.Slot.answer?   report calls Task.spawn   still_waiting? calls Slot.run   withdraw calls actors/host.Slot.value   withdraw calls actors/host.Slot.withdraw?
 |refusal	<root>/tests/16-concurrency/task_scope/app.nomi:23:23 lambda	the expression has effects:   call calls actors/host.Inbox.put?   call calls actors/host.Slot.new   call calls actors/host.Slot.value   call calls actors/host.Slot.wait?   hand_over calls actors/host.Slot.answer?   still_waiting? calls Slot.run   withdraw calls actors/host.Slot.value   withdraw calls actors/host.Slot.withdraw?
 |refusal	<root>/tests/16-concurrency/task_scope/app.nomi:26:4 put	the expression has effects:   call calls actors/host.Inbox.put?   call calls actors/host.Slot.new   call calls actors/host.Slot.value   call calls actors/host.Slot.wait?   hand_over calls actors/host.Slot.answer?   still_waiting? calls Slot.run   withdraw calls actors/host.Slot.value   withdraw calls actors/host.Slot.withdraw?
-|refusal	<root>/tests/16-concurrency/task_scope/app.nomi:30:4 main	the expression has effects:   Actor<Int>.new calls actors/host.Inbox.new   ConcurrentScope.serve calls ConcurrentScope.start_serving?   answer calls actors/host.Slot.refuse   call calls actors/host.Inbox.put?   call calls actors/host.Slot.new   call calls actors/host.Slot.value   call calls actors/host.Slot.wait?   hand_over calls actors/host.Slot.answer?   hold calls actors/host.Inbox.take   kept_on_trap calls Slot.run   lambda calls actors/host.Slot.refuse   main calls Task.await   main calls io.print   report calls Task.spawn   report calls tasks.report_failure   shut calls actors/host.Inbox.close   shut calls actors/host.Inbox.take   shut calls actors/host.Slot.refuse   still_waiting? calls Slot.run   unasked calls actors/host.Slot.new   withdraw calls actors/host.Slot.value   withdraw calls actors/host.Slot.withdraw?
+|refusal	<root>/tests/16-concurrency/task_scope/app.nomi:30:4 main	the expression has effects:   Actor.new calls actors/host.Inbox.new   ConcurrentScope.serve calls ConcurrentScope.start_serving?   answer calls actors/host.Slot.refuse   call calls actors/host.Inbox.put?   call calls actors/host.Slot.new   call calls actors/host.Slot.value   call calls actors/host.Slot.wait?   hand_over calls actors/host.Slot.answer?   hold calls actors/host.Inbox.take   kept_on_trap calls Slot.run   lambda calls actors/host.Slot.refuse   main calls Task.await   main calls io.print   report calls Task.spawn   report calls tasks.report_failure   shut calls actors/host.Inbox.close   shut calls actors/host.Inbox.take   shut calls actors/host.Slot.refuse   still_waiting? calls Slot.run   unasked calls actors/host.Slot.new   withdraw calls actors/host.Slot.value   withdraw calls actors/host.Slot.withdraw?
 == walk <root>/tests/19-locales/app_locale/main.nomi
 source ''
 rows

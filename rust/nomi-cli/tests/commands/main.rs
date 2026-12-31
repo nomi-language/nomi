@@ -30,6 +30,9 @@
 //!
 //! `\e` in an answer is an escape, which starts a color and ends one.
 //!
+//! The lines and their answers have macOS's place for each thing in a user's
+//! home. [`here`] has it where the machine's own system does.
+//!
 //! No request leaves this machine. The packages that a line names are of
 //! `example.com`, for which nothing listens at a port of this machine, and the
 //! package cache and the user's home are directories of the line's own. Nothing
@@ -61,7 +64,7 @@ use std::sync::{LazyLock, Mutex, MutexGuard};
 use std::time::{Duration, Instant, SystemTime};
 
 use engine::engine;
-use sources::Input;
+use sources::{Answer, Input};
 
 /// No command keeps the tests that passed, but in a line that sets this to
 /// nothing, which is a cache in the line's own home.
@@ -89,6 +92,7 @@ fn each_line_does_what_its_case_has() -> Result<(), String> {
     let mut corrections = sources::Corrections::new();
     for (case, did) in every(own, &cases) {
         for (what, want) in &case.answers {
+            let want = &answer(&case.name, want);
             let got = seen(what, &did);
             if !want.is(got.as_bytes()) {
                 want.show(case, what, got.as_bytes());
@@ -136,7 +140,7 @@ fn every<'a>(nomi: &Path, cases: &'a [Input]) -> Vec<(&'a Input, String)> {
     let work = || loop {
         let i = next.fetch_add(1, Ordering::Relaxed);
         let Some(case) = cases.get(i) else { return };
-        let did = run(nomi, &case.name, i);
+        let did = run(nomi, &here(&case.name), i);
         let mut all = all.lock().unwrap_or_else(|x| x.into_inner());
         all.insert(i, (case, did));
     };
@@ -147,6 +151,80 @@ fn every<'a>(nomi: &Path, cases: &'a [Input]) -> Vec<(&'a Input, String)> {
     });
     let all = all.into_inner().unwrap_or_else(|x| x.into_inner());
     all.into_values().collect()
+}
+
+/// The answer `want` of the line `name` on this machine. A command that is
+/// given the machine's own system says `<system>` too.
+fn answer(name: &str, want: &Answer) -> Answer {
+    let Answer::Text(text) = want else {
+        panic!("{name}: an answer that is only a digest");
+    };
+    let text = String::from_utf8_lossy(text);
+    let text = match cfg!(target_os = "linux") {
+        true => on_linux(name, &text),
+        false => text.into_owned(),
+    };
+    Answer::Text(text.replace(&system(), "<system>").into_bytes())
+}
+
+/// A path of a line, or a line, as this machine's system has it.
+fn here(text: &str) -> String {
+    match cfg!(target_os = "linux") {
+        true => on_linux("", text),
+        false => text.to_owned(),
+    }
+}
+
+/// What macOS has in a user's `Library`, and where Linux has it. A path is
+/// followed by spaces up to the end of the longest one that is listed with it.
+const LIBRARY: [(&str, &str); 4] = [
+    ("Library/Application Support/Zed", ".local/share/zed"),
+    ("Library/Application^Support/Zed", ".local/share/zed"),
+    ("Library/Caches", ".cache"),
+    (".cache/nomi/std             ", ".cache/nomi/std     "),
+];
+
+/// A text of the line `name` with Linux's places.
+fn on_linux(name: &str, text: &str) -> String {
+    // The variable is of Linux's place for Zed, and not of macOS's.
+    let text = match name.contains("XDG_DATA_HOME=./data") {
+        true => text.replace("home/Library/Application Support/Zed", "data/zed"),
+        false => text.to_owned(),
+    };
+    let places = LIBRARY.iter();
+    places.fold(text, |text, (macos, linux)| text.replace(macos, linux))
+}
+
+/// The answers are of a run on Linux.
+#[test]
+fn what_linux_answers_is_known_from_what_macos_does() {
+    let zed = "Library/Application Support/Zed/extensions";
+    for (name, macos, linux) in [
+        (
+            "cache",
+            "runners    <dir>.home/Library/Caches/nomi/builds  empty
+std        <dir>.home/.cache/nomi/std             empty",
+            "runners    <dir>.home/.cache/nomi/builds  empty
+std        <dir>.home/.cache/nomi/std     empty",
+        ),
+        (
+            "HOME=./home editor",
+            &format!("<dir>/home/{zed}"),
+            "<dir>/home/.local/share/zed/extensions",
+        ),
+        (
+            "XDG_DATA_HOME=./data HOME=./home editor",
+            &format!("<dir>/home/{zed}"),
+            "<dir>/data/zed/extensions",
+        ),
+        (
+            "",
+            "link here zed_linked/Library/Application^Support/Zed/extensions",
+            "link here zed_linked/.local/share/zed/extensions",
+        ),
+    ] {
+        assert_eq!(on_linux(name, macos), linux);
+    }
 }
 
 /// The part of what was `said` that an answer named `what` has: all that a line
@@ -327,7 +405,7 @@ fn said(nomi: &Path, line: &str, i: usize) -> std::io::Result<String> {
         _ => (made.clone(), line),
     };
     for (path, text) in programs::FILES {
-        let path = made.join(path);
+        let path = made.join(here(path));
         std::fs::create_dir_all(path.parent().unwrap_or(&made))?;
         std::fs::write(&path, text)?;
         if text.starts_with("#!") || text.starts_with("\x7fELF") {
@@ -424,8 +502,8 @@ fn said(nomi: &Path, line: &str, i: usize) -> std::io::Result<String> {
         let _ = writeln!(out, "{stdout}\n(stderr)\n{stderr}\n(status {code:?})");
     }
     left(&made, &made, &mut out)?;
-    for (path, _) in programs::FILES {
-        if !made.join(path).exists() {
+    for path in programs::FILES.iter().map(|x| here(x.0)) {
+        if !made.join(&path).exists() {
             let _ = writeln!(out, "(removed {path})");
         }
     }
@@ -556,7 +634,7 @@ fn left(made: &Path, dir: &Path, out: &mut String) -> std::io::Result<()> {
         }
         let held = std::fs::read(&path)?;
         let mut had = programs::FILES.iter();
-        if had.any(|x| made.join(x.0) == path && x.1.as_bytes() == held) {
+        if had.any(|x| made.join(here(x.0)) == path && x.1.as_bytes() == held) {
             continue;
         }
         if repository().contains(&(sources::digest(&held), entry.file_name())) {

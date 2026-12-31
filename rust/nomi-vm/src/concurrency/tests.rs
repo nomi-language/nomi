@@ -222,10 +222,10 @@ enum Canceled {
 }
 
 /// What a program prints that cancels a task whose block runs these calls as it
-/// ends. The block is a function's body, or one inside it (`within`).
+/// ends, those marked only on an error. The block is a function's body, or one inside it (`within`).
 fn cancels_as_it_ends(
     b: Build,
-    deferred: &[nomi_image::SymbolId],
+    deferred: &[(bool, nomi_image::SymbolId)],
     canceled: Canceled,
     within: bool,
 ) -> String {
@@ -242,8 +242,8 @@ fn cancels_as_it_ends(
         let queue = f.once(queue);
         let own = f.intrinsic("streams/host.Queue.take", &[queue]);
         let own = f.elem(own, 0);
-        for (id, &call) in deferred.iter().enumerate() {
-            f.defer(id as i64, false, call, &[]);
+        for (id, &(on_error, call)) in deferred.iter().enumerate() {
+            f.defer(id as i64, on_error, call, &[]);
         }
         if canceled == Canceled::Before {
             f.intrinsic("Task.cancel", &[own]);
@@ -293,15 +293,19 @@ fn a_cancel_waits_for_the_deferred_calls_of_a_block_that_ends() {
         for within in [false, true] {
             let mut b = Build::new();
             let one = waits_between(&mut b, "one");
-            let out = cancels_as_it_ends(b, &[one], canceled, within);
+            let out = cancels_as_it_ends(b, &[(false, one)], canceled, within);
             let whole = "one starts\none ends\nCanceled\nafter\n";
             assert_eq!(out, whole, "{canceled:?} {within}");
 
-            let mut b = Build::new();
-            let both = ["one", "two"].map(|name| waits_between(&mut b, name));
-            let out = cancels_as_it_ends(b, &both, canceled, within);
-            let whole = "two starts\ntwo ends\none starts\none ends\nCanceled\nafter\n";
-            assert_eq!(out, whole, "{canceled:?} {within}");
+            // The cancel is an error exit for the call before.
+            for on_error in [false, true] {
+                let mut b = Build::new();
+                let both = ["one", "two"].map(|name| waits_between(&mut b, name));
+                let deferred = [(on_error, both[0]), (false, both[1])];
+                let out = cancels_as_it_ends(b, &deferred, canceled, within);
+                let whole = "two starts\ntwo ends\none starts\none ends\nCanceled\nafter\n";
+                assert_eq!(out, whole, "{canceled:?} {within} {on_error}");
+            }
         }
     }
 }
@@ -320,7 +324,7 @@ fn a_block_in_a_deferred_call_lets_its_tasks_finish_after_a_cancel() {
             say(f, "cleaned");
             f.unit();
         });
-        let out = cancels_as_it_ends(b, &[clean], Canceled::During, within);
+        let out = cancels_as_it_ends(b, &[(false, clean)], Canceled::During, within);
         assert_eq!(out, "done\ncleaned\nCanceled\nafter\n");
     }
 }
@@ -335,7 +339,7 @@ fn a_deferred_call_that_fails_after_a_cancel_fails_the_task() {
             f.unreachable("no");
             f.unit();
         });
-        let out = cancels_as_it_ends(b, &[clean], Canceled::During, within);
+        let out = cancels_as_it_ends(b, &[(false, clean)], Canceled::During, within);
         assert!(out.starts_with("Failed(Trapped("), "{out}");
     }
 }

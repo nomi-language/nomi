@@ -898,9 +898,9 @@ pub(crate) fn request_head(
 
 /// The first `User-Agent` of a request, which has one.
 fn own_agent<'a>(headers: &[&'a str]) -> Vec<&'a str> {
-    let mut named = headers.chunks_exact(2);
+    let mut named = headers.as_chunks::<2>().0.iter();
     let own = named.find(|header| canonical_key(header[0]) == "User-Agent");
-    own.map(<[&str]>::to_vec).unwrap_or_default()
+    own.map(|header| header.to_vec()).unwrap_or_default()
 }
 
 /// The name that a program sends which gives none: `nomi/0.0.2` when a release

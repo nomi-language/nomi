@@ -8,7 +8,7 @@ use crate::model::*;
 use crate::wire::{record, Counts, DecodeError, Reader, Result, Wire, Writer};
 
 /// The one version [`decode`] reads and [`encode`] writes.
-pub const FORMAT_VERSION: u64 = 62;
+pub const FORMAT_VERSION: u64 = 63;
 
 const MAGIC: &[u8] = b"NOMIIR\0";
 
@@ -458,7 +458,7 @@ mod tests {
             Instr::Call(call.clone()),
             Instr::Concat(Concat { pos: pos(3), dst: a, parts: List::NIL }),
             Instr::Defer(Defer { pos: pos(4), id: 1, on_error: true, call }),
-            Instr::RunDefer(RunDefer { pos: pos(5), id: 1 }),
+            Instr::RunDefer(RunDefer { pos: pos(5), id: 1, val: b }),
             Instr::FuncValue(FuncValue { pos: pos(6), dst: a, body: FUNC, self_capture: true, keeps: false, captures: vec![b].into() }),
             Instr::Assert(Assert {
                 pos: pos(7), dst: a, subj: b, kw: AssertKeyword::Check, text: NAME, mismatch: false, answer: c,

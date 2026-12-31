@@ -412,7 +412,7 @@ impl Builder<'_> {
         self.test_stmts(&block.stmts, tail)?;
         let last = block.stmts.last().map(|s| s.pos).filter(|p| !p.made);
         let mut at = last.unwrap_or(block.pos);
-        self.close_scope(at);
+        self.close_scope(at, Temp::NONE);
         // The checker gives the statement a value is the line alone.
         if let Some(body::StmtKind::Expr(e)) = block.stmts.last().map(|s| &s.kind) {
             let kept = matches!(&e.kind, ExprKind::Assert(a) if a.keyword != Keyword::Check);
@@ -483,7 +483,7 @@ impl Builder<'_> {
         }
         let open: Vec<Scope> = self.frame().scopes[to.depth..].to_vec();
         for scope in open.into_iter().rev() {
-            self.run_defers(at, &scope.defers);
+            self.run_defers(at, &scope.defers, Temp::NONE);
             if let Some(saved) = scope.saved {
                 self.restore_scope(at, saved);
             }
@@ -601,14 +601,14 @@ impl Builder<'_> {
             }
             ExprKind::Block(block) => {
                 self.test_block(block, tail)?;
-                self.close_scope(e.pos);
+                self.close_scope(e.pos, Temp::NONE);
                 Ok(())
             }
             ExprKind::Concurrent(name, block) => {
                 self.open_concurrent(e.pos, *name)?;
                 self.test_block(block, tail)?;
-                self.close_scope(block.pos);
-                self.close_scope(e.pos);
+                self.close_scope(block.pos, Temp::NONE);
+                self.close_scope(e.pos, Temp::NONE);
                 Ok(())
             }
             _ => {
@@ -657,7 +657,7 @@ impl Builder<'_> {
             self.stuck(at);
             return Ok(());
         }
-        self.close_scope(body.pos);
+        self.close_scope(body.pos, Temp::NONE);
         self.jump(body.pos, exit);
         Ok(())
     }

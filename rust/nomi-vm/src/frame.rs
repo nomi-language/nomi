@@ -14,6 +14,7 @@ use crate::again::Move;
 use crate::assertion::{Trace, Verdict};
 use crate::intrinsics::Intrinsic;
 use crate::link::{Code, Operand};
+use crate::machine::fails;
 use crate::make::wrong_kind;
 use crate::native::Native;
 use crate::scope::{Callee, Scope};
@@ -242,6 +243,17 @@ pub(crate) enum End {
     Verdict(Verdict),
 }
 
+impl End {
+    /// Whether the call ends in an error.
+    pub(crate) fn fails(&self) -> bool {
+        match self {
+            End::Return(value) => fails(value),
+            End::Failed(_) | End::Verdict(_) => true,
+            End::Tail(..) => false,
+        }
+    }
+}
+
 /// A function of the program's that is called, and the app fields that the
 /// function value it was called by kept.
 pub(crate) struct Function {
@@ -280,6 +292,14 @@ pub(crate) struct Deferred {
     /// It runs only when the function ends in an error.
     pub(crate) on_error: bool,
     pub(crate) call: Ready,
+}
+
+impl Deferred {
+    /// Whether it runs at an end of its scope, or drops: `fails` says whether
+    /// that is an end of the call in an error.
+    pub(crate) fn runs(&self, fails: bool) -> bool {
+        fails || !self.on_error
+    }
 }
 
 impl Stack {

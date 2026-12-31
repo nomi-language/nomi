@@ -53,7 +53,7 @@ pub(crate) type Headers<'a> = BTreeMap<String, Vec<&'a str>>;
 
 pub(crate) fn headers<'a>(flat: &[&'a str]) -> Headers<'a> {
     let mut headers = Headers::new();
-    for pair in flat.chunks_exact(2) {
+    for pair in flat.as_chunks::<2>().0 {
         headers
             .entry(canonical_key(pair[0]))
             .or_default()
@@ -434,7 +434,8 @@ fn raw_part<'a, 'b>(count: &[u8], items: &'b [&'a [u8]]) -> Option<RawPart<'a, '
         Ok(name) => canonical_key(name).into_bytes(),
         Err(_) => name.to_vec(),
     };
-    let headers = flat.chunks_exact(2).map(|pair| (name(pair[0]), pair[1]));
+    let (pairs, _) = flat.as_chunks::<2>();
+    let headers = pairs.iter().map(|pair| (name(pair[0]), pair[1]));
     let mut headers: Vec<_> = headers.collect();
     headers.sort_by(|a, b| a.0.cmp(&b.0));
     Some((headers, data, rest))

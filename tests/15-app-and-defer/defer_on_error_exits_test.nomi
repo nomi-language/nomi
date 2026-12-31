@@ -1,0 +1,248 @@
+// Which exits of a function run a `defer on error`: each that returns an `Err`
+// or a `None`, wherever the value is written, and each trap.
+import
+    std::actors.Actor
+    std::tasks.Task
+end
+
+typealias Log Actor<List<String>>
+
+fn note(log: Log, line: String) -> Unit
+    must Actor.update(log, fn lines -> lines + [line])
+end
+
+fn failing() -> Result<Int, String>
+    Err("no")
+end
+
+fn trap() -> Unit
+    _ = must failing()
+end
+
+fn last_expression(log: Log, result: Result<Int, String>) -> Result<Int, String>
+    defer on error note(log, "undo")
+    result
+end
+
+fn last_call(log: Log) -> Result<Int, String>
+    defer on error note(log, "undo")
+    failing()
+end
+
+fn last_return(log: Log) -> Result<Int, String>
+    defer on error note(log, "undo")
+    Err("no")
+end
+
+fn early_return(log: Log, result: Result<Int, String>) -> Result<Int, String>
+    defer on error note(log, "undo")
+    if True then return result
+    Ok(2)
+end
+
+fn tried(log: Log) -> Result<Int, String>
+    defer on error note(log, "undo")
+    n = try failing()
+    Ok(n)
+end
+
+fn two(log: Log) -> Result<Int, String>
+    defer on error note(log, "first")
+    defer note(log, "always")
+    defer on error note(log, "second")
+    Err("no")
+end
+
+fn option(log: Log, value: Option<Int>) -> Option<Int>
+    defer on error note(log, "undo")
+    value
+end
+
+fn early_option(log: Log, value: Option<Int>) -> Option<Int>
+    defer on error note(log, "undo")
+    if True then return value
+    Some(2)
+end
+
+fn tried_option(log: Log) -> Option<Int>
+    defer on error note(log, "undo")
+    none: Option<Int> = None
+    n = try none
+    Some(n)
+end
+
+// The block is not where the function returns, so its end is a normal exit.
+fn block_inside(log: Log) -> Result<Int, String>
+    inner =
+        begin
+            defer on error note(log, "undo")
+            failing()
+        end
+
+    note(log, "goes on")
+    Ok(if inner is Err(_) then 1 else 2)
+end
+
+fn last_if(log: Log, result: Result<Int, String>) -> Result<Int, String>
+    defer on error note(log, "function")
+
+    if True then
+        defer on error note(log, "branch")
+        result
+    else
+        Ok(2)
+    end
+end
+
+fn last_case(log: Log) -> Result<Int, String>
+    case 1
+        1 ->
+            defer on error note(log, "arm")
+            failing()
+
+        _ ->
+            Ok(2)
+    end
+end
+
+fn last_begin(log: Log) -> Result<Int, String>
+    begin
+        defer on error note(log, "begin")
+        failing()
+    end
+end
+
+fn last_concurrent(log: Log) -> Result<Int, String>
+    concurrent _scope
+        defer on error note(log, "concurrent")
+        failing()
+    end
+end
+
+fn returned_block(log: Log) -> Result<Int, String>
+    if True then
+        return begin
+            defer on error note(log, "block")
+            failing()
+        end
+    end
+
+    Ok(2)
+end
+
+fn in_a_lambda(log: Log) -> Result<Int, String>
+    undoes =
+        fn result: Result<Int, String> ->
+            defer on error note(log, "undo")
+            result
+        end
+
+    _ = undoes(Ok(1))
+    _ = undoes(Err("no"))
+    Ok(1)
+end
+
+// The callback returns the next state, and its `break` is a normal exit.
+fn in_a_loop(log: Log) -> Result<Int, String>
+    Iter.loop(Ok(0), fn state ->
+        defer on error note(log, "undo ${state}")
+
+        case state
+            Ok(n) when n < 2 -> Ok(n + 1)
+            Ok(_)            -> Err("no")
+            Err(_)           -> break Ok(9)
+        end
+    end)
+end
+
+fn traps(log: Log) -> Result<Int, String>
+    defer on error note(log, "undo")
+    trap()
+    Ok(1)
+end
+
+// A deferred call that traps is an error exit for the one before it.
+fn cleanup_traps(log: Log, early: Bool) -> Result<Int, String>
+    defer on error note(log, "undo")
+    defer trap()
+    if early then return Ok(1)
+    Ok(2)
+end
+
+// What `body` returned, and what it logged.
+fn logged<T>(body: (Log) -> T) -> (T, List<String>)
+    concurrent scope
+        log: Log = Actor.new(scope, [])
+        result = body(log)
+        (result, must Actor.get(log, fn lines -> lines))
+    end
+end
+
+// Whether `body` trapped, and what it logged.
+fn logged_as_it_traps<T>(body: (Log) -> T) -> (Bool, List<String>)
+    concurrent scope
+        log: Log = Actor.new(scope, [])
+        task = Task.spawn(scope, fn -> body(log))
+        trapped = Task.outcome(task) is .Failed(.Trapped(_))
+        (trapped, must Actor.get(log, fn lines -> lines))
+    end
+end
+
+group "a `defer on error` runs"
+    test "at a last expression that is an `Err`"
+        assert logged(fn log -> last_expression(log, Err("no"))) == (Err("no"), ["undo"])
+        assert logged(last_call) == (Err("no"), ["undo"])
+    end
+
+    test "at a `return` of an `Err`, last or not"
+        assert logged(last_return) == (Err("no"), ["undo"])
+        assert logged(fn log -> early_return(log, Err("no"))) == (Err("no"), ["undo"])
+    end
+
+    test "at a `try` of an `Err`"
+        assert logged(tried) == (Err("no"), ["undo"])
+    end
+
+    test "in its place among the others"
+        assert logged(two) == (Err("no"), ["second", "always", "first"])
+    end
+
+    test "at a `None` of a function that returns an `Option`"
+        assert logged(fn log -> option(log, None)) == (None, ["undo"])
+        assert logged(fn log -> early_option(log, None)) == (None, ["undo"])
+        assert logged(tried_option) == (None, ["undo"])
+    end
+
+    test "in a block that the function ends in"
+        assert logged(fn log -> last_if(log, Err("no"))) == (Err("no"), ["branch", "function"])
+        assert logged(last_case) == (Err("no"), ["arm"])
+        assert logged(last_begin) == (Err("no"), ["begin"])
+        assert logged(last_concurrent) == (Err("no"), ["concurrent"])
+        assert logged(returned_block) == (Err("no"), ["block"])
+    end
+
+    test "at each return of a lambda"
+        assert logged(in_a_lambda) == (Ok(1), ["undo"])
+        assert logged(in_a_loop) == (Ok(9), ["undo Ok(2)"])
+    end
+
+    test "at a trap, and at one of a deferred call"
+        assert logged_as_it_traps(traps) == (True, ["undo"])
+        assert logged_as_it_traps(fn log -> cleanup_traps(log, True)) == (True, ["undo"])
+        assert logged_as_it_traps(fn log -> cleanup_traps(log, False)) == (True, ["undo"])
+    end
+end
+
+group "a `defer on error` is dropped"
+    test "when the function returns an `Ok` or a `Some`"
+        assert logged(fn log -> last_expression(log, Ok(1))) == (Ok(1), [])
+        assert logged(fn log -> early_return(log, Ok(1))) == (Ok(1), [])
+        assert logged(fn log -> option(log, Some(1))) == (Some(1), [])
+        assert logged(fn log -> early_option(log, Some(1))) == (Some(1), [])
+        assert logged(fn log -> last_if(log, Ok(1))) == (Ok(1), [])
+    end
+
+    test "at the end of a block that the function goes on after"
+        assert logged(block_inside) == (Ok(1), ["goes on"])
+    end
+end

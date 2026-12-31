@@ -118,7 +118,7 @@ fn is_mp4(data: &[u8]) -> bool {
     {
         return false;
     }
-    let brands = data[..size].chunks_exact(4).enumerate();
+    let brands = data[..size].as_chunks::<4>().0.iter().enumerate();
     // The fourth word is a version.
     let mut brands = brands.filter(|&(at, _)| at >= 2 && at != 3);
     brands.any(|(_, brand)| brand.starts_with(b"mp4"))

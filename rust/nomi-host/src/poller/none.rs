@@ -3,14 +3,16 @@
 
 use std::io::Result;
 use std::net::SocketAddr;
-use std::task::{Context, Poll, Waker};
+use std::task::{Context, Poll};
 use std::time::Duration;
 
 pub(crate) enum TcpListener {}
 pub(crate) enum TcpStream {}
 pub(crate) enum UdpSocket {}
 
-pub(crate) fn enter() -> Result<()> {
+pub(crate) struct EnterGuard;
+
+pub(crate) fn enter() -> Result<EnterGuard> {
     Err(std::io::ErrorKind::Unsupported.into())
 }
 
@@ -18,11 +20,7 @@ pub(crate) fn watched<S, T>(_: S, _: impl FnOnce(S) -> Result<T>) -> Result<T> {
     Err(std::io::ErrorKind::Unsupported.into())
 }
 
-pub(crate) trait Task {
-    fn go(&mut self, waker: &Waker) -> Option<bool>;
-}
-
-pub(crate) fn every<T: Task>(_: Duration, _: impl Fn() -> Option<T>) -> Result<()> {
+pub(crate) fn every<T>(_: Duration, _: impl Fn() -> Option<T>) -> Result<()> {
     Err(std::io::ErrorKind::Unsupported.into())
 }
 

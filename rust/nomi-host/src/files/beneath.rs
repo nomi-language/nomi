@@ -91,15 +91,7 @@ pub(super) enum Slash {
     Directory,
     /// A directory, or nothing.
     DirectoryToBe,
-    /// The operation does not follow a link before the slash either.
-    Nothing,
 }
-
-/// What Go has a slash ask for of a directory that is made.
-const OF_A_NEW_DIRECTORY: Slash = match cfg!(any(target_os = "linux", target_os = "openbsd")) {
-    true => Slash::Nothing,
-    false => Slash::DirectoryToBe,
-};
 
 /// A name in an open directory.
 pub(super) struct Place<'a> {
@@ -380,7 +372,11 @@ impl Root {
     }
 
     pub(super) fn make_dir(&self, path: &str, mode: Mode) -> Result<(), Fault> {
-        self.at(path, OF_A_NEW_DIRECTORY, |place| Ok(place.make_dir(mode)?))
+        self.at(
+            path,
+            Slash::DirectoryToBe,
+            |place| Ok(place.make_dir(mode)?),
+        )
     }
 
     /// Makes a directory and those above it, but for the ones that are there.
@@ -400,7 +396,7 @@ impl Root {
             }
             entered => entered.map_err(opening),
         };
-        self.search(path, OF_A_NEW_DIRECTORY, enter, |place| {
+        self.search(path, Slash::DirectoryToBe, enter, |place| {
             let made = place.make_dir(mode);
             let there = match made {
                 Err(Errno::EXIST) => place.stat(false).ok().map(|info| file_type(&info)),
@@ -426,7 +422,7 @@ impl Root {
 
 /// Checks what is before the slash that a path ends in, if it does.
 fn ends_in_slash(place: &Place, slash: Slash) -> Result<(), Stop> {
-    if !place.slash || slash == Slash::Nothing {
+    if !place.slash {
         return Ok(());
     }
     match place.stat(false) {

@@ -8,6 +8,7 @@
 //! and whatever would open a connection is unsupported.
 
 use std::io::{Error, ErrorKind};
+#[cfg(not(target_family = "wasm"))]
 use std::sync::OnceLock;
 
 use nomi_crypto::x509::{self, Chain, KeyPair, Pool, Refusal};
@@ -24,7 +25,9 @@ use crate::{argument, fault, Acting, Context, Reply};
 #[cfg_attr(target_family = "wasm", path = "tls/none.rs")]
 mod session;
 
-pub(crate) use session::{Secure, Shaking};
+#[cfg(not(target_family = "wasm"))]
+pub(crate) use session::Secure;
+pub(crate) use session::Shaking;
 
 /// The name and the fields of a `tls.Error`.
 type Parts = Vec<String>;
@@ -66,6 +69,7 @@ fn certificate(certificates: &[u8], key: &[u8]) -> Result<Reply, Halt> {
 enum Roots {
     /// Those the machine trusts.
     System,
+    #[cfg_attr(target_family = "wasm", allow(dead_code))] // No peer is checked there.
     Own(Shared<Pool>),
 }
 
@@ -75,11 +79,14 @@ pub(crate) struct TlsConfig {
     certificates: Vec<Shared<Certificate>>,
     /// What rustls has of it, which holds the sessions that a later
     /// connection resumes.
+    #[cfg(not(target_family = "wasm"))]
     made: OnceLock<session::Made>,
 }
 
-/// What a program asks of TLS.
+/// What a program asks of TLS. In WebAssembly it asks too, and what is wrong of
+/// it is said, but no connection comes of it.
 #[derive(Clone)]
+#[cfg_attr(target_family = "wasm", allow(dead_code))]
 struct Asks {
     is_server: bool,
     roots: Roots,
@@ -138,6 +145,7 @@ impl TlsConfig {
         Shared::new(TlsConfig {
             asks,
             certificates,
+            #[cfg(not(target_family = "wasm"))]
             made: OnceLock::new(),
         })
     }
@@ -348,7 +356,9 @@ impl Facts {
     }
 }
 
-/// Why a handshake came to nothing.
+/// Why a handshake came to nothing. In WebAssembly there is no handshake, so no
+/// one makes any of these.
+#[cfg_attr(target_family = "wasm", allow(dead_code))]
 pub(crate) enum Broke {
     /// The peer's certificate is not trusted.
     Verification {
@@ -422,6 +432,7 @@ pub(crate) struct Hello {
     schemes: Vec<u16>,
     curves: Vec<u16>,
     /// The curves of which it sent its share of a key already.
+    #[cfg(not(target_family = "wasm"))]
     shares: Vec<u16>,
 }
 
@@ -432,26 +443,30 @@ impl Opaque for Hello {
 }
 
 /// Takes `count` octets off the front.
+#[cfg(not(target_family = "wasm"))]
 fn take<'a>(from: &mut &'a [u8], count: usize) -> Option<&'a [u8]> {
     let (taken, rest) = from.split_at_checked(count)?;
     *from = rest;
     Some(taken)
 }
 
+#[cfg(not(target_family = "wasm"))]
 fn number(from: &mut &[u8], octets: usize) -> Option<usize> {
     let digits = take(from, octets)?;
     Some(digits.iter().fold(0, |n, &b| n << 8 | usize::from(b)))
 }
 
 /// What comes after its own length, which so many octets write.
+#[cfg(not(target_family = "wasm"))]
 fn list<'a>(from: &mut &'a [u8], octets: usize) -> Option<&'a [u8]> {
     let count = number(from, octets)?;
     take(from, count)
 }
 
+#[cfg(not(target_family = "wasm"))]
 fn pairs(octets: &[u8]) -> Vec<u16> {
-    let pairs = octets.chunks_exact(2);
-    pairs.map(|b| u16::from_be_bytes([b[0], b[1]])).collect()
+    let pairs = octets.as_chunks::<2>().0.iter();
+    pairs.map(|&pair| u16::from_be_bytes(pair)).collect()
 }
 
 /// Go's numbers for the versions 10 to 13.
@@ -462,6 +477,7 @@ fn wire_version(version: i64) -> u16 {
 impl Hello {
     /// Reads the message that a handshake begins with, or answers `None`
     /// when it is not one.
+    #[cfg(not(target_family = "wasm"))]
     fn parse(config: &Shared<TlsConfig>, message: &[u8]) -> Option<Hello> {
         let mut rest = message;
         if number(&mut rest, 1)? != 1 {
@@ -535,6 +551,7 @@ impl Hello {
     }
 
     /// Which of the curves of a server, the best first, Go chooses.
+    #[cfg(not(target_family = "wasm"))]
     fn curve(&self, own: &[u16]) -> Option<u16> {
         if self.version() == Some(12) {
             let mut curves = self.curves.iter().copied();

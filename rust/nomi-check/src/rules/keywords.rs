@@ -339,7 +339,7 @@ impl Found {
             return None;
         };
         let data = sources.locale_data();
-        let read = Some(&params[..]).filter(|_| !noun);
+        let read = (!noun).then_some(&params[..]);
         if let Some(data) = data {
             if noun
                 && !nomi_locale::grammar(data, &locales.source)

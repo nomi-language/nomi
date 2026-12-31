@@ -26,7 +26,7 @@ impl Run {
         let screen = Live::default();
         let display = Display::on(screen.clone());
         let host = Host {
-            display: Some(display.clone()).filter(|_| draws),
+            display: draws.then_some(display.clone()),
             output: Some(screen.written.sink()),
             ..host
         };

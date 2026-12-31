@@ -661,15 +661,9 @@ impl<'a> Machine<'a> {
         at.leaving = true;
         let boot = self.cx.program.code(at.func)?.boot;
         let rest = at.rest();
-        let keeps_errors = match &end {
-            End::Return(value) => failed(value) == Some(true),
-            End::Failed(_) | End::Verdict(_) => true,
-            End::Tail(..) => false,
-        };
-        rest.deferred.retain(|d| keeps_errors || !d.on_error);
         if boot && !matches!(end, End::Failed(_)) {
             let mut cleanup = self.cx.world.boot_cleanup();
-            cleanup.append(&mut rest.deferred);
+            cleanup.extend(rest.deferred.drain(..).filter(|d| d.runs(end.fails())));
         }
         rest.end = Some(end);
         Ok(())
@@ -678,16 +672,20 @@ impl<'a> Machine<'a> {
     /// Runs the next call that a call that is leaving deferred, or ends it.
     fn leave(&mut self) -> Progress {
         let at = self.stack.nomi().ok_or_else(nothing)?;
-        let cleaned = at.unshield();
-        if let Some(deferred) = at.rest().deferred.pop() {
-            let came = self.clean(deferred)?;
-            return self.came(came);
-        }
-        if cleaned {
+        if at.unshield() {
             self.safe_point()?;
         }
         let at = self.stack.nomi().ok_or_else(nothing)?;
-        let end = at.rest().end.take().unwrap_or(End::Return(Value::Unit));
+        let rest = at.rest();
+        // A deferred call that failed, or a cancel, is an error for the rest.
+        let fails = rest.end.as_ref().is_some_and(End::fails);
+        while let Some(deferred) = rest.deferred.pop() {
+            if deferred.runs(fails) {
+                let came = self.clean(deferred)?;
+                return self.came(came);
+            }
+        }
+        let end = rest.end.take().unwrap_or(End::Return(Value::Unit));
         if let End::Return(value) = &end {
             if self.stops_before(value, true) {
                 if let Some(at) = self.stack.nomi() {
@@ -894,7 +892,7 @@ impl<'a> Machine<'a> {
                         let trace = &mut at.rest().trace;
                         assertion::observe(program, &program.image[func], record, &answer, trace)?;
                     }
-                    Link::RunDefer(_) => {
+                    Link::RunDefer(..) => {
                         if at.unshield() && cx.own.token.is_canceled() && !at.shielded() {
                             return Err(Halt::Canceled);
                         }
@@ -1053,14 +1051,14 @@ impl<'a> Machine<'a> {
                         self.answer = Some(Value::Unit);
                         continue 'innermost;
                     }
-                    Link::RunDefer(id) => {
+                    Link::RunDefer(id, returns) => {
                         let last = at.rest().deferred.pop();
                         match last.filter(|d| d.id == *id) {
-                            Some(d) if d.on_error => Value::Unit,
-                            Some(d) => {
+                            Some(d) if d.runs(temps.peek(*returns).is_some_and(fails)) => {
                                 let came = self.clean(d)?;
                                 goes_on!(self.came(came))
                             }
+                            Some(_) => Value::Unit,
                             None => {
                                 let what = "the end of a defer that is not the last";
                                 return Err(Halt::malformed(what));
@@ -1301,6 +1299,11 @@ fn dispatch(
         }
     }
     Ok(func)
+}
+
+/// Whether a function that returns `value` fails.
+pub(crate) fn fails(value: &Value) -> bool {
+    failed(value) == Some(true)
 }
 
 /// Whether a `try` of `value` returns it, or `None` for a value it does not
@@ -1602,31 +1605,74 @@ mod tests {
         assert_eq!(out, "deferred\nlast\n");
     }
 
+    /// What ends the scope of a deferred call.
+    #[derive(Clone, Copy, Debug)]
+    enum Ends {
+        /// The function's return.
+        Return,
+        /// The end of its block, where the function returns.
+        Returning,
+        /// The end of its block, after which the function goes on.
+        Within,
+    }
+
     #[test]
     fn a_call_deferred_on_error_runs_on_an_error() {
-        let (mut b, [say, _]) = cleanups();
-        let names = ["none", "some", "trap"];
-        let syms = names.map(|n| b.symbol(n));
-        for (name, sym) in names.into_iter().zip(syms) {
-            b.func(sym, 0, false, |f| {
-                let text = f.text(name);
-                f.defer(1, true, say, &[text]);
-                f.line = 8;
-                if name == "trap" {
-                    f.unreachable("body");
-                }
-                let items: &[Temp] = if name == "some" { &[text] } else { &[] };
-                let items = f.list(items);
-                let answer = f.intrinsic("List.first", &[items]);
-                f.ret(answer);
-            });
-        }
-        let out = b.printed(|f| {
-            for sym in syms {
-                f.call(sym, &[]);
+        for (ends, out) in [
+            (Ends::Return, "none\ntrap\n"),
+            (Ends::Returning, "none\ntrap\n"),
+            (Ends::Within, "trap\n"),
+        ] {
+            let (mut b, [say, _]) = cleanups();
+            let names = ["none", "some", "trap"];
+            let syms = names.map(|n| b.symbol(n));
+            for (name, sym) in names.into_iter().zip(syms) {
+                b.func(sym, 0, false, |f| {
+                    let text = f.text(name);
+                    f.defer(1, true, say, &[text]);
+                    f.line = 8;
+                    if name == "trap" {
+                        f.unreachable("body");
+                    }
+                    let items: &[Temp] = if name == "some" { &[text] } else { &[] };
+                    let items = f.list(items);
+                    let answer = f.intrinsic("List.first", &[items]);
+                    match ends {
+                        Ends::Return => {}
+                        Ends::Returning => f.returns_as_ends(1, answer),
+                        Ends::Within => f.run_defer(1),
+                    }
+                    f.ret(answer);
+                });
             }
-        });
-        assert_eq!(out, "none\ntrap\nline 8: unreachable: body");
+            let printed = b.printed(|f| {
+                for sym in syms {
+                    f.call(sym, &[]);
+                }
+            });
+            let out = format!("{out}line 8: unreachable: body");
+            assert_eq!(printed, out, "{ends:?}");
+        }
+    }
+
+    #[test]
+    fn a_deferred_call_that_fails_is_an_error_for_those_before_it() {
+        for ends in [Ends::Return, Ends::Returning, Ends::Within] {
+            let (b, [say, fail]) = cleanups();
+            let out = b.printed(|f| {
+                let texts = ["a", "b"].map(|t| f.text(t));
+                f.defer(1, true, say, &[texts[0]]);
+                f.line = 7;
+                f.defer(2, false, fail, &[texts[1]]);
+                match ends {
+                    Ends::Return => {}
+                    Ends::Returning => f.returns_as_ends(2, texts[0]),
+                    Ends::Within => f.run_defer(2),
+                }
+            });
+            let cleanup = "line 7: deferred cleanup failed: line 3: unreachable: cleanup";
+            assert_eq!(out, format!("b\na\n{cleanup}"), "{ends:?}");
+        }
     }
 
     #[test]

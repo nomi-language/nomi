@@ -534,7 +534,7 @@ impl Candidate<'_> {
                 commas.push(i);
             }
             if depth <= 0 {
-                close = Some(i).filter(|_| x.text == ">");
+                close = (x.text == ">").then_some(i);
                 break;
             }
         }

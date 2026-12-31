@@ -334,7 +334,7 @@ impl Asks<'_> {
             Err(why) => return Ok(Err(why)),
         }
         let mut has_agent = false;
-        for pair in self.headers.chunks_exact(2) {
+        for pair in self.headers.as_chunks::<2>().0 {
             match &*canonical_key(pair[0]) {
                 "Host" | "Content-Length" => {}
                 "Connection" | "Proxy-Connection" | "Transfer-Encoding" | "Upgrade"
@@ -450,7 +450,8 @@ impl Flight {
             Ok(request) => request,
             Err(why) => return Ok(Err(why)),
         };
-        let after = asks.trailers.chunks_exact(2).map(|pair| (pair[0], pair[1]));
+        let (pairs, _) = asks.trailers.as_chunks::<2>();
+        let after = pairs.iter().map(|pair| (pair[0], pair[1]));
         let trailers = fields(after);
         session.open.fetch_add(1, Ordering::Relaxed);
         Ok(Ok(Flight {

@@ -10,8 +10,8 @@
 # T <transcript line>, verbatim
 population corpus
 what one record per .nomi file under tests/, run as the command that owns it would: `nomi test` when the file declares tests, `nomi run` otherwise. N is its case count, each `subtests` row a case.
-records 767
-declared-cases 4414
+records 768
+declared-cases 4424
 failing 0
 C 01-foundations/block_scoping/block_scoping_test.nomi
 E 0
@@ -3918,6 +3918,22 @@ N 1
 H 38af0e0623a4501930ac81951b0feca1ffd3949ca735e0fb80c557eda832efb0
 T ok <root>/tests/15-app-and-defer/defer_cleanup_test.nomi :: defer runs on normal exit failed acquire and early return
 T test result: ok. 1 passed, 0 failed
+T
+C 15-app-and-defer/defer_on_error_exits_test.nomi
+E 0
+N 10
+H 3a0b28784243f067d0b7502dc6cd56c3f4eed1a17bddb07f52c406c27f3ef8df
+T ok <root>/tests/15-app-and-defer/defer_on_error_exits_test.nomi :: a `defer on error` runs / at a last expression that is an `Err`
+T ok <root>/tests/15-app-and-defer/defer_on_error_exits_test.nomi :: a `defer on error` runs / at a `return` of an `Err`, last or not
+T ok <root>/tests/15-app-and-defer/defer_on_error_exits_test.nomi :: a `defer on error` runs / at a `try` of an `Err`
+T ok <root>/tests/15-app-and-defer/defer_on_error_exits_test.nomi :: a `defer on error` runs / in its place among the others
+T ok <root>/tests/15-app-and-defer/defer_on_error_exits_test.nomi :: a `defer on error` runs / at a `None` of a function that returns an `Option`
+T ok <root>/tests/15-app-and-defer/defer_on_error_exits_test.nomi :: a `defer on error` runs / in a block that the function ends in
+T ok <root>/tests/15-app-and-defer/defer_on_error_exits_test.nomi :: a `defer on error` runs / at each return of a lambda
+T ok <root>/tests/15-app-and-defer/defer_on_error_exits_test.nomi :: a `defer on error` runs / at a trap, and at one of a deferred call
+T ok <root>/tests/15-app-and-defer/defer_on_error_exits_test.nomi :: a `defer on error` is dropped / when the function returns an `Ok` or a `Some`
+T ok <root>/tests/15-app-and-defer/defer_on_error_exits_test.nomi :: a `defer on error` is dropped / at the end of a block that the function goes on after
+T test result: ok. 10 passed, 0 failed
 T
 C 15-app-and-defer/defer_on_error_test.nomi
 E 0
