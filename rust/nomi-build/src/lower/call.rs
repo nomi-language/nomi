@@ -594,10 +594,12 @@ impl Builder<'_> {
         self.ask(id, target, slot);
         let own: Vec<Ty> = decl.type_params.iter().filter_map(find).collect();
         let sym = self.row_method(&interface, &decl, &of, &own, slot);
+        // One after `slot` is given to its default last.
+        let last = slot.unwrap_or(usize::MAX);
         Ok(Out {
             form: CalleeForm::Dispatched,
             key_at: match by {
-                By::Value(at) => at as i64,
+                By::Value(at) => at.min(last) as i64,
                 By::Bound => -1,
             },
             ..Out::direct(sym, tail)
@@ -749,7 +751,9 @@ impl Builder<'_> {
             }
             _ => {
                 let ty = self.val(ty);
-                crate::text::val_type(&self.pool.image, Some(ty))
+                let image = &self.pool.image;
+                let instance = crate::text::instance_key(image, ty);
+                instance.unwrap_or_else(|| crate::text::val_type(image, Some(ty)))
             }
         };
         self.pool.plain("dispatch", &ty)
@@ -821,7 +825,12 @@ impl Builder<'_> {
         if let ("update", [Arg::Value(base), Arg::Value(with)]) = (&*name, c.args.as_slice()) {
             return self.struct_update(e, c, base, with, ty);
         }
-        let raw: Vec<Val> = self.raw_arguments(c)?.into_iter().flatten().collect();
+        let mut raw: Vec<Val> = self.raw_arguments(c)?.into_iter().flatten().collect();
+        if matches!(&*name, "equal?" | "compare") {
+            for v in &mut raw {
+                *v = self.converted(e.pos, *v, ty)?;
+            }
+        }
         let at = match c.args.first() {
             // It is where the value is shown.
             Some(Arg::Value(value)) if &*name == "to_string" => value.pos,

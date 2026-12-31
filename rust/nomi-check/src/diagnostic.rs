@@ -721,9 +721,18 @@ pub enum Problem {
         tag: Name,
         shape: Box<str>,
     },
+    /// The type of a tag has a second function that reads a literal's text:
+    /// its own at `line`, or that of its impl of `interface`.
+    TwoLiteralHandlers {
+        name: Name,
+        interface: Option<Name>,
+        line: u32,
+    },
     NoLiteralHandler {
         name: Name,
     },
+    /// A route whose parameters no text can say, and why.
+    RouteParams(Box<str>),
     /// A `try` of a value that is no `Option` and no `Result`.
     TryOfPlain {
         ty: TypeId,
@@ -844,6 +853,9 @@ pub enum Problem {
         ty: TypeId,
         /// What a subtype is one of in the end.
         base: TypeId,
+        /// Whether an opaque type keeps this file from writing one, so that
+        /// no form of it is one to name.
+        opaque: bool,
     },
     NotNumeric {
         ty: TypeId,
@@ -1576,6 +1588,36 @@ impl Problem {
                      a type with an `impl Literal for {tag}` block"
                 )
             }
+            Problem::RouteParams(why) => format!(
+                "a route's parameters are read from its path and written into links as text: {why}"
+            ),
+            Problem::TwoLiteralHandlers {
+                name,
+                interface,
+                line,
+            } => {
+                let name = text(name);
+                let (rival, remedy) = match interface {
+                    Some(of) => {
+                        let of = format!("`impl {} for {name}`", text(of));
+                        (
+                            format!("{of} also declares `from_fragments`, at line {line}"),
+                            format!("rename one of them, or drop {of}"),
+                        )
+                    }
+                    None => (
+                        format!(
+                            "`{name}.from_fragments` also names the type function declared at \
+                             line {line}"
+                        ),
+                        format!("move one of them out of `impl {name}` or rename it"),
+                    ),
+                };
+                format!(
+                    "typed literal '{name}\"...\"' is ambiguous: {rival}, and a typed literal has no \
+                     way to say which one it means — {remedy}"
+                )
+            }
             Problem::NoLiteralHandler { name } => {
                 let name = text(name);
                 format!(
@@ -1777,7 +1819,7 @@ impl Problem {
                     ),
                 }
             }
-            Problem::NotAStruct { ty, base } => {
+            Problem::NotAStruct { ty, base, .. } => {
                 let shape = match program.types.kind(*ty) {
                     TypeKind::Named(decl, _) => program.type_decl(*decl).map(|x| &x.shape),
                     _ => None,

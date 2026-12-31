@@ -75,6 +75,22 @@ pub fn val_type(image: &Image, ty: Option<ValTypeId>) -> String {
     out
 }
 
+/// What an instance of a generic type is known by, its name and arguments,
+/// and `None` for any other type (`ValType.InstanceKey` in internal/ir).
+pub fn instance_key(image: &Image, ty: ValTypeId) -> Option<String> {
+    let t = &image[ty];
+    let args = match t.kind {
+        ValKind::Struct | ValKind::Enum => &t.elems[..],
+        ValKind::Distinct => t.elems.get(1..)?,
+        _ => return None,
+    };
+    if args.is_empty() {
+        return None;
+    }
+    let args: Vec<String> = args.iter().map(|&x| val_type(image, Some(x))).collect();
+    Some(format!("{}<{}>", sym_text(image, t.sym), args.join(", ")))
+}
+
 fn text(image: &Image, id: StrId) -> String {
     String::from_utf8_lossy(&image[id]).into_owned()
 }

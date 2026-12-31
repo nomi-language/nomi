@@ -319,6 +319,7 @@ use nomi_syntax::token::Pos;
 use diagnostic::{Diagnostic, Problem};
 use mispattern::Mispattern;
 use rules::repeats::Miswritten;
+use rules::visibility::Unseen;
 use table::HashMap;
 use unreached::Unreached;
 
@@ -575,6 +576,11 @@ impl Found {
                     Problem::Idle(_)
                     | Problem::Miswritten(Miswritten::Declared { .. } | Miswritten::Given { .. }) => {
                         idle.push(x)
+                    }
+                    // A name is looked up before what it is used for is
+                    // checked.
+                    Problem::Unseen(ref of) if matches!(**of, Unseen::Name { .. }) => {
+                        placed.push((x.pos, x))
                     }
                     _ => later.push(x),
                 }

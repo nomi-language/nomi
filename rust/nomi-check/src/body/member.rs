@@ -20,7 +20,7 @@ use crate::unreached::{Holder, Unreached};
 use super::names::Found;
 use super::pattern::FieldType;
 use super::solve::Opening;
-use super::syntax::{is_old, names_in};
+use super::syntax::{is_old, names_in, starts_at};
 use super::{Checker, Frame, Ty};
 
 /// What a name written as an expression turned out to be.
@@ -647,8 +647,16 @@ impl<'a> Checker<'_, 'a> {
             Meaning::Function(x) => Some(x.ty),
             Meaning::Once(_) => self.once_type(decl),
             Meaning::Variant(_) if self.refuse_opaque_variant(pos, decl) => None,
-            Meaning::Variant(x) if callee || self.holds(&x) => Some(x.ty),
-            Meaning::Variant(x) => Some(self.instance(decl, x.ty)),
+            Meaning::Variant(x) => {
+                let embedded = x.embedded.and_then(|x| self.named(x));
+                if let Some((embedded, _)) = embedded.filter(|_| !callee) {
+                    self.ruled_function(pos, decl, embedded);
+                }
+                match callee || self.holds(&x) {
+                    true => Some(x.ty),
+                    false => Some(self.instance(decl, x.ty)),
+                }
+            }
             Meaning::Member(x) => {
                 let interface = self.program().decls[decl].parent;
                 interface.and_then(|interface| self.member_signature(interface, &x))
@@ -726,9 +734,16 @@ impl<'a> Checker<'_, 'a> {
             Shape::Distinct {
                 inner: Some(inner), ..
             } => {
-                self.refuse_opaque(pos, decl);
+                if !self.refuse_opaque(pos, decl) {
+                    self.ruled_function(dotted.map_or(pos, starts_at), decl, decl);
+                }
                 let inner = self.program().types.substitute(inner, &of.params, &holes);
                 Some(self.program().types.func(&[inner], whole))
+            }
+            Shape::Subtype { .. } => {
+                self.ruled_function(dotted.map_or(pos, starts_at), decl, decl);
+                let base = self.program().subtype_base(whole);
+                Some(self.program().types.func(&[base], whole))
             }
             _ => {
                 let (at, name) = match dotted {

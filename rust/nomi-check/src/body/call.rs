@@ -274,6 +274,8 @@ impl<'a> Checker<'_, 'a> {
         let found = self.reference(func, true);
         self.record(func, found.ty);
         match found.decl {
+            // One that this file may not build.
+            Some(decl) if found.ty.is_none() && self.variant(decl).is_some() => None,
             Some(decl) => {
                 let mut callee = self.callee_of(decl, found.owner);
                 if let (Some(x), Some(ty)) = (&mut callee, found.ty) {
@@ -628,7 +630,15 @@ impl<'a> Checker<'_, 'a> {
         }
         let args = &own[..];
         self.prefer_operator(&mut callee, args.len());
+        let before = self.program().diagnostics.len();
         let Some(said) = self.type_args((at, pos), &callee, type_args) else {
+            // How many arguments a stage takes is said first.
+            if args.first().is_some_and(|x| x.piped) {
+                let counted = self.program().diagnostics.len() - before;
+                let slots = self.place(&callee, args);
+                self.count(at, &callee, args, &slots);
+                self.program().diagnostics[before..].rotate_left(counted);
+            }
             self.arguments(args);
             return Applied::default();
         };
@@ -739,7 +749,11 @@ impl<'a> Checker<'_, 'a> {
                             self.fill_in(&opening, part, &seed.given);
                         }
                     }
-                    let asked = self.asked_by(&opening, param, arg.node);
+                    let mut asked = self.asked_by(&opening, param, arg.node);
+                    if callee.builds && self.refuses_literal(argument(arg.node), asked) {
+                        // It is the type that is built that does not fit.
+                        asked = self.base(asked);
+                    }
                     let node = if callee.params.is_empty() {
                         argument(arg.node)
                     } else {
@@ -758,13 +772,16 @@ impl<'a> Checker<'_, 'a> {
                 have = self.proven_by_seed(&opening, arg.node, param, have, &seed.proof);
             }
             let fits = self.meet(&mut opening, param, have, arg.node);
-            if !self.call_form(&callee, &arg, ret, (param, have, fits)) && !fits {
+            let said = self.already_built(&callee, &arg, ret, have)
+                || self.call_form(&callee, &arg, ret, (param, have, fits));
+            if !said && !fits {
                 self.refuse(&mut opening, &callee, i, &arg, param, have);
             }
             self.learn(&opening, &callee);
         }
         self.body.patch = patch;
         self.settle(&mut opening, &callee, ret, want);
+        self.unnamed_instance(&callee);
         let mut through = callee.through.clone();
         if let Some(through) = &mut through {
             through.types(&mut |ty| self.open_type(&opening, ty));
@@ -893,12 +910,20 @@ impl<'a> Checker<'_, 'a> {
             return self.program().diagnostics.push(found);
         }
         let before = self.program().diagnostics.len();
+        let route = arg.name().is_none();
+        let route = route.then(|| self.other_route(callee, want, have));
         if lacks {
             // As in Go, at the `.` or the `(` of what is written.
             let at = (node.head.pos, node);
             self.mismatch(Misfit::Lacks(label.into()), at, want, have);
         } else {
             self.mismatch(label, at, want, have);
+        }
+        if let (Some(help), Some(x)) = (
+            route.flatten(),
+            self.program().diagnostics[before..].first_mut(),
+        ) {
+            x.help.insert(0, help);
         }
         if self.unites(callee.decl, want, have) {
             for x in &mut self.program().diagnostics[before..] {
@@ -907,6 +932,46 @@ impl<'a> Checker<'_, 'a> {
                 x.help.insert(0, help.into());
             }
         }
+    }
+
+    /// The function of `Route` that takes the route or the handler `have`,
+    /// where a call of another of them takes a `want`.
+    fn other_route(&mut self, callee: &Callee<'a>, want: TypeId, have: TypeId) -> Option<String> {
+        let route = self.known(Item::Route)?;
+        let decl = callee.decl.filter(|x| {
+            let program = &self.declared.program;
+            let holder = program.decls[*x].holder.map(|x| &program.impls[x]);
+            holder.is_some_and(|x| x.receiver == Some(route) && x.interface.is_none())
+        });
+        let name = decl.map(|x| self.text(self.name_of(x)).to_string());
+        let by = name.as_deref().unwrap_or("");
+        let (want, have) = (self.resolved(want), self.resolved(have));
+        if let ("to_with", TypeKind::Func(asked)) = (by, self.kind(want).clone()) {
+            let TypeKind::Func(given) = self.kind(have).clone() else {
+                return None;
+            };
+            let none = asked.params.len() == 2 && self.is_unit(asked.params[1]);
+            return (none && given.params.len() == 1).then(|| {
+                "this route has no parameters; use `Route.to(route, fn request -> ...)`, whose \
+                 handler takes only the request"
+                    .to_string()
+            });
+        }
+        let params = self.takes_params(want, have)?;
+        let has = format!(
+            "this route has parameters, `{}`",
+            self.program().display(params)
+        );
+        Some(match by {
+            "path" => {
+                format!("{has}; use `Route.path_with(route, params)` to fill them into the link")
+            }
+            "to" => format!(
+                "{has}; use `Route.to_with(route, fn request, params -> ...)` to hand them to \
+                 the handler"
+            ),
+            _ => format!("{has}; a `Route<Unit>` has none"),
+        })
     }
 
     /// Whether a call of `decl` is a `Set.add` of an element, not of a set.
@@ -1284,7 +1349,7 @@ impl<'a> Checker<'_, 'a> {
         let told = piped && matches!(callee.written, Written::As(_));
         if got > most || few && !told {
             // The arguments that are too many, or else the call.
-            let more = args.get(most).zip(args.last());
+            let more = args.get(most).filter(|x| !x.piped).zip(args.last());
             let place = match more {
                 Some((first, last)) => Extent {
                     start: starts_at(first.node),

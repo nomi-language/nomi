@@ -374,7 +374,7 @@ C TestDisplayRecord_ATypedLiteralsFailureRendersByItsRecord@32a3b72c
 A run main.nomi
 E 1
 N 0
-H 5ba6f00a85601b530cbc44da961bf87d7a9450ed937fd2b341df7d7b9414456b
+H ed6afc9874c7b893414ddcc6e9381e038db7a191c66fe195dd9be488d7f2fbdd
 S -- main.nomi 965 --
 S import std::literals.{Fragment, Literal}
 S
@@ -444,6 +444,12 @@ S end
 S
 S
 T --- stderr ---
+T error: typed literal A"y" is invalid: bad: no
+T   --> main.nomi:60:9
+T    |
+T 60 |     (x, A"y")
+T    |         ^^^^
+T
 T error: typed literal A"x" is invalid: bad: no
 T   --> main.nomi:64:10
 T    |
@@ -467,10 +473,4 @@ T   --> main.nomi:64:28
 T    |
 T 64 |     _ = (A"x", B"x", C"x", D"x", pair(1))
 T    |                            ^^^^
-T
-T error: typed literal A"y" is invalid: bad: no
-T   --> main.nomi:60:9
-T    |
-T 60 |     (x, A"y")
-T    |         ^^^^
 T

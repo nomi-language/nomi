@@ -1,0 +1,619 @@
+//! What the compiler says of a program that it refuses.
+
+use std::collections::BTreeMap;
+
+use nomi_check::arena::FileId;
+use nomi_check::render::Report;
+use nomi_compile::{Refused, Setting};
+
+/// What is said of the program of `files`, whose first is its entry: each error
+/// with its place, and then its help.
+fn said(files: &[(&str, &str)]) -> Vec<String> {
+    let mut sources = nomi_compile::std::shared().clone();
+    let mut names: BTreeMap<FileId, String> = BTreeMap::new();
+    for (name, text) in files {
+        let file = sources.add("", name, text).expect("it parses");
+        names.insert(file, format!("{name}.nomi"));
+        sources.entry.get_or_insert(file);
+    }
+    let setting = Setting {
+        names: &names,
+        paths: &names,
+        root: "",
+        manifest: None,
+    };
+    match nomi_compile::compile(&sources, setting) {
+        Ok(_) => Vec::new(),
+        Err(Refused::Checker(all)) => all.iter().flat_map(lines).collect(),
+        Err(Refused::Builder(gap)) => panic!("{}", gap.0),
+    }
+}
+
+fn lines(x: &Report) -> Vec<String> {
+    let first = format!("{}:{}:{}: {}", x.path, x.pos.line, x.pos.col, x.message);
+    let help = x.hints.iter().map(|x| format!("help: {x}"));
+    std::iter::once(first).chain(help).collect()
+}
+
+#[test]
+fn a_literal_under_a_call_form_is_checked() {
+    let text = said(&[(
+        "main",
+        r"import std::io
+
+type Few List<Int>
+    when fn xs -> List.length(xs) < 5
+end
+
+subtype One Few
+    when fn Few(xs) -> List.length(xs) < 2
+end
+
+type Fewer Few
+    when fn Few(xs) -> List.length(xs) < 4
+end
+
+fn main()
+    io.inspect(Fewer(One([1, 2])))
+end
+",
+    )]);
+    assert_eq!(
+        text,
+        [
+            r"main.nomi:16:22: this One literal breaks its rule: `fn Few(xs) -> List.length(xs) < 2` is false",
+            r"help: a literal is checked when the program is compiled; a value known only when it runs goes through `One.option_from(...)`, an `Option<One>`"
+        ]
+    );
+}
+
+#[test]
+fn a_record_piped_into_a_call_form_is_no_literal() {
+    let text = said(&[(
+        "main",
+        r"struct Span
+    low:  Int
+    high: Int
+    when fn span -> span.low <= span.high
+end
+
+fn main()
+    r = {low: 3, high: 1}
+    dbg Span(r)
+end
+",
+    )]);
+    assert_eq!(
+        text,
+        [
+            r"main.nomi:9:14: Span(...) takes a literal: Span is a validated struct, and a record computed when the program runs may not satisfy its rule",
+            r"help: check the record with `Span.option_from(...)`, which is `Some` when it satisfies `fn span -> span.low <= span.high` and `None` when not"
+        ]
+    );
+}
+
+#[test]
+fn an_opaque_type_is_not_built_in_another_file() {
+    let text = said(&[
+        (
+            "main",
+            r"import lib
+
+fn main()
+    dbg lib.Span{low: 1}
+end
+",
+        ),
+        (
+            "lib",
+            r"pub opaque struct Span
+    low: Int
+    high: Int
+end
+",
+        ),
+    ]);
+    assert_eq!(
+        text,
+        [
+            r"main.nomi:4:13: constructor of opaque type 'Span' is private to `lib.nomi` — use an exported constructor function"
+        ]
+    );
+}
+
+#[test]
+fn a_nested_call_form_is_one_error() {
+    let text = said(&[(
+        "main",
+        r"subtype Small Int
+    when fn n -> n < 100
+end
+
+type Percent Small
+    when fn n -> n <= 50
+end
+
+fn f(n: Int) -> Percent
+    Percent(Small(n))
+end
+
+fn main()
+    dbg f(1)
+end
+",
+    )]);
+    assert_eq!(
+        text,
+        [
+            r"main.nomi:10:19: Small(...) takes a literal: Small is a subtype, and an Int computed when the program runs may not satisfy its rule",
+            r"help: check the value with `Small.option_from(...)`, which is `Some` when it satisfies `fn n -> n < 100` and `None` when not",
+            r"help: or test it with the pattern `Small(name)`: in a `case` arm, as `if Small(name) = value`, or as `value is Small(_)`"
+        ]
+    );
+}
+
+#[test]
+fn an_embedded_literal_is_checked() {
+    let text = said(&[(
+        "main",
+        r"struct Span
+    low:  Int
+    high: Int
+    when fn s -> s.low <= s.high
+end
+
+enum Held
+    embeds Span
+    Plain(Int)
+end
+
+fn main()
+    dbg Held.Span{low: 9, high: 1}
+end
+",
+    )]);
+    assert_eq!(
+        text,
+        [
+            r"main.nomi:13:9: this Span literal breaks its rule: `fn s -> s.low <= s.high` is false",
+            r"help: a literal is checked when the program is compiled; a value known only when it runs goes through `Span.option_from(...)`, an `Option<Span>`"
+        ]
+    );
+}
+
+#[test]
+fn a_variant_with_a_rule_is_no_function() {
+    let text = said(&[(
+        "main",
+        r"type Percent Int
+    when fn n -> n >= 0 and n <= 100
+end
+
+enum Amount
+    embeds Percent
+    Flat(Int)
+end
+
+fn main()
+    Iter.map([150], Amount.Percent) |> Iter.to_list() |> dbg
+end
+",
+    )]);
+    assert_eq!(
+        text,
+        [
+            r"main.nomi:11:28: `Amount.Percent` builds a Percent, a validated type, and has no constructor function: its call form `Amount.Percent(...)` takes only a literal",
+            r"help: to check values when the program runs, pass `Percent.option_from`, a `(Int) -> Option<Percent>`"
+        ]
+    );
+}
+
+#[test]
+fn a_grouped_literal_is_checked() {
+    let text = said(&[(
+        "main",
+        r"subtype Port Int
+    when fn n -> n > 0
+end
+
+fn main()
+    p: Port = (-3)
+    dbg p
+end
+",
+    )]);
+    assert_eq!(
+        text,
+        [
+            r"main.nomi:6:15: (-3) is not a Port: `fn n -> n > 0` is false",
+            r"help: a literal is checked when the program is compiled; a value known only when it runs goes through `Port.option_from(...)`, an `Option<Port>`"
+        ]
+    );
+}
+
+#[test]
+fn a_literal_of_another_subtype_does_not_fit() {
+    let text = said(&[(
+        "main",
+        r#"subtype Short<T> List<T>
+    when fn xs -> List.length(xs) < 4
+end
+
+subtype Tiny<T> List<T>
+    when fn xs -> List.length(xs) < 2
+end
+
+fn main()
+    dbg Tiny(Short(["a"]))
+end
+"#,
+    )]);
+    assert_eq!(
+        text,
+        [
+            r#"main.nomi:10:14: Tiny(...) takes a literal of List<String>, and `Short(["a"])` is a literal of Short<String>"#
+        ]
+    );
+}
+
+#[test]
+fn a_written_impl_asks_its_where_clause() {
+    let text = said(&[(
+        "main",
+        r"struct Bare
+    n: Int
+end
+
+struct Measure<P>
+    amount: Int
+    unit:   P
+end
+
+impl Equatable for Measure<P> where P: Display
+    fn equal?(a: Measure<P>, b: Measure<P>) -> Bool
+        a.amount == b.amount
+    end
+end
+
+fn main()
+    a = Measure{amount: 1, unit: Bare{n: 0}}
+    dbg a == a
+end
+",
+    )]);
+    assert_eq!(
+        text,
+        [
+            r"main.nomi:18:11: no impl of `Display` for `Bare` (required by a `where` bound)",
+            r"help: `Measure<P>`'s `Equatable` impl requires `P: Display`",
+            r"help: add `derive Display` to `Bare` or write an `impl Display for Bare` block"
+        ]
+    );
+}
+
+#[test]
+fn a_module_of_std_of_no_such_name_is_said_first() {
+    let text = said(&[(
+        "main",
+        r"import std::phrase
+
+fn main()
+    _ = phrase.date(1)
+end
+",
+    )]);
+    assert_eq!(
+        text,
+        [
+            r"main.nomi:4:16: `date` is internal to package `std`",
+            r"help: `date` is not part of std's public surface",
+            r"main.nomi:4:21: argument 1: expected Date, got Int"
+        ]
+    );
+}
+
+#[test]
+fn a_step_that_only_a_walk_calls_is_placed_at_its_module() {
+    let text = said(&[
+        (
+            "main",
+            r"import lib
+
+fn main()
+    dbg Iter.to_list(Iter.map([1, 2], fn x -> lib.keep(x)))
+end
+",
+        ),
+        (
+            "lib",
+            r"pub fn keep(n: Int) -> Int
+    if n < 0 then continue
+    n * 2
+end
+",
+        ),
+    ]);
+    assert_eq!(
+        text,
+        [
+            r"main.nomi:4:47: `lib.keep` uses `continue`, so it cannot be called: pass it as an iteration callback itself, as in `Iter.map(xs, lib.keep)`",
+            r"help: to decide in this callback instead, return an `Option` or an enum from `lib.keep` and write `continue` here"
+        ]
+    );
+}
+
+#[test]
+fn two_functions_that_a_literal_reaches_are_ambiguous() {
+    let text = said(&[(
+        "main",
+        r#"import std::literals.{Fragment, Literal}
+
+type Pick
+    fn from_fragments(_fragments: List<Fragment<String>>) -> String
+        "its own"
+    end
+end
+
+impl Literal for Pick
+    fn from_fragments(_fragments: List<Fragment<String>>) -> String
+        "the interface's"
+    end
+end
+
+fn main()
+    _ = Pick"x"
+end
+"#,
+    )]);
+    assert_eq!(
+        text,
+        [
+            r"main.nomi:4:8: `Pick.from_fragments` is already `Literal`'s `from_fragments` for `Pick`, and Nomi does not overload, so a call `Pick.from_fragments(...)` would name both; give this function another name",
+            r#"main.nomi:16:9: typed literal 'Pick"..."' is ambiguous: `Pick.from_fragments` also names the type function declared at line 4, and a typed literal has no way to say which one it means — move one of them out of `impl Pick` or rename it"#
+        ]
+    );
+}
+
+#[test]
+fn a_body_that_ends_in_a_type_starts_at_its_keyword() {
+    let text = said(&[(
+        "main",
+        r"fn f() -> Int
+    type B Int end
+end
+
+fn main()
+    _ = f()
+end
+",
+    )]);
+    assert_eq!(
+        text,
+        [r"main.nomi:2:5: return type mismatch: expected Int, got Unit"]
+    );
+}
+
+#[test]
+fn a_route_of_another_functions_names_it() {
+    let text = said(&[(
+        "main",
+        r#"import std::http.{Response, Route}
+
+fn main()
+    r = Route"GET /users/{id}"
+    _ = Response{}
+    _ = Route.path(r)
+end
+"#,
+    )]);
+    assert_eq!(
+        text,
+        [
+            r"main.nomi:6:20: argument 1: expected Route, got Route<{id: String}>",
+            r"help: this route has parameters, `{id: String}`; use `Route.path_with(route, params)` to fill them into the link"
+        ]
+    );
+}
+
+#[test]
+fn a_routes_parameters_are_read_and_shown() {
+    let text = said(&[(
+        "main",
+        r#"import std::http.Route
+
+subtype Port Int
+    when fn n -> n > 0
+end
+
+fn main()
+    a: Route<{id: Port}> = "GET /ports/{id}"
+    b: Route<{id: Bool}> = "GET /flags/{id}"
+    dbg (a, b)
+end
+"#,
+    )]);
+    assert_eq!(
+        text,
+        [
+            r"main.nomi:9:28: a route's parameters are read from its path and written into links as text: each field's type implements `Parse` and `Display`, and `Bool`, the type of `id`, does not implement `Parse`"
+        ]
+    );
+}
+
+#[test]
+fn a_call_that_names_no_instance_says_so() {
+    let text = said(&[(
+        "main",
+        r#"interface Units
+    fn symbol() -> String
+end
+
+struct Wrap<T>
+    v: T
+end
+
+impl Units for Wrap<T> where T: Units
+    fn symbol() -> String
+        "w${T.symbol()}"
+    end
+end
+
+fn main()
+    dbg Wrap.symbol()
+end
+"#,
+    )]);
+    assert_eq!(
+        text,
+        [
+            r"main.nomi:16:9: `Wrap.symbol` names no instance of `Wrap`, and its impl is for every `Wrap<T>`, so this call does not say which one it runs for",
+            r"help: call it through the interface with the instance as its type argument: `Units.symbol<Wrap<_>>()`, with the type for each `_`"
+        ]
+    );
+}
+
+#[test]
+fn a_piped_value_is_counted_before_type_arguments() {
+    let text = said(&[(
+        "main",
+        r"fn g() -> Int
+    1
+end
+
+fn main()
+    dbg (1 |> g<Int>())
+end
+",
+    )]);
+    assert_eq!(
+        text,
+        [
+            r"main.nomi:6:15: expected 0 arguments, got 1 (counting the piped value)",
+            r"main.nomi:6:15: expected 0 type argument(s), got 1"
+        ]
+    );
+}
+
+#[test]
+fn an_import_whose_name_is_not_read_is_unused() {
+    let text = said(&[
+        (
+            "main",
+            r"import lib.{self, ToV}
+
+fn main()
+    dbg ToV.to_v(1)
+end
+",
+        ),
+        (
+            "lib",
+            r"pub interface ToV
+    fn to_v(value: self) -> Int
+end
+
+impl ToV for Int
+    fn to_v(n: Int) -> Int
+        n
+    end
+end
+",
+        ),
+    ]);
+    assert_eq!(
+        text,
+        [
+            r"main.nomi:1:13: imported name 'self' (binding 'lib') is unused — remove it from the import"
+        ]
+    );
+}
+
+#[test]
+fn a_cycle_of_types_across_files_is_the_entrys() {
+    let text = said(&[
+        (
+            "main",
+            r"import b
+
+pub type A b.B end
+
+fn main() end
+",
+        ),
+        (
+            "b",
+            r"import main
+
+pub type B List<main.A> end
+",
+        ),
+    ]);
+    assert_eq!(
+        text,
+        [
+            r"main.nomi:3:10: type 'A' is defined in terms of itself (A → B → A)",
+            r"help: a distinct type's inner type is its representation and cannot contain 'A' itself; declare a struct or an enum to make a recursive type"
+        ]
+    );
+}
+
+#[test]
+fn a_subtype_of_a_type_parameter_says_how_to_check_its_base() {
+    let text = said(&[(
+        "main",
+        r"fn head(xs: List<Int>) -> Int
+    NonEmptyList.first(xs)
+end
+
+fn main()
+    dbg head([1])
+end
+",
+    )]);
+    assert_eq!(
+        text,
+        [
+            r"main.nomi:2:24: argument 1: expected NonEmptyList<T>, got List<Int>",
+            r"help: NonEmptyList is a subtype of List<T>; check the value with `NonEmptyList.option_from(...)`, which is `Some` when it satisfies `fn list -> not Iter.empty?(list)` and `None` when not"
+        ]
+    );
+}
+
+#[test]
+fn a_type_of_std_says_its_arguments_are_exact() {
+    let text = said(&[(
+        "main",
+        r#"import std::http.Route
+
+fn main()
+    a = Route"GET /users/{id}"
+    b: Route<{id: Int}> = a
+    dbg b
+end
+"#,
+    )]);
+    assert_eq!(
+        text,
+        [
+            r"main.nomi:5:27: type mismatch: expected Route<{id: Int}>, got Route<{id: String}>",
+            r"help: Route<{id: String}> does not convert to Route<{id: Int}>: Route's type arguments compare exactly, since its values carry them; build a new Route<{id: Int}> from the value's parts"
+        ]
+    );
+}
+
+#[test]
+fn an_impl_of_nothing_the_program_declares_names_its_package() {
+    let text = said(&[(
+        "main",
+        r"impl Hashable for Int
+    fn hash(_n: Int) -> Int
+        0
+    end
+end
+
+fn main() end
+",
+    )]);
+    let own = "cannot be implemented in package \"<program>\" (function `hash`)";
+    assert!(text.iter().any(|x| x.contains(own)), "{text:?}");
+}

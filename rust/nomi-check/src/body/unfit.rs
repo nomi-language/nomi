@@ -360,7 +360,7 @@ impl<'a> Checker<'_, 'a> {
 
     /// How a value of `have` becomes a `want`, a subtype or a `type` that is
     /// built through a check.
-    fn unlike_rule(&mut self, want: TypeId, have: TypeId) -> Option<String> {
+    pub(super) fn unlike_rule(&mut self, want: TypeId, have: TypeId) -> Option<String> {
         if self.open(have) {
             return None;
         }
@@ -418,7 +418,12 @@ impl<'a> Checker<'_, 'a> {
         }
         let ancestors = self.program().ancestors(want);
         let mut ancestors = ancestors.into_iter();
-        let is = ancestors.any(|x| x == have || self.would(Mode::Same, x, have));
+        // One of a type parameter's can be of any type.
+        let head = self.named(have).map(|x| x.0);
+        let is = ancestors.any(|x| {
+            let of_param = self.has_params(x) && self.named(x).map(|x| x.0) == head;
+            x == have || of_param || self.would(Mode::Same, x, have)
+        });
         let over = match self.program().parents(want)[..] {
             [one] => Some(self.program().display(one)),
             _ => None,
@@ -548,7 +553,7 @@ impl<'a> Checker<'_, 'a> {
             let distinct = matches!(of.map(|x| &x.shape), Some(Shape::Distinct { .. }));
             let varies = program.variance(decl, i);
             if varies == Variance::BOTH {
-                let known = program.variances.get(&decl).is_some_and(|x| !x.is_empty());
+                let known = program.variances.contains_key(&decl);
                 let (holds, take) = match distinct {
                     true => ("inner type both holds", "takes"),
                     false => ("fields both hold", "take"),

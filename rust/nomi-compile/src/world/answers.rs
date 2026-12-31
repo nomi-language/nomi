@@ -235,6 +235,17 @@ impl<'a> World<'a> {
     }
 }
 
+impl World<'_> {
+    /// Whether `ty` is `interface`, or several that it is one of.
+    fn is_held_as(&self, ty: Ty, interface: TypeId) -> bool {
+        match &*self.tables.kind(ty) {
+            Type::Dyn(of, _) => *of == interface,
+            Type::Both(all) => all.iter().any(|&x| self.is_held_as(x, interface)),
+            _ => false,
+        }
+    }
+}
+
 impl Checker for World<'_> {
     fn tables(&self) -> &Tables {
         &self.tables
@@ -337,6 +348,9 @@ impl Checker for World<'_> {
         let kind = self.tables.kind(ty);
         let held = match known {
             "Debug" | "Display" | "Equatable" => Reached::Structural,
+            // One held as some other interface may have no impl of it, so its
+            // hash is what agrees with `==`.
+            "Hashable" if !self.is_held_as(ty, id) => Reached::Structural,
             _ => Reached::Dispatched,
         };
         match (&*kind, known) {

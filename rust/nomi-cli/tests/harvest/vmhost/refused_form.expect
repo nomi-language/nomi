@@ -652,7 +652,7 @@ C TestOpaque_ARefusedConstructionOfATypeWithARuleIsOneDiagnostic@e5c67b98
 A run main.nomi
 E 1
 N 0
-H b07053359cf573b2987a473f6ed67112ddcaf5e9b40ba9481a53168e7e431ec7
+H 4e9e055f15310deafd62320377a3f3af7e2071ed80c06aeb72b211beaa706ef1
 S -- lib.nomi 340 --
 S pub opaque type Percent Int
 S     when fn n -> n <= 100
@@ -688,10 +688,10 @@ S
 S
 T --- stderr ---
 T error: constructor of opaque type 'Span' is private to `lib.nomi` — use an exported constructor function
-T  --> main.nomi:4:1
+T  --> main.nomi:4:13
 T   |
 T 4 |     dbg lib.Span({low: 3, high: 1})
-T   | ^
+T   |             ^^^^
 T
 C TestOpaque_ARefusedConstructionOfATypeWithARuleIsOneDiagnostic@ec488836
 A run main.nomi

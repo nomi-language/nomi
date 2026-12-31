@@ -271,8 +271,11 @@ pub struct Why {
 /// What the caller knows of a package.
 #[derive(Clone, Default)]
 pub struct Package {
-    /// The name a message gives the package.
+    /// What its manifest calls it. Empty when it has none.
     pub name: Box<str>,
+    /// The directory it is, which names one that has no manifest. Empty when
+    /// it is on no disk.
+    pub root: Box<str>,
     /// What its manifest says.
     pub locales: Locales,
     /// Absent when it has none, as a text that is on no disk.
@@ -1038,9 +1041,17 @@ pub(crate) fn before(pos: Pos, count: u32) -> Pos {
 }
 
 /// Where an expression starts. A node's own place may be further in, as a
-/// binary expression's is at its operator. A tagged literal's is at its quote.
+/// binary expression's is at its operator, and a type declaration's is at the
+/// name. A tagged literal's is at its quote.
 pub(crate) fn starts_at(node: &Node) -> Pos {
-    first_of(node).head.pos
+    let first = first_of(node);
+    match first.kind {
+        NodeKind::StructDef(_)
+        | NodeKind::EnumDef(_)
+        | NodeKind::TypeDef(_)
+        | NodeKind::TypeAlias(_) => first.head.span.start,
+        _ => first.head.pos,
+    }
 }
 
 /// The part of an expression that its text starts with.

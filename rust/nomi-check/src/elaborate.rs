@@ -452,16 +452,48 @@ impl Types for Rows {
 #[derive(Clone, Debug)]
 pub struct Ruled {
     pub ty: TypeId,
+    /// The type that the literal's head names, where the literal is given to
+    /// what makes a `ty` of it: `S3["a"]` in `Shape.Over(S3["a"])`.
+    pub named: Option<TypeId>,
     /// The types whose rules they are, each after those it is over. A literal
     /// of a form that is a type with rules, `'a'`, has kept that type's. What
     /// a rule reads the constant as is
     /// [`Program::made_of`](crate::program::Program::made_of) its type.
-    pub of: Vec<TypeId>,
+    pub of: Vec<Rule>,
+}
+
+/// A type whose rule a constant is held to.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Rule {
+    pub ty: TypeId,
+    /// The type that is over it: the literal's, or the one its head names.
+    pub by: TypeId,
+}
+
+impl Rule {
+    /// The rules of a literal that names a type, `named`, and is held to
+    /// `own` where it is. Those of the first come first. One of both is of the
+    /// type its place makes.
+    pub fn beside(named: Vec<Rule>, own: Vec<Rule>) -> Vec<Rule> {
+        let mut out = named;
+        for x in &mut out {
+            if let Some(own) = own.iter().find(|y| y.ty == x.ty) {
+                *x = *own;
+            }
+        }
+        for x in own {
+            if out.iter().all(|y| y.ty != x.ty) {
+                out.push(x);
+            }
+        }
+        out
+    }
 }
 
 impl Types for Ruled {
     fn types(&mut self, change: &mut dyn FnMut(TypeId) -> TypeId) {
         self.ty.types(change);
+        self.named.types(change);
     }
 }
 
