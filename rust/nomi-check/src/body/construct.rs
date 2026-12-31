@@ -419,7 +419,19 @@ impl<'a> Checker<'_, 'a> {
                 fields.find(|x| *x.name == *self.text(name)).map(|x| x.pos)
             });
             let Some(field) = fields.iter().find(|x| x.name == name).copied() else {
-                self.problem(at, Problem::NoLiteralField { owner, name });
+                let of = variant.and_then(|x| Some((self.program().decls[x].parent?, x)));
+                match written.zip(of) {
+                    Some((pos, (owner, variant))) => {
+                        let (owner, variant) = (self.name_of(owner), self.name_of(variant));
+                        let problem = Problem::NoVariantField {
+                            owner,
+                            variant,
+                            name,
+                        };
+                        self.problem(pos, problem);
+                    }
+                    None => self.problem(at, Problem::NoLiteralField { owner, name }),
+                }
                 continue;
             };
             if !self.meet(opening, field.ty, ty, node) {
@@ -431,7 +443,10 @@ impl<'a> Checker<'_, 'a> {
             }
         }
         let given: Vec<Name> = given.iter().map(|x| x.0).collect();
-        self.missing_fields(at, &fields, &given, &shown);
+        match literal.and(callee.site) {
+            Some(site) => self.missing_fields((site, node), &fields, &given, &shown),
+            None => self.missing_fields(at, &fields, &given, &shown),
+        }
         true
     }
 

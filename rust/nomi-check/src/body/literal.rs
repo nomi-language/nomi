@@ -429,12 +429,12 @@ impl<'a> Checker<'_, 'a> {
         let name: Box<str> = spelled(head).into();
         let end = pos.right(name.len());
         let written = self.written(node);
-        let bare = written.strip_prefix(&*name).map(Box::from);
+        let bare = written.strip_prefix(&*name);
         let title = format!("Remove `{name}`");
         let one_line = node.head.span.end.line == pos.line;
         // One that nomi fmt would break is not shown.
-        let fits = |x: &Box<str>| one_line && x.chars().count() <= 100;
-        let bare = bare.filter(fits);
+        let bare = bare.filter(|x| one_line && x.chars().count() <= 100);
+        let bare = bare.map(Box::from);
         let what = Misshapen::NamedLiteral { kind, name, bare };
         self.misshapen_fix(pos, what, title, (pos, end, String::new()));
     }

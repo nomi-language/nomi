@@ -177,7 +177,6 @@ analysis/shape_patterns/TestVectorPatternsCheck@788ddf12 :: an error at a line h
 analysis/task_lifetime/TestTaskLifetime_BindingReferencedInNestedConcurrent_OK@cc3b049d :: an error at a line has a column too
 analysis/task_lifetime_positions/TestTaskLifetime_AwaitIsFoundInEveryPosition@2ed08c21 :: an error at a line has a column too
 analysis/impl_conformance/TestImplHeader_UnknownInterfaceTypeArgument@ab5f9fe5 :: a binding over an impl whose head is refused is said to have no type of its own
-analysis/opaque_variant/TestOpaque_AnEmbeddingEnumBuildsNoOpaqueTypeOutsideItsFile@e7482402 :: the record in a refused `.Box({w: 2})` is refused too
 analysis/checker_stdlib/TestCheckerBreakAtTopLevel@a91f46f0 :: Go is wrong: a `break` outside a loop, last in its function, is an internal compiler error
 analysis/checker_stdlib/TestCheckerBreakAtTopLevel@f4738a94 :: Go is wrong: a `break` outside a loop, last in its function, is an internal compiler error
 parser/parser/TestParseBareControlFollowedByComment@a6d75375 :: Go is wrong: a `break` outside a loop, last in its function, is an internal compiler error

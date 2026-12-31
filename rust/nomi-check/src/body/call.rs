@@ -262,6 +262,8 @@ impl<'a> Checker<'_, 'a> {
         if let NodeKind::DotVariant(x) = &func.kind {
             let ty = self.dot_variant(func.head.pos, &x.name, true);
             self.record(func, ty);
+            // One that this file may not build, or that is no variant.
+            ty?;
             let whole = self.body.expected.map(|x| self.base(x))?;
             let variant = self.variant_named(whole, &x.name)?;
             let mut callee = self.callee_of(variant, None)?;
