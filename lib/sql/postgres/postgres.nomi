@@ -285,8 +285,10 @@ impl Conn for PgConn
                 Some(outer) -> try pooled.savepoint(conn.db, outer)
             end
 
-        defer on error abandon(conn.db, at)
-        at_level(conn.db, at, body)
+        defer abandon(conn.db, at)
+        value = try body(PgConn{db: conn.db, level: Some(at)})
+        try pooled.commit(conn.db, at)
+        Ok(value)
     end
 
     fn ping(conn: PgConn) -> Result<Unit, sql.Error>
@@ -301,15 +303,6 @@ impl Conn for PgConn
     fn close(conn: PgConn) -> Result<Unit, sql.Error>
         pooled.close(conn.db)
     end
-end
-
-// Runs `body` in the level `at` and commits it, or rolls it back. A stop can
-// end that rollback early, and then the caller's runs (pooled.nomi's header).
-fn at_level<T>(db: Db, at: Level, body: (Conn) -> Result<T, sql.Error>) -> Result<T, sql.Error>
-    defer abandon(db, at)
-    value = try body(PgConn{db:, level: Some(at)})
-    try pooled.commit(db, at)
-    Ok(value)
 end
 
 // The statement's SQL with `$1`, `$2`, ... between its parts.

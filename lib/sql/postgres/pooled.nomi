@@ -19,15 +19,11 @@
 //# and takes no turn. Every change tries the callers waiting, so a close
 //# answers each of them `Closed`.
 //#
-//# What gives a turn back must run whole. A deferred call that starts after
-//# its task is stopped does, and one that a block's ordinary end starts does
-//# not: a stop that comes while it runs ends it at its next call, before its
-//# change is sent. So the function that takes a turn defers the change for an
-//# error, and a function under it makes the change as it ends. A stop in the
-//# middle of that is an error exit of the function above, whose deferred call
-//# starts after the stop. The change may then be made twice, and the second
-//# time it does nothing. A new link's change to its turn, a transaction's end
-//# and `Conn.transaction`'s rollback run the same way.
+//# What gives a turn back must run whole, and a plain call does not: a stop
+//# can end it before its change is sent. So the change is always a deferred
+//# call, which no stop cuts short however its block ends. A new link's change
+//# to its turn, a transaction's end and `Conn.transaction`'s rollback are
+//# deferred for the same reason.
 //#
 //# A transaction holds its turn and its link until it ends. Its state is
 //# an actor every `Conn` of the transaction and its savepoints shares: a
@@ -293,17 +289,6 @@ end
 // Runs `work` on a link of the pool, giving its turn back however it ends.
 fn with_link<T>(db: Db, work: (Link) -> Result<T, sql.Error>) -> Result<T, sql.Error>
     asked_for = ask_turn(db)
-    defer on error give_back(db, asked_for)
-    on_turn(db, asked_for, work)
-end
-
-// Runs `work` on the link of the turn `asked_for` lent, and gives the turn
-// back. A stop can end that `give_back` early, and then the caller's runs.
-fn on_turn<T>(
-    db:        Db,
-    asked_for: Result<Result<Grant, sql.Error>, actors.Error>,
-    work:      (Link) -> Result<T, sql.Error>,
-) -> Result<T, sql.Error>
     defer give_back(db, asked_for)
     (_, link) = try lent(db, asked_for)
     work(link)
@@ -343,8 +328,8 @@ fn give_back(db: Db, asked_for: Result<Result<Grant, sql.Error>, actors.Error>)
     end
 end
 
-// Gives back the turn `turn`, if it is still lent: a second time does
-// nothing. It is sent, since nothing waits for the answer.
+// Gives back the turn `turn`, if it is still lent. It is sent, since
+// nothing waits for the answer.
 fn return_turn(db: Db, turn: Int)
     _ = Actor.send(db.pool, fn pool -> returned(pool, turn))
 end
@@ -368,27 +353,23 @@ fn lent(
 end
 
 // A new link for the turn `turn`, which has none. The change that hands it to
-// the turn is deferred for an error, with no call between it and the open, so
-// a caller stopped once the link is open still hands it over, and the pool
-// keeps it or closes it.
+// the turn is deferred, with no call between it and the open, so a caller
+// stopped once the link is open still hands it over, and the pool keeps it or
+// closes it.
 fn opened(db: Db, turn: Int) -> Result<Link, sql.Error>
     config = db.config |> try Result.map_err(fn reason -> sql.Error.Connection{message: reason})
     link = try wire.open(Actor.as_scope(db.pool), config)
-    defer on error hand_over(db, turn, link)
-    hand_over(db, turn, link)
+    defer hand_over(db, turn, link)
     Ok(link)
 end
 
-// The turn `turn` has `link` now. A second time does nothing, since the turn
-// has it already. It is sent, since nothing waits for the answer.
+// The turn `turn` has `link` now. It is sent, since nothing waits for the
+// answer.
 fn hand_over(db: Db, turn: Int, link: Link)
     _ = Actor.send(db.pool, fn pool ->
         case Map.get(pool.lent, turn)
-            Some(lent) when lent.link is None ->
+            Some(lent) ->
                 {..pool, lent: Map.put(pool.lent, turn, {..lent, link: Some(link)})}
-
-            Some(_) ->
-                pool
 
             None ->
                 wire.close(link)
@@ -463,16 +444,6 @@ end
 /// stops.
 pub fn start(db: Db) -> Result<Level, sql.Error>
     asked_for = ask_turn(db)
-    defer on error give_back(db, asked_for)
-    begun(db, asked_for)
-end
-
-// Begins the transaction on the turn `asked_for` lent. A stop can end its
-// `give_back` early, and then the caller's runs.
-fn begun(
-    db:        Db,
-    asked_for: Result<Result<Grant, sql.Error>, actors.Error>,
-) -> Result<Level, sql.Error>
     defer on error give_back(db, asked_for)
     (turn, link) = try lent(db, asked_for)
     _ = try session.simple(link, "BEGIN")
@@ -580,14 +551,14 @@ fn ended_by(
             {reply: Err(e), new_state: state}
 
         Ok(link) when at.depth == 1 ->
+            defer settle(db, at.tx)
+
             done =
                 if wire.owes?(link) and command == "ROLLBACK" then
                     Ok(Unit)
                 else
                     session.simple(link, command) |> Result.map(fn _ -> Unit)
                 end
-
-            settle(db, at.tx)
 
             {
                 reply:     done,
@@ -615,14 +586,8 @@ fn ended_by(
 end
 
 // Ends the transaction `tx` in the pool: its actor stops and its turn goes
-// back. It is done and then done again from a deferred call, which runs whole
-// when a stop ended the first early, and changes nothing when none did.
+// back.
 fn settle(db: Db, tx: Tx)
-    defer stopped(db, tx)
-    stopped(db, tx)
-end
-
-fn stopped(db: Db, tx: Tx)
     Actor.stop(tx.state)
     return_turn(db, tx.turn)
 end
