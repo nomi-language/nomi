@@ -12527,11 +12527,27 @@ does
 |
 |(status Some(1))
 |
-== build build --web hello.nomi
+== build build --web --static missing hello.nomi
 does
 |
 |(stderr)
-|nomi build: nomi-rs does not support --web
+|nomi build --web: --static missing: no such folder
+|
+|(status Some(1))
+|
+== build build --web --allow-unsupported none hello.nomi
+does
+|
+|(stderr)
+|nomi build: --allow-unsupported takes an effect class (files, processes, network, connect, listen); got "none"
+|
+|(status Some(1))
+|
+== build build --web missing.nomi
+does
+|
+|(stderr)
+|nomi build: missing.nomi: no such file or directory
 |
 |(status Some(1))
 |
@@ -13415,6 +13431,105 @@ does
 |(stderr)
 |
 |(status Some(130))
+|
+== web run --open hello.nomi
+does
+|
+|(stderr)
+|nomi run: --port, --open and --static need --web
+|usage: nomi run [--profile[=<file>]] [file|dir] [args]
+|       nomi run --watch [file|dir] [args]
+|       nomi run --web [--port N] [--open] [--static <dir>] [file|dir]
+|
+|With no file or directory, it runs the package the current directory is
+|in: the one entry point its nomi.toml lists. The program's arguments follow a
+|file or directory, as in nomi run . a b.
+|
+|(status Some(1))
+|
+== web run --web --port none hello.nomi
+does
+|
+|(stderr)
+|nomi run: --port takes a port number; got "none"
+|
+|(status Some(1))
+|
+== web run --web --port
+does
+|
+|(stderr)
+|nomi run: --port needs a value
+|usage: nomi run [--profile[=<file>]] [file|dir] [args]
+|       nomi run --watch [file|dir] [args]
+|       nomi run --web [--port N] [--open] [--static <dir>] [file|dir]
+|
+|With no file or directory, it runs the package the current directory is
+|in: the one entry point its nomi.toml lists. The program's arguments follow a
+|file or directory, as in nomi run . a b.
+|
+|(status Some(1))
+|
+== web run --web --static= hello.nomi
+does
+|
+|(stderr)
+|nomi run: --static takes a folder
+|usage: nomi run [--profile[=<file>]] [file|dir] [args]
+|       nomi run --watch [file|dir] [args]
+|       nomi run --web [--port N] [--open] [--static <dir>] [file|dir]
+|
+|With no file or directory, it runs the package the current directory is
+|in: the one entry point its nomi.toml lists. The program's arguments follow a
+|file or directory, as in nomi run . a b.
+|
+|(status Some(1))
+|
+== web run --web --static missing hello.nomi
+does
+|
+|(stderr)
+|nomi run --web: --static missing: no such folder
+|
+|(status Some(1))
+|
+== web run --web --nothing hello.nomi
+does
+|
+|(stderr)
+|nomi run: unknown flag "--nothing"
+|usage: nomi run [--profile[=<file>]] [file|dir] [args]
+|       nomi run --watch [file|dir] [args]
+|       nomi run --web [--port N] [--open] [--static <dir>] [file|dir]
+|
+|With no file or directory, it runs the package the current directory is
+|in: the one entry point its nomi.toml lists. The program's arguments follow a
+|file or directory, as in nomi run . a b.
+|
+|(status Some(1))
+|
+== web run --web hello.nomi more
+does
+|
+|(stderr)
+|nomi run --web: unexpected argument "more"; a program in the browser takes no arguments
+|usage: nomi run [--profile[=<file>]] [file|dir] [args]
+|       nomi run --watch [file|dir] [args]
+|       nomi run --web [--port N] [--open] [--static <dir>] [file|dir]
+|
+|With no file or directory, it runs the package the current directory is
+|in: the one entry point its nomi.toml lists. The program's arguments follow a
+|file or directory, as in nomi run . a b.
+|
+|(status Some(1))
+|
+== web run --web missing.nomi
+does
+|
+|(stderr)
+|nomi run: missing.nomi: no such file or directory
+|
+|(status Some(1))
 |
 == watch run --watch --web hello.nomi
 does

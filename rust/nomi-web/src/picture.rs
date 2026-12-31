@@ -8,15 +8,12 @@ use std::collections::BTreeMap;
 use std::path::Path;
 use std::sync::Arc;
 
-use nomi_host::{Controller, Display, FileSystem, Input};
-use nomi_vm::{Clock, Outcome, Pumped, Session};
+use nomi_host::FileSystem;
+use nomi_page::run::Run;
+use nomi_vm::Host;
 use serde_json::{json, Value};
 
-use crate::run::{refused, Ready};
-use crate::screen::Live;
-
-/// How many instructions run before the page's script has a turn.
-const QUOTA: u64 = 20_000_000;
+use crate::run::{ended, refused, Ready};
 
 struct Picture {
     ready: Ready,
@@ -24,12 +21,6 @@ struct Picture {
     files: Arc<FileSystem>,
     /// The run of it that goes on.
     run: Option<Run>,
-}
-
-struct Run {
-    session: Session,
-    screen: Live,
-    display: Arc<Display>,
 }
 
 thread_local! {
@@ -68,15 +59,12 @@ pub fn start(key: u64) -> Value {
         let Some(picture) = all.get_mut(&key) else {
             return gone();
         };
-        let screen = Live::default();
-        let display = Display::on(screen.clone());
-        let host = screen.written.host(picture.files.clone(), display.clone());
+        let host = Host {
+            files: picture.files.clone(),
+            ..Host::default()
+        };
         let program = picture.ready.main().program.clone();
-        picture.run = Some(Run {
-            session: Session::start(program, u64::MAX, Clock::Real, host),
-            screen,
-            display,
-        });
+        picture.run = Some(Run::start(program, true, host));
         json!({})
     })
 }
@@ -95,32 +83,14 @@ pub fn pump(key: u64, input: &Value) -> Value {
         let Some(run) = &mut picture.run else {
             return gone();
         };
-        if input.is_object() {
-            run.screen.give(input_of(input));
-            run.display.wake();
+        let (mut out, outcome) = run.step(input);
+        if let Some(outcome) = outcome {
+            let written = run.screen.written.take();
+            let (written, why) = ended(picture.ready.main(), &outcome, written);
+            run.screen.tell(written);
+            out["error"] = why.unwrap_or_default().into();
         }
-        let pumped = run.session.pump(QUOTA);
-        let mut out = json!({"waits": run.screen.is_waiting()});
-        let written = match pumped {
-            Pumped::Over => {
-                let outcome = run.session.ran().map(|x| x.outcome);
-                let outcome = outcome.unwrap_or(Outcome::Stopped);
-                let (written, why) = run.screen.written.ended(picture.ready.main(), &outcome);
-                out["over"] = true.into();
-                out["error"] = why.unwrap_or_default().into();
-                written
-            }
-            Pumped::Quota => {
-                out["again"] = true.into();
-                run.screen.written.take()
-            }
-            Pumped::Idle(time) => {
-                out["idle"] = time.map(|x| x.as_secs_f64() * 1e3).into();
-                run.screen.written.take()
-            }
-        };
-        run.screen.tell(written);
-        out["shown"] = json!(run.screen.take());
+        out["shown"] = run.shown();
         out
     })
 }
@@ -137,35 +107,6 @@ pub fn end(key: u64, output: &str, stopped: Option<&str>) -> Value {
     };
     let stopped = Some(stopped.to_string()).filter(|x| !x.is_empty());
     picture.ready.finish(output.into(), stopped)
-}
-
-fn input_of(x: &Value) -> Input {
-    let words = |x: &Value| {
-        let all = x.as_array().into_iter().flatten();
-        all.filter_map(|x| x.as_str().map(str::to_string)).collect()
-    };
-    let numbers = |x: &Value| {
-        let all = x.as_array().into_iter().flatten();
-        all.filter_map(Value::as_i64).collect()
-    };
-    let number = |x: &Value| x.as_f64().unwrap_or_default();
-    let is = |name: &str| x[name].as_bool().unwrap_or_default();
-    let controllers = x["controllers"].as_array().into_iter().flatten();
-    let controllers = controllers.map(|x| Controller {
-        slot: x["slot"].as_i64().unwrap_or_default(),
-        axes: std::array::from_fn(|i| number(&x["axes"][i])),
-        buttons: numbers(&x["buttons"]),
-        buttons_pressed: numbers(&x["pressed"]),
-    });
-    Input {
-        is_open: is("open"),
-        keys: words(&x["keys"]),
-        keys_pressed: words(&x["keysPressed"]),
-        pointer: (number(&x["x"]), number(&x["y"])),
-        is_down: is("down"),
-        is_pressed: is("pressed"),
-        controllers: controllers.collect(),
-    }
 }
 
 #[cfg(test)]

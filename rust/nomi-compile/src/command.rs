@@ -26,6 +26,7 @@ pub(crate) use program::{missing, Needs};
 pub mod run;
 pub mod test;
 pub mod watch;
+mod web;
 
 pub use files::is_program;
 pub(crate) use files::shown;

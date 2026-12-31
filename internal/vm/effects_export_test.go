@@ -15,6 +15,7 @@ import (
 	"github.com/nomi-language/nomi/internal/effects"
 	"github.com/nomi-language/nomi/internal/ir"
 	"github.com/nomi-language/nomi/internal/stdlibadapters"
+	"github.com/nomi-language/nomi/internal/stdlibbindings"
 )
 
 // TestEffectsExport is this package's part of the effects export (the harness
@@ -96,8 +97,8 @@ func TestEffectsExport(t *testing.T) {
 
 // exportCrossings writes a line for each crossing Go binds, sorted: its key,
 // what it is (`pure`, `held`, `unlisted` or `effect`), the std module that
-// declares it, what an evaluation that acts on nothing cannot call it for, and
-// the name it is written by when that is not its key; "-" for none.
+// declares it, what an evaluation that acts on nothing cannot call it for, the
+// name it is written by when that is not its key, and its class; "-" for none.
 func exportCrossings(b *strings.Builder) {
 	m := NewProgram(nil, nil, io.Discard)
 	keys := append(stdlibadapters.Names(), compilerhosts.Names()...)
@@ -105,6 +106,7 @@ func exportCrossings(b *strings.Builder) {
 		keys = append(keys, key)
 	}
 	slices.Sort(keys)
+	classes := stdlibbindings.Classes()
 	for _, key := range slices.Compact(keys) {
 		_, std, unlisted := m.listedCrossing(key, nil)
 		pure, held := m.pureCrossing(key), stdlibadapters.Held(key)
@@ -131,7 +133,7 @@ func exportCrossings(b *strings.Builder) {
 		if written == key {
 			written = ""
 		}
-		fmt.Fprintf(b, "%s\t%s\t%s\t%s\t%s\n", key, kind, cmp.Or(std, "-"), not, cmp.Or(written, "-"))
+		fmt.Fprintf(b, "%s\t%s\t%s\t%s\t%s\t%s\n", key, kind, cmp.Or(std, "-"), not, cmp.Or(written, "-"), cmp.Or(classes[key], "-"))
 	}
 }
 
