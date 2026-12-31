@@ -24,7 +24,8 @@ use crate::print::spelled;
 use crate::program::{Label, Meaning, Means, Shape};
 use crate::rules::iteration::Signals;
 use crate::suggest::did_you_mean;
-use crate::types::{FuncType, TypeKind};
+use crate::table::HashSet;
+use crate::types::{each_part, FuncType, TypeKind};
 
 use super::block::{piped, ungrouped};
 use super::construct::Building;
@@ -1112,11 +1113,30 @@ impl<'a> Checker<'_, 'a> {
             return None;
         }
         let ty = self.resolved(have.ret);
-        let fails = self.any_part(ty, |program, kind| match kind {
-            TypeKind::Named(decl, _) => program.known.is(*decl, Item::Result),
-            _ => false,
-        });
+        let fails = self.holds_result(ty, &mut HashSet::default());
         Some(Problem::LostResult { ty, fails })
+    }
+
+    /// Whether dropping a value of `ty` may drop a `Result`: it is one, or has
+    /// one in a part that this file may know of. What a function returns is no
+    /// part of it. `asked` has the declarations whose parts were asked of.
+    fn holds_result(&mut self, ty: TypeId, asked: &mut HashSet<DeclId>) -> bool {
+        let ty = self.base(ty);
+        let kind = self.kind(ty).clone();
+        let mut parts = Vec::new();
+        match kind {
+            TypeKind::Func(_) => return false,
+            TypeKind::Named(decl, _) if self.program().known.is(decl, Item::Result) => return true,
+            TypeKind::Named(decl, _) => {
+                if self.opaque_outside(decl).is_none() && asked.insert(decl) {
+                    let declared = self.program().parts_of(ty);
+                    parts.extend(declared.iter().map(|x| x.ty));
+                }
+            }
+            _ => {}
+        }
+        each_part(&kind, &mut |x| parts.push(x));
+        parts.into_iter().any(|x| self.holds_result(x, asked))
     }
 
     /// Whether an interface's function is called for a value whose type is

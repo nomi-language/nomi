@@ -1068,3 +1068,226 @@ end
         ]
     );
 }
+
+#[test]
+fn two_lists_of_functions_say_the_annotation_that_joins_them() {
+    let text = said(&[(
+        "main",
+        r#"interface Reply
+    fn body(r: self) -> String
+end
+
+struct Page
+    text: String
+end
+
+impl Reply for Page
+    fn body(p: Page) -> String
+        p.text
+    end
+end
+
+typealias Handler (Int) -> Reply
+
+fn page(_n: Int) -> Page
+    Page{text: "p"}
+end
+
+fn routes() -> List<(String, Handler)>
+    [("a", page)]
+end
+
+fn main()
+    mine = [("b", page)]
+    dbg [..mine, ..routes()]
+end
+"#,
+    )]);
+    assert_eq!(
+        text,
+        [
+            "main.nomi:27:18: list spread element type mismatch: expected (String, (Int) -> \
+             Page), got (String, (Int) -> Reply)",
+            "help: annotate the binding: `mine: List<(String, Handler)> = ...`",
+        ]
+    );
+}
+
+#[test]
+fn a_literal_of_a_generic_subtype_meets_its_where_clause() {
+    let text = said(&[(
+        "main",
+        r#"subtype Asc<T> List<T> where T: Comparable
+    when fn xs -> Iter.zip(xs, Iter.drop(xs, 1)) |> Iter.all_match?(fn (a, b) -> a <= b)
+end
+
+struct Circle
+    r: Int
+end
+
+fn main()
+    u: Asc<Circle> = []
+    dbg u
+end
+"#,
+    )]);
+    assert_eq!(
+        text[0],
+        "main.nomi:10:22: Circle does not implement Comparable (required by `where T: \
+         Comparable`)"
+    );
+}
+
+#[test]
+fn the_errors_of_other_files_are_in_the_order_of_their_names() {
+    let wrong = "pub fn f() -> Int\n    \"\"\nend\n";
+    let main = "import\n    wire\n    core\nend\n\nfn main()\n    dbg wire.f() + core.f()\nend\n";
+    let text = said(&[("main", main), ("wire", wrong), ("core", wrong)]);
+    let places = text.iter().filter(|x| x.contains(".nomi:"));
+    let places: Vec<_> = places.filter_map(|x| x.split(": ").next()).collect();
+    assert_eq!(places, ["core.nomi:2:5", "wire.nomi:2:5"]);
+}
+
+#[test]
+fn a_dropped_result_is_found_inside_what_a_function_returns() {
+    let program = |body: &str| {
+        let types = "struct Row\n    saved: Result<Int, String>\nend\n\nfn main()\n";
+        said(&[("main", &format!("{types}    Iter.each([1], {body})\nend\n"))])
+    };
+    assert_eq!(
+        program("fn n -> Row{saved: Ok(n)}"),
+        [
+            "main.nomi:6:20: this function returns Row, but a function returning Unit is \
+             expected here, so an `Err` would be lost",
+            "help: handle the error in the function's body, or discard it there with `_ = ...`",
+        ]
+    );
+    // What a function would return is not lost with the function.
+    let text = program("fn n -> fn _m: Int -> Row{saved: Ok(n)}");
+    assert_eq!(
+        text[0],
+        "main.nomi:6:20: this function returns (Int) -> Row, but a function returning Unit is \
+         expected here"
+    );
+}
+
+#[test]
+fn a_pattern_is_qualified_by_the_enum_of_the_value() {
+    let program = |pattern: &str| {
+        let types = r#"enum Color
+    Red
+    Blue
+end
+
+enum Mood
+    Blue
+    Of { n: Int }
+end
+
+fn main()
+    c = Color.Red
+"#;
+        let case =
+            format!("    dbg case c\n        {pattern} -> 1\n        _ -> 0\n    end\nend\n");
+        said(&[("main", &format!("{types}{case}"))])
+    };
+    assert_eq!(program("Color.Blue"), [""; 0]);
+    let write = "help: write `Color.Blue`, or `.Blue`";
+    assert_eq!(
+        program("Mood.Blue"),
+        [
+            "main.nomi:14:9: pattern `Mood.Blue` is qualified by enum Mood, but the value \
+             matched is a Color",
+            write,
+        ]
+    );
+    assert_eq!(
+        program("Of.Blue"),
+        [
+            "main.nomi:14:9: `Of` is a variant of Mood, not a type",
+            write
+        ]
+    );
+    assert_eq!(
+        program("Colour.Blue"),
+        [
+            "main.nomi:14:9: unknown type \"Colour\"",
+            "help: did you mean 'Color'?",
+        ]
+    );
+}
+
+#[test]
+fn an_assertion_is_a_statement_or_a_bindings_value() {
+    let program = |line: &str| said(&[("main", &format!("test \"t\"\n    {line}\nend\n"))]);
+    assert_eq!(program("ok? = assert 1 == 1\n    dbg ok?"), [""; 0]);
+    let text = program("assert (assert 1 == 1) and True");
+    assert_eq!(
+        text[0],
+        "main.nomi:2:13: `assert` cannot be an operand of `and`"
+    );
+    assert_eq!(
+        program("dbg(refute 1 == 2)"),
+        [
+            "main.nomi:2:9: `refute` cannot be used as a value here: an assertion stands as its \
+             own statement or as a binding's value",
+            "help: write the assertion on its own line, or bind its value first: `ok = refute \
+             condition`",
+        ]
+    );
+}
+
+#[test]
+fn a_continue_takes_no_value() {
+    let text = said(&[(
+        "main",
+        r#"fn main()
+    r = Iter.loop(0, fn i ->
+        if i >= 5 then
+            break i
+        end
+        continue i + 1
+    end)
+    dbg r
+end
+"#,
+    )]);
+    assert!(
+        text[0].starts_with("main.nomi:6:9: continue takes no value; it goes to the next"),
+        "{text:?}"
+    );
+}
+
+#[test]
+fn a_guard_and_an_arms_condition_are_bools() {
+    let program = |case: &str| {
+        said(&[(
+            "main",
+            &format!("fn main()\n    x = 5\n    dbg {case}\nend\n"),
+        )])
+    };
+    assert_eq!(
+        program("case x\n        n when n + 1 -> 1\n        _ -> 0\n    end"),
+        ["main.nomi:4:16: `when` guard must be Bool, got Int"]
+    );
+    assert_eq!(
+        program("case\n        x + 1 -> 1\n        _ -> 0\n    end"),
+        ["main.nomi:4:9: case condition must be Bool, got Int"]
+    );
+}
+
+#[test]
+fn a_default_reads_only_the_parameters_before_its_own() {
+    let program = |params: &str| {
+        let area = format!("fn area({params}) -> Int\n    a + b\nend\n");
+        said(&[(
+            "main",
+            &format!("{area}\nfn main()\n    dbg area(1)\nend\n"),
+        )])
+    };
+    assert_eq!(program("a: Int, b: Int = a"), [""; 0]);
+    let text = program("a: Int, b: Int = b");
+    assert_eq!(text[0], "main.nomi:1:26: undefined variable 'b'");
+    let text = program("a: Int = b, b: Int = 2");
+    assert_eq!(text[0], "main.nomi:1:18: undefined variable 'b'");
+}

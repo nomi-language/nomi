@@ -223,6 +223,17 @@ impl Program {
         (within || self.without_equality(part, true).is_none()).then_some(part)
     }
 
+    /// Whether `ty`, a declared type that nothing gives an impl of the
+    /// interface `item`, has it by its shape.
+    pub(crate) fn has_by_shape(&mut self, ty: TypeId, item: Option<Item>) -> bool {
+        match item {
+            Some(Item::Equatable) => self.without_equality(ty, true).is_none(),
+            Some(Item::Hashable) => self.without_hash(ty, true).is_none(),
+            Some(Item::Debug) => true,
+            _ => false,
+        }
+    }
+
     /// The first `Set` or `Map` in `ty` whose element or key cannot be one.
     /// What a function takes or a value of an interface holds is built
     /// somewhere else.

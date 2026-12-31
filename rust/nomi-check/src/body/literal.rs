@@ -19,6 +19,7 @@ use crate::rational::Rational;
 use crate::source::{tag_at, Extent};
 use crate::types::TypeKind;
 
+use super::annotate::Joined;
 use super::names::Found;
 use super::ranges::Leaves;
 use super::syntax::{holds_number, holds_unnamed, is_arithmetic, is_number, Unnamed};
@@ -551,7 +552,7 @@ impl<'a> Checker<'_, 'a> {
         let item = if x.spreads.is_empty() {
             match item {
                 Some(item) => self.items_as(&x.items, item, part_misfits(kind).0),
-                None => self.joined_items(&x.items, part_misfits(kind).0),
+                None => self.joined_items(&x.items, part_misfits(kind).0, Some(x)),
             }
         } else if let Some(item) = item.filter(|&x| !self.unsolved(Some(x))) {
             self.spread_as(x, kind, item)
@@ -566,7 +567,7 @@ impl<'a> Checker<'_, 'a> {
         if self.unsolved(Some(item)) {
             let typed = !self.open(item) && !items.is_empty() && self.says_something(item);
             if !typed {
-                return self.joined_items(items, what);
+                return self.joined_items(items, what, None);
             }
             let mut joined = None;
             for node in items {
@@ -592,8 +593,14 @@ impl<'a> Checker<'_, 'a> {
             || self.any_part(item, |_, kind| matches!(kind, TypeKind::Func(_)))
     }
 
-    /// The one type of `items`, or a hole when there is none.
-    fn joined_items(&mut self, items: &'a [Node], what: &'static str) -> Ty {
+    /// The one type of `items`, or a hole when there is none. `of` is the
+    /// literal that has them, where nothing asks for its type.
+    fn joined_items(
+        &mut self,
+        items: &'a [Node],
+        what: &'static str,
+        of: Option<&'a ListLit>,
+    ) -> Ty {
         let mut joined: Ty = None;
         let mut found = Vec::new();
         let mut peers = self.peers(items.iter());
@@ -613,7 +620,12 @@ impl<'a> Checker<'_, 'a> {
             unresolved |= now;
             if let Some(ty) = ty {
                 found.push((Leaves::of(node), ty));
+                let said = self.program().diagnostics.len();
                 let item = self.join_item(joined, ty, node, what);
+                let list = of.filter(|_| what == part_misfits(Item::List).0);
+                if let (Some(list), Some(have)) = (list, joined) {
+                    self.help_to_annotate(said, &Joined::Items(list), have, ty);
+                }
                 self.learn_peers(&mut peers, item);
                 joined = Some(item);
             }
@@ -703,7 +715,13 @@ impl<'a> Checker<'_, 'a> {
                 return None;
             };
             if !self.attempt(Mode::Assign, item, given) {
+                let said = self.program().diagnostics.len();
                 self.mismatch(part_misfits(kind).1, spread, item, given);
+                let of = Joined::Each {
+                    values: vec![(&*spread.head, ty)],
+                    spread: Some((kind, &[], Some(item))),
+                };
+                self.help_to_annotate(said, &of, item, given);
             }
         }
         Some(item)
@@ -765,7 +783,9 @@ impl<'a> Checker<'_, 'a> {
                 Some(have) => match self.subtype_join(have, given) {
                     Some(joined) => Some(joined),
                     None => {
+                        let said = self.program().diagnostics.len();
                         self.mismatch(part_misfits(kind).1, spread, have, given);
+                        self.help_to_annotate_spreads(said, x, kind, (have, given));
                         Some(have)
                     }
                 },

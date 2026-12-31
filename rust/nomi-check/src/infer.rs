@@ -881,9 +881,11 @@ impl Infer {
             return false;
         };
         program.demanded.insert((decl, interface));
-        let ids = program.answers.get(&(decl, interface)).cloned();
+        let Some(ids) = program.answers.get(&(decl, interface)).cloned() else {
+            return program.has_by_shape(ty, program.known.item(interface));
+        };
         trying.push(ty);
-        let found = ids.unwrap_or_default().into_iter().any(|id| {
+        let found = ids.into_iter().any(|id| {
             let Some(head) = program.head(id).cloned() else {
                 return true;
             };

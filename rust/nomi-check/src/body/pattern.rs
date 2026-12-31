@@ -586,6 +586,92 @@ impl<'a> Checker<'_, 'a> {
         }
     }
 
+    /// Reports the name before a variant's, where it is not that of `whole`,
+    /// the enum of the value matched.
+    fn qualified_by_other(&mut self, head: &'a TypeExpr, whole: DeclId) -> bool {
+        let Written::QualifiedType(x) = &head.kind else {
+            return false;
+        };
+        let qualifier = &*x.module;
+        let start = head.head.pos;
+        let found = match (self.find(qualifier), qualifier.rsplit_once('.')) {
+            (None, Some((module, name))) => {
+                let env = self.body.env.clone();
+                let of = self.declared.type_named(&env, Some(module), name);
+                of.map(Found::Decl)
+            }
+            (found, _) => found,
+        };
+        let no_type = |what: &str| Mispattern::QualifiedByNoType {
+            qualifier: qualifier.into(),
+            what: what.into(),
+        };
+        let what = match found {
+            Some(Found::Unresolved) => return true,
+            Some(Found::Module(_)) => Problem::Pattern(no_type("a module")),
+            Some(Found::Decl(named)) => {
+                self.used(start, Means::Decl(named), None);
+                let of = self.unaliased(named);
+                if of == whole {
+                    return false;
+                }
+                let decl = &self.program().decls[of];
+                let (kind, name, parent) = (decl.kind, decl.name, decl.parent);
+                match kind {
+                    DeclKind::Variant => {
+                        let owner = parent.map(|x| self.name_of(x));
+                        let owner = owner.map_or("", |x| self.text(x));
+                        Problem::Pattern(no_type(&format!("a variant of {owner}")))
+                    }
+                    DeclKind::Function | DeclKind::HostFunction => {
+                        Problem::Pattern(no_type("a function"))
+                    }
+                    _ if kind.is_type() => {
+                        let name = self.text(name);
+                        let of = match kind {
+                            DeclKind::Enum => format!("enum {name}"),
+                            DeclKind::Struct => format!("struct {name}"),
+                            DeclKind::Interface => format!("interface {name}"),
+                            DeclKind::Distinct => format!("type {name}"),
+                            _ => format!("type {qualifier}"),
+                        };
+                        Problem::Pattern(Mispattern::QualifiedByOther {
+                            written: spelled(head).into(),
+                            of: of.into(),
+                            whole: self.name_of(whole),
+                        })
+                    }
+                    _ => return self.unknown_qualifier(start, qualifier),
+                }
+            }
+            Some(Found::Local(local)) => {
+                self.used(start, Means::Local(local), None);
+                return self.unknown_qualifier(start, qualifier);
+            }
+            _ => return self.unknown_qualifier(start, qualifier),
+        };
+        let member = last_name(&x.member);
+        let has = self.program().names.find(member);
+        let has = has.and_then(|x| self.program().members.get(&(whole, x)));
+        let help = has.is_some().then(|| {
+            let whole = self.text(self.name_of(whole));
+            format!("write `{whole}.{member}`, or `.{member}`")
+        });
+        let end = start.right(qualifier.len());
+        self.problem_helped(Extent { start, end }, what, help, None);
+        true
+    }
+
+    fn unknown_qualifier(&mut self, start: Pos, qualifier: &str) -> bool {
+        let scope = self.body.env.scope;
+        let help = self.program().type_help(scope, qualifier);
+        let name = qualifier.into();
+        let end = start.right(qualifier.len());
+        let problem = Problem::UnknownType { name };
+        self.problem_helped(Extent { start, end }, problem, help, None);
+        true
+    }
+
     fn no_variant(&mut self, pos: Pos, head: &'a TypeExpr, whole: TypeId) {
         if let Some((decl, _)) = self.named(whole) {
             let (name, owner) = (self.intern(last_name(head)), self.name_of(decl));
@@ -752,6 +838,9 @@ impl<'a> Checker<'_, 'a> {
             }
             (Some(Shape::Enum { .. }), Some((decl, _))) => {
                 if self.refuse_taking(pos, decl) {
+                    return bind(self, None);
+                }
+                if self.qualified_by_other(&x.variant, decl) {
                     return bind(self, None);
                 }
                 let of = |c: &mut Self, x: DeclId| c.program().decls[x].parent == Some(decl);
@@ -1157,6 +1246,9 @@ impl<'a> Checker<'_, 'a> {
                     self.needs(pos, what, whole);
                     return None;
                 };
+                if self.qualified_by_other(head, decl) {
+                    return None;
+                }
                 let of = |c: &mut Self, x: DeclId| c.program().decls[x].parent == Some(decl);
                 let Some(variant) = variant.filter(|&x| of(self, x)) else {
                     self.no_variant(pos, head, whole);

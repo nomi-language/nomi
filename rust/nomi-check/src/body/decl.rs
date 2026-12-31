@@ -547,28 +547,23 @@ impl<'a> Checker<'_, 'a> {
             ty.filter(|&x| *c.kind(x) != TypeKind::Unknown)
         };
         for (i, param) in params.iter().enumerate() {
-            if param.destructure.is_none() {
-                let name = if param.type_only { "_" } else { &param.name };
-                let ty = known(self, i);
-                self.define(name, param.pos, LocalKind::Param, ty);
-            }
-        }
-        for (i, param) in params.iter().enumerate() {
-            if let Some(pattern) = &param.destructure {
-                let ty = known(self, i);
-                self.must_match(pattern, ty, Matched::Param);
-            }
-        }
-        for (i, param) in params.iter().enumerate() {
+            let ty = known(self, i);
             if let Some(default) = &param.default {
-                if self.untold((decl, i), ("parameter", &param.name, param.pos), default) {
-                    continue;
+                // It reads the parameters before its own.
+                let of = ("parameter", &*param.name, param.pos);
+                let untold = self.untold((decl, i), of, default);
+                if let (false, Some(ty)) = (untold, ty) {
+                    let label = self.param_label(param);
+                    let place = Closed::Param(label.clone());
+                    self.default_value(default, ty, param.pos, place, Misfit::Default(label));
                 }
             }
-            if let (Some(default), Some(ty)) = (&param.default, known(self, i)) {
-                let label = self.param_label(param);
-                let place = Closed::Param(label.clone());
-                self.default_value(default, ty, param.pos, place, Misfit::Default(label));
+            match &param.destructure {
+                Some(pattern) => self.must_match(pattern, ty, Matched::Param),
+                None => {
+                    let name = if param.type_only { "_" } else { &param.name };
+                    self.define(name, param.pos, LocalKind::Param, ty);
+                }
             }
         }
     }

@@ -16,7 +16,6 @@ vmhost/infinite_iter_agreement/TestInfiniteIterCheckAgreesWithTheRuntime@f1cc04b
 vmhost/refused_form/TestOpaque_ARefusedConstructionOfATypeWithARuleIsOneDiagnostic@e5c67b98 :: Go is wrong: the error of a call form in a dbg statement has the place of the statement
 vmhost/written_impl_bound/TestWrittenImplBound_StillAsksItsWhereClause@f95659c9 :: Go is wrong: the error has a note that points at the error itself
 vmhost/display_records/TestDisplayRecord_ATypedLiteralsFailureRendersByItsRecord@32a3b72c :: Go is wrong: a bad literal in a generic function is said after those below it
-irbuild/cotenant/TestCoTenant_APrivateIfaceFieldOfAPublicStructIsAFrontEndError@4b3bc2d7 :: of two files that import each other, the unused import of one is said before the exposed type of the other
 
 # The words of an error.
 vmhost/containercompare/TestLoad_OrderingOverAnAnonymousStructIsACompileError@60df2c00 :: says that an anonymous struct lacks Comparable as it does of any other type, and at the function's name
@@ -26,7 +25,6 @@ vmhost/seeded_hash/TestSeededHash_CompileTimeChecksDoNotReadAHash@b6cb6a7a :: sh
 
 # An error that is not said.
 vmhost/lowering_gaps/TestFrontEndAcceptsSoItLowersRotating@cedde383 :: a binding whose type nothing settles is one error, and Go says a second one where it is read
-vmhost/subtype_checks/TestSubtype_AGenericSubtypesLiteralNeedsNoNameInScope@8c06df21 :: a literal of a generic subtype does not ask the type's where clause, so its rule has no body to run
 
 # What a program prints.
 vmhost/embeds_display/TestEmbedsEnum_AWrittenImplRendersItsEmbeddedValuesByPosition@aa82450b :: an embedded value inside a value held as Display or Debug is shown by its own type and not by the enum of its place
@@ -41,5 +39,3 @@ frontend/phrases/TestPhrases_EachCheckRefuses@fd854b0a :: a catalog that nothing
 analysis/project_build/TestBuildProject_MalformedManifestSurfacesAsTypeError@cd907001 :: Go is wrong: a table's name that nothing closes is said at the line below it
 analysis/is/TestIs_Errors@47602a3a :: Go is wrong: a type that nothing says is written `?1`, where it should be `_`
 parser/hash_syntax/TestDeclarationOrLambda@edb72f0c :: Go is wrong: a type that nothing says is written `?`, where it should be `_`
-analysis/type_argument_variance/TestTypeArgumentVariance_LiteralOperandMismatchIsRefused@23107312 :: the hint to annotate the binding is missing
-analysis/type_argument_variance/TestTypeArgumentVariance_LiteralOperandMismatchIsRefused@8ff0d597 :: the hint to annotate the binding is missing

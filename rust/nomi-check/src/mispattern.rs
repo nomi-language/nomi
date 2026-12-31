@@ -61,6 +61,17 @@ pub enum Mispattern {
         named: Box<str>,
         ty: TypeId,
     },
+    /// `Mood.Blue`, for a value of another enum. `of` is what `Mood` is.
+    QualifiedByOther {
+        written: Box<str>,
+        of: Box<str>,
+        whole: Name,
+    },
+    /// `Of.Blue`, where `Of` is `what` and no type.
+    QualifiedByNoType {
+        qualifier: Box<str>,
+        what: Box<str>,
+    },
     NamesOtherStruct {
         named: Box<str>,
         ty: TypeId,
@@ -165,6 +176,16 @@ impl Mispattern {
                     "pattern names {named}, but the value is {}",
                     with_article(&shown(ty))
                 )
+            }
+            Mispattern::QualifiedByOther { written, of, whole } => {
+                let whole = text(whole);
+                format!(
+                    "pattern `{written}` is qualified by {of}, but the value matched is {} {whole}",
+                    article(whole)
+                )
+            }
+            Mispattern::QualifiedByNoType { qualifier, what } => {
+                format!("`{qualifier}` is {what}, not a type")
             }
             Mispattern::NamesOtherStruct { named, ty } => {
                 format!(

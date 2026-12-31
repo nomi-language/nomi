@@ -274,6 +274,9 @@ impl Problem {
                  inside it",
                 text(name)
             ),
+            Problem::LostResult { fails: true, .. } => {
+                "handle the error in the function's body, or discard it there with `_ = ...`".into()
+            }
             Problem::LostResult { .. } => {
                 "end its body with `Unit`, or discard the value there with `_ = ...`".into()
             }

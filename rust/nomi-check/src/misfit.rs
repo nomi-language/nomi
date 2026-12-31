@@ -63,7 +63,8 @@ pub enum Misfit {
         converts: bool,
     },
     /// An `if`'s.
-    Condition,
+    /// A condition, which is of an `if`, of an arm or a guard.
+    Condition(&'static str),
     /// A literal in a pattern.
     Pattern {
         literal: Box<str>,
@@ -133,7 +134,7 @@ impl Misfit {
         let text = |name: &Name| program.text(*name);
         match self {
             Misfit::At(what) => expected(what),
-            Misfit::Condition => format!("if condition must be {want}, got {have}"),
+            Misfit::Condition(what) => format!("{what} must be {want}, got {have}"),
             Misfit::Argument(_)
             | Misfit::NamedArgument(_)
             | Misfit::OfOperator(_)

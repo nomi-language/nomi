@@ -38,7 +38,7 @@ pub(super) fn piped(left: &Node) -> &Node {
 }
 
 /// The expression in any parentheses.
-pub(super) fn ungrouped(node: &Node) -> &Node {
+pub(crate) fn ungrouped(node: &Node) -> &Node {
     match &node.kind {
         NodeKind::GroupedExpr(x) => ungrouped(&x.expr),
         _ => node,
@@ -467,9 +467,12 @@ impl<'a> Checker<'_, 'a> {
     }
 
     pub(super) fn continued(&mut self, pos: Pos, value: Option<&'a Node>) -> Ty {
-        self.cannot_leave(pos, "continue");
+        let cannot = self.cannot_leave(pos, "continue");
         if let Some(value) = value {
             self.expr(value);
+            if !cannot {
+                self.misshapen(pos, Misshapen::ContinueValue);
+            }
         }
         self.never()
     }
@@ -665,7 +668,7 @@ impl<'a> Checker<'_, 'a> {
 }
 
 /// The word the assertion `x` begins with.
-pub(super) fn asserting(x: &Assertion) -> &'static str {
+pub(crate) fn asserting(x: &Assertion) -> &'static str {
     match x.refute {
         true => "refute",
         false => "assert",

@@ -18,6 +18,7 @@
 //! Nothing more is reported about it.
 
 mod absent;
+mod annotate;
 mod answers;
 mod aside;
 mod block;
@@ -63,6 +64,8 @@ mod unwrap;
 
 use nomi_syntax::ast::{Head, Node, NodeId, NodeKind, Span};
 use nomi_syntax::token::Pos;
+
+pub(crate) use block::{asserting, ungrouped};
 
 use crate::arena::{DeclId, FileId, LocalId, ParamId, ScopeId, TypeId};
 use crate::declare::annotation::Env;
@@ -417,6 +420,8 @@ struct Body<'a> {
     no_state: bool,
     /// The callback of an `Iter.loop` without a state.
     stateless: Option<NodeId>,
+    /// Whether an annotation that no one wrote is being tried.
+    is_trial: bool,
 }
 
 impl Body<'_> {
@@ -463,6 +468,7 @@ impl Body<'_> {
             statement_if: None,
             no_state: false,
             stateless: None,
+            is_trial: false,
         }
     }
 }
