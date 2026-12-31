@@ -11,6 +11,7 @@ use nomi_check::program::Program;
 use nomi_check::render::Report;
 use nomi_check::source::Sources;
 use nomi_effects::{main_roots, Cases, Edge, Reach, Roots, Walk};
+use nomi_host::is_colored;
 use nomi_image::{FuncId, Image, SymbolId};
 use nomi_syntax::ast::{FuncDef, NodeKind};
 use nomi_syntax::token::Pos;
@@ -46,10 +47,10 @@ impl Unmade {
         }
     }
 
-    /// It as a command prints it.
-    pub fn text(&self) -> String {
+    /// It as a command prints it, in color when `color` says so.
+    pub fn text(&self, color: bool) -> String {
         match self {
-            Unmade::Errors(all) => text(all),
+            Unmade::Errors(all) => text(all, color),
             _ => self.lines(),
         }
     }
@@ -66,7 +67,7 @@ impl Unmade {
 /// Writes warnings to standard error, when there are any.
 pub fn warn(all: &[Report]) {
     if !all.is_empty() {
-        say(Standard::Error, &text(all));
+        say(Standard::Error, &text(all, is_colored(Standard::Error)));
     }
 }
 

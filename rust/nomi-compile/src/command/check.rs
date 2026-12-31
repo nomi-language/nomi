@@ -16,7 +16,9 @@ use std::path::{Path, PathBuf};
 
 use nomi_check::diagnostic::{Diagnostic, Edit, Severity};
 use nomi_check::render::Report;
+use nomi_host::is_colored;
 use nomi_syntax::token::Pos;
+use nomi_text::color::{painted, GREEN};
 use nomi_text::quote::quote;
 use nomi_vm::{write_standard, Json};
 
@@ -97,20 +99,33 @@ pub fn check(args: &[String]) -> Ended {
     each(&of, hints, |file, warnings, ended| {
         warnings.iter().for_each(|all| warn(all));
         match ended {
-            Ok(()) => say(Standard::Output, &format!("ok {}", shown(file))),
+            Ok(()) => say(Standard::Output, &format!("{} {}", ok(), shown(file))),
             Err(why) if of.is_file && !matches!(why, Unmade::Errors(_)) => {
                 failed.add(file, &why);
-                say(Standard::Error, &format!("nomi check: {}", why.text()));
+                say(
+                    Standard::Error,
+                    &format!("nomi check: {}", why.text(is_colored(Standard::Error))),
+                );
             }
             Err(why) => failed.say(file, &why, of.is_file),
         }
     })?;
     for (helper, by) in failed.none_of(&of) {
         let by = by.file_name().unwrap_or_default().to_string_lossy();
-        let line = format!("ok {} (through {by})", shown(helper));
+        let line = format!("{} {} (through {by})", ok(), shown(helper));
         say(Standard::Output, &line);
     }
     Ok(failed.status())
+}
+
+/// What the line of a program that passes starts with.
+fn ok() -> String {
+    let green = if is_colored(Standard::Output) {
+        GREEN
+    } else {
+        ""
+    };
+    painted(green, "ok")
 }
 
 /// What a program warns of: what a run says too, and then, of one that passes,
@@ -203,7 +218,7 @@ impl Failed {
     pub fn say(&mut self, file: &Path, why: &Unmade, is_alone: bool) {
         self.add(file, why);
         let text = match &why {
-            Unmade::Errors(_) if is_alone => why.text(),
+            Unmade::Errors(_) if is_alone => why.text(is_colored(Standard::Error)),
             _ => failure(file, why, &mut self.said),
         };
         say(Standard::Error, &text);
@@ -237,7 +252,7 @@ impl Failed {
 fn failure(file: &Path, why: &Unmade, said: &mut HashSet<String>) -> String {
     let all = match why {
         Unmade::Errors(all) => all,
-        _ => return format!("FAIL {}: {}", shown(file), why.text()),
+        _ => return format!("FAIL {}: {}", shown(file), why.lines()),
     };
     let mut by_file: Vec<(&str, Vec<Report>)> = Vec::new();
     for x in all {
@@ -255,7 +270,7 @@ fn failure(file: &Path, why: &Unmade, said: &mut HashSet<String>) -> String {
     }
     let of_file = |(path, all): &(&str, Vec<Report>)| {
         let path = shown(Path::new(path));
-        format!("FAIL {path}\n{}", text(all))
+        format!("FAIL {path}\n{}", text(all, is_colored(Standard::Error)))
     };
     let all: Vec<String> = by_file.iter().map(of_file).collect();
     all.join("\n")
@@ -327,7 +342,7 @@ impl Records {
                     ("type", "diagnostic".into()),
                     ("file", file.clone()),
                     ("severity", "error".into()),
-                    ("message", why.text().into()),
+                    ("message", why.lines().into()),
                 ]);
             }
         }

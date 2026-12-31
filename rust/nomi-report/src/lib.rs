@@ -15,7 +15,8 @@
 //!   answers it.
 //!
 //! Whether to color is the caller's to decide. Source inside a colored
-//! report is not highlighted, which takes the lexer.
+//! report is highlighted by what the caller gives for it
+//! ([`Reporter::highlighting`]), since that takes the lexer.
 
 mod failure;
 mod layout;
@@ -29,5 +30,7 @@ pub use failure::{
 pub use nomi_text::diff::replay_header;
 pub use nomi_text::literal::unquote_string_literal;
 
-pub use layout::{format_assertion_failure, format_early_return_failure, write_assertion_failure};
+pub use layout::{
+    format_assertion_failure, format_early_return_failure, write_assertion_failure, Highlight,
+};
 pub use report::{case_label, ok_line, Blocked, Case, CaseCount, Counts, LoadFailure, Reporter};

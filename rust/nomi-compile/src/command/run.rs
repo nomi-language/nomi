@@ -5,6 +5,7 @@ use std::path::Path;
 use std::sync::Arc;
 
 use nomi_check::diagnostic::Diagnostic;
+use nomi_host::is_colored;
 use nomi_vm::{run_on, write_standard, Clock, Host, Program};
 
 use super::build::draws;
@@ -107,7 +108,7 @@ pub fn program(path: &str, args: &[String]) -> Ended {
 /// Runs the program that starts in the file `entry`, with `host` around it.
 fn run_in(entry: &Path, host: Host) -> Ended {
     let failed = |why: program::Unmade| {
-        say(Standard::Error, &why.text());
+        say(Standard::Error, &why.text(is_colored(Standard::Error)));
         Ok(why.status())
     };
     let checked = program::read(entry).and_then(program::checked);

@@ -256,6 +256,16 @@ pub fn input_is_ready(within: Duration) -> bool {
     machine::is_ready(within)
 }
 
+/// Whether what this process writes to `on` is colored: as its environment says,
+/// and else when that is a terminal.
+pub fn is_colored(on: Standard) -> bool {
+    let is_shown = is_terminal(match on {
+        Standard::Output => 1,
+        Standard::Error => 2,
+    });
+    color().ok().flatten().unwrap_or(is_shown)
+}
+
 /// Whether the environment wants color, unless it does not say (`ColorChosen`
 /// in rt/color.go).
 fn color() -> Result<Option<bool>, Halt> {

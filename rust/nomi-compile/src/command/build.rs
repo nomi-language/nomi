@@ -8,6 +8,7 @@ use std::path::{Path, PathBuf};
 use nomi_check::arena::FileId;
 use nomi_check::rules::leftovers::{leftovers, Leftover};
 use nomi_effects::{class_uses, unsupported, Class};
+use nomi_host::is_colored;
 use nomi_text::quote::quote;
 use nomi_vm::attached_trailer;
 
@@ -148,7 +149,7 @@ pub fn build(args: &[String]) -> Ended {
     let image = match image_of(&entry, false) {
         Ok(image) => image,
         Err(why) => {
-            say(Standard::Error, &why.text());
+            say(Standard::Error, &why.text(is_colored(Standard::Error)));
             return Ok(why.status());
         }
     };
