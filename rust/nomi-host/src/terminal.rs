@@ -34,6 +34,7 @@ pub fn is_terminal(stream: i64) -> bool {
 #[derive(Clone, Copy)]
 enum Mode {
     /// It gives each byte as it comes and shows none.
+    #[cfg_attr(not(unix), allow(dead_code))] // No terminal is put in it there.
     Raw { signals: bool, output: bool },
     /// It gives lines and does not show them.
     Hidden,
@@ -225,7 +226,7 @@ mod machine {
 
     use super::Mode;
 
-    pub(super) type Settings = ();
+    pub(super) struct Settings;
 
     pub(super) fn change(_: Mode) -> Result<Result<Settings, Error>, Halt> {
         let what = "the mode of a terminal on this operating system";

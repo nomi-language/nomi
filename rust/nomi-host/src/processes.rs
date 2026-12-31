@@ -13,12 +13,17 @@
 //! it.
 
 #[cfg(unix)]
-use std::os::unix::process::{CommandExt, ExitStatusExt};
+use std::{
+    io::Write,
+    os::unix::process::{CommandExt, ExitStatusExt},
+    process::{Command, Stdio},
+    sync::mpsc::channel,
+};
 
 use std::cell::RefCell;
-use std::io::{Error, ErrorKind, Read, Write};
-use std::process::{Command, ExitStatus, Stdio};
-use std::sync::mpsc::{channel, Receiver, Sender, TryRecvError};
+use std::io::{Error, ErrorKind, Read};
+use std::process::ExitStatus;
+use std::sync::mpsc::{Receiver, Sender, TryRecvError};
 use std::sync::Mutex;
 use std::thread;
 use std::time::{Duration, Instant};
@@ -26,7 +31,9 @@ use std::time::{Duration, Instant};
 use nomi_num::Int;
 use nomi_rt::{Bytes, Halt, Opaque, Shared, Str, Value};
 
-use crate::ask::{begin, Operation, Outside, Tells, Turn, Waiting, Wants};
+#[cfg(unix)]
+use crate::ask::Tells;
+use crate::ask::{begin, Operation, Outside, Turn, Waiting, Wants};
 use crate::asked::Asked;
 use crate::files::FileSystem;
 use crate::io_error::{answered, reply, settle, At, Did, IoError};
@@ -74,6 +81,7 @@ struct Start {
     args: Vec<String>,
     /// What it adds to the environment.
     env: Value,
+    #[cfg(unix)]
     clear_env: bool,
     /// Where it runs, or "".
     dir: String,
@@ -99,6 +107,7 @@ impl Start {
             program: argument::<&str>(a, 0)?.into(),
             args: words(a, 1)?,
             env: argument::<&Value>(a, 2)?.clone(),
+            #[cfg(unix)]
             clear_env: argument(a, 3)?,
             dir: argument::<&str>(a, 4)?.to_owned(),
             stdin: match argument(a, 5)? {
@@ -124,6 +133,7 @@ impl Start {
     }
 
     /// What one of its streams is called in an error.
+    #[cfg(unix)]
     fn stream(&self, name: &str) -> String {
         format!("<{} {name}>", &*self.program)
     }
@@ -162,6 +172,9 @@ enum Run {
     /// How it ended: 0 and the code it exited with, or 1 and the signal that
     /// ended it.
     Over(Did<[i64; 2]>),
+    /// It goes on, which only one that `launch` starts does, and it starts none
+    /// but on Unix.
+    #[cfg_attr(not(unix), allow(dead_code))]
     Going(Box<Going>),
 }
 
@@ -230,6 +243,7 @@ struct Flow {
 }
 
 impl Flow {
+    #[cfg(unix)]
     fn new(
         mut pipe: impl Read + Send + 'static,
         waiting: &Shared<Waiting>,
@@ -313,6 +327,7 @@ struct Pipe {
 }
 
 impl Pipe {
+    #[cfg(unix)]
     fn new(
         name: String,
         mut pipe: impl Write + Send + 'static,
@@ -528,6 +543,7 @@ fn launch(files: &FileSystem, now: i64, start: &Start) -> Did<Child> {
     })
 }
 
+#[cfg(unix)]
 type Pipes = (Option<Pipe>, Option<Feed>, [Option<(Flow, Output)>; 2]);
 
 /// The threads of a program that has started, and its pipes.

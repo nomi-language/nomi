@@ -27,7 +27,9 @@ use crate::pool::Seat;
 use crate::sockets;
 use crate::streams::{locked, Input, Reader};
 use crate::system::words;
-use crate::tls::{Facts, Secure};
+use crate::tls::Facts;
+#[cfg(not(target_family = "wasm"))]
+use crate::tls::Secure;
 use crate::value::Answer;
 use crate::writers::{Sink, Writer};
 use crate::{argument, Acting, Context, Reply};
@@ -42,7 +44,8 @@ pub(crate) enum Address {
     None,
     Pipe,
     Inet(SocketAddr),
-    /// A Unix socket's path, empty when it has none.
+    /// A Unix socket's path, empty when it has none. Only Unix has them here.
+    #[cfg_attr(not(unix), allow(dead_code))]
     Unix(String),
 }
 
@@ -77,6 +80,7 @@ pub(crate) enum Wire {
     Unix(UnixStream),
     #[cfg(unix)]
     Datagrams(UnixDatagram),
+    #[cfg(not(target_family = "wasm"))]
     Tls(Box<Secure>),
 }
 
@@ -242,6 +246,7 @@ impl Wire {
         };
         match self {
             Wire::Pipe(end) => end.read(into, is_late),
+            #[cfg(not(target_family = "wasm"))]
             Wire::Tls(secure) => secure.read(into, is_late),
             _ if is_late => late(),
             Wire::Tcp(socket) => socket.try_read(into),
@@ -256,6 +261,7 @@ impl Wire {
     fn write(&self, octets: &[u8], waits: &mut bool, is_late: bool) -> std::io::Result<usize> {
         match self {
             Wire::Pipe(end) => end.write(octets, waits, is_late),
+            #[cfg(not(target_family = "wasm"))]
             Wire::Tls(secure) => secure.write(octets, waits, is_late),
             _ if is_late => late(),
             Wire::Tcp(socket) => socket.try_write(octets),
@@ -272,6 +278,7 @@ impl Wire {
     fn poll(&self, way: Way, cx: &mut task::Context<'_>) -> bool {
         let polled = match (self, way) {
             // `Line::wait` waits for the line beneath.
+            #[cfg(not(target_family = "wasm"))]
             (Wire::Tls(_), _) => return false,
             (Wire::Pipe(end), _) => return end.poll(way, cx),
             (Wire::Tcp(socket), Way::Read) => socket.poll_read_ready(cx),
@@ -296,10 +303,12 @@ impl Wire {
         let _ = match self {
             // The end of what TLS sends is its own to say, and it has none
             // for what it reads.
+            #[cfg(not(target_family = "wasm"))]
             Wire::Tls(secure) if how == Shutdown::Write => {
                 secure.shut();
                 Ok(())
             }
+            #[cfg(not(target_family = "wasm"))]
             Wire::Tls(secure) => secure.under().on(|wire| {
                 wire.shut(how);
                 Ok(())
@@ -309,6 +318,7 @@ impl Wire {
     }
 
     /// Octets that both ends of TLS make out of its secrets.
+    #[cfg_attr(target_family = "wasm", allow(unused_variables))]
     pub(crate) fn export(
         &self,
         label: &[u8],
@@ -316,6 +326,7 @@ impl Wire {
         count: usize,
     ) -> std::io::Result<Vec<u8>> {
         match self {
+            #[cfg(not(target_family = "wasm"))]
             Wire::Tls(secure) => secure.export(label, context, count),
             _ => Err(ErrorKind::Unsupported.into()),
         }
@@ -363,6 +374,7 @@ impl Wire {
                     Ok(peer) => Address::unix(peer.as_pathname()),
                 },
             ),
+            #[cfg(not(target_family = "wasm"))]
             Wire::Tls(secure) => {
                 let under = secure.under();
                 (under.local.clone(), under.remote.clone())
@@ -421,6 +433,7 @@ impl Line {
         Line::with(wire, file, None)
     }
 
+    #[cfg(not(target_family = "wasm"))]
     pub(crate) fn secured(secure: Secure, facts: Facts) -> Shared<Line> {
         Line::with(Wire::Tls(Box::new(secure)), None, Some(facts))
     }
@@ -462,6 +475,7 @@ impl Line {
         act: impl FnOnce(&Wire) -> std::io::Result<T>,
     ) -> std::io::Result<T> {
         self.on(|wire| match wire {
+            #[cfg(not(target_family = "wasm"))]
             Wire::Tls(secure) => secure.under().socket(act),
             wire => act(wire),
         })
@@ -491,6 +505,7 @@ impl Line {
         let wait = waiting.list(waker).by(deadline(self.until_of(way)));
         let all = Waker::from(waiting.clone());
         let can = match &*locked(&self.wire) {
+            #[cfg(not(target_family = "wasm"))]
             Some(Wire::Tls(secure)) => return wait.or(secure.wait(way, waker)),
             Some(wire) => wire.poll(way, &mut task::Context::from_waker(&all)),
             None => true,
