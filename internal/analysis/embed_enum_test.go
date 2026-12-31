@@ -4,7 +4,6 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/nomi-language/nomi/internal/lexer"
 	"github.com/nomi-language/nomi/internal/parser"
 )
 
@@ -13,7 +12,7 @@ import (
 // errors would pass on a source the parser cut short.
 func checkParsedSource(t *testing.T, src string) []TypeError {
 	t.Helper()
-	if _, perrs := parser.ParseWithRecovery(lexer.Lex(src)); len(perrs) > 0 {
+	if _, perrs := parser.ParseWithRecovery(lex(src)); len(perrs) > 0 {
 		t.Fatalf("the source does not parse: %v", perrs)
 	}
 	_, errs := checkSource(src)

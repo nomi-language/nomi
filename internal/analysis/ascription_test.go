@@ -6,7 +6,6 @@ import (
 
 	"github.com/nomi-language/nomi/internal/analysis"
 	"github.com/nomi-language/nomi/internal/ast"
-	"github.com/nomi-language/nomi/internal/lexer"
 	"github.com/nomi-language/nomi/internal/parser"
 )
 
@@ -99,7 +98,7 @@ func TestAscription_RedundantIsRecordedNotRefused(t *testing.T) {
 // analysis and errors.
 func checkEntry(t *testing.T, src string) (*analysis.FileAnalysis, []analysis.TypeError) {
 	t.Helper()
-	nodes, _ := parser.ParseWithRecovery(lexer.Lex(src))
+	nodes, _ := parser.ParseWithRecovery(lex(src))
 	nodes = ast.LowerTypeBodies(nodes)
 	lib := loadStd()
 	fa, _, _ := analysis.BuildProjectWithCache(nodes, lib.Primitives, lib.Modules, lib.Files, t.TempDir(), nil)

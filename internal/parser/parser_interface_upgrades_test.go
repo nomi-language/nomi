@@ -2,7 +2,6 @@ package parser
 
 import (
 	"github.com/nomi-language/nomi/internal/ast"
-	"github.com/nomi-language/nomi/internal/lexer"
 	"strings"
 	"testing"
 )
@@ -42,7 +41,7 @@ func TestInterfaceFieldItemIsRefused(t *testing.T) {
 		},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			_, err := Parse(lexer.Lex(tc.src))
+			_, err := Parse(lex(tc.src))
 			if err == nil {
 				t.Fatalf("the parser admits a `field` item in an interface body:\n%s", tc.src)
 			}
@@ -125,7 +124,7 @@ func TestInterfacePubItemRejected(t *testing.T) {
 		"interface I\n  pub fn foo(x: self) -> Int { 1 }\nend",
 		"interface I\n  pub host fn foo(x: self) -> Int\nend",
 	} {
-		tokens := lexer.Lex(src)
+		tokens := lex(src)
 		_, err := Parse(tokens)
 		if err == nil {
 			t.Errorf("expected parse error for `pub` in interface body, got nil for:\n%s", src)
@@ -141,7 +140,7 @@ func TestInterfaceOpenRequiresDefault(t *testing.T) {
 	src := `interface Bad
   open fn no_body(value: self) -> Int
 end`
-	tokens := lexer.Lex(src)
+	tokens := lex(src)
 	_, err := Parse(tokens)
 	if err == nil {
 		t.Fatal("expected parse error for open without default body, got nil")

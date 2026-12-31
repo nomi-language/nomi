@@ -5,7 +5,6 @@ import (
 	"testing"
 
 	"github.com/nomi-language/nomi/internal/ast"
-	"github.com/nomi-language/nomi/internal/lexer"
 )
 
 // isShape is notShape with an `is` test written `{value is Pattern}`, the
@@ -80,7 +79,7 @@ func TestIs_InLambdasAndAcrossLines(t *testing.T) {
 			t.Errorf("%s: no `is` test in the argument", src)
 		}
 	}
-	prog, err := Parse(lexer.Lex("y = x\n    is .A\n"))
+	prog, err := Parse(lex("y = x\n    is .A\n"))
 	if err != nil {
 		t.Fatalf("a line starting with `is`: %v", err)
 	}
@@ -110,7 +109,7 @@ func TestIs_Errors(t *testing.T) {
 		{"y = x is\n", "expected a pattern after `is`"},
 		{"y = is .A\n", "`is` needs an operand before it"},
 	} {
-		_, err := Parse(lexer.Lex(tc.src))
+		_, err := Parse(lex(tc.src))
 		if err == nil {
 			t.Errorf("%q parses; want the error %q", tc.src, tc.want)
 			continue
@@ -123,10 +122,10 @@ func TestIs_Errors(t *testing.T) {
 
 // `is` is a keyword, so it names nothing; `is_empty` is a name.
 func TestIs_IsAKeyword(t *testing.T) {
-	if _, err := Parse(lexer.Lex("is = 1\n")); err == nil {
+	if _, err := Parse(lex("is = 1\n")); err == nil {
 		t.Errorf("`is = 1` parses")
 	}
-	if _, err := Parse(lexer.Lex("is_empty = 1\n")); err != nil {
+	if _, err := Parse(lex("is_empty = 1\n")); err != nil {
 		t.Errorf("`is_empty = 1`: %v", err)
 	}
 }

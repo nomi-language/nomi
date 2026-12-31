@@ -13,6 +13,7 @@ import (
 	"github.com/nomi-language/nomi/internal/analysis"
 	"github.com/nomi-language/nomi/internal/doctest"
 	"github.com/nomi-language/nomi/internal/fileuri"
+	"github.com/nomi-language/nomi/internal/harvest"
 )
 
 // arityDiagnostic matches the arity rule's diagnostics (checkArity) and
@@ -467,6 +468,7 @@ func diagnosticsFor(t *testing.T, src string) []analysis.TypeError {
 		t.Fatal(err)
 	}
 	dm.SetEditorFolder(dir)
+	harvest.File(path, src)
 	doc := dm.Open(fileuri.FromPath(path), src)
 	if doc == nil || doc.Analysis == nil {
 		t.Fatal("source did not analyze")

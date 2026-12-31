@@ -5,7 +5,6 @@ import (
 	"testing"
 
 	"github.com/nomi-language/nomi/internal/ast"
-	"github.com/nomi-language/nomi/internal/lexer"
 )
 
 // `subtests rows, pattern { body }` is a statement of its own, with the rows,
@@ -109,7 +108,7 @@ func TestParseSubtestsCountsAsATestsAssertion(t *testing.T) {
 		"test \"t\"\n  subtests [1], n\n    check(n)\n  end\nend",
 		"group \"g\"\n  test \"t\"\n    subtests [1], n\n      check(n)\n    end\n  end\nend",
 	} {
-		if _, err := Parse(lexer.Lex(src)); err != nil {
+		if _, err := Parse(lex(src)); err != nil {
 			t.Errorf("the parser rejects a test whose assertion is a `subtests`:\n%s\n%v", src, err)
 		}
 	}

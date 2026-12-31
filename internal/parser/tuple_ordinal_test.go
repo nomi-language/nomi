@@ -5,7 +5,6 @@ import (
 	"testing"
 
 	"github.com/nomi-language/nomi/internal/ast"
-	"github.com/nomi-language/nomi/internal/lexer"
 )
 
 // `t.first.second` is two field reads, each at its own name and dot.
@@ -29,7 +28,7 @@ func TestTupleOrdinal_ChainParses(t *testing.T) {
 // goes on as if the ordinal were written: `t.1.0` (the lexer's one Float
 // `1.0`) is `t.second.first`, each name at its digits.
 func TestTupleOrdinal_NumberIsAnErrorThatRecovers(t *testing.T) {
-	nodes, errs, _ := ParseResilient(lexer.Lex("x = t.1.0\n"))
+	nodes, errs, _ := ParseResilient(lex("x = t.1.0\n"))
 	if len(errs) != 1 || !strings.Contains(errs[0].Message, "write `t.second.first`") {
 		t.Fatalf("errors = %v; want the one ordinal error", errs)
 	}
@@ -55,7 +54,7 @@ func TestTupleOrdinal_PastTheLastIsAnError(t *testing.T) {
 	if !strings.Contains(err.Error(), "`.first` to `.twentieth`, and item 21 has none") {
 		t.Errorf("Parse(t.20) = %v; want the past-the-last error", err)
 	}
-	if _, err := Parse(lexer.Lex("t.twentieth")); err != nil {
+	if _, err := Parse(lex("t.twentieth")); err != nil {
 		t.Errorf("Parse(t.twentieth): %v", err)
 	}
 }

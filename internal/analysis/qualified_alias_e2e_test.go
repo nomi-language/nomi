@@ -29,7 +29,7 @@ func TestQualifiedAlias_AcrossModulesIsAType_E2E(t *testing.T) {
 	if err != nil {
 		t.Fatalf("read fixture entry: %v", err)
 	}
-	entryNodes, _ := parser.ParseWithRecovery(lexer.Lex(string(data)))
+	entryNodes, _ := parser.ParseWithRecovery(lexAt(filepath.Join(fixtureRoot, "main.nomi"), string(data)))
 	loader := func(projectRoot string, modulePath []string) ([]ast.Node, error) {
 		fileData, err := os.ReadFile(filepath.Join(projectRoot, filepath.Join(modulePath...)) + ".nomi")
 		if err != nil {

@@ -7,7 +7,6 @@ import (
 	"testing"
 
 	"github.com/nomi-language/nomi/internal/analysis"
-	"github.com/nomi-language/nomi/internal/lexer"
 	"github.com/nomi-language/nomi/internal/parser"
 	"github.com/nomi-language/nomi/std"
 )
@@ -39,7 +38,7 @@ func loadStdlibOnce() *std.StdLib { return loadStd() }
 // build has no impl index, so the helper attaches std's
 // (AttachStdlibProjectImpls) and checks again.
 func buildWithStdlibForDerive(src string) *analysis.FileAnalysis {
-	tokens := lexer.Lex(src)
+	tokens := lex(src)
 	nodes, _ := parser.ParseWithRecovery(tokens)
 	// Lower `derive Iface for T` declarations into their impl blocks and
 	// decorators, which the passes below read.

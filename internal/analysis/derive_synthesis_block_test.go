@@ -4,7 +4,6 @@ import (
 	"testing"
 
 	"github.com/nomi-language/nomi/internal/ast"
-	"github.com/nomi-language/nomi/internal/lexer"
 	"github.com/nomi-language/nomi/internal/parser"
 )
 
@@ -38,7 +37,7 @@ impl Debug for E
     "E"
   end
 end`
-	nodes, _ := parser.ParseWithRecovery(lexer.Lex(src))
+	nodes, _ := parser.ParseWithRecovery(lex(src))
 	// Lower the `impl Debug for E` block into the top-level `impl Debug for E`
 	// block that universal-Debug synthesis scans to suppress auto-synthesis.
 	nodes, _ = LowerDerives(nodes)

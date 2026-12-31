@@ -121,7 +121,7 @@ func TestTodo_CaseTypeComesFromTheFirstArmWithAValue(t *testing.T) {
 // are not reported as never read; a finished body's still are.
 func TestTodo_UnfinishedBodiesDoNotReportUnreadParameters(t *testing.T) {
 	unread := func(src string) []string {
-		nodes, perrs := parser.ParseWithRecovery(lexer.Lex(src))
+		nodes, perrs := parser.ParseWithRecovery(lex(src))
 		nodes = ast.LowerTypeBodies(nodes)
 		if len(perrs) > 0 {
 			t.Fatalf("parse: %v", perrs)
@@ -145,7 +145,7 @@ func TestTodo_UnfinishedBodiesDoNotReportUnreadParameters(t *testing.T) {
 // language server share.
 func TestTodos_ListsEveryTodoInSourceOrder(t *testing.T) {
 	src := "fn a() -> Int\n    todo \"one\"\nend\n\nfn b(f: Bool) -> Int\n    if f then todo else ([1] |> Iter.map(fn x -> todo \"two\") |> Iter.count())\nend\n"
-	nodes, perrs := parser.ParseWithRecovery(lexer.Lex(src))
+	nodes, perrs := parser.ParseWithRecovery(lex(src))
 	nodes = ast.LowerTypeBodies(nodes)
 	if len(perrs) > 0 {
 		t.Fatalf("parse: %v", perrs)

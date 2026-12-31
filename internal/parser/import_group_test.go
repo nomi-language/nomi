@@ -3,8 +3,6 @@ package parser
 import (
 	"strings"
 	"testing"
-
-	"github.com/nomi-language/nomi/internal/lexer"
 )
 
 // Braces right after a `/` would group paths, which the language does not
@@ -28,7 +26,7 @@ func TestGroupedImportPath_IsAnErrorAtTheBrace(t *testing.T) {
 		{"import std::{io, 1}\n", 1, 13, []string{"std::io", "std::regex.Regex"}},
 	}
 	for _, tc := range cases {
-		_, errs := ParseWithRecovery(lexer.Lex(tc.src))
+		_, errs := ParseWithRecovery(lex(tc.src))
 		if len(errs) == 0 {
 			t.Errorf("%q parses", tc.src)
 			continue
@@ -58,7 +56,7 @@ func TestNestedImportList_IsAnErrorAtTheInnerBrace(t *testing.T) {
 		{"import\n    shapes.{\n        self,\n        Shape.{Circle, Square}\n    }\nend\n", 4, 15, []string{"shapes", "shapes.Shape.{Circle, Square}"}},
 	}
 	for _, tc := range cases {
-		_, errs := ParseWithRecovery(lexer.Lex(tc.src))
+		_, errs := ParseWithRecovery(lex(tc.src))
 		if len(errs) == 0 {
 			t.Errorf("%q parses", tc.src)
 			continue
@@ -71,7 +69,7 @@ func TestNestedImportList_IsAnErrorAtTheInnerBrace(t *testing.T) {
 		}
 		// The hint's block parses.
 		block := strings.TrimPrefix(hint, "give each entry its own line in an import block:\n") + "\n"
-		if _, errs := ParseWithRecovery(lexer.Lex(block)); len(errs) != 0 {
+		if _, errs := ParseWithRecovery(lex(block)); len(errs) != 0 {
 			t.Errorf("%q: the hint's block does not parse: %v", tc.src, errs)
 		}
 	}
@@ -84,7 +82,7 @@ func TestGroupedImportPath_SelectorsStayValid(t *testing.T) {
 		"import std::calendar.Disambiguation.{self, Earlier}\n",
 		"import\n    std::io\n    std::regex.Regex\nend\n",
 	} {
-		if _, errs := ParseWithRecovery(lexer.Lex(src)); len(errs) != 0 {
+		if _, errs := ParseWithRecovery(lex(src)); len(errs) != 0 {
 			t.Errorf("%q: %v", src, errs)
 		}
 	}

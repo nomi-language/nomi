@@ -5,7 +5,6 @@ import (
 	"testing"
 
 	"github.com/nomi-language/nomi/internal/ast"
-	"github.com/nomi-language/nomi/internal/lexer"
 )
 
 // Struct update by spread — `{..base, field: value}`.
@@ -81,7 +80,7 @@ func TestParseStructSpreadRejectsBadPositions(t *testing.T) {
 	}
 	for name, tc := range cases {
 		t.Run(name, func(t *testing.T) {
-			_, err := Parse(lexer.Lex("x = " + tc.src))
+			_, err := Parse(lex("x = " + tc.src))
 			if err == nil {
 				t.Fatalf("expected a parse error for %q", tc.src)
 			}
@@ -96,7 +95,7 @@ func TestParseStructSpreadRejectsBadPositions(t *testing.T) {
 // design answered by measurement, kept as a test so it stays answered.
 func TestParseStructSpreadDoesNotDisturbRanges(t *testing.T) {
 	for _, src := range []string{"x = 0..3", "x = 0..=3", "x = [0, ..xs]", "x = [1..5]"} {
-		if _, err := Parse(lexer.Lex(src)); err != nil {
+		if _, err := Parse(lex(src)); err != nil {
 			t.Errorf("%q no longer parses: %v", src, err)
 		}
 	}
@@ -114,7 +113,7 @@ func TestParseStructSpreadLeavesOtherBracesAlone(t *testing.T) {
 	}
 	for name, src := range cases {
 		t.Run(name, func(t *testing.T) {
-			nodes, err := Parse(lexer.Lex(src))
+			nodes, err := Parse(lex(src))
 			if err != nil {
 				t.Fatalf("%q: %v", src, err)
 			}

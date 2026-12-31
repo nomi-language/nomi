@@ -6,7 +6,6 @@ import (
 	"testing"
 
 	"github.com/nomi-language/nomi/internal/analysis"
-	"github.com/nomi-language/nomi/internal/lexer"
 	"github.com/nomi-language/nomi/internal/parser"
 )
 
@@ -104,7 +103,7 @@ derive ToJson for User with ToJson.Options{rename_all: Json.Case.Camel, rename_a
 `
 	// checkSourceWithStdlib drops LowerDerives' errors, where the derive
 	// option's own diagnostic is, so they are gathered here.
-	nodes, _ := parser.ParseWithRecovery(lexer.Lex(src))
+	nodes, _ := parser.ParseWithRecovery(lex(src))
 	_, errs := analysis.LowerDerives(nodes)
 	_, checkErrs := checkSourceWithStdlib(src)
 	errs = append(errs, checkErrs...)

@@ -5,7 +5,6 @@ import (
 	"testing"
 
 	"github.com/nomi-language/nomi/internal/ast"
-	"github.com/nomi-language/nomi/internal/lexer"
 )
 
 func parsePatternBinding(t *testing.T, source string) *ast.PatternBinding {
@@ -158,7 +157,7 @@ func TestPatternBindingElse_ParseErrors(t *testing.T) {
 		"Some(x) = m else\n    return 0\n":    "expected `end` to close a binding's `else`",
 		"Some(x) = m else\n    Err(e) -> 1\n": "expected `end` to close the `else`",
 	} {
-		_, err := Parse(lexer.Lex(src))
+		_, err := Parse(lex(src))
 		if err == nil || !strings.Contains(err.Error(), want) {
 			t.Errorf("%q: got error %v, want one containing %q", src, err, want)
 		}

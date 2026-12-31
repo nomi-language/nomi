@@ -5,7 +5,6 @@ import (
 	"testing"
 
 	"github.com/nomi-language/nomi/internal/ast"
-	"github.com/nomi-language/nomi/internal/lexer"
 )
 
 // `in` binds as `==` does: tighter than `not`, `and` and `or`, looser than
@@ -58,7 +57,7 @@ func TestIn_InLambdasAndAcrossLines(t *testing.T) {
 			t.Errorf("%s: no `in` test in the argument", src)
 		}
 	}
-	prog, err := Parse(lexer.Lex("y = x\n    in seen\n"))
+	prog, err := Parse(lex("y = x\n    in seen\n"))
 	if err != nil {
 		t.Fatalf("a line starting with `in`: %v", err)
 	}
@@ -84,7 +83,7 @@ func TestIn_Errors(t *testing.T) {
 		{"y = x in\n", "expected a collection after `in`"},
 		{"y = in s\n", "`in` needs an operand before it"},
 	} {
-		_, err := Parse(lexer.Lex(tc.src))
+		_, err := Parse(lex(tc.src))
 		if err == nil {
 			t.Errorf("%q parses; want the error %q", tc.src, tc.want)
 			continue
@@ -99,7 +98,7 @@ func TestIn_Errors(t *testing.T) {
 		{"y = a == b in s\n", "`(a == b) in flags`"},
 		{"y = x not in s\n", "write `not x in xs`"},
 	} {
-		_, err := Parse(lexer.Lex(tc.src))
+		_, err := Parse(lex(tc.src))
 		pe, ok := err.(ParseError)
 		if !ok || !strings.Contains(strings.Join(pe.Hints, "\n"), tc.want) {
 			t.Errorf("%q: error %#v, want a hint containing %q", tc.src, err, tc.want)
@@ -110,12 +109,12 @@ func TestIn_Errors(t *testing.T) {
 // `in` is a keyword, so it names nothing; `index` and `inner` are names.
 func TestIn_IsAKeyword(t *testing.T) {
 	for _, src := range []string{"in = 1\n", "fn f(in: Int) -> Int { in }\n"} {
-		if _, err := Parse(lexer.Lex(src)); err == nil {
+		if _, err := Parse(lex(src)); err == nil {
 			t.Errorf("%q parses", src)
 		}
 	}
 	for _, src := range []string{"index = 1\n", "inner = 1\n", "import std::in\n"} {
-		if _, err := Parse(lexer.Lex(src)); err != nil {
+		if _, err := Parse(lex(src)); err != nil {
 			t.Errorf("%q: %v", src, err)
 		}
 	}

@@ -8,6 +8,7 @@ import (
 	"github.com/nomi-language/nomi/internal/analysis"
 	"github.com/nomi-language/nomi/internal/buildversion"
 	"github.com/nomi-language/nomi/internal/fileuri"
+	"github.com/nomi-language/nomi/internal/harvest"
 	"github.com/nomi-language/nomi/internal/pkgcache"
 )
 
@@ -336,6 +337,7 @@ func documentErrors(t *testing.T, dm *analysis.DocumentManager, path string) []a
 	if err != nil {
 		t.Fatal(err)
 	}
+	harvest.File(path, string(src))
 	dm.Open(fileuri.FromPath(path), string(src))
 	doc := dm.Get(fileuri.FromPath(path))
 	if doc == nil || doc.Analysis == nil {

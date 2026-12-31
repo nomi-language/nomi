@@ -25,7 +25,7 @@ func checkOnceShadowProject(t *testing.T, entry string, siblings map[string]stri
 		nodes = ast.LowerTypeBodies(nodes)
 		return nodes, nil
 	}
-	nodes, perrs := parser.ParseWithRecovery(lexer.Lex(entry))
+	nodes, perrs := parser.ParseWithRecovery(lexWith(entry, siblings))
 	if len(perrs) > 0 {
 		t.Fatalf("parse: %v", perrs)
 	}

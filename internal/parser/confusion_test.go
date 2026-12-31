@@ -4,8 +4,6 @@ import (
 	"errors"
 	"strings"
 	"testing"
-
-	"github.com/nomi-language/nomi/internal/lexer"
 )
 
 // Source written as another language writes it is rejected with an error
@@ -44,7 +42,7 @@ func TestConfusion_ParserNamesNomisSpelling(t *testing.T) {
 		{"must vec", "fn main()\n    v = vec![1, 2]\nend\n", "Nomi has no macros", "fn main()\n    v = [1, 2]\nend\n"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			_, err := Parse(lexer.Lex(tc.src))
+			_, err := Parse(lex(tc.src))
 			if err == nil {
 				t.Fatalf("the parser accepts %q", tc.src)
 			}
@@ -62,7 +60,7 @@ func TestConfusion_ParserNamesNomisSpelling(t *testing.T) {
 			if got != tc.fixed {
 				t.Fatalf("fixed source:\n%s\nwant:\n%s", got, tc.fixed)
 			}
-			if _, err := Parse(lexer.Lex(got)); err != nil {
+			if _, err := Parse(lex(got)); err != nil {
 				t.Fatalf("the fixed source does not parse: %v", err)
 			}
 		})
@@ -73,7 +71,7 @@ func TestConfusion_ParserNamesNomisSpelling(t *testing.T) {
 // one is not knowable from the source, so the error names both and carries
 // no fix.
 func TestConfusion_BraceListNamesTupleAndSet(t *testing.T) {
-	_, err := Parse(lexer.Lex("fn main()\n    a = 1\n    p = {1, a}\nend\n"))
+	_, err := Parse(lex("fn main()\n    a = 1\n    p = {1, a}\nend\n"))
 	var pe ParseError
 	if err == nil || !errors.As(err, &pe) {
 		t.Fatalf("Parse: %v, want a ParseError", err)
@@ -95,7 +93,7 @@ func TestConfusion_NomisOwnFormsStillParse(t *testing.T) {
 		"fn main()\n    m = {\"a\" => 1}\n    t = (1, 2)\n    g = (1)\nend\n",
 		"fn f(g: (Int, String) -> Int) -> Int\n    1\nend\n",
 	} {
-		if _, err := Parse(lexer.Lex(src)); err != nil {
+		if _, err := Parse(lex(src)); err != nil {
 			t.Errorf("Parse(%q): %v", src, err)
 		}
 	}
@@ -126,7 +124,7 @@ func TestTypeOwnerCall_NamesTheTypeArgumentForm(t *testing.T) {
 			""},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			_, err := Parse(lexer.Lex(tc.src))
+			_, err := Parse(lex(tc.src))
 			if err == nil {
 				t.Fatalf("the parser accepts %q", tc.src)
 			}
@@ -153,7 +151,7 @@ func TestTypeOwnerCall_NamesTheTypeArgumentForm(t *testing.T) {
 			if got != tc.fixed {
 				t.Fatalf("fixed source:\n%s\nwant:\n%s", got, tc.fixed)
 			}
-			if _, err := Parse(lexer.Lex(got)); err != nil {
+			if _, err := Parse(lex(got)); err != nil {
 				t.Fatalf("the fixed source does not parse: %v", err)
 			}
 		})
@@ -170,7 +168,7 @@ func TestTypeOwnerCall_LeavesComparisonsAlone(t *testing.T) {
 		"fn f(json: Json)\n    tags = FromJson.from_json<List<String>>(json)\nend\n",
 		"fn f()\n    x = Some<Int>(42)\nend\n",
 	} {
-		if _, err := Parse(lexer.Lex(src)); err != nil {
+		if _, err := Parse(lex(src)); err != nil {
 			t.Errorf("Parse(%q): %v", src, err)
 		}
 	}

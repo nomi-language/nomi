@@ -4,7 +4,6 @@ import (
 	"github.com/nomi-language/nomi/internal/ast"
 	"testing"
 
-	"github.com/nomi-language/nomi/internal/lexer"
 	"github.com/nomi-language/nomi/internal/parser"
 )
 
@@ -20,7 +19,7 @@ end
 fn use_foo(f: Foo) -> Int
     Foo.bar(f)
 end`
-	nodes, _ := parser.ParseWithRecovery(lexer.Lex(src))
+	nodes, _ := parser.ParseWithRecovery(lex(src))
 	nodes = ast.LowerTypeBodies(nodes)
 	fa := BuildFile(nodes)
 	BuildTypes(fa, nodes)

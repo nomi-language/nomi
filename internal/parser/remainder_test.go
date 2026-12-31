@@ -3,8 +3,6 @@ package parser
 import (
 	"errors"
 	"testing"
-
-	"github.com/nomi-language/nomi/internal/lexer"
 )
 
 // Nomi has no `%` operator. A `%` written as another language's remainder
@@ -32,7 +30,7 @@ func TestPercentIsNotAnOperator(t *testing.T) {
 		{"a subtests stage", "fn f()\n  x |> subtests % 2\nend", 2, 17},
 	} {
 		t.Run(c.name, func(t *testing.T) {
-			_, err := Parse(lexer.Lex(c.src))
+			_, err := Parse(lex(c.src))
 			if err == nil {
 				t.Fatalf("Parse(%q): the parser accepts it, want %q", c.src, want)
 			}
@@ -53,7 +51,7 @@ func TestPercentIsNotAnOperator(t *testing.T) {
 		"fn f() -> Int\n    // 7 % 2 is no operator\n    1\nend",
 		"fn f(a: Int) -> Int\n    Int.remainder(a, 2)\nend",
 	} {
-		if _, err := Parse(lexer.Lex(src)); err != nil {
+		if _, err := Parse(lex(src)); err != nil {
 			t.Errorf("Parse(%q): %v", src, err)
 		}
 	}

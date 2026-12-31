@@ -6,7 +6,6 @@ import (
 	"testing"
 
 	"github.com/nomi-language/nomi/internal/ast"
-	"github.com/nomi-language/nomi/internal/lexer"
 )
 
 // A `tap` stage is its own node, and its lambda's bare body ends at the next
@@ -120,10 +119,10 @@ func TestTap_FunctionNameInParentheses(t *testing.T) {
 	if id, ok := stages[0].(*ast.Tap).Name.(*ast.Ident); !ok || id.Name != "concurrent" {
 		t.Errorf("`tap concurrent` holds %#v", stages[0].(*ast.Tap).Fn())
 	}
-	if _, errs := ParseAll(lexer.Lex("x = 5 |> tap concurrent; 1\ny = 5 |> tap (concurrent)\n")); len(errs) != 0 {
+	if _, errs := ParseAll(lex("x = 5 |> tap concurrent; 1\ny = 5 |> tap (concurrent)\n")); len(errs) != 0 {
 		t.Errorf("errors %v", errs)
 	}
-	if _, errs := ParseAll(lexer.Lex("x = 5 |> tap concurrent\n")); len(errs) == 0 || !strings.Contains(errs[0].Message, "`tap` takes a function") {
+	if _, errs := ParseAll(lex("x = 5 |> tap concurrent\n")); len(errs) == 0 || !strings.Contains(errs[0].Message, "`tap` takes a function") {
 		t.Errorf("`tap concurrent` ending its line: errors %v", errs)
 	}
 	for _, src := range []string{
@@ -158,7 +157,7 @@ func TestTap_CallIsNoName(t *testing.T) {
 // the `end` that closes the function is not reported as unexpected.
 func TestTap_BadOperandDoesNotCascade(t *testing.T) {
 	src := "fn main()\n  x = case 5\n    n -> n |> tap 1\n  end\n  y = [1] |> Iter.map(fn v ->\n    v |> then 2\n  end)\n  io.print(x)\nend\n"
-	_, errs := ParseAll(lexer.Lex(src))
+	_, errs := ParseAll(lex(src))
 	if len(errs) != 2 {
 		t.Fatalf("got %d errors, want 2: %v", len(errs), errs)
 	}

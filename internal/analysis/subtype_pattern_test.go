@@ -5,7 +5,6 @@ import (
 
 	"github.com/nomi-language/nomi/internal/analysis"
 	"github.com/nomi-language/nomi/internal/ast"
-	"github.com/nomi-language/nomi/internal/lexer"
 	"github.com/nomi-language/nomi/internal/parser"
 )
 
@@ -111,7 +110,7 @@ func subtypePatternSource(body string) string {
 // that does not parse pass.
 func expectChecks(t *testing.T, src string) {
 	t.Helper()
-	if _, err := parser.Parse(lexer.Lex(src)); err != nil {
+	if _, err := parser.Parse(lex(src)); err != nil {
 		t.Fatalf("the source does not parse: %v\n%s", err, src)
 	}
 	_, errs := checkSourceWithStdlib(src)

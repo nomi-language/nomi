@@ -4,7 +4,6 @@ import (
 	"testing"
 
 	"github.com/nomi-language/nomi/internal/ast"
-	"github.com/nomi-language/nomi/internal/lexer"
 )
 
 // visibilityOf is the Visibility a parsed declaration carries.
@@ -155,7 +154,7 @@ func TestVisibility_MisplacedModifiersAreRefused(t *testing.T) {
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
-			_, errs := ParseWithRecovery(lexer.Lex(c.src))
+			_, errs := ParseWithRecovery(lex(c.src))
 			if len(errs) == 0 {
 				t.Fatalf("the parser accepts %q", c.src)
 			}

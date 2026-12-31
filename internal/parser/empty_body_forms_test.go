@@ -5,7 +5,6 @@ import (
 	"testing"
 
 	"github.com/nomi-language/nomi/internal/ast"
-	"github.com/nomi-language/nomi/internal/lexer"
 )
 
 // An empty named literal is a struct literal whatever line breaks, comments
@@ -19,7 +18,7 @@ func TestEmptyNamedBraceIsAStructLiteralWhateverItHolds(t *testing.T) {
 		"A{//\n;}\n",
 		"A{\n    // note\n}\n",
 	} {
-		nodes, err := ParseAll(lexer.Lex(src))
+		nodes, err := ParseAll(lex(src))
 		if err != nil {
 			t.Fatalf("%q: %v", src, err)
 		}
@@ -38,7 +37,7 @@ func TestEmptyNamedBraceIsAStructLiteralWhateverItHolds(t *testing.T) {
 // 32f52de0a0dadac3).
 func TestEmptyImportBlockOnOneLineIsABlock(t *testing.T) {
 	for _, src := range []string{"import\nend\n", "import end\n"} {
-		nodes, err := ParseAll(lexer.Lex(src))
+		nodes, err := ParseAll(lex(src))
 		if err != nil {
 			t.Fatalf("%q: %v", src, err)
 		}
@@ -53,7 +52,7 @@ func TestEmptyImportBlockOnOneLineIsABlock(t *testing.T) {
 // its meaning (FuzzFormatKeepsMeaning's 12a435194b09e809).
 func TestGroupAloneAtTheEndOfTheInputIsAGroup(t *testing.T) {
 	for _, src := range []string{"group", "group\n"} {
-		_, errs := ParseAll(lexer.Lex(src))
+		_, errs := ParseAll(lex(src))
 		if len(errs) == 0 || !strings.Contains(errs[0].Message, "a `group` needs a name") {
 			t.Errorf("%q: got %v, want the missing-name error", src, errs)
 		}

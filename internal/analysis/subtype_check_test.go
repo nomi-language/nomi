@@ -6,7 +6,6 @@ import (
 
 	"github.com/nomi-language/nomi/internal/analysis"
 	"github.com/nomi-language/nomi/internal/ast"
-	"github.com/nomi-language/nomi/internal/lexer"
 	"github.com/nomi-language/nomi/internal/parser"
 )
 
@@ -66,7 +65,7 @@ end
 func checkSubtypes(t *testing.T, body string) []analysis.TypeError {
 	t.Helper()
 	src := withStdlibTestImports(subtypeDecls + body)
-	nodes, _ := parser.ParseWithRecovery(lexer.Lex(src))
+	nodes, _ := parser.ParseWithRecovery(lex(src))
 	nodes, _ = analysis.LowerDerives(nodes)
 	nodes = analysis.SynthesizeUniversalDebug(nodes)
 	lib := loadStd()
@@ -321,7 +320,7 @@ func TestSubtype_SeveralParentsRejections(t *testing.T) {
 // each step knows the path from the literal's type to it.
 func TestSubtype_SeveralParentsLiteralSteps(t *testing.T) {
 	src := withStdlibTestImports(subtypeDecls + severalParentsDecls + "subtype Small Pos\n    when fn n -> n < 10\nend\n\nfn main()\n    s: Small = 3\n    _ = s\nend\n")
-	nodes, _ := parser.ParseWithRecovery(lexer.Lex(src))
+	nodes, _ := parser.ParseWithRecovery(lex(src))
 	nodes = ast.LowerTypeBodies(nodes)
 	nodes = analysis.SynthesizeUniversalDebug(nodes)
 	lib := loadStd()
@@ -375,7 +374,7 @@ func TestRuleText_KeepsLinesARuleNeeds(t *testing.T) {
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
-			nodes, err := parser.Parse(lexer.Lex(c.src))
+			nodes, err := parser.Parse(lex(c.src))
 			if err != nil {
 				t.Fatalf("parse: %v", err)
 			}
@@ -396,7 +395,7 @@ func TestRuleText_KeepsLinesARuleNeeds(t *testing.T) {
 // panicked the whole check.
 func TestRuleText_ARuleWithASyntaxErrorRenders(t *testing.T) {
 	src := "subtype Small Int\n    when fn n -> case n 0 -> True _ -> False end\nend\n"
-	nodes, errs, _ := parser.ParseResilient(lexer.Lex(src))
+	nodes, errs, _ := parser.ParseResilient(lex(src))
 	if len(errs) == 0 {
 		t.Fatal("the parser accepts a case's arms on its header's line; the fixture needs a source it recovers from")
 	}

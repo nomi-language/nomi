@@ -4,7 +4,6 @@ import (
 	"testing"
 
 	"github.com/nomi-language/nomi/internal/ast"
-	"github.com/nomi-language/nomi/internal/lexer"
 )
 
 // `must` parses before every literal, so the formatter can drop the
@@ -46,7 +45,7 @@ func TestUnwrap_EndsACaseArmBeforeADotPattern(t *testing.T) {
 		for _, next := range []string{".B{x:}", ".B(x)", ".C"} {
 			for _, gap := range []string{"\n", "\n\n"} {
 				src := "case t\n    .A(n) ->\n        " + word + " Some(n)" + gap + "    " + next + " ->\n        x\nend\n"
-				nodes, err := Parse(lexer.Lex(src))
+				nodes, err := Parse(lex(src))
 				if err != nil {
 					t.Errorf("%q: %v", src, err)
 					continue

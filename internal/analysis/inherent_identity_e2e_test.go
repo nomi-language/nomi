@@ -34,7 +34,7 @@ func buildInherentFixture(t *testing.T, files map[string]string) *analysis.FileA
 	if err != nil {
 		t.Fatal(err)
 	}
-	entryNodes, _ := parser.ParseWithRecovery(lexer.Lex(string(data)))
+	entryNodes, _ := parser.ParseWithRecovery(lexAt(filepath.Join(tmp, "main.nomi"), string(data)))
 	loader := func(projectRoot string, modulePath []string) ([]ast.Node, error) {
 		filePath := filepath.Join(projectRoot, filepath.Join(modulePath...)) + ".nomi"
 		fileData, err := os.ReadFile(filePath)

@@ -5,7 +5,6 @@ import (
 	"testing"
 
 	"github.com/nomi-language/nomi/internal/ast"
-	"github.com/nomi-language/nomi/internal/lexer"
 )
 
 // A header ends at the end of its line; brackets carry it on, and a line
@@ -18,7 +17,7 @@ func TestBody_HeaderEndsAtItsLine(t *testing.T) {
 		"fn f(xs: List<Int>) -> Int\n    case xs\n        |> Iter.count()\n        0 -> 1\n        _ -> 2\n    end\nend",
 		"struct P<T>\n    where T: Equatable\n    x: T\nend",
 	} {
-		if _, err := Parse(lexer.Lex(src)); err != nil {
+		if _, err := Parse(lex(src)); err != nil {
 			t.Errorf("Parse(%q): %v", src, err)
 		}
 	}
@@ -41,7 +40,7 @@ func TestBody_EmptyBodyIsOneLine(t *testing.T) {
 		"f = fn -> end",
 		"x = case e end",
 	} {
-		if _, err := Parse(lexer.Lex(src)); err != nil {
+		if _, err := Parse(lex(src)); err != nil {
 			t.Errorf("Parse(%q): %v", src, err)
 		}
 	}
@@ -277,7 +276,7 @@ func TestBody_KeywordsAloneOnTheirLine(t *testing.T) {
 	if _, ok := b.Value.(*ast.ConcurrentBlock); !ok {
 		t.Errorf("concurrent %#v", b.Value)
 	}
-	_, errs, _ := ParseResilient(lexer.Lex("group\n    test \"a\"\n        assert True\n    end\nend"))
+	_, errs, _ := ParseResilient(lex("group\n    test \"a\"\n        assert True\n    end\nend"))
 	if len(errs) != 1 || !strings.Contains(errs[0].Message, "a `group` needs a name") {
 		t.Errorf("group without a name: %v", errs)
 	}
@@ -297,7 +296,7 @@ func TestResilient_RecoveryAcrossEnd(t *testing.T) {
 		"    x\n" +
 		"end\n\n" +
 		"fn g() -> Int\n    1\nend\n"
-	nodes, errs, _ := ParseResilient(lexer.Lex(src))
+	nodes, errs, _ := ParseResilient(lex(src))
 	if len(errs) == 0 {
 		t.Fatal("no error reported")
 	}
