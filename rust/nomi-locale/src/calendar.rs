@@ -1,5 +1,5 @@
-//! Dates and times as a locale writes them (internal/stdformat, date.go).
-//! The calendar is the Gregorian one in every locale.
+//! Dates and times as a locale writes them. The calendar is the Gregorian one
+//! in every locale.
 
 use nomi_num::Int;
 use nomi_zones::civil::{Date, Invalid, Time};

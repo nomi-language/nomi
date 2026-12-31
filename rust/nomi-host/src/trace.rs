@@ -1,5 +1,5 @@
 //! What the client did while it sent a request, for a program to read after
-//! (`tracer` in internal/stdhttp/client.go, and Go's net/http/httptrace).
+//! (Go's net/http/httptrace).
 
 use std::sync::Mutex;
 

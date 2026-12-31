@@ -1,6 +1,6 @@
-//# The Go-backed half of std::toml: placing a `Toml"..."` literal's slots,
+//# The host functions of std::toml: placing a `Toml"..."` literal's slots,
 //# reading its text as TOML, writing its slots' values, and reading a TOML
-//# document (internal/stdtoml). It is internal; a program imports std::toml.
+//# document. It is internal; a program imports std::toml.
 
 import
     float.Float

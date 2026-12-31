@@ -1,5 +1,5 @@
 //! std's `process/host`: programs the operating system runs, and the fake a
-//! test runs its starts against (internal/stdprocess).
+//! test runs its starts against.
 //!
 //! A thread of its own moves what goes through each pipe to a program, and
 //! another waits for its end, since the standard library can only wait for one

@@ -1,6 +1,6 @@
 //! What one test can run, for a command that does not run again a test whose
 //! code is that of a run it passed, and for one that runs the tests that reach
-//! a function (internal/vm/casereach.go).
+//! a function.
 //!
 //! The result of a test that has no effect and reads no hash is decided by
 //! its code. Positions are not in the code, so one that only moved is the

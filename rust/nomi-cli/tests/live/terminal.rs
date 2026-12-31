@@ -1,5 +1,5 @@
-//! What the command does at a terminal (cmd/nomi/terminal_pty_test.go): the modes
-//! that a program sets, color, and the REPL's editing.
+//! What the command does at a terminal: the modes that a program sets, color,
+//! and the REPL's editing.
 
 use rustix::process::{kill_process_group, Signal};
 

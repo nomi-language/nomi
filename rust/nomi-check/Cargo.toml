@@ -13,6 +13,6 @@ nomi-phrase = { path = "../nomi-phrase" }
 nomi-text = { path = "../nomi-text" }
 rustc-hash = "2.1"
 
-# The tests hold what an editor asks to Go's answers.
+# The tests ask what an editor asks of texts that are cut short.
 [dev-dependencies]
 nomi-query = { path = "../nomi-query" }

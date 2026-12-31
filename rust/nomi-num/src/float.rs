@@ -3,8 +3,8 @@
 
 use crate::{Decimal, Fault, Int, RoundingMode};
 
-/// The NaN Nomi's `Float.nan` answers, with Go's bits for one. `f64::NAN`
-/// has other bits, which `Float.to_bits` would show.
+/// The NaN Nomi's `Float.nan` answers, 0x7FF8000000000001. `f64::NAN` has other
+/// bits, which `Float.to_bits` would show.
 pub const NAN: f64 = f64::from_bits(0x7ff8_0000_0000_0001);
 
 /// Renders a Float: every digit for everyday magnitudes, an exponent below
@@ -68,10 +68,10 @@ fn positional(mantissa: &str, exponent: i32) -> String {
 }
 
 /// The fewest digits that read back as `x`, as `-d.ddde-dd`, and of those the
-/// nearest to `x`. When two are equally near, the last digit is even, as
-/// Go's is: 1191657247416228.25 ends in .2. Rust's shortest form takes the
-/// upper one there and its form with a set number of digits takes the even
-/// one, so the second is used wherever it reads back as `x`.
+/// nearest to `x`. When two are equally near, the last digit is even:
+/// 1191657247416228.25 ends in .2. Rust's shortest form takes the upper one
+/// there and its form with a set number of digits takes the even one, so the
+/// second is used wherever it reads back as `x`.
 fn shortest(x: f64) -> String {
     let text = format!("{x:e}");
     let places = match (text.find('.'), text.find('e')) {

@@ -1,5 +1,5 @@
 //! Where a program's input and output go: the debug console, which has no
-//! input, or a terminal that the client opens (internal/dap/terminal.go).
+//! input, or a terminal that the client opens.
 //!
 //! The client runs `<this binary> dap-terminal <socket>` in the terminal
 //! ([`carry`]). That connects back over a Unix socket and copies the

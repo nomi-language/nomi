@@ -69,7 +69,7 @@ pub fn index_front(title: &str, description: &str, made: &str) -> String {
 /// The comment that says what a page is made of.
 pub fn made_from(file: &str, mode: &str, source: &str, dir: &str) -> String {
     format!(
-        "<!-- Generated from docs/{file} by `go run ./cmd/nomi-docgen -{mode} docs/{source} \
+        "<!-- Generated from docs/{file} by `nomi-docgen -{mode} docs/{source} \
          tour/src/content/docs/{dir}`. Do not edit. -->"
     )
 }

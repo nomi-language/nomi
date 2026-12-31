@@ -8,14 +8,13 @@ time goes.
 |---|---|
 | `game/` | The ten programs of [The Computer Language Benchmarks Game](https://benchmarksgame-team.pages.debian.net/benchmarksgame/), written from the benchmarks' published rules. |
 | `game/expected/` | The published output files each program is checked against at its check size. |
-| `game/go/` | The Benchmarks Game's Go programs, unchanged, with their license: the baseline. A Go module of its own, so the compiler's `go build ./...` and `go vet ./...` skip it. |
+| `game/go/` | The Benchmarks Game's Go programs, unchanged, with their license: the baseline, a Go module. |
 | `awfy/` | [Are We Fast Yet](https://github.com/smarr/are-we-fast-yet)'s nine micro and five macro benchmarks, with its harness (`harness.nomi`) and license. |
 | `probes/` | Programs that time single operations (a call, an `Iter` helper on a tiny list, a `case`, `Map.get`). |
-| `engines/` | The engine benchmarks `TestEngineBench` (vmhost) runs. |
-| `run`, `runner/` | The runner. |
+| `engines/` | Six small programs that each time one part of the engine: calls, folds, maps, strings, structs and variants. |
+| `run`, `runner/` | The runner, a Go program with a module of its own. |
 | `RESULTS.md` | The runner's last results table. |
-| `RESULTS-rust.md` | The same run with `-nomi` naming the Rust command (`nomi-rs`), taken straight after it on the same machine. |
-| `FINDINGS.md` | Where the time goes in the slowest benchmarks, from CPU profiles. |
+| `FINDINGS.md` | CPU profiles of the slowest benchmarks under an earlier engine. [`rust/SPEED.md`](../rust/SPEED.md) has what this one's speed comes from. |
 
 ## Running
 
@@ -23,9 +22,11 @@ time goes.
 benchmarks/run
 ```
 
-builds `nomi` from this checkout and the Go baselines, checks every program's
-output, times each one under `nomi run` and as a `nomi build` executable, and
-writes `RESULTS.md`. Its flags: `-runs N` (timed runs, 5; the median is
+needs Go, for the runner and the baselines, and Rust, for `nomi`. It builds
+`nomi` from this checkout and the Go baselines, checks every program's output,
+times each one under `nomi run` and as a `nomi build` executable, and writes
+`RESULTS.md`. Its flags: `-nomi <file>` (a `nomi` to time in place of the one
+from this checkout), `-runs N` (timed runs, 5; the median is
 reported), `-warmup N` (untimed runs first, 1), `-only <regexp>` (benchmark
 names), `-out <file>` (`-` prints the table), `-check` (output checks only).
 
@@ -73,16 +74,4 @@ takes `NOMI_PROFILE=1` or `NOMI_PROFILE=<file>`:
 
 ```sh
 nomi run --profile benchmarks/game/nbody.nomi 200000
-```
-
-For work on the VM itself, `NOMI_CPUPROFILE=<file>` writes a Go CPU profile
-of the run, whose frames are the VM's Go functions (`internal/vm`) and the
-runtime's (`rt`), not the program's:
-
-```sh
-NOMI_CPUPROFILE=nbody.prof nomi run benchmarks/game/nbody.nomi 200000
-```
-
-```sh
-go tool pprof -top nomi nbody.prof
 ```

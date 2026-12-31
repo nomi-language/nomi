@@ -1,6 +1,5 @@
 //! `nomi check`: says what is wrong with a program, or with each one below a
-//! directory, and runs none (cmd/nomi/main.go, cmd/nomi/check_json.go,
-//! vmhost/check_json.go).
+//! directory, and runs none.
 //!
 //! A program that the checker has no error in is lowered too, and each
 //! function that the image would be without is an error at its declaration.

@@ -1,6 +1,5 @@
 //! Comparing text as a locale's reader orders it: the Unicode Collation
-//! Algorithm (UTS #10) over CLDR's tables (internal/collation, and
-//! internal/stdformat's collate.go).
+//! Algorithm (UTS #10) over CLDR's tables.
 
 use std::borrow::Cow;
 use std::cmp::Ordering;

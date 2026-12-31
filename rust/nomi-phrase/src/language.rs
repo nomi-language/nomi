@@ -1,5 +1,4 @@
-//! The English names of languages, which the checks of a catalog say
-//! (internal/catalogcheck, langnames.go).
+//! The English names of languages, which the checks of a catalog say.
 
 use nomi_locale::likely_language;
 

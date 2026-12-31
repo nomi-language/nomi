@@ -1,6 +1,6 @@
-//! `nomi upgrade` (cmd/nomi/upgrade_cmd.go): replaces the `nomi` of a release's
-//! archive with that of another release, and then has the new one write the
-//! support of each editor again, since it carries the files.
+//! `nomi upgrade`: replaces the `nomi` of a release's archive with that of
+//! another release, and then has the new one write the support of each editor
+//! again, since it carries the files.
 //!
 //! The archive has the engines too, which are beside `nomi` and are of its
 //! release. All its files are written beside their places before the first is

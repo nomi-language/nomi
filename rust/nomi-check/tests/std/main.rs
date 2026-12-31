@@ -1,26 +1,14 @@
-//! Holds the checker to Go's over std.
-//!
-//! `TestCheckExport` (vmhost) writes what the Go checker decides for each
-//! module. This test reads the directory `NOMI_CHECK_CASES` names and
-//! requires the same rows. Without the variable it checks nothing and says
-//! so.
+//! The checker over std, and over programs too small to need a record: what
+//! an import names, what unification answers, what answers for an interface,
+//! and what each error says.
 
 mod answers;
-mod bodies;
 mod broken;
-mod editor;
-mod elaboration;
 mod errors;
-mod given;
 mod hunt;
 mod imports;
 mod infer;
-mod json;
-mod programs;
-mod rows;
-mod tables;
 
-use std::collections::{BTreeMap, BTreeSet};
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::sync::LazyLock;
@@ -28,8 +16,6 @@ use std::time::Instant;
 
 use nomi_check::program::Program;
 use nomi_check::source::{Imports, Lacks, Sources};
-
-use rows::Writer;
 
 /// What each package of a test calls another, for a loader's answers.
 struct Table(Vec<Row>);
@@ -124,130 +110,6 @@ fn check() -> (Sources, Program) {
         started.elapsed()
     );
     (sources, program)
-}
-
-/// The kinds of row this stage answers.
-const KINDS: &[&str] = &[
-    "name",
-    "type",
-    "function",
-    "once",
-    "DispatchNames",
-    "ImplBlockInterfaceKey",
-    "ImplBlockInterfaceKeyExtern",
-    "ImplBlockReceiver",
-    "ImplBlockReceiverExtern",
-    "ImplBlocks",
-    "ImplTypeArgSets",
-    "Impls",
-    "Origin",
-    "Package",
-    "TypeMethods",
-    "TypeOnces",
-];
-
-/// What kind of row this is, and which declaration it is about, by names
-/// alone: its file and its own.
-fn kind_and_key(row: &str) -> (&str, String) {
-    let field = |name: &str| {
-        let start = row.find(&format!("\"{name}\":\""))? + name.len() + 4;
-        let end = row[start..].find('"')?;
-        Some(&row[start..start + end])
-    };
-    let kind = field("row").or(field("table")).unwrap_or_default();
-    let home = field("file").or(field("at")).unwrap_or_default();
-    let home = if field("table").is_some() {
-        home
-    } else {
-        home.split_once(".nomi").map_or(home, |x| x.0)
-    };
-    let of = field("of").map_or(String::new(), |x| format!("{x}."));
-    let name = field("name").unwrap_or_default();
-    (kind, format!("{kind} {home} {of}{name}"))
-}
-
-/// The rows of one export file that this stage answers.
-fn expected(path: &Path) -> BTreeSet<String> {
-    let text = fs::read_to_string(path).unwrap_or_else(|e| panic!("{}: {e}", path.display()));
-    let rows = text.lines();
-    let rows = rows.filter(|x| KINDS.contains(&kind_and_key(x).0));
-    rows.map(str::to_string).collect()
-}
-
-/// The rows that differ, as text to read and as counts.
-#[derive(Default)]
-struct Differences {
-    agree: BTreeMap<String, (usize, usize)>,
-    counts: BTreeMap<String, usize>,
-    shown: Vec<String>,
-}
-
-impl Differences {
-    fn compare(&mut self, expected: &BTreeSet<String>, got: &BTreeSet<String>) {
-        let mut missing = BTreeSet::new();
-        for row in expected {
-            let (kind, key) = kind_and_key(row);
-            let agree = self.agree.entry(kind.to_string()).or_default();
-            agree.1 += 1;
-            if got.contains(row) {
-                agree.0 += 1;
-                continue;
-            }
-            self.shown.push(format!("Go    {row}"));
-            *self.counts.entry(key.clone()).or_default() += 1;
-            missing.insert(key);
-        }
-        for row in got.difference(expected) {
-            let (_, key) = kind_and_key(row);
-            self.shown.push(format!("Rust  {row}"));
-            if !missing.contains(&key) {
-                *self.counts.entry(format!("+ {key}")).or_default() += 1;
-            }
-        }
-    }
-}
-
-/// Every row agrees. `NOMI_CHECK_SHOW=<file>` writes the rows of both sides
-/// that do not there.
-#[test]
-fn std_agrees_with_go() {
-    let Some(cases) = std::env::var_os("NOMI_CHECK_CASES").map(PathBuf::from) else {
-        println!("skipped: NOMI_CHECK_CASES names no directory of cases");
-        return;
-    };
-    let (sources, program) = check();
-    let writer = Writer::new(&sources, &program);
-    let mut found = Differences::default();
-    for x in &program.diagnostics {
-        let at = writer.position(x.file, x.pos);
-        let message = x.problem.message(&program);
-        found.shown.push(format!("Rust  {at}: {message}"));
-        *found.counts.entry(format!("+ error {at}")).or_default() += 1;
-    }
-    for file in sources.ids() {
-        let dir = sources[file].module.replace('/', "__");
-        let want = expected(&cases.join("std").join(dir).join("declarations.jsonl"));
-        let mut got: BTreeSet<String> = writer.names(file).into_iter().collect();
-        got.extend(writer.declarations(file));
-        got.extend(writer.tables(file));
-        found.compare(&want, &got);
-    }
-    let mut prelude = Differences::default();
-    let got = writer.prelude().into_iter().collect();
-    prelude.compare(&expected(&cases.join("prelude.jsonl")), &got);
-    assert!(prelude.counts.is_empty(), "{:#?}", prelude.shown);
-    for (kind, (agree, total)) in &found.agree {
-        println!("{kind}: {agree} of {total} agree");
-    }
-    println!("prelude: {:?}", prelude.agree);
-    if let Some(path) = std::env::var_os("NOMI_CHECK_SHOW") {
-        fs::write(path, found.shown.join("\n")).expect("the differences are written");
-    }
-    assert!(found.counts.is_empty(), "{:#?}", found.counts);
-}
-
-fn lines(text: &str) -> BTreeSet<&str> {
-    text.lines().collect()
 }
 
 /// The language's own declarations are where the checker looks for them.

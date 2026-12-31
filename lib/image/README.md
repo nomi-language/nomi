@@ -135,9 +135,8 @@ Four decode, fit and encode passes on a 2048 by 1536 photo take about
 instance of its own. A canceled task finishes the call it is in, which
 the pixel limit keeps short, then ends.
 
-- **Targets.** On amd64 and arm64 the engine runs as machine code;
-  other architectures interpret it, 20 to 50 times slower. A `js/wasm`
-  build runs it on the browser's or Node's own engine. `wasip1/wasm` has
+- **Targets.** The engine runs as machine code, and in a `nomi build --web`
+  build on the browser's own engine. `wasip1/wasm` has
   no std::wasm, so `nomi build --target wasip1/wasm` refuses a program
   that uses the package.
 

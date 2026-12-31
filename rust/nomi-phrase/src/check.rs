@@ -1,5 +1,5 @@
-//! Whether a message is right for the phrase it translates and the locale it
-//! is in (internal/mf2, validate.go).
+//! Whether a message is right for the phrase it translates and the locale it is
+//! in.
 //!
 //! A check answers every problem, in the order a compiler says them.
 //! `Catalog.load` refuses an entry for the first of them.

@@ -1,5 +1,5 @@
 //! `nomi run --web`: serves a program to a browser on this machine, and builds
-//! it again on every change (cmd/nomi/run_web.go).
+//! it again on every change.
 //!
 //! The page is the one that `nomi build --web` writes, held in memory, with a
 //! script added that listens to `/__nomi/events`. That is a stream of the

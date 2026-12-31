@@ -1,9 +1,9 @@
-//# The Go-backed half of std::fs and std::fs::testing: each crossing into
-//# a file system (internal/stdio). It is internal; a program imports
-//# std::fs, which builds its values from these and gives them their
-//# documentation. Every crossing but `here` acts through the file system it
-//# is handed: the one the running call reaches, which `here` answers, or the
-//# one a `Dir` holds.
+//# The host functions of std::fs and std::fs::testing: each crossing into
+//# a file system. It is internal; a program imports std::fs, which builds
+//# its values from these and gives them their documentation. Every
+//# crossing but `here` acts through the file system it is handed: the one
+//# the running call reaches, which `here` answers, or the one a `Dir`
+//# holds.
 
 import
     bool.Bool

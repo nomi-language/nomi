@@ -187,7 +187,7 @@ fn keys_edit_the_line() {
         ("a\x01\x14b", "ab"),
         ("ab\x1b[5~\x1b[20;3~c", "abc"),
         ("ab\x09\x0f\x1b\x1b[Dc", "acb"),
-        // The Go command's first word takes the rest of the line with it.
+        // The first word takes the rest of the line with it.
         ("one two\x01\x1bf\x02\x17x", "x"),
     ] {
         assert_eq!(typed(keys), wanted, "{keys:?}");

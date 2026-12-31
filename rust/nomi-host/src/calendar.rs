@@ -1,6 +1,5 @@
 //! std's `calendar` between its records and `nomi-zones`, which has the dates,
-//! the times and the zones: each function takes and answers what the Go one
-//! its name is bound to does (internal/stdcalendar/boundary.go).
+//! the times and the zones.
 
 use nomi_num::Int;
 use nomi_rt::{Halt, Value};

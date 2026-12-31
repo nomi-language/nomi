@@ -1,10 +1,9 @@
-//! WebAssembly modules, compiled and run: what `std::wasm` stands on
-//! (internal/stdwasm).
+//! WebAssembly modules, compiled and run: what `std::wasm` stands on.
 //!
-//! [`Compiler::compile`] reads a module's bytes (`contents`), which says what it imports
-//! and exports and, in the Go engine's words, why bytes are no module, and has
-//! wasmtime compile them. [`Module::instantiate`] makes a [`Live`] instance and
-//! [`Live::call`] calls one of its functions. A [`Trap`] is how that fails.
+//! [`Compiler::compile`] reads a module's bytes (`contents`), which says what
+//! it imports and exports and, in wazero's words, why bytes are no module, and
+//! has wasmtime compile them. [`Module::instantiate`] makes a [`Live`] instance
+//! and [`Live::call`] calls one of its functions. A [`Trap`] is how that fails.
 //!
 //! # Imports
 //!

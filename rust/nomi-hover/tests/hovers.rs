@@ -1,7 +1,7 @@
 //! What a hover and the help for a call say over small programs, beside std.
 //!
-//! The answers for every program of the repository are held to Go's by
-//! `nomi-lsp/tests/export`. These say what each kind of place shows.
+//! These say what each kind of place shows. The answers over whole programs are
+//! in `nomi-lsp/tests/answers`.
 
 use std::fs;
 use std::path::Path;

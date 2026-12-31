@@ -1,5 +1,5 @@
-//! A failed assertion as the `AssertionFailure` a program holds, and back
-//! (rt/nomiassertion.go). A program's value has no diff.
+//! A failed assertion as the `AssertionFailure` a program holds, and back. A
+//! program's value has no diff.
 
 use nomi_report::{AssertionFailure, Binding, Detail, Observed, Stage, SubtestFailure};
 use nomi_rt::{Halt, List, Prelude, Record, Reported, Shared, Value, OPTION};

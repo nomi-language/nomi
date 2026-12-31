@@ -49,10 +49,9 @@ pub struct Held {
 #[derive(Default)]
 pub struct Sites {
     pub all: Vec<SiteOf>,
-    /// How many of them are in the program's image: the values in the order
-    /// of the text, and then the declarations. The machine that loads one in
-    /// Go calls an `option_from` by itself on a value it has made, so the
-    /// others are only for this compiler, which tries each by a call.
+    /// How many of them are in the program's image: the values in the order of
+    /// the text, and then the declarations. The others are only for the
+    /// compiler, which tries each by a call.
     pub in_image: usize,
     pub held: Vec<Held>,
     /// The types of the program that have a rule, each with what tries it: at

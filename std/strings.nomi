@@ -1019,10 +1019,10 @@ host fn capture_groups<C>(s: String, re: Regex<C>) -> Option<List<Option<String>
 // capture_groups for every non-overlapping match, left to right.
 host fn capture_groups_all<C>(s: String, re: Regex<C>) -> List<List<Option<String>>>
 
-// The C value of a match whose groups are groups: the tuple, struct, text,
-// Unit or list the checker gave re's type (analysis/regex_literal.go). A VM
-// intrinsic built by C alone (irbuild's captureShapeCall), since C is
-// phantom in the handle.
+// The C value of a match whose groups are groups: the tuple,
+// struct, text, Unit or list the checker gave re's type. A VM
+// intrinsic built by C alone, since C is phantom in the
+// handle.
 host fn capture_shape<C>(re: Regex<C>, groups: List<Option<String>>) -> C
 
 /// Byte-lexicographic comparison of UTF-8 bytes. Returns -1 if `a < b`,

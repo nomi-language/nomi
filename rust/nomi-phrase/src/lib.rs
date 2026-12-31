@@ -5,8 +5,8 @@
 //! The functions are the hosts of `std::phrase::format`, each named after the
 //! one it is. They take and answer plain data: the encoded tables that the
 //! compiler put in the program, and the program's locale [`Data`], which
-//! nomi-locale reads. Their output is the Go engine's, held to it by
-//! `tests/cases.rs`.
+//! nomi-locale reads. `tests/cases.rs` holds their output to the committed
+//! cases.
 //!
 //! - [`format_raw`] writes a phrase in a locale, and [`noun_raw`] a noun.
 //! - [`load_raw`] reads a catalog, checks each entry as the compiler checks

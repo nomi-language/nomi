@@ -943,18 +943,18 @@ end
 
 // A host's call of an exported function (`export fn`) decodes each argument
 // from its JSON text with export_argument, at the parameter's type, and
-// encodes the result with export_result. The IR builder instantiates both
-// for each exported signature (internal/irbuild/exports.go); no Nomi code
-// calls them. export_result calls `T.to_json` itself rather than
-// `Json.encode_as`, which takes a `ToJson` value: the instance knows the
-// type, so it dispatches statically and boxes nothing.
+// encodes the result with export_result. The IR builder instantiates both for
+// each exported signature; no Nomi code calls them. export_result calls
+// `T.to_json` itself rather than `Json.encode_as`, which takes a `ToJson`
+// value: the instance knows the type, so it dispatches statically and boxes
+// nothing.
 fn export_argument<T>(text: String) -> Result<T, String> where T: FromJson
     Json.decode_as<T>(text) |> Result.map_err(Display.to_string)
 end
 
-// What a missing key of an anonymous struct's field of type T reads as. The
-// IR builder instantiates it for each such field
-// (internal/irbuild/irrecordjson.go); no Nomi code calls it.
+// What a missing key of an anonymous struct's field of type T reads as.
+// The IR builder instantiates it for each such field; no Nomi code calls
+// it.
 fn missing_value<T>() -> Option<T> where T: FromJson
     T.from_missing()
 end

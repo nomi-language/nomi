@@ -1,5 +1,5 @@
 //! What tasks, actors and streams are started on, and the order in which a
-//! scope ends them (rt/taskscope.go and rt/served.go).
+//! scope ends them.
 //!
 //! A [`TaskScope`] is a `concurrent` block or the program. A program holds a
 //! [`ConcurrentScope`], which is one of those, or an actor of one: what is
@@ -276,9 +276,8 @@ impl TaskScope {
         left.iter().map(|server| server.task.clone()).collect()
     }
 
-    /// The next task the end of a block waits for (`ScopeFinish` in
-    /// rt/concurrent.go): those whose handles are discarded, then what it
-    /// closes in turn.
+    /// The next task the end of a block waits for: those whose handles are
+    /// discarded, then what it closes in turn.
     pub(crate) fn next_to_finish(&self, world: &World) -> Option<Shared<Task>> {
         let Kind::Block(block) = &self.kind else {
             return None;
@@ -352,8 +351,8 @@ impl ConcurrentScope {
         ConcurrentScope::of(TaskScope::new(Shared::default(), kind))
     }
 
-    /// The scope of the actor that reads `inbox` (`TaskScopeOfActor` in
-    /// rt/taskscope.go). That of one that never ran has ended.
+    /// The scope of the actor that reads `inbox`. That of one that never ran
+    /// has ended.
     pub(crate) fn actor(world: &World, inbox: &Queue) -> ConcurrentScope {
         let actor = inbox.server();
         let on = actor.as_ref().and_then(|actor| actor.on.upgrade());

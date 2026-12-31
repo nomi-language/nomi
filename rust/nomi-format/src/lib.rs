@@ -22,8 +22,7 @@
 //!
 //! The rules a user sees are in docs/tooling.md, "Formatting", and are the
 //! language owner's to change. The sections below say what the code has to keep
-//! for them. `tests/differential.rs` compares the layout with the Go
-//! formatter's.
+//! for them. `tests/differential.rs` holds the layout to the committed cases.
 //!
 //! # What every layout holds
 //!

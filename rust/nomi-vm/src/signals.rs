@@ -1,4 +1,4 @@
-//! The signals a process receives (rt/signals.go and rt/shutdown.go).
+//! The signals a process receives.
 //!
 //! SIGINT and SIGTERM ask a program to stop, when it is the one its process is
 //! for ([`Host::stops_on_signals`](crate::Host::stops_on_signals)). The first

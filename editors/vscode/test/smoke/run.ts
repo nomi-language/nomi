@@ -14,14 +14,15 @@ const repo = path.resolve(extensionRoot, "../..");
 
 async function main(): Promise<void> {
   const scratch = fs.mkdtempSync(path.join(os.tmpdir(), "nomi-vscode-smoke-"));
-  const bin = path.join(scratch, "bin");
-  execFileSync("go", ["build", "-o", bin + path.sep, "./cmd/nomi"], { cwd: repo, stdio: "inherit" });
+  const manifest = path.join(repo, "rust", "Cargo.toml");
+  execFileSync("cargo", ["build", "--release", "--manifest-path", manifest, "-p", "nomi-cli"], { stdio: "inherit" });
+  const nomi = path.join(repo, "rust", "target", "release", "nomi-rs");
 
   const workspace = path.join(scratch, "workspace");
   fs.mkdirSync(path.join(workspace, ".vscode"), { recursive: true });
   fs.writeFileSync(
     path.join(workspace, ".vscode", "settings.json"),
-    JSON.stringify({ "nomi.path": path.join(bin, "nomi") }, null, 2),
+    JSON.stringify({ "nomi.path": nomi }, null, 2),
   );
   fs.writeFileSync(path.join(workspace, "bad.nomi"), 'fn main() {\n    x: Int = "s"\n}\n');
   fs.writeFileSync(

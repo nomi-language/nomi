@@ -1,9 +1,7 @@
-//! Every function answers what the Go host function of its name does.
+//! Every function answers what the committed cases say.
 //!
-//! `TestPhraseExport` (internal/stdphraseformat) writes one JSON object to a
-//! line, a call's arguments and the Go function's answer. `cases/phrases.txt`
-//! holds a sample of them, and NOMI_PHRASE_CASES names another file to read
-//! instead.
+//! Each line of `cases/phrases.txt` is one JSON object: a call's arguments and
+//! its answer, or what a program declares.
 
 use std::collections::BTreeMap;
 
@@ -25,8 +23,8 @@ const FUNCTIONS: [&str; 3] = [
 ];
 
 #[test]
-fn every_exported_case_agrees() {
-    let file = json::cases("NOMI_PHRASE_CASES", "phrases.txt");
+fn every_case_agrees() {
+    let file = json::cases("phrases.txt");
     let mut programs: BTreeMap<String, Data> = BTreeMap::new();
     let mut declared: BTreeMap<String, Tables> = BTreeMap::new();
     let mut counts = FUNCTIONS.map(|name| (name, 0, 0));
@@ -67,7 +65,7 @@ fn every_exported_case_agrees() {
             let args: Vec<String> = args.iter().map(shown).collect();
             let args = args.join(", ");
             failures.push(format!(
-                "line {}, {name}: {args}:\n    {got:?}, and Go\n    {want:?}",
+                "line {}, {name}: {args}:\n    {got:?}, and the case has\n    {want:?}",
                 n + 1
             ));
         }
@@ -79,7 +77,7 @@ fn every_exported_case_agrees() {
         total += cases;
     }
     println!("{total} cases checked, {} differ", failures.len());
-    if json::write("NOMI_PHRASE_CASES", "phrases.txt", &file, &written) {
+    if json::write("phrases.txt", &file, &written) {
         return;
     }
     assert!(
@@ -94,7 +92,7 @@ fn every_exported_case_agrees() {
 /// as they are with all of the data.
 #[test]
 fn a_phrase_is_written_from_the_parts_that_it_reads() {
-    let file = json::cases("NOMI_PHRASE_CASES", "phrases.txt");
+    let file = json::cases("phrases.txt");
     let mut programs: BTreeMap<String, Json> = BTreeMap::new();
     let mut declared: BTreeMap<String, Tables> = BTreeMap::new();
     let mut held: BTreeMap<(String, String), Data> = BTreeMap::new();
@@ -193,7 +191,7 @@ fn shown(arg: &Json) -> String {
     }
 }
 
-/// A text. Go cuts a character in two in the reason it refuses one escape
+/// A text. The cases cut a character in two in the reason it refuses one escape
 /// (rust/go-defects.md), and the part left reads as U+FFFD.
 fn text(v: &Json) -> String {
     String::from_utf8_lossy(&v.bytes()).into_owned()

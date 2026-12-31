@@ -1,5 +1,5 @@
-//! The programs of Go's tests of how a program starts and ends, and of what `nomi
-//! test` runs by name and reports.
+//! Programs that show how a program starts and ends, and what `nomi test` runs
+//! by name and reports.
 
 pub const MAIN_STRING: &str = r#"import std::io
 

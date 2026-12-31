@@ -1,6 +1,5 @@
-//! Which files of a package have a `fn main`, as its `nomi.toml` says
-//! (internal/analysis/entry_enforcement.go): each of its entry points does,
-//! and no other file.
+//! Which files of a package have a `fn main`, as its `nomi.toml` says: each of
+//! its entry points does, and no other file.
 
 use nomi_check::arena::FileId;
 use nomi_check::render::Report;
@@ -18,8 +17,8 @@ fn is_main(node: &Node) -> bool {
 }
 
 /// The errors of a program whose files are not as its manifest says. Each is
-/// said of the entry, which `path` names, as the Go command has it. An entry
-/// with tests can be a file that no manifest lists.
+/// said of the entry, which `path` names. An entry with tests can be a file
+/// that no manifest lists.
 pub fn misplaced(loaded: &Loaded, path: &str) -> Vec<Report> {
     let sources = &loaded.sources;
     let (Some(manifest), Some(entry)) = (&loaded.manifest, sources.entry) else {

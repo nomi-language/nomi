@@ -1,5 +1,5 @@
 //! What a program needs of the machine that it runs on, which some targets of
-//! `nomi build` lack (vmhost/effects.go).
+//! `nomi build` lack.
 //!
 //! An effect list names what a call does by the module of std that is called.
 //! This names it by the kind of thing that the machine does, and reports each

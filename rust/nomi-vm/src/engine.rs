@@ -5,14 +5,6 @@
 //! and clock. The arguments are the program's. SIGINT and SIGTERM shut the
 //! program down.
 //!
-//! `nomi-engine test <directory>` runs the tests of the images that the
-//! directory's manifest lists, over the same, and prints their report as
-//! `nomi test` does.
-//!
-//! `nomi-engine [--workers <n>] <record directory>` runs one recorded program
-//! or test report, as its manifest says, and writes the transcript to stdout.
-//! It has a worker for each core, or as many as `--workers` says.
-//!
 //! `nomi-engine debug <image> [args]` runs a program's image, or its tests,
 //! for a debugger, which talks to it over file descriptors 3 and 4
 //! (this crate's documentation, "The debugger's protocol").
@@ -37,13 +29,13 @@ use std::sync::Arc;
 
 use crate::debug::base;
 use crate::{
-    attached_image, attached_to_module, compiled_image, compiled_program, run_listed_tests, run_on,
-    write_standard, Clock, Host, Outcome, Pace, Program, Ran, Record, Standard, COMPILED,
+    attached_image, attached_to_module, compiled_image, compiled_program, run_on, write_standard,
+    Clock, Host, Outcome, Program, Standard, COMPILED,
 };
 #[cfg(unix)]
 use crate::{debug_over, Wires};
 
-const USAGE: &str = "usage: nomi-engine run <image> [args]\n       nomi-engine <program.nomic> [args]\n       nomi-engine debug <image> [args]\n       nomi-engine test <directory>\n       nomi-engine [--workers <n>] <record directory>";
+const USAGE: &str = "usage: nomi-engine run <image> [args]\n       nomi-engine <program.nomic> [args]\n       nomi-engine debug <image> [args]";
 
 /// Does what the words after the program's name ask for, or runs the program
 /// attached to this executable, and answers the status to exit with.
@@ -71,17 +63,7 @@ fn command(args: &[OsString]) -> Option<Result<Outcome, String>> {
         [mode, image, args @ ..] if mode == "debug" => {
             read(image).and_then(|image| debug(&image, args))
         }
-        [mode, dir] if mode == "test" => run_listed_tests(Path::new(dir)).map(tested),
         [path, args @ ..] if is_compiled(path) => compiled(path, args),
-        [dir] => record(Path::new(dir), Clock::Real.into()),
-        [option, workers, dir] if option == "--workers" => {
-            let workers = workers.to_str().and_then(|n| n.parse().ok());
-            let pace = Pace {
-                workers: workers.filter(|&n| n > 0)?,
-                ..Clock::Real.into()
-            };
-            record(Path::new(dir), pace)
-        }
         _ => return None,
     })
 }
@@ -166,22 +148,6 @@ fn debug(image: &[u8], args: &[OsString]) -> Result<Outcome, String> {
 #[cfg(not(unix))]
 fn debug(_: &[u8], _: &[OsString]) -> Result<Outcome, String> {
     Err("a program is debugged on Unix systems only".to_owned())
-}
-
-/// Writes what the tests' run printed. Without a report there is only what
-/// something outside every test printed.
-fn tested(ran: Ran) -> Outcome {
-    write_standard(Standard::Output, &ran.output.stdout);
-    write_standard(Standard::Error, &ran.output.stderr);
-    ran.outcome
-}
-
-fn record(dir: &Path, pace: Pace) -> Result<Outcome, String> {
-    let Ran { outcome, output } = Record::read(dir)?.run(u64::MAX, pace)?;
-    if let Outcome::Exited(_) = outcome {
-        write_standard(Standard::Output, &output.transcript());
-    }
-    Ok(outcome)
 }
 
 fn refuse(message: &str, status: u8) -> ExitCode {

@@ -244,7 +244,7 @@ const COMMANDS: &[Command] = &[
         takes: Takes::Words,
         run: terminal,
     },
-    // Go has it with no word at all.
+    // It is there with no word at all.
     Command {
         name: "repl",
         aliases: &[],

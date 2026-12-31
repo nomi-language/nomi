@@ -16,7 +16,7 @@ pub enum Trap {
 }
 
 impl Trap {
-    /// As `std::wasm` reads it (internal/stdwasm/wasm.go, "Failures").
+    /// As `std::wasm` reads it.
     pub fn fields(&self) -> Vec<String> {
         let kind = match self {
             Trap::Unreachable => "unreachable",
@@ -35,9 +35,9 @@ impl Trap {
     }
 }
 
-/// What JavaScript's engines say of a trap (`engineTraps` in
-/// internal/stdwasm/wasm.go): V8's words, then SpiderMonkey's, then
-/// JavaScriptCore's. One that is no kind of its own is said in wazero's words.
+/// What JavaScript's engines say of a trap: V8's words, then SpiderMonkey's,
+/// then JavaScriptCore's. One that is no kind of its own is said in wazero's
+/// words.
 #[cfg(target_family = "wasm")]
 impl Trap {
     pub(crate) fn of_page(why: &str) -> Trap {

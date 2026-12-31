@@ -203,7 +203,7 @@ Not yet implemented:
   - [ ] No WebAssembly build runs a program that uses `std::compiler`.
 - [ ] Built programs for Linux and Windows are not exercised: no test runs one that was built for another platform.
 - [ ] `nomi-vm` reads no `.nomic` from standard input.
-- [ ] The engine is slower on compute-heavy programs than planned ([`benchmarks/RESULTS-rust.md`](../benchmarks/RESULTS-rust.md)).
+- [ ] The engine is slower on compute-heavy programs than planned ([`benchmarks/RESULTS.md`](../benchmarks/RESULTS.md)).
 - [ ] The generators of the Unicode, time zone and language-name tables are not in the tree, so those tables cannot be written again from newer data.
 - A program that draws through std::canvas (its `show`, `run` and `animate`, and the `play` package's `game`) builds only with `--web`, and draws on the page's canvas there; `nomi run` serves it to a browser. A tour block that draws gets a picture above its output, which runs it on Run.
   - [ ] A browser without `OffscreenCanvas` (Safari before 16.4) cannot show it: a `--web` page says so and the program stops at its first frame, and a tour block that draws runs only its tests.

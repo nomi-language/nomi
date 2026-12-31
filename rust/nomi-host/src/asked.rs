@@ -1,5 +1,5 @@
 //! How often calls of the host have asked something of the system so far, of
-//! the kinds that a machine in a browser cannot do (internal/osreach).
+//! the kinds that a machine in a browser cannot do.
 //!
 //! A call that a test's fake answers never asks. So the counts tell a program
 //! that needed a kind from one that only could have.

@@ -5,14 +5,9 @@
 //!
 //! `cases/scripts.txt` has each program (`source`), its script and what a
 //! client is to see (`seen`), in the form of nomi-syntax's `tests/sources`.
-//! `NOMI_CASES_WRITE=1` writes what it sees there. `TestDebug_Export`
-//! (internal/vm) ran the scripts on the Go engine's debugger, and where the two
-//! differ on purpose ([`listed`]) the committed line is this engine's.
-//!
-//! `NOMI_DEBUG_SCRIPTS` names a directory that the Go test wrote instead. The
-//! scripts run over the images there, and the lines of [`listed`] are to differ.
+//! `NOMI_CASES_WRITE=1` writes what it sees there.
 
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::BTreeMap;
 use std::fmt::Write as _;
 use std::io::{BufRead, BufReader, Write as _};
 use std::path::{Path, PathBuf};
@@ -30,82 +25,12 @@ mod json;
 mod sources;
 use sources::Answer;
 
-const EXPORT: &str = "NOMI_DEBUG_SCRIPTS";
-
-/// Every script's standard input (`exportedInput` in internal/vm).
+/// Every script's standard input.
 const INPUT: &str = "alpha\nbeta\n";
-
-/// The lines the two engines write differently, the Go engine's first. Each
-/// must be met.
-fn listed() -> Vec<(String, String)> {
-    let mut all = Vec::new();
-    // The Go engine has no name for the type of a value of its own that is no
-    // Nomi value.
-    for (line, ty) in [
-        (
-            "  scope: ConcurrentScope = (@) ConcurrentScope, bound at dbg.nomi:10:18",
-            "ConcurrentScope",
-        ),
-        (
-            "  t: Task<Int> = (@) <task>, bound at dbg.nomi:11:5",
-            "Task",
-        ),
-        ("    inbox = (@) Inbox, 0 parts", "Inbox"),
-        (
-            "  held: Reader = (@) Reader, bound at dbg.nomi:18:5",
-            "Reader",
-        ),
-        ("    slot = (@) Slot, 0 parts", "Slot"),
-        (
-            "  caller: Slot = (@) Slot, bound at actors.nomi:833:26",
-            "Slot",
-        ),
-        (
-            "  inbox: Inbox = (@) Inbox, bound at actors.nomi:827:12",
-            "Inbox",
-        ),
-        (
-            "  slot: Slot = (@) Slot, bound at actors.nomi:747:30",
-            "Slot",
-        ),
-        (
-            "  slot: Slot = (@) Slot, bound at actors.nomi:842:14",
-            "Slot",
-        ),
-        (
-            "  slot: Slot = (@) Slot, bound at actors.nomi:864:20",
-            "Slot",
-        ),
-    ] {
-        all.push((line.replace('@', "Value"), line.replace('@', ty)));
-    }
-    // An image has only the functions that the program can reach.
-    all.push((
-        r#"function: [] at none, similar ["Byte.to_string" "Bytes.to_string" "Card.to_string" "Currency.to_string" "Date.to_string_with"]"#.to_owned(),
-        r#"function: [] at none, similar ["Card.to_string"]"#.to_owned(),
-    ));
-    // A Map of more than 100 entries is not kept past its last use.
-    let entries: Vec<String> = (1..=150).map(|n| format!("{n} => {n}")).collect();
-    let entries = entries.join(", ");
-    for (name, bound) in [("items", "13:8"), ("many", "24:5")] {
-        let mut go =
-            format!("  {name}: Map<Int, Int> = (Map) {{{entries}}}, bound at dbg.nomi:{bound}");
-        for n in 1..=4 {
-            write!(go, "\n    {n} = (Int) {n}, 0 parts").unwrap();
-        }
-        let why = "not kept: it holds a large Map, which its last use changed or passed on";
-        let rust = format!("  {name}: Map<Int, Int> = (Unit) {why}, bound at dbg.nomi:{bound}");
-        all.push((go, rust));
-    }
-    all
-}
 
 /// Requires a client to see the same of each committed script.
 #[test]
 fn scripts() {
-    if let Some(root) = std::env::var_os(EXPORT) {
-        return exported(Path::new(&root));
-    }
     let mut scripts = sources::cases("scripts.txt");
     let own = Own::new();
     let mut different = Vec::new();
@@ -119,17 +44,11 @@ fn scripts() {
             Answer::Digest(_) => unreachable!("a whole text"),
         });
         let seen = run(&image, &actions, &name, &own);
-        different.extend(first_difference(
-            &name,
-            &want,
-            &seen,
-            &[],
-            &mut BTreeSet::new(),
-        ));
+        different.extend(first_difference(&name, &want, &seen));
         let seen = Answer::Text(seen.into_bytes());
         script.answers.insert("seen".to_string(), seen);
     }
-    if json::is_writing(EXPORT) {
+    if json::is_writing() {
         let file = sources::written(&scripts, &["script", "seen"]);
         std::fs::write(json::committed("scripts.txt"), file).unwrap();
         return;
@@ -174,71 +93,21 @@ impl Drop for Own {
     }
 }
 
-/// Requires a client to see what one saw on the Go engine, but for the lines
-/// that are listed.
-fn exported(root: &Path) {
-    let mut names: Vec<String> = std::fs::read_dir(root)
-        .unwrap()
-        .map(|entry| entry.unwrap().file_name().into_string().unwrap())
-        .collect();
-    names.sort();
-    assert!(!names.is_empty(), "no script under {}", root.display());
-
-    let own = Own::new();
-    let (mut stops, mut different) = (0, Vec::new());
-    let listed = listed();
-    let mut met = BTreeSet::new();
-    for name in &names {
-        let dir = root.join(name);
-        let read = |file: &str| std::fs::read_to_string(dir.join(file)).unwrap();
-        let want = read("seen");
-        let seen = run(&dir.join("image"), &read("script"), name, &own);
-        stops += want.lines().filter(|l| l.starts_with("stopped: ")).count();
-        different.extend(first_difference(name, &want, &seen, &listed, &mut met));
-    }
-    let same = names.len() - different.len();
-    println!(
-        "{} scripts, {stops} stops: {same} the same but for the listed lines, {} different",
-        names.len(),
-        different.len()
-    );
-    assert!(different.is_empty(), "{}", different.join("\n"));
-    let unmet = (0..listed.len()).filter(|at| !met.contains(at));
-    let unmet: Vec<_> = unmet.map(|at| &listed[at]).collect();
-    assert!(unmet.is_empty(), "no script writes these lines: {unmet:#?}");
-}
-
-/// The first line that differs and is not listed. Adds the places of the
-/// listed ones to `met`.
-fn first_difference(
-    name: &str,
-    want: &str,
-    seen: &str,
-    listed: &[(String, String)],
-    met: &mut BTreeSet<usize>,
-) -> Option<String> {
-    let want: Vec<&str> = want.lines().collect();
-    let seen: Vec<&str> = seen.lines().collect();
-    let (mut go, mut rust) = (&want[..], &seen[..]);
-    while !(go.is_empty() && rust.is_empty()) {
-        let after = |lines: &str, from: &[&str]| {
-            let lines: Vec<&str> = lines.lines().collect();
-            from.starts_with(&lines).then_some(lines.len())
-        };
-        let is_listed =
-            |(at, (a, b)): (usize, &(String, String))| Some((at, after(a, go)?, after(b, rust)?));
-        if go.first() == rust.first() {
-            (go, rust) = (&go[1..], &rust[1..]);
-        } else if let Some((at, a, b)) = listed.iter().enumerate().find_map(is_listed) {
-            met.insert(at);
-            (go, rust) = (&go[a..], &rust[b..]);
-        } else {
-            let line = want.len() - go.len() + 1;
-            let [go, rust] = [go, rust].map(|rest| rest.first().copied().unwrap_or("nothing"));
-            return Some(format!("{name}:{line}\n  want: {go}\n  got:  {rust}"));
+/// The first line that differs.
+fn first_difference(name: &str, want: &str, seen: &str) -> Option<String> {
+    let (mut want, mut seen) = (want.lines(), seen.lines());
+    let mut number = 0;
+    loop {
+        number += 1;
+        match (want.next(), seen.next()) {
+            (None, None) => return None,
+            (want, seen) if want != seen => {
+                let [want, seen] = [want, seen].map(|x| x.unwrap_or("nothing"));
+                return Some(format!("{name}:{number}\n  want: {want}\n  got:  {seen}"));
+            }
+            _ => {}
         }
     }
-    None
 }
 
 struct Script {
@@ -266,7 +135,7 @@ fn run(image: &Path, script: &str, name: &str, own: &Own) -> String {
         .arg(env!("CARGO_BIN_EXE_nomi-engine"))
         .arg(image)
         .args([&input, &output])
-        // The scripts come from a Go test binary, which fixes this seed.
+        // The seed that the committed answers are of.
         .env("NOMI_HASH_SEED", "nomi-test")
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())
@@ -294,7 +163,7 @@ fn run(image: &Path, script: &str, name: &str, own: &Own) -> String {
 type With<'a> = Vec<(&'a str, Json)>;
 
 impl Script {
-    /// Does one action (`debugScript.do` in internal/vm).
+    /// Does one action.
     fn take(&mut self, line: &str) {
         let (action, rest) = line.split_once(' ').unwrap_or((line, ""));
         writeln!(self.seen, "> {line}").unwrap();
@@ -582,7 +451,7 @@ fn list(of: &Json, name: &str) -> Vec<Json> {
     of.get(name).and_then(Json::items).unwrap().to_vec()
 }
 
-/// Names as Go's `%q` writes a slice of them.
+/// Names in brackets, each in quotes.
 fn names(of: &Json, name: &str) -> String {
     let names = list(of, name).into_iter();
     let quoted: Vec<String> = names

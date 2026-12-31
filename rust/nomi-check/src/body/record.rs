@@ -359,7 +359,7 @@ impl<'a> Checker<'_, 'a> {
             self.labeled(written, FieldType { ty, ..field });
         }
         let given = self.written_fields(x);
-        // As in Go, a struct's are at the start of what qualifies its name.
+        // A struct's are at the start of what qualifies its name.
         let at = match owner {
             LiteralOwner::Type(_) => node.head.pos,
             LiteralOwner::Variant(..) => head_at(node, x),

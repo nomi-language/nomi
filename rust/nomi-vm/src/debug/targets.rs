@@ -1,5 +1,5 @@
-//! The calls of a statement that a step can go into, and a step that ends
-//! when one of them starts (internal/vm/debugtarget.go).
+//! The calls of a statement that a step can go into, and a step that ends when
+//! one of them starts.
 
 use std::collections::{HashMap, HashSet};
 

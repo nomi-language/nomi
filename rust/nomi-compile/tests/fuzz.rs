@@ -145,7 +145,7 @@ fn refused(why: &Unmade) -> Held {
         Unmade::Errors(all) => all
             .iter()
             .any(|x| x.pos.is_known() || x.path.ends_with(".toml")),
-        // A file that is not there, or a function that Go is to have.
+        // A file that is not there, or a function that a host is to have.
         Unmade::Other(text) => !text.is_empty(),
         Unmade::Gap(_) => false,
     };

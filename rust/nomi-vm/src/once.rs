@@ -1,5 +1,4 @@
-//! Module-level bindings, which are computed when first read
-//! (internal/vm/once.go).
+//! Module-level bindings, which are computed when first read.
 
 use std::sync::{Mutex, OnceLock};
 
@@ -76,8 +75,7 @@ impl Native for Read {
             return Ok(Step::Done(value.clone()));
         }
         if let Some(done) = &*forced {
-            // Another task computes it. No cancel ends this wait, as in the
-            // Go engine.
+            // Another task computes it. No cancel ends this wait.
             return Ok(Wait::of(done.clone(), What::Once, self.at).ask());
         }
         *forced = Some(done.clone());

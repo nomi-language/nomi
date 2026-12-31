@@ -1,5 +1,4 @@
-//! What a failed test holds, and the rules that decide an assertion
-//! (rt/assertion.go, rt/assertable.go).
+//! What a failed test holds, and the rules that decide an assertion.
 
 use std::fmt;
 

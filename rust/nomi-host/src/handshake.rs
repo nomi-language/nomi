@@ -1,5 +1,4 @@
-//! The opening handshake of a WebSocket as its client runs it
-//! (internal/websocket/handshake.go).
+//! The opening handshake of a WebSocket as its client runs it.
 
 use std::collections::BTreeSet;
 use std::io::{Error, ErrorKind};

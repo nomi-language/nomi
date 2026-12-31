@@ -2410,7 +2410,7 @@ spec/declarations-and-scope.md
 |description: "Top-level declarations, Bindings, Shadowing and redeclaration, once Bindings."
 |---
 |
-|<!-- Generated from docs/spec.md by `go run ./cmd/nomi-docgen -spec docs/spec.md tour/src/content/docs/spec`. Do not edit. -->
+|<!-- Generated from docs/spec.md by `nomi-docgen -spec docs/spec.md tour/src/content/docs/spec`. Do not edit. -->
 |
 |## Top-level declarations
 |
@@ -2472,7 +2472,7 @@ spec/failure.md
 |description: "Taught in Pattern Matching."
 |---
 |
-|<!-- Generated from docs/spec.md by `go run ./cmd/nomi-docgen -spec docs/spec.md tour/src/content/docs/spec`. Do not edit. -->
+|<!-- Generated from docs/spec.md by `nomi-docgen -spec docs/spec.md tour/src/content/docs/spec`. Do not edit. -->
 |
 |Taught in [Pattern Matching](/pattern-matching/#optiont-and-resultt-e).
 |
@@ -2583,7 +2583,7 @@ spec/files-modules-and-imports.md
 |description: "Modules and packages, Import forms, Short names, Directory imports."
 |---
 |
-|<!-- Generated from docs/spec.md by `go run ./cmd/nomi-docgen -spec docs/spec.md tour/src/content/docs/spec`. Do not edit. -->
+|<!-- Generated from docs/spec.md by `nomi-docgen -spec docs/spec.md tour/src/content/docs/spec`. Do not edit. -->
 |
 |## Modules and packages
 |
@@ -2665,7 +2665,7 @@ spec/host-declarations.md
 |description: "Host declarations, Effects."
 |---
 |
-|<!-- Generated from docs/spec.md by `go run ./cmd/nomi-docgen -spec docs/spec.md tour/src/content/docs/spec`. Do not edit. -->
+|<!-- Generated from docs/spec.md by `nomi-docgen -spec docs/spec.md tour/src/content/docs/spec`. Do not edit. -->
 |
 |## Host declarations
 |
@@ -2685,7 +2685,7 @@ spec/index.md
 |description: "The Nomi language specification: what the language does, section by section."
 |---
 |
-|<!-- Generated from docs/spec.md by `go run ./cmd/nomi-docgen -spec docs/spec.md tour/src/content/docs/spec`. Do not edit. -->
+|<!-- Generated from docs/spec.md by `nomi-docgen -spec docs/spec.md tour/src/content/docs/spec`. Do not edit. -->
 |
 |Nomi is a fully immutable, functional-first, statically typed language. Types are inferred within a function; function signatures are annotated.
 |
@@ -2707,7 +2707,7 @@ spec/introduction.md
 |description: "Scope and companion documents, Notation and error text, Status callouts."
 |---
 |
-|<!-- Generated from docs/spec.md by `go run ./cmd/nomi-docgen -spec docs/spec.md tour/src/content/docs/spec`. Do not edit. -->
+|<!-- Generated from docs/spec.md by `nomi-docgen -spec docs/spec.md tour/src/content/docs/spec`. Do not edit. -->
 |
 |## Scope and companion documents
 |
@@ -2746,7 +2746,7 @@ spec/iteration.md
 |description: "Taught in Iteration and Loops."
 |---
 |
-|<!-- Generated from docs/spec.md by `go run ./cmd/nomi-docgen -spec docs/spec.md tour/src/content/docs/spec`. Do not edit. -->
+|<!-- Generated from docs/spec.md by `nomi-docgen -spec docs/spec.md tour/src/content/docs/spec`. Do not edit. -->
 |
 |Taught in [Iteration and Loops](/iteration-and-loops/).
 |
@@ -2819,7 +2819,7 @@ spec/lexical-structure.md
 |description: "Source text, Shebang line, Comments, Naming Conventions."
 |---
 |
-|<!-- Generated from docs/spec.md by `go run ./cmd/nomi-docgen -spec docs/spec.md tour/src/content/docs/spec`. Do not edit. -->
+|<!-- Generated from docs/spec.md by `nomi-docgen -spec docs/spec.md tour/src/content/docs/spec`. Do not edit. -->
 |
 |## Source text
 |
@@ -3824,7 +3824,7 @@ writing/applications-and-tests.md
 |description: "Writing Nomi, rules 38 to 44: Boot builds the application value; Write tests as ordinary code with direct assertions; Assert the value under test; Check a table of inputs with subtests; Keep expected values the tests share in a once; Test an interactive program with io.replay; Share a group's boot and fakes through a helper file."
 |---
 |
-|<!-- Generated from docs/style.md by `go run ./cmd/nomi-docgen -style docs/style.md tour/src/content/docs/writing`. Do not edit. -->
+|<!-- Generated from docs/style.md by `nomi-docgen -style docs/style.md tour/src/content/docs/writing`. Do not edit. -->
 |
 |## 38. Boot builds the application value
 |
@@ -3886,7 +3886,7 @@ writing/building-a-value-step-by-step.md
 |description: "Writing Nomi, rules 54 to 55: Grow text, bytes and lists with the tool that appends; Hand the value being built to the next step, and read the old one no more."
 |---
 |
-|<!-- Generated from docs/style.md by `go run ./cmd/nomi-docgen -style docs/style.md tour/src/content/docs/writing`. Do not edit. -->
+|<!-- Generated from docs/style.md by `nomi-docgen -style docs/style.md tour/src/content/docs/writing`. Do not edit. -->
 |
 |Every value is immutable, so a loop that builds a collection makes a new value at each step. What each step copies decides whether the loop takes time linear in what it builds or quadratic. The costs below are measurements of one build on one machine, not promises.
 |
@@ -3922,7 +3922,7 @@ writing/calls-and-functions.md
 |description: "Writing Nomi, rules 7 to 12: Pipe nested calls; Tracing with dbg; Call style; Pass a function by its name, and anything else as a lambda; Pass a constructor, not fn x -\u003e Some(x); return is for leaving early."
 |---
 |
-|<!-- Generated from docs/style.md by `go run ./cmd/nomi-docgen -style docs/style.md tour/src/content/docs/writing`. Do not edit. -->
+|<!-- Generated from docs/style.md by `nomi-docgen -style docs/style.md tour/src/content/docs/writing`. Do not edit. -->
 |
 |## 7. Pipe nested calls
 |
@@ -3974,7 +3974,7 @@ writing/collections-and-iteration.md
 |description: "Writing Nomi, rules 31 to 37: Test membership with in; Collect a grid into a Set or Map once; Reach for a named fold before Iter.reduce; Number elements with Iter.with_index, not a counter in the state; Choose between recursion, Iter.loop and Iter.iterate; Build a list newest first and reverse it once; Sort by several keys with one tuple key."
 |---
 |
-|<!-- Generated from docs/style.md by `go run ./cmd/nomi-docgen -style docs/style.md tour/src/content/docs/writing`. Do not edit. -->
+|<!-- Generated from docs/style.md by `nomi-docgen -style docs/style.md tour/src/content/docs/writing`. Do not edit. -->
 |
 |## 31. Test membership with `in`
 |
@@ -4045,7 +4045,7 @@ writing/concurrency.md
 |description: "Writing Nomi, rules 56 to 61: Reach for a task function before building one; Keep shared state in an Actor inside an opaque type; Await in the function that spawns; Run a function over many items with Task.map; Read values that arrive over time from a stream; Let the scope end a stream."
 |---
 |
-|<!-- Generated from docs/style.md by `go run ./cmd/nomi-docgen -style docs/style.md tour/src/content/docs/writing`. Do not edit. -->
+|<!-- Generated from docs/style.md by `nomi-docgen -style docs/style.md tour/src/content/docs/writing`. Do not edit. -->
 |
 |## 56. Reach for a task function before building one
 |
@@ -4081,7 +4081,7 @@ writing/designing-a-module-s-api.md
 |description: "Writing Nomi, rules 45 to 53: Put the data first; Name conversions and locale functions by their shape; Make a type opaque to keep an invariant; Give a module's errors an enum; Doc comments and examples; Write generated code a reader can trust; Acquire a resource, then defer its release on the next line; Take an interface value unless the caller's type comes back; Pass a handle, or hold it in an app field, rather than a once."
 |---
 |
-|<!-- Generated from docs/style.md by `go run ./cmd/nomi-docgen -style docs/style.md tour/src/content/docs/writing`. Do not edit. -->
+|<!-- Generated from docs/style.md by `nomi-docgen -style docs/style.md tour/src/content/docs/writing`. Do not edit. -->
 |
 |## 45. Put the data first
 |
@@ -4140,7 +4140,7 @@ writing/failure.md
 |description: "Writing Nomi, rules 29 to 30: Pick the tool by what happens on failure; Stub unwritten code with todo."
 |---
 |
-|<!-- Generated from docs/style.md by `go run ./cmd/nomi-docgen -style docs/style.md tour/src/content/docs/writing`. Do not edit. -->
+|<!-- Generated from docs/style.md by `nomi-docgen -style docs/style.md tour/src/content/docs/writing`. Do not edit. -->
 |
 |## 29. Pick the tool by what happens on failure
 |
@@ -4183,7 +4183,7 @@ writing/files-and-layout.md
 |description: "Writing Nomi, rules 1 to 3: Let nomi fmt own the layout; Order declarations in a file; Imports."
 |---
 |
-|<!-- Generated from docs/style.md by `go run ./cmd/nomi-docgen -style docs/style.md tour/src/content/docs/writing`. Do not edit. -->
+|<!-- Generated from docs/style.md by `nomi-docgen -style docs/style.md tour/src/content/docs/writing`. Do not edit. -->
 |
 |## 1. Let `nomi fmt` own the layout
 |
@@ -4233,7 +4233,7 @@ writing/index.md
 |description: "How to write idiomatic Nomi: conventions for layout, names, calls, types, patterns, failure, collections, tests and module APIs."
 |---
 |
-|<!-- Generated from docs/style.md by `go run ./cmd/nomi-docgen -style docs/style.md tour/src/content/docs/writing`. Do not edit. -->
+|<!-- Generated from docs/style.md by `nomi-docgen -style docs/style.md tour/src/content/docs/writing`. Do not edit. -->
 |
 |Style guidelines for hand-written Nomi (`.nomi`): examples, the stdlib (`std/`) and `tests/`. Each rule says which of several legal forms to choose and why. `nomi fmt` owns layout ([§1](/writing/files-and-layout/#1-let-nomi-fmt-own-the-layout)), and the compiler owns what is legal.
 |
@@ -4343,7 +4343,7 @@ writing/names-and-bindings.md
 |description: "Writing Nomi, rules 4 to 6: Naming; Leave a binding's type off when inference settles it; Thread one binding instead of inventing name ladders."
 |---
 |
-|<!-- Generated from docs/style.md by `go run ./cmd/nomi-docgen -style docs/style.md tour/src/content/docs/writing`. Do not edit. -->
+|<!-- Generated from docs/style.md by `nomi-docgen -style docs/style.md tour/src/content/docs/writing`. Do not edit. -->
 |
 |## 4. Naming
 |
@@ -4381,7 +4381,7 @@ writing/patterns-and-conditions.md
 |description: "Writing Nomi, rules 24 to 28: Test a match with is, bind with if Pattern = x, branch with case; Join arms with one body by or; Take a vector apart with a pattern when its shape decides; Write a case of conditions with no subject; Negate with !=, refute and Iter.reject before not."
 |---
 |
-|<!-- Generated from docs/style.md by `go run ./cmd/nomi-docgen -style docs/style.md tour/src/content/docs/writing`. Do not edit. -->
+|<!-- Generated from docs/style.md by `nomi-docgen -style docs/style.md tour/src/content/docs/writing`. Do not edit. -->
 |
 |## 24. Test a match with `is`, bind with `if Pattern = x`, branch with `case`
 |
@@ -4421,7 +4421,7 @@ writing/types-and-values.md
 |description: "Writing Nomi, rules 13 to 23: Keep a type's impls beside it; Write one derive declaration per interface; List an enum's variants with derive Variants; Leave out a literal's type name where the context names it; Use a tuple for a local pairing and a struct once it travels; Read a distinct's value by destructuring; Use typealias only to shorten a long anonymous shape; Use a codepoint literal for codepoint work and a string for text; Write a typed literal with backticks only when its text has backslashes; Reach for the type that holds the value exactly: DateTime, and Decimal over Float; Write bit operations with the operators."
 |---
 |
-|<!-- Generated from docs/style.md by `go run ./cmd/nomi-docgen -style docs/style.md tour/src/content/docs/writing`. Do not edit. -->
+|<!-- Generated from docs/style.md by `nomi-docgen -style docs/style.md tour/src/content/docs/writing`. Do not edit. -->
 |
 |## 13. Keep a type's impls beside it
 |
@@ -4505,7 +4505,7 @@ writing/visibility.md
 |description: "Writing Nomi, rules 62 to 62: Leave a declaration unmarked unless another package or a file boundary needs a level."
 |---
 |
-|<!-- Generated from docs/style.md by `go run ./cmd/nomi-docgen -style docs/style.md tour/src/content/docs/writing`. Do not edit. -->
+|<!-- Generated from docs/style.md by `nomi-docgen -style docs/style.md tour/src/content/docs/writing`. Do not edit. -->
 |
 |## 62. Leave a declaration unmarked unless another package or a file boundary needs a level
 |
@@ -5423,7 +5423,7 @@ tooling/building.md
 |description: "Nomi tooling: Executables; Effect classes; Embedded files; Compiled programs and nomi-vm; A program in the browser; Frontend builds; A program's locale data."
 |---
 |
-|<!-- Generated from docs/tooling.md by `go run ./cmd/nomi-docgen -tooling docs/tooling.md tour/src/content/docs/tooling`. Do not edit. -->
+|<!-- Generated from docs/tooling.md by `nomi-docgen -tooling docs/tooling.md tour/src/content/docs/tooling`. Do not edit. -->
 |
 |`nomi build` turns a program into something that runs without the compiler: an executable, a WebAssembly module, a folder for a browser, or a compiled program for a `nomi-vm` to run. This page covers each kind of build and what a build carries with it. A program a host calls into is covered under [Embedding](/tooling/embedding/).
 |
@@ -5501,7 +5501,7 @@ tooling/commands.md
 |description: "Nomi tooling: The nomi command; Running a program; Scripts: nomi \u003cfile\u003e; The REPL; Checking: nomi check; When code cannot run yet; Tools: nomi tool; TypeScript types: nomi types; Caches: nomi cache."
 |---
 |
-|<!-- Generated from docs/tooling.md by `go run ./cmd/nomi-docgen -tooling docs/tooling.md tour/src/content/docs/tooling`. Do not edit. -->
+|<!-- Generated from docs/tooling.md by `nomi-docgen -tooling docs/tooling.md tour/src/content/docs/tooling`. Do not edit. -->
 |
 |`nomi` is the one tool: it runs, checks, tests, formats and builds Nomi programs, and manages a project's dependencies. This page covers running a program, the REPL, `nomi check`, tools and the caches.
 |
@@ -5566,7 +5566,7 @@ tooling/editors-and-debugger.md
 |description: "Nomi tooling: Setting up an editor: nomi editor; Updating: nomi upgrade; The language server; Coding agents: nomi mcp; Debugging; Embedded files in the editor; Phrase catalogs in the editor."
 |---
 |
-|<!-- Generated from docs/tooling.md by `go run ./cmd/nomi-docgen -tooling docs/tooling.md tour/src/content/docs/tooling`. Do not edit. -->
+|<!-- Generated from docs/tooling.md by `nomi-docgen -tooling docs/tooling.md tour/src/content/docs/tooling`. Do not edit. -->
 |
 |Editors work with Nomi through three servers in `nomi`: the language server `nomi lsp`, which reports what `nomi check` reports ([Checking](/tooling/commands/#checking-nomi-check)) and formats on save with `nomi fmt` ([Formatting](/tooling/formatting/)); the debugger `nomi dap`; and `nomi mcp`, the compiler as tools for a coding agent. `nomi editor install <editor>` sets up an editor. Each editor's README has the rest: [VS Code](https://github.com/nomi-language/nomi/blob/main/editors/vscode/README.md), [Neovim](https://github.com/nomi-language/nomi/blob/main/editors/nvim/README.md) and [Helix](https://github.com/nomi-language/nomi/blob/main/editors/helix/README.md). The Zed extension is [`editors/zed`](https://github.com/nomi-language/nomi/blob/main/editors/zed/extension.toml).
 |
@@ -5629,7 +5629,7 @@ tooling/effects.md
 |description: "Nomi tooling: Effects lists; An example; The tables; What counts as an effect; Functions with effects; Which list holds a call; A dependency's own list; Authority by handle; When it is checked; nomi effects."
 |---
 |
-|<!-- Generated from docs/tooling.md by `go run ./cmd/nomi-docgen -tooling docs/tooling.md tour/src/content/docs/tooling`. Do not edit. -->
+|<!-- Generated from docs/tooling.md by `nomi-docgen -tooling docs/tooling.md tour/src/content/docs/tooling`. Do not edit. -->
 |
 |A function is pure, or it has effects: it reads or changes something outside the program, such as files, the network or the clock. A project can list in `nomi.toml` the effects its program may have. `nomi check`, `run`, `test` and `build` then refuse a program that has more, before it runs. `nomi effects` prints the effects a program has and writes the lists for you.
 |
@@ -5708,7 +5708,7 @@ tooling/embedding.md
 |description: "Nomi tooling: From a page; From a WASI host; Loading a program into a reactor; Options: effects and time limits; Host functions the runner answers; nomi-wasi.js; From Go."
 |---
 |
-|<!-- Generated from docs/tooling.md by `go run ./cmd/nomi-docgen -tooling docs/tooling.md tour/src/content/docs/tooling`. Do not edit. -->
+|<!-- Generated from docs/tooling.md by `nomi-docgen -tooling docs/tooling.md tour/src/content/docs/tooling`. Do not edit. -->
 |
 |A program with exported functions (spec §7 *Exported Functions*) is called by a host: a web page, a WASI runner or a Go program. It needs no `fn main`. `nomi build --web` and `nomi build --target wasip1/wasm` build it, and `nomi check` and `nomi test` treat it as any program, its exported functions included. This page covers each kind of host.
 |
@@ -5745,7 +5745,7 @@ tooling/environment-variables.md
 |title: "Environment variables"
 |---
 |
-|<!-- Generated from docs/tooling.md by `go run ./cmd/nomi-docgen -tooling docs/tooling.md tour/src/content/docs/tooling`. Do not edit. -->
+|<!-- Generated from docs/tooling.md by `nomi-docgen -tooling docs/tooling.md tour/src/content/docs/tooling`. Do not edit. -->
 |
 |These environment variables change how `nomi` and the programs it builds behave.
 |
@@ -5755,7 +5755,7 @@ tooling/formatting.md
 |description: "Nomi tooling: Running nomi fmt; Blank lines; Strings and templates; Pipes; Values bound to a name; Bodies, if and lambdas; case arms; Alignment; Declarations and imports; Other rules."
 |---
 |
-|<!-- Generated from docs/tooling.md by `go run ./cmd/nomi-docgen -tooling docs/tooling.md tour/src/content/docs/tooling`. Do not edit. -->
+|<!-- Generated from docs/tooling.md by `nomi-docgen -tooling docs/tooling.md tour/src/content/docs/tooling`. Do not edit. -->
 |
 |`nomi fmt` gives every Nomi program one layout. It has no options. This page covers the command and the layout rules it applies.
 |
@@ -5803,7 +5803,7 @@ tooling/index.md
 |description: "The nomi command and its flags, nomi.toml, effects lists, packages and dependencies, the test runner, builds, environment variables and editor support."
 |---
 |
-|<!-- Generated from docs/tooling.md by `go run ./cmd/nomi-docgen -tooling docs/tooling.md tour/src/content/docs/tooling`. Do not edit. -->
+|<!-- Generated from docs/tooling.md by `nomi-docgen -tooling docs/tooling.md tour/src/content/docs/tooling`. Do not edit. -->
 |
 |This reference covers the `nomi` command and the files around a program: the commands and their flags, `nomi.toml`, effects lists, packages and dependencies, the test runner, the formatter, what each kind of build writes, how a host calls a program, environment variables, the editor and debugger support, and the JSON the commands write for tools. What the language does is in the [specification](/spec/), and the standard library's types and functions are in the [standard library reference](/reference/). To install `nomi`, see [Installing Nomi](/tooling/install/).
 |
@@ -5829,7 +5829,7 @@ tooling/install.md
 |title: "Installing Nomi"
 |---
 |
-|<!-- Generated from docs/install.md by `go run ./cmd/nomi-docgen -tooling docs/tooling.md tour/src/content/docs/tooling`. Do not edit. -->
+|<!-- Generated from docs/install.md by `nomi-docgen -tooling docs/tooling.md tour/src/content/docs/tooling`. Do not edit. -->
 |
 |`nomi` is one file: the compiler, the test runner, the formatter, the language server (`nomi lsp`) and the debugger (`nomi dap`). Nomi is pre-release, and every `0.0.x` release may break the one before, so update often.
 |
@@ -6108,7 +6108,7 @@ tooling/output-for-tools.md
 |description: "Nomi tooling: nomi check --format json; nomi test --format json; nomi effects --format json."
 |---
 |
-|<!-- Generated from docs/tooling.md by `go run ./cmd/nomi-docgen -tooling docs/tooling.md tour/src/content/docs/tooling`. Do not edit. -->
+|<!-- Generated from docs/tooling.md by `nomi-docgen -tooling docs/tooling.md tour/src/content/docs/tooling`. Do not edit. -->
 |
 |`nomi check`, `nomi test` and `nomi effects` take `--format json` and write records for a tool or a coding agent. Standard output then carries only the records, and the exit status is the same as in text mode. `nomi mcp` answers with the same records ([Coding agents](/tooling/editors-and-debugger/#coding-agents-nomi-mcp)).
 |
@@ -6132,7 +6132,7 @@ tooling/packages-and-dependencies.md
 |description: "Nomi tooling: Add, update and remove dependencies; Dependencies; Which versions a build takes; nomi.lock; Workspaces; The nomi a package needs; Private packages; Distribution."
 |---
 |
-|<!-- Generated from docs/tooling.md by `go run ./cmd/nomi-docgen -tooling docs/tooling.md tour/src/content/docs/tooling`. Do not edit. -->
+|<!-- Generated from docs/tooling.md by `nomi-docgen -tooling docs/tooling.md tour/src/content/docs/tooling`. Do not edit. -->
 |
 |A package names the packages it uses in its `nomi.toml`'s `[dependencies]` table ([`nomi.toml`](/tooling/projects/#nomitoml)). `nomi` fetches each one from its repository's host over HTTPS and records its version, commit and hash in `nomi.lock` ([`nomi.lock`](#nomilock)). This page covers the commands that change dependencies, how a build chooses versions, workspaces, private repositories and publishing.
 |
@@ -6236,7 +6236,7 @@ tooling/projects.md
 |description: "Nomi tooling: Starting a project: nomi new and nomi init; Project layout; Project root discovery; nomi.toml; [i18n]."
 |---
 |
-|<!-- Generated from docs/tooling.md by `go run ./cmd/nomi-docgen -tooling docs/tooling.md tour/src/content/docs/tooling`. Do not edit. -->
+|<!-- Generated from docs/tooling.md by `nomi-docgen -tooling docs/tooling.md tour/src/content/docs/tooling`. Do not edit. -->
 |
 |A package is a directory tree with a `nomi.toml` at its root. This page covers starting one, how its files are laid out, how a command finds a file's project root, and what `nomi.toml` holds. The effects tables have [their own page](/tooling/effects/), and `[dependencies]` is covered under [Packages and dependencies](/tooling/packages-and-dependencies/).
 |
@@ -6277,7 +6277,7 @@ tooling/running-tests.md
 |description: "Nomi tooling: Finding and selecting tests; Unchanged tests; Timeouts; Output; Line diffs; The test environment."
 |---
 |
-|<!-- Generated from docs/tooling.md by `go run ./cmd/nomi-docgen -tooling docs/tooling.md tour/src/content/docs/tooling`. Do not edit. -->
+|<!-- Generated from docs/tooling.md by `nomi-docgen -tooling docs/tooling.md tour/src/content/docs/tooling`. Do not edit. -->
 |
 |`nomi test` runs the `test` blocks of a program. What a test is, and what it may write, is in the specification's Tests chapter (spec §17). This page covers how `nomi test` finds, runs and reports tests.
 |

@@ -1,5 +1,4 @@
-//! Sockets that a program is started with, as a service manager starts one
-//! (cmd/nomi/inherited_sockets_test.go).
+//! Sockets that a program is started with, as a service manager starts one.
 
 use std::io::{BufRead, BufReader, Read, Write};
 use std::net::{TcpListener, TcpStream, UdpSocket};

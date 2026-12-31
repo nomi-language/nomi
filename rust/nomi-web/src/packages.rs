@@ -1,6 +1,5 @@
 //! The packages that the site links: a block whose `nomi.toml` names one below
-//! [`DIR`] gets the files of it, and of those it needs, there
-//! (internal/tourpackages).
+//! [`DIR`] gets the files of it, and of those it needs, there.
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;

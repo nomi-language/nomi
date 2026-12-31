@@ -1,5 +1,4 @@
-//! Whether a text that is typed a line at a time is whole yet (`IsComplete` in
-//! internal/lexer/lexer.go).
+//! Whether a text that is typed a line at a time is whole yet.
 
 use crate::keyword::{concurrent_head, is_visibility_modifier};
 use crate::lexer::{can_end_statement, lex, UNTERMINATED_RAW, UNTERMINATED_TRIPLE};

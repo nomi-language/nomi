@@ -1,7 +1,6 @@
 //! `nomi effects`: the effects that a project's programs have, and the lists of
-//! its `nomi.toml` that allow them (cmd/nomi/effects_cmd.go). `nomi add` and
-//! `nomi update` say what a dependency adds to them
-//! (cmd/nomi/dependency_reach.go).
+//! its `nomi.toml` that allow them. `nomi add` and `nomi update` say what a
+//! dependency adds to them.
 //!
 //! [`nomi_effects`] has the words of all three. What is here gives it the
 //! programs, and prints.

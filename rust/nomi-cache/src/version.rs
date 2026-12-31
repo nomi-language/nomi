@@ -1,4 +1,4 @@
-//! What the running command calls itself (internal/buildversion).
+//! What the running command calls itself.
 //!
 //! The command alone knows, since cargo stamps it when it is built. It says so
 //! when it starts ([`built_from`]), and whatever tells a version reads it here.
@@ -51,7 +51,7 @@ pub fn is_release(version: &str) -> bool {
         && !is_described(before)
 }
 
-/// Whether `git describe` or Go names a commit that is no release so: what
+/// Whether `git describe` or a build names a commit that is no release so: what
 /// follows a tag's numbers ends in how many commits it is from there and which
 /// one, `3-g1a2b3c4`, in a time and which one, or in `dirty`.
 fn is_described(after: &str) -> bool {

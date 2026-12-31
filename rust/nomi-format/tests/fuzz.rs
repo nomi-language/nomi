@@ -138,8 +138,7 @@ fn rule(dir: &Path, text: &[u8]) -> Held {
     if parsed == 0 {
         return Ok("does not parse");
     }
-    // What is bound to Go is checked with the Go toolchain.
-    if !is_changed || source.0.iter().any(|x| x.0.ends_with(".go")) {
+    if !is_changed {
         return Ok("as it was");
     }
     let refused = |of: &str, files: &Files| {

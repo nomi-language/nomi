@@ -1,8 +1,7 @@
-//! Every function answers what the Go host function of its name does.
+//! Every function answers what the committed cases say.
 //!
-//! `TestLocaleExport` (internal/stdlocale) writes one JSON object to a line, a
-//! call's arguments and the Go function's answer. `cases/locales.txt` holds a
-//! sample of them, and NOMI_LOCALE_CASES names another file to read instead.
+//! Each line of `cases/locales.txt` is one JSON object: a call's arguments and
+//! its answer, or a program's name and the locales that it has.
 
 use std::collections::BTreeMap;
 use std::fmt::Debug;
@@ -18,8 +17,8 @@ mod programs;
 use json::Json;
 
 #[test]
-fn every_exported_case_agrees() {
-    let file = json::cases("NOMI_LOCALE_CASES", "locales.txt");
+fn every_case_agrees() {
+    let file = json::cases("locales.txt");
     let mut programs: BTreeMap<String, Data> = BTreeMap::new();
     let mut counts: BTreeMap<&str, (usize, usize)> = BTreeMap::new();
     let mut failures = Vec::new();
@@ -55,7 +54,7 @@ fn every_exported_case_agrees() {
         total += cases;
     }
     println!("{total} cases checked, {} differ", failures.len());
-    if json::write("NOMI_LOCALE_CASES", "locales.txt", &file, &answers) {
+    if json::write("locales.txt", &file, &answers) {
         return;
     }
     for (name, _) in CHECKS {
@@ -85,7 +84,7 @@ fn a_function_answers_from_the_files_of_its_locales() {
 /// Checks each case with the data that `built` makes of its program for what the
 /// function reads.
 fn answers_with(built: fn(&Json, &Selection) -> Option<Data>) {
-    let file = json::cases("NOMI_LOCALE_CASES", "locales.txt");
+    let file = json::cases("locales.txt");
     let mut programs: BTreeMap<String, Json> = BTreeMap::new();
     let mut held: BTreeMap<(String, String), Option<Data>> = BTreeMap::new();
     let mut counts: BTreeMap<&str, usize> = BTreeMap::new();
@@ -272,7 +271,7 @@ const CHECKS: &[(&str, Check)] = &[
         c.same(locale_language(&c.text(0)), text)
     }),
     ("locale.locale_load_raw", |c| {
-        // The Go runner of these loads no locale files.
+        // These load no locale files.
         let why = not_loaded(c.data(), &c.text(0))
             .map(|tag| format!("unreachable\t{tag}\tthis runner loads no locale files"));
         c.same(why.unwrap_or_default(), text)
@@ -388,7 +387,7 @@ impl Case<'_> {
             return Ok(());
         }
         let args: Vec<String> = self.args.iter().map(shown).collect();
-        let why = format!("{}: {got:?}, and Go {want:?}", args.join(", "));
+        let why = format!("{}: {got:?}, and not {want:?}", args.join(", "));
         Err((why, got.written()))
     }
 }

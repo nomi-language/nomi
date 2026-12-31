@@ -309,7 +309,7 @@ pub struct Missing {
     pub error: Report,
 }
 
-/// The refusal of a program for what is not lowered (`Blocked` in vmhost).
+/// The refusal of a program for what is not lowered.
 pub(super) fn unlowered(missing: Vec<Missing>) -> Unmade {
     Unmade::Errors(missing.into_iter().map(|x| x.error).collect())
 }
@@ -374,7 +374,7 @@ const GAP: &str = "this is a gap in Nomi, not a mistake in your code; please rep
 const DEBUG: &str = "NOMI_DEBUG_LOWERING";
 
 /// What a command says of those of `gaps`, which `image` is made without, that
-/// `needs` reaches, by the names in `paths` (`Unsupported` in vmhost).
+/// `needs` reaches, by the names in `paths`.
 pub(crate) fn missing(
     sources: &Sources,
     paths: &BTreeMap<FileId, String>,

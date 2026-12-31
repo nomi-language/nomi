@@ -1,9 +1,8 @@
-//! Holds the crate to results the Go runtime wrote.
+//! Holds the crate to committed results.
 //!
-//! `TestNumExport` (rt/numexport_test.go) writes one JSON object a line, with
-//! an operation, its operands as text, and the result as text or the text of
-//! the trap. `cases/numbers.txt` holds a sample of them. This test requires
-//! every case of it to agree, or of the file NOMI_NUM_CASES names.
+//! Each line of `cases/numbers.txt` is one JSON object, with an operation, its
+//! operands as text, and the result as text or the text of the trap. This test
+//! requires every case to agree.
 
 use std::collections::BTreeMap;
 
@@ -15,8 +14,8 @@ use nomi_num::{float, Decimal, Fault, Int, RoundingMode};
 mod json;
 
 #[test]
-fn every_exported_case_agrees() {
-    let text = json::cases("NOMI_NUM_CASES", "numbers.txt");
+fn every_case_agrees() {
+    let text = json::cases("numbers.txt");
     let mut counts = BTreeMap::new();
     let mut failures = Vec::new();
     let mut written = BTreeMap::new();
@@ -63,7 +62,7 @@ fn every_exported_case_agrees() {
         println!("  {op}: {count}");
     }
     assert!(total > 0, "the file holds no cases");
-    if json::write("NOMI_NUM_CASES", "numbers.txt", &text, &written) {
+    if json::write("numbers.txt", &text, &written) {
         return;
     }
     assert!(
@@ -79,7 +78,7 @@ fn every_exported_case_agrees() {
     );
 }
 
-/// What the crate answers for one case, in the text the Go test writes.
+/// What the crate answers for one case, in the text the cases have.
 fn answer(op: &str, args: &[&str]) -> Result<String, Fault> {
     let int = |i: usize| Int::parse(args[i]).expect("an Int operand");
     let dec = |i: usize| decimal(args[i]);
@@ -159,7 +158,8 @@ fn answer(op: &str, args: &[&str]) -> Result<String, Fault> {
         "decimal_mul" => decimal_text(&dec(0).mul(&dec(1))?),
         "decimal_quo" => decimal_text(&dec(0).quo(&dec(1))?),
         "decimal_rem" => decimal_text(&dec(0).rem(&dec(1))?),
-        // Go answers Ordering's tag: 1 for Less, 2 for Equal, 3 for Greater.
+        // The cases have Ordering's tag: 1 for Less, 2 for Equal, 3 for
+        // Greater.
         "decimal_compare" => (dec(0).compare(&dec(1))? as i32 + 2).to_string(),
         "decimal_equal" => dec(0).equals(&dec(1))?.to_string(),
         "decimal_divide_exact" => option(dec(0).divide_exact(&dec(1))?, decimal_text),
@@ -223,8 +223,8 @@ struct Case {
 }
 
 impl Case {
-    /// Reads the object the Go test writes: string fields and one array of
-    /// strings, without spaces.
+    /// Reads the object of a case: string fields and one array of strings,
+    /// without spaces.
     fn read(line: &str) -> Option<Case> {
         let mut rest = line.strip_prefix('{')?;
         let (mut op, mut args, mut want, mut trap) = (None, None, None, None);

@@ -1,5 +1,4 @@
-//! What a `nomi.toml` and a `nomi-workspace.toml` say in an editor
-//! (internal/lsp, manifest.go, manifest_reach.go and manifest_workspace.go).
+//! What a `nomi.toml` and a `nomi-workspace.toml` say in an editor.
 //!
 //! A name in a list of effects is answered from what the programs of the
 //! project reach together, as `nomi effects` works that out: from the files on

@@ -1,5 +1,5 @@
 //! `nomi test`: runs the tests of a file, or of each file below a directory,
-//! and reports them (cmd/nomi/vm_cmd.go, rt/testreport_json.go).
+//! and reports them.
 //!
 //! The files' tests run one file at a time, in order. What a file's run needs
 //! is made ahead of it, on other threads, while the tests of the files before
@@ -220,7 +220,7 @@ impl Selection {
         self.line.is_none() && self.name.is_none()
     }
 
-    /// The tests of `all` that are selected (internal/frontend/tests.go).
+    /// The tests of `all` that are selected.
     fn of(&self, all: Vec<(String, Place)>) -> Vec<(String, Place)> {
         let mut out = match self.line {
             Some(line) => on_line(all, line),

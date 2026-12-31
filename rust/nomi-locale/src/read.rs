@@ -1,5 +1,4 @@
-//! Reading the numbers a locale's reader writes (internal/stdformat,
-//! parse.go).
+//! Reading the numbers a locale's reader writes.
 //!
 //! Strict reading takes what the formatter writes for the locale, with three
 //! allowances: the group separators may be left out, any space stands for

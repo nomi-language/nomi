@@ -1,5 +1,4 @@
-//! Rendering, and the program's own `Display` and `Debug` impls
-//! (internal/vm/dbg.go and dispatch.go).
+//! Rendering, and the program's own `Display` and `Debug` impls.
 
 use std::collections::HashMap;
 
@@ -268,7 +267,7 @@ impl RenderHooks for Hooks<'_> {
         Ok((body != self.caller).then(|| body.into()))
     }
 
-    /// A row names the function (`OpaqueText` in internal/vm/vm.go).
+    /// A row names the function.
     fn function(&self, f: &Function) -> String {
         if self.parts.leaves != Leaves::Row {
             return "<function>".to_owned();

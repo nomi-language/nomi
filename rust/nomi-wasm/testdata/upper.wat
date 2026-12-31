@@ -1,8 +1,7 @@
 ;; `wasm.run`'s calling convention: a bump allocator, and a function that
-;; uppercases the ASCII letters of its input in place and returns where it
-;; is, its pointer in the high 32 bits and its length in the low 32.
-;; upper.wasm is this module as internal/stdwasm/fixtures_test.go
-;; assembles it.
+;; uppercases the ASCII letters of its input in place and returns where it is,
+;; its pointer in the high 32 bits and its length in the low 32. upper.wasm is
+;; this module, assembled.
 (module
   (memory (export "memory") 1)
   (global $next (mut i32) (i32.const 1024))

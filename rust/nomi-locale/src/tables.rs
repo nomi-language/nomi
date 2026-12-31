@@ -1,7 +1,5 @@
-//! Tables of language tags, written by TestLocaleTables
-//! (internal/stdlocale/localetables_test.go). Do not edit:
-//! docs/contributing/harnesses.md ("The Rust engine") says how to write them
-//! again.
+//! Tables of language tags. The table is committed and nothing in the tree
+//! writes it (docs/contributing/harnesses.md, "Data that is generated").
 //!
 //! They are golang.org/x/text v0.37.0's, of CLDR 32. A language, a script
 //! and a region are numbers: a script's is its index in SCRIPT, a region's its

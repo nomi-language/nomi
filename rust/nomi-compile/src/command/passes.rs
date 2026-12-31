@@ -1,13 +1,11 @@
 //! The passes that `nomi test` keeps, so that a test with no effect does not
-//! run again while its code is that of a run it passed (vmhost/testpass.go).
+//! run again while its code is that of a run it passed.
 //!
 //! There is a record for each test file in the artifact cache, of this
-//! command's own kind: Go's sums are of Go's encoding of a function, so
-//! neither command could use the other's. The record is named by the file and
-//! by this build of the command. A pass is three sums: of the code of each
-//! function that the test can run, of the lines that it can be given, and of
-//! what else its result may depend on. A test that failed or was blocked has
-//! none.
+//! command's own kind. The record is named by the file and by this build of the
+//! command. A pass is three sums: of the code of each function that the test
+//! can run, of the lines that it can be given, and of what else its result may
+//! depend on. A test that failed or was blocked has none.
 //!
 //! A pass also names the program that it is of (`super::kept`). While that is
 //! the same so are the three, and nothing has to be compiled to compare them.

@@ -1,6 +1,6 @@
 //! std's `random`: the generator a program holds, whose functions take its
 //! state and answer a value and the next state, and the bytes the operating
-//! system makes (internal/stdrandom).
+//! system makes.
 
 use getrandom::SysRng;
 use nomi_crypto::rand_core::UnwrapErr;

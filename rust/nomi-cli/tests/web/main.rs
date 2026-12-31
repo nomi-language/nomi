@@ -1,9 +1,8 @@
 //! `nomi build --web` and `nomi run --web`: the folder that a build writes,
 //! what its programs do under Node, and the server.
 //!
-//! Node runs a folder's own `nomi.js` in a worker, by `harness.mjs` here, which
-//! the Go command's tests run too. It gives Node a browser's `Worker`, and a
-//! `fetch` that reads files.
+//! Node runs a folder's own `nomi.js` in a worker, by `harness.mjs` here. It
+//! gives Node a browser's `Worker`, and a `fetch` that reads files.
 //!
 //! `NOMI_ENGINE_WEB` names the engine's module. Without it the tests build this
 //! workspace's, which needs Rust's `wasm32-wasip1`: with no such target they

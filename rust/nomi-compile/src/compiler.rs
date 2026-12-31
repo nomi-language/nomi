@@ -1,5 +1,4 @@
-//! The compiler that a running program reaches through `std::compiler`
-//! (internal/stdcompiler, and `runNested` in vmhost/compiler.go).
+//! The compiler that a running program reaches through `std::compiler`.
 //!
 //! It reads the source beside the files of the project that the program came
 //! from, and checks and lowers it as a command does. `check` answers what is
@@ -241,8 +240,7 @@ fn working<T: Send>(what: &str, work: impl FnOnce() -> Result<T, Halt> + Send) -
     done.unwrap_or_else(|why| Err(Halt::unsupported(format!("{what}: {why}"))))
 }
 
-/// The module that a key of a project's files names (`NormalizeModuleName` in
-/// internal/virtualproject).
+/// The module that a key of a project's files names.
 fn module(name: &str) -> String {
     let name = name.strip_prefix("./").unwrap_or(name);
     name.strip_suffix(".nomi").unwrap_or(name).to_string()
@@ -381,8 +379,7 @@ fn in_line(x: &Found, program: &Program) -> String {
     format!("line {line}, col {col}: {what}")
 }
 
-/// The text of the file that `compiler.run_file` names (`EntryFileSource` in
-/// internal/stdcompiler/run.go).
+/// The text of the file that `compiler.run_file` names.
 fn file(root: &str, entry: &str) -> Result<String, String> {
     let refused = |why: &str| Err(format!("compiler.run_file {why}"));
     if entry.is_empty() {

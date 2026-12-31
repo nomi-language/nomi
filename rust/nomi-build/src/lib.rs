@@ -44,8 +44,7 @@
 //! for the subtype ([`input::FnDecl::reads`]), and what the base's impl reads
 //! is then held to the rules.
 //!
-//! `nomi-compile` answers from the tables of `nomi-check`. The tests here
-//! answer from the Go checker's export (`tests/go/export`).
+//! `nomi-compile` answers from the tables of `nomi-check`.
 //!
 //! # What a load tries
 //!
@@ -220,12 +219,9 @@
 //!
 //! # What holds it
 //!
-//! `tests/go` makes each program the Go checker's export has. `runs.rs` runs
-//! the images of the recorded programs on the machine and compares what they
-//! print with the record. This is what says a program is right.
-//! `compare.rs` compares each function with the one the Go builder makes, as
-//! text ([`text`]) with the copies taken out (`copies.rs`), and says where to
-//! look. `tests/runs.txt` and `tests/not_yet.txt` hold what agrees.
+//! The recorded programs, which `nomi-cli`'s `tests/expect` compiles, runs and
+//! compares with their records. `nomi-compile`'s `tests/lowering.rs` holds what
+//! a build does with the functions that a program asks for.
 
 pub mod body;
 pub mod input;
@@ -234,7 +230,7 @@ mod made;
 pub mod names;
 pub mod pool;
 pub mod program;
-pub mod text;
+mod text;
 mod valtype;
 
 pub use lower::{Builder, Instance};

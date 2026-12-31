@@ -1,6 +1,5 @@
-;; An import of nothing called twice by one function, and once before a
-;; trap by another. state.wasm is this module as
-;; internal/stdwasm/fixtures_test.go assembles it.
+;; An import of nothing called twice by one function, and once before a trap by
+;; another. state.wasm is this module, assembled.
 (module
   (import "env" "tick" (func $tick))
 

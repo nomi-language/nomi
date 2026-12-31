@@ -1,5 +1,5 @@
 //! std's `csv/host`: records of comma-separated values, read and written as
-//! Go's `encoding/csv` does (internal/stdcsv/csv.go).
+//! Go's `encoding/csv` does.
 
 use nomi_num::Int;
 use nomi_rt::{Halt, Shared, Value};

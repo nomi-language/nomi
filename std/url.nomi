@@ -720,7 +720,7 @@ fn flag(b: Bool) -> String
     if b then "1" else ""
 end
 
-// A Url's parts, as rt/url.go reads them.
+// A Url's parts, as the host functions read them.
 fn to_parts(url: Url) -> List<String>
     (has_user, user, has_password, password) =
         case url.user

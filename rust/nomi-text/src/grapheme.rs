@@ -1,11 +1,10 @@
-//! Grapheme clusters (rt/grapheme.go): what `String.length`, `slice`,
-//! `reverse` and `graphemes` count, cut and walk by.
+//! Grapheme clusters: what `String.length`, `slice`, `reverse` and `graphemes`
+//! count, cut and walk by.
 //!
-//! The boundary rule is that of github.com/rivo/uniseg, which the Go runtime
-//! uses: UAX #29 of Unicode 15.0, ported from its state machine
-//! (graphemerules.go) with the properties of its table. Unicode 15.1 added a
-//! rule (GB9c) that keeps an Indic conjunct in one cluster. uniseg has no
-//! such rule, so `क्ष` is two clusters here.
+//! The boundary rule is that of github.com/rivo/uniseg: UAX #29 of Unicode
+//! 15.0, ported from its state machine (graphemerules.go) with the properties
+//! of its table. Unicode 15.1 added a rule (GB9c) that keeps an Indic conjunct
+//! in one cluster. uniseg has no such rule, so `क्ष` is two clusters here.
 
 use std::ops::Range;
 
@@ -325,9 +324,8 @@ fn walk(s: &[u8], mut at: Mark, n: usize) -> Mark {
 mod tests {
     use super::*;
 
-    /// The samples of rt/grapheme_test.go: strings whose clusters are not
-    /// their bytes or code points, short and long, with boundaries on and
-    /// across the index's marks.
+    /// Strings whose clusters are not their bytes or code points, short and
+    /// long, with boundaries on and across the index's marks.
     fn samples() -> Vec<(String, Vec<u8>)> {
         // A mark inside an odd run of regional indicators needs the state:
         // their pairing is counted from the start of the run.

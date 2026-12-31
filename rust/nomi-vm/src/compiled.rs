@@ -1,6 +1,5 @@
 //! A compiled program, a `.nomic` file, which is what `nomi build --no-vm`
-//! writes for an engine that does not have it: a header and then the image
-//! (vmrunner/imagefile.go).
+//! writes for an engine that does not have it: a header and then the image.
 //!
 //! ```text
 //! 0     8  "NOMIC" and three zeros

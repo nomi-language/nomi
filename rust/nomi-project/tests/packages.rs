@@ -1,13 +1,11 @@
-//! Each command that `TestPackagesExport` (cmd/nomi) runs, run here with the
-//! same files, requests, words and exit status.
+//! Each committed command, run with its files, requests, words and exit status.
 //!
 //! `cases/packages.txt` has them, a line of JSON each with its texts in quotes
 //! (`in_json` of nomi-text's `tests/json`). A line with a `body` names the
 //! octets of an answer of the server of repositories. One with a `case` starts
 //! a case, and the steps of it follow. The `work` and the `cache` of a step
 //! are what it changed, with null for a file that is gone. The repositories
-//! that git reads are made by the test. `NOMI_PACKAGES_CASES` names the export's
-//! directory instead.
+//! that git reads are made by the test.
 //!
 //! The other test makes a repository with git and takes a package from it.
 //! Neither asks another machine for anything.
@@ -22,25 +20,21 @@ use std::path::{Path, PathBuf};
 use std::process::Command;
 use std::sync::{Arc, LazyLock};
 
-use export::{parse, Json};
 use nomi_locale::Data;
 use nomi_project::packages::{command, fetch_locked, Answer, Host, Import, Session};
 use nomi_project::Settings;
 use nomi_syntax::parser;
+use reader::{parse, Json};
 
-#[allow(dead_code)]
-#[path = "../../nomi-build/tests/go/json.rs"]
-mod export;
 #[allow(dead_code)]
 #[path = "../../nomi-text/tests/json/mod.rs"]
 mod json;
+#[allow(dead_code)]
+mod reader;
 
-const EXPORT: &str = "NOMI_PACKAGES_CASES";
-
-/// What differs from Go's: a case, the part of its steps that does, in how many
-/// steps, and why. The committed answers of the last are this crate's, and the
-/// others are not the same in two runs.
-const DIFFERS: [(&str, &str, usize, &str); 3] = [
+/// What is not the same in two runs: a case, the part of its steps that is not,
+/// in how many steps, and why.
+const DIFFERS: [(&str, &str, usize, &str); 2] = [
     (
         "archive/24",
         "stderr",
@@ -52,12 +46,6 @@ const DIFFERS: [(&str, &str, usize, &str); 3] = [
         "stderr",
         1,
         "a file below a file: the system's words, and a temporary name",
-    ),
-    (
-        "layout/not_toml",
-        "stderr",
-        9,
-        "the TOML parsers word a syntax error each in their own way",
     ),
 ];
 
@@ -162,7 +150,7 @@ fn cached(dir: &Path) -> std::io::Result<Files> {
     Ok(out)
 }
 
-/// Answers a command with what the export's server did.
+/// Answers a command with what the case's server did.
 struct Replay<'a> {
     answers: &'a Json<'a>,
     /// The octets of an answer that only names them.
@@ -176,7 +164,7 @@ impl Host for Replay<'_> {
         self.asked.borrow_mut().insert(url.to_string());
         let found = self.answers.get(url);
         if found.is_null() {
-            return Err("the Go command did not ask for this".to_string());
+            return Err("the case has no answer to this".to_string());
         }
         let body = found.text("body");
         let hex = self.bodies.get(body).unwrap_or(&body).as_bytes();
@@ -220,44 +208,20 @@ fn session<'a>(cache: PathBuf, here: PathBuf, host: &'a dyn Host) -> Session<'a>
     }
 }
 
-/// What differs between two sets of files.
-fn between(ours: &Files, go: &Files) -> Vec<String> {
-    let mut out = Vec::new();
-    let none = "none".to_string();
-    for name in ours.keys().chain(go.keys()).collect::<BTreeSet<_>>() {
-        let [ours, go] = [ours, go].map(|x| x.get(name).unwrap_or(&none));
-        if ours != go {
-            out.push(format!("{name}: {ours}\n    Go has: {go}"));
-        }
-    }
-    out
-}
-
-#[test]
-fn commands_do_the_same() -> Result<(), String> {
-    match std::env::var_os(EXPORT) {
-        Some(dir) => exported(Path::new(&dir)),
-        None => committed(),
-    }
-}
-
 /// What a run of the cases came to.
 struct Tally {
     counts: BTreeMap<String, usize>,
     wrong: Vec<String>,
     /// How many steps differ as each of [`DIFFERS`].
     known: [usize; DIFFERS.len()],
-    /// How many of [`DIFFERS`] the cases have.
-    listed: usize,
 }
 
 impl Tally {
-    fn new(listed: usize) -> Tally {
+    fn new() -> Tally {
         Tally {
             counts: BTreeMap::new(),
             wrong: Vec::new(),
             known: [0; DIFFERS.len()],
-            listed,
         }
     }
 
@@ -273,8 +237,7 @@ impl Tally {
         *self.counts.entry(how.to_string()).or_default() += 1;
         let mut left = Vec::new();
         for (part, how) in differs {
-            let mut listed = DIFFERS[..self.listed].iter();
-            match listed.position(|x| (x.0, x.1) == (name, part)) {
+            match DIFFERS.iter().position(|x| (x.0, x.1) == (name, part)) {
                 Some(at) => self.known[at] += 1,
                 None => {
                     self.wrong.push(format!("{name} {at} {part}: {how}"));
@@ -290,7 +253,7 @@ impl Tally {
         println!("{:?}, {differ} differ as listed", self.counts);
         let done = self.counts.get("done");
         assert!(done.is_some_and(|x| *x > 150), "{:?}", self.counts);
-        let listed = DIFFERS[..self.listed].iter().zip(self.known);
+        let listed = DIFFERS.iter().zip(self.known);
         let miscounted = listed.filter(|(x, count)| x.2 != *count);
         let miscounted = miscounted.map(|(x, n)| format!("{x:?} is listed, and {n} steps differ"));
         self.wrong.extend(miscounted);
@@ -308,38 +271,22 @@ impl Tally {
 /// A part of a step that differs, and how.
 type Differs = (&'static str, String);
 
-fn same(out: &mut Vec<Differs>, part: &'static str, ours: &str, go: &str) {
-    if ours != go {
-        out.push((part, format!("{ours}\n    Go has: {go}")));
+fn same(out: &mut Vec<Differs>, part: &'static str, ours: &str, wanted: &str) {
+    if ours != wanted {
+        out.push((part, format!("{ours}\n    is to be: {wanted}")));
     }
-}
-
-fn exported(dir: &Path) -> Result<(), String> {
-    let text = fs::read_to_string(dir.join("packages.json")).map_err(|x| x.to_string())?;
-    let all = parse(&text)?;
-    let mut tally = Tally::new(DIFFERS.len());
-    for (number, case) in all.list("cases").iter().enumerate() {
-        let scratch = Scratch::new(&number.to_string()).map_err(|x| x.to_string())?;
-        for (at, step) in case.list("steps").iter().enumerate() {
-            let did = run(&dir.join("git"), &scratch.0, case, step, &BTreeMap::new());
-            let Some(did) = did.map_err(|x| x.to_string())? else {
-                continue;
-            };
-            tally.step(case.text("name"), step, at, did.beside_go(step));
-        }
-    }
-    tally.end()
 }
 
 /// Requires each command to do what is written of it.
-fn committed() -> Result<(), String> {
+#[test]
+fn commands_do_the_same() -> Result<(), String> {
     let name = json::committed("packages.txt");
     let file = fs::read_to_string(&name).map_err(|x| format!("{}: {x}", name.display()))?;
     let lines: Vec<String> = file.lines().map(json::in_json).collect();
     let made = Scratch::new("git").map_err(|x| x.to_string())?;
     repositories(&made.0).map_err(|x| x.to_string())?;
     let shown = made.0.display().to_string();
-    let mut tally = Tally::new(2);
+    let mut tally = Tally::new();
     let mut bodies = BTreeMap::new();
     let mut written = BTreeMap::new();
     let mut now: Option<(Json, Scratch, Files, Files)> = None;
@@ -408,7 +355,7 @@ fn committed() -> Result<(), String> {
             written.insert(number, line.clone());
         }
     }
-    if json::write(EXPORT, "packages.txt", &file, &written) {
+    if json::write("packages.txt", &file, &written) {
         return Ok(());
     }
     tally.end()
@@ -437,8 +384,7 @@ fn changed(before: &Files, after: &Files) -> String {
 const DATE: &str = "1798695888 -0500";
 
 /// Makes the repositories that git reads in `dir`, and the `git` that reads
-/// them, as `gitHost` of the Go test does. They have the commits that it made
-/// for the cases.
+/// them. They have the commits that the cases name.
 fn repositories(dir: &Path) -> std::io::Result<()> {
     let shown = dir.display();
     let mut config = "[user]\n\tname = Test\n\temail = test@example.com\n[init]\n\tdefaultBranch = main\n[core]\n\tsshCommand = ssh -i key\n".to_string();
@@ -592,42 +538,6 @@ impl Did {
             .collect();
         wanted.sort_unstable();
         same(out, "requests", &asked.join("\n"), &wanted.join("\n"));
-    }
-
-    /// Each part that is not as Go's, in a step of the export.
-    fn beside_go(&self, step: &Json) -> Vec<Differs> {
-        let mut out = Vec::new();
-        let exit = step.int("exit").to_string();
-        same(&mut out, "exit", &self.exit.to_string(), &exit);
-        same(&mut out, "stderr", &self.errors, step.text("stderr"));
-        let go = step.text("stdout");
-        match go.strip_prefix(&*self.text) {
-            // What Go says next is of the effects that the entries have.
-            Some(rest) if !self.entries.is_empty() => {
-                let is_unchecked = rest.starts_with("could not work out the effects of ");
-                let named = rest.lines().skip_while(|x| *x != "packages").skip(1);
-                let named = named.take_while(|x| x.starts_with("  "));
-                let named = named.filter_map(|x| x.strip_prefix("  "));
-                let named: Vec<_> = named.filter(|x| !x.starts_with(' ')).collect();
-                if !is_unchecked {
-                    let ours = self.entries.join(" ");
-                    same(&mut out, "entries", &ours, &named.join(" "));
-                }
-            }
-            _ => same(&mut out, "stdout", &self.text, go),
-        }
-        self.asked_for(step, &mut out);
-        same(&mut out, "git", &self.git, step.text("git_log"));
-        let files = |name: &str| -> Files {
-            let all = step.get(name).fields().iter();
-            all.map(|(name, x)| (name.to_string(), x.str().to_string()))
-                .collect()
-        };
-        for (part, ours) in [("work", &self.work), ("cache", &self.cache)] {
-            let how = between(ours, &files(part));
-            out.extend(how.into_iter().map(|x| (part, x)));
-        }
-        out
     }
 }
 

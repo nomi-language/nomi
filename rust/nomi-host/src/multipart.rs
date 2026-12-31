@@ -1,6 +1,5 @@
 //! A form sent in parts, as Go's `mime/multipart` reads one that is all there
-//! and one on its way, and writes one (internal/stdhttp/multipart.go and
-//! wire.go).
+//! and one on its way, and writes one.
 
 use std::collections::{BTreeMap, VecDeque};
 use std::sync::Mutex;

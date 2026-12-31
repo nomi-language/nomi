@@ -101,7 +101,7 @@ pub fn nomi_files_but(
     skips: &dyn Fn(&Path) -> bool,
 ) -> Result<Vec<PathBuf>, (PathBuf, io::Error)> {
     let mut out = Vec::new();
-    // Go's walk reads no link, not even the one it is given.
+    // The walk reads no link, not even the one it is given.
     let kind = fs::symlink_metadata(dir).map_err(|why| (dir.to_path_buf(), why))?;
     if kind.is_dir() {
         add_nomi_files(dir, skips, &mut out)?;

@@ -265,7 +265,8 @@ function chipped(preClass, chip, children) {
 
 // recordedOutput answers the text of the hidden `<!-- expect ... -->` block
 // that follows a fence (the lines between the `<!-- expect` line and the
-// `-->` line, as internal/doctest reads them), or null when there is none.
+// `-->` line, as rust/nomi-cli/tests/expect reads them), or null when there is
+// none.
 // The comment reaches the tree as a comment node, or as a raw node when the
 // pipeline keeps the Markdown's HTML unparsed.
 const EXPECT_RAW = /^<!--[ \t]*expect[ \t]*\n([\s\S]*?)\n?[ \t]*-->$/;
@@ -311,8 +312,8 @@ function holdAnswer(parent, index) {
 }
 
 // A block that draws records its first frame after its output, under a
-// line that reads FRAME_HEADING (internal/doctest's FrameHeading, which
-// TestTourDoctests holds this to): the section is the last such line and
+// line that reads FRAME_HEADING, which rust/nomi-cli/tests/expect writes: the
+// section is the last such line and
 // the lines after it. A program still running at the recording screen's
 // last tick, an animation, a goal lesson's goal that moves among them,
 // has its frame there in the section too, under a line that reads
@@ -569,8 +570,8 @@ function lessonAfter(parent, index) {
 }
 
 // A ```nomi-run build block is the program a chapter's steps change, and
-// each line of its page that reads `<!-- edit here -->` (internal/doctest's
-// EditHere) after it, before the next build block, is a step's place.
+// each line of its page that reads `<!-- edit here -->` after it, before the
+// next build block, is a step's place.
 // editPlace is one place of the page's id-th build block: a div holding
 // the block, at the block's own place, or nothing else, at a marker's, and
 // a header, "Your program", and a row, both hidden, for the program's tabs
@@ -581,8 +582,7 @@ function lessonAfter(parent, index) {
 // a script the block stays where it was written and no button shows.
 //
 // A ```nomi-step fence right after a marker, with only blank lines
-// between (internal/doctest's StepLang), is the block's program after that
-// step. It leaves the page's flow for the marker's place, as a hidden
+// between, is the block's program after that step. It leaves the page's flow for the marker's place, as a hidden
 // div[data-nomi-step] holding its text after the button, which the client
 // offers the reader through the "Reset to this step" button there. A
 // ```nomi-step fence anywhere else stays a plain code block, which the

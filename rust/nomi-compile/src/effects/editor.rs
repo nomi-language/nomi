@@ -1,5 +1,4 @@
-//! What only the lowered program says, for an editor (`Lowering` in
-//! vmhost/check.go).
+//! What only the lowered program says, for an editor.
 //!
 //! It is of the program that starts in one file, which is any of a checked
 //! program's: its tests, what it exports and what it makes public. The rest of

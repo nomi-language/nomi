@@ -240,8 +240,7 @@
 //! # The debugger's protocol
 //!
 //! `nomi-engine debug <image> [args]` has another process drive the debugger
-//! ([`debug_over`], `debug/wire.rs`). `nomi dap` does under `NOMI_ENGINE=rust`
-//! (internal/rustengine). The program's standard input, output and error are
+//! ([`debug_over`], `debug/wire.rs`). The program's standard input, output and error are
 //! the process's. The driver sends requests on file descriptor 3 and reads
 //! answers and events on 4, a JSON object to a line. The process ends when the
 //! program does, or when 3 has no writer left, which is how a driver that ends
@@ -315,9 +314,7 @@
 //! the report's text. A test that meets something the engine does not
 //! implement is blocked, and one that runs past the time limit it was given
 //! fails and says where it was (`limit.rs`): its tasks are given up, what the
-//! boot deferred runs, and the next test starts. A
-//! record with a blocked test is unsupported (`record.rs`), since its report
-//! is not the recorded one.
+//! boot deferred runs, and the next test starts.
 //!
 //! An assertion (`assertion.rs`) takes the rows that the instructions before
 //! it recorded, and reads the function's graph for what a String's diff
@@ -352,14 +349,11 @@
 //! (`stopper.rs`). That cancels the main line as the program cancels a task,
 //! and then the program shuts down as it does when `main` is over.
 //!
-//! # Holding it to the Go engine
+//! # The engine's command
 //!
-//! `tests/records.rs` runs recorded programs and test reports and compares
-//! what they print (docs/contributing/harnesses.md, "The interpreter").
-//! `nomi-engine` runs one of them, or the program of an image over the
-//! process's own streams, as `nomi run` has it do, or the tests of the images
-//! a manifest lists (`manifest.rs`), as `nomi test` does. An executable that
-//! `nomi build` made of it finds its program in itself (`attached.rs`).
+//! `nomi-engine` runs the program of an image over the process's own streams,
+//! as `nomi run` does (`engine.rs`). An executable that `nomi build` made of it
+//! finds its program in itself (`attached.rs`).
 //!
 //! # Working out values
 //!
@@ -426,7 +420,6 @@ mod link;
 mod live;
 mod machine;
 mod make;
-mod manifest;
 mod native;
 mod once;
 mod output;
@@ -438,7 +431,6 @@ mod profile;
 mod program;
 mod queue;
 mod range;
-mod record;
 mod render;
 mod run;
 mod schedule;
@@ -479,12 +471,10 @@ pub use inputs::{Input, Inputs};
 pub use instance::{Answer, Exported, Instance, Unanswered};
 pub use intrinsics::is_answered;
 pub use json::Json;
-pub use manifest::run_listed_tests;
 pub use nomi_host::Standard;
 pub use output::{drop_standard, write_standard, Output, Sink};
 pub use phrases::phrase_tables;
 pub use program::Program;
-pub use record::Record;
 pub use run::{run, run_for_another, run_on, Outcome, Ran, Session};
 pub use schedule::{Clock, Pace};
 pub use signals::hear_command_stops;

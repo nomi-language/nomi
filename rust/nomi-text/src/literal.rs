@@ -1,4 +1,4 @@
-//! A String written as Nomi source, and read back (rt/stringliteral.go).
+//! A String written as Nomi source, and read back.
 
 use crate::codepoint::{is_letter, is_mark, is_other_symbol, is_print};
 use crate::grapheme::graphemes;
@@ -50,9 +50,9 @@ fn write_body(out: &mut String, s: &[u8], openers: bool) {
     for bytes in graphemes(s) {
         cluster.clear();
         cluster.extend(utf8::chars(bytes).map(|(c, _)| c));
-        // Go steps over a code point by the width it encodes to, which for
-        // the U+FFFD of an invalid byte is 3. After one, `at` is past the
-        // code point it stands for until the cluster ends.
+        // A code point is stepped over by the width it encodes to, which for
+        // the U+FFFD of an invalid byte is 3. After one, `at` is past the code
+        // point it stands for until the cluster ends.
         let mut at = start;
         for (k, &c) in cluster.iter().enumerate() {
             let after = at + c.len_utf8();
@@ -92,9 +92,8 @@ fn part_of_emoji(cluster: &[char], k: usize) -> bool {
 /// marks. It reads the neighbors from `s`, since a cluster ends after the
 /// joiner.
 ///
-/// After an invalid byte in the joiner's cluster (`write_body`) the offsets
-/// may be past the end of `s`, where the Go code panics. Here nothing is
-/// joined there.
+/// After an invalid byte in the joiner's cluster (`write_body`) the offsets may
+/// be past the end of `s`. Nothing is joined there.
 fn joins_script(s: &[u8], at: usize, after: usize) -> bool {
     match (s.get(..at), s.get(after..)) {
         (Some(before), Some(after)) => {
@@ -161,7 +160,7 @@ fn unescape(s: &[u8]) -> Option<(char, &[u8])> {
 mod tests {
     use super::*;
 
-    /// The cases of rt/stringliteral_test.go, each also read back.
+    /// String literals, each also read back.
     #[test]
     fn escapes_what_would_not_read_back() {
         let cases = [
@@ -254,8 +253,8 @@ mod tests {
         }
     }
 
-    /// Where the Go code panics: a joiner that ends the cluster of an invalid
-    /// byte, with fewer than two bytes after it.
+    /// Where the offsets pass the end: a joiner that ends the cluster of an
+    /// invalid byte, with fewer than two bytes after it.
     #[test]
     fn a_joiner_after_an_invalid_byte_stays_escaped() {
         assert_eq!(string_literal(b"\xff\xe2\x80\x8d"), "\"\u{fffd}\\u{200d}\"");

@@ -1,6 +1,5 @@
-//! The names in the lists of a `nomi.toml`, for an editor that shows it
-//! (internal/lsp, manifest_reach.go): the calls that need one, and those that
-//! nothing needs.
+//! The names in the lists of a `nomi.toml`, for an editor that shows it: the
+//! calls that need one, and those that nothing needs.
 
 use std::path::Path;
 

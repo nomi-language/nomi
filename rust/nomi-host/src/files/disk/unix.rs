@@ -23,8 +23,8 @@ use crate::io_error::{Did, IoError};
 pub(super) use std::os::unix::ffi::{OsStrExt, OsStringExt};
 pub(super) use std::os::unix::fs::DirBuilderExt;
 
-/// The octets of a file's file system, those free, and those free to a user
-/// who is not root (internal/stdio/statfs_unix.go).
+/// The octets of a file's file system, those free, and those free to a user who
+/// is not root.
 pub(super) fn usage(path: &str, file: &File) -> Did<[u64; 3]> {
     let usage = || {
         // The blocks of macOS's `fstatvfs` are numbers of 32 bits.

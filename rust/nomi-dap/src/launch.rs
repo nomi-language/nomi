@@ -209,7 +209,7 @@ fn said(why: Refused) -> String {
 /// The file that a launch runs.
 fn file_of(config: &Config) -> Result<PathBuf, String> {
     let named = &config.program;
-    // This process is in `cwd` by now, and Go's adapter adds it once more.
+    // This process is in `cwd` by now, and it is added once more.
     let path = files::whole(&Path::new(&config.cwd).join(named));
     let Ok(kind) = path.metadata() else {
         return Err(format!("{named}: no such file or directory"));

@@ -1,6 +1,5 @@
-//! What an editor says of a place in a text (internal/lsp, phrase_hover.go):
-//! what a function, an option and a keyword do, what a variable is, and which
-//! values a key of a variant is for.
+//! What an editor says of a place in a text: what a function, an option and a
+//! keyword do, what a variable is, and which values a key of a variant is for.
 
 use nomi_locale::{Data, PluralRules};
 

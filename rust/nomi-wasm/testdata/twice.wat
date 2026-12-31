@@ -1,5 +1,5 @@
-;; A function that answers what its import does. twice.wasm is this module
-;; as internal/stdwasm/fixtures_test.go assembles it.
+;; A function that answers what its import does. twice.wasm is this module,
+;; assembled.
 (module
   (import "env" "twice" (func $twice (param i64) (result i64)))
 

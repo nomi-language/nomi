@@ -1,6 +1,5 @@
-//! What `nomi test --format json` prints (rt/testreport_json.go): a JSON
-//! object on a line of its own for each test, for each file whose tests did
-//! not run, and for the whole run.
+//! What `nomi test --format json` prints: a JSON object on a line of its own
+//! for each test, for each file whose tests did not run, and for the whole run.
 
 use std::path::Path;
 use std::sync::LazyLock;

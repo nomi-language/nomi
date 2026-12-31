@@ -1,6 +1,5 @@
-//! `Codepoint` and its classifiers (rt/codepoint.go). A `Codepoint` is a
-//! Unicode scalar value, so it is a `char`, and `Codepoint.to_string` is
-//! `char::to_string`.
+//! `Codepoint` and its classifiers. A `Codepoint` is a Unicode scalar value, so
+//! it is a `char`, and `Codepoint.to_string` is `char::to_string`.
 //!
 //! The classifiers answer from the tables of Go's `unicode` package, not from
 //! `char`'s methods, whose Unicode version is the Rust toolchain's.
@@ -76,7 +75,7 @@ pub(crate) fn is_print(c: char) -> bool {
 mod tests {
     use super::*;
 
-    /// The cases of rt/codepoint_cells_test.go.
+    /// How many cells code points take.
     #[test]
     fn codepoints_decode_scalars_and_invalid_utf8() {
         let cases: [(&[u8], &[u32]); 4] = [
@@ -107,7 +106,7 @@ mod tests {
         }
     }
 
-    /// The code points rt/codepoint.go's comments name.
+    /// Code points whose width is not what it seems.
     #[test]
     fn title_case_and_other_case_are_not_upper_or_lower() {
         assert!(is_title('ǅ') && !is_upper('ǅ') && !is_lower('ǅ'));

@@ -1,11 +1,9 @@
-//! What a module's bytes hold, as far as `std::wasm` and its messages need it
-//! (internal/stdwasm/binary.go).
+//! What a module's bytes hold, as far as `std::wasm` and its messages need it.
 //!
 //! The reader goes over the whole of a module, since a program is told why
-//! bytes are no module in the words of the Go engine's runtime, wazero
-//! (internal/wasm/binary in wazero v1.12.0). What it takes, wasmtime checks
-//! again. Where only wasmtime finds a mistake, above all in a function's body,
-//! the words are wasmtime's.
+//! bytes are no module in the words of wazero (internal/wasm/binary in wazero
+//! v1.12.0). What it takes, wasmtime checks again. Where only wasmtime finds a
+//! mistake, above all in a function's body, the words are wasmtime's.
 
 use std::collections::BTreeMap;
 use std::fmt::Write;
@@ -588,7 +586,7 @@ impl<'a> Reader<'a> {
                 }
                 break;
             }
-            // Go stops there with 33 bits.
+            // wazero stops there with 33 bits.
             if bits == 33 && read == most {
                 break;
             }
@@ -780,7 +778,8 @@ impl<'a> Reader<'a> {
                 }
                 _ => {
                     let skipped = self.take(size as usize);
-                    // Go copies what is there to nowhere, so an end is an end.
+                    // wazero copies what is there to nowhere, so an end is an
+                    // end.
                     skipped.map_err(|_| format!("failed to skip subsection[{id}]: {END}"))?;
                 }
             }

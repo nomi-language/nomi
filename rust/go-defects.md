@@ -1,10 +1,13 @@
-# Go behavior the engine copies and should not keep
+# Defects of the earlier engine
 
-The recorded output that holds the engine is that of an engine written in Go.
-Where that one, "the Go engine" below, or a Go library it used was wrong, the
-Rust code is wrong the same way on purpose. Each such place is listed here with
-what the right behavior is. Fix an entry together with the records that it moves,
-then delete it.
+These are behaviors of an earlier engine of Nomi, written in Go ("the Go engine"
+below), and of the Go libraries it used, that were wrong. An entry that says what
+the Rust engine does instead is one that the Rust engine deliberately does not
+copy. In every other the Rust code is wrong in the same way, since the recorded
+output has that behavior, and the entry says what the right one is. The Go files
+an entry names are in the repository's history alone.
+
+Fix an entry together with the records that it moves, then delete it.
 
 ## HTTP (`nomi-host`)
 
@@ -466,7 +469,7 @@ for which its answers differ from the export:
   file.
 - **A rename to a name that is taken is not refused,** and changes what the
   program means or stops it compiling. Renaming `announce` to `d` at 78:12 of
-  `internal/irbuild/testdata/erased_operand_row.nomi` writes `d(d)` where `d` is
+  `rust/nomi-cli/tests/fixtures/lowering/erased_operand_row.nomi` writes `d(d)` where `d` is
   the test's value. It should be refused with the place that has the name.
 - **Renaming a parameter leaves the labels of its arguments.** After `size` in
   `fn area(size: Int)` is `side`, `area(size: 2)` names no parameter.

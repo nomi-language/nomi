@@ -5,19 +5,8 @@
 //! when it went to standard error, in their order, and a `\` after a text
 //! without its last line break.
 //!
-//! `TestReplExport` (cmd/nomi) writes what Go's REPL says for the same scripts to
-//! the directory that `NOMI_REPL_EXPORT` names, and the test then requires that:
-//!
-//! ```sh
-//! NOMI_REPL_EXPORT=<an empty directory> go test ./cmd/nomi -run '^TestReplExport$' -count=1
-//! NOMI_REPL_EXPORT=<it> cargo test --release --manifest-path rust/Cargo.toml -p nomi-cli --test repl -- --nocapture
-//! ```
-//!
-//! `differ.txt` lists the scripts whose transcripts differ from Go's, each with
-//! its reason. `NOMI_REPL_ONLY=<text>` runs only the scripts whose names hold the
-//! text, and prints what each that differs says.
+//! `NOMI_REPL_ONLY=<text>` runs only the scripts whose names hold the text.
 
-use std::collections::BTreeSet;
 use std::path::Path;
 use std::sync::{Arc, Mutex};
 
@@ -30,15 +19,12 @@ mod json;
 #[allow(dead_code)]
 #[path = "../../../nomi-syntax/tests/sources/mod.rs"]
 mod sources;
-use sources::Answer;
-
-const DIFFER: &str = include_str!("differ.txt");
 
 /// What went to each stream, in order.
 type Written = Vec<(Standard, Vec<u8>)>;
 
-/// What a session over `script` in the directory `at` says, as `TestReplExport`
-/// writes it.
+/// What a session over `script` in the directory `at` says, as a case
+/// has it.
 fn transcript(script: &[u8], at: &Path) -> String {
     let said: Arc<Mutex<Written>> = Arc::default();
     let to = said.clone();
@@ -80,27 +66,15 @@ fn directory(name: &str) -> std::path::PathBuf {
 
 #[test]
 fn a_session_says_what_its_case_has() {
-    let of_go = std::env::var_os("NOMI_REPL_EXPORT");
     let only = std::env::var("NOMI_REPL_ONLY").unwrap_or_default();
-    let mut listed = BTreeSet::new();
-    if of_go.is_some() {
-        let list = DIFFER.lines();
-        let list = list.filter(|x| !x.is_empty() && !x.starts_with('#'));
-        let name = |x: &'static str| x.split_once(": ").expect("a name and a reason").0;
-        listed.extend(list.map(name).filter(|x| x.contains(&only)));
-    }
     let cases = sources::cases("repl.txt");
-    let (mut same, mut differs) = (0, BTreeSet::new());
+    let (mut same, mut differ) = (0, 0);
     let mut wrong = sources::Corrections::new();
     for (i, case) in cases.iter().enumerate() {
         if !case.name.contains(&only) {
             continue;
         }
-        let export = of_go.as_ref().map(|dir| {
-            let path = Path::new(dir).join(format!("{i}.txt"));
-            Answer::Text(std::fs::read(path).expect("a transcript of each script"))
-        });
-        let want = export.as_ref().unwrap_or(&case.answers["says"]);
+        let want = &case.answers["says"];
         let at = directory(&i.to_string());
         let own = transcript(&case.source, &at);
         let _ = std::fs::remove_dir_all(&at);
@@ -108,23 +82,15 @@ fn a_session_says_what_its_case_has() {
             same += 1;
             continue;
         }
-        if !only.is_empty() || !listed.contains(&*case.name) {
-            want.show(case, "says", own.as_bytes());
-            println!("--- it says\n{own}---");
-        }
-        differs.insert(&*case.name);
+        want.show(case, "says", own.as_bytes());
+        println!("--- it says\n{own}---");
+        differ += 1;
         let says = ("says".to_string(), Some(own.into_bytes()));
         wrong.insert(case.number, [says].into());
     }
-    println!(
-        "{same} transcripts are the same, and {} differ",
-        differs.len()
-    );
-    if sources::correct("NOMI_REPL_EXPORT", "repl.txt", wrong) {
+    println!("{same} transcripts are the same, and {differ} differ");
+    if sources::correct("repl.txt", wrong) {
         return;
     }
-    assert_eq!(
-        differs, listed,
-        "the transcripts that differ, and those listed"
-    );
+    assert_eq!(differ, 0, "transcripts that differ");
 }

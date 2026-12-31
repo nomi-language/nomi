@@ -1,5 +1,5 @@
-//! std's `base64` and `hex`, as Go's `encoding/base64` and `encoding/hex`
-//! read and write them (rt/encoding.go).
+//! std's `base64` and `hex`, as Go's `encoding/base64` and `encoding/hex` read
+//! and write them.
 
 use nomi_rt::Bytes;
 use nomi_text::quote::quote_char;

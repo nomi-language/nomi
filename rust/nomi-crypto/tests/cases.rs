@@ -1,21 +1,15 @@
-//! Holds the cryptography and compression functions to what the Go ones
-//! answer, both ways.
+//! Holds the cryptography and compression functions to committed answers, and to
+//! reading what they make.
 //!
-//! `TestCryptoExport` (internal/stdlibadapters/cryptoexport_test.go) writes
-//! one JSON object a line: a function's name, its arguments, and what it
-//! answered. `cryptoCase` there says how each is written. `cases/calls.txt`
-//! holds a sample of them. This test requires every case of it to agree, or of
-//! the file NOMI_CRYPTO_CASES names.
+//! Each line of `cases/calls.txt` is one JSON object: a function's name, its
+//! arguments, and what it answers. The first test requires every case to agree.
 //!
-//! What a random function makes has no answer to compare. Where
-//! NOMI_CRYPTO_ANSWERS names a file, this test writes the keys, signatures,
-//! encrypted and compressed data made here to it, as cases of the functions
-//! that read them, and `TestCryptoAnswers` requires Go's to agree.
+//! What a random function makes has no answer to compare. The last test gives
+//! the keys, signatures, encrypted and compressed data made here to the
+//! functions that read them.
 
 use std::collections::BTreeMap;
 use std::convert::Infallible;
-use std::fs::File;
-use std::io::{BufWriter, Write};
 
 use nomi_crypto::compress::{self, Decoder, Encoder, Encoding, Failure, Format, Step};
 use nomi_crypto::key_exchange::{self, Curve};
@@ -65,8 +59,8 @@ struct Case {
 }
 
 impl Case {
-    /// Reads a line, whose keys come in the order the Go test writes them and
-    /// whose strings hold nothing that is escaped.
+    /// Reads a line, whose keys come in this order and whose strings hold
+    /// nothing that is escaped.
     fn read(line: &str) -> Option<Case> {
         let line = line.strip_prefix(r#"{"name":""#)?.strip_suffix("]}")?;
         let (name, rest) = line.split_once(r#"","args":["#)?;
@@ -82,17 +76,6 @@ impl Case {
             args: list(args),
             want: list(want),
         })
-    }
-
-    fn write(&self, out: &mut impl Write) -> std::io::Result<()> {
-        let list = |items: &[String]| format!("[\"{}\"]", items.join("\",\""));
-        writeln!(
-            out,
-            r#"{{"name":"{}","args":{},"want":{}}}"#,
-            self.name,
-            list(&self.args),
-            list(&self.want)
-        )
     }
 
     fn bytes(&self, at: usize) -> Vec<u8> {
@@ -292,7 +275,7 @@ impl Case {
     }
 
     /// The wanted answer when what is encoded here decodes to the data and
-    /// has Go's header and trailer around it.
+    /// has the case's header and trailer around it.
     fn encode(&self) -> Vec<String> {
         let (data, name, comment) = (self.bytes(1), self.text(3), self.text(4));
         let dictionary = self.option(7);
@@ -309,22 +292,22 @@ impl Case {
             },
             &data,
         );
-        let go = octets(&self.want[1]);
+        let wanted = octets(&self.want[1]);
         let decoded = |encoded: &[u8]| {
             let most = i64::MAX;
             compress::decode(format, encoded, most, dictionary.as_deref()).map_err(|_| ())
         };
         // A name or a comment of over 511 bytes makes a header no reader
-        // takes, in Go too.
+        // takes.
         let readable = name.len() < 512 && comment.len() < 512;
         let expected = if readable { Ok(data) } else { Err(()) };
         if decoded(&made) != expected {
             return vec!["ok".into(), "does not decode".into()];
         }
-        // From level 7, Go writes a short preset dictionary into the stream
-        // when the data does not compress (rust/go-defects.md).
+        // From level 7, a case can have a short preset dictionary in the
+        // stream where the data does not compress (rust/go-defects.md).
         let short = dictionary.as_ref().is_some_and(|d| d.len() < 3000);
-        if decoded(&go) != expected && !(short && self.int(2) >= 7) {
+        if decoded(&wanted) != expected && !(short && self.int(2) >= 7) {
             return ok(made);
         }
         let text = |text: &str| match text.chars().count() {
@@ -337,15 +320,15 @@ impl Case {
             (Format::Zlib, None) => (2, 4),
             (Format::Deflate, _) => (0, 0),
         };
-        if made[..header] == go[..header]
-            && made[made.len() - trailer..] == go[go.len() - trailer..]
+        if made[..header] == wanted[..header]
+            && made[made.len() - trailer..] == wanted[wanted.len() - trailer..]
         {
             return self.want.clone();
         }
         ok(made)
     }
 
-    /// The events `readerEvents` in the Go test writes.
+    /// What a reader does over a source, piece by piece.
     fn reader(&self) -> Vec<String> {
         let (format, data) = (self.format(0), self.bytes(1));
         let (size, fails) = (self.int(2) as usize, self.int(4));
@@ -401,7 +384,7 @@ impl Case {
     }
 }
 
-/// A value as `cryptoCase` writes it.
+/// A value as a case has it.
 trait Shown {
     fn shown(&self) -> String;
 }
@@ -489,19 +472,9 @@ fn readable(items: &[String]) -> String {
     text.chars().take(600).collect()
 }
 
-/// Whether `got` is the answer wanted. A public key that is no point aborts
-/// here with one text, which the committed cases have, and in Go with several,
-/// which differ by processor.
-fn agrees(case: &Case, got: &[String]) -> bool {
-    let is_trap = got[0] == "trap" && case.want[0] == "trap";
-    let is_from_go = std::env::var_os("NOMI_CRYPTO_CASES").is_some();
-    let is_no_point = is_trap && case.name == "key_exchange/host.shared_secret";
-    got == case.want || (is_from_go && is_no_point)
-}
-
 #[test]
-fn every_exported_case_agrees() {
-    let file = json::cases("NOMI_CRYPTO_CASES", "calls.txt");
+fn every_case_agrees() {
+    let file = json::cases("calls.txt");
     let mut random = Seeded(1);
     let mut counts: BTreeMap<String, (usize, usize)> = BTreeMap::new();
     let mut written = BTreeMap::new();
@@ -511,7 +484,7 @@ fn every_exported_case_agrees() {
         let got = case.run(&mut random);
         let (total, failures) = counts.entry(case.name.clone()).or_default();
         *total += 1;
-        if !agrees(&case, &got) {
+        if got != case.want {
             *failures += 1;
             // Digits stay where the text of them would be longer.
             let item = |digits: &String| {
@@ -545,15 +518,14 @@ fn every_exported_case_agrees() {
         println!("  {name}: {total}, {failures} differ");
     }
     assert!(total > 0, "the file holds no cases");
-    if json::write("NOMI_CRYPTO_CASES", "calls.txt", &file, &written) {
+    if json::write("calls.txt", &file, &written) {
         return;
     }
     assert_eq!(failures, 0, "of {total} cases, this many differ");
 }
 
-/// Writes the cases that Go checks. Each is also run here first.
+/// Asks the functions that read what is made here.
 struct Answers {
-    out: Box<dyn Write>,
     random: Seeded,
     count: usize,
 }
@@ -567,7 +539,6 @@ impl Answers {
         };
         let got = case.run(&mut self.random);
         assert_eq!(readable(&got), readable(&case.want), "{name}");
-        case.write(&mut self.out).expect("a line written");
         self.count += 1;
     }
 
@@ -625,7 +596,7 @@ impl Answers {
         for key in keys {
             let public = signatures::public_of(&key).expect("a public key");
             let kind = signatures::private_kind(&key).expect("a kind");
-            // Reading a key writes it again, so these are Go's own bytes.
+            // Reading a key writes it again.
             self.expect("signatures/host.private_from_der", &[&key], key.clone());
             self.expect(
                 "signatures/host.public_from_der",
@@ -723,17 +694,10 @@ fn so_far(encoding: &Encoding, made: &[u8]) -> Vec<u8> {
     }
 }
 
-/// Requires the crate to read what it makes, and writes that to the file
-/// NOMI_CRYPTO_ANSWERS names, for Go to read too.
+/// Requires the crate to read what it makes.
 #[test]
 fn what_is_made_here_is_read() {
-    let file = std::env::var_os("NOMI_CRYPTO_ANSWERS")
-        .map(|path| BufWriter::new(File::create(path).expect("the answers file")));
     let mut answers = Answers {
-        out: file.map_or_else(
-            || Box::new(std::io::sink()) as Box<dyn Write>,
-            |file| Box::new(file),
-        ),
         random: Seeded(2),
         count: 0,
     };
@@ -741,6 +705,5 @@ fn what_is_made_here_is_read() {
     answers.passwords();
     answers.signatures();
     answers.compress();
-    answers.out.flush().expect("the answers written");
     println!("{} cases made", answers.count);
 }

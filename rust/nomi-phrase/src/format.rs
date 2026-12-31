@@ -1,5 +1,4 @@
-//! Writing a phrase and a noun in a locale (internal/mf2, format.go, and
-//! internal/stdphraseformat).
+//! Writing a phrase and a noun in a locale.
 
 use std::borrow::Cow;
 use std::collections::BTreeMap;

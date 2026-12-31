@@ -1,6 +1,5 @@
 //! The operations over collections that hash or compare values, or call a
-//! function for each one (maphosts.go, sethosts.go, listhosts.go and
-//! comparehosts.go in internal/vm).
+//! function for each one.
 
 use std::cmp::Ordering;
 

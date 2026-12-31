@@ -1,6 +1,5 @@
-//! Unicode tables, written by TestHostTables (rt/hosttables_test.go). Do not
-//! edit: docs/contributing/harnesses.md ("The Rust engine") says how to write
-//! them again.
+//! Unicode tables. The table is committed and nothing in the tree writes it
+//! (docs/contributing/harnesses.md, "Data that is generated").
 //!
 //! The case mappings are Go's unicode package's: go1.27.0, Unicode 17.0.0.
 //! The word, sentence and line break properties and the widths are

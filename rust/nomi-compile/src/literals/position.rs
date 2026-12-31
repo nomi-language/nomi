@@ -1,6 +1,6 @@
 //! Where in a literal its check finds something wrong: a `LiteralError` names
 //! one of the texts between the holes, and how many characters are before the
-//! place (`checkedLiteralPos` in vmhost/checked_literals.go).
+//! place.
 
 use nomi_build::body::{Literal, Part};
 use nomi_build::input::Point;

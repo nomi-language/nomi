@@ -1,6 +1,5 @@
 //! std's `terminal/host` and what `io.terminal?` asks: whether a standard
-//! stream is a terminal, its size, and the mode that standard input's is in
-//! (internal/stdterminal).
+//! stream is a terminal, its size, and the mode that standard input's is in.
 //!
 //! The terminal is the process's, so the modes it was found in are kept in one
 //! place, the last first. The engine puts the first back when its program
@@ -266,8 +265,7 @@ pub fn is_colored(on: Standard) -> bool {
     color().ok().flatten().unwrap_or(is_shown)
 }
 
-/// Whether the environment wants color, unless it does not say (`ColorChosen`
-/// in rt/color.go).
+/// Whether the environment wants color, unless it does not say.
 fn color() -> Result<Option<bool>, Halt> {
     let lower = |name| Ok::<_, Halt>(variable(name)?.unwrap_or_default().to_lowercase());
     Ok(match &lower("NOMI_COLOR")?[..] {

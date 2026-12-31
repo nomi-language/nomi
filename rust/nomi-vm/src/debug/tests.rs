@@ -1,5 +1,5 @@
 //! The debugger over programs built as the compiler marks them.
-//! `tests/debugging.rs` holds what a client sees to the Go engine's.
+//! `tests/debugging.rs` holds what a client sees.
 
 use std::time::Duration;
 

@@ -1,7 +1,7 @@
-//! Cryptography and compression for the Rust engine: the host functions of
-//! `std::signatures`, `std::cipher`, `std::key_exchange`, `std::passwords`
-//! and `std::compress`, as the Go engine answers them, and the certificates
-//! that `std::tls` is given. `nomi-host` gives them to a program.
+//! Cryptography and compression: the host functions of `std::signatures`,
+//! `std::cipher`, `std::key_exchange`, `std::passwords` and `std::compress`,
+//! and the certificates that `std::tls` is given. `nomi-host` gives them to a
+//! program.
 //!
 //! There is one function here for each host function, named after it, over
 //! bytes, text and small enums. [`x509`] is apart: it holds a certificate, which
@@ -52,11 +52,9 @@
 //!
 //! # How it is checked
 //!
-//! `tests/cases.rs` holds every function to cases the Go functions answered,
-//! and writes what the random ones make for Go to read
-//! (docs/contributing/harnesses.md, "Cryptography and compression").
-//! `tests/certificates.rs` holds [`x509`] to what Go answers of the
-//! certificates beside it.
+//! `tests/cases.rs` holds every function to the committed cases, whose answers
+//! are those of Go's libraries. `tests/certificates.rs` holds [`x509`] to what
+//! Go answers of the certificates beside it.
 
 mod argon2id;
 mod asn1;

@@ -44,7 +44,7 @@ tour.css under "Home page". A blank line after each opening tag lets the
 Markdown inside it render, the live example included. -->
 
 <!-- The install box under the hero's buttons: a tab group as
-cmd/nomi-docgen/tabs.go writes one for docs/install.md's first step, with
+rust/nomi-docgen writes one for docs/install.md's first step, with
 the same key, so a system chosen here is chosen there too. -->
 
 <div class="nomi-home-install">
@@ -75,9 +75,9 @@ $ curl -fsSL https://nomi-lang.org/install.sh | sh
 
 <p class="nomi-tablabel">Windows</p>
 
-```console
-PS> irm https://nomi-lang.org/install.ps1 | iex
-```
+No release has a build for Windows yet.
+[Installing Nomi](/tooling/install/#windows) says what is
+missing.
 
 </div>
 

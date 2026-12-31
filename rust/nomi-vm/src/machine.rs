@@ -22,7 +22,7 @@ use crate::task::{Due, Request, Run, Starts, Wait, Who};
 use crate::world::World;
 use crate::{arith, compare, concurrency, control, function, iter, parts, render, subtests};
 
-/// How many Nomi calls may be in progress (`MaxCallDepth` in rt/trap.go).
+/// How many Nomi calls may be in progress.
 pub(crate) const MAX_DEPTH: u32 = 100_000;
 
 /// Why a run gave its worker back.
@@ -219,7 +219,7 @@ impl<'a> Machine<'a> {
         self.stack.caller().is_some_and(|at| at.shielded())
     }
 
-    /// Stops the task here if it was canceled (`SafePoint` in rt/frame.go).
+    /// Stops the task here if it was canceled.
     #[inline(always)]
     fn safe_point(&mut self) -> Result<(), Halt> {
         match self.cx.own.token.is_canceled() && !self.shielded() {
@@ -645,8 +645,7 @@ impl<'a> Machine<'a> {
         }
     }
 
-    /// Ends the innermost call, after what it deferred (`finish` and
-    /// `transfer` in internal/vm/exec.go).
+    /// Ends the innermost call, after what it deferred.
     #[inline(always)]
     fn end(&mut self, end: End) -> Progress {
         if self.stack.nomi().is_some_and(|at| at.defers()) {
@@ -728,8 +727,8 @@ impl<'a> Machine<'a> {
         self.given(Given::Answer(value))
     }
 
-    /// Starts a deferred call. Once the task was canceled, that no longer
-    /// stops it (`invokeDeferred` in internal/vm/defer.go).
+    /// Starts a deferred call. Once the task was canceled, that no longer stops
+    /// it.
     fn clean(&mut self, deferred: Deferred) -> Progress {
         let canceled = self.cx.own.token.is_canceled();
         if let Some(at) = self.stack.nomi() {
@@ -1173,9 +1172,8 @@ fn nothing() -> Halt {
     Halt::malformed("a step with no call in progress")
 }
 
-/// Adds how a deferred call failed to how its caller ends (`unwindDefers` in
-/// internal/vm/defer.go). A fault that only crosses the caller keeps its
-/// text.
+/// Adds how a deferred call failed to how its caller ends. A fault that only
+/// crosses the caller keeps its text.
 fn cleanup_failed(at: &mut Activation, halt: Halt) {
     let rest = at.rest();
     let (pos, block) = rest.cleaning;
@@ -1199,8 +1197,7 @@ fn cleanup_failed(at: &mut Activation, halt: Halt) {
     });
 }
 
-/// Places a fault as it leaves a call (`place` and `leaving` in
-/// internal/vm/stdlibfault.go).
+/// Places a fault as it leaves a call.
 fn pass(program: &Program, at: &Activation, mut fault: Fault) -> Result<Fault, Halt> {
     let blocks = &program.image[at.func].blocks;
     if blocks
@@ -1313,8 +1310,7 @@ fn failed(value: &Value) -> Option<bool> {
     }
 }
 
-/// The fault of a `todo`, whose text names its own place (`TodoError` in
-/// rt/trap.go).
+/// The fault of a `todo`, whose text names its own place.
 fn reached(program: &Program, todo: &Todo) -> Fault {
     let mut text = format!("todo reached at {}", place(program, todo.pos));
     let reason = &**program.str(todo.reason);

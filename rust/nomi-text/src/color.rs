@@ -1,4 +1,4 @@
-//! The codes that color text at a terminal (rt/color.go). Whether to color is
+//! The codes that color text at a terminal. Whether to color is
 //! `nomi_host::is_colored`'s to say.
 
 pub const BOLD: &str = "\x1b[1m";

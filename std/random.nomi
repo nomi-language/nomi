@@ -110,10 +110,10 @@ pub opaque type Seed Int
     end
 end
 
-/// Unbiased integer in the inclusive range `[from, to]` plus the advanced
-/// state (host rejection sampling over the span, so a range of any width
-/// draws). The Go function returns two values, which the host projection
-/// maps element by element into this tuple.
+/// Unbiased integer in the inclusive range `[from, to]` plus the advanced state
+/// (host rejection sampling over the span, so a range of any width draws). The
+/// host function answers both, the integer first and then the state to draw the
+/// next one from.
 host fn between_state(state: Int, from: Int, to: Int) -> (Int, Int)
 
 /// Float in `[0.0, 1.0)` plus the advanced state.

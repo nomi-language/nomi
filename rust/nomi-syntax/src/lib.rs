@@ -15,8 +15,8 @@
 //! * [`precedence`] is the one table of the operators' binding levels.
 //! * [`keyword`] holds the reserved and the contextual words.
 //!
-//! The Go front end (`internal/lexer`, `internal/parser`) is the
-//! specification: `tests/differential.rs` compares the two.
+//! `tests/differential.rs` holds the tokens, the trees and the errors to the
+//! committed cases.
 //!
 //! # What the parser settles
 //!

@@ -1,5 +1,4 @@
-//! Projection a value's parts and asking a pattern's questions of it
-//! (`projValue` in internal/vm/records.go and `match` in vm.go).
+//! Projection a value's parts and asking a pattern's questions of it.
 
 use nomi_image::{Func, Match, MatchKind, Proj, ProjKind, ValTypeId, VariantForm};
 use nomi_rt::{

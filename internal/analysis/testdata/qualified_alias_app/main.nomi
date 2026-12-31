@@ -1,8 +1,0 @@
-import
-    std::io
-    listing
-end
-
-fn main()
-    io.print("${listing.total(listing.all)}")
-end

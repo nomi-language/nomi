@@ -1,5 +1,5 @@
 //! The structural hash of the values with no parts, and the fold that hashes
-//! the parts of the rest (rt/hash.go, rt/hashkey.go).
+//! the parts of the rest.
 //!
 //! Every hash but an Int's, a Float's and Unit's is keyed by the process's
 //! [`HashKey`]. A String's and a Bytes' octets go through SipHash-1-3, and a
@@ -7,7 +7,7 @@
 //! no key and reads no environment: the host makes the key once, from the
 //! text of `NOMI_HASH_SEED` when it is set, and from random bits otherwise.
 
-/// The seed text a Go test binary takes when `NOMI_HASH_SEED` is unset.
+/// The seed text of a test when `NOMI_HASH_SEED` is unset.
 pub const TEST_SEED: &str = "nomi-test";
 
 /// What a tuple's fold starts from: `mix(mix(TUPLE_SEED, h0), h1)`.

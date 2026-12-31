@@ -1,21 +1,16 @@
-//! Holds the host functions to what the Go ones answer.
+//! Holds the host functions to committed answers.
 //!
-//! `TestHostExport` (internal/stdlibadapters/hostexport_test.go) writes one
-//! JSON object a line: a function's name, its arguments, and what it answers
-//! or the text of its fault. The first line is the locale data they read.
-//! `textOf` in the Go test says how a value is written. `cases/calls.txt` holds
-//! a sample of them, where a String's bytes are its text in quotes and the first
-//! line names the locales. This test requires every case of it to agree, or of
-//! the file NOMI_HOST_CASES names.
+//! Each line of `cases/calls.txt` is one JSON object: a function's name, its
+//! arguments, and what it answers or the text of its fault. A String's bytes
+//! are its text in quotes ([`text`] says how a value is written), and the first
+//! line names the locales. This test requires every case to agree.
 //!
-//! A Go String may hold what is not UTF-8 and one here may not, so where the
-//! Go function answers such a String (`s?`) the one here has to answer that it
-//! does not support it.
+//! A case can answer a String that is not UTF-8 (`s?`), which none here can be,
+//! so the function has to answer that it does not support it.
 //!
-//! `TestFsExport` (internal/stdlibadapters/fsexport_test.go) writes scripts of
-//! file operations in the same way, and says how they differ. The second test
-//! runs those of `cases/files.txt`, or of the file NOMI_FS_CASES names, each on
-//! a disk's directory or a sandbox of its own.
+//! The second test runs the scripts of file operations of `cases/files.txt`,
+//! which are written in the same way, each on a disk's directory or a sandbox
+//! of its own.
 
 use std::collections::BTreeMap;
 use std::task::Waker;
@@ -36,15 +31,15 @@ mod json;
 #[path = "../../nomi-locale/tests/programs/mod.rs"]
 mod programs;
 
-/// The seed a Go test binary's hashes are of.
+/// The seed that the hashes of the cases are of.
 const SEED: &str = nomi_text::hash::TEST_SEED;
 
-/// A String that is not UTF-8, as `textOf` writes it.
+/// A String that is not UTF-8.
 const NOT_TEXT: &str = "s?";
 
 #[test]
-fn every_exported_case_agrees() {
-    let file = json::cases("NOMI_HOST_CASES", "calls.txt");
+fn every_case_agrees() {
+    let file = json::cases("calls.txt");
     // Before anything is hashed, since a process has one key.
     std::env::set_var("NOMI_HASH_SEED", SEED);
     let mut counts: BTreeMap<String, usize> = BTreeMap::new();
@@ -54,11 +49,6 @@ fn every_exported_case_agrees() {
     for (number, line) in file.lines().enumerate() {
         if line.starts_with(r#"{"locales":["#) {
             program.locales = programs::program(&json::parse(line));
-            continue;
-        }
-        if let Some(bundle) = line.strip_prefix(r#"{"locales":""#) {
-            let bundle = octets(bundle.trim_end_matches("\"}")).expect("octets");
-            program.locales = Locales::decode(&bundle).expect("locale data");
             continue;
         }
         let read = Case::read(&in_digits(line));
@@ -109,14 +99,14 @@ fn every_exported_case_agrees() {
         println!("  {prefix}: {count}");
     }
     assert!(total > 0, "the file holds no cases");
-    if !json::write("NOMI_HOST_CASES", "calls.txt", &file, &failures) {
+    if !json::write("calls.txt", &file, &failures) {
         let failures = failures.len();
         assert_eq!(failures, 0, "of {total} cases, this many differ");
     }
 }
 
-/// A line of a case as Go writes it, with a String's bytes in hexadecimal. A
-/// fault's text is a string of JSON.
+/// A line of a case with a String's bytes in hexadecimal. A fault's text is a
+/// string of JSON.
 fn in_digits(line: &str) -> String {
     match line.split_once(FAULT) {
         Some((call, fault)) => json::in_hexadecimal(call) + FAULT + fault,
@@ -143,8 +133,8 @@ fn answered(line: &str, got: &Result<String, String>) -> String {
 
 #[test]
 fn every_script_of_file_operations_agrees() {
-    let file = json::cases("NOMI_FS_CASES", "files.txt");
-    let is_writing = json::is_writing("NOMI_FS_CASES");
+    let file = json::cases("files.txt");
+    let is_writing = json::is_writing();
     std::env::set_var("NOMI_HASH_SEED", SEED);
     let base = std::env::temp_dir().join(format!("nomi-files-{}", std::process::id()));
     std::fs::create_dir_all(&base).expect("a directory for the scripts");
@@ -260,7 +250,7 @@ fn every_script_of_file_operations_agrees() {
     println!("  not supported: {refused:?}");
     remove(&base);
     assert!(total > 0, "the file holds no scripts");
-    if !json::write("NOMI_FS_CASES", "files.txt", &file, &failures) {
+    if !json::write("files.txt", &file, &failures) {
         assert_eq!(differ, 0, "scripts that differ");
     }
 }
@@ -284,7 +274,7 @@ fn kept_or_text(name: &str, value: &Value, kept: &mut Vec<Value>) -> String {
     }
 }
 
-/// `steadyMetadata` of the Go test.
+/// The text of a file's metadata, with what differs between runs made one.
 fn steady_metadata(text: &str) -> String {
     let (ok, some) = ("rresults.Result#Ok([", "roption.Option#Some(i");
     let Some(inner) = text.strip_prefix(ok) else {
@@ -334,8 +324,8 @@ fn remove(dir: &std::path::Path) {
     std::fs::remove_dir_all(dir).expect("the scripts' directories are removed");
 }
 
-/// What the functions reach of a program: its locale data, which is what the
-/// Go functions read, the file system of a script, and no input.
+/// What the functions reach of a program: its locale data, the file system of a
+/// script, and no input.
 #[derive(Default)]
 struct Program {
     locales: Locales,
@@ -422,7 +412,7 @@ struct Case {
 }
 
 impl Case {
-    /// Reads a line, whose keys come in the order the Go test writes them.
+    /// Reads a line, whose keys come in one order.
     fn read(line: &str) -> Option<Case> {
         let mut rest = line.strip_prefix(r#"{"name":"#)?;
         let name = string(&mut rest)?;
@@ -572,8 +562,7 @@ fn made(name: &str, args: &[Value]) -> Option<Value> {
     Some(ok.and_then(|r| r.payload()).unwrap_or(&answer).clone())
 }
 
-/// The function whose answer a case compares in the place of a handle
-/// (`hostObservers` in the Go test).
+/// The function whose answer a case compares in the place of a handle.
 fn observer(type_name: &str) -> &'static str {
     match type_name {
         "regex.Regex" => "Regex.pattern",
@@ -626,7 +615,7 @@ fn octets(word: &str) -> Option<Vec<u8>> {
     (0..word.len()).step_by(2).map(digits).collect()
 }
 
-/// A value as the Go test writes it.
+/// A value as the cases write it.
 fn text(value: &Value) -> String {
     let hex = |octets: &[u8]| -> String { octets.iter().map(|b| format!("{b:02x}")).collect() };
     match value {

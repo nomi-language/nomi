@@ -1,5 +1,4 @@
-//! `io.Error`: how a file, a stream or another program's stream fails
-//! (rt/ioerror.go, rt/ioclassify.go and rt/errno.go).
+//! `io.Error`: how a file, a stream or another program's stream fails.
 
 use std::io::{Error, ErrorKind};
 
@@ -151,8 +150,7 @@ impl IoError {
         matches!(self, IoError::At(of, _) if *of == kind)
     }
 
-    /// The text of it where a function answers a text of what went wrong
-    /// (`IOFailure.Error` in rt/streams.go).
+    /// The text of it where a function answers a text of what went wrong.
     pub(crate) fn says(self) -> Result<String, Halt> {
         let value = self.value()?;
         let field = |name| {

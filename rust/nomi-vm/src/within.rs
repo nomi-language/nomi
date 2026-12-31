@@ -1,9 +1,8 @@
 //! Calls that run with something in the place of the world: `run_on` of
 //! `std::fs::host` with a file system, of `std::process::host` with a fake that
 //! programs start against, and of `std::http::host` with a function that
-//! answers requests (internal/vm/sandbox.go, internal/vm/network.go). And
-//! `request_on` of `std::http::host`, which runs one that a server stops when
-//! its client goes away.
+//! answers requests. And `request_on` of `std::http::host`, which runs one that
+//! a server stops when its client goes away.
 
 use std::sync::Mutex;
 

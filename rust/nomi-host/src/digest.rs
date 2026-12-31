@@ -1,5 +1,5 @@
 //! std's `hash` and `checksum`: digests and codes over the crates of
-//! RustCrypto (internal/stdhash, rt/digest.go, rt/checksum.go).
+//! RustCrypto.
 //!
 //! An `Algorithm` crosses as its place in the declaration.
 

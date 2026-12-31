@@ -1,5 +1,5 @@
-//! Examples of the locale functions, those of internal/stdlocale's own tests
-//! among them. tests/cases.rs holds the crate to every answer of Go's.
+//! Examples of the locale functions. tests/cases.rs holds the crate to the
+//! committed cases.
 
 use nomi_locale::*;
 

@@ -1,8 +1,7 @@
 //! The programs of the specification: each block of `docs/spec.md` that has a
 //! `main` at the start of a line and leaves nothing out. What one prints is in
 //! its comments, which nothing reads, so there is no record of it. It is to
-//! compile and to end well, and to print the same however it is run
-//! (vmhost/spec_programs_test.go):
+//! compile and to end well, and to print the same however it is run:
 //!
 //! - by `nomi run`;
 //! - under a debugger that has no breakpoint, whose code is linked with a step

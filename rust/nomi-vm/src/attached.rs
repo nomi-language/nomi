@@ -1,8 +1,7 @@
-//! The program that `nomi build` attached to the engine's executable. After
-//! the executable's own bytes come the image and a trailer of 24 bytes: where
-//! the image starts, its length, each a `u64` with its low byte first, and
-//! [`MAGIC`]. It is the trailer of an executable with the Go VM
-//! (`vmrunner.Trailer`). A module of WebAssembly has the image in its memory
+//! The program that `nomi build` attached to the engine's executable. After the
+//! executable's own bytes come the image and a trailer of 24 bytes: where the
+//! image starts, its length, each a `u64` with its low byte first, and
+//! [`MAGIC`]. A module of WebAssembly has the image in its memory
 //! ([`attach_to_module`]).
 
 use std::io::{self, Read, Seek, SeekFrom};

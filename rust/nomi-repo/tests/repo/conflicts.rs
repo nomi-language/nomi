@@ -32,8 +32,8 @@ fn each_mark_is_found_and_no_heading() {
 #[test]
 fn no_text_has_the_marks_of_a_conflict() {
     let files = tracked(&[
-        "*.md", "*.mdx", "*.go", "*.rs", "*.nomi", "*.toml", "*.mjs", "*.js", "*.scm", "*.sh",
-        "*.yml", "Makefile",
+        "*.md", "*.mdx", "*.rs", "*.nomi", "*.toml", "*.mjs", "*.js", "*.scm", "*.sh", "*.yml",
+        "Makefile",
     ]);
     assert!(files.len() > 1000, "git lists {} files", files.len());
     let mut problems = Vec::new();

@@ -48,8 +48,7 @@ pub struct Output {
 }
 
 impl Output {
-    /// Both as one: stdout, then stderr under a label when anything
-    /// reached it (`Transcript` in internal/expectation).
+    /// Both as one: stdout, then stderr under a label when anything reached it.
     pub fn transcript(&self) -> Vec<u8> {
         let label: &[u8] = match self.stderr.is_empty() {
             true => b"",

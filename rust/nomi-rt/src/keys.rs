@@ -1,5 +1,5 @@
-//! What a Map key and a Set member take part in: the structural hash
-//! (`rt.Keys.Hash`) and finding a key by it, as resumable walks.
+//! What a Map key and a Set member take part in: the structural hash and
+//! finding a key by it, as resumable walks.
 //!
 //! Two values that are equal hash alike. A NaN hashes as every NaN does and
 //! `-0.0` as `0.0`.
@@ -474,7 +474,7 @@ mod tests {
         );
     }
 
-    /// What the Go engine hashes the same values to with this seed.
+    /// The hashes of some values with this seed, which a program can print.
     #[test]
     fn a_value_of_every_kind_hashes_as_the_go_engine_hashes_it() {
         let structure = |name: &str, fields: Vec<(&str, Value)>| {

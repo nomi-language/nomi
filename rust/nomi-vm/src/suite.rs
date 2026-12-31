@@ -1,5 +1,4 @@
-//! Runs the tests of an image and reports them, as `nomi test` does
-//! (internal/vm/testrun.go, and `RunTestCases` in rt/testreport.go).
+//! Runs the tests of an image and reports them, as `nomi test` does.
 //!
 //! Every test runs before the report is written. A test that meets something
 //! the engine does not implement is blocked, and the others run. When the

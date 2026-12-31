@@ -1,7 +1,6 @@
 //! std's `calendar`'s fixed patterns (`DatePattern"yyyy-MM-dd"`), which write
-//! and read numbers alike in every locale, and the check of the field
-//! skeletons a locale lays out (internal/stdformat's dateparse.go and
-//! skeleton.go). `nomi-locale` reads a pattern's pieces.
+//! and read numbers alike in every locale, and the check of the field skeletons
+//! a locale lays out. `nomi-locale` reads a pattern's pieces.
 
 use nomi_locale::{pieces, NoPattern, Part, Piece};
 use nomi_num::Int;

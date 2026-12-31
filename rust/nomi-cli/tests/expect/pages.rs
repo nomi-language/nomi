@@ -1,5 +1,4 @@
-//! The pages of the tour, each held to what its blocks do (`TestTourDoctests`
-//! in vmhost).
+//! The pages of the tour, each held to what its blocks do.
 //!
 //! What a block shows before a reader runs it is written in the page, in a
 //! comment right after the block:

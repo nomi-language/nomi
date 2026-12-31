@@ -48,10 +48,9 @@ impl From<nomi_num::Fault> for Halt {
 /// A Nomi runtime fault: a zero divisor, a `case` no arm matches, a `must`
 /// on a None.
 ///
-/// A fault names the program's line, never one of the standard library's.
-/// As it leaves each activation, [`Fault::pass`] tells it the site it
-/// passes, and the first site in the program settles its line
-/// (`internal/vm/stdlibfault.go`).
+/// A fault names the program's line, never one of the standard library's. As it
+/// leaves each activation, [`Fault::pass`] tells it the site it passes, and the
+/// first site in the program settles its line.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Fault {
     message: String,
@@ -125,8 +124,7 @@ impl Fault {
 }
 
 impl Fault {
-    /// The fault of a call deferred at `line` that failed with this one
-    /// (`DeferredCleanupError` in rt/startup.go).
+    /// The fault of a call deferred at `line` that failed with this one.
     pub fn of_cleanup(&self, line: i32) -> Fault {
         Fault::at(line, format!("deferred cleanup failed: {self}"))
     }

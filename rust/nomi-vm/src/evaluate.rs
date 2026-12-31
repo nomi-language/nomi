@@ -1,6 +1,5 @@
 //! Single functions of an image, called for their values: while a program is
-//! compiled (`Evaluate` in internal/vm/evaluate.go), or for a debugger where a
-//! program stands (`Scope.Run` in internal/vm/debugeval.go).
+//! compiled, or for a debugger where a program stands.
 
 use std::fmt;
 use std::sync::{Arc, Weak};

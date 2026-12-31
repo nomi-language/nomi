@@ -82,10 +82,10 @@ pub fn loaded(line: &Json, of: &Selection) -> Option<Data> {
     Some(data)
 }
 
-/// The data of the program that a line describes: the `bundle` of its image,
-/// or the `locales` it lists and its `source` locale, or neither for a program
-/// that lists none. The image that Go writes of one that lists none says that
-/// it lists every locale CLDR has, and so this data does.
+/// The data of the program that a line describes: the `bundle` of its image, or
+/// the `locales` it lists and its `source` locale, or neither for a program
+/// that lists none. The data of one that lists none says that it lists every
+/// locale CLDR has.
 pub fn program(line: &Json) -> Data {
     let bundle = match (line.get("bundle"), lists(line)) {
         (Some(bundle), _) => bundle.bytes(),

@@ -1577,10 +1577,10 @@ end
 // existential field.
 //
 // The IR builder lowers the constructors and adapters above itself, as
-// intrinsics over rt.Seq, and a program runs none of their bodies
-// (`concat`'s push loop is Nomi). A `Seq` that another body builds is walked
-// through `impl Iter for Seq`'s `each_while?`, which the builder instantiates
-// with that body.
+// intrinsics over the runtime's sequence, and a program runs none of their
+// bodies (`concat`'s push loop is Nomi). A `Seq` that another body builds is
+// walked through `impl Iter for Seq`'s `each_while?`, which the builder
+// instantiates with that body.
 // ---------------------------------------------------------------------------
 /// A source that is nothing but its own push loop: `run` takes the consumer's
 /// `yield` and returns whether the source ran to exhaustion. Go spells this

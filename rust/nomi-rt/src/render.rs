@@ -1,5 +1,4 @@
-//! Rendering: `rt.shapeText`, the structural Display and Debug, as a
-//! resumable walk.
+//! Rendering: the structural Display and Debug, as a resumable walk.
 //!
 //! A value reads as the literal that builds it. The renderings are one walk
 //! with different leaves: a String raw or quoted, a Decimal `1.50` or
@@ -20,8 +19,8 @@ pub const BYTES: &str = "bytes.Bytes";
 pub enum Leaves {
     Display,
     Debug,
-    /// A row of a failed test's report (`RowText` in rt/render.go): Debug's
-    /// leaves, with a struct's fields in the order of their names.
+    /// A row of a failed test's report: Debug's leaves, with a struct's fields
+    /// in the order of their names.
     Row,
 }
 

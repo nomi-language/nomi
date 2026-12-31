@@ -1,5 +1,4 @@
-//! What a test that runs past its time limit fails with: where it was
-//! (`TimedOut` in internal/vm/caselimit.go).
+//! What a test that runs past its time limit fails with: where it was.
 
 use std::time::Duration;
 
@@ -16,7 +15,7 @@ use crate::schedule::place;
 const INNER: usize = 8;
 const OUTER: usize = 2;
 
-/// What to do about a test that needs longer (`TestTimeoutHint` in vmhost).
+/// What to do about a test that needs longer.
 const HINT: &str = "`nomi test --timeout <duration>` sets how long a case may run (10s unless given), and `--timeout 0` removes the limit";
 
 /// A call that was in progress.

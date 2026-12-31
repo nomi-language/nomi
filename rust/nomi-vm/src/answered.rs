@@ -1,5 +1,4 @@
-//! A program's own `host fn`s that the host that loads it answers in JSON
-//! (vmrunner/hostcalls.go).
+//! A program's own `host fn`s that the host that loads it answers in JSON.
 //!
 //! Each argument crosses as the text that its type's `ToJson` writes, and the
 //! result is read by its type's `FromJson`. The image has the functions that do

@@ -1,4 +1,4 @@
-//! `nomi phrases`: what a translator does to a catalog (cmd/nomi/phrases_cmd.go).
+//! `nomi phrases`: what a translator does to a catalog.
 
 use std::path::Path;
 

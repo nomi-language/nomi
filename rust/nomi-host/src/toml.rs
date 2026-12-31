@@ -1,6 +1,6 @@
 //! std's `toml/host`: a `Toml` literal's check and its text, and a document
-//! read as values (internal/stdtoml/literal.go and decode.go). `lex` and
-//! `parse` read the document, as the Go module Go uses for it does.
+//! read as values. `lex` and `parse` read the document, as
+//! github.com/BurntSushi/toml does.
 
 mod lex;
 mod parse;

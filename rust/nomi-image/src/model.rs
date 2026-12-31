@@ -738,9 +738,8 @@ record! {
 }
 
 codes! {
-    /// Go's fourth form, a call through a type parameter's bound, is written
-    /// to no image. Here it is a dispatched call that no value chooses the
-    /// impl of.
+    /// A call through a type parameter's bound is a dispatched call that no
+    /// value chooses the impl of.
     CalleeForm {
         /// One declaration, which the compiler found.
         Direct = 1,

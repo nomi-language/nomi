@@ -1,5 +1,5 @@
-//! What the machine is: std's `system/host` and `signals/host`, and the zone
-//! it is set to (internal/stdsystem, internal/stdcalendar).
+//! What the machine is: std's `system/host` and `signals/host`, and the zone it
+//! is set to.
 //!
 //! The machine's name, its users and the memory of the process are those of a
 //! Unix system.
@@ -315,7 +315,7 @@ fn is_zone(name: &str) -> bool {
 }
 
 /// Why the operating system sends a program none of the signals of
-/// `std::signals`, unless it does (rt/signals_other.go).
+/// `std::signals`, unless it does.
 fn no_signals() -> Option<String> {
     let why = match std::env::consts::OS {
         _ if cfg!(unix) => return None,
@@ -443,7 +443,7 @@ mod tests {
         }
     }
 
-    /// `TestZoneFromTZ` and `TestZoneFromFile` in internal/stdcalendar.
+    /// The zone that TZ names, and the one that the machine's file does.
     #[test]
     fn the_zone_is_the_one_its_file_links_to() {
         let of = |tz| zone_of(tz, links).unwrap_or_else(|_| Err("halted".into()));
@@ -473,7 +473,7 @@ mod tests {
         assert_eq!(missing.ok(), Some(ok("UTC")));
     }
 
-    /// `os.UserCacheDir` and `dataDir` in internal/stdsystem.
+    /// The directories of a user's caches and data.
     #[test]
     fn a_directory_is_where_the_system_puts_it() {
         let of = |os, set: &[(&str, &str)]| {

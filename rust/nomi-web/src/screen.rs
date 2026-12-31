@@ -1,9 +1,8 @@
 //! What the programs of the site draw on.
 //!
 //! A run that is judged or recorded has a [`Recorder`], which keeps what the
-//! site's record of a block holds and hands out ticks at which nothing is held
-//! (`Watch` and `TourScreen` in internal/stdcanvas). A picture on the page has
-//! a live one ([`nomi_page::screen`]).
+//! site's record of a block holds and hands out ticks at which nothing is held.
+//! A picture on the page has a live one ([`nomi_page::screen`]).
 
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 

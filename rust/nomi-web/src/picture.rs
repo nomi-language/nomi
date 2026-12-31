@@ -1,7 +1,6 @@
 //! The pictures that run on the page: programs that draw or play a sound, each
 //! run a step at a time. The page's script gives one the input of a tick and
-//! gets what it showed (`nomiBuildPicture` and `nomiPictureEnd` in
-//! cmd/nomi-wasm, and cmd/nomi-draw).
+//! gets what it showed.
 
 use std::cell::RefCell;
 use std::collections::BTreeMap;
@@ -136,9 +135,8 @@ mod tests {
 
     /// Each frame goes with its tick's output: what the program writes at a
     /// tick is told before the frame of that tick and after the frame of the
-    /// one before, and a tick at which it writes nothing has its frame alone
-    /// (`TestDrawing_EachFrameGoesWithItsTicksOutput` in cmd/nomi-draw). So it
-    /// is again when the program starts again, as it does for a seek.
+    /// one before, and a tick at which it writes nothing has its frame alone.
+    /// So it is again when the program starts again, as it does for a seek.
     #[test]
     fn a_frame_goes_with_what_its_tick_writes() {
         const SOURCE: &str = r#"import

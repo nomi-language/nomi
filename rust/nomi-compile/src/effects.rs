@@ -414,7 +414,7 @@ fn leftmost(node: &Node) -> Option<Pos> {
             let x: &FieldAccess = x;
             leftmost(&x.object)
         }
-        // Go points at the function's name after a file named by its path.
+        // After a file named by its path, the place is the function's name.
         NodeKind::FilePath(_) => return None,
         _ => None,
     };

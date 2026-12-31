@@ -1,8 +1,7 @@
-//! Every function of the crate answers what the Go runtime does.
+//! Every function of the crate answers what the committed cases say.
 //!
-//! `TestTextExport` (rt/textexport_test.go) writes one JSON object to a line, a
-//! call's arguments and what the Go code answered. `cases/texts.txt` holds a
-//! sample of them, and NOMI_TEXT_CASES names another file to read instead.
+//! Each line of `cases/texts.txt` is one JSON object: a call's arguments and
+//! its answer.
 
 use std::collections::BTreeMap;
 
@@ -14,8 +13,8 @@ mod json;
 use json::Json;
 
 #[test]
-fn every_exported_case_agrees() {
-    let file = json::cases("NOMI_TEXT_CASES", "texts.txt");
+fn every_case_agrees() {
+    let file = json::cases("texts.txt");
     let mut counts: BTreeMap<&str, usize> = BTreeMap::new();
     let mut unanswered = 0;
     let mut failures = Vec::new();
@@ -35,13 +34,13 @@ fn every_exported_case_agrees() {
     }
     let total: usize = counts.values().sum();
     println!(
-        "{total} cases checked, {} differ: {counts:?}; {unanswered} texts have no literal, since the Go code panics on them",
+        "{total} cases checked, {} differ: {counts:?}; {unanswered} texts have no literal among their answers",
         failures.len()
     );
     for (kind, _) in KINDS {
         assert!(counts.contains_key(kind), "the file has no {kind} case");
     }
-    if json::write("NOMI_TEXT_CASES", "texts.txt", &file, &written) {
+    if json::write("texts.txt", &file, &written) {
         return;
     }
     assert!(
@@ -56,7 +55,7 @@ fn every_exported_case_agrees() {
 type Answers = Vec<(&'static str, Option<Json>)>;
 type Answering = fn(&Case) -> Answers;
 
-/// What the crate answers for each kind of case the Go test writes.
+/// What the crate answers for each kind of case.
 const KINDS: &[(&str, Answering)] = &[
     ("block", block),
     ("clusters", clusters),
@@ -156,7 +155,7 @@ fn text(case: &Case) -> Answers {
         ("reverse", Some(Json::of_text(grapheme::reverse(&s)))),
         ("slices", Some(Json::of_list(case.list("slices"), slice))),
     ]);
-    // The Go code panics on the others.
+    // The others have none.
     if case.0.get("literal").is_some() {
         let (quoted, body) = (
             literal::string_literal(&s),

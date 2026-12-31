@@ -1,6 +1,5 @@
 //! std's `xml/host`: a document read as tokens, as Go's `encoding/xml` reads
-//! them, with their namespaces found and their nesting checked
-//! (internal/stdxml/xml.go).
+//! them, with their namespaces found and their nesting checked.
 
 use std::collections::{BTreeMap, BTreeSet};
 

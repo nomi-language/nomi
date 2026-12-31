@@ -1,5 +1,4 @@
-//! The files of a runnable block, from its source with its `// FILE:` markers
-//! (internal/virtualproject and vmhost/marked.go).
+//! The files of a runnable block, from its source with its `// FILE:` markers.
 //!
 //! They are written below [`ROOT`], and a block is then a project like any
 //! other. A block names packages when a `nomi.toml` of it is below its root or

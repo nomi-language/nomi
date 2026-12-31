@@ -217,7 +217,7 @@ impl Hashable for Dynamic
 end
 
 impl Debug for Dynamic
-    // Wired Go-side to the runtime's reflective stringifier; produces a
+    // The host function is the runtime's structural rendering; produces a
     // human-readable rendering of the wrapped value (`null`, `42`, `"hello"`,
     // `[1, 2, 3]`, `{"k": "v"}`, etc.) so `io.inspect(some_dynamic)` works
     // during development.

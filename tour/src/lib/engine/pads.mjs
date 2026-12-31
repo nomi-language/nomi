@@ -1,5 +1,5 @@
 // The controllers of a reader, as the page reads them, and what a program is
-// told of them (internal/stdcanvas/controllers.go).
+// told of them.
 
 /** How far a stick is from its rest before it counts. */
 const REST = 0.15;

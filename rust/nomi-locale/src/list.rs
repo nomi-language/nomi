@@ -1,5 +1,4 @@
-//! Lists, lengths of time and times from now, as a locale writes them
-//! (internal/stdformat, list.go and relative.go).
+//! Lists, lengths of time and times from now, as a locale writes them.
 
 use nomi_num::Int;
 

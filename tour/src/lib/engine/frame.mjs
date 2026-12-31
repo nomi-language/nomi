@@ -1,6 +1,6 @@
 // What a program shows, read from the text that the module writes of it
 // (`src/text.rs`): a frame's stage and steps, and voices. And how one frame
-// differs from another, in the sentences of internal/stdcanvas/compare.go.
+// differs from another, in the sentences a reader sees.
 
 const ESCAPES = { n: "\n", t: "\t", r: "\r", a: "\x07", b: "\b", f: "\f", v: "\v" };
 
@@ -240,7 +240,7 @@ export function judge(goal, yours) {
 }
 
 /** Compares a run with its goal's program, which runs beside it, by the frames
- * the two show at each tick (`InStep` in compare.go). */
+ * the two show at each tick. */
 export class InStep {
   waiting = null;
   untold = null;

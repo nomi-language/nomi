@@ -14,8 +14,7 @@ use crate::catalogs;
 use crate::position::Lines;
 use crate::reading::At;
 
-/// What an answer numbers a token's type by. The Go server has the same ones
-/// in the same order.
+/// What an answer numbers a token's type by.
 const TYPES: [&str; 15] = [
     "function",
     "struct",

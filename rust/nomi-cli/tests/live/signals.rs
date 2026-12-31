@@ -1,5 +1,4 @@
-//! Signals to a running command, and to what `build` wrote
-//! (cmd/nomi/signals_test.go, cmd/nomi/signals_exit_test.go).
+//! Signals to a running command, and to what `build` wrote.
 
 use std::path::Path;
 use std::process::Command;

@@ -1,5 +1,5 @@
 //! The part of the data that a program carries: what it reads, of the locales
-//! that it lists or of every one (`Data.Select` of internal/cldrdata).
+//! that it lists or of every one.
 
 use std::collections::{BTreeMap, BTreeSet, HashSet};
 

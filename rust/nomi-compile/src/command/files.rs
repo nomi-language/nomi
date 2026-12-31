@@ -1,5 +1,4 @@
-//! The files that a command's path names (cmd/nomi/main.go,
-//! internal/frontend/programfiles.go).
+//! The files that a command's path names.
 
 use std::collections::{BTreeMap, HashMap, HashSet};
 use std::ffi::OsString;

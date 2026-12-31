@@ -1,5 +1,4 @@
-//! Comparison (`compareInstr` in internal/vm/assert.go) and the program's
-//! own `Equatable` and `Hashable` impls (internal/vm/keys.go).
+//! Comparison and the program's own `Equatable` and `Hashable` impls.
 
 use std::cmp::Ordering;
 

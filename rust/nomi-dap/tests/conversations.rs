@@ -1,15 +1,13 @@
-//! Holds each conversation that the tests of the Go adapter have with it
-//! (`internal/dap/export_test.go` writes them) with `nomi-dap`, and requires
-//! the same answers and events. `differs.txt` lists each step that comes out
-//! otherwise, with what this adapter says there, under a `#` line that says
-//! why. `NOMI_DAP_BOTH=1` prints what both say.
+//! Holds conversations with `nomi-dap`, and requires the committed answers and
+//! events. `differs.txt` lists each step that comes out otherwise, with what the
+//! adapter says there, under a `#` line that says why. `NOMI_DAP_BOTH=1` prints
+//! what the case has and what the adapter says.
 //!
 //! `cases/conversations.txt` holds them all, over the programs in `testdata`.
 //! A line `== name` starts each, and each other line is a step, a line of JSON
 //! with texts in quotes (`in_json` of nomi-text's `tests/json`). `$HERE` is this
-//! directory and `$ROOT` the checkout. `NOMI_DAP_CONVERSATIONS` names a
-//! directory that the Go tests wrote instead, in this checkout: the paths in it
-//! are the checkout's. `differs.txt` has the committed programs' paths.
+//! directory and `$ROOT` the checkout. `differs.txt` has the committed programs'
+//! paths.
 
 use std::collections::{HashMap, VecDeque};
 use std::fmt::Write as _;
@@ -44,10 +42,7 @@ const CHANCE: &str = "TestTravel_TheClockAndRandomnessReplayExactly-1";
 fn conversations() {
     let committed = json::committed("conversations.txt");
     let committed = std::fs::read_to_string(committed).unwrap();
-    let files = match std::env::var_os(EXPORT) {
-        Some(root) => exported(Path::new(&root)),
-        None => conversations_in(&committed),
-    };
+    let files = conversations_in(&committed);
     assert!(!files.is_empty(), "no conversation");
 
     let next = AtomicUsize::new(0);
@@ -77,9 +72,9 @@ fn conversations() {
         .filter(|x| !x.is_empty() && !x.starts_with('#'))
         .collect();
     let new = differ.iter().filter(|x| !listed.contains(&&*x.what));
-    // Go's answer at a step that is listed stays.
+    // The committed answer at a step that is listed stays.
     let lines = new.clone().filter_map(|x| Some((x.line, x.step.clone()?)));
-    if json::write(EXPORT, "conversations.txt", &committed, &lines.collect()) {
+    if json::write("conversations.txt", &committed, &lines.collect()) {
         return;
     }
     let new: Vec<_> = new.map(|x| &x.what).collect();
@@ -95,12 +90,8 @@ fn conversations() {
     );
 }
 
-const EXPORT: &str = "NOMI_DAP_CONVERSATIONS";
-
 struct Conversation {
     name: String,
-    /// Where the adapter starts, which a message's paths are from.
-    directory: PathBuf,
     /// Each step, with the number of its line in the committed file, from 0.
     steps: Vec<(usize, Value)>,
 }
@@ -114,30 +105,12 @@ struct Differs {
     step: Option<String>,
 }
 
-/// The conversations that a Go test wrote to `root`.
-fn exported(root: &Path) -> Vec<Conversation> {
-    let entries = std::fs::read_dir(root).unwrap();
-    let mut files: Vec<PathBuf> = entries.map(|x| x.unwrap().path()).collect();
-    files.sort();
-    let read = |file: &PathBuf| {
-        let text = std::fs::read_to_string(file).unwrap();
-        let steps = text.lines().map(|x| serde_json::from_str(x).unwrap());
-        Conversation {
-            name: file.file_stem().unwrap().to_str().unwrap().to_string(),
-            directory: checkout().join("internal/dap"),
-            steps: steps.enumerate().collect(),
-        }
-    };
-    files.iter().map(read).collect()
-}
-
 fn conversations_in(committed: &str) -> Vec<Conversation> {
     let mut all: Vec<Conversation> = Vec::new();
     for (at, line) in committed.lines().enumerate() {
         if let Some(name) = line.strip_prefix("== ") {
             all.push(Conversation {
                 name: name.to_string(),
-                directory: here(),
                 steps: Vec::new(),
             });
             continue;
@@ -195,7 +168,7 @@ fn text_of(of: &[impl std::fmt::Display]) -> String {
 /// Holds a conversation, and answers each step that differs.
 fn hold(conversation: &Conversation) -> Vec<Differs> {
     let name = &conversation.name;
-    let mut adapter = Adapter::start(&conversation.directory);
+    let mut adapter = Adapter::start(&here());
     let mut names = (Names::default(), Names::default());
     let mut differ = Vec::new();
     for (at, (line, step)) in conversation.steps.iter().enumerate() {
@@ -222,7 +195,7 @@ fn hold(conversation: &Conversation) -> Vec<Differs> {
         }
         if std::env::var_os("NOMI_DAP_BOTH").is_some() {
             eprintln!(
-                "{name} step {}:\n  Go   {}\n  Rust {}",
+                "{name} step {}:\n  want {}\n  got  {}",
                 at + 1,
                 json!(want),
                 json!(seen)
@@ -234,8 +207,7 @@ fn hold(conversation: &Conversation) -> Vec<Differs> {
             message.unwrap_or_else(|| x.to_string())
         });
         let checkout = format!("{}/", checkout().display());
-        let what = what.replace(&checkout, "");
-        let mut what = what.replace("internal/dap/", "rust/nomi-dap/tests/");
+        let mut what = what.replace(&checkout, "");
         if let Some((end, _)) = what.char_indices().nth(LONGEST) {
             what.truncate(end);
             what += "…";
@@ -282,7 +254,7 @@ impl Names {
 
 /// What messages say, without their numbers and with the same name for each
 /// terminal. What a program writes to one stream in several pieces that follow
-/// each other is one piece, since the engines do not divide it alike.
+/// each other is one piece.
 fn told(messages: Vec<Value>) -> Vec<Value> {
     let mut out: Vec<Value> = Vec::new();
     for mut message in messages {
@@ -406,7 +378,7 @@ impl Adapter {
         }));
     }
 
-    /// Takes a step, and answers what the Go adapter said and what this one
+    /// Takes a step, and answers what the case has and what the adapter
     /// does.
     fn take(&mut self, step: &Value) -> (Vec<Value>, Seen) {
         if let Some(command) = step["request"].as_str() {

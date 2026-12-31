@@ -1,7 +1,6 @@
-//! The cache of what `nomi build` writes a program into. The Go command keeps
-//! what it built there, each under a key, and both commands keep what came of a
-//! release: `nomi-vm/<version>/<os>_<arch>/`, with the files of that release for
-//! that target.
+//! The cache of what `nomi build` writes a program into. It keeps what came of
+//! a release: `nomi-vm/<version>/<os>_<arch>/`, with the files of that release
+//! for that target.
 
 use std::path::{Path, PathBuf};
 

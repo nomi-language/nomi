@@ -1,15 +1,11 @@
 //! Decoding an image and encoding it again gives back its bytes.
 //!
-//! `cases/images.txt` holds images that the Go compiler wrote, each with its
-//! program, in the form of nomi-syntax's `tests/sources`. `NOMI_CASES_WRITE=1`
-//! compiles the programs again, for a new form of image. The images are those
-//! that nomi-effects' `tests/go` walks too.
-//!
-//! `NOMI_IMAGES` names a directory `TestIRImage_Export` (internal/vm) wrote
-//! instead. Every `image*.bin` under it is checked.
+//! `cases/images.txt` holds images, each with its program, in the form of
+//! nomi-syntax's `tests/sources`. `NOMI_CASES_WRITE=1` compiles the programs
+//! again, for a new form of image. nomi-effects' `tests/effects` walks the same
+//! images.
 
 use std::collections::BTreeMap;
-use std::path::{Path, PathBuf};
 
 use nomi_check::arena::FileId;
 use nomi_compile::{Refused, Setting};
@@ -23,20 +19,9 @@ mod json;
 mod sources;
 use sources::Answer;
 
-const EXPORT: &str = "NOMI_IMAGES";
-
 #[test]
 fn every_image_round_trips() {
-    let all: Vec<(String, Vec<u8>)> = match std::env::var_os(EXPORT) {
-        Some(dir) => {
-            let mut paths = Vec::new();
-            images(Path::new(&dir), &mut paths);
-            paths.sort();
-            let read = |x: &PathBuf| (x.display().to_string(), std::fs::read(x).unwrap());
-            paths.iter().map(read).collect()
-        }
-        None => committed(),
-    };
+    let all = committed();
     assert!(!all.is_empty(), "no image");
     let failures: Vec<String> = all
         .iter()
@@ -55,7 +40,7 @@ fn every_image_round_trips() {
 /// The committed images by their names, written first when that is asked for.
 fn committed() -> Vec<(String, Vec<u8>)> {
     let mut all = sources::cases("images.txt");
-    if json::is_writing(EXPORT) {
+    if json::is_writing() {
         for one in &mut all {
             let image = compiled(&one.name, std::str::from_utf8(&one.source).unwrap());
             let digits: String = image.iter().map(|x| format!("{x:02x}")).collect();
@@ -98,19 +83,6 @@ fn compiled(name: &str, text: &str) -> Vec<u8> {
         Refused::Builder(gap) => panic!("{name}: {}", gap.0),
     });
     made.bytes().unwrap()
-}
-
-fn images(dir: &Path, out: &mut Vec<PathBuf>) {
-    let entries = std::fs::read_dir(dir).unwrap_or_else(|e| panic!("{}: {e}", dir.display()));
-    for entry in entries {
-        let path = entry.unwrap().path();
-        let name = path.file_name().unwrap_or_default().to_string_lossy();
-        if path.is_dir() {
-            images(&path, out);
-        } else if name.starts_with("image") && name.ends_with(".bin") {
-            out.push(path);
-        }
-    }
 }
 
 fn check(bytes: &[u8]) -> Result<(), String> {

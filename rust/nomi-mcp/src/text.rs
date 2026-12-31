@@ -3,8 +3,8 @@
 use serde_json::Value;
 
 /// `value` on lines of its own. An object's entries are in the order of
-/// `first`, and then in that of their names. As in Go, no `<`, `>` or `&` is
-/// written as itself.
+/// `first`, and then in that of their names. No `<`, `>` or `&` is written as
+/// itself.
 pub fn indented(value: &Value, first: &[&str]) -> String {
     let mut out = String::new();
     write(value, first, "\n", &mut out);

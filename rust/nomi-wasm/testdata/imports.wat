@@ -1,6 +1,5 @@
-;; Two functions that call the imports they are named for: one over the
-;; caller's memory and one over a value. imports.wasm is this module as
-;; internal/stdwasm/fixtures_test.go assembles it.
+;; Two functions that call the imports they are named for: one over the caller's
+;; memory and one over a value. imports.wasm is this module, assembled.
 (module
   (import "env" "shout" (func $shout (param i32 i32)))
   (import "env" "twice" (func $twice (param i64) (result i64)))

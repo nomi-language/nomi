@@ -1,4 +1,4 @@
-//! Amounts of money as a locale writes them (internal/stdformat, money.go).
+//! Amounts of money as a locale writes them.
 //!
 //! An ISO currency's symbols and names are the locale's. A custom currency
 //! has none, and every display writes its code.

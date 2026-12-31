@@ -1,4 +1,4 @@
-//! The `Subtests` instruction (internal/vm/subtests.go).
+//! The `Subtests` instruction.
 //!
 //! A [`Table`] is what the run of the rows ends in ([`crate::terminal`]). It
 //! runs each row as a test's body, so a failed assertion ends the row and

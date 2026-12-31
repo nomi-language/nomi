@@ -6,8 +6,8 @@ use std::fmt::Write;
 use std::path::{Path, PathBuf};
 use std::process::Command;
 
-/// Each table, with the directory of the repository that its paths are from
-/// and what it has of it: what the `embed.go` there gives the Go command.
+/// Each table, with the directory of the repository that its paths are from and
+/// what it has of it.
 const TABLES: [(&str, &str, &[&str]); 4] = [
     (
         "HELIX",
@@ -93,7 +93,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     stamp(&repository)
 }
 
-/// Sets what Go stamps a binary with: `NOMI_COMMIT`, the commit and whether
+/// Sets what `nomi --version` reads: `NOMI_COMMIT`, the commit and whether
 /// anything was changed since, and `NOMI_TAGS`, the tags of a commit that
 /// nothing was changed since, the latest version first. Both are empty outside
 /// a checkout.
@@ -152,7 +152,7 @@ fn stamp(repository: &Path) -> Result<(), Box<dyn std::error::Error>> {
 }
 
 /// Adds the file at `path` below `dir`, or each one below it in the order of
-/// their names. As in Go, a name that starts with `.` or `_` is left out.
+/// their names. A name that starts with `.` or `_` is left out.
 fn add(dir: &Path, path: &str, out: &mut String) -> Result<(), Box<dyn std::error::Error>> {
     let full = dir.join(path);
     if !full.is_dir() {

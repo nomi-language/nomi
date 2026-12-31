@@ -1,8 +1,7 @@
-;; `wasm.run`'s calling convention over a function that answers what an
-;; earlier call would have left (its global, a word of its first page, and
-;; a word of the page it grows) and then leaves 7 in each. A fresh instance
-;; answers 12 zero bytes. residue.wasm is this module as
-;; internal/stdwasm/fixtures_test.go assembles it.
+;; `wasm.run`'s calling convention over a function that answers what an earlier
+;; call would have left (its global, a word of its first page, and a word of the
+;; page it grows) and then leaves 7 in each. A fresh instance answers 12 zero
+;; bytes. residue.wasm is this module, assembled.
 (module
   (memory (export "memory") 1)
   (global $left (mut i32) (i32.const 0))

@@ -1,5 +1,4 @@
-//! `nomi run`: compiles a program and runs it (cmd/nomi/main.go,
-//! internal/vmcmd).
+//! `nomi run`: compiles a program and runs it.
 
 use std::path::Path;
 use std::sync::Arc;
@@ -67,7 +66,7 @@ pub fn run(args: &[String]) -> Ended {
     }
 }
 
-/// `nomi run --watch` (`runWatch` in cmd/nomi/watch_cmd.go).
+/// `nomi run --watch`.
 fn watched(path: &str, args: &[String]) -> Ended {
     if files::starts_with(Path::new(path), &COMPILED) {
         return Err(format!("nomi run --watch: {path} is a compiled program, with no source to watch; watch the .nomi file it was built from"));

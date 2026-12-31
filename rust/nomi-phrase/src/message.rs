@@ -1,5 +1,5 @@
-//! MessageFormat 2 messages (Unicode LDML Part 9): the data model, reading
-//! and writing one (internal/mf2, syntax.go and print.go).
+//! MessageFormat 2 messages (Unicode LDML Part 9): the data model, reading and
+//! writing one.
 
 use std::fmt::{self, Display, Write};
 

@@ -1,5 +1,5 @@
 //! `std::wasm`: modules, their instances, and the program's functions that
-//! answer their imports (internal/stdwasm/wasm.go).
+//! answer their imports.
 //!
 //! `nomi-wasm` runs a module. A failure crosses as a list of texts, its kind
 //! first, as wasm.go's "Failures" says.

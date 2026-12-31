@@ -1,6 +1,7 @@
 #!/bin/sh
 # Runs the benchmark suite and writes benchmarks/RESULTS.md.
+# It needs Go, for the runner and the baselines, and Rust, for nomi.
 # Flags go to benchmarks/runner (-runs, -warmup, -only, -out, -check).
 set -e
 cd "$(dirname "$0")/.."
-exec go run ./benchmarks/runner "$@"
+exec go run -C benchmarks/runner . "$@"

@@ -20,8 +20,8 @@
 //! what `f64` leaves to the platform's C library, so a program prints the same
 //! digits on every machine.
 //!
-//! `tests/cases.rs` holds all of it to results that the Go runtime wrote, but
-//! for [`math`] and [`trig`], which `nomi-host`'s tests check.
+//! `tests/cases.rs` holds all of it to the committed cases, but for [`math`]
+//! and [`trig`], which `nomi-host`'s tests check.
 
 mod decimal;
 mod decimalstd;

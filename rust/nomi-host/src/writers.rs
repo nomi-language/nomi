@@ -1,6 +1,5 @@
 //! std::io's `Writer`: the standard streams, memory, a file, a function of the
-//! program, and another writer through a compressor or in chunks
-//! (rt/streams.go, rt/pushwriter.go, internal/stdcompress/stream.go).
+//! program, and another writer through a compressor or in chunks.
 //!
 //! A write takes the writer's [`Sunk`] while it goes on and puts it back at
 //! its end, as a read does a reader's buffer, and one that finds it taken waits

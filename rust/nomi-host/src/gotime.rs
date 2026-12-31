@@ -86,7 +86,7 @@ pub(crate) fn read_any(layouts: &[&str], text: &str) -> Result<Naive, String> {
 }
 
 /// The moment so many nanoseconds from the start of 1970, or the nearest one
-/// Go's clock reaches, 2^62 seconds from there (`rt.InstantTimeOf`).
+/// Go's clock reaches, 2^62 seconds from there.
 pub(crate) fn instant(nanos: &Int) -> Naive {
     let furthest = &Int::from(1i64 << 62) * &Int::from(1_000_000_000i64);
     let past = nanos.abs() > furthest;

@@ -1027,8 +1027,8 @@ pub fn terminal?(stream: Stream) -> Bool
     stream_is_terminal?(Stream.descriptor(stream))
 end
 
-/// Whether the standard stream numbered `stream` is a terminal
-/// (internal/stdterminal).
+/// Whether the standard stream numbered `stream` is a terminal, which the
+/// machine answers.
 host fn stream_is_terminal?(stream: Int64) -> Bool
 
 impl Release for Reader

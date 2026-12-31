@@ -1,5 +1,4 @@
-//! What completes in a `nomi.toml` and in a `nomi-workspace.toml`
-//! (internal/lsp, manifest.go and manifest_workspace.go).
+//! What completes in a `nomi.toml` and in a `nomi-workspace.toml`.
 //!
 //! In a manifest that is the names of the effect lists, the entries of
 //! `[effects.self.modules]`, and the `effects` key of an entry of

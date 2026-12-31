@@ -1,4 +1,4 @@
-//! What each terminal makes of the elements a run gives it (rt/seqterm.go).
+//! What each terminal makes of the elements a run gives it.
 
 use nomi_image::IterOp;
 use nomi_rt::{hash_key, Find, Halt, List, Map, RecordKind, Step, Value};

@@ -55,7 +55,7 @@ pub const MAX_NESTING: u32 = 256;
 /// How deep a declaration's tree is before the parser gives up. What reads or
 /// walks a tree calls itself as deep. A row of operators, `a + b + c`, is one
 /// level of nesting, and its tree is a level deeper for each of them. So is
-/// that of a row of `else if`. Go's parser has no such limit.
+/// that of a row of `else if`.
 pub const MAX_DEPTH: u32 = 1000;
 
 /// How many levels of [`MAX_DEPTH`] a body counts for. A function in a body

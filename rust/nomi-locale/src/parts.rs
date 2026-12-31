@@ -1,5 +1,5 @@
-//! What of the locale data a program reads, which is all of it that a built
-//! one carries (`LocaleParts` of internal/stdlibbindings).
+//! What of the locale data a program reads, which is all of it that a built one
+//! carries.
 
 use std::ops::{BitOr, BitOrAssign};
 

@@ -1,11 +1,10 @@
 //! std::io's `Reader`: standard input, a file, and data the program holds or
-//! makes as it is read (rt/streams.go, rt/input.go, rt/pullreader.go).
+//! makes as it is read.
 //!
 //! A read takes the reader's [`Buffer`] while it goes on and puts it back at
-//! its end. One that finds it taken waits until it is back, as a read waits for
-//! the lock of a Go reader, whatever the read before it waits for. A read that
-//! needs bytes the program makes stops there (`ask.rs`), so no read runs Nomi
-//! code itself.
+//! its end. One that finds it taken waits until it is back, whatever the read
+//! before it waits for. A read that needs bytes the program makes stops there
+//! (`ask.rs`), so no read runs Nomi code itself.
 //!
 //! Text here is UTF-8, so what a program writes to a standard stream has to
 //! be, and octets that are not are refused as unsupported.
@@ -27,7 +26,7 @@ use crate::{argument, fault, Acting, Context, Reply};
 /// holds back, and how much one step of a copy moves.
 pub(crate) const CHUNK: usize = 64 << 10;
 
-/// The most that one read answers (`readChunk` in rt/filehandle.go).
+/// The most that one read answers.
 pub(crate) const MOST: usize = 1 << 20;
 
 /// What the operating system reads for a [`Buffer`]. A read that would wait may
@@ -50,7 +49,7 @@ pub(crate) trait Input: Read + Send {
     }
 }
 
-/// Standard input, whose end is for good (`end` of rt/input.go).
+/// Standard input, whose end is for good.
 struct Standing(Box<dyn Read + Send>);
 
 impl Read for Standing {
@@ -80,7 +79,7 @@ impl Source {
     /// Whether it is not asked again once it has said that it is at its end.
     fn ends_for_good(&self) -> bool {
         match self {
-            // What a program makes ends once (`done` of rt/pullreader.go).
+            // What a program makes ends once.
             Source::Held | Source::Program(_) => true,
             Source::Machine(input) => input.ends_for_good(),
             // It knows whether there can be more.

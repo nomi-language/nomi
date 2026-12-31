@@ -71,8 +71,8 @@ Lua and Python do. Each function becomes bytecode the first time it runs:
 
 ## How Nomi is built
 
-The compiler and runtime are written in Go. You don't need Go to write, run
-or ship Nomi.
+The compiler and runtime are written in Rust. You don't need Rust to write,
+run or ship Nomi.
 
 - A package is a directory tree with a manifest, `nomi.toml`, versioned and
   used as one unit. Inside a package you import a module, one file, and
@@ -80,8 +80,8 @@ or ship Nomi.
 - A library that needs native code, such as the
   [SQLite driver](/databases/), carries it as WebAssembly and runs it
   through [std::wasm](/reference/wasm/).
-- Another program can host Nomi and supply functions to it, from Go
-  directly or from any language with a WebAssembly runtime. A
+- Another program can host Nomi and supply functions to it, from
+  any language with a WebAssembly runtime. A
   [`host fn`](/spec/host-declarations/) declares one.
 
 The tour starts with [Bindings & Expressions](/bindings-and-expressions/).

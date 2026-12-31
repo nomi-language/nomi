@@ -979,8 +979,8 @@ impl<'a> Coherence<'_, 'a> {
     }
 
     /// The type of std with the name of the host type `decl`, when the prelude
-    /// has that name: a declaration of another with it does not count, as in
-    /// Go. Or `decl`.
+    /// has that name: a declaration of another with it does not count. Or
+    /// `decl`.
     fn stands_for(&self, decl: DeclId) -> DeclId {
         let program = self.program();
         let of = &program.decls[decl];

@@ -265,7 +265,7 @@ pub(crate) enum Ready {
     Native(Intrinsic, Pos, Values),
 }
 
-/// A call a `defer` registered (internal/vm/defer.go).
+/// A call a `defer` registered.
 pub(crate) struct Deferred {
     pub(crate) id: i64,
     pub(crate) pos: Pos,

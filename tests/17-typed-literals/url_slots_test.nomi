@@ -3,8 +3,7 @@ import std::url.Url
 // A Url"..." slot's value is escaped for where it stands, so no value can
 // change the URL's scheme, user, host or port, or climb its path. Each test
 // lists the values that break its rule, so a failure names them. A slot in
-// the scheme, user or host is a compile error, tested in vmhost
-// (checked_literals_load_test.go).
+// the scheme, user or host is a compile error.
 once hostile = [
     "",
     "a",

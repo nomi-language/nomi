@@ -77,7 +77,7 @@ pub(crate) fn spellings(name: &str) -> Vec<String> {
 impl Program {
     /// The names in scope in `home`, its imports' and the prelude's too, whose
     /// declarations `file` sees, for a name that `home` does not have. Any
-    /// file's name counts for the program's own files, as in Go.
+    /// file's name counts for the program's own files.
     pub(crate) fn exported(&self, sources: &Sources, file: FileId, home: FileId) -> Vec<&str> {
         let is_seen = |target| match target {
             Target::Decl(decl) => {

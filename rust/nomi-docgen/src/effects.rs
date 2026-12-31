@@ -21,8 +21,7 @@ use nomi_syntax::token::Pos;
 use crate::entries::{Entry, Module, Std};
 
 /// The host functions that a machine in a browser has none of, each with what
-/// it does. Go has them by the `Class` of a row
-/// (`internal/stdlibbindings`), of which js/wasm lacks these three.
+/// it does.
 const NOT_IN_BROWSER: [(&str, Asked); 12] = [
     ("http/host.dial_with", Asked::Connect),
     ("http/host.lookup", Asked::Connect),

@@ -1,5 +1,4 @@
-//! The editors of std's reference, each a test of a module (`StdlibReference`
-//! in vmhost).
+//! The editors of std's reference, each a test of a module.
 
 use nomi_compile::command::program::{read_std, Unmade};
 use nomi_compile::load::Loaded;

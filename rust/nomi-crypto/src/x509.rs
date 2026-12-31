@@ -744,8 +744,8 @@ impl Certificate {
         &self.raw_issuer
     }
 
-    /// `certInfo` of internal/stdhttp: its subject, issuer, serial number,
-    /// validity in nanoseconds from 1970, and the DNS names it is for.
+    /// Its subject, issuer, serial number, validity in nanoseconds from 1970,
+    /// and the DNS names it is for.
     pub fn info(&self) -> Vec<String> {
         let mut parts = vec![
             self.subject.to_string(),

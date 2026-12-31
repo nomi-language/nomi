@@ -92,7 +92,7 @@ impl<'a> Checker<'_, 'a> {
             let variant = variant.is_some();
             return self.refuse_call(site, args, Refusal::OneValue { label, variant });
         }
-        // Go looks at a struct-shaped variant's count first.
+        // The count of a struct-shaped variant comes first.
         if named && !(record && variant.is_some()) {
             let help = match over {
                 true => "a distinct type's constructor takes the value it wraps by position; pass \
@@ -123,7 +123,7 @@ impl<'a> Checker<'_, 'a> {
         if piped && args.len() > 1 && (record || over) {
             let more = args.len() - 1;
             let record = record && variant.is_none();
-            // Go marks the first argument where the piped value is a record.
+            // The first argument is marked where the piped value is a record.
             let site = match args.get(1).filter(|_| record) {
                 Some(first) => first.node.head.pos,
                 None => site,
@@ -242,8 +242,8 @@ impl<'a> Checker<'_, 'a> {
         Building::Refused
     }
 
-    /// Checks the arguments of a call that takes none of them. As in Go,
-    /// one with a name is not looked at.
+    /// Checks the arguments of a call that takes none of them. One with a name
+    /// is not looked at.
     pub(super) fn arguments(&mut self, args: &[Arg<'a>]) {
         for arg in args {
             if arg.checked.is_none() && arg.name().is_none() {
@@ -334,8 +334,8 @@ impl<'a> Checker<'_, 'a> {
     }
 
     /// The name of `whole` and what a message calls its file, when it is an
-    /// opaque type of another file. As in Go, a host type with parameters is
-    /// one, and its file is not named.
+    /// opaque type of another file. A host type with parameters is one, and its
+    /// file is not named.
     pub(super) fn opaque_outside(&mut self, whole: DeclId) -> Option<(Name, Box<str>)> {
         let decl = &self.program().decls[whole];
         let (opaque, home, name) = (decl.opaque, decl.file, decl.name);

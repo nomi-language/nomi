@@ -1,5 +1,4 @@
-//! The pipeline that a frame is in, stage by stage
-//! (internal/vm/debugpipe.go).
+//! The pipeline that a frame is in, stage by stage.
 //!
 //! The compiler lists the stages of each pipeline and the temporary that
 //! holds the value of each. A lazy stage's value is a sequence that has not

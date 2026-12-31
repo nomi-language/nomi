@@ -1,8 +1,7 @@
 //! The sockets a service manager starts a program with: systemd's socket
-//! activation (`inheritedSockets` in internal/stdhttp/netconn.go). They are
-//! taken at the first call that asks for any, once for the process, and a
-//! descriptor that is neither a listener for streams nor a socket for datagrams
-//! stays open and in no list.
+//! activation. They are taken at the first call that asks for any, once for the
+//! process, and a descriptor that is neither a listener for streams nor a
+//! socket for datagrams stays open and in no list.
 //!
 //! `listenfd` makes a socket of a descriptor, which no safe call of the standard
 //! library does.

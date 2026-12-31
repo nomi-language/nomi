@@ -1,5 +1,4 @@
-//! The calls the engine answers itself, by the callee's printed name (`hosts`
-//! in internal/vm/vm.go).
+//! The calls the engine answers itself, by the callee's printed name.
 
 use std::sync::Arc;
 
@@ -617,8 +616,7 @@ fn with_default(present: &str, args: Values) -> Result<Answer, Halt> {
     Ok(Answer::Value(payload.unwrap_or(default)))
 }
 
-/// The expression a `must` trap shows: its first 60 characters
-/// (`bangSource` in rt/unwrap.go).
+/// The expression a `must` trap shows: its first 60 characters.
 fn shown(source: &str) -> String {
     match source.char_indices().nth(60) {
         Some((end, _)) => format!("{}...", &source[..end]),

@@ -24,7 +24,7 @@
 //              its program offers that program (offerStep). A reference example that
 //              reaches what a browser cannot do (a socket, a process)
 //              arrives as a plain language-nomi block, only highlighted
-//              (cmd/nomi-docgen's promptClassifier).
+//              (rust/nomi-docgen decides which).
 // A block of several files arrives as its editor's first view, built by
 // rehype-shiki.mjs (staticView), which the editor replaces whole.
 // Served statically from /nomi/ (no bundling); web-tree-sitter loads lazily
@@ -65,8 +65,6 @@ const DEBOUNCE_MS = 300;
 // first run (nomiWarm). It is generous, for a slow connection.
 const LOAD_BUDGET_MS = 120000;
 // execution allowance once running, which includes compiling the block.
-// TestTourWasmAnswersTheTourBlocks fails a block whose run under Node takes
-// more than half of it, since a browser runs the wasm slower than Node.
 const RUN_BUDGET_MS = 6000;
 // execution allowance for a ```nomi-run manual block, whose run is expensive
 // and which runs only when the reader asks. The same test holds a manual
@@ -531,9 +529,9 @@ function tabLabel(btn, name) {
 // tooltip its lock carries, or "" for an editable file: a nomi.toml whose
 // only table is [package], and a data file the block's
 // fence marks with a `read-only:<glob>` word (globs, from
-// data-nomi-read-only), whose contents the program never reads. vmhost's TestTourDoctests holds a
-// marked file to that: a run that reads one fails, and so does a run that
-// never reads a data file left editable.
+// data-nomi-read-only), whose contents the program never reads.
+// rust/nomi-cli/tests/expect holds a marked file to that: a run that reads one
+// fails, and so does a run that never reads a data file left editable.
 function readOnlyReason(file, lang, globs) {
   const base = file.name.slice(file.name.lastIndexOf("/") + 1);
   if (file.base64) return "A binary file; its tab shows only its size";
@@ -561,7 +559,7 @@ function onlyModuleTable(text) {
   });
 }
 
-// globMatch is Go's path.Match, which the doctest matches a fence's
+// globMatch is the match that rust/nomi-cli/tests/expect makes of a fence's
 // `read-only:` glob with, over a file's path as its `// FILE:` line writes
 // it: `*` is any run of characters but `/`, `?` one of them, `[...]` a
 // class (`[^...]` its complement, `a-z` a range), and `\` escapes. A
@@ -1361,9 +1359,9 @@ function splitPanes(widget, main, bar, editors, panes, first) {
   // Nomi files besides any setup file, one of which holds `test` or `group`
   // blocks, in a large view wide enough to show each at about 70 columns. A
   // file whose only tests are attached `//!` tests is a solution, not a test
-  // to show beside one. Which files' tests run is the compiler's answer
-  // (vmhost.LoadMarked), not this one. The large view opens such a block the first time with the solution on the left and the
-  // test on the right, and the output below them.
+  // to show beside one. Which files' tests run is the compiler's answer,
+  // not this one. The large view opens such a block the first time with the
+  // solution on the left and the test on the right, and the output below them.
   const PAIRED_MIN_WIDTH = 1100;
   const paired = () => {
     const code = panes.map((p, j) => j).filter((j) => !isSetupFile(panes[j].file.name));
@@ -1419,7 +1417,7 @@ function splitPanes(widget, main, bar, editors, panes, first) {
 }
 
 // SINGLE_FILE is the file a single-file block is, as its bar and the wasm
-// (cmd/nomi-wasm's singleFile) name it.
+// (rust/nomi-web) name it.
 const SINGLE_FILE = "main.nomi";
 
 // Help tooltip for the live-indicator dot — same look as the LSP hover
@@ -1582,11 +1580,10 @@ const EXIT_STATUS = /^exit status (\d+)$/;
 // output its expect block records, which the build carries in a hidden span
 // (rehype-shiki.mjs), as showOutput shows a run of the block as written.
 // A ```nomi-run error block's record is a compile error, or the run's
-// output and then its failure (internal/doctest's Shown), told apart by
+// output and then its failure told apart by
 // shape: a compile error's first line names a file, line and column, and
 // a run's failure is its last line, or its last two when the last is `exit
-// status N`. TestTourDoctests holds every error block to that split (its
-// recordedFailure keeps the same rule). A manual block's panel, one with a
+// status N`. rust/nomi-cli/tests/expect holds every error block to that split. A manual block's panel, one with a
 // button that runs it (button, the word on it, or null), says the output is
 // recorded, and one with no record (null) shows only the note.
 function showRecorded(panel, recorded, expectError, button, parser, query) {
@@ -1805,7 +1802,7 @@ function attachControls(widget, host, output, expectError = false, onRun = null,
 // --- the picture of a block that draws ---
 //
 // A block whose program draws (std::canvas, or the play package) carries a
-// frame section in its expect block, which TestTourDoctests writes and
+// frame section in its expect block, which rust/nomi-cli/tests/expect writes and
 // rehype-shiki.mjs turns into data-nomi-draws and the first frame's text.
 // The block gets a picture above its output: a canvas shaped like the
 // stage the recorded frame names, as wide as the block. Until the program
@@ -1813,7 +1810,7 @@ function attachControls(widget, host, output, expectError = false, onRun = null,
 // (replayStill), or by the worker (engine/page.mjs's still) for a frame
 // the build recorded no list for.
 // Running hands a fresh canvas to the worker as an OffscreenCanvas (a
-// canvas transfers once), where the program draws on it from Go.
+// canvas transfers once), where the program draws on it.
 //
 // A still picture, one whose program draws and returns, has a Run button,
 // which reads Stop until the program ends; Stop leaves its last frame
@@ -3396,8 +3393,8 @@ function lessonTests(code) {
 }
 
 // withTests is code, a lesson's bug, with tests after the code of its file
-// named name (null for a lesson of one file), as the doctest runs them
-// (vmhost's withLessonTests).
+// named name (null for a lesson of one file), as the test of the
+// lessons runs them (rust/nomi-cli/tests/expect/pages/lessons.rs).
 function withTests(code, name, tests) {
   const files = splitFiles(code);
   if (!files || name === null) return code + "\n\n" + tests;
@@ -3413,7 +3410,7 @@ function nomiFilesOf(source) {
 // A compile error after a lesson's run gets a plain note under the status, from
 // the table in /lesson-notes.json: the first note whose match finds the
 // run's first error, its first line and the help and note lines under it.
-// vmhost/tour_lesson_notes_test.go holds each note to the message it
+// rust/nomi-cli/tests/expect/pages/lessons.rs holds each note to the message it
 // answers. The table is fetched once, on the first error; without it the
 // status shows alone.
 let lessonNotes = null;
@@ -3706,7 +3703,7 @@ function lessonOf(pre) {
 // ta: draw(captures, sem, code, frame) renders code with the grammar's
 // captures and the analyzer's tokens, as each paint of an editor does. In
 // a ```nomi-run frame block (framed) it also mutes the block's frame, the
-// lines cmd/nomi-wasm answers with the tokens (frame, null for code that
+// lines rust/nomi-web answers with the tokens (frame, null for code that
 // does not parse): the last answer's lines, carried onto the code as it is
 // now (carryLines), so a paint between answers, or of code that does not
 // parse, mutes the lines it knew. The line the cursor is on is never
@@ -4757,7 +4754,7 @@ async function enhanceMultiFile(pre, files, parser, query, marked, DOMPurify, ex
 }
 
 // showOutput writes a run's output and error into the output panel, and its
-// heading, by the stage the run failed at (cmd/nomi-wasm's stages):
+// heading, by the stage the run failed at (rust/nomi-web's stages):
 //
 //   - "compile": the heading says the program did not compile, and the
 //     panel holds the diagnostics with their help, and no output.
@@ -4775,7 +4772,7 @@ async function enhanceMultiFile(pre, files, parser, query, marked, DOMPurify, ex
 // kept, the panel stays in place, its heading over nothing, as a picture
 // whose program runs on keeps it once the program has printed (drawOnStage).
 //
-// internal/doctest's Shown is the output and then the error, which a
+// A record is the output and then the error, which a
 // block that fails on purpose holds in its expect block (showRecorded).
 function showOutput(panel, output, error, stage, parser, query, kept = false) {
   const out = panel.out;
@@ -5241,7 +5238,7 @@ clipboardWritable.then((writable) => {
   }
 }
 
-// --- tab groups (cmd/nomi-docgen/tabs.go writes them) ---
+// --- tab groups (rust/nomi-docgen writes them) ---
 // A group is a div.nomi-tabgroup whose data-tabs names its key (`os`,
 // `editor`), holding a div.nomi-tabpanel per tab, whose data-tab is its
 // label and whose first child (p.nomi-tablabel) shows it. Without this
@@ -5615,7 +5612,7 @@ function holdHeading() {
 }
 holdHeading();
 
-// --- the Examples intro's filter (generated by cmd/nomi-docgen/examples.go) ---
+// --- the Examples intro's filter (generated by rust/nomi-docgen) ---
 // The page ships the selects hidden and the whole table, so without this
 // script a reader sees every example. Each row carries data-subject and
 // data-chapters; a select picks one value per kind, and a row shows when it

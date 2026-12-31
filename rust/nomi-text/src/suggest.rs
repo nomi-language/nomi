@@ -1,4 +1,4 @@
-//! The name a misspelled one most likely meant (internal/suggest).
+//! The name a misspelled one most likely meant.
 //!
 //! A name is close enough when its edit distance, with two letters swapped as
 //! one edit, is at most a third of the length of what was written, and at

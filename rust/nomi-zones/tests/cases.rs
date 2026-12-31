@@ -1,14 +1,11 @@
-//! Holds the zones' names and clocks to what Go's `time` package answers.
+//! Holds the zones' names and clocks to committed answers.
 //!
-//! `TestZoneExport` (internal/stdlibadapters/zoneexport_test.go) writes one
-//! JSON object a line: `time.names` with every name of the database, and
-//! `time.lookup` with a zone's abbreviation, offset and daylight saving flag
-//! at a second, each value as `hostText` (hostexport_test.go beside it)
-//! writes one. `cases/zones.txt` holds a sample of them. This test requires
-//! every case of it to agree, or of the file NOMI_ZONE_CASES names.
+//! Each line of `cases/zones.txt` is one JSON object: `time.names` with every
+//! name of the database, and `time.lookup` with a zone's abbreviation, offset
+//! and daylight saving flag at a second, each value as the cases of `nomi-host`
+//! have one. This test requires every case to agree.
 //!
-//! The host functions over the zones are held to Go's by the cases of
-//! `nomi-host`.
+//! The host functions over the zones are held by the cases of `nomi-host`.
 
 use nomi_zones::{names, Zone};
 
@@ -17,8 +14,8 @@ use nomi_zones::{names, Zone};
 mod json;
 
 #[test]
-fn every_exported_case_agrees() {
-    let file = json::cases("NOMI_ZONE_CASES", "zones.txt");
+fn every_case_agrees() {
+    let file = json::cases("zones.txt");
     let (mut total, mut failures) = (0, 0);
     let mut written = std::collections::BTreeMap::new();
     for line in file.lines() {
@@ -39,7 +36,7 @@ fn every_exported_case_agrees() {
     }
     println!("{} of {total} cases agree", total - failures);
     assert!(total > 0, "the file holds no cases");
-    if json::write("NOMI_ZONE_CASES", "zones.txt", &file, &written) {
+    if json::write("zones.txt", &file, &written) {
         return;
     }
     assert_eq!(failures, 0, "of {total} cases, this many differ");

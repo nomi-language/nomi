@@ -1,5 +1,5 @@
-// Drives `nomi build --web`'s nomi.js load() under Node for TestBuildWeb
-// (cmd/nomi/build_web_test.go), with browser.mjs's Worker and fetch.
+// Drives `nomi build --web`'s nomi.js load() under Node for tests/web/main.rs,
+// with browser.mjs's Worker and fetch.
 //
 // usage: node load-harness.mjs '<json>' where json is
 //   { loads: [{ folder, calls: [[name, ...args]], closeThenCall? }] }

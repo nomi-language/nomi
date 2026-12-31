@@ -1,8 +1,9 @@
-//! Holds the `x509` module to what Go answers of the same certificates.
+//! Holds the `x509` module to committed answers.
 //!
-//! `certificates/generate.go` writes `certificates/cases.txt`, and says how a
-//! case is written. NOMI_CERTIFICATE_CASES names another file of them to read
-//! instead.
+//! A line of `certificates/cases.txt` is a case: fields with tabs between them,
+//! the kind of case first and its answer last, which is empty where nothing is
+//! refused. A certificate is hexadecimal, and a tab, a line's end and a
+//! backslash in a text have a backslash before them.
 
 use std::collections::BTreeMap;
 use std::sync::Arc;
@@ -48,7 +49,7 @@ fn said(refusal: Refusal) -> String {
     }
 }
 
-/// What this answers of a case, as `generate.go` writes it.
+/// What this answers of a case, as a line has it.
 fn answer(fields: &[&str]) -> Vec<String> {
     match fields {
         ["parse", der] => match Certificate::parse(&bytes(der)) {
@@ -93,11 +94,8 @@ fn answer(fields: &[&str]) -> Vec<String> {
 }
 
 #[test]
-fn answers_what_go_does() {
-    let text = match std::env::var("NOMI_CERTIFICATE_CASES") {
-        Ok(path) => std::fs::read_to_string(path).unwrap(),
-        Err(_) => include_str!("certificates/cases.txt").to_owned(),
-    };
+fn every_case_agrees() {
+    let text = include_str!("certificates/cases.txt");
     let mut counts: BTreeMap<String, usize> = BTreeMap::new();
     let mut wrong = 0;
     for line in text.lines() {

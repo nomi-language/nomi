@@ -90,7 +90,7 @@ use crate::view::{Unchecked, View, Views};
 const DELAY: Duration = Duration::from_millis(50);
 
 /// How long an edit waits before its program is lowered, which nobody waits
-/// for. The Go server waits as long.
+/// for.
 const SETTLED: Duration = Duration::from_millis(400);
 
 /// How many programs are kept for the requests, of those that open files are

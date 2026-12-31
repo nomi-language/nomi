@@ -1,5 +1,4 @@
-//! The literals of a program, each tried before the program runs
-//! (`checkLiterals` in vmhost/literals.go).
+//! The literals of a program, each tried before the program runs.
 //!
 //! `Date"2026-02-30"` is text that a function of `Date`'s reads, and
 //! `Port(70000)` is a value that `Port`'s rule refuses. Both functions are

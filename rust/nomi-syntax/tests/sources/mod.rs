@@ -78,35 +78,6 @@ pub fn root() -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR")).join("../..")
 }
 
-/// The inputs of the directory that `variable` names, which a Go test wrote,
-/// or else the crate's own. `answers` are the names of the answers, which are
-/// the extensions of the files there.
-pub fn inputs(variable: &str, answers: &[&str]) -> Vec<Input> {
-    let inputs = match std::env::var_os(variable) {
-        Some(dir) => exported(Path::new(&dir), answers),
-        None => committed(answers),
-    };
-    assert!(!inputs.is_empty(), "there is no input");
-    inputs
-}
-
-fn exported(dir: &Path, answers: &[&str]) -> Vec<Input> {
-    let index = std::fs::read_to_string(dir.join("index.txt")).expect("the cases' index.txt");
-    let input = |(n, line): (usize, &str)| {
-        let (population, name) = line.split_once('\t').expect("a population and a name");
-        let read = |extension: &str| std::fs::read(dir.join(format!("{n}.{extension}"))).ok();
-        let answer = |name: &&str| Some((name.to_string(), Answer::Text(read(name)?)));
-        Input {
-            population: population.to_string(),
-            name: name.to_string(),
-            source: read("src").expect("the input's source"),
-            answers: answers.iter().filter_map(answer).collect(),
-            number: n,
-        }
-    };
-    index.lines().enumerate().map(input).collect()
-}
-
 /// The text of the file `name` of the crate's `tests/cases`.
 fn read(name: &str) -> String {
     let path = json::committed(name);
@@ -120,7 +91,9 @@ pub fn cases(name: &str) -> Vec<Input> {
     inputs
 }
 
-fn committed(answers: &[&str]) -> Vec<Input> {
+/// The crate's own inputs. `answers` are the names of the answers, in the order
+/// that `files.txt` has them.
+pub fn inputs(answers: &[&str]) -> Vec<Input> {
     let mut inputs = cases("texts.txt");
     let whole = inputs.len();
     let table = read("files.txt");
@@ -258,17 +231,13 @@ pub fn written(inputs: &[Input], answers: &[&str]) -> String {
     out
 }
 
-/// Writes the crate's own files of cases again, where `variable` names no other
-/// ones and that is asked for: each input's `answers` are those that `answer`
-/// gives its text. Answers whether it did. An entry of `files.txt` that has the
-/// digest of no text here stays as it is.
+/// Writes the crate's own files of cases again, where that is asked for: each
+/// input's `answers` are those that `answer` gives its text. Answers whether it
+/// did. An entry of `files.txt` that has the digest of no text here stays as it
+/// is.
 #[allow(dead_code)]
-pub fn write(
-    variable: &str,
-    answers: &[&str],
-    answer: impl Fn(&[u8]) -> BTreeMap<String, Vec<u8>>,
-) -> bool {
-    if !json::is_writing(variable) {
+pub fn write(answers: &[&str], answer: impl Fn(&[u8]) -> BTreeMap<String, Vec<u8>>) -> bool {
+    if !json::is_writing() {
         return false;
     }
     let mut inputs = cases("texts.txt");
@@ -301,11 +270,11 @@ pub fn write(
 }
 
 /// Writes the crate's own file `name` again, which has the form of `texts.txt`,
-/// with `answers`, where `variable` names no other cases and that is asked for.
-/// Answers whether it did. Every other line stays as it is.
+/// with `answers`, where that is asked for. Answers whether it did. Every other
+/// line stays as it is.
 #[allow(dead_code)]
-pub fn correct(variable: &str, name: &str, mut answers: Corrections) -> bool {
-    if !json::is_writing(variable) {
+pub fn correct(name: &str, mut answers: Corrections) -> bool {
+    if !json::is_writing() {
         return false;
     }
     println!("{} inputs of {name} have other answers", answers.len());

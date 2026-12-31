@@ -1,5 +1,5 @@
 //! `--watch` of `nomi run` and `nomi test`: runs again whenever a file that the
-//! run is made from changes (cmd/nomi/watch.go, cmd/nomi/watch_cmd.go).
+//! run is made from changes.
 //!
 //! The files' times and sizes are read again and again, and no event of the
 //! system is asked for, so a file that an editor replaces is seen too. A run

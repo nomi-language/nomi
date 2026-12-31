@@ -1,5 +1,5 @@
 //! A program that grows as it runs: a session's inputs, each run after the ones
-//! before it (`vm.Machine.Extend` and `RunInput` in the Go tree).
+//! before it.
 //!
 //! Each input comes as the image of a whole program, which holds the
 //! declarations of the inputs before it too. What is new in it is added to the

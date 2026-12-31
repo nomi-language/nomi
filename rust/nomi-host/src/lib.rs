@@ -11,13 +11,11 @@
 //! the program's or some time to pass answers [`Reply::Ask`], and goes on when
 //! the engine has what it asked for (`ask`).
 //!
-//! `tests/cases.rs` checks what they answer against answers that the Go
-//! functions of the same names wrote (`hostPrefixes` in
-//! internal/stdlibadapters/hostexport_test.go names the modules). Scripts of
-//! file operations hold `files`, and the recorded programs of `nomi-vm` hold
-//! the others with an effect. No record starts a program of the operating
-//! system, so unit tests hold that part of `processes`. A function `find` does
-//! not have is one the engine does not run yet.
+//! `tests/cases.rs` checks what they answer against the committed cases.
+//! Scripts of file operations hold `files`, and the recorded programs of
+//! `nomi-vm` hold the others with an effect. No record starts a program of the
+//! operating system, so unit tests hold that part of `processes`. A function
+//! `find` does not have is one the engine does not run yet.
 //!
 //! Many of them are in `nomi-num`, `nomi-text`, `nomi-zones`, `nomi-locale`,
 //! `nomi-phrase`, `nomi-regex` and `nomi-crypto`. The rest are here, in a file for each
@@ -450,7 +448,7 @@ fn acting(name: &str) -> Option<Acting> {
     groups.into_iter().find_map(|acting| acting(name))
 }
 
-/// What an embedded file holds, or its SHA-256 (rt/embedded.go).
+/// What an embedded file holds, or its SHA-256.
 fn embedded(cx: &mut dyn Context, a: &[Value], contents: bool) -> Result<Reply, Halt> {
     let (handle, path) = (argument::<&Int>(a, 0)?, argument::<&str>(a, 1)?);
     let failed = |why: &str| {

@@ -1,5 +1,4 @@
-//! Where what a program prints goes, and `io.capture` and `io.replay`
-//! (rt/capture.go and internal/vm/capture.go).
+//! Where what a program prints goes, and `io.capture` and `io.replay`.
 //!
 //! Each test case collects what it prints, and so does each `io.capture` and
 //! `io.replay` call in progress. A write goes to the innermost.
@@ -56,7 +55,7 @@ struct Script {
 }
 
 /// What an `io.capture` or an `io.replay` in progress holds so far, as a
-/// debugger shows it (`CaptureView` in rt/capture.go).
+/// debugger shows it.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct CaptureView {
     pub output: String,
@@ -421,8 +420,8 @@ fn unescaped(line: &str) -> String {
     }
 }
 
-/// Where a transcript differs from its script already: the lines that are
-/// over, or the line of output that is not (`Divergence` in rt/capture.go).
+/// Where a transcript differs from its script already: the lines that are over,
+/// or the line of output that is not.
 fn divergence(script: &str, over: &str, line: &str) -> Option<String> {
     let want: Vec<&str> = script.lines().collect();
     let says = |at: usize, line: &str, what: &str| {

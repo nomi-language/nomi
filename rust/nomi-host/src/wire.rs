@@ -1,5 +1,5 @@
 //! `http/host`'s messages as a program reads them from its own readers and
-//! writes them to its own writers (internal/stdhttp/wire.go).
+//! writes them to its own writers.
 
 use nomi_num::Int;
 use nomi_rt::{Bytes, Halt, Opaque, Shared, Value};

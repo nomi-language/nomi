@@ -1,4 +1,4 @@
-//! A `Duration`'s text (rt/opaque.go).
+//! A `Duration`'s text.
 
 use nomi_num::Int;
 

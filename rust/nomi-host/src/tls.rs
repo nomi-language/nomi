@@ -1,6 +1,6 @@
-//! `std::tls`: a certificate with its key, the configuration of either side
-//! of a connection, and what is known of one once its handshake is done
-//! (internal/stdhttp/tls.go, and Go's crypto/tls).
+//! `std::tls`: a certificate with its key, the configuration of either side of
+//! a connection, and what is known of one once its handshake is done (Go's
+//! crypto/tls).
 //!
 //! `nomi_crypto::x509` reads and checks certificates as Go does, and rustls
 //! speaks TLS with ring's ciphers (`session`). Where there is no ring, which
@@ -274,7 +274,7 @@ impl Facts {
         self.protocol == "h2"
     }
 
-    /// `stateParts` of internal/stdhttp.
+    /// The parts of a connection's state.
     fn listed(&self, is_complete: bool) -> Vec<Vec<String>> {
         let own = self.own.as_ref().map(|own| own.0.leaf.info());
         let mut parts = vec![
@@ -380,7 +380,7 @@ impl Broke {
         }
     }
 
-    /// `tlsErrorParts` of internal/stdhttp.
+    /// The parts of an error of TLS.
     pub(crate) fn parts(&self) -> Parts {
         match self {
             Broke::Verification { text, peers } => {
@@ -393,7 +393,7 @@ impl Broke {
         }
     }
 
-    /// `netErr` of internal/stdhttp, of an operation on `address`.
+    /// The error of an operation on `address`.
     pub(crate) fn net_parts(&self, operation: &str, address: &str) -> Parts {
         match self {
             Broke::Verification { .. } | Broke::NotTls { .. } => self.parts(),

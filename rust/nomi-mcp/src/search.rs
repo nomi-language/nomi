@@ -220,8 +220,8 @@ fn entry(owner: &Owner, of: &Function, signature: String, doc: &str) -> Entry {
     }
 }
 
-/// The function `decl`, which a type's rule makes and no text writes. As in
-/// Go, what it takes has a name that no program writes (`rust/go-defects.md`).
+/// The function `decl`, which a type's rule makes and no text writes. What it
+/// takes has a name that no program writes (`rust/go-defects.md`).
 fn option_from(program: &Program, module: &str, decl: DeclId) -> Option<Entry> {
     let of = &program.decls[decl];
     if of.visibility != Visibility::Public {

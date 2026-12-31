@@ -1,4 +1,4 @@
-//! The operations of std's Range (internal/vm/rangehosts.go).
+//! The operations of std's Range.
 
 use std::cmp::Ordering;
 
@@ -44,7 +44,7 @@ impl Range {
     }
 
     /// How many elements a range over Codepoint has, which are the scalar
-    /// values between its ends (rt/codepointrange.go).
+    /// values between its ends.
     pub(crate) fn codepoints(&self) -> Option<Int> {
         let (start, stop) = (codepoint(&self.start)?, codepoint(self.stop.as_ref()?)?);
         if start > stop {

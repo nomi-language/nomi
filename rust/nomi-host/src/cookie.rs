@@ -1,5 +1,4 @@
-//! The cookies of std's `http/host`, as Go's `net/http` reads and writes them
-//! (internal/stdhttp/cookies.go).
+//! The cookies of std's `http/host`, as Go's `net/http` reads and writes them.
 
 use nomi_num::Int;
 use nomi_text::quote;

@@ -1,9 +1,8 @@
 //! What each code of a diagnostic means, longer than its message.
 //!
 //! The texts are in `explanations.txt`: a line with the code, and below it the
-//! text, each line of it indented. The Go server has them in its source
-//! (`internal/mcp/explain.go`), and the comparison of the two servers fails
-//! when one has a text that the other has not.
+//! text, each line of it indented. `every_code_is_explained` fails for a code
+//! without one.
 
 use nomi_text::quote::quote;
 use serde_json::{json, Value};

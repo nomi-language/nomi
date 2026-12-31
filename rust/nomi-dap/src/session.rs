@@ -1,5 +1,4 @@
-//! A launched program: how it starts, goes on, stops and ends
-//! (internal/dap/session.go).
+//! A launched program: how it starts, goes on, stops and ends.
 
 use std::collections::HashMap;
 use std::sync::{Arc, Mutex};

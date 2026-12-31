@@ -1,9 +1,9 @@
-//# The Go-backed half of std::compress: gzip, zlib and raw deflate over
-//# Go's compress packages (internal/stdcompress). A format is 0 for gzip,
-//# 1 for zlib and 2 for raw deflate, and a level is -1 for the default, 0
-//# for stored and 1 to 9. A failure is a kind (0 none, 1 corrupt, 2
-//# truncated, 3 too large, 4 another format), the format the header shows
-//# and a reason. It is internal; a program imports std::compress.
+//# The host functions of std::compress: gzip, zlib and raw deflate, whole or
+//# as a stream. A format is 0 for gzip, 1 for zlib and 2 for raw deflate, and
+//# a level is -1 for the default, 0 for stored and 1 to 9. A failure is a kind
+//# (0 none, 1 corrupt, 2 truncated, 3 too large, 4 another format), the format
+//# the header shows and a reason. It is internal; a program imports
+//# std::compress.
 
 import
     bytes.Bytes

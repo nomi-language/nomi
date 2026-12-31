@@ -1,6 +1,6 @@
 //! `http/host`'s `Jar`: the cookies a client was given, and which of them a
-//! request takes along, as Go's `net/http/cookiejar` has them without a list
-//! of public suffixes (internal/stdhttp/cookies.go).
+//! request takes along, as Go's `net/http/cookiejar` has them without a list of
+//! public suffixes.
 
 use std::net::IpAddr;
 use std::sync::Mutex;

@@ -150,7 +150,7 @@ impl Source {
 
     /// The rule of a type, as it is written. One of more than one line is on
     /// one, without the `end` of a lambda of one expression, when it still
-    /// parses there (`RuleText` in internal/analysis/subtype.go).
+    /// parses there.
     pub(crate) fn rule(&self, rule: &Node) -> String {
         let written = self.between(starts_at(rule), rule.head.span.end);
         if !written.contains('\n') {

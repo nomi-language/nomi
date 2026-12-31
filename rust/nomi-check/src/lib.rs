@@ -369,28 +369,13 @@
 //!
 //! # What is left out
 //!
-//! The crate reports every kind of error that Go does in the programs the test
-//! has; `tests/std/unported.txt` lists those it never reports, and is empty.
-//! The errors that differ are in `tests/std/programs.txt`, and
-//! `tests/std/details.txt` counts the hints and fixes that do. The errors
-//! differ for these reasons:
+//! A type that nothing decided is `_` in a message.
 //!
-//! - A type that nothing decided is `_` here, and `?`, `?1` or Go's own
-//!   `%!s(<nil>)` there.
-//! - Go names the field of a derived `ToJson` or `FromJson` as the field's
-//!   type is written, before it looks its names up. This crate names the type
-//!   that is meant, and says nothing of one that is unknown.
-//! - Go reports what follows from an error it has reported: a value of a
-//!   subtype whose parent is unknown, a lambda whose result is unknown, a name
-//!   inside a literal without field names, a tag inside an expression written
-//!   at file level.
-//! - This crate reports what follows from one: the bare `..` of an update by a
-//!   function that an import did not find.
-//! - Go reads `True` and `False` as `Bool`'s in a program that declares types
-//!   of those names, takes a second import of a name that found no file for
-//!   the one that did, and reads the `Some` of `[..Some(x)]` as a type.
-//! - The test checks the bodies of a program's own files alone, so a read of the
-//!   app's fields through a function of std is not seen. [`check`] sees it.
+//! An error is reported once, where it is. A value of a subtype whose parent is
+//! unknown, a lambda whose result is unknown, a name inside a literal without
+//! field names, and a tag inside an expression written at file level get no error
+//! of their own beside it. The bare `..` of an update by a function that an
+//! import did not find does.
 //!
 //! A catalog that nothing reads, for a locale the package does not list or a
 //! Nomi file it does not have, is not reported: it is found by reading the

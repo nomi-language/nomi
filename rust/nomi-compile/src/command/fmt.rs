@@ -1,4 +1,4 @@
-//! `nomi fmt`: formats files (cmd/nomi/fmt_cmd.go).
+//! `nomi fmt`: formats files.
 
 use std::io::Read;
 use std::path::Path;

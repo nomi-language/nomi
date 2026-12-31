@@ -19,8 +19,7 @@ pub struct Project {
     pub files: Files,
 }
 
-/// In the order that Go's tests have them (`fuzzProjects` in
-/// `internal/analysis`), which a saved input counts in.
+/// A saved input counts in this order.
 pub static PROJECTS: LazyLock<Vec<Project>> = LazyLock::new(|| {
     let small = |name: &str, text: &str| Project {
         name: name.to_string(),

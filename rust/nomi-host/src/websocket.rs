@@ -1,6 +1,5 @@
 //! `http/host`'s WebSockets: the frames of RFC 6455 over a connection whose
-//! handshake is done, and the closing handshake
-//! (internal/websocket/websocket.go).
+//! handshake is done, and the closing handshake.
 //!
 //! One operation reads at a time and one writes, and the others wait for their
 //! turn. A ping is answered by whichever is reading. The pings that this end
@@ -8,7 +7,7 @@
 //!
 //! With permessage-deflate agreed (RFC 7692), a message is sent compressed when
 //! that is shorter, and each is compressed by itself, since neither end keeps
-//! its window from one to the next (internal/websocket/deflate.go).
+//! its window from one to the next.
 
 use std::io::{Error, ErrorKind};
 use std::sync::atomic::{AtomicI64, Ordering};

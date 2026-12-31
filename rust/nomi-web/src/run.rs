@@ -1,5 +1,4 @@
-//! Compiles a block and runs it (`runSource`, `finish` and `tool` in
-//! cmd/nomi-wasm).
+//! Compiles a block and runs it.
 
 use std::cell::RefCell;
 use std::collections::{BTreeMap, BTreeSet};
@@ -26,8 +25,7 @@ use crate::input;
 use crate::reference::{loaded, TEST};
 use crate::screen::Recorder;
 
-/// The root of the file system that a block's program finds
-/// (`BlockRoot` in vmhost).
+/// The root of the file system that a block's program finds.
 const WORK: &str = "/work";
 
 /// The host function that is given a sound alone.
@@ -219,7 +217,7 @@ impl Ready {
     }
 
     /// Whether a run of its program draws, and whether it hands over a sound
-    /// alone (`Presents` in vmhost/display.go).
+    /// alone.
     pub fn presents(&self) -> (bool, bool) {
         let draws = self.calls(|x| x.starts_with("canvas/") && x != PLAY);
         (draws, self.calls(|x| x == PLAY))
@@ -402,8 +400,8 @@ fn reference_cases(module: &str, body: &str, context: &str) -> Result<Cases, Unm
 }
 
 /// Runs a tool of a package that the block has or names, and answers the
-/// block's source with what it wrote (`ToolMarked` in vmhost/tool.go), beside
-/// the files whose contents it read ([`Ready::read`]).
+/// block's source with what it wrote, beside the files whose contents it read
+/// ([`Ready::read`]).
 pub fn tool(root: &Path, source: &str, package: &str, name: &str) -> (Value, BTreeSet<String>) {
     let read = Block::read(source).and_then(|block| match &block.refused {
         Some(why) => Err(why.clone()),

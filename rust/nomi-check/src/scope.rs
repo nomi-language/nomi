@@ -163,8 +163,7 @@ pub(crate) fn dependencies_first(sources: &Sources, program: &Program) -> Vec<Fi
     out
 }
 
-/// What every program has of std, with all that these import (`stdBaseModules`
-/// in std/shared.go).
+/// What every program has of std, with all that these import.
 const BASE: [&str; 3] = [PRELUDE, "std/assertions", "std/io"];
 
 /// The modules of std that the program reaches: those every one has, those that

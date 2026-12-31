@@ -15,16 +15,12 @@ pub const GUIDES: [&str; 7] = [
     "CONTRIBUTING.md",
 ];
 
-/// A test or a fuzz target of Go's, or the start of the names of several, as
-/// `-run` takes one.
-const GO_TEST: &str = r"\b((?:Test|Fuzz)[A-Z_][A-Za-z0-9_]*)";
-
-/// A test of Rust's. Its name is a sentence, so a name in code of three words
+/// A test. Its name is a sentence, so a name in code of three words
 /// or more is one.
 const TEST: &str = "`([a-z0-9]+(?:_[a-z0-9]+){2,})`";
 
 /// A path below a directory at the root.
-const PATH: &str = r#"(?:^|[\s(`'"])\.?/?((?:internal|cmd|vmhost|vmrunner|hostadapt|std|rt|lib|rust|scripts|editors|tour|docs|testdata|tests|tree-sitter-nomi|benchmarks)/[A-Za-z0-9_./<>*-]*)"#;
+const PATH: &str = r#"(?:^|[\s(`'"])\.?/?((?:std|lib|rust|scripts|editors|tour|docs|testdata|tests|tree-sitter-nomi|benchmarks)/[A-Za-z0-9_./<>*-]*)"#;
 
 const VARIABLE: &str = r"\b(NOMI_[A-Z0-9_]*[A-Z0-9])";
 
@@ -57,23 +53,14 @@ fn declared(of: &[&str], pattern: &str) -> BTreeSet<String> {
 
 #[test]
 fn the_guides_name_tests_that_there_are() {
-    let go = declared(&["*_test.go"], r"(?m)^func ((?:Test|Fuzz)\w+)\(");
-    let starts = |x: &str| {
-        go.range(x.to_string()..)
-            .next()
-            .is_some_and(|y| y.starts_with(x))
-    };
-    let (mut problems, _) = unknown(GO_TEST, "the test", &starts);
-
     let own = declared(&["rust/*.rs"], r"(?m)^\s*fn (\w+)\(");
     assert!(
         own.len() > 1000,
         "the Rust sources have {} functions",
         own.len()
     );
-    let (more, count) = unknown(TEST, "the test", &|x| own.contains(x));
-    problems.extend(more);
-    assert!(count > 10, "the guides name {count} tests of Rust's");
+    let (problems, count) = unknown(TEST, "the test", &|x| own.contains(x));
+    assert!(count > 10, "the guides name {count} tests");
     none(&problems);
 }
 
@@ -107,14 +94,14 @@ fn the_guides_name_paths_that_there_are() {
 /// A variable is there when code reads it or sets it.
 #[test]
 fn the_guides_name_variables_that_there_are() {
-    let code = ["*.go", "*.rs", "*.sh", "*.mjs", "*.js", "*.yml", "Makefile"];
+    let code = ["*.rs", "*.sh", "*.mjs", "*.js", "*.yml", "Makefile"];
     let all = declared(&code, VARIABLE);
     let (problems, count) = unknown(VARIABLE, "the variable", &|x| all.contains(x));
     assert!(count > 50, "the guides name {count} variables");
     none(&problems);
 }
 
-/// `cargo -p nomi-vm --test records`, in a guide, in a script and in what a
+/// `cargo test -p nomi-vm --test fuzz`, in a guide, in a script and in what a
 /// change is checked with.
 #[test]
 fn a_command_names_a_crate_and_a_test_of_it() {

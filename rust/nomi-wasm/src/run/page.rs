@@ -1,5 +1,4 @@
-//! Modules that the page's own engine runs, `WebAssembly` in JavaScript
-//! (internal/stdwasm/engine_js.go).
+//! Modules that the page's own engine runs, `WebAssembly` in JavaScript.
 //!
 //! # The door
 //!
@@ -164,8 +163,7 @@ fn bits_of(types: &[Type], crossed: &[u8]) -> Vec<u64> {
 // --- Modules --------------------------------------------------------------
 
 /// What the memory of an instance has when the program names no limit, 256 MiB
-/// in pages (`DefaultLimit` in internal/stdwasm/wasm.go). A module is compiled
-/// for that first.
+/// in pages. A module is compiled for that first.
 const USUAL: u32 = 4096;
 
 /// A compiled module.

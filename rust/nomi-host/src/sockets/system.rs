@@ -1,6 +1,6 @@
 //! The operating system's sockets, made and set by `socket2`: what is set of
-//! one before it has an address, and the options of one that is open
-//! (internal/stdhttp/sockopt.go, and what Go's `net` sets itself).
+//! one before it has an address, and the options of one that is open (with what
+//! Go's `net` sets itself).
 
 use std::io::Error;
 use std::net::{IpAddr, Ipv4Addr, Ipv6Addr, Shutdown, SocketAddr};

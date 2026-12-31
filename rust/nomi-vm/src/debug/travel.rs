@@ -1,4 +1,4 @@
-//! Going back (internal/vm/debugtravel.go).
+//! Going back.
 //!
 //! The debugger counts the statements that the program comes to, and keeps
 //! the answer of each call that reaches outside it. To go back, the program

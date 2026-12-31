@@ -1,8 +1,7 @@
-;; Imports of floats and of an i64 called through exports, an import
-;; called after the memory grew, and a recursion that overflows the
-;; stack, over a memory with a maximum that the module does not export.
-;; crossing.wasm is this module as internal/stdwasm/fixtures_test.go
-;; assembles it.
+;; Imports of floats and of an i64 called through exports, an import called
+;; after the memory grew, and a recursion that overflows the stack, over a
+;; memory with a maximum that the module does not export. crossing.wasm is this
+;; module, assembled.
 (module
   (import "env" "float" (func $float (param f64 f32) (result f64 f32)))
   (import "env" "shout" (func $shout (param i32 i32)))

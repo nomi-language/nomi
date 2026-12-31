@@ -1,5 +1,4 @@
-//! What an expression comes to at a stop or at a breakpoint
-//! (internal/dap/evaluate.go and onvm.go).
+//! What an expression comes to at a stop or at a breakpoint.
 //!
 //! A name, and a path of fields from one (`p.x`, `pair.first`), is read of the
 //! program as it stands. Any other expression is compiled as a function whose
@@ -31,9 +30,8 @@ use crate::session::Session;
 /// Ends an expression that may do what is refused otherwise.
 const ALLOWS: &str = "// allow effects";
 
-/// How many instructions an expression may take. Go counts calls and turns of
-/// a loop, a million of them, and that is what the message says. A turn takes
-/// up to some tens of instructions.
+/// How many instructions an expression may take. The message says a million
+/// calls and turns of a loop, and a turn takes up to some tens of instructions.
 const STEPS: u64 = 50_000_000;
 const TIME: Duration = Duration::from_secs(2);
 

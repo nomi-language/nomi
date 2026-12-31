@@ -20,8 +20,8 @@
 //! blocks. [`bundle`] holds the module that the site loads to the same blocks.
 //!
 //! `harvest` is a directory of them, `tests/harvest` beside this one, for the
-//! programs that only the tests of the Go compiler and engine had. Its records
-//! hold their programs, and [`harvest`] reads and writes it. Its `differ.txt`
+//! programs that are in no other file of this repository. Its records hold
+//! their programs, and [`harvest`] reads and writes it. Its `differ.txt`
 //! lists the records that do not come out: the check fails on one that is not
 //! there, and on one there that comes out.
 //!
@@ -205,24 +205,6 @@ fn the_files_are_what_their_records_are_written_as() -> Result<(), String> {
     Ok(())
 }
 
-/// Adds the programs that tests of Go's wrote to the directory `NOMI_HARVEST`,
-/// with what the Go command `NOMI_GO` answers.
-#[test]
-fn the_harvest_is_brought_in() -> Result<(), String> {
-    let Some(raw) = std::env::var_os("NOMI_HARVEST") else {
-        return Ok(());
-    };
-    let go = std::env::var_os("NOMI_GO").ok_or("NOMI_GO names no Go command")?;
-    let repository = repository()?;
-    let path = place(&repository, HARVEST);
-    let mut golden = harvest::read(&path)?;
-    let commands = Commands::new(go.into(), &repository)?.keeping();
-    harvest::import(Path::new(&raw), &commands, &repository, &mut golden)?;
-    // Written first: an hour of answers is not lost to a directory that stays.
-    harvest::write(&path, golden)?;
-    commands.end()
-}
-
 #[test]
 fn programs_print_what_is_recorded() -> Result<(), String> {
     let Ok(text) = std::env::var("NOMI_EXPECT") else {
@@ -291,7 +273,9 @@ impl Run {
                     _ => None,
                 });
                 let names = golden.records.keys().chain(new);
-                let dir = self.repository.join("internal/irbuild/testdata");
+                let dir = self
+                    .repository
+                    .join("rust/nomi-cli/tests/fixtures/lowering");
                 Ok(commands::named(&dir, names))
             }
             HARVEST => Ok(harvest::sources(golden)),

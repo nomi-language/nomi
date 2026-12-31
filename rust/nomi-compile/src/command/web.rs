@@ -1,6 +1,5 @@
 //! `nomi build --web`: writes a program as a folder that a static host serves,
-//! with a page that runs it (cmd/nomi/build_web.go). `serve` is `nomi run
-//! --web`.
+//! with a page that runs it. `serve` is `nomi run --web`.
 //!
 //! The folder holds `app.wasm`, which is the engine for a page (`nomi-page`)
 //! with the program's image in a custom section, `nomi.js`, which loads it, the
@@ -28,17 +27,13 @@ use super::{refused, say, Ended, Standard};
 
 pub(super) mod serve;
 
-/// The section of `app.wasm` that has the program's image
-/// (`vmrunner.WasmSectionName`).
+/// The section of `app.wasm` that has the program's image.
 const SECTION: &str = "nomi.image";
 
-/// `nomi.js` up to where the page's script begins, and that script, which the
-/// Go command's `nomi.js` has too.
+/// The page's script, which is also the worker's.
 const LOADER: &str = include_str!("../../../nomi-page/web/nomi.js");
-const PAGE: &str = include_str!("../../assets/nomi.js");
-const PAGE_BEGINS: &str = "// serveThePage answers the page's messages";
 
-/// The page, as a template of Go's.
+/// The page, as a template that [`index`] fills.
 const INDEX: &str = include_str!("../../assets/index.html");
 
 /// The scripts that run a program.
@@ -190,7 +185,7 @@ fn files_of(entry: &Path, allowed: &[String]) -> Result<Vec<(String, Vec<u8>)>, 
     let title = title(entry);
     let mut files = vec![
         ("app.wasm".to_string(), app),
-        ("nomi.js".to_string(), loader().into()),
+        ("nomi.js".to_string(), LOADER.into()),
         ("nomi.d.ts".to_string(), declared.into()),
         (
             "index.html".to_string(),
@@ -216,11 +211,6 @@ fn add_section(module: &mut Vec<u8>, image: &[u8]) {
     module.extend(section_length(name.len() + image.len()));
     module.extend(name);
     module.extend(image);
-}
-
-fn loader() -> String {
-    let page = PAGE.find(PAGE_BEGINS).map_or("", |at| &PAGE[at..]);
-    format!("{LOADER}{page}")
 }
 
 /// The page of a program, which has a canvas when that draws.
@@ -323,19 +313,6 @@ impl Statics {
 #[cfg(test)]
 mod tests {
     use super::*;
-
-    #[test]
-    fn the_loader_is_whole() {
-        let text = loader();
-        for part in [
-            "import { runProgram }",
-            "const SECTION =",
-            "export async function run(",
-        ] {
-            assert_eq!(text.matches(part).count(), 1, "{part}");
-        }
-        assert!(!text.contains("installGo"));
-    }
 
     #[test]
     fn a_page_has_a_canvas_when_its_program_draws() {

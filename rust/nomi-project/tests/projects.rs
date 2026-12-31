@@ -1,36 +1,30 @@
-//! Each project that `TestProjectExport` (internal/analysis) loads, loaded
-//! here with the same answer: the manifest, the packages, what each import in
-//! each file names, or the error.
+//! Each committed project, loaded with the answer that is written of it: the
+//! manifest, the packages, what each import in each file names, or the error.
 //!
 //! `cases/projects.txt` holds them in the form of nomi-syntax's
 //! `tests/sources`: the text of each file (`file`), and what loads from each
 //! directory, as a run does and as a check does (`project` and `strict`).
-//! `$HERE` is the directory that the test writes the files to. The export has
-//! projects of the repository too, and `NOMI_PROJECT_CASES` names its directory.
+//! `$HERE` is the directory that the test writes the files to.
 
 use std::borrow::Cow;
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, LazyLock};
 
-use export::{parse, Json};
 use nomi_locale::Data;
 use nomi_project::files::root_of;
-use nomi_project::manifest::{DependencyEffects, Effects, OwnEffects, Requirement};
-use nomi_project::{missing_hint, Manifest, Origin, Problem, Project, Settings};
+use nomi_project::{missing_hint, Manifest, Origin, Project, Settings};
 
-#[allow(dead_code)]
-#[path = "../../nomi-build/tests/go/json.rs"]
-mod export;
 #[allow(dead_code)]
 #[path = "../../nomi-text/tests/json/mod.rs"]
 mod json;
 #[allow(dead_code)]
+mod reader;
+#[allow(dead_code)]
 #[path = "../../nomi-syntax/tests/sources/mod.rs"]
 mod sources;
+use reader::Json;
 use sources::Answer;
-
-const EXPORT: &str = "NOMI_PROJECT_CASES";
 
 fn locales() -> &'static Data {
     static ALL: LazyLock<Data> = LazyLock::new(|| {
@@ -59,9 +53,6 @@ fn settings(cache: PathBuf, std: PathBuf, main: Option<PathBuf>, is_strict: bool
 
 #[test]
 fn projects_load_the_same() -> Result<(), String> {
-    if let Some(dir) = std::env::var_os(EXPORT) {
-        return exported(Path::new(&dir));
-    }
     let own = std::env::temp_dir().canonicalize().unwrap();
     let own = own.join(format!("nomi-projects-{}", std::process::id()));
     let done = committed(&own);
@@ -138,20 +129,20 @@ fn committed(own: &Path) -> Result<(), String> {
         let ours = match Project::load(&at, &settings) {
             Err(why) => format!("refused: {why}"),
             Ok(project) => {
-                let parts = compare(&project, &queries(&imports));
-                let parts = parts.iter().map(|x| format!("{}: {}", x.what, x.ours));
+                let parts = loaded(&project, &queries(&imports));
+                let parts = parts.iter().map(|(what, is)| format!("{what}: {is}"));
                 parts.collect::<Vec<_>>().join("\n")
             }
         };
-        let (ours, go) = (plain(&ours), text("loads"));
-        if ours != go {
+        let (ours, wanted) = (plain(&ours), text("loads"));
+        if ours != wanted {
             let (population, name) = (&case.population, &case.name);
-            wrong.push(format!("{population} {name}: {ours}\n  is to be: {go}"));
+            wrong.push(format!("{population} {name}: {ours}\n  is to be: {wanted}"));
             let answer = Answer::Text(ours.into_bytes());
             case.answers.insert("loads".to_string(), answer);
         }
     }
-    if json::is_writing(EXPORT) {
+    if json::is_writing() {
         let text = sources::written(&all, &["main", "imports", "loads"]);
         std::fs::write(&name, text).unwrap();
         return Ok(());
@@ -164,7 +155,7 @@ fn committed(own: &Path) -> Result<(), String> {
     }
 }
 
-/// The files and the imports to look up, as the export has them: a line for a
+/// The files and the imports to look up: a line for a
 /// file, with its package's key after a `|`, and one for each of its imports,
 /// after a space.
 fn queries(text: &str) -> Json<'_> {
@@ -192,133 +183,30 @@ fn queries(text: &str) -> Json<'_> {
     Json::Map(vec![("files", Json::List(files.collect()))])
 }
 
-fn exported(dir: &Path) -> Result<(), String> {
-    let cases = dir.join("projects.json");
-    let cases = std::fs::read_to_string(&cases).map_err(|x| format!("{}: {x}", cases.display()))?;
-    let cases = parse(&cases)?;
-    let mut counts = BTreeMap::<&str, usize>::new();
-    let mut wrong = Vec::new();
-    for case in cases.list("projects") {
-        let main = Some(case.text("main")).filter(|x| !x.is_empty());
-        let settings = settings(
-            cases.text("cache").into(),
-            cases.text("std").into(),
-            main.map(PathBuf::from),
-            case.flag("strict"),
-        );
-        let root = Path::new(case.text("root"));
-        let mut differs = Vec::new();
-        match (Project::load(root, &settings), case.text("error")) {
-            (Err(why), "") => differs.push(format!("refused: {why}")),
-            (Ok(_), why) if !why.is_empty() => differs.push(format!("loaded, and Go says: {why}")),
-            (Err(why), go) => {
-                *counts.entry("refused").or_default() += 1;
-                if !says_the_same(&why, go) {
-                    differs.push(format!("says: {why}\n    Go says: {go}"));
-                }
-            }
-            (Ok(project), _) => {
-                *counts.entry("loaded").or_default() += 1;
-                let parts = compare(&project, case).into_iter();
-                let parts = parts.filter(|x| x.ours != x.go);
-                differs.extend(
-                    parts.map(|x| format!("{} is {}\n    Go has {}", x.what, x.ours, x.go)),
-                );
-            }
-        }
-        let how = if settings.is_strict { ", strict" } else { "" };
-        let differs = differs.into_iter();
-        wrong.extend(differs.map(|x| format!("{}{how}: {x}", root.display())));
-    }
-    println!("{counts:?}");
-    assert!(counts.get("loaded").is_some_and(|x| *x > 80), "{counts:?}");
-    match wrong.is_empty() {
-        true => Ok(()),
-        false => Err(format!("{} differ:\n{}", wrong.len(), wrong.join("\n"))),
-    }
-}
-
-/// Whether the messages are one. Those of the TOML parsers have other words
-/// for a text that is no TOML, and Go's decoder writes out the Go type of a
-/// table with no name.
-fn says_the_same(ours: &Problem, go: &str) -> bool {
-    let ours = ours.to_string();
-    if ours == go {
-        return true;
-    }
-    let place = |x: &str| {
-        let (place, rest) = x.split_once(": toml: line ")?;
-        let line = rest.split([':', ' ']).next()?;
-        Some(format!("{place} {line}"))
-    };
-    let is_syntax = !go.contains("destination has type") && !go.contains("type mismatch");
-    let is_unnamed = go.contains("type mismatch for struct {");
-    let found = |x: &str| x.rsplit(": ").next().map(String::from);
-    (is_syntax && place(go).is_some() && place(&ours) == place(go))
-        || (is_unnamed && found(&ours) == found(go))
-}
-
-/// A part of what loaded, here and in Go.
-struct Part {
-    what: String,
-    ours: String,
-    go: String,
-}
-
-/// What loaded, beside what `case` has of it.
-fn compare(project: &Project, case: &Json) -> Vec<Part> {
+/// The parts of what loaded, each by its name, with each import of `queries`.
+fn loaded(project: &Project, queries: &Json) -> Vec<(String, String)> {
     let mut parts = Vec::new();
-    let mut same = |what: String, ours: String, go: String| parts.push(Part { what, ours, go });
+    let mut add = |what: String, is: String| parts.push((what, is));
     let manifest = project.own().manifest.as_deref();
     let own = &project.own().root;
     let written = manifest.map(|x| fields(x, own));
-    same(
-        "the manifest".into(),
-        written.unwrap_or_default(),
-        go_fields(case.get("manifest")),
-    );
+    add("the manifest".into(), written.unwrap_or_default());
     let missing: Vec<_> = project.missing.iter().map(|x| x.to_string()).collect();
-    let texts = |x: &Json| x.items().iter().map(|x| x.str().to_string()).collect();
-    let go: Vec<String> = texts(case.get("missing"));
-    same(
-        "what is missing".into(),
-        format!("{missing:?}"),
-        format!("{go:?}"),
-    );
+    add("what is missing".into(), format!("{missing:?}"));
     if !missing.is_empty() {
         assert!(missing_hint(&project.missing).contains(&missing[0]));
     }
     let workspace = project.workspace.as_ref();
     let workspace = workspace.map(|x| (x.root.clone(), x.members.clone()));
-    let go = Some(case.get("workspace"))
-        .filter(|x| !x.is_null())
-        .map(|x| {
-            let members = texts(x.get("members")).into_iter().map(PathBuf::from);
-            (PathBuf::from(x.text("root")), members.collect::<Vec<_>>())
-        });
-    same(
-        "the workspace".into(),
-        format!("{workspace:?}"),
-        format!("{go:?}"),
-    );
-    let ours: Vec<_> = project
-        .packages
-        .iter()
-        .map(|x| package(x, manifest))
-        .collect();
-    let go: Vec<_> = case
-        .list("packages")
-        .iter()
-        .map(|x| go_package(x, manifest))
-        .collect();
-    same("packages".into(), ours.join("\n"), go.join("\n"));
-    for file in case.list("files") {
+    add("the workspace".into(), format!("{workspace:?}"));
+    let packages = project.packages.iter().map(|x| package(x, manifest));
+    add("packages".into(), packages.collect::<Vec<_>>().join("\n"));
+    for file in queries.list("files") {
         let key = file.text("package");
         let root = root_of(Path::new(file.text("path")), None);
-        same(
+        add(
             format!("the root of {}", file.text("path")),
             root.display().to_string(),
-            file.text("root").to_string(),
         );
         let Some(from) = project.packages.iter().position(|x| x.key == key) else {
             continue;
@@ -326,7 +214,7 @@ fn compare(project: &Project, case: &Json) -> Vec<Part> {
         for import in file.list("imports") {
             let path: Vec<&str> = import.text("path").split('/').collect();
             let Some(target) = project.target(from, &path) else {
-                same(format!("{path:?}"), "none".into(), "a target".into());
+                add(format!("{path:?}"), "none".into());
                 continue;
             };
             let found = project.file(&target).unwrap_or_default();
@@ -334,21 +222,12 @@ fn compare(project: &Project, case: &Json) -> Vec<Part> {
             let holds = holds.map(|x| (x.files, x.directories, x.is_package));
             let into = &project.packages[target.package].key;
             let named = target.is_named;
-            let ours = format!(
+            let is = format!(
                 "{into} {} {named} {} {holds:?}",
                 project.key(&target),
                 found.display()
             );
-            let holds = Some(import.get("directory")).filter(|x| !x.is_null());
-            let holds = holds.map(|x| {
-                let [files, directories]: [Vec<String>; 2] =
-                    ["files", "directories"].map(|name| texts(x.get(name)));
-                (files, directories, x.flag("package"))
-            });
-            let [into, key, found] = ["package", "key", "file"].map(|x| import.text(x));
-            let named = import.flag("named");
-            let go = format!("{into} {key} {named} {found} {holds:?}");
-            same(format!("{path:?} in {}", file.text("path")), ours, go);
+            add(format!("{path:?} in {}", file.text("path")), is);
         }
     }
     parts
@@ -357,7 +236,7 @@ fn compare(project: &Project, case: &Json) -> Vec<Part> {
 fn package(x: &nomi_project::Package, own: Option<&Manifest>) -> String {
     let mut names = x.names.clone();
     if x.key.is_empty() {
-        // Go has the project's own name apart, but for a tool's.
+        // The project's own name is in its manifest.
         own.map(|own| names.remove(&own.name));
     }
     let release = match &x.origin {
@@ -376,93 +255,10 @@ fn package(x: &nomi_project::Package, own: Option<&Manifest>) -> String {
     )
 }
 
-fn go_package(x: &Json, own: Option<&Manifest>) -> String {
-    let names = x.get("names").fields().iter();
-    let mut names: BTreeMap<_, _> = names.map(|(name, key)| (*name, key.str())).collect();
-    if x.text("key").is_empty() {
-        own.map(|own| names.remove(&*own.name));
-    }
-    let how = match (x.text("key"), x.flag("local")) {
-        ("", _) => "",
-        (_, true) => "directory ",
-        (_, false) => "fetched ",
-    };
-    let release = match how {
-        "" => String::new(),
-        _ => format!("{how}{} {}", x.text("id"), x.text("version")),
-    };
-    let (key, root) = (x.text("key"), x.text("root"));
-    let (direct, via) = (x.flag("direct"), x.text("via"));
-    format!("{key} {root} {names:?} {release} {direct} {via}")
-}
-
 fn fields(x: &Manifest, root: &Path) -> String {
     let entries = x.entries(root);
     let carried = x.carried_locales();
     let mut x = x.clone();
     (x.path, x.nomi) = (PathBuf::new(), None);
     format!("{x:#?} {entries:?} {carried:?}")
-}
-
-/// The manifest that Go read, as the crate's own.
-fn go_fields(x: &Json) -> String {
-    if x.is_null() {
-        return String::new();
-    }
-    let texts = |x: &Json, name: &str| -> Vec<String> {
-        let list = x.list(name).iter();
-        list.map(|x| x.str().to_string()).collect()
-    };
-    let some = |x: &Json, name: &str| x.has(name).then(|| texts(x, name));
-    let text = |x: &Json, name: &str| x.text(name).to_string();
-    let keyed = |x: &Json, name: &str| -> BTreeMap<String, Vec<String>> {
-        let list = x.list(name).iter();
-        list.map(|x| (text(x, "key"), texts(x, "effects")))
-            .collect()
-    };
-    let entry = |x: &Json| Requirement {
-        name: text(x, "name"),
-        id: nomi_project::Id {
-            repo: text(x, "repo"),
-            subdir: text(x, "subdir"),
-        },
-        version: text(x, "version"),
-        dir: text(x, "dir"),
-        effects: some(x, "effects"),
-        effects_in_tests: some(x, "effects_in_tests"),
-    };
-    let lists = x.get("effects");
-    let own = Some(lists.get("self")).filter(|x| !x.is_null());
-    let dependencies = Some(lists.get("dependencies")).filter(|x| !x.is_null());
-    let effects = Effects {
-        own: own.map(|x| OwnEffects {
-            entries_required: x.flag("required"),
-            effects: texts(x, "effects"),
-            effects_in_tests: texts(x, "in_tests"),
-            modules: Some(keyed(x, "modules")).filter(|x| !x.is_empty()),
-        }),
-        dependencies: dependencies.map(|x| DependencyEffects {
-            entries_required: x.flag("required"),
-            effects: some(x, "effects"),
-            effects_in_tests: texts(x, "in_tests"),
-            entries: keyed(x, "entries"),
-            entries_in_tests: keyed(x, "entries_in_tests"),
-        }),
-    };
-    let made = Manifest {
-        path: PathBuf::new(),
-        name: text(x, "name"),
-        nomi: None,
-        entry_points: texts(x, "entry_points"),
-        dependencies: x.list("dependencies").iter().map(entry).collect(),
-        locales: some(x, "locales"),
-        partial_locales: texts(x, "partial_locales"),
-        source_locale: text(x, "source_locale"),
-        catalogs: text(x, "catalogs"),
-        web_embedded: some(x, "web_embedded"),
-        custom_currencies: texts(x, "custom_currencies"),
-        effects: Some(effects).filter(|_| !lists.is_null()),
-    };
-    let (entries, carried) = (texts(x, "entries"), some(x, "carried"));
-    format!("{made:#?} {entries:?} {carried:?}")
 }

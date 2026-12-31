@@ -165,7 +165,7 @@ impl Ending {
     }
 }
 
-/// What one operation has at a time, as what the lock of a Go stream guards.
+/// What one operation has at a time.
 pub(crate) enum Lent<T, C = ()> {
     Here(T),
     /// An operation has it, and others wait for it.

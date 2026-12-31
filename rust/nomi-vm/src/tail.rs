@@ -1,5 +1,4 @@
-//! Which calls replace the frame that makes them: `ir.TailTransfers`
-//! (internal/ir/tail.go).
+//! Which calls replace the frame that makes them: `ir.TailTransfers`.
 //!
 //! The compiler marks each call written in tail position. Whether nothing is
 //! left to do after one is a fact of the graph: its value reaches a plain

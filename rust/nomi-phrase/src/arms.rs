@@ -1,5 +1,4 @@
-//! The arms that a language needs of a text, for an editor to write
-//! (internal/mf2, arms.go).
+//! The arms that a language needs of a text, for an editor to write.
 
 use std::ops::Range;
 

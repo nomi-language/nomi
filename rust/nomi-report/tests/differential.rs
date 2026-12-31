@@ -1,9 +1,7 @@
-//! Every report reads as the Go runtime's does.
+//! Every report reads as the committed one does.
 //!
-//! `TestReportExport` (rt/reportexport_test.go) writes one JSON object to a
-//! line, what happened in a run and what the Go reporter printed for it.
-//! `cases/reports.txt` holds a sample of them, and `NOMI_REPORT_CASES` names
-//! another file to read instead.
+//! Each line of `cases/reports.txt` is one JSON object: what happened in a run
+//! and what is printed for it.
 
 use std::collections::BTreeMap;
 
@@ -16,8 +14,8 @@ mod json;
 use json::Json;
 
 #[test]
-fn every_exported_case_agrees() {
-    let file = json::cases("NOMI_REPORT_CASES", "reports.txt");
+fn every_case_agrees() {
+    let file = json::cases("reports.txt");
     let mut counts: BTreeMap<&str, usize> = BTreeMap::new();
     let mut failures = Vec::new();
     let mut written = BTreeMap::new();
@@ -41,7 +39,7 @@ fn every_exported_case_agrees() {
     for (kind, _) in KINDS {
         assert!(counts.contains_key(kind), "the file has no {kind} case");
     }
-    if json::write("NOMI_REPORT_CASES", "reports.txt", &file, &written) {
+    if json::write("reports.txt", &file, &written) {
         return;
     }
     assert!(
@@ -56,7 +54,7 @@ fn every_exported_case_agrees() {
 type Answers = Vec<(&'static str, Option<Json>)>;
 type Answering = fn(&Json) -> Answers;
 
-/// What the crate answers for each kind of case the Go test writes.
+/// What the crate answers for each kind of case.
 const KINDS: &[(&str, Answering)] = &[
     ("format", format),
     ("judge", judge),

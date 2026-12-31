@@ -1,5 +1,4 @@
-//! What an editor offers for the catalogs of translations (internal/lsp,
-//! catalogs.go, catalog_nouns.go and code_action_plural.go).
+//! What an editor offers for the catalogs of translations.
 
 use std::fs;
 use std::ops::Range;

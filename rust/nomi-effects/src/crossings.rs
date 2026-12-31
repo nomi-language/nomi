@@ -5,11 +5,10 @@ use std::sync::LazyLock;
 
 use crate::classes::Class;
 
-/// A line for each function that a host answers for std, as the Go compiler
-/// declares it (`internal/stdlibbindings`, and the table in
-/// `internal/vm/vm.go`): its key, what it is, the module of std that declares
-/// it, what an evaluation that acts on nothing cannot call it for, the name it is
-/// written by when that is not its key, and what it needs of the machine.
+/// A line for each function that a host answers for std: its key, what it is,
+/// the module of std that declares it, what an evaluation that acts on nothing
+/// cannot call it for, the name it is written by when that is not its key, and
+/// what it needs of the machine.
 const TABLE: &str = include_str!("crossings.txt");
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

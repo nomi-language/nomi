@@ -1,6 +1,5 @@
 //! The breakpoints of lines and functions, and what one decides when the
-//! program comes to it (internal/dap/breakpoints.go and funcbreak.go), in this
-//! order:
+//! program comes to it, in this order:
 //!
 //! 1. The condition. When it is false the breakpoint does nothing. One that
 //!    cannot be evaluated stops the program and says why.

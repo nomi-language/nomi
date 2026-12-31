@@ -31,8 +31,7 @@ pub use iter::known as is_iter_operation;
 pub use crate::input::Instance;
 
 /// The most types that a type of an instance is made of ([`Tables::size`]):
-/// itself, and as many in its arguments as `typeInstSizeCap`
-/// (internal/irbuild/generictype.go) allows.
+/// itself, and 256 in its arguments.
 const MOST_TYPES: u32 = 257;
 
 /// A value an expression left in a temporary.

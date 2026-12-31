@@ -1,6 +1,6 @@
 //! What `net/http` answers for the content of a file: the whole of it, the
 //! ranges a request asks for, or that the client has it already (`ServeContent`
-//! in net/http's fs.go, internal/stdhttp/contenttype.go).
+//! in net/http's fs.go).
 
 use nomi_num::Int;
 use nomi_rt::Halt;
@@ -381,7 +381,7 @@ pub(crate) fn answer(
 mod tests {
     use super::*;
 
-    /// The export leaves these out, since Go makes the boundary up.
+    /// The committed cases leave these out, since the boundary is made up.
     #[test]
     fn several_ranges_are_parts_of_one_body() {
         let asked = vec!["Range", "bytes=0-0, 3-"];

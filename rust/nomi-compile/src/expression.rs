@@ -1,5 +1,4 @@
-//! An expression of a debugger's, compiled for a frame of a program that runs
-//! (vmhost/debugeval.go).
+//! An expression of a debugger's, compiled for a frame of a program that runs.
 //!
 //! It is the body of a function that is put after the last line of a copy of
 //! the frame's file, whose parameters are the names of the frame that it says,

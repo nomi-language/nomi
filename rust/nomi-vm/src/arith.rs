@@ -1,4 +1,4 @@
-//! Arithmetic (`arith` in internal/vm/vm.go).
+//! Arithmetic.
 //!
 //! A fault here names no line. It takes the line of the instruction it arose
 //! at as it leaves the frame.

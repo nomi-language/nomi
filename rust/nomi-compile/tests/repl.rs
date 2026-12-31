@@ -1,5 +1,5 @@
-//! Sessions of the REPL that need no Go to know the answer of. The comparison
-//! with Go's is rust/nomi-cli/tests/repl/main.rs.
+//! Sessions of the REPL, each with its answer here. The recorded ones are
+//! rust/nomi-cli/tests/repl/main.rs's.
 
 use std::sync::{Arc, Mutex};
 

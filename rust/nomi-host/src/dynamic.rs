@@ -1,5 +1,5 @@
-//! `dynamic.Dynamic` (rt/dynamicops.go, rt/dynamicequal.go): a value of
-//! unknown shape, which is a `Json` behind a handle.
+//! `dynamic.Dynamic`: a value of unknown shape, which is a `Json` behind a
+//! handle.
 
 use std::sync::OnceLock;
 

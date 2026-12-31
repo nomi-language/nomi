@@ -407,7 +407,7 @@ impl Debug for Locale
     end
 end
 
-/// One `Locale.parse` or `Locale.from_posix` as the Go half reports it:
+/// One `Locale.parse` or `Locale.from_posix` as the host function reports it:
 /// `kind` 0 with the canonical tag in `value`, or the `Error` variant's
 /// position (1 is `Empty`) with its one field in `detail`.
 struct LocaleAttempt

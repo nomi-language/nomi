@@ -32,7 +32,7 @@ export async function activate(context: vscode.ExtensionContext): Promise<NomiEx
     vscode.commands.registerCommand("nomi.runFile", () => runOnFile((file) => ["run", file])),
     vscode.commands.registerCommand("nomi.testFile", () => runOnFile((file) => ["test", file])),
     vscode.commands.registerCommand("nomi.testAtCursor", () => testAtCursor()),
-    // The commands of the language server's code lenses (internal/lsp/code_lens.go).
+    // The commands of the language server's code lenses.
     vscode.commands.registerCommand("nomi.runTest", (uri: string, line: number) =>
       runOnUri(uri, (file) => ["test", file, "--line", String(line)]),
     ),
@@ -71,8 +71,8 @@ async function startClient(): Promise<void> {
   const command = findExecutable(configured);
   if (!command) {
     void notFound(
-      `Nomi: the nomi CLI '${configured}' was not found, so there is no language server. Install it from a ` +
-        "Nomi checkout with `go install ./cmd/nomi`, or set nomi.path.",
+      `Nomi: the nomi CLI '${configured}' was not found, so there is no language server. ` +
+        "Install Nomi, or set nomi.path.",
       "nomi.path",
     );
     return;
@@ -157,9 +157,9 @@ async function notFound(message: string, setting: string): Promise<void> {
 
 /**
  * Resolves a configured program to an executable path: an absolute path (or
- * one starting with `~`) as given, otherwise a search of PATH and then the Go
- * install directories, since an editor started from the macOS Dock or a
- * desktop launcher often has a PATH without ~/go/bin.
+ * one starting with `~`) as given, otherwise a search of PATH and then
+ * ~/.nomi/bin, where the install script puts nomi, since an editor started from
+ * the macOS Dock or a desktop launcher often has a PATH without it.
  */
 export function findExecutable(name: string): string | undefined {
   const expanded = name.startsWith("~") ? path.join(os.homedir(), name.slice(1)) : name;
@@ -168,13 +168,7 @@ export function findExecutable(name: string): string | undefined {
   }
   const exts = process.platform === "win32" ? (process.env.PATHEXT || ".EXE").split(";").concat([""]) : [""];
   const dirs = (process.env.PATH || "").split(path.delimiter).filter(Boolean);
-  if (process.env.GOBIN) {
-    dirs.push(process.env.GOBIN);
-  }
-  for (const gopath of (process.env.GOPATH || "").split(path.delimiter).filter(Boolean)) {
-    dirs.push(path.join(gopath, "bin"));
-  }
-  dirs.push(path.join(os.homedir(), "go", "bin"));
+  dirs.push(path.join(os.homedir(), ".nomi", "bin"));
   for (const dir of dirs) {
     for (const ext of exts) {
       const candidate = path.join(dir, expanded + ext);
@@ -305,8 +299,8 @@ class NomiDebugAdapterFactory implements vscode.DebugAdapterDescriptorFactory {
     const nomi = findExecutable(configured);
     if (!nomi) {
       void notFound(
-        `Nomi: the nomi CLI '${configured}' was not found, so there is nothing to debug with. Install it from a ` +
-          "Nomi checkout with `go install ./cmd/nomi`, or set nomi.path.",
+        `Nomi: the nomi CLI '${configured}' was not found, so there is nothing to debug with. ` +
+          "Install Nomi, or set nomi.path.",
         "nomi.path",
       );
       return undefined;

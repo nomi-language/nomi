@@ -1,4 +1,4 @@
-//! Construction (`planMake` and `makeValue` in internal/vm/records.go).
+//! Construction.
 
 use nomi_image::{Func, Make, MakeKind, SymbolId, Temp};
 use nomi_rt::{

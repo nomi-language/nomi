@@ -1,5 +1,4 @@
-//! The REPL: a session of inputs, each of which sees the ones before it
-//! (cmd/nomi/repl_vm.go).
+//! The REPL: a session of inputs, each of which sees the ones before it.
 //!
 //! Each input is a file of the session's program, `repl_in3` ([`file`]). It
 //! imports each earlier name that its text says from the file that made it,
