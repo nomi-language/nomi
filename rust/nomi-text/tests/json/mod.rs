@@ -5,8 +5,13 @@
 //! much of JSON as the Go tests write: strings are ASCII with no escapes, and
 //! numbers are integers. A string holds a text's bytes in base64 or in
 //! hexadecimal, and a committed file can have the text itself, in single
-//! quotes ([`Json::Text`]). Anything else panics.
+//! quotes ([`Json::Text`]). Anything else panics. The cases of some crates have
+//! more of JSON, and [`in_json`] gives their lines to a reader of all of it.
+//!
+//! A run with `NOMI_CASES_WRITE=1` writes the committed answers again, from
+//! what the crate answers ([`write`]).
 
+use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 
 #[derive(Debug, PartialEq)]
@@ -85,16 +90,224 @@ fn sextet(b: u8) -> u32 {
     })
 }
 
+/// The variable that has a run write the committed answers again.
+const WRITE: &str = "NOMI_CASES_WRITE";
+
+/// The crate's own file of cases `name`.
+pub fn committed(name: &str) -> PathBuf {
+    Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("tests/cases")
+        .join(name)
+}
+
 /// The file of cases that `variable` names, or else the crate's own `name`.
 pub fn cases(variable: &str, name: &str) -> String {
-    let committed = || {
-        Path::new(env!("CARGO_MANIFEST_DIR"))
-            .join("tests/cases")
-            .join(name)
-    };
-    let path = std::env::var_os(variable).map_or_else(committed, PathBuf::from);
+    let path = std::env::var_os(variable).map_or_else(|| committed(name), PathBuf::from);
     println!("the cases of {}", path.display());
     std::fs::read_to_string(&path).unwrap_or_else(|e| panic!("{}: {e}", path.display()))
+}
+
+/// Whether the run is to write the answers again. It cannot where `variable`
+/// names other cases.
+pub fn is_writing(variable: &str) -> bool {
+    let is_writing = std::env::var_os(WRITE).is_some_and(|x| x == "1");
+    let is_own = std::env::var_os(variable).is_none();
+    assert!(!is_writing || is_own, "{WRITE} writes the committed cases");
+    is_writing
+}
+
+/// Writes the crate's own cases `name` again, which `file` is the text of,
+/// with each of `lines` in the place of the one of its number, from 0. Answers
+/// whether it did, which is when [`is_writing`] says so.
+pub fn write(variable: &str, name: &str, file: &str, lines: &BTreeMap<usize, String>) -> bool {
+    if !is_writing(variable) {
+        return false;
+    }
+    let all = file.lines().enumerate();
+    let all = all.map(|(n, line)| lines.get(&n).map_or(line, |x| x));
+    let text: String = all.flat_map(|line| [line, "\n"]).collect();
+    std::fs::write(committed(name), text).unwrap_or_else(|e| panic!("{name}: {e}"));
+    println!("{} answers of {name} are other ones", lines.len());
+    true
+}
+
+/// `line`, an object, with `value` as its field `name`, at its end where it has
+/// no such field. A name with a `/` in it is of a field in a field. An object's
+/// strings can have any escape.
+pub fn with(line: &str, name: &str, value: &str) -> String {
+    let (name, inner) = match name.split_once('/') {
+        Some((name, inner)) => (name, Some(inner)),
+        None => (name, None),
+    };
+    let (mut depth, mut from, mut at) = (0, None, 0);
+    let bytes = line.as_bytes();
+    let named = format!("\"{name}\":");
+    while at < bytes.len() {
+        match bytes[at] {
+            _ if from.is_none() && depth == 1 && bytes[at..].starts_with(named.as_bytes()) => {
+                at += named.len();
+                from = Some(at);
+                continue;
+            }
+            b'"' | b'\'' => at = close_of(bytes, at),
+            b'[' | b'{' => depth += 1,
+            b']' | b'}' => depth -= 1,
+            _ => {}
+        }
+        let is_end = depth == 0 || depth == 1 && bytes[at] == b',';
+        if let Some(from) = from.filter(|_| is_end) {
+            let inner = inner.map(|x| with(&line[from..at], x, value));
+            let value = inner.as_deref().unwrap_or(value);
+            return format!("{}{value}{}", &line[..from], &line[at..]);
+        }
+        if depth == 0 {
+            let value = inner.map_or(value.to_string(), |x| format!("{{\"{x}\":{value}}}"));
+            return format!("{},{named}{value}{}", &line[..at], &line[at..]);
+        }
+        at += 1;
+    }
+    panic!("not an object: {line:.200}")
+}
+
+/// Where the string or the text that starts at `at` has its last quote. A value
+/// that is a string can hold texts, `"s'a'"`, and those a `"`.
+fn close_of(bytes: &[u8], at: usize) -> usize {
+    let quote = bytes[at];
+    let mut to = at + 1;
+    while bytes[to] != quote {
+        let is_value = |x: u8| matches!(x, b's' | b'b') && !bytes[to - 2].is_ascii_alphanumeric();
+        let before = bytes[to - 1];
+        to = match bytes[to] {
+            b'\\' => to + 2,
+            b'\'' if to == at + 1 || is_value(before) => close_of(bytes, to) + 1,
+            _ => to + 1,
+        };
+    }
+    to
+}
+
+/// A text as a committed file has it ([`Json::Text`]).
+pub fn quote(text: &[u8]) -> String {
+    let mut out = "'".to_string();
+    for part in text.utf8_chunks() {
+        for c in part.valid().chars() {
+            match c {
+                '\\' | '\'' => out.extend(['\\', c]),
+                '\n' => out += "\\n",
+                '\r' => out += "\\r",
+                '\t' => out += "\\t",
+                // What `{:?}` escapes: controls, marks, and spaces but one.
+                c if !c.is_ascii() && c.escape_debug().len() > 1 || c.is_control() => {
+                    out += &format!("\\u{{{:x}}}", u32::from(c));
+                }
+                c => out.push(c),
+            }
+        }
+        out.extend(part.invalid().iter().map(|b| format!("\\x{b:02x}")));
+    }
+    out + "'"
+}
+
+/// A line of JSON as a committed file has it: each string with an escape in it
+/// as `'a text'`. [`in_json`] undoes it.
+pub fn in_texts(json: &str) -> String {
+    let mut out = String::new();
+    let mut rest = json;
+    while let Some(at) = rest.find('"') {
+        out.push_str(&rest[..at]);
+        let string;
+        (string, rest) = rest[at..].split_at(string_end(&rest[at..]));
+        // A field's name stays.
+        if !string.contains('\\') || rest.starts_with(':') {
+            out.push_str(string);
+            continue;
+        }
+        let mut text = String::new();
+        let mut chars = string[1..string.len() - 1].chars();
+        while let Some(c) = chars.next() {
+            text.push(match c {
+                '\\' => match chars.next().expect("an escape ends") {
+                    'n' => '\n',
+                    'r' => '\r',
+                    't' => '\t',
+                    'b' => '\u{8}',
+                    'f' => '\u{c}',
+                    'u' => {
+                        let digits: String = chars.by_ref().take(4).collect();
+                        let code = u32::from_str_radix(&digits, 16).expect("four digits");
+                        char::from_u32(code).expect("no half of a character")
+                    }
+                    c => c,
+                },
+                c => c,
+            });
+        }
+        out += &quote(text.as_bytes());
+    }
+    out + rest
+}
+
+/// Where the string of JSON that `text` starts with ends.
+fn string_end(text: &str) -> usize {
+    let mut is_escaped = false;
+    let end = text[1..].find(|c| {
+        let ends = c == '"' && !is_escaped;
+        is_escaped = c == '\\' && !is_escaped;
+        ends
+    });
+    end.expect("a string ends") + 2
+}
+
+/// `value` as a committed file has it: with the text in the place of the
+/// hexadecimal digits after each `s` and `b`, but where that is mostly escapes.
+/// [`in_hexadecimal`] undoes it.
+pub fn in_quotes(value: &str) -> String {
+    let mut out = String::new();
+    let mut rest = value;
+    while let Some(at) = rest.find(['s', 'b']) {
+        let is_start = !rest[..at].ends_with(|c: char| c.is_alphanumeric() || c == '_');
+        let (before, after) = rest.split_at(at + 1);
+        out.push_str(before);
+        let end = after.find(|c: char| !matches!(c, '0'..='9' | 'a'..='f'));
+        let (digits, after) = after.split_at(end.unwrap_or(after.len()));
+        let is_end = after.is_empty() || after.starts_with([',', ':', ')', ']', '}']);
+        let octet = |at| u8::from_str_radix(&digits[at..at + 2], 16);
+        let is_text = is_start && is_end && digits.len() % 2 == 0;
+        let text = is_text.then(|| (0..digits.len()).step_by(2).flat_map(octet).collect());
+        let text = text.map(|text: Vec<u8>| quote(&text));
+        let text = text.filter(|text| text.len() * 10 <= digits.len() * 11 + 120);
+        out.push_str(text.as_deref().unwrap_or(digits));
+        rest = after;
+    }
+    out + rest
+}
+
+/// `line` with each `'a text'` of it as a string of JSON. No text may hold a
+/// byte that is no part of UTF-8.
+pub fn in_json(line: &str) -> String {
+    let mut out = String::new();
+    let mut rest = line;
+    while let Some(at) = rest.find(['\'', '"']) {
+        out.push_str(&rest[..at]);
+        rest = &rest[at..];
+        if rest.starts_with('"') {
+            let string;
+            (string, rest) = rest.split_at(string_end(rest));
+            out.push_str(string);
+            continue;
+        }
+        let text = String::from_utf8(quoted(&mut rest)).expect("a text of UTF-8");
+        out.push('"');
+        for c in text.chars() {
+            match c {
+                '"' | '\\' => out.extend(['\\', c]),
+                c if c.is_control() => out += &format!("\\u{:04x}", u32::from(c)),
+                c => out.push(c),
+            }
+        }
+        out.push('"');
+    }
+    out + rest
 }
 
 /// `line` with each `'a text'` of it in hexadecimal, as Go writes the cases

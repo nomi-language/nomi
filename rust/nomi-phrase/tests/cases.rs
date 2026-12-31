@@ -31,8 +31,9 @@ fn every_exported_case_agrees() {
     let mut declared: BTreeMap<String, Tables> = BTreeMap::new();
     let mut counts = FUNCTIONS.map(|name| (name, 0, 0));
     let mut failures = Vec::new();
-    for (n, line) in file.lines().enumerate() {
-        let line = json::parse(line);
+    let mut written = BTreeMap::new();
+    for (n, committed) in file.lines().enumerate() {
+        let line = json::parse(committed);
         let field = |name| line.get(name).unwrap_or_else(|| panic!("no {name}"));
         if let Some(name) = line.get("tables") {
             let read = Tables::read(&texts(field("phrases")), &texts(field("nouns")));
@@ -76,6 +77,13 @@ fn every_exported_case_agrees() {
         *cases += 1;
         if got != want {
             *differ += 1;
+            let answer = got.iter().map(|x| json::quote(x.as_bytes()));
+            let answer = answer.collect::<Vec<_>>().join(",");
+            let answer = match field("want") {
+                Json::List(_) => format!("[{answer}]"),
+                _ => answer,
+            };
+            written.insert(n, json::with(committed, "want", &answer));
             let args: Vec<String> = args.iter().map(shown).collect();
             let args = args.join(", ");
             failures.push(format!(
@@ -91,6 +99,9 @@ fn every_exported_case_agrees() {
         total += cases;
     }
     println!("{total} cases checked, {} differ", failures.len());
+    if json::write("NOMI_PHRASE_CASES", "phrases.txt", &file, &written) {
+        return;
+    }
     assert!(
         failures.is_empty(),
         "{} of {total} cases differ:\n{}",

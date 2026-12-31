@@ -1370,6 +1370,10 @@ dependencies = [
 [[package]]
 name = "nomi-image"
 version = "0.0.0"
+dependencies = [
+ "nomi-check",
+ "nomi-compile",
+]
 
 [[package]]
 name = "nomi-locale"
@@ -1495,6 +1499,8 @@ name = "nomi-vm"
 version = "0.0.0"
 dependencies = [
  "nomi-cache",
+ "nomi-check",
+ "nomi-compile",
  "nomi-crypto",
  "nomi-host",
  "nomi-image",

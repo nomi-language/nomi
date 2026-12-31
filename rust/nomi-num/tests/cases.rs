@@ -19,6 +19,7 @@ fn every_exported_case_agrees() {
     let text = json::cases("NOMI_NUM_CASES", "numbers.txt");
     let mut counts = BTreeMap::new();
     let mut failures = Vec::new();
+    let mut written = BTreeMap::new();
     for (number, line) in text.lines().enumerate() {
         let case = Case::read(line).unwrap_or_else(|| panic!("line {}: {line}", number + 1));
         let args: Vec<&str> = case.args.iter().map(String::as_str).collect();
@@ -28,6 +29,16 @@ fn every_exported_case_agrees() {
             None => Ok(case.want),
         };
         if got != want {
+            let (want_text, trap) = match &got {
+                Ok(text) => (text.as_str(), None),
+                Err(trap) => ("", Some(trap)),
+            };
+            let quoted = |text: &str| json::in_json(&json::quote(text.as_bytes()));
+            let call = line.split_once(r#"],"want":"#).expect("an answer").0;
+            let trap = trap.map(|x| format!(r#","trap":{}"#, quoted(x)));
+            let trap = trap.unwrap_or_default();
+            let line = format!(r#"{call}],"want":{}{trap}}}"#, quoted(want_text));
+            written.insert(number, line);
             let shown = |r: &Result<String, String>| -> String {
                 format!("{r:?}").chars().take(300).collect()
             };
@@ -52,6 +63,9 @@ fn every_exported_case_agrees() {
         println!("  {op}: {count}");
     }
     assert!(total > 0, "the file holds no cases");
+    if json::write("NOMI_NUM_CASES", "numbers.txt", &text, &written) {
+        return;
+    }
     assert!(
         failures.is_empty(),
         "{} of {total} cases differ:\n{}",

@@ -23,8 +23,9 @@ fn every_exported_case_agrees() {
     let mut programs: BTreeMap<String, Data> = BTreeMap::new();
     let mut counts: BTreeMap<&str, (usize, usize)> = BTreeMap::new();
     let mut failures = Vec::new();
-    for (n, line) in file.lines().enumerate() {
-        let line = json::parse(line);
+    let mut answers = BTreeMap::new();
+    for (n, committed) in file.lines().enumerate() {
+        let line = json::parse(committed);
         let data = line.get("data").map(Json::string);
         let Some(name) = line.get("name").map(Json::string) else {
             let name = data.expect("a program's name").to_string();
@@ -42,8 +43,9 @@ fn every_exported_case_agrees() {
         };
         let count = counts.entry(name).or_default();
         count.0 += 1;
-        if let Err(why) = check(&case) {
+        if let Err((why, answer)) = check(&case) {
             count.1 += 1;
+            answers.insert(n, json::with(committed, "want", &answer));
             failures.push(format!("line {}, {name}: {why}", n + 1));
         }
     }
@@ -53,6 +55,9 @@ fn every_exported_case_agrees() {
         total += cases;
     }
     println!("{total} cases checked, {} differ", failures.len());
+    if json::write("NOMI_LOCALE_CASES", "locales.txt", &file, &answers) {
+        return;
+    }
     for (name, _) in CHECKS {
         assert!(counts.contains_key(name), "the file has no case of {name}");
     }
@@ -70,7 +75,8 @@ struct Case<'a> {
     want: &'a Json,
 }
 
-type Outcome = Result<(), String>;
+/// How an answer differs, with what the committed case is to have for it.
+type Outcome = Result<(), (String, String)>;
 type Check = fn(&Case) -> Outcome;
 
 const CHECKS: &[(&str, Check)] = &[
@@ -116,14 +122,14 @@ const CHECKS: &[(&str, Check)] = &[
     ("decimal.decimal_format", |c| {
         let (min, max) = (c.number(2), c.number(3));
         c.same(
-            decimal_format(c.data(), &c.text(0), &c.text(1), &min, &max, c.flag(4)),
+            decimal_format(c.data(), &c.text(0), &c.text(1), &min, &max, c.flag(4)).map_err(Fault),
             written,
         )
     }),
     ("decimal.decimal_format_percent", |c| {
         let (min, max) = (c.number(2), c.number(3));
         c.same(
-            decimal_format_percent(c.data(), &c.text(0), &c.text(1), &min, &max),
+            decimal_format_percent(c.data(), &c.text(0), &c.text(1), &min, &max).map_err(Fault),
             written,
         )
     }),
@@ -144,14 +150,14 @@ const CHECKS: &[(&str, Check)] = &[
     ("float.float_format", |c| {
         let (value, min, max) = (f64::from_bits(c.args[1].hex()), c.number(2), c.number(3));
         c.same(
-            float_format(c.data(), &c.text(0), value, &min, &max, c.flag(4)),
+            float_format(c.data(), &c.text(0), value, &min, &max, c.flag(4)).map_err(Fault),
             written,
         )
     }),
     ("float.float_format_percent", |c| {
         let value = f64::from_bits(c.args[1].hex());
         c.same(
-            float_format_percent(c.data(), &c.text(0), value, &c.number(2)),
+            float_format_percent(c.data(), &c.text(0), value, &c.number(2)).map_err(Fault),
             written,
         )
     }),
@@ -166,7 +172,7 @@ const CHECKS: &[(&str, Check)] = &[
     ("int.int_format", |c| {
         let (value, digits) = (c.number(1), c.number(3));
         c.same(
-            int_format(c.data(), &c.text(0), &value, c.flag(2), &digits),
+            int_format(c.data(), &c.text(0), &value, c.flag(2), &digits).map_err(Fault),
             written,
         )
     }),
@@ -294,13 +300,118 @@ impl Case<'_> {
         }
     }
 
-    fn same<T: PartialEq + Debug>(&self, got: T, want: impl Fn(&Json) -> T) -> Outcome {
+    fn same<T: PartialEq + Debug + Written>(&self, got: T, want: impl Fn(&Json) -> T) -> Outcome {
         let want = want(self.want);
         if got == want {
             return Ok(());
         }
         let args: Vec<String> = self.args.iter().map(shown).collect();
-        Err(format!("{}: {got:?}, and Go {want:?}", args.join(", ")))
+        let why = format!("{}: {got:?}, and Go {want:?}", args.join(", "));
+        Err((why, got.written()))
+    }
+}
+
+/// An answer as a committed case has it.
+trait Written {
+    fn written(&self) -> String;
+}
+
+impl Written for i64 {
+    fn written(&self) -> String {
+        self.to_string()
+    }
+}
+
+/// The bits of a Float.
+impl Written for u64 {
+    fn written(&self) -> String {
+        format!("\"{self:016x}\"")
+    }
+}
+
+impl Written for Int {
+    fn written(&self) -> String {
+        self.to_string().written()
+    }
+}
+
+impl Written for String {
+    fn written(&self) -> String {
+        json::quote(self.as_bytes())
+    }
+}
+
+impl Written for Vec<u8> {
+    fn written(&self) -> String {
+        json::quote(self)
+    }
+}
+
+impl<T: Written> Written for Vec<T> {
+    fn written(&self) -> String {
+        let all = self.iter().map(T::written).collect::<Vec<_>>();
+        format!("[{}]", all.join(","))
+    }
+}
+
+/// An error is all of the list, and a value the one element.
+impl<T: Written, E: Written> Written for Result<T, E> {
+    fn written(&self) -> String {
+        match self {
+            Ok(value) => format!("[{}]", value.written()),
+            Err(why) => format!("[{}]", why.written()),
+        }
+    }
+}
+
+/// The text of a fault, which has an empty value before it.
+#[derive(Debug, PartialEq)]
+struct Fault(String);
+
+impl Written for Fault {
+    fn written(&self) -> String {
+        format!("'',{}", self.0.written())
+    }
+}
+
+impl Written for (i64, String) {
+    fn written(&self) -> String {
+        format!("{},{}", self.0, self.1.written())
+    }
+}
+
+impl Written for NumberParseError {
+    fn written(&self) -> String {
+        let (mut place, mut texts, mut most) = (0, [""; 3], 0);
+        let tag = match self {
+            NumberParseError::Empty => 1,
+            NumberParseError::Unexpected { at, text } => {
+                (place, texts[0]) = (*at, text);
+                2
+            }
+            NumberParseError::Grouping { at } => {
+                place = *at;
+                3
+            }
+            NumberParseError::OutOfRange => 4,
+            NumberParseError::TooManyFractionDigits { max } => {
+                most = *max;
+                5
+            }
+            NumberParseError::WrongCurrency { expected, found } => {
+                (texts[1], texts[2]) = (expected, found);
+                6
+            }
+        };
+        let [unexpected, expected, found] = texts.map(|x| x.to_string().written());
+        format!("{tag},{place},{unexpected},{most},{expected},{found}")
+    }
+}
+
+impl Written for LocaleAttempt {
+    fn written(&self) -> String {
+        let [value, detail] = [&self.value, &self.detail].map(Written::written);
+        format!("[{value},{},{detail}]", self.kind)
     }
 }
 
@@ -311,7 +422,7 @@ fn shown(arg: &Json) -> String {
             bits.clone()
         }
         Json::String(_) | Json::Text(_) => format!("{:?}", text(arg)),
-        Json::List(_) => format!("{:?}", texts(arg)),
+        Json::List(all) => format!("[{}]", all.iter().map(shown).collect::<Vec<_>>().join(", ")),
         _ => format!("{arg:?}"),
     }
 }
@@ -333,10 +444,10 @@ fn number(v: &Json) -> Int {
 }
 
 /// What a function that may end in a fault writes.
-fn written(v: &Json) -> Result<String, String> {
+fn written(v: &Json) -> Result<String, Fault> {
     match v.list() {
         [value] => Ok(text(value)),
-        [_, fault] => Err(text(fault)),
+        [_, fault] => Err(Fault(text(fault))),
         _ => panic!("not an answer: {v:?}"),
     }
 }

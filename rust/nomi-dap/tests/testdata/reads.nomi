@@ -1,0 +1,15 @@
+import std::io
+
+struct Step
+    name: String
+    even: Bool
+end
+
+fn main()
+    (1..=6)
+    |> Iter.each(fn i ->
+        step = Step{name: "step ${i}", even: Int.remainder(i, 2) == 0}
+        even = step.even
+        io.print("${step.name} ${even}")
+    end)
+end

@@ -6,6 +6,8 @@
 //! repository has already: its Nomi files and the blocks of its Markdown
 //! pages. An entry of it that has the digest of no text there now is of one
 //! that was edited since, and is no input.
+//!
+//! Other crates have whole texts of this form for other cases ([`texts`]).
 
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
@@ -99,9 +101,7 @@ fn exported(dir: &Path, answers: &[&str]) -> Vec<Input> {
 
 /// The text of the file `name` of the crate's `tests/cases`.
 fn read(name: &str) -> String {
-    let path = Path::new(env!("CARGO_MANIFEST_DIR"))
-        .join("tests/cases")
-        .join(name);
+    let path = json::committed(name);
     std::fs::read_to_string(&path).unwrap_or_else(|e| panic!("{}: {e}", path.display()))
 }
 
@@ -198,7 +198,7 @@ fn blocks(page: &str) -> impl Iterator<Item = String> + '_ {
 /// `source` and its answers, each a line of its name with the text after it,
 /// in single quotes ([`json::Json::Text`]), or on the lines that follow, each
 /// after a `|`.
-fn texts(file: &str) -> Vec<Input> {
+pub fn texts(file: &str) -> Vec<Input> {
     let mut inputs: Vec<Input> = Vec::new();
     let mut lines = file.lines().peekable();
     while let Some(line) = lines.next() {
@@ -230,4 +230,79 @@ fn texts(file: &str) -> Vec<Input> {
         }
     }
     inputs
+}
+
+/// `inputs` as [`texts`] reads them, with the answers of each in the order of
+/// `answers`.
+pub fn written(inputs: &[Input], answers: &[&str]) -> String {
+    let mut out = String::new();
+    for input in inputs {
+        out += &format!("== {} {}\n", input.population, input.name);
+        put(&mut out, "source", &input.source);
+        for name in answers {
+            if let Some(Answer::Text(text)) = input.answers.get(*name) {
+                put(&mut out, name, text);
+            }
+        }
+    }
+    out
+}
+
+/// Writes the crate's own files of cases again, where `variable` names no other
+/// ones and that is asked for: each input's `answers` are those that `answer`
+/// gives its text. Answers whether it did. An entry of `files.txt` that has the
+/// digest of no text here stays as it is.
+#[allow(dead_code)]
+pub fn write(
+    variable: &str,
+    answers: &[&str],
+    answer: impl Fn(&[u8]) -> BTreeMap<String, Vec<u8>>,
+) -> bool {
+    if !json::is_writing(variable) {
+        return false;
+    }
+    let mut inputs = cases("texts.txt");
+    for input in &mut inputs {
+        let answers = answer(&input.source).into_iter();
+        input.answers = answers.map(|(name, x)| (name, Answer::Text(x))).collect();
+    }
+    let table = read("files.txt");
+    let repository = Repository::new(&table);
+    let mut lines = String::new();
+    for line in table.lines() {
+        let mut words = line.splitn(answers.len() + 2, ' ');
+        let source = words.next().expect("a digest");
+        let name = words.last().expect("a name");
+        let Some(text) = repository.texts.get(&number(source)) else {
+            lines += &format!("{line}\n");
+            continue;
+        };
+        let given = answer(text);
+        let digests = answers.iter().map(|x| match given.get(*x) {
+            Some(text) => format!("{:016x}", digest(text)),
+            None => "-".to_string(),
+        });
+        let digests = digests.collect::<Vec<_>>().join(" ");
+        lines += &format!("{source} {digests} {name}\n");
+    }
+    std::fs::write(json::committed("texts.txt"), written(&inputs, answers)).expect("texts.txt");
+    std::fs::write(json::committed("files.txt"), lines).expect("files.txt");
+    true
+}
+
+/// Adds a text: on lines of its own when it has more than one and nothing that
+/// a line cannot show.
+fn put(out: &mut String, name: &str, text: &[u8]) {
+    let shown = std::str::from_utf8(text).ok().filter(|text| {
+        // After another character, one that combines with it is not escaped.
+        let is_shown = |c: char| format!("a{c}").escape_debug().count() == 2;
+        text.contains('\n') && text.chars().all(|c| "\n\t\"'\\".contains(c) || is_shown(c))
+    });
+    match shown {
+        Some(text) => {
+            *out += &format!("{name}\n");
+            out.extend(text.split('\n').flat_map(|line| ["|", line, "\n"]));
+        }
+        None => *out += &format!("{name} {}\n", json::quote(text)),
+    }
 }

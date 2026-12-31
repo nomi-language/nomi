@@ -2,14 +2,18 @@
 //! here with the same answer: the manifest, the packages, what each import in
 //! each file names, or the error.
 //!
-//! `NOMI_PROJECT_CASES` names the export's directory. Without it the test
-//! checks nothing.
+//! `cases/projects.txt` holds them in the form of nomi-syntax's
+//! `tests/sources`: the text of each file (`file`), and what loads from each
+//! directory, as a run does and as a check does (`project` and `strict`).
+//! `$HERE` is the directory that the test writes the files to. The export has
+//! projects of the repository too, and `NOMI_PROJECT_CASES` names its directory.
 
+use std::borrow::Cow;
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, LazyLock};
 
-use json::{parse, Json};
+use export::{parse, Json};
 use nomi_locale::Data;
 use nomi_project::files::root_of;
 use nomi_project::manifest::{DependencyEffects, Effects, OwnEffects, Requirement};
@@ -17,7 +21,16 @@ use nomi_project::{missing_hint, Manifest, Origin, Problem, Project, Settings};
 
 #[allow(dead_code)]
 #[path = "../../nomi-build/tests/go/json.rs"]
+mod export;
+#[allow(dead_code)]
+#[path = "../../nomi-text/tests/json/mod.rs"]
 mod json;
+#[allow(dead_code)]
+#[path = "../../nomi-syntax/tests/sources/mod.rs"]
+mod sources;
+use sources::Answer;
+
+const EXPORT: &str = "NOMI_PROJECT_CASES";
 
 fn locales() -> &'static Data {
     static ALL: LazyLock<Data> = LazyLock::new(|| {
@@ -32,28 +45,131 @@ fn locales() -> &'static Data {
     &ALL
 }
 
+fn settings(cache: PathBuf, std: PathBuf, main: Option<PathBuf>, is_strict: bool) -> Settings {
+    Settings {
+        locales,
+        release: None,
+        cache: Some(cache),
+        std: Some(std),
+        main_package: main,
+        is_strict,
+        edited: Arc::default(),
+    }
+}
+
 #[test]
 fn projects_load_the_same() -> Result<(), String> {
-    let Some(dir) = std::env::var_os("NOMI_PROJECT_CASES") else {
-        return Ok(());
+    if let Some(dir) = std::env::var_os(EXPORT) {
+        return exported(Path::new(&dir));
+    }
+    let own = std::env::temp_dir().canonicalize().unwrap();
+    let own = own.join(format!("nomi-projects-{}", std::process::id()));
+    let done = committed(&own);
+    std::fs::remove_dir_all(&own).unwrap();
+    done
+}
+
+/// Requires each committed project to load as it is written, with its files in
+/// `own`.
+fn committed(own: &Path) -> Result<(), String> {
+    let std = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../std");
+    let std = std.canonicalize().unwrap();
+    let shown = [(own, "$HERE"), (&std, "$STD")].map(|x| (x.0.display().to_string(), x.1));
+    let plain = |x: &str| {
+        x.replace(&shown[0].0, shown[0].1)
+            .replace(&shown[1].0, shown[1].1)
     };
-    let cases = Path::new(&dir).join("projects.json");
+    let name = json::committed("projects.txt");
+    let mut all = sources::texts(&std::fs::read_to_string(&name).unwrap());
+    let (mut count, mut wrong) = (0, Vec::new());
+    for case in &mut all {
+        let at = own.join(&case.name);
+        if case.population == "file" {
+            std::fs::create_dir_all(at.parent().unwrap()).unwrap();
+            std::fs::write(at, &case.source).unwrap();
+            continue;
+        }
+        count += 1;
+        let text = |name: &str| match case.answers.get(name) {
+            Some(Answer::Text(text)) => String::from_utf8(text.clone()).unwrap(),
+            _ => String::new(),
+        };
+        let main = Some(text("main")).filter(|x| !x.is_empty());
+        let main = main.map(|x| own.join(x));
+        let is_strict = case.population == "strict";
+        let settings = settings(own.join("cache"), std.clone(), main, is_strict);
+        let imports = text("imports").replace("$HERE", &shown[0].0);
+        let ours = match Project::load(&at, &settings) {
+            Err(why) => format!("refused: {why}"),
+            Ok(project) => {
+                let parts = compare(&project, &queries(&imports));
+                let parts = parts.iter().map(|x| format!("{}: {}", x.what, x.ours));
+                parts.collect::<Vec<_>>().join("\n")
+            }
+        };
+        let (ours, go) = (plain(&ours), text("loads"));
+        if ours != go {
+            let (population, name) = (&case.population, &case.name);
+            wrong.push(format!("{population} {name}: {ours}\n  is to be: {go}"));
+            let answer = Answer::Text(ours.into_bytes());
+            case.answers.insert("loads".to_string(), answer);
+        }
+    }
+    if json::is_writing(EXPORT) {
+        let text = sources::written(&all, &["main", "imports", "loads"]);
+        std::fs::write(&name, text).unwrap();
+        return Ok(());
+    }
+    println!("{count} projects");
+    assert!(count > 0);
+    match wrong.is_empty() {
+        true => Ok(()),
+        false => Err(format!("{} differ:\n{}", wrong.len(), wrong.join("\n"))),
+    }
+}
+
+/// The files and the imports to look up, as the export has them: a line for a
+/// file, with its package's key after a `|`, and one for each of its imports,
+/// after a space.
+fn queries(text: &str) -> Json<'_> {
+    let mut files: Vec<(&str, &str, Vec<Json>)> = Vec::new();
+    let text_of = |x| Json::Str(Cow::Borrowed(x));
+    for line in text.lines() {
+        match line.strip_prefix(' ') {
+            Some(path) => {
+                let import = Json::Map(vec![("path", text_of(path))]);
+                files.last_mut().expect("a file first").2.push(import);
+            }
+            None => {
+                let (path, key) = line.split_once('|').expect("a package's key");
+                files.push((path, key, Vec::new()));
+            }
+        }
+    }
+    let files = files.into_iter().map(|(path, key, imports)| {
+        Json::Map(vec![
+            ("path", text_of(path)),
+            ("package", text_of(key)),
+            ("imports", Json::List(imports)),
+        ])
+    });
+    Json::Map(vec![("files", Json::List(files.collect()))])
+}
+
+fn exported(dir: &Path) -> Result<(), String> {
+    let cases = dir.join("projects.json");
     let cases = std::fs::read_to_string(&cases).map_err(|x| format!("{}: {x}", cases.display()))?;
     let cases = parse(&cases)?;
     let mut counts = BTreeMap::<&str, usize>::new();
     let mut wrong = Vec::new();
     for case in cases.list("projects") {
-        let settings = Settings {
-            locales,
-            release: None,
-            cache: Some(cases.text("cache").into()),
-            std: Some(cases.text("std").into()),
-            main_package: Some(case.text("main"))
-                .filter(|x| !x.is_empty())
-                .map(PathBuf::from),
-            is_strict: case.flag("strict"),
-            edited: Arc::default(),
-        };
+        let main = Some(case.text("main")).filter(|x| !x.is_empty());
+        let settings = settings(
+            cases.text("cache").into(),
+            cases.text("std").into(),
+            main.map(PathBuf::from),
+            case.flag("strict"),
+        );
         let root = Path::new(case.text("root"));
         let mut differs = Vec::new();
         match (Project::load(root, &settings), case.text("error")) {
@@ -67,7 +183,11 @@ fn projects_load_the_same() -> Result<(), String> {
             }
             (Ok(project), _) => {
                 *counts.entry("loaded").or_default() += 1;
-                *counts.entry("imports").or_default() += compare(&project, case, &mut differs);
+                let parts = compare(&project, case).into_iter();
+                let parts = parts.filter(|x| x.ours != x.go);
+                differs.extend(
+                    parts.map(|x| format!("{} is {}\n    Go has {}", x.what, x.ours, x.go)),
+                );
             }
         }
         let how = if settings.is_strict { ", strict" } else { "" };
@@ -102,13 +222,17 @@ fn says_the_same(ours: &Problem, go: &str) -> bool {
         || (is_unnamed && found(&ours) == found(go))
 }
 
-/// Compares what loaded, and answers how many imports it has.
-fn compare(project: &Project, case: &Json, differs: &mut Vec<String>) -> usize {
-    let mut same = |what: String, ours: String, go: String| {
-        if ours != go {
-            differs.push(format!("{what} is {ours}\n    Go has {go}"));
-        }
-    };
+/// A part of what loaded, here and in Go.
+struct Part {
+    what: String,
+    ours: String,
+    go: String,
+}
+
+/// What loaded, beside what `case` has of it.
+fn compare(project: &Project, case: &Json) -> Vec<Part> {
+    let mut parts = Vec::new();
+    let mut same = |what: String, ours: String, go: String| parts.push(Part { what, ours, go });
     let manifest = project.own().manifest.as_deref();
     let own = &project.own().root;
     let written = manifest.map(|x| fields(x, own));
@@ -152,7 +276,6 @@ fn compare(project: &Project, case: &Json, differs: &mut Vec<String>) -> usize {
         .map(|x| go_package(x, manifest))
         .collect();
     same("packages".into(), ours.join("\n"), go.join("\n"));
-    let mut count = 0;
     for file in case.list("files") {
         let key = file.text("package");
         let root = root_of(Path::new(file.text("path")), None);
@@ -165,7 +288,6 @@ fn compare(project: &Project, case: &Json, differs: &mut Vec<String>) -> usize {
             continue;
         };
         for import in file.list("imports") {
-            count += 1;
             let path: Vec<&str> = import.text("path").split('/').collect();
             let Some(target) = project.target(from, &path) else {
                 same(format!("{path:?}"), "none".into(), "a target".into());
@@ -193,7 +315,7 @@ fn compare(project: &Project, case: &Json, differs: &mut Vec<String>) -> usize {
             same(format!("{path:?} in {}", file.text("path")), ours, go);
         }
     }
-    count
+    parts
 }
 
 fn package(x: &nomi_project::Package, own: Option<&Manifest>) -> String {

@@ -1,6 +1,6 @@
 # Go also has a function of std to suggest that the program does not reach. The
 # image here has only those it does.
-TestFunctionBreakpoints_StopAtAFunctionsFirstStatement-1 step 4: {"body":{"breakpoints":[{"id":1,"line":16,"source":{"name":"tiny_bank.nomi","path":"internal/dap/testdata/tiny_bank.nomi"},"verified":true},{"id":2,"line":7,"so…
+TestFunctionBreakpoints_StopAtAFunctionsFirstStatement-1 step 4: {"body":{"breakpoints":[{"id":1,"line":16,"source":{"name":"tiny_bank.nomi","path":"rust/nomi-dap/tests/testdata/tiny_bank.nomi"},"verified":true},{"id":2,"line…
 
 # The Go test alters the recording inside the Go VM, so that a replay does not
 # match it. Nothing alters it here, and the program goes on.

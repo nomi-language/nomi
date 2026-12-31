@@ -14,6 +14,11 @@ nomi-num = { path = "../nomi-num" }
 nomi-report = { path = "../nomi-report" }
 nomi-rt = { path = "../nomi-rt" }
 
+# The debugger's scripts are over programs that their test compiles.
+[dev-dependencies]
+nomi-check = { path = "../nomi-check" }
+nomi-compile = { path = "../nomi-compile" }
+
 # The one thread that hears a process's signals. A browser and a WASI host send
 # none.
 [target.'cfg(unix)'.dependencies]

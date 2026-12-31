@@ -7,7 +7,8 @@ use std::sync::Mutex;
 use nomi_effects::*;
 use nomi_image::{decode, FuncId, Image};
 
-use crate::{directory, read};
+use crate::sources::Answer;
+use crate::{directory, json, read, sources};
 
 /// The crate's own tables, each with its name in the export.
 #[test]
@@ -31,12 +32,53 @@ fn is_go_s(go: &Path, committed: &str) {
     );
 }
 
+const EXPORT: &str = "NOMI_EFFECTS_EXPORT";
+
+/// The images of nomi-image's `tests/roundtrip.rs`, and what is said of each in
+/// `cases/walks.txt`.
 #[test]
 fn walks_are_go_s() {
-    let (Some(dir), Some(images)) = (directory("NOMI_EFFECTS_EXPORT"), directory("NOMI_IMAGES"))
-    else {
+    if let (Some(dir), Some(images)) = (directory(EXPORT), directory("NOMI_IMAGES")) {
+        return exported(&dir, &images);
+    }
+    let mut walks = sources::cases("walks.txt");
+    let images = concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../nomi-image/tests/cases/images.txt"
+    );
+    let images = sources::texts(&read(images.into()));
+    let mut differ = Vec::new();
+    for walk in &mut walks {
+        let image = images.iter().find(|x| x.name == walk.name);
+        let Some(Answer::Text(digits)) = image.map(|x| &x.answers["image"]) else {
+            panic!("no image {}", walk.name);
+        };
+        let digits = std::str::from_utf8(digits).unwrap();
+        let octet = |at| u8::from_str_radix(&digits[at..at + 2], 16).unwrap();
+        let octets: Vec<u8> = (0..digits.len()).step_by(2).map(octet).collect();
+        let ours = answer(&decode(&octets).unwrap_or_else(|x| panic!("{}: {x}", walk.name)));
+        let ours = ours.join("\n").into_bytes();
+        let wanted = &walk.answers["rows"];
+        if !wanted.is(&ours) {
+            wanted.show(walk, "rows", &ours);
+            differ.push(walk.name.clone());
+            let ours = Answer::Text(ours);
+            walk.answers.insert("rows".to_string(), ours);
+        }
+    }
+    if json::is_writing(EXPORT) {
+        std::fs::write(
+            json::committed("walks.txt"),
+            sources::written(&walks, &["rows"]),
+        )
+        .unwrap();
         return;
-    };
+    }
+    println!("{} images, {} differ", walks.len(), differ.len());
+    assert!(differ.is_empty(), "{differ:?} differ");
+}
+
+fn exported(dir: &Path, images: &Path) {
     let text = read(dir.join("images.txt"));
     let text = format!("\n{text}");
     let of: Vec<_> = text.split("\n= ").filter(|x| !x.is_empty()).collect();

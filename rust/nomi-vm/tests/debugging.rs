@@ -1,18 +1,36 @@
-//! Runs the scripts that `TestDebug_Export` (internal/vm) ran on the Go
-//! engine's debugger, over the same images, and compares what a client sees:
-//! where the program stops and why, the stack, and the names of each frame
-//! with their values. The client is another process than the program's, and
-//! speaks the debugger's protocol to `nomi-engine debug`.
+//! Runs scripts of a debugger's actions over programs, and compares what a
+//! client sees: where the program stops and why, the stack, and the names of
+//! each frame with their values. The client is another process than the
+//! program's, and speaks the debugger's protocol to `nomi-engine debug`.
 //!
-//! `NOMI_DEBUG_SCRIPTS` names the directory that test wrote.
+//! `cases/scripts.txt` has each program (`source`), its script and what a
+//! client is to see (`seen`), in the form of nomi-syntax's `tests/sources`.
+//! `NOMI_CASES_WRITE=1` writes what it sees there. `TestDebug_Export`
+//! (internal/vm) ran the scripts on the Go engine's debugger, and where the two
+//! differ on purpose ([`listed`]) the committed line is this engine's.
+//!
+//! `NOMI_DEBUG_SCRIPTS` names a directory that the Go test wrote instead. The
+//! scripts run over the images there, and the lines of [`listed`] are to differ.
 
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 use std::fmt::Write as _;
 use std::io::{BufRead, BufReader, Write as _};
 use std::path::{Path, PathBuf};
 use std::process::{Child, ChildStdin, ChildStdout, Command, Stdio};
 
+use nomi_check::arena::FileId;
+use nomi_compile::{Refused, Setting};
 use nomi_vm::Json;
+
+#[allow(dead_code)]
+#[path = "../../nomi-text/tests/json/mod.rs"]
+mod json;
+#[allow(dead_code)]
+#[path = "../../nomi-syntax/tests/sources/mod.rs"]
+mod sources;
+use sources::Answer;
+
+const EXPORT: &str = "NOMI_DEBUG_SCRIPTS";
 
 /// Every script's standard input (`exportedInput` in internal/vm).
 const INPUT: &str = "alpha\nbeta\n";
@@ -82,31 +100,101 @@ fn listed() -> Vec<(String, String)> {
     all
 }
 
+/// Requires a client to see the same of each committed script.
 #[test]
 fn scripts() {
-    let Some(root) = std::env::var_os("NOMI_DEBUG_SCRIPTS").map(PathBuf::from) else {
-        println!("skipped: NOMI_DEBUG_SCRIPTS names no directory of debugger scripts");
+    if let Some(root) = std::env::var_os(EXPORT) {
+        return exported(Path::new(&root));
+    }
+    let mut scripts = sources::cases("scripts.txt");
+    let own = Own::new();
+    let mut different = Vec::new();
+    for script in &mut scripts {
+        let name = script.name.clone();
+        let image = own.0.join(format!("{name}.image"));
+        let source = std::str::from_utf8(&script.source).unwrap();
+        std::fs::write(&image, compiled(&name, source)).unwrap();
+        let [actions, want] = ["script", "seen"].map(|of| match &script.answers[of] {
+            Answer::Text(text) => String::from_utf8(text.clone()).unwrap(),
+            Answer::Digest(_) => unreachable!("a whole text"),
+        });
+        let seen = run(&image, &actions, &name, &own);
+        different.extend(first_difference(
+            &name,
+            &want,
+            &seen,
+            &[],
+            &mut BTreeSet::new(),
+        ));
+        let seen = Answer::Text(seen.into_bytes());
+        script.answers.insert("seen".to_string(), seen);
+    }
+    if json::is_writing(EXPORT) {
+        let file = sources::written(&scripts, &["script", "seen"]);
+        std::fs::write(json::committed("scripts.txt"), file).unwrap();
         return;
+    }
+    println!("{} scripts, {} different", scripts.len(), different.len());
+    assert!(different.is_empty(), "{}", different.join("\n"));
+}
+
+/// The image of the program `text`, whose one file is `dbg.nomi`.
+fn compiled(name: &str, text: &str) -> Vec<u8> {
+    let mut sources = nomi_compile::std::shared().expect("std parses").clone();
+    let main = sources.add("", "dbg", text).expect("it parses");
+    sources.entry = Some(main);
+    let names: BTreeMap<FileId, String> = BTreeMap::from([(main, "dbg.nomi".to_string())]);
+    let setting = Setting {
+        names: &names,
+        paths: &names,
+        root: "",
+        manifest: None,
     };
-    let mut names: Vec<String> = std::fs::read_dir(&root)
+    let made = nomi_compile::compile(&sources, setting).unwrap_or_else(|why| match why {
+        Refused::Checker(all) => panic!("{name}: {}", nomi_compile::lines(&all)),
+        Refused::Builder(gap) => panic!("{name}: {}", gap.0),
+    });
+    made.bytes().unwrap()
+}
+
+/// A directory of this process's, which goes with it.
+struct Own(PathBuf);
+
+impl Own {
+    fn new() -> Own {
+        let own = std::env::temp_dir().join(format!("nomi-debugging-{}", std::process::id()));
+        std::fs::create_dir_all(&own).unwrap();
+        Own(own)
+    }
+}
+
+impl Drop for Own {
+    fn drop(&mut self) {
+        let _ = std::fs::remove_dir_all(&self.0);
+    }
+}
+
+/// Requires a client to see what one saw on the Go engine, but for the lines
+/// that are listed.
+fn exported(root: &Path) {
+    let mut names: Vec<String> = std::fs::read_dir(root)
         .unwrap()
         .map(|entry| entry.unwrap().file_name().into_string().unwrap())
         .collect();
     names.sort();
     assert!(!names.is_empty(), "no script under {}", root.display());
 
+    let own = Own::new();
     let (mut stops, mut different) = (0, Vec::new());
     let listed = listed();
     let mut met = BTreeSet::new();
     for name in &names {
         let dir = root.join(name);
-        let want = std::fs::read_to_string(dir.join("seen")).unwrap();
-        let seen = run(&dir, name);
+        let read = |file: &str| std::fs::read_to_string(dir.join(file)).unwrap();
+        let want = read("seen");
+        let seen = run(&dir.join("image"), &read("script"), name, &own);
         stops += want.lines().filter(|l| l.starts_with("stopped: ")).count();
         different.extend(first_difference(name, &want, &seen, &listed, &mut met));
-        if let Some(out) = std::env::var_os("NOMI_DEBUG_SEEN") {
-            std::fs::write(Path::new(&out).join(name), seen).unwrap();
-        }
     }
     let same = names.len() - different.len();
     println!(
@@ -147,7 +235,7 @@ fn first_difference(
         } else {
             let line = want.len() - go.len() + 1;
             let [go, rust] = [go, rust].map(|rest| rest.first().copied().unwrap_or("nothing"));
-            return Some(format!("{name}:{line}\n  go:   {go}\n  rust: {rust}"));
+            return Some(format!("{name}:{line}\n  want: {go}\n  got:  {rust}"));
         }
     }
     None
@@ -167,19 +255,16 @@ struct Script {
     thread: i32,
 }
 
-fn run(dir: &Path, name: &str) -> String {
-    let script = std::fs::read_to_string(dir.join("script")).unwrap();
+fn run(image: &Path, script: &str, name: &str, own: &Own) -> String {
     let mut actions = script.lines();
     let tests = actions.next() == Some("test");
-    let own = std::env::temp_dir().join(format!("nomi-debugging-{}", std::process::id()));
-    std::fs::create_dir_all(&own).unwrap();
-    let [input, output] = ["input", "output"].map(|kind| own.join(format!("{name}.{kind}")));
+    let [input, output] = ["input", "output"].map(|kind| own.0.join(format!("{name}.{kind}")));
     std::fs::write(&input, INPUT).unwrap();
     // A shell gives the engine the two descriptors that a debugger is on.
     let mut engine = Command::new("sh")
         .args(["-c", r#"exec "$0" debug "$1" 3<&0 4>&1 <"$2" >"$3""#])
         .arg(env!("CARGO_BIN_EXE_nomi-engine"))
-        .arg(dir.join("image"))
+        .arg(image)
         .args([&input, &output])
         // The scripts come from a Go test binary, which fixes this seed.
         .env("NOMI_HASH_SEED", "nomi-test")
@@ -202,7 +287,6 @@ fn run(dir: &Path, name: &str) -> String {
     // The engine ends once nothing can ask it for more.
     script.requests = None;
     script.engine.wait().unwrap();
-    std::fs::remove_dir_all(&own).unwrap();
     script.seen
 }
 

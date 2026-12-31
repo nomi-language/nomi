@@ -39,10 +39,34 @@ fn formatted(source: &[u8]) -> Result<Vec<u8>, Vec<u8>> {
     format(source).map_err(|e| e.to_string().into_bytes())
 }
 
+const EXPORT: &str = "NOMI_FORMAT_CASES";
+
+/// The answers of a text, as [`ANSWERS`] says. A second format that changes
+/// nothing is not written.
+fn answers(source: &[u8]) -> BTreeMap<String, Vec<u8>> {
+    let mut answers = BTreeMap::new();
+    let mut add = |names: [&str; 2], source: &[u8]| {
+        let given = formatted(source);
+        let name = names[usize::from(given.is_err())];
+        let (Ok(text) | Err(text)) = &given;
+        if text != source || given.is_err() {
+            answers.insert(name.to_string(), text.clone());
+        }
+        given
+    };
+    if let Ok(once) = add(["out", "err"], source) {
+        let _ = add(["again", "againerr"], &once);
+    }
+    answers
+}
+
 /// Requires each input's format, and the format of that, to be Go's.
 #[test]
 fn formats_agree() {
-    let inputs = sources::inputs("NOMI_FORMAT_CASES", &ANSWERS);
+    if sources::write(EXPORT, &ANSWERS, answers) {
+        return;
+    }
+    let inputs = sources::inputs(EXPORT, &ANSWERS);
     // How many inputs there are, how many of them do not parse, and how many
     // differ.
     let mut counts: BTreeMap<&str, [usize; 3]> = BTreeMap::new();
