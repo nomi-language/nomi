@@ -69,6 +69,42 @@ fn projects_load_the_same() -> Result<(), String> {
     done
 }
 
+/// The locales of a browser build's module are some of those that the package
+/// lists, and the source locale when it does not say.
+#[test]
+fn the_locales_of_a_page_are_listed() {
+    let settings = settings(PathBuf::new(), PathBuf::new(), None, true);
+    let web = |list: &str| {
+        let package = "[package]\nname = \"x\"\n[i18n]\nsource_locale = \"pl\"\n";
+        let text = format!("{package}{list}");
+        let read = Manifest::parse(Path::new("nomi.toml"), &text, &settings);
+        read.map(|x| x.web_locales()).map_err(|x| x.to_string())
+    };
+    let some = |tags: &[&str]| Ok(Some(tags.iter().map(|x| x.to_string()).collect()));
+    let listed = "locales = [\"pl\", \"en\"]\npartial_locales = [\"pt-PT\"]\n";
+    let embeds = |value: &str| web(&format!("{listed}web_embedded = {value}\n"));
+    assert_eq!(web(""), Ok(None));
+    assert_eq!(web(listed), some(&["pl"]));
+    assert_eq!(embeds("[]"), some(&[]));
+    assert_eq!(embeds("[\"en\", \"pt-pt\"]"), some(&["en", "pt-PT"]));
+    for (value, why) in [
+        (
+            "[\"en\", \"nl\"]",
+            "nomi.toml:7: [i18n] web_embedded lists nl, which neither locales nor partial_locales lists",
+        ),
+        (
+            "\"en\"",
+            "nomi.toml: toml: line 7 (last key \"i18n.web_embedded\"): incompatible types: TOML value has type string; destination has type slice",
+        ),
+        (
+            "[1]",
+            "nomi.toml: toml: line 7 (last key \"i18n.web_embedded\"): incompatible types: TOML value has type int64; destination has type string",
+        ),
+    ] {
+        assert_eq!(embeds(value), Err(why.to_string()));
+    }
+}
+
 /// Requires each committed project to load as it is written, with its files in
 /// `own`.
 fn committed(own: &Path) -> Result<(), String> {

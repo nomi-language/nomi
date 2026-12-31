@@ -8,6 +8,10 @@
 //! scripts are the ones that run the programs of the site, and are in this
 //! command, so a folder needs nothing else. The author's static files are
 //! copied in after those.
+//!
+//! `locales/<tag>.nomil` is the file of a locale that the image is without
+//! (nomi-compile crate doc, "What a build writes"). A build takes away those
+//! that an earlier one left there.
 
 use std::path::{Path, PathBuf};
 
@@ -82,7 +86,34 @@ const LARGE: usize = 24 << 20;
 /// static `index.html` takes the place of the one that is written.
 fn is_written(name: &str) -> bool {
     let own = ["app.wasm", "nomi.js", "nomi.d.ts"];
-    own.contains(&name) || SCRIPTS.iter().any(|x| x.0 == name)
+    own.contains(&name) || SCRIPTS.iter().any(|x| x.0 == name) || is_locale(name)
+}
+
+/// The folder of the files of locales, and what their names end with.
+const LOCALES: &str = "locales";
+const LOCALE: &str = "nomil";
+
+/// Whether `name` is one that the file of a locale has.
+fn is_locale(name: &str) -> bool {
+    let below = name.strip_prefix(LOCALES).and_then(|x| x.strip_prefix('/'));
+    let tag = below.and_then(|x| x.strip_suffix(LOCALE)?.strip_suffix('.'));
+    tag.is_some_and(|x| !x.contains('/'))
+}
+
+/// Takes away the files of locales in the folder `out` that are not among
+/// `files`. The author's own file of such a name stays.
+fn remove_other_locales(out: &Path, files: &[(String, Vec<u8>)]) -> std::io::Result<()> {
+    let dir = out.join(LOCALES);
+    for entry in std::fs::read_dir(&dir).into_iter().flatten().flatten() {
+        let name = format!("{LOCALES}/{}", entry.file_name().to_string_lossy());
+        let is_ours = is_locale(&name)
+            && entry.file_type()?.is_file()
+            && nomi_locale::is_file(&std::fs::read(entry.path())?);
+        if is_ours && files.iter().all(|x| x.0 != name) {
+            std::fs::remove_file(entry.path())?;
+        }
+    }
+    Ok(())
 }
 
 /// Writes the program in the file at `entry` as the folder `out`, with the
@@ -127,6 +158,8 @@ pub(super) fn build(entry: &Path, folder: Option<&str>, out: &Path, allowed: &[S
         let data = data.map_err(|e| format!("nomi build: {}", refusal("open", &from, &e)))?;
         write(name, &data)?;
     }
+    remove_other_locales(out, &files)
+        .map_err(|e| format!("nomi build: {}", refusal("remove", &out.join(LOCALES), &e)))?;
     let size = files.first().map_or(0, |x| x.1.len());
     if size > LARGE {
         let size = size as f64 / f64::from(1 << 20);
@@ -165,6 +198,8 @@ fn files_of(entry: &Path, allowed: &[String]) -> Result<Vec<(String, Vec<u8>)>, 
         ),
     ];
     files.extend(SCRIPTS.map(|(name, text)| (name.to_string(), text.into())));
+    let locales = image.locale_files.into_iter();
+    files.extend(locales.map(|(tag, data)| (format!("{LOCALES}/{tag}.{LOCALE}"), data)));
     Ok(files)
 }
 
@@ -265,6 +300,11 @@ impl Statics {
     fn refuse(&self, names: &[String]) -> Result<(), String> {
         for name in names {
             let shown = shown(&self.dir.join(name));
+            if is_locale(name) {
+                return Err(format!(
+                    "{shown}: the build writes the locale files in {LOCALES}/, so a static file cannot be one"
+                ));
+            }
             if is_written(name) {
                 return Err(format!(
                     "{shown}: the build writes {name}, so a static file cannot have that name"

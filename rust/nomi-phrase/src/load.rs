@@ -1,6 +1,7 @@
 //! Loading a catalog while a program runs (internal/stdphraseformat, load.go,
 //! and internal/catalogcheck).
 
+use std::borrow::Cow;
 use std::collections::{BTreeMap, BTreeSet};
 
 use nomi_locale::{listed, locale_fallbacks, Data};
@@ -196,22 +197,25 @@ fn agree(
     let chain = locale_fallbacks(data, &accepted.locale);
     loop {
         let nouns = tables.nouns.iter().filter_map(|(name, table)| {
-            let loaded = accepted.nouns.get(name);
+            let loaded = accepted.nouns.get(name).map(Cow::Borrowed);
+            let is_loaded = loaded.is_some();
             let mut nearest = chain.iter().take_while(|tag| **tag != table.source);
-            let forms = loaded.or_else(|| nearest.find_map(|tag| table.nouns.get(tag)))?;
-            let read = ReadNoun {
-                name,
-                gender: &forms.gender,
-                forms: forms.forms.keys().map(String::as_str).collect(),
-            };
-            Some((read, loaded.is_some()))
+            let forms = loaded.or_else(|| nearest.find_map(|tag| table.forms(data, tag)))?;
+            Some(((name, forms), is_loaded))
         });
-        let (nouns, given): (Vec<ReadNoun>, Vec<bool>) = nouns.unzip();
+        let (nouns, given): (Vec<(&String, Cow<NounForms>)>, Vec<bool>) = nouns.unzip();
+        let read = nouns.iter().map(|(name, forms)| ReadNoun {
+            name,
+            gender: &forms.gender,
+            forms: forms.forms.keys().map(String::as_str).collect(),
+        });
+        let nouns: Vec<ReadNoun> = read.collect();
         let mut out = Vec::new();
         for (name, table) in &tables.phrases {
             let loaded = accepted.phrases.get(name);
-            let text = loaded.or_else(|| table.texts.get(&accepted.locale));
-            let Some(Ok(message)) = text.map(|text| Message::read(text)) else {
+            let text = loaded.map(|text| Cow::Borrowed(text.as_str()));
+            let text = text.or_else(|| table.text(data, &accepted.locale));
+            let Some(Ok(message)) = text.map(|text| Message::read(&text)) else {
                 continue;
             };
             // The text's own entry when the catalog gives it. What is wrong

@@ -263,21 +263,18 @@ pub fn grammar(data: &Data, locale: &str) -> Grammar {
     }
 }
 
-/// `Locale.loaded` in a program that has loaded no locale file.
+/// `Locale.loaded`: the locales the program lists whose records it has.
 pub fn locale_loaded_raw(data: &Data) -> Vec<String> {
     let mut tags = locale_available(data);
     tags.retain(|tag| !data.remote.contains(tag));
     tags
 }
 
-/// `Locale.load` in a runner that loads no locale files: "" when the program
-/// has the data of every locale on the tag's chain, and else why not.
-pub fn locale_load_raw(data: &Data, tag: &str) -> String {
-    let chain = locale_fallbacks(data, tag);
-    match chain.iter().find(|tag| data.remote.contains(tag)) {
-        Some(tag) => format!("unreachable\t{tag}\tthis runner loads no locale files"),
-        None => String::new(),
-    }
+/// The nearest locale of the tag's chain whose file `Locale.load` is still to
+/// read, or `None` when the program has the data of all of them.
+pub fn not_loaded(data: &Data, tag: &str) -> Option<String> {
+    let mut chain = locale_fallbacks(data, tag).into_iter();
+    chain.find(|tag| data.remote.contains(tag))
 }
 
 /// `Locale.negotiate`: the available tag that best serves a reader who asked

@@ -129,6 +129,12 @@
 //! none but on a page, where who drives the program runs the calls that are
 //! [`pending_wasm`].
 //!
+//! # Locale files
+//!
+//! `locale_files` has `Locale.load`, for a program that a page runs. The page
+//! fetches the file of a locale that the image is without, and what the file
+//! holds joins the locale data that every other function here is given.
+//!
 //! # Handles
 //!
 //! A `Regex`, a `Dynamic`, a `Hasher`, a `bytes.Builder`, a `Reader`, a
@@ -182,6 +188,7 @@ mod io_error;
 mod jar;
 mod json;
 mod locale;
+mod locale_files;
 mod mail;
 mod mime;
 mod multipart;
@@ -240,6 +247,7 @@ pub use content::content_type;
 pub use files::FileSystem;
 pub use get::{get, Page};
 pub use json::elements as json_elements;
+pub use locale_files::LocaleFiles;
 pub use nomi_locale::Data as Locales;
 pub use nomi_phrase::Tables as PhraseTables;
 pub use nomi_wasm::{answer_import, pending as pending_wasm};
@@ -293,7 +301,7 @@ pub struct Embedded {
 
 /// What a host function reaches of the program that calls it.
 pub trait Context {
-    /// The locale data the program carries.
+    /// The locale data the program carries, with what it loaded.
     fn locales(&self) -> Result<&Locales, Halt>;
 
     /// The time, in nanoseconds since the start of 1970 in UTC.
@@ -311,6 +319,11 @@ pub trait Context {
 
     /// What the program draws on.
     fn display(&self) -> Option<Shared<Display>>;
+
+    /// The files that `Locale.load` reads, in a run that a page drives.
+    fn locale_files(&self) -> Option<Shared<LocaleFiles>> {
+        None
+    }
 
     /// The embedded file a handle names.
     fn embedded(&self, handle: usize) -> Option<Embedded>;
@@ -417,6 +430,7 @@ fn acting(name: &str) -> Option<Acting> {
         csv::acting,
         xml::acting,
         canvas::acting,
+        locale_files::acting,
         compiler::acting,
         bodies::acting,
         connection::acting,

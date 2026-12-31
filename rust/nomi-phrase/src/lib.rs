@@ -28,6 +28,11 @@
 //! A build asks what of the locale data the texts of a phrase read ([`reads`]),
 //! and those that a program loads ([`reads_of_a_catalog`]).
 //!
+//! A build for a browser takes the texts of some locales out of the tables, as
+//! records of those locales' files ([`split_phrase`], [`split_noun`]). Once
+//! `Locale.load` has added a file to the program's [`Data`], its texts are read
+//! there as if the tables had them (`PhraseTable::text`, `NounTable::forms`).
+//!
 //! An editor asks what can stand in a text that is being written:
 //! [`selectors`] has the keys of a `.match`, [`Language`] the genders and the
 //! cases of a locale, and [`asked_cases`] those that a text asks a noun for.
@@ -75,4 +80,4 @@ pub use load::{load_raw, Tables};
 pub use message::{is_same, pieces, Piece, PieceKind};
 pub use problem::{Problem, Span};
 pub use selectors::{asked_cases, selectors, By, Selector};
-pub use table::{Kind, Param};
+pub use table::{split_noun, split_phrase, Kind, Param};

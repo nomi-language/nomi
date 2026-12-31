@@ -13,6 +13,7 @@
 //     files: { "data/prices.csv": csvText },  // the files std/fs sees: string or Uint8Array
 //     canvas,                   // a <canvas> std::canvas draws on, handed over once
 //     stop,                     // an AbortSignal that closes the canvas: next_input answers None
+//     locales: "./locales/",    // where Locale.load fetches <tag>.nomil; default beside app.wasm
 //   });
 //   // files: every file in the program's file system when it ended, by
 //   // path, as Uint8Array
@@ -25,7 +26,7 @@
 // any number of times:
 //
 //   import { load } from "./nomi.js";
-//   const nomi = await load("./app.wasm", { stdout, stderr, args, env });
+//   const nomi = await load("./app.wasm", { stdout, stderr, args, env, locales });
 //   let game = await nomi.call("new_game", "pipeline");  // values cross as JSON
 //   game = await nomi.call("guess", game, "e");
 //   await nomi.exports();     // [{ name, params: [{ name, type }], result, signature }]
@@ -44,6 +45,9 @@
 // The scripts in engine/ run the program there. Each run gets a fresh instance,
 // so a runaway program can be stopped and the page stays responsive. A module is
 // fetched and compiled once per URL and shared by every later run.
+//
+// A program that lists its locales has only those of `[i18n].web_embedded` in
+// app.wasm. Its Locale.load fetches the file of each other one the first time.
 //
 // Imported by a page with an element carrying `data-nomi-program="app.wasm"`,
 // it mounts a terminal on that element and runs the program: this is what

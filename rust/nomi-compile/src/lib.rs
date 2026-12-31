@@ -82,6 +82,11 @@
 //! every field of a date is a literal's, it has the records of those alone
 //! (`command/locales.rs`). `nomi run` and `nomi test`
 //! keep the whole image, which they write nowhere.
+//!
+//! `nomi build --web` leaves the locales that `[i18n].web_embedded` does not
+//! name out of the image, and writes a file of each: the same parts of its data,
+//! with the texts of the program's phrases in it. `Locale.load` has the page
+//! fetch that (nomi-locale's `data` module, "The file of a locale").
 
 pub mod cases;
 pub mod command;
@@ -128,6 +133,8 @@ pub struct Compiled {
     pub files: Vec<Embedded>,
     /// Each function that is left out.
     pub gaps: Vec<Missing>,
+    /// The locales that the image of a page is without, and the file of each.
+    pub locale_files: Vec<(String, Vec<u8>)>,
 }
 
 /// Names the form that errors are printed in.
@@ -231,6 +238,7 @@ impl From<Made> for Compiled {
             image: made.image,
             files: made.files,
             gaps: made.gaps,
+            locale_files: Vec::new(),
         }
     }
 }

@@ -204,6 +204,112 @@ export fn dial?() -> Bool
 end
 "#;
 
+/// A program that formats in locales that it loads first, and its package's
+/// texts. `embedded` is what the package says of its web build.
+fn write_shop(dir: &Dir, embedded: &str) {
+    let manifest = "[package]\nname = \"shop\"\nentry_points = [\"main\", \"asked\", \"plain\"]\n\n[i18n]\nlocales = [\"en\", \"pl\", \"pt\"]\n";
+    dir.write("nomi.toml", &format!("{manifest}{embedded}"));
+    for (name, text) in [
+        ("main.nomi", SHOP),
+        ("asked.nomi", ASKED),
+        ("plain.nomi", PLAIN),
+        ("text.nomi", TEXT),
+        ("locales/pl/text.toml", POLISH),
+        ("locales/pt/text.toml", PORTUGUESE),
+    ] {
+        dir.write(name, text);
+    }
+}
+
+const SHOP: &str = r#"import
+    std::io
+    text
+end
+
+fn shows(locale: Locale)
+    case Locale.load(locale)
+        Ok(_) -> io.print("${locale} loaded")
+        Err(why) -> io.print(why)
+    end
+    io.print(Int.format(1234567, locale))
+    io.print(String.join_list(["a", "b", "c"], locale))
+    io.print(text.items(3) |> Phrase.format(locale))
+end
+
+fn main()
+    io.print(Int.format(1234567, Locale"en"))
+    ["en", "pl", "pl-PL", "pl"]
+        |> Iter.map(fn tag -> must Locale.parse(tag))
+        |> Iter.each(shows)
+end
+"#;
+
+const ASKED: &str = r#"import
+    std::io
+    text
+end
+
+fn main()
+    io.print(Locale.loaded())
+    io.print(Int.format(1234567, Locale"pl"))
+end
+
+export fn items(tag: String) -> Result<String, String>
+    locale = Locale.parse(tag) |> try Result.map_err(fn why -> "${why}")
+    Locale.load(locale) |> try Result.map_err(fn why -> "${why}")
+    Ok("${Locale.loaded()} ${text.items(3) |> Phrase.format(locale)}")
+end
+"#;
+
+/// It lists locales and reads none.
+const PLAIN: &str = "import std::io
+
+fn main()
+    io.print(\"plain\")
+end
+";
+
+const TEXT: &str = "pub phrase items(count: Int) `
+    .input {$count :integer}
+    .match $count
+    one {{{$count} item}}
+    * {{{$count} items}}
+    `
+";
+
+const POLISH: &str = "[items]
+source = '''
+.input {$count :integer}
+.match $count
+one {{{$count} item}}
+* {{{$count} items}}
+'''
+text = '''
+.input {$count :integer}
+.match $count
+one {{{$count} rzecz}}
+few {{{$count} rzeczy}}
+many {{{$count} rzeczy}}
+* {{{$count} rzeczy}}
+'''
+";
+
+const PORTUGUESE: &str = "[items]
+source = '''
+.input {$count :integer}
+.match $count
+one {{{$count} item}}
+* {{{$count} items}}
+'''
+text = '''
+.input {$count :integer}
+.match $count
+one {{{$count} item}}
+many {{{$count} de itens}}
+* {{{$count} itens}}
+'''
+";
+
 /// The engine's module, or None when it cannot be built here.
 fn engine() -> Option<&'static Path> {
     static ENGINE: LazyLock<Option<PathBuf>> =
@@ -416,6 +522,131 @@ fn a_page_calls_exported_functions() {
     let both = (&ran[1]["stdout"], &ran[1]["results"]);
     assert_eq!(both, (&json!("main ran\n"), &json!([{ "value": "app" }])));
     assert_eq!(ran[2]["error"], "error: no setup");
+}
+
+/// The folder has a file for each locale that `web_embedded` leaves out, and
+/// `app.wasm` has nothing of those.
+#[test]
+fn a_locale_that_is_not_embedded_is_a_file() {
+    let Some(engine) = engine() else { return };
+    let dir = Dir::new(ENGINE_WEB, "locales");
+    write_shop(&dir, "");
+    let builds = |file: &str| {
+        let built = dir.does(engine, &["build", "--web", file, "-o", "site"]);
+        assert_eq!(built, (0, String::new()));
+        let of_a_locale = |x: &String| x.starts_with("locales/");
+        let files: Vec<String> = dir.files("site").into_iter().filter(of_a_locale).collect();
+        files
+    };
+    // Of `app.wasm`, the program's image alone.
+    let module = std::fs::read(engine).unwrap().len();
+    let holds = |name: &str, text: &str| {
+        let data = std::fs::read(dir.0.join("site").join(name)).unwrap();
+        let from = if name == "app.wasm" { module } else { 0 };
+        let mut all = data[from..].windows(text.len());
+        all.any(|x| x == text.as_bytes())
+    };
+    // The source locale is embedded when the package does not say which are.
+    assert_eq!(
+        builds("main.nomi"),
+        ["locales/pl.nomil", "locales/pt.nomil"]
+    );
+    for (text, in_app, in_file) in [
+        ("remote\tpl,pt\n", true, false),
+        ("rzeczy", false, true),
+        ("locale\ten\n", true, false),
+        ("symbols\tlatn\t,\t\u{a0}\t", false, true),
+        // A part of the data that the program does not read is nowhere.
+        ("collation\t", false, false),
+        ("build\t", true, true),
+    ] {
+        assert_eq!(holds("app.wasm", text), in_app, "{text:?}");
+        assert_eq!(holds("locales/pl.nomil", text), in_file, "{text:?}");
+    }
+    // A build takes away what an earlier one wrote, and no other file.
+    dir.write("site/locales/mine.nomil", "mine");
+    write_shop(&dir, "web_embedded = [\"pl\"]\n");
+    let left = ["locales/en.nomil", "locales/mine.nomil", "locales/pt.nomil"];
+    assert_eq!(builds("main.nomi"), left);
+    assert!(holds("app.wasm", "rzeczy"));
+    write_shop(&dir, "web_embedded = [\"pt\", \"en\", \"pl\"]\n");
+    assert_eq!(builds("main.nomi"), ["locales/mine.nomil"]);
+    write_shop(&dir, "");
+    assert_eq!(builds("plain.nomi"), ["locales/mine.nomil"]);
+
+    dir.write("web/locales/pl.nomil", "mine");
+    let said = "nomi build --web: web/locales/pl.nomil: the build writes the locale files in locales/, so a static file cannot be one\n";
+    let built = dir.does(engine, &["build", "--web", "main.nomi"]);
+    assert_eq!(built, (1, said.to_string()));
+}
+
+/// What a program prints on a page is what it prints anywhere, and the page
+/// fetches the file of a locale when the program first loads it.
+#[test]
+fn a_page_fetches_a_locale_once() {
+    let Some(engine) = engine() else { return };
+    if !has_node() {
+        return;
+    }
+    let dir = Dir::new(ENGINE_WEB, "fetches");
+    write_shop(&dir, "web_embedded = [\"en\"]\n");
+    for name in ["main", "asked"] {
+        let built = dir.does(engine, &["build", "--web", &format!("{name}.nomi")]);
+        assert_eq!(built, (0, String::new()));
+    }
+    let own = dir.nomi(engine, &["run", "main.nomi"]).output().unwrap();
+    let own = String::from_utf8(own.stdout).unwrap();
+    let polish = "1\u{a0}234\u{a0}567\na, b i c\n3 rzeczy\n";
+    assert!(
+        own.starts_with("1,234,567\nen loaded\n1,234,567\n"),
+        "{own}"
+    );
+    assert!(own.ends_with(&format!("pl loaded\n{polish}")), "{own}");
+    let folder = dir.0.join("main-web");
+    let runs = json!({ "runs": [{ "folder": folder }, { "folder": folder, "worker": false }] });
+    for ran in harnessed("harness.mjs", runs.clone()).as_array().unwrap() {
+        assert_eq!(ran["stdout"], *own, "{ran}");
+        assert_eq!(
+            (&ran["exitCode"], &ran["locales"]),
+            (&json!(0), &json!(["pl.nomil"]))
+        );
+    }
+
+    // The page goes on when a file is of another build, and when it is gone. The
+    // program shows its own locale then.
+    let file = folder.join("locales/pl.nomil");
+    let data = std::fs::read(&file).unwrap();
+    std::fs::write(&file, [&data[..data.len() - 5], b"none\n"].concat()).unwrap();
+    let english = "1,234,567\na, b, and c\n3 items\n";
+    let stale =
+        "the locale file of pl cannot be read: it was written by another build of the program\n";
+    let ran = harnessed("harness.mjs", runs.clone());
+    let want = [
+        format!("1,234,567\nen loaded\n{english}"),
+        [stale, english].concat().repeat(3),
+    ];
+    let files = json!(["pl.nomil", "pl.nomil", "pl.nomil"]);
+    for ran in ran.as_array().unwrap() {
+        assert_eq!(ran["stdout"], want.concat(), "{ran}");
+        assert_eq!(ran["locales"], files);
+    }
+    std::fs::remove_file(&file).unwrap();
+    for ran in harnessed("harness.mjs", runs).as_array().unwrap() {
+        let said = ran["stdout"].as_str().unwrap();
+        let gone = "\nthe locale file of pl could not be fetched: ";
+        assert!(said.contains(gone) && said.ends_with(english), "{said}");
+    }
+
+    // So does a program whose exported functions the page calls.
+    let load = json!({ "folder": dir.0.join("asked-web"), "calls": [["items", "pl"], ["items", "en"], ["items", "pt-BR"]] });
+    let ran = &harnessed("load-harness.mjs", json!({ "loads": [load] }))[0];
+    assert_eq!(ran["stdout"], "[en]\n1,234,567\n", "{ran}");
+    let results = json!([
+        { "value": { "Ok": "[en, pl] 3 rzeczy" } },
+        { "value": { "Ok": "[en, pl] 3 items" } },
+        { "value": { "Ok": "[en, pl, pt] 3 itens" } },
+    ]);
+    assert_eq!(ran["results"], results, "{ran}");
 }
 
 #[test]
@@ -733,6 +964,23 @@ fn a_program_that_draws_is_served() {
     assert!(server.said.starts_with(&first), "{}", server.said);
     let page = String::from_utf8(server.get("/").2).unwrap();
     assert!(page.contains("<canvas></canvas>"), "{page}");
+    server.stop();
+}
+
+#[cfg(unix)]
+#[test]
+fn the_locale_files_are_served() {
+    let _one = SERVES_ONE.lock().unwrap_or_else(PoisonError::into_inner);
+    let Some(engine) = engine() else { return };
+    let dir = Dir::new(ENGINE_WEB, "serve-locales");
+    write_shop(&dir, "");
+    let server = Server::start(dir.nomi(engine, &["run", "--web", "--port=0", "main.nomi"]));
+    let mut state = server.states();
+    assert_eq!(state()["build"], 1);
+    let (status, kind, polish) = server.get("/locales/pl.nomil");
+    assert_eq!((status, &*kind), (200, "application/octet-stream"));
+    assert!(polish.starts_with(b"nomi-cldr\t"));
+    assert_eq!(server.get("/locales/en.nomil").0, 404);
     server.stop();
 }
 

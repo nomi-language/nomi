@@ -3,7 +3,10 @@
 //! (internal/mf2, table.go and nouns.go), and the entries of a catalog that
 //! `Catalog.load` accepted (internal/localefiles).
 
+use std::borrow::Cow;
 use std::collections::BTreeMap;
+
+use nomi_locale::{Data, Records};
 
 use crate::json::{write_map, write_text, Json};
 
@@ -166,6 +169,16 @@ impl PhraseTable {
         })
     }
 
+    /// Its text in the locale `tag`, which is here or in the locale's file.
+    pub fn text<'a>(&'a self, data: &Data, tag: &str) -> Option<Cow<'a, str>> {
+        let own = self.texts.get(tag).map(|x| Cow::Borrowed(x.as_str()));
+        own.or_else(|| {
+            record(data, tag, PHRASE, &self.name)?
+                .text()
+                .map(Cow::Owned)
+        })
+    }
+
     pub fn write(&self) -> String {
         let mut out = String::from("{\"name\":");
         write_text(&mut out, &self.name);
@@ -200,7 +213,85 @@ pub(crate) struct NounForms {
     pub forms: Texts,
 }
 
+impl NounForms {
+    fn read(json: &Json) -> Option<NounForms> {
+        Some(NounForms {
+            gender: json.field("gender")?.text()?,
+            forms: json.field("forms")?.map(Json::text)?,
+        })
+    }
+
+    fn write(&self, out: &mut String) {
+        out.push('{');
+        if !self.gender.is_empty() {
+            out.push_str("\"gender\":");
+            write_text(out, &self.gender);
+            out.push(',');
+        }
+        out.push_str("\"forms\":");
+        write_map(out, &self.forms, |out, x| write_text(out, x));
+        out.push('}');
+    }
+}
+
+/// The kinds of the records that a locale's file has of a phrase and of a noun
+/// (nomi-locale's `data` module).
+const PHRASE: &str = "phrase";
+const NOUN: &str = "noun";
+
+/// What a file that was read has of the declaration `name` in the locale `tag`.
+fn record(data: &Data, tag: &str, kind: &str, name: &str) -> Option<Json> {
+    Json::read(Records::own(data, tag).find(&format!("{kind}\t{name}"))?)
+}
+
+/// Takes the texts in the locales of `remote` out of a phrase's table, and adds
+/// each to its locale's records in `files`. Answers the table that is left. The
+/// source's text is what every other locale falls back to, so it stays.
+pub fn split_phrase(
+    table: &str,
+    remote: &[String],
+    files: &mut BTreeMap<String, String>,
+) -> Option<String> {
+    let mut table = PhraseTable::read(table)?;
+    for tag in remote.iter().filter(|x| **x != table.source) {
+        if let Some(text) = table.texts.remove(tag) {
+            let out = files.entry(tag.clone()).or_default();
+            out.push_str(&format!("{PHRASE}\t{}\t", table.name));
+            write_text(out, &text);
+            out.push('\n');
+        }
+    }
+    Some(table.write())
+}
+
+/// The same for a noun's table.
+pub fn split_noun(
+    table: &str,
+    remote: &[String],
+    files: &mut BTreeMap<String, String>,
+) -> Option<String> {
+    let mut table = NounTable::read(table)?;
+    for tag in remote.iter().filter(|x| **x != table.source) {
+        if let Some(forms) = table.nouns.remove(tag) {
+            let out = files.entry(tag.clone()).or_default();
+            out.push_str(&format!("{NOUN}\t{}\t", table.name));
+            forms.write(out);
+            out.push('\n');
+        }
+    }
+    Some(table.write())
+}
+
 impl NounTable {
+    /// Its forms in the locale `tag`, which are here or in the locale's file.
+    pub fn forms<'a>(&'a self, data: &Data, tag: &str) -> Option<Cow<'a, NounForms>> {
+        let own = self.nouns.get(tag).map(Cow::Borrowed);
+        own.or_else(|| {
+            let read = record(data, tag, NOUN, &self.name)?;
+            NounForms::read(&read).map(Cow::Owned)
+        })
+    }
+
     pub fn read(text: &str) -> Option<NounTable> {
         let json = Json::read(text)?;
         let mut genders: Texts = json.field("genders")?.map(Json::text)?;
@@ -248,16 +339,10 @@ pub(crate) struct Translations {
 impl Translations {
     pub fn read(text: &str) -> Option<Translations> {
         let json = Json::read(text)?;
-        let noun = |json: &Json| {
-            Some(NounForms {
-                gender: json.field("gender")?.text()?,
-                forms: json.field("forms")?.map(Json::text)?,
-            })
-        };
         Some(Translations {
             locale: json.field("locale")?.text()?,
             phrases: json.field("phrases")?.map(Json::text)?,
-            nouns: json.field("nouns")?.map(noun)?,
+            nouns: json.field("nouns")?.map(NounForms::read)?,
         })
     }
 
@@ -271,19 +356,51 @@ impl Translations {
         }
         if !self.nouns.is_empty() {
             out.push_str(",\"nouns\":");
-            write_map(&mut out, &self.nouns, |out, noun| {
-                out.push('{');
-                if !noun.gender.is_empty() {
-                    out.push_str("\"gender\":");
-                    write_text(out, &noun.gender);
-                    out.push(',');
-                }
-                out.push_str("\"forms\":");
-                write_map(out, &noun.forms, text);
-                out.push('}');
-            });
+            write_map(&mut out, &self.nouns, |out, noun| noun.write(out));
         }
         out.push('}');
         out
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::{format_raw, noun_raw};
+
+    #[test]
+    fn a_text_reads_from_the_file_of_its_locale_as_from_its_table() {
+        let phrase = r#"{"name":"shop.sold","params":[{"name":"what","kind":7}],"source":"en","texts":{"en":"sold {$what :nomi:noun}","pl":"sprzedano\n{$what :nomi:noun case=accusative}","pt":"vendido"}}"#;
+        let noun = r#"{"name":"shop.map","source":"en","genders":{"pl":"feminine"},"forms":{"en":{"nominative":"map"},"pl":{"accusative":"mapę","nominative":"mapa"}}}"#;
+        let bundle = "nomi-cldr\t7\ncldr\t48.2\nremote\tpl,en\nlocale\tund\n";
+        let image = Data::decode(bundle.as_bytes()).unwrap();
+        let mut files = BTreeMap::new();
+        let remote = ["pl".to_string(), "en".to_string()];
+        let left = split_phrase(phrase, &remote, &mut files).unwrap();
+        let left_noun = split_noun(noun, &remote, &mut files).unwrap();
+        // The source's texts stay, and so do those of an embedded locale.
+        assert!(
+            left.ends_with(r#""en":"sold {$what :nomi:noun}","pt":"vendido"}}"#),
+            "{left}"
+        );
+        assert!(
+            left_noun.ends_with(r#""forms":{"en":{"nominative":"map"}}}"#),
+            "{left_noun}"
+        );
+        assert_eq!(files.keys().collect::<Vec<_>>(), ["pl"]);
+
+        let writes = |data: &Data, phrase: &str, noun: &str, tag: &str| {
+            let empty: [&str; 0] = [];
+            let sold = format_raw(data, phrase, tag, &empty, &[6], &["1"], &[""], &[noun]);
+            (sold, noun_raw(data, noun, tag))
+        };
+        let whole = writes(&image, phrase, noun, "pl");
+        assert_eq!(whole, ("sprzedano\nmapę".to_string(), "mapa".to_string()));
+        let english = ("sold map".to_string(), "map".to_string());
+        assert_eq!(writes(&image, &left, &left_noun, "pl"), english);
+        let file = format!("nomi-cldr\t7\ncldr\t48.2\nlocale\tpl\n{}", files["pl"]);
+        let loaded = image.with_file("pl", file.as_bytes()).unwrap();
+        assert_eq!(writes(&loaded, &left, &left_noun, "pl"), whole);
+        assert_eq!(writes(&loaded, &left, &left_noun, "en"), english);
     }
 }

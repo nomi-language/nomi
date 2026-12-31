@@ -304,7 +304,13 @@ pub(super) fn image_of(entry: &Path, by: Caller) -> Result<(Compiled, String), U
     }
     let called = entry.file_name().unwrap_or_default().to_string_lossy();
     let declared = for_page(&called, &checked.loaded, &checked.program);
-    let made = checked.image(&name, For::Calls);
+    let made = checked.image(
+        &name,
+        match by {
+            Caller::Page => For::Page,
+            _ => For::Calls,
+        },
+    );
     made.map(|(image, _)| (image, declared))
 }
 

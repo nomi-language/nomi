@@ -15,8 +15,8 @@ use std::task::Waker;
 use std::time::Duration;
 
 use nomi_host::{
-    Context, Display, Embedded, Ending, FakeProcesses, FileSystem, Got, Locales, PhraseTables,
-    Standard,
+    Context, Display, Embedded, Ending, FakeProcesses, FileSystem, Got, LocaleFiles, Locales,
+    PhraseTables, Standard,
 };
 use nomi_rt::{Halt, Handle, Shared, Step, Value};
 
@@ -92,7 +92,9 @@ pub(crate) struct Cx<'a> {
 /// What a host function reaches of a run.
 impl Context for Cx<'_> {
     fn locales(&self) -> Result<&Locales, Halt> {
-        self.program.locales()
+        let carried = self.program.locales()?;
+        let files = self.world.locale_files.as_ref();
+        Ok(files.map_or(carried, |x| x.with_loaded(carried)))
     }
 
     fn now(&self) -> i64 {
@@ -120,6 +122,10 @@ impl Context for Cx<'_> {
 
     fn display(&self) -> Option<Shared<Display>> {
         self.world.display.clone()
+    }
+
+    fn locale_files(&self) -> Option<Shared<LocaleFiles>> {
+        self.world.locale_files.clone()
     }
 
     fn embedded(&self, handle: usize) -> Option<Embedded> {

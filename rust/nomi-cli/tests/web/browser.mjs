@@ -18,7 +18,10 @@ globalThis.Worker = class {
     this.onmessage = null;
     this.onerror = null;
     this.worker = new NodeWorker(shim, { workerData: { url: String(url) } });
-    this.worker.on("message", (data) => this.onmessage?.({ data }));
+    this.worker.on("message", (data) => {
+      if (data.requested) requests.push(data.requested);
+      else this.onmessage?.({ data });
+    });
     this.worker.on("error", (err) => this.onerror?.({ message: String(err?.message ?? err), preventDefault() {} }));
   }
   postMessage(msg) {
@@ -36,12 +39,16 @@ export function setContentType(type) {
   contentType = type;
 }
 
-/** fetches counts the requests for each URL. */
+/** fetches counts the page's own requests for each URL. */
 export const fetches = new Map();
+
+/** requests has the URL of every request in order, a worker's among them. */
+export const requests = [];
 
 globalThis.fetch = async (url) => {
   const u = new URL(url);
   fetches.set(u.href, (fetches.get(u.href) ?? 0) + 1);
+  requests.push(u.href);
   const data = await readFile(fileURLToPath(u));
   return new Response(data, { headers: { "content-type": contentType } });
 };

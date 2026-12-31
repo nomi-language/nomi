@@ -3,7 +3,7 @@
 // has (self an instance of WorkerGlobalScope, postMessage, onmessage,
 // addEventListener and no document) and a fetch that reads files, as
 // browser.mjs's does (a program's Locale.load fetches its locale files from
-// here), then imports it.
+// here) and tells browser.mjs of each request, then imports it.
 import { readFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 import { parentPort, workerData } from "node:worker_threads";
@@ -17,6 +17,7 @@ globalThis.WorkerGlobalScope = class WorkerGlobalScope {
 globalThis.postMessage = (msg) => parentPort.postMessage(msg);
 globalThis.addEventListener = () => {};
 globalThis.fetch = async (url) => {
+  parentPort.postMessage({ requested: new URL(url).href });
   try {
     return new Response(await readFile(fileURLToPath(new URL(url))));
   } catch {

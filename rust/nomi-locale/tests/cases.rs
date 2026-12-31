@@ -73,6 +73,18 @@ fn every_exported_case_agrees() {
 /// (`Parts::read_by`), and those answer as they do with all of the data.
 #[test]
 fn a_function_answers_from_the_parts_that_it_reads() {
+    answers_with(programs::built);
+}
+
+/// So does a program in a browser that has loaded the files of its locales.
+#[test]
+fn a_function_answers_from_the_files_of_its_locales() {
+    answers_with(programs::loaded);
+}
+
+/// Checks each case with the data that `built` makes of its program for what the
+/// function reads.
+fn answers_with(built: fn(&Json, &Selection) -> Option<Data>) {
     let file = json::cases("NOMI_LOCALE_CASES", "locales.txt");
     let mut programs: BTreeMap<String, Json> = BTreeMap::new();
     let mut held: BTreeMap<(String, String), Option<Data>> = BTreeMap::new();
@@ -107,7 +119,7 @@ fn a_function_answers_from_the_parts_that_it_reads() {
         }
         let key = (program.clone(), format!("{of:?}"));
         let data = held.entry(key);
-        let data = data.or_insert_with(|| programs::built(&programs[&program], &of));
+        let data = data.or_insert_with(|| built(&programs[&program], &of));
         let Some(data) = data else { continue };
         let case = Case {
             data: Some(data),
@@ -260,7 +272,10 @@ const CHECKS: &[(&str, Check)] = &[
         c.same(locale_language(&c.text(0)), text)
     }),
     ("locale.locale_load_raw", |c| {
-        c.same(locale_load_raw(c.data(), &c.text(0)), text)
+        // The Go runner of these loads no locale files.
+        let why = not_loaded(c.data(), &c.text(0))
+            .map(|tag| format!("unreachable\t{tag}\tthis runner loads no locale files"));
+        c.same(why.unwrap_or_default(), text)
     }),
     ("locale.locale_loaded_raw", |c| {
         c.same(locale_loaded_raw(c.data()), texts)

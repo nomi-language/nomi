@@ -10,15 +10,17 @@ use nomi_rt::{Halt, Handle, Shared, Value};
 use crate::ask::this_thread;
 use crate::io_error::answered;
 use crate::{
-    find, Context, Display, Embedded, FakeProcesses, FileSystem, Got, Locales, PhraseTables, Reply,
-    Standard, Wants,
+    find, Context, Display, Embedded, FakeProcesses, FileSystem, Got, LocaleFiles, Locales,
+    PhraseTables, Reply, Standard, Wants,
 };
 
 #[derive(Default)]
 pub(crate) struct Caller {
     pub(crate) printed: Vec<u8>,
     pub(crate) display: Option<Shared<Display>>,
-    phrases: PhraseTables,
+    pub(crate) locales: Option<Locales>,
+    pub(crate) locale_files: Option<Shared<LocaleFiles>>,
+    pub(crate) phrases: PhraseTables,
     /// How many calls were stopped.
     pub(crate) stopped: usize,
     pub(crate) canceled: bool,
@@ -39,7 +41,14 @@ pub(crate) fn is_shut(address: &str) -> bool {
 
 impl Context for Caller {
     fn locales(&self) -> Result<&Locales, Halt> {
-        Err(Halt::unsupported("locales in a unit test"))
+        let locales = self.locales.as_ref();
+        let locales = locales.ok_or_else(|| Halt::unsupported("locales in a unit test"))?;
+        let files = self.locale_files.as_ref();
+        Ok(files.map_or(locales, |x| x.with_loaded(locales)))
+    }
+
+    fn locale_files(&self) -> Option<Shared<LocaleFiles>> {
+        self.locale_files.clone()
     }
 
     fn now(&self) -> i64 {

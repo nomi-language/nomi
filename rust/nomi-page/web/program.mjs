@@ -57,6 +57,13 @@ export async function runProgram(init, post, requestLine) {
         nomi.ask({ op: "line", line: line == null ? null : `${line}\n` });
         go();
       },
+      fetches(tags, go) {
+        fetchLocales(nomi, init, tags, (request) => {
+          if (isOver) return;
+          nomi.ask(request);
+          go();
+        });
+      },
       drawn() {},
       presented() {},
       done(ran) {
@@ -79,7 +86,7 @@ export async function runProgram(init, post, requestLine) {
  * `error` of a program that did not start. The page's script makes one call at
  * a time. The program's tasks go on between two calls.
  */
-async function serve(nomi, { args, env }, post) {
+async function serve(nomi, init, post) {
   let timer, settle, broken;
   const ask = (request) => {
     try {
@@ -92,8 +99,12 @@ async function serve(nomi, { args, env }, post) {
   };
   const step = () => {
     clearTimeout(timer);
-    const { shown = [], answer, again, idle } = ask({ op: "serve-pump" });
+    const { shown = [], fetches = [], answer, again, idle } = ask({ op: "serve-pump" });
     for (const [kind, text] of shown) post({ type: "output", fd: kind === "warned" ? 2 : 1, text });
+    fetchLocales(nomi, init, fetches, (request) => {
+      ask(request);
+      step();
+    });
     if (answer) settle(answer);
     if (again || idle != null) timer = setTimeout(step, idle ?? 0);
   };
@@ -105,12 +116,36 @@ async function serve(nomi, { args, env }, post) {
       else settle({ error });
     });
   try {
-    await answer({ op: "serve", args, env });
+    await answer({ op: "serve", args: init.args, env: init.env });
   } catch ({ message }) {
     return globalThis.nomiServe({ error: message });
   }
   const exports = JSON.stringify(ask({ op: "exports" }));
   globalThis.nomiServe({ exports, call: (name, args) => answer({ op: "call", name, args }) });
+}
+
+/**
+ * Fetches the file of each locale of `tags`, which a step of the program has
+ * asked for, from the folder that the page names or from the one beside
+ * `app.wasm`. It calls `came` with the request that gives the program what came.
+ */
+function fetchLocales(nomi, { locales = "locales/", url }, tags, came) {
+  for (const tag of tags) {
+    const op = "locale";
+    fetched(new URL(`${tag}.nomil`, new URL(locales, url)).href).then(
+      (data) => {
+        put(nomi.wasi, "locale", data);
+        came({ op, tag });
+      },
+      ({ message }) => came({ op, tag, error: message }),
+    );
+  }
+}
+
+async function fetched(href) {
+  const response = await fetch(href);
+  if (!response.ok) throw new Error(`fetching ${href}: HTTP ${response.status}`);
+  return new Uint8Array(await response.arrayBuffer());
 }
 
 /** Every file that the program's file system holds, by its path. */

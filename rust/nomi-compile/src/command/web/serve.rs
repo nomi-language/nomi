@@ -433,6 +433,7 @@ fn type_of(name: &str) -> &'static str {
     match name.rsplit('.').next() {
         Some("wasm") => "application/wasm",
         Some("js" | "mjs") => "text/javascript; charset=utf-8",
+        Some("nomil") => "application/octet-stream",
         _ => TEXT,
     }
 }

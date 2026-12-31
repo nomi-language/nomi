@@ -10,9 +10,10 @@
 //   { runs: [{ folder, contentType?, stdin?, stdinLines?, args?, env?,
 //              timeoutMs?, abortAfterMs?, worker?, files?, canvas? }] }
 // and it prints one JSON array of { stdout, stderr, exitCode, fatal,
-// events, fetches, files }, files decoded as UTF-8 text.
+// events, fetches, locales, files }, files decoded as UTF-8 text and locales
+// the names of the locale files the run requested, in order.
 import { pathToFileURL } from "node:url";
-import { exitWhenDone, fetches, setContentType } from "./browser.mjs";
+import { exitWhenDone, fetches, requests, setContentType } from "./browser.mjs";
 
 const spec = JSON.parse(process.argv[2]);
 const results = [];
@@ -21,6 +22,7 @@ for (const r of spec.runs) {
   const { run } = await import(new URL("nomi.js", folder).href);
   setContentType(r.contentType ?? "application/wasm");
   const events = [];
+  const before = requests.length;
   let stdout = "";
   let stderr = "";
   const options = {
@@ -64,6 +66,7 @@ for (const r of spec.runs) {
     exitCode: result.exitCode,
     fatal: result.fatal ?? "",
     events,
+    locales: requests.slice(before).filter((href) => href.endsWith(".nomil")).map((href) => href.split("/").pop()),
     files: Object.fromEntries(Object.entries(result.files ?? {}).map(([path, data]) => [path, new TextDecoder().decode(data)])),
     // nomi.js resolves app.wasm against its own import.meta.url, which
     // Node gives with symlinks resolved (/private/var for /var on macOS).

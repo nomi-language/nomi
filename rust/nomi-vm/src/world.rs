@@ -6,7 +6,7 @@ use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::{Condvar, Mutex, MutexGuard, OnceLock, PoisonError, Weak};
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
-use nomi_host::{is_colored, Buffer, Display, FileSystem, Standard};
+use nomi_host::{is_colored, Buffer, Display, FileSystem, LocaleFiles, Standard};
 use nomi_report::{Highlight, Looks};
 use nomi_rt::{Fault, Halt, Handle, Record, Shared, Str, Value};
 
@@ -29,6 +29,8 @@ pub struct Host {
     pub files: Shared<FileSystem>,
     /// What it draws on.
     pub display: Option<Shared<Display>>,
+    /// The files that it loads locales from, when a page drives it.
+    pub locale_files: Option<Shared<LocaleFiles>>,
     /// The arguments its boot is given.
     pub args: Vec<String>,
     /// What its boot is given of the environment beside the process's own,
@@ -57,6 +59,7 @@ impl Default for Host {
             input: Box::new(std::io::empty()),
             files: FileSystem::disk(None),
             display: None,
+            locale_files: None,
             args: Vec::new(),
             env: Vec::new(),
             output: None,
@@ -95,6 +98,8 @@ pub(crate) struct World {
     pub(crate) files: Shared<FileSystem>,
     /// What it draws on.
     pub(crate) display: Option<Shared<Display>>,
+    /// The files that it loads locales from.
+    pub(crate) locale_files: Option<Shared<LocaleFiles>>,
     /// The date a clock that is not the machine's started at, or `None` for the machine's
     /// clock.
     date: Mutex<Option<i64>>,
@@ -224,6 +229,7 @@ impl World {
             input: Mutex::new(Buffer::standard_input(host.input)),
             files: host.files,
             display: host.display,
+            locale_files: host.locale_files,
             date: Mutex::new(start_of(pace.clock)),
             app: Mutex::default(),
             boot_cleanup: Mutex::default(),
@@ -254,6 +260,7 @@ impl World {
             input: Box::new(std::io::empty()),
             files: self.files.clone(),
             display: self.display.clone(),
+            locale_files: self.locale_files.clone(),
             args: self.args.clone(),
             env: self.env.clone(),
             output: Some(output),
@@ -289,6 +296,7 @@ impl World {
         let host = Host {
             files: self.files.clone(),
             display: self.display.clone(),
+            locale_files: self.locale_files.clone(),
             args: self.args.clone(),
             env: self.env.clone(),
             output: Some(Box::new(move |to, octets| {

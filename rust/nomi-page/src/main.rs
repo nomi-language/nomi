@@ -24,6 +24,12 @@
 //! - `call` starts the call of the one with a `name`, with `args`, the text of
 //!   a JSON array, or answers the `error` of a call that cannot be made.
 //!
+//! A step of either answers the locales whose files the program `fetches`, for
+//! `Locale.load`:
+//!
+//! - `locale` gives it the file of the one with this `tag`, which is the file
+//!   [`LOCALE`], or the `error` that the script got in its place.
+//!
 //! The page's script has a program's files and its image in memory, so they
 //! cross as files of WASI and not in the JSON.
 
@@ -34,7 +40,7 @@ use std::path::Path;
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 use std::time::{SystemTime, UNIX_EPOCH};
 
-use nomi_host::{standard_input_came, FileSystem};
+use nomi_host::{standard_input_came, FileSystem, LocaleFiles};
 use nomi_page::calls::Calls;
 use nomi_page::run::Run;
 use nomi_vm::{Host, Outcome, Program};
@@ -42,6 +48,7 @@ use serde_json::{json, Value};
 
 const IMAGE: &str = "/app.image";
 const FILES: &str = "/files";
+const LOCALE: &str = "/locale";
 
 /// The working directory of the program.
 const WORK: &str = "/work";
@@ -89,12 +96,28 @@ struct Page {
     run: Run,
     files: Arc<FileSystem>,
     input: Lines,
+    locales: Arc<LocaleFiles>,
 }
 
 /// The one program of an instance.
 enum Loaded {
     Runs(Page),
-    Serves(Calls),
+    Serves(Calls, Arc<LocaleFiles>),
+}
+
+impl Loaded {
+    /// Gives the program the file of a locale, or why there is none.
+    fn locale(&self, tag: &str, error: Option<&str>) {
+        let locales = match self {
+            Loaded::Runs(page) => &page.locales,
+            Loaded::Serves(_, locales) => locales,
+        };
+        let file = match error {
+            Some(why) => Err(why.to_string()),
+            None => std::fs::read(LOCALE).map_err(|why| why.to_string()),
+        };
+        locales.came(tag, file);
+    }
 }
 
 thread_local! {
@@ -133,7 +156,9 @@ fn program(asked: &Value) -> Result<Loaded, String> {
     if asked["reads"] != true {
         input.give(None);
     }
+    let locales = Arc::<LocaleFiles>::default();
     let host = Host {
+        locale_files: Some(locales.clone()),
         input: Box::new(input.clone()),
         files: files.clone(),
         args: texts("args").collect(),
@@ -141,10 +166,15 @@ fn program(asked: &Value) -> Result<Loaded, String> {
     };
     let program = Arc::new(program);
     if asked["op"] == "serve" {
-        return Ok(Loaded::Serves(Calls::start(program, host)));
+        return Ok(Loaded::Serves(Calls::start(program, host), locales));
     }
     let run = Run::start(program, asked["draws"] == true, host);
-    Ok(Loaded::Runs(Page { run, files, input }))
+    Ok(Loaded::Runs(Page {
+        run,
+        files,
+        input,
+        locales,
+    }))
 }
 
 impl Page {
@@ -156,6 +186,7 @@ impl Page {
             out["error"] = why.unwrap_or_default().into();
         }
         out["reads"] = self.input.held().is_asked.into();
+        out["fetches"] = self.locales.wanted().into();
         out["shown"] = self.run.shown();
         out
     }
@@ -197,9 +228,17 @@ fn answer(asked: &Value) -> Value {
             Ok(paths) => json!({"files": paths}),
             Err(why) => json!({"error": why.to_string()}),
         },
-        ("serve-pump", Some(Loaded::Serves(calls))) => calls.step(),
-        ("exports", Some(Loaded::Serves(calls))) => calls.exports(),
-        ("call", Some(Loaded::Serves(calls))) => calls.call(text("name"), text("args")),
+        ("serve-pump", Some(Loaded::Serves(calls, locales))) => {
+            let mut out = calls.step();
+            out["fetches"] = locales.wanted().into();
+            out
+        }
+        ("locale", Some(loaded)) => {
+            loaded.locale(text("tag"), asked["error"].as_str());
+            Value::Null
+        }
+        ("exports", Some(Loaded::Serves(calls, _))) => calls.exports(),
+        ("call", Some(Loaded::Serves(calls, _))) => calls.call(text("name"), text("args")),
         (_, None) => json!({"over": true, "error": "there is no program"}),
         (other, _) => json!({"error": format!("no operation {other}")}),
     })
