@@ -21,6 +21,7 @@ use nomi_rt::{Halt, Handle, Shared, Step, Value};
 
 use crate::capture::Capture;
 use crate::frame::Paused;
+use crate::function;
 use crate::pipeline::Node;
 use crate::program::Program;
 use crate::scope::{Callee, Runs};
@@ -78,6 +79,9 @@ pub(crate) struct Cx<'a> {
     pub(crate) world: &'a World,
     pub(crate) task: &'a Shared<Task>,
     pub(crate) own: &'a mut Own,
+    /// The call that a stage or a terminal asked for with [`Cx::asks`], until
+    /// the operation it is part of passes it on.
+    pub(crate) call: Option<(Callee, Vec<Value>)>,
     /// An empty list, whose memory the next call's arguments take.
     pub(crate) spare: Vec<Value>,
     /// The same for the nodes of the next run of a sequence.
@@ -207,6 +211,37 @@ impl Cx<'_> {
         let mut list = std::mem::take(&mut self.spare);
         list.extend(args);
         list
+    }
+
+    /// Notes the call that a stage or a terminal needs the answer of. What
+    /// they come to for each element says only that there is one, so it stays
+    /// small.
+    #[inline]
+    pub(crate) fn asks(&mut self, callee: Callee, args: Vec<Value>) {
+        self.call = Some((callee, args));
+    }
+
+    /// The same, for a function value.
+    #[inline]
+    pub(crate) fn asks_of<const N: usize>(
+        &mut self,
+        function: &Value,
+        args: [Value; N],
+    ) -> Result<(), Halt> {
+        let runs = function::runs(function)?;
+        let args = self.args(args);
+        self.asks(runs.into(), args);
+        Ok(())
+    }
+
+    /// The call that was asked for.
+    #[inline]
+    pub(crate) fn asked(&mut self) -> Result<Next, Halt> {
+        let (callee, args) = self.call.take().ok_or_else(|| {
+            // What answers that there is one has asked for it.
+            Halt::malformed("a call that nothing asked for")
+        })?;
+        Ok(Step::Call(callee, args))
     }
 
     /// Starts an operation. One that needs no function never reaches the
