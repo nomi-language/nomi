@@ -1315,7 +1315,9 @@ impl<'a> Checker<'_, 'a> {
         };
         match self.shape_of(whole) {
             Some(Shape::Enum { .. }) => {
-                let Some(head) = head else {
+                // A subtype's name in front says no variant.
+                let of_subtype = self.body.tested.contains_key(&node.head.id);
+                let Some(head) = head.filter(|_| !of_subtype) else {
                     self.needs(pos, what, whole);
                     return None;
                 };

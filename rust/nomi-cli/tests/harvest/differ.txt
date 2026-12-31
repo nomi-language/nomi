@@ -128,7 +128,6 @@ analysis/type_name_value/TestTypeName_AsAValueIsRejected@cc3427bc :: Go is wrong
 analysis/attached_generic_variant/TestAttachedGenericVariant_Rejections@8238afa0 :: the error has other words
 analysis/json_derive_gaps/TestJsonRejectsTuplesAndMapsWithOtherKeys@e422dfbe :: the error has other words
 analysis/occurs_typevar/TestTypeVarIsNotBoundToATypeContainingIt@ad51c2aa :: the error has other words
-analysis/subtype_base_forms/TestSubtypeBase_ANamedStructPatternIsTheSubtypesPattern@b1377d47 :: the error has other words
 analysis/variant_construction/TestVariantCtor_RejectedFormsNameTheWorkingOnes@93503e11 :: the error has other words
 analysis/interface_demand_identity/TestMissingImpl_ACallFindsOnlyItsInterfacesImpl@456e5a02 :: Go is wrong: the help writes `Show and Show` for two interfaces of one name
 analysis/annotation_help/TestAnnotationHelp_NoneWithoutOneCommonType@a63ba710 :: Go is wrong: the branches of an `if` do not join as the function type that is written
