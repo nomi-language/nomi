@@ -55,6 +55,16 @@ impl Program {
         Program { words, files: out }
     }
 
+    /// The entry and the files, whatever is done with them.
+    pub fn text(&self) -> (&str, &str) {
+        let entry = self.words.rsplit(' ').next().unwrap_or_default();
+        (entry, &self.files)
+    }
+
+    pub fn is_only_checked(&self) -> bool {
+        self.words.starts_with("check ")
+    }
+
     /// Each file's path and text.
     pub fn files(&self) -> Result<Vec<(&str, &str)>, String> {
         let mut rest = self.files.as_str();

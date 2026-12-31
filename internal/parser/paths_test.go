@@ -5,7 +5,6 @@ import (
 	"testing"
 
 	"github.com/nomi-language/nomi/internal/ast"
-	"github.com/nomi-language/nomi/internal/lexer"
 )
 
 // An import path joins its segments with `::`, and each segment keeps its
@@ -47,7 +46,7 @@ func TestImportPath_SlashIsAnError(t *testing.T) {
 		{"import\n    std/io\nend\n", "import paths use `::`: write `std::io`", 2, 8},
 		{"import std::http/request\n", "import paths use `::`: write `std::http::request`", 1, 17},
 	} {
-		_, err := Parse(lexer.Lex(c.src))
+		_, err := Parse(lex(c.src))
 		if err == nil {
 			t.Errorf("%q parses; a `/` in an import path must be an error", c.src)
 			continue
@@ -62,12 +61,12 @@ func TestImportPath_SlashIsAnError(t *testing.T) {
 // `::` joins segments only when it touches both of them.
 func TestImportPath_SpacedDoubleColonIsAnError(t *testing.T) {
 	for _, src := range []string{"import std :: io\n", "fn f() -> Int\n    db :: posts.count()\nend\n"} {
-		_, err := Parse(lexer.Lex(src))
+		_, err := Parse(lex(src))
 		if err == nil {
 			t.Errorf("%q parses", src)
 		}
 	}
-	_, err := Parse(lexer.Lex("import std :: io\n"))
+	_, err := Parse(lex("import std :: io\n"))
 	if err == nil || !strings.Contains(err.Error(), "`::` joins the lowercase segments of a file's path, with no space around it") {
 		t.Errorf("got %v, want the `::` spacing error", err)
 	}
@@ -132,7 +131,7 @@ func TestFullPath_TypesLiteralsPatterns(t *testing.T) {
 
 // A full path alone is not a value.
 func TestFullPath_AloneIsAnError(t *testing.T) {
-	_, err := Parse(lexer.Lex("fn f() -> Int\n    x = db::posts\n    1\nend\n"))
+	_, err := Parse(lex("fn f() -> Int\n    x = db::posts\n    1\nend\n"))
 	if err == nil || !strings.Contains(err.Error(), "`db::posts` is a file, not a value") {
 		t.Errorf("got %v, want the file-is-not-a-value error", err)
 	}

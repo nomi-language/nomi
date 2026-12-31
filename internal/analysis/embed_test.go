@@ -8,7 +8,6 @@ import (
 
 	"github.com/nomi-language/nomi/internal/analysis"
 	"github.com/nomi-language/nomi/internal/ast"
-	"github.com/nomi-language/nomi/internal/lexer"
 	"github.com/nomi-language/nomi/internal/parser"
 )
 
@@ -27,7 +26,7 @@ func TestEmbed_NoDirectoryIsRefused(t *testing.T) {
 // file its patterns match, in path order, read from the site's files.
 func TestEmbed_ExpandsIntoAOnceHoldingItsFiles(t *testing.T) {
 	src := "/// The site.\npub embed site `web static/*.css`\n"
-	nodes, err := parser.Parse(lexer.Lex(src))
+	nodes, err := parser.Parse(lex(src))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -95,7 +94,7 @@ func sha256Hex(s string) string {
 func TestEmbed_APatternWhoseBaseDoesNotExistIsAWarning(t *testing.T) {
 	expand := func(src, modulePath string) (*analysis.EmbedInfo, *ast.Call) {
 		t.Helper()
-		nodes, err := parser.Parse(lexer.Lex(src))
+		nodes, err := parser.Parse(lex(src))
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -140,7 +139,7 @@ func TestEmbed_APatternWhoseBaseDoesNotExistIsAWarning(t *testing.T) {
 
 // The language server's site finds the files without hashing them.
 func TestEmbed_SkippingContentsKeepsSizes(t *testing.T) {
-	nodes, err := parser.Parse(lexer.Lex("embed site `a.txt`\n"))
+	nodes, err := parser.Parse(lex("embed site `a.txt`\n"))
 	if err != nil {
 		t.Fatal(err)
 	}

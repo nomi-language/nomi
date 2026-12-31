@@ -20,8 +20,11 @@ import (
 	"github.com/BurntSushi/toml"
 
 	"github.com/nomi-language/nomi/internal/analysis"
+	"github.com/nomi-language/nomi/internal/ast"
 	"github.com/nomi-language/nomi/internal/expectation"
 	"github.com/nomi-language/nomi/internal/frontend"
+	"github.com/nomi-language/nomi/internal/lexer"
+	"github.com/nomi-language/nomi/internal/parser"
 )
 
 // largest is how many bytes the files of one program may have together.
@@ -29,17 +32,27 @@ const largest = 512 << 10
 
 // generators are the Go test files whose programs are made: from a table
 // crossed with another, by a generator, or from programs of the repository
-// taken apart and laid out again.
+// taken apart, edited or laid out again.
 var generators = []string{
 	"checker_gaps_test.go", "checkexport_test.go", "elaboration_census_test.go", "feature_matrix_test.go",
-	"format_layout_test.go", "format_meaning_test.go", "load_order_test.go",
-	"lowering_fuzz_test.go", "lowering_gen_test.go", "run_fuzz_test.go", "stdobjects_decode_test.go",
-	"type_ops_test.go",
+	"format_layout_test.go", "format_meaning_test.go", "incremental_fuzz_test.go", "incremental_test.go",
+	"interface_fuzz_test.go", "load_order_test.go", "lowering_fuzz_test.go", "lowering_gen_test.go",
+	"program_demands_test.go", "run_fuzz_test.go", "stdobjects_decode_test.go", "type_ops_test.go",
 }
+
+// How the programs of a test binary are given to the Go command, which is the
+// extension of the file that says so.
+const (
+	// Run is for tests that run their programs.
+	Run = "run"
+	// Check is for tests that only parse and check them. None was ever run.
+	Check = "check"
+)
 
 type harvest struct {
 	mu    sync.Mutex
 	dir   string
+	verb  string
 	stdin string
 	// kept is the text of the repository's own programs, read at the first
 	// program (elsewhere).
@@ -49,14 +62,30 @@ type harvest struct {
 var current *harvest
 
 // Start has the programs of this test binary written to the directory that
-// NOMI_HARVEST names, if it names one.
-func Start() {
+// NOMI_HARVEST names, if it names one, for the command verb.
+func Start(verb string) {
 	dir := os.Getenv("NOMI_HARVEST")
 	if dir == "" {
 		return
 	}
-	current = &harvest{dir: dir}
+	current = &harvest{dir: dir, verb: verb}
 	frontend.Observe = current.observe
+}
+
+// Source is a program in memory that a test gives the parser or the checker by
+// itself, and not through the front end: the text of its entry, and that of
+// each other module by its path from the entry.
+func Source(text string, modules map[string]string) {
+	if h := current; h != nil {
+		h.observe(frontend.Observed{Config: frontend.Config{VirtualFiles: modules}, Name: "main", Source: text})
+	}
+}
+
+// File is Source of a program on disk, whose entry is at path.
+func File(path, text string) {
+	if h := current; h != nil {
+		h.observe(frontend.Observed{EntryPath: path, Source: text})
+	}
 }
 
 // Input is a reader of text, which is the standard input of the next program.
@@ -84,7 +113,7 @@ func (h *harvest) observe(o frontend.Observed) {
 	p.stdin, h.stdin = h.stdin, ""
 	place := filepath.Join(h.dir, pkg, strings.TrimSuffix(file, "_test.go"))
 	if err == nil {
-		err = p.write(place, test)
+		err = p.write(place, test, h.verb)
 	}
 	if err != nil {
 		h.skip(fmt.Sprintf("%s/%s/%s: %v\n", pkg, strings.TrimSuffix(file, "_test.go"), test, err))
@@ -130,6 +159,7 @@ func caller() (pkg, file, test string) {
 
 var (
 	errElsewhere  = errors.New("the repository has it in tests, docs, the tour or std")
+	errFragment   = errors.New("it is statements with no file around them")
 	errGenerated  = errors.New("a generator makes it")
 	errSession    = errors.New("it is an input of a session")
 	errHosts      = errors.New("a host table of the test answers it")
@@ -201,7 +231,11 @@ func (h *harvest) files(o frontend.Observed) (program, string, error) {
 		// A text without a path, or one that the test calls a file of its own
 		// directory.
 		p, err := inMemory(o)
-		if err == nil && h.elsewhere(o.Source) {
+		switch {
+		case err != nil:
+		case isFragment(o.Source):
+			err = errFragment
+		case h.elsewhere(o.Source):
 			err = errElsewhere
 		}
 		return p, "\x00", err
@@ -248,6 +282,23 @@ func (h *harvest) files(o frontend.Observed) (program, string, error) {
 		p.files[name] = string(data)
 	}
 	return p, dir, nil
+}
+
+// isFragment reports whether text is an expression, or statements of a body: it
+// parses, and declares nothing.
+func isFragment(text string) bool {
+	nodes, err := parser.Parse(lexer.Lex(text))
+	if err != nil {
+		return false
+	}
+	for _, node := range nodes {
+		switch node.(type) {
+		case *ast.ExprStmt, *ast.Binding, *ast.PatternBinding, *ast.Assertion, *ast.Defer, *ast.Return:
+		default:
+			return false
+		}
+	}
+	return len(nodes) > 0
 }
 
 // inMemory is a program whose files the test holds.
@@ -416,7 +467,7 @@ func (h *harvest) elsewhere(text string) bool {
 	return strings.Count(text, "\n") > 4 && strings.Contains(h.kept, text)
 }
 
-func (p program) write(place, test string) error {
+func (p program) write(place, test, verb string) error {
 	names := make([]string, 0, len(p.files))
 	for name := range p.files {
 		names = append(names, name)
@@ -428,7 +479,7 @@ func (p program) write(place, test string) error {
 		fmt.Fprintf(sum, "%q %q\n", name, p.files[name])
 	}
 	place = filepath.Join(place, fmt.Sprintf("%s@%x", test, sum.Sum(nil)[:4]))
-	if _, err := os.Stat(place + ".run"); err == nil {
+	if _, err := os.Stat(place + "." + verb); err == nil {
 		return nil
 	}
 	put := func(path, text string) error {
@@ -447,5 +498,5 @@ func (p program) write(place, test string) error {
 			return err
 		}
 	}
-	return put(place+".run", p.entry)
+	return put(place+"."+verb, p.entry)
 }

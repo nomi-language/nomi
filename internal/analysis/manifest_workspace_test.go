@@ -9,7 +9,6 @@ import (
 	"github.com/nomi-language/nomi/internal/analysis"
 	"github.com/nomi-language/nomi/internal/ast"
 	"github.com/nomi-language/nomi/internal/fileuri"
-	"github.com/nomi-language/nomi/internal/lexer"
 	"github.com/nomi-language/nomi/internal/parser"
 	"github.com/nomi-language/nomi/internal/pkgcache"
 	"github.com/nomi-language/nomi/internal/pkgfetch/pkgfetchtest"
@@ -33,7 +32,7 @@ func memberBuildErrors(t *testing.T, ws string, setup func(root string)) (root s
 	if setup != nil {
 		setup(root)
 	}
-	nodes, _ := parser.ParseWithRecovery(lexer.Lex(memberMain))
+	nodes, _ := parser.ParseWithRecovery(lexAt(filepath.Join(billing, "main.nomi"), memberMain))
 	nodes = ast.LowerTypeBodies(nodes)
 	lib := loadStd()
 	fa := analysis.BuildProject(nodes, lib.Primitives, lib.Modules, lib.Files, billing, std.MakeLoader())
@@ -97,7 +96,7 @@ func TestWorkspaceFile_AnUnlistedPackageIsAnError(t *testing.T) {
 	writeTestFile(t, filepath.Join(root, "billing", "nomi.toml"), "[package]\nname = \"billing\"\n")
 	shop := filepath.Join(root, "shop")
 	writeTestFile(t, filepath.Join(shop, "nomi.toml"), "[package]\nname = \"shop\"\nentry_points = [\"main\"]\n")
-	nodes, _ := parser.ParseWithRecovery(lexer.Lex(memberMain))
+	nodes, _ := parser.ParseWithRecovery(lexAt(filepath.Join(root, "billing", "main.nomi"), memberMain))
 	nodes = ast.LowerTypeBodies(nodes)
 	lib := loadStd()
 	fa := analysis.BuildProject(nodes, lib.Primitives, lib.Modules, lib.Files, shop, std.MakeLoader())

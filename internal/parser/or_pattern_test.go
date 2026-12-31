@@ -5,7 +5,6 @@ import (
 	"testing"
 
 	"github.com/nomi-language/nomi/internal/ast"
-	"github.com/nomi-language/nomi/internal/lexer"
 )
 
 func orPatternOf(t *testing.T, n ast.Node, alternatives int) *ast.OrPattern {
@@ -118,11 +117,11 @@ func TestOrPattern_Grouping(t *testing.T) {
 	asPatternOf(t, or.Alternatives[0], "a")
 	asPatternOf(t, or.Alternatives[1], "a")
 
-	_, err := Parse(lexer.Lex("case v\n    .A(n) as a or .B(n) -> 0\nend"))
+	_, err := Parse(lex("case v\n    .A(n) as a or .B(n) -> 0\nend"))
 	if err == nil || !strings.Contains(err.Error(), "an `as` names the whole `or` pattern") {
 		t.Fatalf("`as` before `or`: got %v", err)
 	}
-	_, err = Parse(lexer.Lex("case v\n    .A or -> 0\nend"))
+	_, err = Parse(lex("case v\n    .A or -> 0\nend"))
 	if err == nil || !strings.Contains(err.Error(), "expected a pattern after `or`") {
 		t.Fatalf("`or` with nothing after it: got %v", err)
 	}

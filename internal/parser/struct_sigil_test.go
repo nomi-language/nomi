@@ -4,7 +4,6 @@ import (
 	"testing"
 
 	"github.com/nomi-language/nomi/internal/ast"
-	"github.com/nomi-language/nomi/internal/lexer"
 )
 
 // `{` starts a struct with no name wherever a value, a type or a pattern
@@ -19,7 +18,7 @@ func TestStructSigil_EachPositionParses(t *testing.T) {
 		"fn main()\n    r = 1..begin\n        3\n    end\nend\n",
 		"test \"rows\"\n    [{n: 1}] |> subtests {n:}\n        assert n == 1\n    end\nend\n",
 	} {
-		if _, err := Parse(lexer.Lex(src)); err != nil {
+		if _, err := Parse(lex(src)); err != nil {
 			t.Errorf("Parse(%q): %v", src, err)
 		}
 	}

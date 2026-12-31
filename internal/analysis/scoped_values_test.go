@@ -8,7 +8,6 @@ import (
 
 	"github.com/nomi-language/nomi/internal/analysis"
 	"github.com/nomi-language/nomi/internal/ast"
-	"github.com/nomi-language/nomi/internal/lexer"
 	"github.com/nomi-language/nomi/internal/parser"
 )
 
@@ -634,7 +633,7 @@ func appScopeCheckSibling(t *testing.T, root, entry, key string) []analysis.Type
 	if err != nil {
 		t.Fatal(err)
 	}
-	nodes, _ := parser.ParseWithRecovery(lexer.Lex(string(src)))
+	nodes, _ := parser.ParseWithRecovery(lexAt(entryPath, string(src)))
 	nodes = ast.LowerTypeBodies(nodes)
 	lib := loadStd()
 	_, siblings, siblingNodes := analysis.BuildProjectFromEntry(entryPath, nodes, lib.Primitives, lib.Modules, lib.Files, root, appScopeLoader(nil))

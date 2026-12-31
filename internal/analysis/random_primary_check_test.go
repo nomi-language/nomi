@@ -6,7 +6,6 @@ import (
 
 	"github.com/nomi-language/nomi/internal/analysis"
 	"github.com/nomi-language/nomi/internal/ast"
-	"github.com/nomi-language/nomi/internal/lexer"
 	"github.com/nomi-language/nomi/internal/parser"
 	"github.com/nomi-language/nomi/std"
 )
@@ -30,7 +29,7 @@ import (
 // exactly that string and assert everything else is empty.
 func TestRandomModuleTypechecksAsPrimary(t *testing.T) {
 	parse := func(s string) []ast.Node {
-		nodes, _ := parser.ParseWithRecovery(lexer.Lex(s))
+		nodes, _ := parser.ParseWithRecovery(lex(s))
 		nodes = ast.LowerTypeBodies(nodes)
 		return nodes
 	}

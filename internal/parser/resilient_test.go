@@ -76,7 +76,7 @@ func TestParseResilient_KeepsFunctionWithHalfTypedBody(t *testing.T) {
 	// This is the "before" half of the reproduction, kept as an
 	// assertion so a future change to top-level recovery cannot make the
 	// test below pass for a reason unrelated to resilient mode.
-	strictNodes, strictErrs := ParseWithRecovery(lexer.Lex(halfTypedBody))
+	strictNodes, strictErrs := ParseWithRecovery(lex(halfTypedBody))
 	if len(strictNodes) != 0 {
 		t.Fatalf("ParseWithRecovery: want 0 top-level nodes (whole function discarded), got %d", len(strictNodes))
 	}
@@ -84,7 +84,7 @@ func TestParseResilient_KeepsFunctionWithHalfTypedBody(t *testing.T) {
 		t.Fatalf("ParseWithRecovery: want 1 parse error, got %d: %+v", len(strictErrs), strictErrs)
 	}
 
-	nodes, errs, damaged := ParseResilient(lexer.Lex(halfTypedBody))
+	nodes, errs, damaged := ParseResilient(lex(halfTypedBody))
 	if len(nodes) != 1 {
 		t.Fatalf("ParseResilient: want 1 top-level node, got %d", len(nodes))
 	}
@@ -173,10 +173,10 @@ func TestParseWithRecovery_ProducesNoErrorNodes(t *testing.T) {
 	}
 	errorNodesUnderResilient := 0
 	for _, src := range broken {
-		if _, err := Parse(lexer.Lex(src)); err == nil {
+		if _, err := Parse(lex(src)); err == nil {
 			t.Fatalf("Parse accepted a file with a syntax error:\n%s", src)
 		}
-		nodes, errs := ParseWithRecovery(lexer.Lex(src))
+		nodes, errs := ParseWithRecovery(lex(src))
 		if len(errs) == 0 {
 			t.Fatalf("ParseWithRecovery reported no error for:\n%s", src)
 		}
@@ -189,7 +189,7 @@ func TestParseWithRecovery_ProducesNoErrorNodes(t *testing.T) {
 		// body is repaired by closing the block — so the per-source
 		// assertion is on the damage span, with the error-node count
 		// checked across the set below.
-		rNodes, _, damaged := ParseResilient(lexer.Lex(src))
+		rNodes, _, damaged := ParseResilient(lex(src))
 		if len(damaged) == 0 {
 			t.Fatalf("ParseResilient repaired nothing for:\n%s", src)
 		}
@@ -206,7 +206,7 @@ func TestParseWithRecovery_ProducesNoErrorNodes(t *testing.T) {
 // typed yet. The declarations below must not be swallowed as nested ones.
 func TestParseResilient_ClosesUnclosedBodyAndKeepsFollowingDecl(t *testing.T) {
 	src := "fn compute(n: Int) -> Int\n  total = n * 2\n\nfn other() -> Int\n  1\nend\n"
-	nodes, _, damaged := ParseResilient(lexer.Lex(src))
+	nodes, _, damaged := ParseResilient(lex(src))
 	if len(nodes) != 2 {
 		t.Fatalf("want 2 top-level nodes (the unclosed function and the one after it), got %d", len(nodes))
 	}
@@ -230,10 +230,10 @@ func TestParseResilient_ClosesUnclosedBodyAndKeepsFollowingDecl(t *testing.T) {
 // so completion has the binding to offer. The declaration is damaged.
 func TestParseResilient_KeepsAttachedTestWithHalfTypedLine(t *testing.T) {
 	src := "//! u = 1\n//! assert u.\npub fn double(n: Int) -> Int\n    n * 2\nend\n"
-	if _, errs := ParseWithRecovery(lexer.Lex(src)); len(errs) == 0 {
+	if _, errs := ParseWithRecovery(lex(src)); len(errs) == 0 {
 		t.Fatal("the source parses; it must fail to parse for this test")
 	}
-	nodes, _, damaged := ParseResilient(lexer.Lex(src))
+	nodes, _, damaged := ParseResilient(lex(src))
 	if len(nodes) != 1 {
 		t.Fatalf("want the function kept, got %d top-level nodes", len(nodes))
 	}

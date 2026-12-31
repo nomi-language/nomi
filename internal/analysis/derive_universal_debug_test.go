@@ -4,7 +4,6 @@ import (
 	"testing"
 
 	"github.com/nomi-language/nomi/internal/ast"
-	"github.com/nomi-language/nomi/internal/lexer"
 	"github.com/nomi-language/nomi/internal/parser"
 )
 
@@ -37,7 +36,7 @@ func countDebugImpls(nodes []ast.Node, typeName string) int {
 
 func parseNodes(t *testing.T, src string) []ast.Node {
 	t.Helper()
-	tokens := lexer.Lex(src)
+	tokens := lex(src)
 	nodes, err := parser.Parse(tokens)
 	if err != nil {
 		t.Fatalf("parse: %v", err)

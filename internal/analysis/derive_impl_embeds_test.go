@@ -4,7 +4,6 @@ import (
 	"testing"
 
 	"github.com/nomi-language/nomi/internal/analysis"
-	"github.com/nomi-language/nomi/internal/lexer"
 	"github.com/nomi-language/nomi/internal/parser"
 )
 
@@ -14,7 +13,7 @@ import (
 // a derive once LowerDerives writes its impl block, whose parts the checker
 // demands the interface of (checkDerivedParts).
 func buildDeriveImplWithStdlib(src string) *analysis.FileAnalysis {
-	tokens := lexer.Lex(src)
+	tokens := lex(src)
 	nodes, _ := parser.ParseWithRecovery(tokens)
 	nodes, _ = analysis.LowerDerives(nodes)
 	lib := loadStdlibOnce()

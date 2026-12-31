@@ -7,7 +7,6 @@ import (
 
 	"github.com/nomi-language/nomi/internal/analysis"
 	"github.com/nomi-language/nomi/internal/ast"
-	"github.com/nomi-language/nomi/internal/lexer"
 	"github.com/nomi-language/nomi/internal/parser"
 )
 
@@ -77,7 +76,7 @@ func checkSubtypeLits(src string) (*analysis.FileAnalysis, []analysis.TypeError)
 // checkSubtypeNodes is checkSubtypeLits that also answers the file's
 // nodes, the generated functions among them.
 func checkSubtypeNodes(src string) (*analysis.FileAnalysis, []ast.Node, []analysis.TypeError) {
-	nodes, _ := parser.ParseWithRecovery(lexer.Lex(src))
+	nodes, _ := parser.ParseWithRecovery(lex(src))
 	nodes, _ = analysis.LowerDerives(nodes)
 	nodes = analysis.SynthesizeUniversalDebug(nodes)
 	lib := loadStd()

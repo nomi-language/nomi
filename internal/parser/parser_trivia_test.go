@@ -2,13 +2,12 @@ package parser
 
 import (
 	"github.com/nomi-language/nomi/internal/ast"
-	"github.com/nomi-language/nomi/internal/lexer"
 	"testing"
 )
 
 func TestParse_AttachesLeadingComment(t *testing.T) {
 	src := "// a note\nx = 1\n"
-	toks := lexer.Lex(src)
+	toks := lex(src)
 	nodes, err := Parse(toks)
 	if err != nil {
 		t.Fatal(err)
@@ -31,7 +30,7 @@ func TestParse_AttachesLeadingComment(t *testing.T) {
 
 func TestParse_AttachesTrailingComment(t *testing.T) {
 	src := "x = 1 // inline\n"
-	nodes, err := Parse(lexer.Lex(src))
+	nodes, err := Parse(lex(src))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -50,7 +49,7 @@ func TestParse_AttachesTrailingComment(t *testing.T) {
 
 func TestParse_AttachesBlankLineAsLeadingOnNextNode(t *testing.T) {
 	src := "x = 1\n\ny = 2\n"
-	nodes, err := Parse(lexer.Lex(src))
+	nodes, err := Parse(lex(src))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -70,7 +69,7 @@ func TestParse_AttachesBlankLineAsLeadingOnNextNode(t *testing.T) {
 // Trivia inside blocks.
 func TestParse_AttachesLeadingCommentInsideBlock(t *testing.T) {
 	src := "fn f()\n  // inner\n  x = 1\n  x\nend\n"
-	nodes, err := Parse(lexer.Lex(src))
+	nodes, err := Parse(lex(src))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -100,7 +99,7 @@ func TestParse_AttachesLeadingCommentInsideBlock(t *testing.T) {
 // Trivia inside case-arm bodies.
 func TestParse_AttachesLeadingCommentInsideCaseArms(t *testing.T) {
 	src := "fn f()\n  case 1\n    // first arm\n    1 -> 1\n    // second arm\n    _ -> 0\n  end\nend\n"
-	nodes, err := Parse(lexer.Lex(src))
+	nodes, err := Parse(lex(src))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -157,7 +156,7 @@ func TestParse_MidExpressionCommentIsDropped(t *testing.T) {
 	// is dropped, not attached. This test pins the current behavior; if the
 	// formatter grows attachment for this case, delete or update this test.
 	src := "x // why we pipe\n  |> f\n"
-	nodes, err := Parse(lexer.Lex(src))
+	nodes, err := Parse(lex(src))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -177,7 +176,7 @@ func TestParse_MidExpressionCommentIsDropped(t *testing.T) {
 
 func TestParse_StandaloneCommentBetweenPipeStages(t *testing.T) {
 	src := "5\n|> Int.to_float()\n// a comment\n|> then fn value -> value == 5.0\n|> dbg\n"
-	nodes, err := Parse(lexer.Lex(src))
+	nodes, err := Parse(lex(src))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -210,7 +209,7 @@ func TestParse_StandaloneCommentBetweenPipeStages(t *testing.T) {
 // comments are not doc comments and should not disappear silently.
 func TestParse_RegularCommentBetweenDocComments_Rejected(t *testing.T) {
 	src := "/// first\n// regular\n/// second\nfn f()\n  1\nend\n"
-	_, err := Parse(lexer.Lex(src))
+	_, err := Parse(lex(src))
 	if err == nil {
 		t.Fatal("expected parse error for nonblank comment between doc comments")
 	}
@@ -218,7 +217,7 @@ func TestParse_RegularCommentBetweenDocComments_Rejected(t *testing.T) {
 
 func TestParse_BlankCommentBetweenDocAndAttachedTest(t *testing.T) {
 	src := "/// first\n//\n//! assert f() == 1\nfn f() -> Int\n    1\nend\n"
-	nodes, err := Parse(lexer.Lex(src))
+	nodes, err := Parse(lex(src))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -236,7 +235,7 @@ func TestParse_BlankCommentBetweenDocAndAttachedTest(t *testing.T) {
 
 func TestParse_BlankCommentBetweenDocAndDeclaration(t *testing.T) {
 	src := "/// first\n//\nfn f() -> Int\n    1\nend\n"
-	nodes, err := Parse(lexer.Lex(src))
+	nodes, err := Parse(lex(src))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -255,7 +254,7 @@ func TestParse_BareCommentLineIsLeadingOnNextNode(t *testing.T) {
 	// A standalone comment on its own line between two statements
 	// should attach as LEADING to the next statement.
 	src := "x = 1\n// note\ny = 2\n"
-	nodes, err := Parse(lexer.Lex(src))
+	nodes, err := Parse(lex(src))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -276,7 +275,7 @@ func TestParse_BareCommentLineIsLeadingOnNextNode(t *testing.T) {
 // trailing top-level comments.
 func TestParseFile_PreservesTrailingTopLevelComments(t *testing.T) {
 	src := "fn main() end\n\n// trailing one\n// trailing two\n"
-	nodes, fileEnd, err := ParseFile(lexer.Lex(src))
+	nodes, fileEnd, err := ParseFile(lex(src))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -303,7 +302,7 @@ func TestParseFile_PreservesTrailingTopLevelComments(t *testing.T) {
 // starts preserving it, the formatter would double-emit.
 func TestParse_DropsTrailingTopLevelComments(t *testing.T) {
 	src := "fn main() end\n// trailing dropped\n"
-	nodes, err := Parse(lexer.Lex(src))
+	nodes, err := Parse(lex(src))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -324,7 +323,7 @@ func TestParse_DropsTrailingTopLevelComments(t *testing.T) {
 // as file-end trivia is captured for a whole file.
 func TestParse_StructBody_TrailingComment_Preserved(t *testing.T) {
 	src := "pub struct Point\n  x: Int\n  y: Int\n  // trailing comment\nend\n"
-	nodes, err := Parse(lexer.Lex(src))
+	nodes, err := Parse(lex(src))
 	if err != nil {
 		t.Fatalf("parse failed: %v", err)
 	}
@@ -354,7 +353,7 @@ func TestParse_StructBody_TrailingComment_Preserved(t *testing.T) {
 // enum variants").
 func TestParse_EnumBody_TrailingComment_Preserved(t *testing.T) {
 	src := "pub enum Color\n  Red\n  Green\n  Blue\n  // trailing comment\nend\n"
-	nodes, err := Parse(lexer.Lex(src))
+	nodes, err := Parse(lex(src))
 	if err != nil {
 		t.Fatalf("parse failed: %v", err)
 	}
@@ -384,7 +383,7 @@ func TestParse_EnumBody_TrailingComment_Preserved(t *testing.T) {
 // "expected field name in struct variant").
 func TestParse_StructShapedVariant_TrailingComment_Preserved(t *testing.T) {
 	src := "pub enum Shape\n  Circle Float\n  Rect {\n    width: Float,\n    height: Float,\n    // trailing comment\n  }\nend\n"
-	nodes, err := Parse(lexer.Lex(src))
+	nodes, err := Parse(lex(src))
 	if err != nil {
 		t.Fatalf("parse failed: %v", err)
 	}
@@ -418,7 +417,7 @@ func TestParse_StructShapedVariant_TrailingComment_Preserved(t *testing.T) {
 // InterfaceDef.EndTrivia.
 func TestParse_InterfaceBody_TrailingComment_Preserved(t *testing.T) {
 	src := "pub interface Speech\n  fn speak(s: Int) -> Int\n  // trailing comment\nend\n"
-	nodes, err := Parse(lexer.Lex(src))
+	nodes, err := Parse(lex(src))
 	if err != nil {
 		t.Fatalf("parse failed: %v", err)
 	}
@@ -445,7 +444,7 @@ func TestParse_InterfaceBody_TrailingComment_Preserved(t *testing.T) {
 // AnonStructType.EndTrivia.
 func TestParse_AnonStructType_TrailingComment_Preserved(t *testing.T) {
 	src := "fn greet(p: {\n  name: String,\n  age: Int,\n  // trailing comment\n}) -> String\n  p.name\nend\n"
-	nodes, err := Parse(lexer.Lex(src))
+	nodes, err := Parse(lex(src))
 	if err != nil {
 		t.Fatalf("parse failed: %v", err)
 	}
@@ -479,7 +478,7 @@ func TestParse_AnonStructType_TrailingComment_Preserved(t *testing.T) {
 // StructLit.EndTrivia.
 func TestParse_StructLit_TrailingComment_Preserved(t *testing.T) {
 	src := "fn main()\n  p = Point{\n    x: 3,\n    y: 4,\n    // trailing comment\n  }\n  p\nend\n"
-	nodes, err := Parse(lexer.Lex(src))
+	nodes, err := Parse(lex(src))
 	if err != nil {
 		t.Fatalf("parse failed: %v", err)
 	}
@@ -514,7 +513,7 @@ func TestParse_StructLit_TrailingComment_Preserved(t *testing.T) {
 // (shared) StructLit.EndTrivia field.
 func TestParse_AnonStructLit_TrailingComment_Preserved(t *testing.T) {
 	src := "fn main()\n  p = {\n    name: \"alice\",\n    age: 30,\n    // trailing comment\n  }\n  p\nend\n"
-	nodes, err := Parse(lexer.Lex(src))
+	nodes, err := Parse(lex(src))
 	if err != nil {
 		t.Fatalf("parse failed: %v", err)
 	}
@@ -552,7 +551,7 @@ func TestParse_AnonStructLit_TrailingComment_Preserved(t *testing.T) {
 // literal"). Now captured on MapLit.EndTrivia.
 func TestParse_MapLit_TrailingComment_Preserved(t *testing.T) {
 	src := "fn main()\n  m = {\n    \"a\" => 1,\n    // trailing comment\n  }\n  m\nend\n"
-	nodes, err := Parse(lexer.Lex(src))
+	nodes, err := Parse(lex(src))
 	if err != nil {
 		t.Fatalf("parse failed: %v", err)
 	}
@@ -587,7 +586,7 @@ func TestParse_MapLit_TrailingComment_Preserved(t *testing.T) {
 // ListLit.EndTrivia.
 func TestParse_ListLit_TrailingComment_Preserved(t *testing.T) {
 	src := "fn main()\n  l = [\n    1,\n    2,\n    // trailing comment\n  ]\n  l\nend\n"
-	nodes, err := Parse(lexer.Lex(src))
+	nodes, err := Parse(lex(src))
 	if err != nil {
 		t.Fatalf("parse failed: %v", err)
 	}
@@ -622,7 +621,7 @@ func TestParse_ListLit_TrailingComment_Preserved(t *testing.T) {
 // MapPattern.EndTrivia.
 func TestParse_MapPattern_TrailingComment_Preserved(t *testing.T) {
 	src := "fn main()\n  m = {\"a\" => 1}\n  case m\n    {\n      \"a\" => x,\n      // trailing comment\n    } -> x\n    _ -> 0\n  end\nend\n"
-	nodes, err := Parse(lexer.Lex(src))
+	nodes, err := Parse(lex(src))
 	if err != nil {
 		t.Fatalf("parse failed: %v", err)
 	}
@@ -664,7 +663,7 @@ func TestParse_MapPattern_TrailingComment_Preserved(t *testing.T) {
 // comments via skipNewlines. Now captured on ListPattern.EndTrivia.
 func TestParse_ListPattern_TrailingComment_Preserved(t *testing.T) {
 	src := "fn main()\n  l = [1, 2]\n  case l\n    [\n      a,\n      b,\n      // trailing comment\n    ] -> a + b\n    _ -> 0\n  end\nend\n"
-	nodes, err := Parse(lexer.Lex(src))
+	nodes, err := Parse(lex(src))
 	if err != nil {
 		t.Fatalf("parse failed: %v", err)
 	}
@@ -706,7 +705,7 @@ func TestParse_ListPattern_TrailingComment_Preserved(t *testing.T) {
 // field name in struct definition").
 func TestParse_StructBody_InterFieldComment_Preserved(t *testing.T) {
 	src := "pub struct Point\n  x: Int\n  // a comment between two fields\n  y: Int\nend\n"
-	nodes, err := Parse(lexer.Lex(src))
+	nodes, err := Parse(lex(src))
 	if err != nil {
 		t.Fatalf("parse failed: %v", err)
 	}
@@ -736,7 +735,7 @@ func TestParse_StructBody_InterFieldComment_Preserved(t *testing.T) {
 // between enum variants").
 func TestParse_EnumBody_InterVariantComment_Preserved(t *testing.T) {
 	src := "pub enum Color\n  Red\n  // a comment between two variants\n  Green\n  Blue\nend\n"
-	nodes, err := Parse(lexer.Lex(src))
+	nodes, err := Parse(lex(src))
 	if err != nil {
 		t.Fatalf("parse failed: %v", err)
 	}
@@ -768,7 +767,7 @@ func TestParse_EnumBody_InterVariantComment_Preserved(t *testing.T) {
 // TriviaCarrier). Previously dropped via skipNewlines.
 func TestParse_InterfaceBody_InterMemberComment_Preserved(t *testing.T) {
 	src := "pub interface Speech\n  fn speak(s: Int) -> Int\n  // a comment between two methods\n  fn shout(s: Int) -> Int\nend\n"
-	nodes, err := Parse(lexer.Lex(src))
+	nodes, err := Parse(lex(src))
 	if err != nil {
 		t.Fatalf("parse failed: %v", err)
 	}
@@ -800,7 +799,7 @@ func TestParse_InterfaceBody_InterMemberComment_Preserved(t *testing.T) {
 // StructField.LeadingComments inside the anon-struct-type body.
 func TestParse_AnonStructType_InterFieldComment_Preserved(t *testing.T) {
 	src := "fn greet(p: {\n  name: String,\n  // a comment between two anon-type fields\n  age: Int,\n}) -> String\n  p.name\nend\n"
-	nodes, err := Parse(lexer.Lex(src))
+	nodes, err := Parse(lex(src))
 	if err != nil {
 		t.Fatalf("parse failed: %v", err)
 	}
@@ -834,7 +833,7 @@ func TestParse_AnonStructType_InterFieldComment_Preserved(t *testing.T) {
 // field name in struct literal".
 func TestParse_StructLit_InterFieldComment_Preserved(t *testing.T) {
 	src := "fn main()\n  p = Point{\n    x: 3,\n    // a comment between two literal fields\n    y: 4,\n  }\n  p\nend\n"
-	nodes, err := Parse(lexer.Lex(src))
+	nodes, err := Parse(lex(src))
 	if err != nil {
 		t.Fatalf("parse failed: %v", err)
 	}
@@ -872,7 +871,7 @@ func TestParse_StructLit_InterFieldComment_Preserved(t *testing.T) {
 // "expected field name in struct variant".
 func TestParse_StructShapedVariant_InterFieldComment_Preserved(t *testing.T) {
 	src := "pub enum Shape\n  Rect {\n    width: Float,\n    // a comment between fields\n    height: Float,\n  }\nend\n"
-	nodes, err := Parse(lexer.Lex(src))
+	nodes, err := Parse(lex(src))
 	if err != nil {
 		t.Fatalf("parse failed: %v", err)
 	}
@@ -907,7 +906,7 @@ func TestParse_StructShapedVariant_InterFieldComment_Preserved(t *testing.T) {
 // Top-level trailing trivia with a following blank line works.
 func TestParse_TrailingCommentThenBlankLine(t *testing.T) {
 	src := "x = 1 // inline\n\ny = 2\n"
-	nodes, err := Parse(lexer.Lex(src))
+	nodes, err := Parse(lex(src))
 	if err != nil {
 		t.Fatal(err)
 	}

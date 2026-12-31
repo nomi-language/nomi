@@ -4,7 +4,6 @@ import (
 	"testing"
 
 	"github.com/nomi-language/nomi/internal/ast"
-	"github.com/nomi-language/nomi/internal/lexer"
 )
 
 // A named struct literal keeps the values written with no field name in
@@ -41,7 +40,7 @@ func TestPositionalStructLit_ParseErrors(t *testing.T) {
 		"Point{a.b c.d}": "expected `,` or `}` after the value",
 		"{1, 2}":         "a `{` opens a struct, whose fields are `name: value`, or a map, whose entries are `key => value`: a tuple is `(a, b)`, and a set is `[a, b]` where one is expected, else `Set[a, b]`",
 	} {
-		_, err := Parse(lexer.Lex(src))
+		_, err := Parse(lex(src))
 		if err == nil || !containsMessage(err, want) {
 			t.Errorf("Parse(%q) = %v; want %q", src, err, want)
 		}

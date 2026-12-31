@@ -13,6 +13,7 @@ import (
 
 	"github.com/nomi-language/nomi/internal/analysis"
 	"github.com/nomi-language/nomi/internal/frontend"
+	"github.com/nomi-language/nomi/internal/harvest"
 	"github.com/nomi-language/nomi/internal/rotation"
 	"github.com/nomi-language/nomi/std"
 )
@@ -91,6 +92,9 @@ func newManager() *analysis.DocumentManager {
 
 // fullCheck checks the project's texts from scratch.
 func fullCheck(p incrementalProject, texts map[string]string) *analysis.CheckedProgram {
+	if p.dir == "" && p.entry == "main" {
+		harvest.Source(texts[p.entry], texts)
+	}
 	return newManager().CheckProgram(p.root(), p.entry, texts)
 }
 

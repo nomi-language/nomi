@@ -1,0 +1,266 @@
+# Programs that tests of the Go compiler and engine ran, and what each prints.
+# rust/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 5
+declared-cases 0
+failing 0
+C TestOnceType_CycleIsRejectedAtEachDeclaration@c78acfe0
+A check main.nomi
+E 1
+N 0
+H 0db647979b196fb895be0d86be8b1db9ccba2dfee118dfab98a5995d673c44f2
+S -- a.nomi 69 --
+S import b.second
+S
+S pub once first = [second]
+S
+S once selfish = [selfish]
+S
+S -- b.nomi 42 --
+S import a.first
+S
+S pub once second = [first]
+S
+S -- main.nomi 44 --
+S import a.first
+S
+S fn main()
+S     _ = first
+S end
+S
+S
+T --- stderr ---
+T error: once 'first' has no type annotation and its value depends on its own type (first → second → first) — annotate it (`first: T = …`)
+T  --> a.nomi:3:10
+T   |
+T 3 | pub once first = [second]
+T   |          ^^^^^
+T
+T error: once 'selfish' has no type annotation and its value depends on its own type (selfish → selfish) — annotate it (`selfish: T = …`)
+T  --> a.nomi:5:6
+T   |
+T 5 | once selfish = [selfish]
+T   |      ^^^^^^^
+T
+T error: once 'second' has no type annotation and its value depends on its own type (second → first → second) — annotate it (`second: T = …`)
+T  --> b.nomi:3:10
+T   |
+T 3 | pub once second = [first]
+T   |          ^^^^^^
+T
+C TestOnceType_FileQualifiedReadIsTyped@f34e0b69
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- lib.nomi 334 --
+S pub enum Direction
+S     North
+S     South
+S end
+S
+S pub struct Limits
+S     low: Int
+S
+S     pub once top = 10
+S
+S     pub once next = Limits.top + 1
+S end
+S
+S pub once help = ["a", "b"]
+S
+S pub once directions = [Direction.North, Direction.South]
+S
+S pub once doubled = help |> Iter.map(fn s -> s + s) |> Iter.to_list()
+S
+S pub once pairs = [(Limits.next, help)]
+S
+S -- main.nomi 102 --
+S import lib
+S
+S fn first() -> (Int, List<String>)
+S     (1, lib.doubled)
+S end
+S
+S fn main()
+S     _ = first()
+S end
+S
+S
+T ok main.nomi
+T
+C TestOnceType_InferredOnceIsTypedAtEveryRead@ebdaf3d5
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- lib.nomi 334 --
+S pub enum Direction
+S     North
+S     South
+S end
+S
+S pub struct Limits
+S     low: Int
+S
+S     pub once top = 10
+S
+S     pub once next = Limits.top + 1
+S end
+S
+S pub once help = ["a", "b"]
+S
+S pub once directions = [Direction.North, Direction.South]
+S
+S pub once doubled = help |> Iter.map(fn s -> s + s) |> Iter.to_list()
+S
+S pub once pairs = [(Limits.next, help)]
+S
+S -- main.nomi 1075 --
+S import
+S     lib
+S     lib.{help, directions, doubled, pairs, Direction, Limits}
+S end
+S
+S struct Box
+S     items: List<String>
+S end
+S
+S fn tuple(n: Int) -> (Int, List<String>)
+S     (n, help)
+S end
+S
+S fn listed() -> List<List<String>>
+S     [help]
+S end
+S
+S fn boxed() -> Box
+S     Box{ items: help }
+S end
+S
+S fn count(xs: List<String>) -> Int
+S     Iter.count(xs)
+S end
+S
+S fn argument() -> Int
+S     count(help)
+S end
+S
+S fn arm(b: Bool) -> (Int, List<String>)
+S     case b
+S         True -> (1, help)
+S         False -> (0, lib.help)
+S     end
+S end
+S
+S fn keyed() -> Map<String, List<String>>
+S     {"k" => help}
+S end
+S
+S fn name(d: Direction) -> String
+S     case d
+S         Direction.North -> "n"
+S         Direction.South -> "s"
+S     end
+S end
+S
+S fn names() -> List<String>
+S     directions |> Iter.map(name) |> Iter.to_list()
+S end
+S
+S fn chained() -> (List<String>, Int, Int, List<(Int, List<String>)>)
+S     (doubled, Limits.top, Limits.next, pairs)
+S end
+S
+S fn later() -> (Int, List<String>)
+S     local
+S end
+S
+S once local = (Limits.top, help)
+S
+S fn main()
+S     _ = (tuple(1), listed(), boxed(), argument(), arm(True), keyed(), names(), chained(), later())
+S end
+S
+S
+T ok main.nomi
+T
+C TestOnceType_OwnerLevelOnceIsTypedAboveItsDeclaration@c9c099e3
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- lib.nomi 135 --
+S pub struct Limits
+S     low: Int
+S
+S     //! assert Limits.top == 10
+S     //
+S     pub once top = 10
+S
+S     pub once bottom = 0 - Limits.top
+S end
+S
+S -- main.nomi 101 --
+S import lib.Limits
+S
+S fn span() -> Int
+S     Limits.top - Limits.bottom
+S end
+S
+S fn main()
+S     _ = span()
+S end
+S
+S
+T ok main.nomi
+T
+C TestOnceType_WrongUseOfInferredOnceIsRejected@be44b502
+A check main.nomi
+E 1
+N 0
+H e9a474e6c5db2a46f466a3e7777930bba9f69d82fdc999351636c44655f9fa05
+S -- lib.nomi 334 --
+S pub enum Direction
+S     North
+S     South
+S end
+S
+S pub struct Limits
+S     low: Int
+S
+S     pub once top = 10
+S
+S     pub once next = Limits.top + 1
+S end
+S
+S pub once help = ["a", "b"]
+S
+S pub once directions = [Direction.North, Direction.South]
+S
+S pub once doubled = help |> Iter.map(fn s -> s + s) |> Iter.to_list()
+S
+S pub once pairs = [(Limits.next, help)]
+S
+S -- main.nomi 79 --
+S import lib.help
+S
+S fn wrong() -> Int
+S     help
+S end
+S
+S fn main()
+S     _ = wrong()
+S end
+S
+S
+T --- stderr ---
+T error: return type mismatch: expected Int, got NonEmptyList<String>
+T  --> main.nomi:4:5
+T   |
+T 4 |     help
+T   |     ^^^^
+T   = note: the return type is declared here: main.nomi:3:15
+T

@@ -6,7 +6,6 @@ import (
 	"testing"
 
 	"github.com/nomi-language/nomi/internal/ast"
-	"github.com/nomi-language/nomi/internal/lexer"
 )
 
 // An arithmetic operator at the start of a line below an operand is an
@@ -62,7 +61,7 @@ func TestComparisonOrBooleanOperatorContinuesALine(t *testing.T) {
 	} {
 		for _, op := range ops {
 			src := fmt.Sprintf(format, op)
-			if _, err := Parse(lexer.Lex(src)); err != nil {
+			if _, err := Parse(lex(src)); err != nil {
 				t.Errorf("Parse(%q): %v", src, err)
 			}
 		}
@@ -77,7 +76,7 @@ func TestNameStartingWithAndOrOrStartsAStatement(t *testing.T) {
 		"fn f?() -> Bool\n    x = g(1)\n    or_else(x)\nend",
 		"fn f(android: Int) -> Int\n    x = 1\n    android\nend",
 	} {
-		nodes, err := Parse(lexer.Lex(src))
+		nodes, err := Parse(lex(src))
 		if err != nil {
 			t.Fatalf("Parse(%q): %v", src, err)
 		}
@@ -95,7 +94,7 @@ func TestOperatorEndingALineAndPipeStartingOneParse(t *testing.T) {
 		"fn f()\n    assert 1 + 1 ==\n        2\nend",
 		"fn f() -> List<Int>\n    [1, 2]\n    |> Iter.to_list()\nend",
 	} {
-		if _, err := Parse(lexer.Lex(src)); err != nil {
+		if _, err := Parse(lex(src)); err != nil {
 			t.Errorf("Parse(%q): %v", src, err)
 		}
 	}

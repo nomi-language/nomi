@@ -6,7 +6,6 @@ import (
 
 	"github.com/nomi-language/nomi/internal/analysis"
 	"github.com/nomi-language/nomi/internal/ast"
-	"github.com/nomi-language/nomi/internal/lexer"
 	"github.com/nomi-language/nomi/internal/parser"
 )
 
@@ -14,7 +13,7 @@ import (
 // and its `$name` warnings (analysis.DollarWarnings).
 func dollarWarnings(t *testing.T, src string) ([]analysis.TypeError, []analysis.TypeError) {
 	t.Helper()
-	nodes, perrs := parser.ParseWithRecovery(lexer.Lex(src))
+	nodes, perrs := parser.ParseWithRecovery(lex(src))
 	nodes = ast.LowerTypeBodies(nodes)
 	if len(perrs) > 0 {
 		t.Fatalf("parse errors: %v", perrs)

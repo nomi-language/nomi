@@ -5,7 +5,6 @@ import (
 	"testing"
 
 	"github.com/nomi-language/nomi/internal/ast"
-	"github.com/nomi-language/nomi/internal/lexer"
 )
 
 // A struct pattern may end in a bare `..`, its Rest, which leaves the
@@ -81,7 +80,7 @@ func TestStructPatternRest_ItBindsNothingAndGoesLastOnce(t *testing.T) {
 // A named rest's error carries the fix that drops the name.
 func TestStructPatternRest_ANamedRestIsFixedByDroppingTheName(t *testing.T) {
 	src := "fn f(u: User) -> Int\n    case u\n        User{name:, ..rest} -> 0\n    end\nend\n"
-	_, errs := ParseWithRecovery(lexer.Lex(src))
+	_, errs := ParseWithRecovery(lex(src))
 	for _, e := range errs {
 		if strings.Contains(e.Message, "binds nothing") {
 			if e.Fix == nil {

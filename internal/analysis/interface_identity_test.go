@@ -8,7 +8,6 @@ import (
 
 	"github.com/nomi-language/nomi/internal/analysis"
 	"github.com/nomi-language/nomi/internal/ast"
-	"github.com/nomi-language/nomi/internal/lexer"
 	"github.com/nomi-language/nomi/internal/parser"
 	"github.com/nomi-language/nomi/std"
 )
@@ -48,7 +47,7 @@ func buildSiblingProjectFA(t *testing.T, entry string, siblings map[string]strin
 			t.Fatal(err)
 		}
 	}
-	tokens := lexer.Lex(entry)
+	tokens := lexAt(mainPath, entry)
 	nodes, _ := parser.ParseWithRecovery(tokens)
 	nodes = ast.LowerTypeBodies(nodes)
 	lib := loadStd()

@@ -5,7 +5,6 @@ import (
 	"testing"
 
 	"github.com/nomi-language/nomi/internal/analysis"
-	"github.com/nomi-language/nomi/internal/lexer"
 	"github.com/nomi-language/nomi/internal/parser"
 )
 
@@ -467,7 +466,7 @@ end
 		t.Run(tc.name, func(t *testing.T) {
 			src := "import checks\n" + tc.imports + "\n\nfn f(s: String) -> Int\n    " + tc.body + "\nend\n"
 			fa, errs := checkProjectWithFiles(t, src, files)
-			nodes, _ := parser.ParseWithRecovery(lexer.Lex(src))
+			nodes, _ := parser.ParseWithRecovery(lex(src))
 			removable := len(analysis.FindUnusedImports(fa, nodes))
 			if tc.want == "" {
 				expectNoStdlibErrors(t, errs)

@@ -5,7 +5,6 @@ import (
 	"testing"
 
 	"github.com/nomi-language/nomi/internal/ast"
-	"github.com/nomi-language/nomi/internal/lexer"
 )
 
 // An application-field read is syntactically an owner-qualified field access;
@@ -82,7 +81,7 @@ func TestParseWithValueOnTheNextLine(t *testing.T) {
 
 // `with` is not an expression.
 func TestParseWithIsNotAnExpression(t *testing.T) {
-	if _, err := Parse(lexer.Lex("fn f() -> Int\n  n = with A.x = 1\n  n\nend")); err == nil {
+	if _, err := Parse(lex("fn f() -> Int\n  n = with A.x = 1\n  n\nend")); err == nil {
 		t.Fatal("`with` parsed as a binding's value")
 	}
 }
@@ -95,7 +94,7 @@ func TestParseWithRejects(t *testing.T) {
 		"fn main()\n  with 1 = 2\nend":                    "application field such as `MyApp.logger`",
 		"fn main()\n  with MyApp.x = 1, MyApp.y = 2\nend": "write one `with` line per field",
 	} {
-		_, err := Parse(lexer.Lex(src))
+		_, err := Parse(lex(src))
 		if err == nil || !strings.Contains(err.Error(), want) {
 			t.Errorf("%q: got %v, want %q", src, err, want)
 		}
@@ -104,7 +103,7 @@ func TestParseWithRejects(t *testing.T) {
 
 // `$` is no longer part of the language outside strings.
 func TestParseDollarIsIllegal(t *testing.T) {
-	if _, err := Parse(lexer.Lex("fn main()\n  _ = $config\nend")); err == nil {
+	if _, err := Parse(lex("fn main()\n  _ = $config\nend")); err == nil {
 		t.Fatal("`$config` parsed")
 	}
 }

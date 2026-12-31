@@ -64,7 +64,7 @@ func buildEntryExpectingErrors(t *testing.T, src string, siblings map[string]str
 			t.Fatal(err)
 		}
 	}
-	nodes, _ := parser.ParseWithRecovery(lexer.Lex(src))
+	nodes, _ := parser.ParseWithRecovery(lexAt(mainPath, src))
 	nodes = ast.LowerTypeBodies(nodes)
 	loader := func(projectRoot string, modulePath []string) ([]ast.Node, error) {
 		data, err := os.ReadFile(filepath.Join(projectRoot, filepath.Join(modulePath...)) + ".nomi")

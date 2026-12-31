@@ -5,7 +5,6 @@ import (
 	"testing"
 
 	"github.com/nomi-language/nomi/internal/ast"
-	"github.com/nomi-language/nomi/internal/lexer"
 	"github.com/nomi-language/nomi/internal/token"
 )
 
@@ -80,7 +79,7 @@ func TestOperandNeedsParensIsTheParsersAnswer(t *testing.T) {
 		t.Helper()
 		want := operandShape(parseExpr(t, grouped))
 		got := "a parse error"
-		if nodes, err := Parse(lexer.Lex(bare)); err == nil && len(nodes) == 1 {
+		if nodes, err := Parse(lex(bare)); err == nil && len(nodes) == 1 {
 			if stmt, ok := nodes[0].(*ast.ExprStmt); ok {
 				got = operandShape(stmt.Expr)
 			}

@@ -3,8 +3,6 @@ package parser
 import (
 	"strings"
 	"testing"
-
-	"github.com/nomi-language/nomi/internal/lexer"
 )
 
 const strayDocMessage = "a `///` doc comment must be followed by a declaration it documents"
@@ -19,7 +17,7 @@ func TestStrayDocComment_IsAnError(t *testing.T) {
 	}
 	for name, src := range cases {
 		t.Run(name, func(t *testing.T) {
-			_, err := Parse(lexer.Lex(src))
+			_, err := Parse(lex(src))
 			if err == nil {
 				t.Fatalf("Parse accepted a `///` comment with no declaration to document:\n%s", src)
 			}
@@ -41,7 +39,7 @@ func TestStrayDocComment_IsAnError(t *testing.T) {
 
 // The resilient parse the LSP uses reports the same error and keeps the item.
 func TestStrayDocComment_ResilientParseReportsIt(t *testing.T) {
-	nodes, errs, _ := ParseResilient(lexer.Lex("/// Stray.\nimport std::io\n"))
+	nodes, errs, _ := ParseResilient(lex("/// Stray.\nimport std::io\n"))
 	if len(errs) != 1 || !strings.Contains(errs[0].Message, strayDocMessage) {
 		t.Fatalf("ParseResilient errors = %v, want one stray-doc-comment error", errs)
 	}
@@ -57,7 +55,7 @@ func TestStrayDocComment_DeclarationsStillTakeDocs(t *testing.T) {
 		"/// A point.\nstruct Point\n  x: Int\nend\n",
 		"/// Cached.\nonce answer = 42\n",
 	} {
-		if _, err := Parse(lexer.Lex(src)); err != nil {
+		if _, err := Parse(lex(src)); err != nil {
 			t.Fatalf("Parse rejected a documented declaration: %v\n%s", err, src)
 		}
 	}

@@ -7,7 +7,6 @@ import (
 
 	"github.com/nomi-language/nomi/internal/ast"
 	"github.com/nomi-language/nomi/internal/fileuri"
-	"github.com/nomi-language/nomi/internal/lexer"
 	"github.com/nomi-language/nomi/internal/parser"
 )
 
@@ -17,7 +16,7 @@ import (
 // reading IsTailCall on the returned slice.
 func parseForTailTest(t *testing.T, src string) ([]ast.Node, []*ast.Call) {
 	t.Helper()
-	tokens := lexer.Lex(src)
+	tokens := lex(src)
 	nodes, err := parser.Parse(tokens)
 	if err != nil {
 		t.Fatalf("parse: %v", err)

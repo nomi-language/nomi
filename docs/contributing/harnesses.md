@@ -1746,9 +1746,12 @@ does the same in Go.
 ### The harvest
 
 `rust/nomi-cli/tests/harvest/<package>/<Go test file>.expect` hold the programs
-that only the tests of `internal/irbuild`, `vmhost` and `internal/vm` have, each
-with its files, its command and what it prints. They are the source `harvest` of
-the same Rust harness, and stay when the Go tests go:
+that only the tests of `internal/irbuild`, `vmhost`, `internal/vm`,
+`internal/analysis`, `internal/parser` and `internal/frontend` have, each with
+its files, its command and what it prints. The command of the last three is
+`check`, since their tests run nothing, and most of their programs are rejected.
+They are the source `harvest` of the same Rust harness, and stay when the Go
+tests go:
 
 ```sh
 NOMI_EXPECT=harvest cargo test --release --manifest-path rust/Cargo.toml -p nomi-cli --test expect -- --nocapture
@@ -1763,11 +1766,14 @@ record whose answer is the right one, written by the Rust engine
 defect that `rust/go-defects.md` has.
 
 The programs come from the Go tests in two steps. With `NOMI_HARVEST` set to a
-directory, a test binary of the three packages writes each program it gives the
-front end there (`internal/harvest`), under the name of the test and a hash of
-the program. Any part of the tests can run, in any order, into one directory.
-Then the Rust harness runs each new program twice with the Go command, and adds
-those that answer the same both times:
+directory, a test binary of those packages writes each program it gives the
+front end, the checker or the parser there (`internal/harvest`), under the name
+of the test and a hash of the program. In the tests of `internal/analysis` and
+`internal/parser`, a helper has its program taken by lexing it with the package's
+`lex`, or with `lexWith` or `lexAt` when it has other files. Any part of the
+tests can run, in any order, into one directory. Then the Rust harness runs each
+new program twice with the Go command, and adds those that answer the same both
+times:
 
 ```sh
 NOMI_HARVEST=/tmp/harvest go test ./vmhost -run '^TestTodo' -count=1

@@ -333,7 +333,7 @@ func reservedNamesFA(t *testing.T, src string) (*analysis.FileAnalysis, []ast.No
 	if err := os.WriteFile(filepath.Join(tmp, "main.nomi"), []byte(src), 0644); err != nil {
 		t.Fatalf("write main.nomi: %v", err)
 	}
-	entryNodes, _ := parser.ParseWithRecovery(lexer.Lex(src))
+	entryNodes, _ := parser.ParseWithRecovery(lex(src))
 	loader := func(projectRoot string, modulePath []string) ([]ast.Node, error) {
 		data, err := os.ReadFile(filepath.Join(projectRoot, filepath.Join(modulePath...)) + ".nomi")
 		if err != nil {
@@ -374,7 +374,7 @@ func buildAndCollectErrs(t *testing.T, src string) []string {
 	if err := os.WriteFile(mainPath, []byte(src), 0644); err != nil {
 		t.Fatalf("write main.nomi: %v", err)
 	}
-	entryNodes, _ := parser.ParseWithRecovery(lexer.Lex(src))
+	entryNodes, _ := parser.ParseWithRecovery(lex(src))
 	loader := func(projectRoot string, modulePath []string) ([]ast.Node, error) {
 		filePath := filepath.Join(projectRoot, filepath.Join(modulePath...)) + ".nomi"
 		data, err := os.ReadFile(filePath)

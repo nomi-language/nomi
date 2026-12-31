@@ -4,7 +4,6 @@ import (
 	"testing"
 
 	"github.com/nomi-language/nomi/internal/ast"
-	"github.com/nomi-language/nomi/internal/lexer"
 )
 
 // A comment line between two statements leaves them two statements. It
@@ -22,7 +21,7 @@ func TestParse_CommentLineDoesNotJoinStatements(t *testing.T) {
 		"a pipe continues":        {"fn main()\n    x\n    // note\n    |> f()\nend\n", 1},
 	} {
 		t.Run(name, func(t *testing.T) {
-			nodes, err := Parse(lexer.Lex(tc.src))
+			nodes, err := Parse(lex(tc.src))
 			if err != nil {
 				t.Fatal(err)
 			}

@@ -32,7 +32,7 @@ func TestOrphanRule_RejectsForeignIfaceForForeignType_E2E(t *testing.T) {
 	if err != nil {
 		t.Fatalf("read fixture entry %s: %v", entryPath, err)
 	}
-	entryNodes, _ := parser.ParseWithRecovery(lexer.Lex(string(data)))
+	entryNodes, _ := parser.ParseWithRecovery(lexAt(entryPath, string(data)))
 
 	// Loader mirrors the front end's on-disk import resolver (see
 	// internal/frontend's Checker.Loader): module path segments join under
@@ -95,7 +95,7 @@ func TestOrphanRule_RejectsForeignIfaceForNonPreludeStdlibType_E2E(t *testing.T)
 	if err != nil {
 		t.Fatalf("read fixture entry %s: %v", entryPath, err)
 	}
-	entryNodes, _ := parser.ParseWithRecovery(lexer.Lex(string(data)))
+	entryNodes, _ := parser.ParseWithRecovery(lexAt(entryPath, string(data)))
 
 	loader := func(projectRoot string, modulePath []string) ([]ast.Node, error) {
 		filePath := filepath.Join(projectRoot, filepath.Join(modulePath...)) + ".nomi"
@@ -191,7 +191,7 @@ end
 	if err != nil {
 		t.Fatal(err)
 	}
-	entryNodes, _ := parser.ParseWithRecovery(lexer.Lex(string(data)))
+	entryNodes, _ := parser.ParseWithRecovery(lexAt(filepath.Join(tmp, "main.nomi"), string(data)))
 
 	loader := func(projectRoot string, modulePath []string) ([]ast.Node, error) {
 		filePath := filepath.Join(projectRoot, filepath.Join(modulePath...)) + ".nomi"

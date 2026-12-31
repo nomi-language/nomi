@@ -325,7 +325,7 @@ func checkProjectWithFiles(t *testing.T, src string, files map[string]string) (*
 			t.Fatal(err)
 		}
 	}
-	entryNodes, _ := parser.ParseWithRecovery(lexer.Lex(src))
+	entryNodes, _ := parser.ParseWithRecovery(lexAt(filepath.Join(tmp, "main.nomi"), src))
 	loader := func(projectRoot string, modulePath []string) ([]ast.Node, error) {
 		data, err := os.ReadFile(filepath.Join(projectRoot, filepath.Join(modulePath...)) + ".nomi")
 		if err != nil {

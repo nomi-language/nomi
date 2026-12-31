@@ -145,7 +145,7 @@ func buildProjectManifest(t *testing.T, entrySrc string, siblings map[string]str
 		nodes = ast.LowerTypeBodies(nodes)
 		return nodes, nil
 	}
-	tokens := lexer.Lex(entrySrc)
+	tokens := lexWith(entrySrc, siblings)
 	entryNodes, _ := parser.ParseWithRecovery(tokens)
 	entryFA, cache, siblingNodes := analysis.BuildProjectWithCache(
 		entryNodes, lib.Primitives, lib.Modules, lib.Files, "/project", loader,
@@ -498,7 +498,7 @@ fn main()
   speak = fn n: Int -> "shadowed: ${n}"
   io.print(speak(42))
 end`
-	tokens := lexer.Lex(src)
+	tokens := lex(src)
 	nodes, _ := parser.ParseWithRecovery(tokens)
 	nodes = ast.LowerTypeBodies(nodes)
 	lib := loadStd()

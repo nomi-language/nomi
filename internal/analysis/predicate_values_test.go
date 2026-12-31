@@ -5,7 +5,6 @@ import (
 	"testing"
 
 	"github.com/nomi-language/nomi/internal/analysis"
-	"github.com/nomi-language/nomi/internal/lexer"
 	"github.com/nomi-language/nomi/internal/parser"
 )
 
@@ -14,7 +13,7 @@ import (
 // checked.
 func checkParsedWithStdlib(t *testing.T, src string) []analysis.TypeError {
 	t.Helper()
-	if _, perrs := parser.ParseWithRecovery(lexer.Lex(src)); len(perrs) > 0 {
+	if _, perrs := parser.ParseWithRecovery(lex(src)); len(perrs) > 0 {
 		t.Fatalf("the source does not parse: %v\n%s", perrs, src)
 	}
 	_, errs := checkSourceWithStdlib(src)

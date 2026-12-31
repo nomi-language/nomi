@@ -6,7 +6,6 @@ import (
 
 	"github.com/nomi-language/nomi/internal/analysis"
 	"github.com/nomi-language/nomi/internal/ast"
-	"github.com/nomi-language/nomi/internal/lexer"
 	"github.com/nomi-language/nomi/internal/parser"
 )
 
@@ -84,7 +83,7 @@ func TestInterfaceValueOrdering_CallFormAndGenericForm(t *testing.T) {
 func checkInterfaceValueOrdering(t *testing.T, src string) []analysis.TypeError {
 	t.Helper()
 	l := loadStd()
-	nodes, perrs := parser.ParseWithRecovery(lexer.Lex(src))
+	nodes, perrs := parser.ParseWithRecovery(lex(src))
 	nodes = ast.LowerTypeBodies(nodes)
 	if len(perrs) > 0 {
 		t.Fatalf("parse: %v", perrs)

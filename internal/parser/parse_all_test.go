@@ -4,7 +4,6 @@ import (
 	"testing"
 
 	"github.com/nomi-language/nomi/internal/ast"
-	"github.com/nomi-language/nomi/internal/lexer"
 )
 
 // ParseAll reports the first error of each declaration and of each
@@ -12,7 +11,7 @@ import (
 // that only follows a damaged one.
 func TestParseAll_ReportsEachStatementsError(t *testing.T) {
 	src := "fn main()\n    let a = 1\n    b := 2\n    ok = 3\n    dbg a\nend\n\nfn other() -> Int\n    xs = [1\n    1\nend\n"
-	_, errs := ParseAll(lexer.Lex(src))
+	_, errs := ParseAll(lex(src))
 	var lines []int
 	for _, e := range errs {
 		lines = append(lines, e.Line)
@@ -26,7 +25,7 @@ func TestParseAll_ReportsEachStatementsError(t *testing.T) {
 			t.Fatalf("errors on lines %v, want %v: %v", lines, want, errs)
 		}
 	}
-	if _, errs := ParseAll(lexer.Lex("fn main()\n    dbg 1\nend\n")); errs != nil {
+	if _, errs := ParseAll(lex("fn main()\n    dbg 1\nend\n")); errs != nil {
 		t.Fatalf("a valid file has errors: %v", errs)
 	}
 }
@@ -37,10 +36,10 @@ func TestParseAll_ReportsEachStatementsError(t *testing.T) {
 // is inside keeps its lines (TestTap_BadOperandDoesNotCascade).
 func TestParseAll_UnclosedParenEndsAtTheLine(t *testing.T) {
 	src := "fn main()\n    let = (\n    io.print(a)\n    io.print(b)\n    io.print(after)\nend\n\nfn next() end\n"
-	if _, errs := ParseAll(lexer.Lex(src)); len(errs) != 1 {
+	if _, errs := ParseAll(lex(src)); len(errs) != 1 {
 		t.Fatalf("got %d errors, want 1: %v", len(errs), errs)
 	}
-	nodes, errs, _ := ParseResilient(lexer.Lex(src))
+	nodes, errs, _ := ParseResilient(lex(src))
 	names := map[string]bool{}
 	for _, n := range nodes {
 		ast.Inspect(n, func(n ast.Node) bool {

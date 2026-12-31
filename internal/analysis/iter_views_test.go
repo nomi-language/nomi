@@ -6,7 +6,6 @@ import (
 
 	"github.com/nomi-language/nomi/internal/analysis"
 	"github.com/nomi-language/nomi/internal/ast"
-	"github.com/nomi-language/nomi/internal/lexer"
 	"github.com/nomi-language/nomi/internal/parser"
 )
 
@@ -53,7 +52,7 @@ end
 // parameter bounded by Iter is left to its instances, and a value that is
 // an Iter already has none.
 func TestIterViews_RecordEachSource(t *testing.T) {
-	nodes, _ := parser.ParseWithRecovery(lexer.Lex(iterViewSrc))
+	nodes, _ := parser.ParseWithRecovery(lex(iterViewSrc))
 	nodes = ast.LowerTypeBodies(nodes)
 	lib := loadStd()
 	fa, _, _ := analysis.BuildProjectWithCache(nodes, lib.Primitives, lib.Modules, lib.Files, t.TempDir(), nil)

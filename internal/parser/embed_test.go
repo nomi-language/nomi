@@ -5,14 +5,13 @@ import (
 	"testing"
 
 	"github.com/nomi-language/nomi/internal/ast"
-	"github.com/nomi-language/nomi/internal/lexer"
 )
 
 // An `embed` is the keyword-declaration rule with a body of patterns, which
 // the parser splits and places.
 func TestParseEmbedDecl(t *testing.T) {
 	src := "/// The site.\npub embed site `static \"my file.txt\"  *.html`\n"
-	nodes, err := Parse(lexer.Lex(src))
+	nodes, err := Parse(lex(src))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -45,7 +44,7 @@ func TestParseEmbedDecl(t *testing.T) {
 // A multi-line body places each pattern on its own line.
 func TestParseEmbedDeclMultiLine(t *testing.T) {
 	src := "embed assets `\n    static\n    templates/*.html\n    `\n"
-	nodes, err := Parse(lexer.Lex(src))
+	nodes, err := Parse(lex(src))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -78,7 +77,7 @@ func TestParseEmbedDeclErrors(t *testing.T) {
 		{"embed site `a", "line 1, col 12: unterminated raw string; close it with `"},
 	}
 	for _, c := range cases {
-		_, err := Parse(lexer.Lex(c.src))
+		_, err := Parse(lex(c.src))
 		if err == nil {
 			t.Errorf("%q parsed; want %q", c.src, c.want)
 			continue

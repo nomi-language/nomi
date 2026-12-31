@@ -85,7 +85,7 @@ func buildHostProject(t *testing.T, entry string, siblings map[string]string) (m
 			t.Fatal(err)
 		}
 	}
-	entryNodes, _ := parser.ParseWithRecovery(lexer.Lex(entry))
+	entryNodes, _ := parser.ParseWithRecovery(lexWith(entry, siblings))
 	loader := func(root string, path []string) ([]ast.Node, error) {
 		data, err := os.ReadFile(filepath.Join(root, filepath.Join(path...)) + ".nomi")
 		if err != nil {

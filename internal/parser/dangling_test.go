@@ -4,7 +4,6 @@ import (
 	"testing"
 
 	"github.com/nomi-language/nomi/internal/ast"
-	"github.com/nomi-language/nomi/internal/lexer"
 )
 
 // ParseFile gives a comment the tree has no slot for to the nearest node:
@@ -12,7 +11,7 @@ import (
 // the first node after it. Parse leaves it out.
 func TestParseFile_AttachesDanglingComments(t *testing.T) {
 	src := "fn main()\n    t = [1, .. // after one\n        [2]]\n    with App.logger = // after the target\n        Silent\nend\n"
-	nodes, _, err := ParseFile(lexer.Lex(src))
+	nodes, _, err := ParseFile(lex(src))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -26,7 +25,7 @@ func TestParseFile_AttachesDanglingComments(t *testing.T) {
 		t.Errorf("App.logger's DanglingAfter = %+v, want the comment after it", got)
 	}
 
-	nodes, err = Parse(lexer.Lex(src))
+	nodes, err = Parse(lex(src))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -40,7 +39,7 @@ func TestParseFile_AttachesDanglingComments(t *testing.T) {
 // dangling.
 func TestParseFile_LeavesClaimedCommentsAlone(t *testing.T) {
 	src := "// lead\nfn f()\n    x = 1 // trailing\n    //\nend\n\n// end\n"
-	nodes, _, err := ParseFile(lexer.Lex(src))
+	nodes, _, err := ParseFile(lex(src))
 	if err != nil {
 		t.Fatal(err)
 	}
