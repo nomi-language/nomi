@@ -1,0 +1,70 @@
+# Programs that tests of the Go compiler and engine ran, and what each prints.
+# rust/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 2
+declared-cases 0
+failing 0
+C TestTypeAlias_ACyclicAliasIsTheFrontEndsJob@3dbad06b
+A check entry.nomi
+E 1
+N 0
+H d8305486183f7415f85de685032b724027cd2b101d8e21aab07d183bb02a5a44
+S -- entry.nomi 53 --
+S typealias A (A) -> Int
+S
+S fn run(_f: A) -> Int
+S   0
+S end
+S
+S
+T --- stderr ---
+T error: unknown type "A"
+T  --> entry.nomi:3:12
+T   |
+T 3 | fn run(_f: A) -> Int
+T   |            ^
+T
+T error: typealias 'A' refers to itself
+T  --> entry.nomi:1:11
+T   |
+T 1 | typealias A (A) -> Int
+T   |           ^
+T   = help: a typealias is another name for its target, so the target cannot name the alias; a recursive type is a struct or an enum
+T
+C TestTypeAlias_ACyclicAliasIsTheFrontEndsJob@b546f3a8
+A check entry.nomi
+E 1
+N 0
+H cf772998ab88cfb1cde2ab78b8973c42d22623ebd5d35cc508828ff990bdd041
+S -- entry.nomi 58 --
+S typealias A B
+S typealias B A
+S
+S fn run(_f: A) -> Int
+S   0
+S end
+S
+S
+T --- stderr ---
+T error: unknown type "A"
+T  --> entry.nomi:4:12
+T   |
+T 4 | fn run(_f: A) -> Int
+T   |            ^
+T
+T error: typealias 'A' refers to itself (A → B → A)
+T  --> entry.nomi:1:11
+T   |
+T 1 | typealias A B
+T   |           ^
+T   = help: a typealias is another name for its target, so the target cannot name the alias; a recursive type is a struct or an enum
+T
+T error: typealias 'B' refers to itself (B → A → B)
+T  --> entry.nomi:2:11
+T   |
+T 2 | typealias B A
+T   |           ^
+T   = help: a typealias is another name for its target, so the target cannot name the alias; a recursive type is a struct or an enum
+T

@@ -1,0 +1,120 @@
+# Programs that tests of the Go compiler and engine ran, and what each prints.
+# rust/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 4
+declared-cases 0
+failing 0
+C TestTypeQualMember_SurvivorPreconditionsStillHold@036f61ce
+A run main.nomi
+E 1
+N 0
+H cca28bfb015020daea0036502d57752ef8910a9f3b7e5fa5fbe7b989a54ff6fe
+S -- main.nomi 93 --
+S fn f(xs: List<Int>, ys: List<Int>) -> List<Int>
+S   xs - ys
+S end
+S
+S fn main()
+S   _ = f([], [])
+S end
+S
+S
+T --- stderr ---
+T error: no impl of `Subtract` for `List` (required via subtract operator `-`)
+T  --> main.nomi:2:6
+T   |
+T 2 |   xs - ys
+T   |      ^
+T   = help: write an `impl Subtract<Rhs, Out> for List` block with `fn subtract(lhs: List, rhs: Rhs) -> Out`
+T
+C TestTypeQualMember_SurvivorPreconditionsStillHold@0d822837
+A run main.nomi
+E 1
+N 0
+H c04d49f6a538fe181e96e33b8acaf56dd50db9a5371cff9c850b17253da25cc2
+S -- main.nomi 148 --
+S struct P
+S   x: Int
+S end
+S
+S impl Equatable for P
+S   fn equal?(a: P, b: P) -> Bool
+S     a.x == b.x
+S   end
+S end
+S
+S derive Equatable for P
+S
+S fn main()
+S   _ = 1
+S end
+S
+S
+T --- stderr ---
+T error: `derive Equatable for P` conflicts with a hand-written `impl Equatable for P` block — a derived impl is synthesized whole, so it cannot coexist with a manual impl; drop one
+T  --> main.nomi:5:1
+T   |
+T 5 | impl Equatable for P
+T   | ^^^^
+T   = note: the other impl is here: main.nomi:11:8
+T
+C TestTypeQualMember_SurvivorPreconditionsStillHold@c356e4dc
+A run main.nomi
+E 1
+N 0
+H 97c170cf8f0245d13d49d457f98205b17e91e9907e3358c04d652bb6afd6afcd
+S -- main.nomi 127 --
+S struct P
+S   x: Int
+S end
+S
+S impl Equatable for P
+S   fn equal(a: P, b: P) -> Int
+S       _ = b
+S     a.x
+S   end
+S end
+S
+S fn main()
+S   _ = 1
+S end
+S
+S
+T --- stderr ---
+T error: impl 'Equatable' for 'P': function 'equal' is not part of the interface
+T  --> main.nomi:6:6
+T   |
+T 6 |   fn equal(a: P, b: P) -> Int
+T   |      ^^^^^
+T
+T error: impl 'Equatable' for 'P': missing function 'equal?' required by interface 'Equatable'
+T  --> main.nomi:5:1
+T   |
+T 5 | impl Equatable for P
+T   | ^^^^^^^^^^^^^^^^^^^^
+T
+C TestTypeQualMember_SurvivorPreconditionsStillHold@d55cacd6
+A run main.nomi
+E 1
+N 0
+H 138167e722771ef9d84ed97bcb8f54f1b36710532d85620a28f2880c4578b528
+S -- main.nomi 93 --
+S fn f(xs: List<Int>, ys: List<Int>) -> List<Int>
+S   xs * ys
+S end
+S
+S fn main()
+S   _ = f([], [])
+S end
+S
+S
+T --- stderr ---
+T error: no impl of `Multiply` for `List` (required via multiply operator `*`)
+T  --> main.nomi:2:6
+T   |
+T 2 |   xs * ys
+T   |      ^
+T   = help: write an `impl Multiply<Rhs, Out> for List` block with `fn multiply(lhs: List, rhs: Rhs) -> Out`
+T

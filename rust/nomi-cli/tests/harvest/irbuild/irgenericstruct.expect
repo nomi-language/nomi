@@ -1,0 +1,126 @@
+# Programs that tests of the Go compiler and engine ran, and what each prints.
+# rust/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 5
+declared-cases 0
+failing 0
+C TestIRGenericStruct_BesideAFunctionMapFieldRuns@5351efa4
+A run main.nomi
+E 0
+N 0
+H 7a0229d7794111b3dea9485fe69419e141c352f22dd77594757d447f529a059a
+S -- main.nomi 250 --
+S import std::io
+S struct Box<T>
+S     value: T
+S end
+S struct Point
+S     x: Int
+S end
+S struct Outer
+S     p: List<Point>
+S  f: Map<String, (Int) -> Int>
+S end
+S fn main()
+S     box = Box{value: 42}
+S     io.print(box.value)
+S     io.inspect(Outer{p: [Point{x: 2}], f: {}})
+S end
+S
+S
+T 42
+T Outer{p: [Point{x: 2}], f: {}}
+T
+C TestIRGenericStruct_CompletePrograms@17e1cfe0
+A run main.nomi
+E 0
+N 0
+H 320b9c124f70939bc1b6cf77566fb0a9be78d9ce27e71253e7414941669bd507
+S -- main.nomi 83 --
+S struct Box<T>
+S     value: T
+S end
+S fn main()
+S   box = Box{value: 42}
+S   dbg box.value
+S end
+S
+T dbg line 6: box.value = 42
+T
+C TestIRGenericStruct_CompletePrograms@5b1f0e5c
+A run main.nomi
+E 0
+N 0
+H 4e8932b6c42c2c240dfdd3c0f41240f6c57f11482259a54a144902b5cb66a3c5
+S -- main.nomi 223 --
+S import std::io
+S struct Pair<T, U>
+S   first: T
+S   second: U
+S end
+S fn mark(n: Int) -> Int
+S     io.print(n)
+S     return n
+S end
+S fn main()
+S   pair = Pair{second: mark(2), first: mark(1)}
+S   io.print(pair.first)
+S   io.print(pair.second)
+S end
+S
+T 2
+T 1
+T 1
+T 2
+T
+C TestIRGenericStruct_CompletePrograms@cd172f31
+A run main.nomi
+E 0
+N 0
+H 7b100dcbe8177f607b46fc91b6a5a576c0814a1a12ec4343b621b5a0b6469ae2
+S -- main.nomi 182 --
+S import std::io
+S struct Box<T>
+S     value: T
+S end
+S fn main()
+S   a = Box{value: 42}
+S   b = Box{value: "x"}
+S   c = Box{value: 7}
+S   io.print(a.value)
+S   io.print(b.value)
+S   io.print(c.value)
+S end
+S
+T 42
+T x
+T 7
+T
+C TestIRGenericStruct_CompletePrograms@e80f6b22
+A run main.nomi
+E 0
+N 0
+H e4d9482e85ba2822bf5dd7a4cec24584b83900bee054c8db58cb7521b2a0fe4b
+S -- main.nomi 227 --
+S import std::io
+S struct Box<T>
+S     value: T
+S end
+S fn wrap<T>(x: T) -> Box<T>
+S     Box{value: x}
+S end
+S fn read(box: Box<Int>) -> Int
+S     box.value
+S end
+S fn main()
+S   a = wrap(42)
+S   b = wrap("x")
+S   io.print(read(a))
+S   io.print(b.value)
+S end
+S
+T 42
+T x
+T

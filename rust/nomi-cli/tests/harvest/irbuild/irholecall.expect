@@ -1,0 +1,93 @@
+# Programs that tests of the Go compiler and engine ran, and what each prints.
+# rust/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 4
+declared-cases 0
+failing 0
+C TestIRHoleCall_ABoundedOpenTypeIsClosedAtAnImplementingType@7f6a6837
+A run main.nomi
+E 0
+N 0
+H 41d47be2620b3d5340d089090fe28bbb3dfbdf55485233d2ded09b50582670d1
+S -- main.nomi 174 --
+S import std::io
+S
+S fn main()
+S   io.print(Option.to_string(None))
+S   io.print(Option.to_string(Some(4)))
+S   io.print(Display.to_string(Err("x")))
+S   c = Ok(3)
+S   io.print("${c}")
+S end
+S
+S
+T None
+T Some(4)
+T Err(x)
+T Ok(3)
+T
+C TestIRHoleCall_AComparableOpenTypeIsClosedAtInt@41860d5e
+A run main.nomi
+E 0
+N 0
+H ca4cdbb7931ab871d95972936f445c8b3c861143bc19bb6a86b4f7538b22741c
+S -- main.nomi 118 --
+S import std::io
+S
+S fn main()
+S   io.inspect(Iter.min([]))
+S   io.inspect(Iter.max([]))
+S   io.inspect(Iter.min([3, 1, 2]))
+S end
+S
+S
+T None
+T None
+T Some(1)
+T
+C TestIRHoleCall_ASolvedTypeWithNoImplIsRejected@2a6b1887
+A run main.nomi
+E 1
+N 0
+H effea0d827882bf9507cf96bba8090c9831218a6e42f2afe825a4618cea27e03
+S -- main.nomi 90 --
+S import std::io
+S
+S fn main()
+S   x: Option<(Int) -> Int> = None
+S   io.print(Option.hash(x))
+S end
+S
+S
+T --- stderr ---
+T error: Option<(Int) -> Int> does not implement Hashable (required by `Option.hash`)
+T  --> main.nomi:5:23
+T   |
+T 5 |   io.print(Option.hash(x))
+T   |                       ^
+T   = help: `Option<(Int) -> Int>` holds `(Int) -> Int`, and a function value has no equality
+T
+C TestIRHoleCall_ASolvedUnitIsNotComparable@9258bb6d
+A run main.nomi
+E 1
+N 0
+H 8f942fd69d885ab9f34f12719b52fb0e879a71092e0176ab25692a3e4fa9673e
+S -- main.nomi 79 --
+S import std::io
+S
+S fn main()
+S   xs: List<Unit> = []
+S   io.inspect(Iter.min(xs))
+S end
+S
+S
+T --- stderr ---
+T error: Unit does not implement Comparable (required by `where T: Comparable`)
+T  --> main.nomi:5:14
+T   |
+T 5 |   io.inspect(Iter.min(xs))
+T   |              ^^^^
+T   = help: only std can implement `Comparable` for `Unit`; wrap it in a type of your own that implements `Comparable`
+T

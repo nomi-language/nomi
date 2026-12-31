@@ -1,0 +1,107 @@
+# Programs that tests of the Go compiler and engine ran, and what each prints.
+# rust/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 2
+declared-cases 2
+failing 0
+C TestBlockLocalDebug_InTestBodies@ecc0f494
+A test --all --timeout 0 block_local_debug_tests.nomi
+E 0
+N 2
+H e3dc6cddad1e768eb3ddd4665fc6b314a7fa6348a7c9de7cf5e754611983d643
+S -- block_local_debug_tests.nomi 473 --
+S // Debug over a type declared inside a test body, which the test runner
+S // builds apart from the module's functions. See block_local_debug.nomi.
+S test "a distinct declared in a test renders through Debug"
+S     type Label String end
+S
+S     assert Debug.inspect(Label("t")) == "Label(\"t\")"
+S end
+S
+S test "a struct declared in a test renders through Debug"
+S     struct Row
+S         b: Int
+S         a: Int
+S     end
+S
+S     assert Debug.inspect([Row{b: 2, a: 1}]) == "[Row{b: 2, a: 1}]"
+S end
+S
+S
+T ok block_local_debug_tests.nomi :: a distinct declared in a test renders through Debug
+T ok block_local_debug_tests.nomi :: a struct declared in a test renders through Debug
+T test result: ok. 2 passed, 0 failed
+T
+C TestBlockLocalDebug_RendersAsAModuleLevelDeclaration@9f849f52
+A run block_local_debug.nomi
+E 0
+N 0
+H c5f914af0b09d8210158c93edae4847fd58172988e972db34eeddc7674efb122
+S -- block_local_debug.nomi 1478 --
+S // Debug over types declared inside a body.
+S //
+S // An `impl` is a module-level declaration and cannot name a block-local type,
+S // so the front end's universal Debug writes none for one; the builder
+S // registers the same impl with the block's declarations in scope
+S // (registerBlockLocalDebug). Every line below must read as it would for the
+S // same declaration at module level. `Pt` declares its fields out of
+S // alphabetical order, so declaration order and sorted order differ.
+S import std::io
+S
+S fn main()
+S     type Token String end
+S     type Coord (Int, Int) end
+S     type Items List<Int> end
+S
+S     struct Pt
+S         y:   Int
+S         x:   Int
+S         tok: Token
+S     end
+S
+S     enum Shape
+S         Dot
+S         Circle Float
+S         Rect {w: Int, h: Int}
+S     end
+S
+S     io.print(Debug.inspect(Token("x")))
+S     io.print(Debug.inspect(Coord(1, 2)))
+S     io.print(Debug.inspect(Items([1, 2])))
+S     io.print(Debug.inspect(Pt{y: 2, x: 1, tok: Token("t")}))
+S     io.print(Debug.inspect(Shape.Dot))
+S     io.print(Debug.inspect(Shape.Circle(1.5)))
+S     io.print(Debug.inspect(Shape.Rect{w: 1, h: 2}))
+S     io.print(Debug.inspect([Shape.Dot, Shape.Circle(2.0)]))
+S     io.print(Debug.inspect(Some(Token("m"))))
+S     io.inspect(Token("i"))
+S     _ = dbg Token("d")
+S     io.print(second())
+S end
+S
+S // A second `Pt` in another body, with another field set: each renders
+S // through its own declaration's impl.
+S fn second() -> String
+S     struct Pt
+S         name: String
+S     end
+S
+S     Debug.inspect(Pt{name: "second"})
+S end
+S
+S
+T Token("x")
+T Coord(1, 2)
+T Items([1, 2])
+T Pt{y: 2, x: 1, tok: Token("t")}
+T Dot
+T Circle(1.5)
+T Rect{w: 1, h: 2}
+T [Dot, Circle(2.0)]
+T Some(Token("m"))
+T Token("i")
+T dbg line 38: Token("d") = Token("d")
+T Pt{name: "second"}
+T

@@ -1,0 +1,73 @@
+# Programs that tests of the Go compiler and engine ran, and what each prints.
+# rust/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 1
+declared-cases 0
+failing 0
+C TestRun_DebugOfInterfaceValues@82d94acf
+A run main.nomi
+E 0
+N 0
+H 3b74f50eefbdd71596184695212e42207f846f8138b681075c53d6a1cd7a7194
+S -- main.nomi 762 --
+S import std::io
+S
+S interface Show
+S     fn show(value: self) -> String
+S end
+S
+S impl Show for List<T>
+S     fn show(_xs: List<T>) -> String
+S         "list"
+S     end
+S end
+S
+S impl Show for Set<T>
+S     fn show(_xs: Set<T>) -> String
+S         "set"
+S     end
+S end
+S
+S interface Labeled
+S     fn label(value: self) -> String
+S end
+S
+S struct Bx<T>
+S     v: T
+S end
+S
+S impl Labeled for Bx<T>
+S     fn label(_b: Bx<T>) -> String
+S         "bx"
+S     end
+S end
+S
+S struct Drv
+S     v: Show
+S end
+S
+S derive Debug for Drv
+S
+S fn look(s: Show) -> String
+S     Debug.inspect(s)
+S end
+S
+S fn main()
+S     io.print(Debug.inspect(Drv{v: [1, 2]}))
+S     io.print(Debug.inspect(Drv{v: Set[3]}))
+S     xs: List<Show> = [[1], Set[2]]
+S     io.print(Debug.inspect(xs))
+S     io.print(look([4]))
+S     l: Labeled = Bx{v: 3}
+S     io.print(Debug.inspect(l))
+S end
+S
+S
+T Drv{v: [1, 2]}
+T Drv{v: Set[3]}
+T [[1], Set[2]]
+T [4]
+T Bx{v: 3}
+T

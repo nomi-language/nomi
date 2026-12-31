@@ -1,0 +1,68 @@
+# Programs that tests of the Go compiler and engine ran, and what each prints.
+# rust/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 2
+declared-cases 0
+failing 0
+C TestIRScalarOperator_CompletePrograms@d2cd1cd8
+A run main.nomi
+E 0
+N 0
+H fdbe6e7573a1cd56d073b82b98e2ae91b4d359017e0df6868137d27ed009e8cf
+S -- main.nomi 431 --
+S import std::io
+S fn left() -> Int
+S     io.print("left")
+S     9
+S end
+S fn right() -> Int
+S     io.print("right")
+S     4
+S end
+S fn main()
+S  io.print(Add.add(left(), right()))
+S  io.print(Int.subtract(9, 4))
+S  io.print(Multiply.multiply(3, 4))
+S  io.print(9 |> Divide.divide(2))
+S  io.print(Float.add(1.5, 2.5))
+S  io.print(Divide.divide(1.0, 2.0))
+S  io.print(Add.add(1.25d, 2.5d))
+S  io.print(Subtract.subtract(1d, 0.75d))
+S  io.print(String.add("a", "b"))
+S end
+S
+S
+T left
+T right
+T 13
+T 5
+T 12
+T 4
+T 4.0
+T 0.5
+T 3.75
+T 0.25
+T ab
+T
+C TestIRScalarOperator_ExactPast64Bits@8afc2d35
+A run main.nomi
+E 0
+N 0
+H 5483dccc8686e70ab733ac51a77ebe84bbb6ffc819083af4c7522d058549627f
+S -- main.nomi 242 --
+S import std::io
+S fn main()
+S  io.print(Add.add(9223372036854775807, 1))
+S  io.print(Subtract.subtract((-9223372036854775807 - 1), 1))
+S  io.print(Multiply.multiply(9223372036854775807, 2))
+S  io.print(Divide.divide((-9223372036854775807 - 1), -1))
+S end
+S
+S
+T 9223372036854775808
+T -9223372036854775809
+T 18446744073709551614
+T 9223372036854775808
+T

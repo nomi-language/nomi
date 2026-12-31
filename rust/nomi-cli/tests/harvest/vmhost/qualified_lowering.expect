@@ -1,0 +1,135 @@
+# Programs that tests of the Go compiler and engine ran, and what each prints.
+# rust/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 3
+declared-cases 0
+failing 0
+C TestLowering_ForeignGenericTypesOwnerFunctions@dece6329
+A run main.nomi
+E 0
+N 0
+H df800ab6ef3d22f02f8d77874b945edce40cad2c510d9db6f464eec762c3867e
+S -- boxes.nomi 302 --
+S pub opaque struct Box<T>
+S     item: T
+S     f: (T) -> Int
+S
+S     pub fn new(item: T, f: (T) -> Int) -> Box<T>
+S         Box{item:, f:}
+S     end
+S
+S     pub fn get(b: Box<T>) -> T
+S         b.item
+S     end
+S
+S     pub fn fold<A>(b: Box<T>, initial: A, g: (A, Int) -> A) -> A
+S         g(initial, b.f(b.item))
+S     end
+S end
+S
+S
+S -- main.nomi 324 --
+S import
+S     boxes.Box
+S     std::io
+S end
+S
+S fn make<T>(item: T, f: (T) -> Int) -> Box<T>
+S     Box.new(item, f)
+S end
+S
+S fn main()
+S     b = Box.new("abc", String.length)
+S     io.print(Box.get(b))
+S     io.print(Box.fold(b, 1, fn acc, n -> acc + n))
+S     c = make("abcd", String.length)
+S     io.print(Box.fold(c, 1, fn acc, n -> acc + n))
+S end
+S
+S -- nomi.toml 47 --
+S [package]
+S name = "app"
+S entry_points = ["main"]
+S
+S
+T abc
+T 4
+T 5
+T
+C TestLowering_QualifiedDistinctSubPattern@deb46592
+A run main.nomi
+E 0
+N 0
+H 56ca6d52749e18cad62c6959c6e3c30cd7f0747b0389c234176f87343441c93a
+S -- ids.nomi 20 --
+S pub type Id Int end
+S
+S -- main.nomi 218 --
+S import
+S     ids
+S     std::io
+S end
+S
+S fn unwrap(m: Option<ids.Id>) -> Int
+S     case m
+S         Some(ids.Id(x)) -> x
+S         None -> 0
+S     end
+S end
+S
+S fn main()
+S     io.print(unwrap(Some(ids.Id(7))))
+S     io.print(unwrap(None))
+S end
+S
+S -- nomi.toml 47 --
+S [package]
+S name = "app"
+S entry_points = ["main"]
+S
+S
+T 7
+T 0
+T
+C TestLowering_StdInterfaceThroughItsModulesQualifier@19d5ec70
+A run main.nomi
+E 0
+N 0
+H 3584d88d175fa1382f4d5844d94e3b25b2c3935fb65ef35aadba1c4a0573a8bf
+S -- main.nomi 347 --
+S import
+S     std::display
+S     std::io
+S     std::sql
+S     std::sql::testing.Fake
+S end
+S
+S fn close(c: sql.Conn)
+S     sql.close_quietly(c)
+S end
+S
+S fn shown(d: display.Display) -> display.Display
+S     d
+S end
+S
+S fn main()
+S     concurrent scope
+S         fake = Fake.new(scope)
+S         close(fake)
+S         io.print(Fake.closed?(fake))
+S     end
+S
+S     io.print(shown(3))
+S end
+S
+S -- nomi.toml 47 --
+S [package]
+S name = "app"
+S entry_points = ["main"]
+S
+S
+T True
+T 3
+T

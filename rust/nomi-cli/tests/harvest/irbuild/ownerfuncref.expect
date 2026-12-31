@@ -1,0 +1,112 @@
+# Programs that tests of the Go compiler and engine ran, and what each prints.
+# rust/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 1
+declared-cases 0
+failing 0
+C TestOwnerFuncValue_RunsTheQualifiedCall@2cdfd33f
+A run main.nomi
+E 0
+N 0
+H c5719c894100a9b0cc83990da08a8ca7aa964ec5db352a74b17f547b1c598cdf
+S -- main.nomi 1627 --
+S // Functions named as values through an owner or another file: an inherent
+S // function of a local type, of another file's type, an interface function over
+S // scalars, over a local type and over another file's type, a two-parameter
+S // interface function, and another file's plain function through a `self`
+S // import.
+S import
+S     std::io
+S     shapes.{self, Square}
+S end
+S
+S struct Todo
+S     title: String
+S     done:  Bool
+S
+S     fn render(t: Todo) -> String
+S         mark = if t.done then "x" else " "
+S         "[${mark}] ${t.title}"
+S     end
+S end
+S
+S impl Display for Todo
+S     fn to_string(t: Todo) -> String
+S         t.title
+S     end
+S end
+S
+S fn main()
+S     todos = [Todo{title: "milk", done: True}, Todo{title: "eggs", done: False}]
+S     todos |> Iter.map(Todo.render) |> Iter.each(io.print)
+S
+S     io.print(
+S         [Square{side: 2}, Square{side: 3}]
+S         |> Iter.map(Square.area)
+S         |> Iter.to_list()
+S     )
+S
+S     ints: List<String> = [1, 2] |> Iter.map(Display.to_string) |> Iter.to_list()
+S
+S     io.print(ints)
+S     floats: List<String> = [1.5] |> Iter.map(Display.to_string) |> Iter.to_list()
+S
+S     io.print(floats)
+S     titles: List<String> = todos |> Iter.map(Display.to_string) |> Iter.to_list()
+S
+S     io.print(titles)
+S     squares: List<String> = [Square{side: 4}] |> Iter.map(Display.to_string) |> Iter.to_list()
+S
+S     io.print(squares)
+S
+S     io.print(
+S         ["a"]
+S         |> Iter.map(Debug.inspect)
+S         |> Iter.to_list()
+S     )
+S
+S     show: (Int) -> String = Display.to_string
+S     io.print(show(5))
+S
+S     io.print(Iter.sort_with([3, 1, 2], Comparable.compare))
+S
+S     io.inspect(
+S         Some("hi")
+S         |> Option.map(shapes.shout)
+S     )
+S end
+S
+S -- shapes.nomi 256 --
+S pub struct Square
+S     side: Int
+S
+S     pub fn area(s: Square) -> Int
+S         s.side * s.side
+S     end
+S end
+S
+S impl Display for Square
+S     fn to_string(s: Square) -> String
+S         "square ${s.side}"
+S     end
+S end
+S
+S pub fn shout(s: String) -> String
+S     "${s}!"
+S end
+S
+S
+T [x] milk
+T [ ] eggs
+T [4, 9]
+T [1, 2]
+T [1.5]
+T [milk, eggs]
+T [square 4]
+T ["a"]
+T 5
+T [1, 2, 3]
+T Some("hi!")
+T

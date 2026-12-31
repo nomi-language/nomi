@@ -1,0 +1,127 @@
+# Programs that tests of the Go compiler and engine ran, and what each prints.
+# rust/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 5
+declared-cases 0
+failing 0
+C TestIRNestedFreeParam_PassedThroughParameterRuns@2093e740
+A run main.nomi
+E 0
+N 0
+H 141960caecb2bad683e5f6781050fd9f0052efcd26bd76ca2ac20f091e397294
+S -- main.nomi 290 --
+S import std::io
+S
+S fn flat<T>(m: Option<Option<T>>) -> Option<T>
+S   case m
+S     Some(inner) -> inner
+S     None -> Option.None
+S   end
+S end
+S
+S fn pair<T>(m: Option<(T, Int)>) -> Option<(T, Int)>
+S   m
+S end
+S
+S fn main()
+S   io.print("${flat(Option.None)}")
+S   io.print("${Option.none?(pair(Option.None))}")
+S end
+S
+S
+T None
+T True
+T
+C TestIRNestedFreeParam_PassedThroughParameterRuns@54b6e365
+A run main.nomi
+E 0
+N 0
+H a9ac0c3ac83c40e1b4c3416066d63d324ee9f8c144641dfeed72d140b6557245
+S -- main.nomi 141 --
+S import std::io
+S
+S fn outer?<T>(x: T) -> Bool
+S   _ = x
+S   Option.none?(Option.flatten(Option.None))
+S end
+S
+S fn main()
+S   io.print("${outer?(1)}")
+S end
+S
+S
+T True
+T
+C TestIRNestedFreeParam_PassedThroughParameterRuns@6f63be72
+A run main.nomi
+E 0
+N 0
+H 52f96c26a39ed25108a6db43d6e11c6051eba8a498a5baab1891adfa7ac7c262
+S -- main.nomi 257 --
+S import std::io
+S
+S fn count<T>(xs: List<List<T>>) -> Int
+S   Iter.count(xs)
+S end
+S
+S fn sizes<T>(m: Option<List<T>>) -> Int
+S   case m
+S     Some(xs) -> Iter.count(xs)
+S     None -> 0
+S   end
+S end
+S
+S fn main()
+S   io.print("${count([])}")
+S   io.print("${sizes(Option.None)}")
+S end
+S
+S
+T 0
+T 0
+T
+C TestIRNestedFreeParam_PassedThroughParameterRuns@9b2f346e
+A run main.nomi
+E 0
+N 0
+H 49c19311c67e8f2bd991e3f332ff08d4460f43cba7457bfa6c49621cec8a0dc6
+S -- main.nomi 200 --
+S import std::io
+S
+S fn unwrap_outer<T, E>(r: Result<Result<T, E>, E>) -> Result<T, E>
+S   case r
+S     Ok(inner) -> inner
+S     Err(e) -> Err(e)
+S   end
+S end
+S
+S fn main()
+S   io.print("${unwrap_outer(Err("x"))}")
+S end
+S
+S
+T Err(x)
+T
+C TestIRNestedFreeParam_PassedThroughParameterRuns@deda4d5b
+A run main.nomi
+E 0
+N 0
+H 9bc54d219818e275a9f4036c632c2e0283e3769d1ebdd2165238f19a2d455885
+S -- main.nomi 244 --
+S import std::io
+S
+S fn main()
+S   io.print("${Option.flatten(Option.None)}")
+S   io.print("${Option.none?(Option.flatten(Option.None))}")
+S   io.print("${Option.flatten(Option.flatten(Option.None))}")
+S   io.print("${Option.None |> Option.flatten()}")
+S end
+S
+S
+T None
+T True
+T None
+T None
+T

@@ -1,0 +1,71 @@
+# Programs that tests of the Go compiler and engine ran, and what each prints.
+# rust/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 1
+declared-cases 0
+failing 0
+C TestIRFloatCompare_NaNAndInfinity@95768e05
+A run main.nomi
+E 0
+N 0
+H eb6d3b7398c831366a05e56d5aeab1af287b35a557b1c310692178981a96a468
+S -- main.nomi 310 --
+S import std::io
+S fn show(a: Float, b: Float)
+S  io.inspect(a == b)
+S  io.inspect(a != b)
+S  io.inspect(a < b)
+S  io.inspect(a <= b)
+S  io.inspect(a > b)
+S  io.inspect(a >= b)
+S end
+S fn main()
+S  nan = 0.0 / 0.0
+S  inf = 1.0 / 0.0
+S  show(nan, 1.0)
+S  show(1.0, nan)
+S  show(nan, nan)
+S  show(inf, inf)
+S  show(-inf, inf)
+S  show(-0.0, 0.0)
+S end
+S
+T False
+T True
+T False
+T False
+T False
+T False
+T False
+T True
+T False
+T False
+T False
+T False
+T True
+T False
+T False
+T False
+T False
+T False
+T True
+T False
+T False
+T True
+T False
+T True
+T False
+T True
+T True
+T True
+T False
+T False
+T True
+T False
+T False
+T True
+T False
+T True
+T

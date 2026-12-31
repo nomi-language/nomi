@@ -1,0 +1,118 @@
+# Programs that tests of the Go compiler and engine ran, and what each prints.
+# rust/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 4
+declared-cases 0
+failing 0
+C TestIRListEquality_CompletePrograms@eb1b78f1
+A run main.nomi
+E 0
+N 0
+H 760ec8e08842fe8e20ea64d29bf4ec59cf946a521ea5d8161b744237ae6ab946
+S -- main.nomi 365 --
+S import std::io
+S fn left() -> List<Int>
+S     io.print("left")
+S     [1, 2]
+S end
+S fn right() -> List<Int>
+S     io.print("right")
+S     [1, 2]
+S end
+S fn empty() -> List<Int>
+S     []
+S end
+S fn main()
+S  io.print(left() == right())
+S  io.print([1, 2] != [1, 3])
+S  io.print([1] == [])
+S  io.print([] != [1])
+S  io.print([[1], empty()] == [[1], empty()])
+S  io.print([0.0 / 0.0] == [0.0 / 0.0])
+S end
+S
+S
+T left
+T right
+T True
+T True
+T False
+T True
+T True
+T True
+T
+C TestIRListEquality_DistinctElementsRetain@24bad48c
+A run main.nomi
+E 0
+N 0
+H a9ac0c3ac83c40e1b4c3416066d63d324ee9f8c144641dfeed72d140b6557245
+S -- main.nomi 77 --
+S import std::io
+S type Id Int end
+S fn main()
+S     io.print([Id(1)] == [Id(1)])
+S end
+S
+T True
+T
+C TestIRListEquality_FindLinksThroughProcess@6e4b2456
+A run main.nomi
+E 0
+N 0
+H b9dd6c6a5dc34f6cd1622b4b4d507ac84629daf73a175314c45e4b04a06e3b02
+S -- main.nomi 457 --
+S import std::io
+S fn find(list: List<Int>, target: Int) -> Option<Int>
+S  if list == [] then
+S      None
+S  else
+S   Iter.reduce(list, None, fn acc, x ->
+S    case acc
+S     Some(v) -> Some(v)
+S     None -> if x == target then Some(x) else None
+S    end
+S   end
+S   )
+S  end
+S end
+S fn process(list: List<Int>) -> Option<Int>
+S     val = try find(list, 3)
+S     Some(val * 10)
+S end
+S fn main()
+S  io.inspect(process([1, 2, 3, 4]))
+S  io.inspect(process([1, 2, 4, 5]))
+S  io.inspect(process([]))
+S end
+S
+S
+T Some(30)
+T None
+T None
+T
+C TestIRListEquality_VectorsAndMapsCompareStructurally@268ecc44
+A run main.nomi
+E 0
+N 0
+H ae2ab51c77ea469a7fc4786aadf33395c068df78d6a269daec8479be72f57684
+S -- main.nomi 310 --
+S import std::io
+S fn main()
+S  io.print(Vector[1, 2] == Vector[1, 2])
+S  io.print(Vector[1, 2] != Vector[2, 1])
+S  io.print(Vector.equal?(Vector[0.0 / 0.0], Vector[0.0 / 0.0]))
+S  io.print({"a" => 1, "b" => 2} == {"b" => 2, "a" => 1})
+S  io.print({"a" => 1} != {"a" => 2})
+S  io.print(Map.equal?({1 => "x"}, {1 => "x"}))
+S end
+S
+S
+T True
+T True
+T True
+T True
+T True
+T True
+T

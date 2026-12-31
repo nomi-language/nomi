@@ -1,0 +1,47 @@
+# Programs that tests of the Go compiler and engine ran, and what each prints.
+# rust/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 1
+declared-cases 0
+failing 0
+C TestRun_RepeatedRuntimeMapKeysLastWins@52525247
+A run main.nomi
+E 0
+N 0
+H 28721275859f74f9e5e32b9e446c47f568651277ade1c3b980413ccdd262cea4
+S -- main.nomi 375 --
+S import std::io
+S
+S fn main()
+S   x = 1
+S   y = 1
+S   m = {x => "a", 2 => "c", y => "b"}
+S   io.print(m)
+S   io.print(Map.size(m))
+S   s = Set[x, 2, y]
+S   io.print(s)
+S   t = (1, "k")
+S   u = (1, "k")
+S   io.print({t => 1, u => 2})
+S   k = "a"
+S   j = "a"
+S   io.print(case {"a" => 1}
+S     {k => 1, j => v} -> v
+S     _ -> 0
+S   end)
+S   io.print(case {"a" => 1}
+S     {k => 1, j => 2} -> 1
+S     _ -> 0
+S   end)
+S end
+S
+S
+T {1 => b, 2 => c}
+T 2
+T Set[1, 2]
+T {(1, k) => 2}
+T 1
+T 0
+T

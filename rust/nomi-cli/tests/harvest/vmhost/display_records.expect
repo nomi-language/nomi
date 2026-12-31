@@ -1,0 +1,476 @@
+# Programs that tests of the Go compiler and engine ran, and what each prints.
+# rust/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 8
+declared-cases 0
+failing 0
+C TestDisplayRecord_AFailedBangRendersByItsRecord@172a9775
+A run main.nomi
+E 1
+N 0
+H d33bacb1f0dadaec3a30f74940dc8fc47e1714a807b6251e03969b8be1c39b47
+S -- main.nomi 534 --
+S import std::io
+S
+S struct Bad
+S     why: String
+S end
+S
+S impl Display for Bad
+S     fn to_string(b: Bad) -> String
+S         "bad: ${b.why}"
+S     end
+S end
+S
+S struct Odd
+S     n: Int
+S end
+S
+S derive Display for Odd
+S
+S fn bad() -> Result<Int, Bad>
+S     Err(Bad{why: "no"})
+S end
+S
+S fn odd() -> Result<Int, Odd>
+S     Err(Odd{n: 3})
+S end
+S
+S fn cp() -> Result<Int, Codepoint>
+S     Err('q')
+S end
+S
+S fn tup() -> Result<Int, (Int, Bad)>
+S     Err((1, Bad{why: "t"}))
+S end
+S
+S fn force<E>(r: Result<Int, E>) -> Int where E: Display
+S     must r
+S end
+S
+S fn main()
+S     io.print(must tup())
+S end
+S
+S
+T --- stderr ---
+T line 40: `tup()` failed: (1, bad: t)
+T
+C TestDisplayRecord_AFailedBangRendersByItsRecord@172ab1de
+A run main.nomi
+E 1
+N 0
+H 280d5e8d24fdd8d0894d410697a3791f748a7f2625db96c928cce8d71ccb08fa
+S -- main.nomi 536 --
+S import std::io
+S
+S struct Bad
+S     why: String
+S end
+S
+S impl Display for Bad
+S     fn to_string(b: Bad) -> String
+S         "bad: ${b.why}"
+S     end
+S end
+S
+S struct Odd
+S     n: Int
+S end
+S
+S derive Display for Odd
+S
+S fn bad() -> Result<Int, Bad>
+S     Err(Bad{why: "no"})
+S end
+S
+S fn odd() -> Result<Int, Odd>
+S     Err(Odd{n: 3})
+S end
+S
+S fn cp() -> Result<Int, Codepoint>
+S     Err('q')
+S end
+S
+S fn tup() -> Result<Int, (Int, Bad)>
+S     Err((1, Bad{why: "t"}))
+S end
+S
+S fn force<E>(r: Result<Int, E>) -> Int where E: Display
+S     must r
+S end
+S
+S fn main()
+S     io.print(force(bad()))
+S end
+S
+S
+T --- stderr ---
+T line 36: `r` failed: bad: no
+T
+C TestDisplayRecord_AFailedBangRendersByItsRecord@189f3131
+A run main.nomi
+E 1
+N 0
+H 9df775781b6898cee29446d7108b42e284e39ed5204be0810a5ded2d11d2086c
+S -- main.nomi 533 --
+S import std::io
+S
+S struct Bad
+S     why: String
+S end
+S
+S impl Display for Bad
+S     fn to_string(b: Bad) -> String
+S         "bad: ${b.why}"
+S     end
+S end
+S
+S struct Odd
+S     n: Int
+S end
+S
+S derive Display for Odd
+S
+S fn bad() -> Result<Int, Bad>
+S     Err(Bad{why: "no"})
+S end
+S
+S fn odd() -> Result<Int, Odd>
+S     Err(Odd{n: 3})
+S end
+S
+S fn cp() -> Result<Int, Codepoint>
+S     Err('q')
+S end
+S
+S fn tup() -> Result<Int, (Int, Bad)>
+S     Err((1, Bad{why: "t"}))
+S end
+S
+S fn force<E>(r: Result<Int, E>) -> Int where E: Display
+S     must r
+S end
+S
+S fn main()
+S     io.print(must cp())
+S end
+S
+S
+T --- stderr ---
+T line 40: `cp()` failed: q
+T
+C TestDisplayRecord_AFailedBangRendersByItsRecord@2f4676b6
+A run main.nomi
+E 1
+N 0
+H 43f0fe3e5d69f38189ddd99653be0e012d016963839dc5f87d4e5d0eeea8f34e
+S -- main.nomi 534 --
+S import std::io
+S
+S struct Bad
+S     why: String
+S end
+S
+S impl Display for Bad
+S     fn to_string(b: Bad) -> String
+S         "bad: ${b.why}"
+S     end
+S end
+S
+S struct Odd
+S     n: Int
+S end
+S
+S derive Display for Odd
+S
+S fn bad() -> Result<Int, Bad>
+S     Err(Bad{why: "no"})
+S end
+S
+S fn odd() -> Result<Int, Odd>
+S     Err(Odd{n: 3})
+S end
+S
+S fn cp() -> Result<Int, Codepoint>
+S     Err('q')
+S end
+S
+S fn tup() -> Result<Int, (Int, Bad)>
+S     Err((1, Bad{why: "t"}))
+S end
+S
+S fn force<E>(r: Result<Int, E>) -> Int where E: Display
+S     must r
+S end
+S
+S fn main()
+S     io.print(must odd())
+S end
+S
+S
+T --- stderr ---
+T line 40: `odd()` failed: Odd{n: 3}
+T
+C TestDisplayRecord_AFailedBangRendersByItsRecord@7d4214c2
+A run main.nomi
+E 1
+N 0
+H 6287ed9f9adc1583ad5b5033237546289ce1c603c762c7ad810c015f8111d554
+S -- main.nomi 536 --
+S import std::io
+S
+S struct Bad
+S     why: String
+S end
+S
+S impl Display for Bad
+S     fn to_string(b: Bad) -> String
+S         "bad: ${b.why}"
+S     end
+S end
+S
+S struct Odd
+S     n: Int
+S end
+S
+S derive Display for Odd
+S
+S fn bad() -> Result<Int, Bad>
+S     Err(Bad{why: "no"})
+S end
+S
+S fn odd() -> Result<Int, Odd>
+S     Err(Odd{n: 3})
+S end
+S
+S fn cp() -> Result<Int, Codepoint>
+S     Err('q')
+S end
+S
+S fn tup() -> Result<Int, (Int, Bad)>
+S     Err((1, Bad{why: "t"}))
+S end
+S
+S fn force<E>(r: Result<Int, E>) -> Int where E: Display
+S     must r
+S end
+S
+S fn main()
+S     io.print(force(tup()))
+S end
+S
+S
+T --- stderr ---
+T line 36: `r` failed: (1, bad: t)
+T
+C TestDisplayRecord_AFailedBangRendersByItsRecord@8b797ebe
+A run main.nomi
+E 1
+N 0
+H 10a612f5192bbd4094174f9d433446fc8502ec4aafb754770e1ddebbea8aabe2
+S -- main.nomi 534 --
+S import std::io
+S
+S struct Bad
+S     why: String
+S end
+S
+S impl Display for Bad
+S     fn to_string(b: Bad) -> String
+S         "bad: ${b.why}"
+S     end
+S end
+S
+S struct Odd
+S     n: Int
+S end
+S
+S derive Display for Odd
+S
+S fn bad() -> Result<Int, Bad>
+S     Err(Bad{why: "no"})
+S end
+S
+S fn odd() -> Result<Int, Odd>
+S     Err(Odd{n: 3})
+S end
+S
+S fn cp() -> Result<Int, Codepoint>
+S     Err('q')
+S end
+S
+S fn tup() -> Result<Int, (Int, Bad)>
+S     Err((1, Bad{why: "t"}))
+S end
+S
+S fn force<E>(r: Result<Int, E>) -> Int where E: Display
+S     must r
+S end
+S
+S fn main()
+S     io.print(must bad())
+S end
+S
+S
+T --- stderr ---
+T line 40: `bad()` failed: bad: no
+T
+C TestDisplayRecord_AFailedBangRendersByItsRecord@e7ed944c
+A run main.nomi
+E 1
+N 0
+H d3a1a6c3fc8956e8e0a507323ddd38aec48bc43d18bc325b2ce8c8633037cce5
+S -- main.nomi 536 --
+S import std::io
+S
+S struct Bad
+S     why: String
+S end
+S
+S impl Display for Bad
+S     fn to_string(b: Bad) -> String
+S         "bad: ${b.why}"
+S     end
+S end
+S
+S struct Odd
+S     n: Int
+S end
+S
+S derive Display for Odd
+S
+S fn bad() -> Result<Int, Bad>
+S     Err(Bad{why: "no"})
+S end
+S
+S fn odd() -> Result<Int, Odd>
+S     Err(Odd{n: 3})
+S end
+S
+S fn cp() -> Result<Int, Codepoint>
+S     Err('q')
+S end
+S
+S fn tup() -> Result<Int, (Int, Bad)>
+S     Err((1, Bad{why: "t"}))
+S end
+S
+S fn force<E>(r: Result<Int, E>) -> Int where E: Display
+S     must r
+S end
+S
+S fn main()
+S     io.print(force(odd()))
+S end
+S
+S
+T --- stderr ---
+T line 36: `r` failed: Odd{n: 3}
+T
+C TestDisplayRecord_ATypedLiteralsFailureRendersByItsRecord@32a3b72c
+A run main.nomi
+E 1
+N 0
+H 5ba6f00a85601b530cbc44da961bf87d7a9450ed937fd2b341df7d7b9414456b
+S -- main.nomi 965 --
+S import std::literals.{Fragment, Literal}
+S
+S struct Bad
+S     why: String
+S end
+S
+S impl Display for Bad
+S     fn to_string(b: Bad) -> String
+S         "bad: ${b.why}"
+S     end
+S end
+S
+S struct Odd
+S     n: Int
+S end
+S
+S derive Display for Odd
+S
+S struct A
+S     n: Int
+S end
+S
+S impl Literal for A
+S     fn from_fragments(_fragments: List<Fragment<String>>) -> Result<A, Bad>
+S         Err(Bad{why: "no"})
+S     end
+S end
+S
+S struct B
+S     n: Int
+S end
+S
+S impl Literal for B
+S     fn from_fragments(_fragments: List<Fragment<String>>) -> Result<B, Odd>
+S         Err(Odd{n: 3})
+S     end
+S end
+S
+S struct C
+S     n: Int
+S end
+S
+S impl Literal for C
+S     fn from_fragments(_fragments: List<Fragment<String>>) -> Result<C, Codepoint>
+S         Err('q')
+S     end
+S end
+S
+S struct D
+S     n: Int
+S end
+S
+S impl Literal for D
+S     fn from_fragments(_fragments: List<Fragment<String>>) -> Result<D, (Int, Bad)>
+S         Err((1, Bad{why: "t"}))
+S     end
+S end
+S
+S fn pair<T>(x: T) -> (T, A)
+S     (x, A"y")
+S end
+S
+S fn main()
+S     _ = (A"x", B"x", C"x", D"x", pair(1))
+S end
+S
+S
+T --- stderr ---
+T error: typed literal A"x" is invalid: bad: no
+T   --> main.nomi:64:10
+T    |
+T 64 |     _ = (A"x", B"x", C"x", D"x", pair(1))
+T    |          ^^^^
+T
+T error: typed literal B"x" is invalid: Odd{n: 3}
+T   --> main.nomi:64:16
+T    |
+T 64 |     _ = (A"x", B"x", C"x", D"x", pair(1))
+T    |                ^^^^
+T
+T error: typed literal C"x" is invalid: q
+T   --> main.nomi:64:22
+T    |
+T 64 |     _ = (A"x", B"x", C"x", D"x", pair(1))
+T    |                      ^^^^
+T
+T error: typed literal D"x" is invalid: (1, bad: t)
+T   --> main.nomi:64:28
+T    |
+T 64 |     _ = (A"x", B"x", C"x", D"x", pair(1))
+T    |                            ^^^^
+T
+T error: typed literal A"y" is invalid: bad: no
+T   --> main.nomi:60:9
+T    |
+T 60 |     (x, A"y")
+T    |         ^^^^
+T

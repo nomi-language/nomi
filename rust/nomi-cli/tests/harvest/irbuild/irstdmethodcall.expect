@@ -1,0 +1,166 @@
+# Programs that tests of the Go compiler and engine ran, and what each prints.
+# rust/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 6
+declared-cases 0
+failing 0
+C TestIRStdMethodCall_BesideAFunctionMapFieldRuns@d6aa580b
+A run main.nomi
+E 0
+N 0
+H bc8e97bea88aba0d8f31c4eefef45f632bd9c644f50284b3c0a3b2d66478f38d
+S -- main.nomi 248 --
+S import
+S     std::io std::duration.Duration
+S end
+S struct Point
+S     x: Int
+S end
+S struct Outer
+S     p: List<Point>
+S  hooks: Map<String, (Int) -> Int> = {}
+S end
+S fn main()
+S     n = Duration.as_hours(Duration.hours(2))
+S     io.inspect(Outer{p: [Point{x: n}]})
+S end
+S
+S
+T Outer{p: [Point{x: 2}], hooks: {}}
+T
+C TestIRStdMethodCall_EffectsAndSiblingCaller@3f5e1e4c
+A run main.nomi
+E 0
+N 0
+H 69de1f84db3a0e24a74518267e94526cb423dfa94f3c88f76228d91d707267ba
+S -- lib.nomi 104 --
+S import std::duration.Duration
+S pub fn convert(n: Int) -> Int
+S     Duration.as_hours(Duration.hours(n))
+S end
+S -- main.nomi 253 --
+S import
+S     std::io std::instant.Instant lib
+S end
+S fn mark(n: Int) -> Int
+S     io.print(n)
+S     return n
+S end
+S fn main()
+S   io.inspect(Instant.before?(
+S     Instant.from_seconds(mark(1)),
+S     Instant.from_seconds(mark(2) + 3)
+S   ))
+S   io.print(lib.convert(7))
+S end
+S
+S
+T 1
+T 2
+T True
+T 7
+T
+C TestIRStdMethodCall_LocalReceiverKeepsPrecedence@92e4e96c
+A run main.nomi
+E 0
+N 0
+H 2e6d31a5983a91251bfae5aefa1c0a19d8ba3cf601d0e8a706b4cfa9661a6b8a
+S -- main.nomi 165 --
+S import std::io
+S struct Duration
+S     n: Int
+S
+S     fn as_hours(d: Duration) -> Int
+S         d.n
+S     end
+S end
+S fn main()
+S     io.print(Duration.as_hours(Duration{n: 9}))
+S end
+S
+S
+T 9
+T
+C TestIRStdMethodCall_StdBodyLeavesOutAnotherModulesDefault@c758b1f5
+A run main.nomi
+E 0
+N 0
+H 04e652019f05670a1c1394f6548d6e8ab833388a3dd340018cd087537acf2d0d
+S -- main.nomi 160 --
+S import
+S     std::io
+S     std::instant.Instant
+S     std::json.ToJson
+S end
+S
+S fn main()
+S     io.print(ToJson.to_json(Instant.from_nanos(1_700_000_000_250_000_000)))
+S end
+S
+S
+T "2023-11-14T22:13:20.25Z"
+T
+C TestIRStdMethodCall_StdBodyNamesAnArgumentAndLeavesOutAnotherModulesDefault@25239cd7
+A run main.nomi
+E 0
+N 0
+H 772b6b22b97069275afe09332c3f8169ba84aaa57648a941f39d48b5045cff41
+S -- main.nomi 586 --
+S import
+S     std::io
+S     std::bytes::cursor.Cursor
+S end
+S
+S fn main()
+S     c = Cursor.new(String.to_bytes("ab\r\ncd\r\n"))
+S     crlf = String.to_bytes("\r\n")
+S     case Cursor.read_until(c, crlf)
+S         Some((line, rest)) ->
+S             io.print(Bytes.to_string(line))
+S             io.print(Cursor.remaining(rest))
+S         None -> io.print("none")
+S     end
+S     case Cursor.read_until_byte(Cursor.new(Bytes.from_list([117, 0, 7])), 0)
+S         Some((name, rest)) ->
+S             io.print(Bytes.to_list(name))
+S             io.print(Cursor.remaining(rest))
+S         None -> io.print("none")
+S     end
+S end
+S
+S
+T Ok(ab)
+T 4
+T [117]
+T 1
+T
+C TestIRStdMethodCall_SubtypesAndConversions@05b85a36
+A run main.nomi
+E 0
+N 0
+H 8287cfe3d689990004984463f1ae9b9659e99dcb0c96222074f59b2b2263ee1c
+S -- main.nomi 402 --
+S import
+S     std::io std::duration.Duration std::instant.Instant
+S end
+S fn present?(v: Option<PositiveInt>) -> Bool
+S     case v
+S         Some(_) -> True
+S         None -> False
+S     end
+S end
+S fn main()
+S   io.inspect(present?(PositiveInt.option_from(5)))
+S   io.inspect(present?(PositiveInt.option_from(0)))
+S   io.print(Duration.as_hours(Duration.hours(3)))
+S   io.print(Instant.to_seconds(Instant.from_seconds(42)))
+S end
+S
+S
+T True
+T False
+T 3
+T 42
+T

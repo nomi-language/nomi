@@ -1,0 +1,192 @@
+# Programs that tests of the Go compiler and engine ran, and what each prints.
+# rust/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 5
+declared-cases 0
+failing 0
+C TestOnDemandImpl_ABlockAtALargerReceiverRuns@0c187f79
+A run main.nomi
+E 0
+N 0
+H 0bc1d3a218ca5b09c9d9ea4bd026b2f2b50611e07a5952012c7697b9a16c6f7a
+S -- main.nomi 482 --
+S import std::io
+S
+S interface Holds<T>
+S     fn get(value: self) -> T
+S end
+S
+S struct Box<T>
+S     t: T
+S end
+S
+S impl Holds<Int> for Box<T>
+S     fn get(_b: Box<T>) -> Int
+S         7
+S     end
+S end
+S
+S impl Holds<Box<Box<T>>> for Box<T>
+S     fn get(b: Box<T>) -> Box<Box<T>>
+S         Box{t: Box{t: b.t}}
+S     end
+S end
+S
+S fn held<C, T>(c: C) -> T where C: Holds<T>
+S     C.get(c)
+S end
+S
+S fn main()
+S     b = Box{t: "a"}
+S     n: Int = held(b)
+S     io.print(n)
+S     deep: Box<Box<String>> = held(b)
+S     io.print(deep.t.t)
+S end
+S
+S
+T 7
+T a
+T
+C TestOnDemandImpl_ABlockAtALargerReceiverRuns@1b10fa0d
+A run main.nomi
+E 0
+N 0
+H a6e2b7a040683432de03a18fd8a1939a2fdf82585b364bfc874bdd4095c4cae1
+S -- main.nomi 363 --
+S import std::io
+S
+S interface Deeper<T>
+S     fn deeper(value: self) -> T
+S end
+S
+S struct Box<T>
+S     t: T
+S end
+S
+S impl Deeper<Box<Box<T>>> for Box<T>
+S     fn deeper(b: Box<T>) -> Box<Box<T>>
+S         Box{t: Box{t: b.t}}
+S     end
+S end
+S
+S fn main()
+S     items: List<Deeper<Box<Box<Int>>>> = [Box{t: 1}, Box{t: 2}]
+S     Iter.each(items, fn item -> io.print(Deeper.deeper(item).t.t))
+S end
+S
+S
+T 1
+T 2
+T
+C TestOnDemandImpl_ABlockAtALargerReceiverRuns@87916326
+A run main.nomi
+E 0
+N 0
+H 2ca6ff62f75b34051d34914c29499688dd1a80a1e6f2fc3d316ca2ed7f9952c3
+S -- main.nomi 460 --
+S import std::io
+S
+S interface Deeper<T>
+S     fn deeper(value: self) -> T
+S
+S     fn twice(value: self) -> (T, T)
+S         (Deeper.deeper(value), Deeper.deeper(value))
+S     end
+S end
+S
+S struct Box<T>
+S     t: T
+S end
+S
+S impl Deeper<Box<Box<T>>> for Box<T>
+S     fn deeper(b: Box<T>) -> Box<Box<T>>
+S         Box{t: Box{t: b.t}}
+S     end
+S end
+S
+S fn main()
+S     pair = Box.twice(Box{t: 1})
+S     io.print(pair.second.t.t)
+S     other = Deeper.twice(Box{t: "a"})
+S     io.print(other.first.t.t)
+S end
+S
+S
+T 1
+T a
+T
+C TestOnDemandImpl_ABlockAtALargerReceiverRuns@af3c2914
+A run main.nomi
+E 0
+N 0
+H 4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865
+S -- main.nomi 275 --
+S import std::io
+S
+S interface Deeper<T>
+S     fn deeper(value: self) -> T
+S end
+S
+S struct Box<T>
+S     t: T
+S end
+S
+S impl Deeper<Box<Box<T>>> for Box<T>
+S     fn deeper(b: Box<T>) -> Box<Box<T>>
+S         Box{t: Box{t: b.t}}
+S     end
+S end
+S
+S fn main()
+S     io.print(Deeper.deeper(Box{t: 1}).t.t)
+S end
+S
+S
+T 1
+T
+C TestOnDemandImpl_ABlockAtALargerReceiverRuns@eca23eee
+A run main.nomi
+E 0
+N 0
+H 1ddb914da9135a2d6dfcc0ff179d68d23e7fd1e5364c088c183234d04a41bece
+S -- main.nomi 604 --
+S import std::io
+S
+S interface Deeper<T>
+S     fn deeper(value: self) -> T
+S end
+S
+S struct Box<T>
+S     t: T
+S end
+S
+S impl Deeper<Box<Box<T>>> for Box<T>
+S     fn deeper(b: Box<T>) -> Box<Box<T>>
+S         Box{t: Box{t: b.t}}
+S     end
+S end
+S
+S fn first_deep(xs: List<Deeper<Box<Box<Int>>>>) -> Int
+S     case xs
+S         [x, ..] -> Deeper.deeper(x).t.t
+S         [] -> 0
+S     end
+S end
+S
+S fn main()
+S     boxes = [Box{t: 3}]
+S     io.print(first_deep(boxes))
+S     held: Option<Deeper<Box<Box<Int>>>> = Option.map(Some(4), fn n -> Box{t: n})
+S     case held
+S         Some(d) -> io.print(Deeper.deeper(d).t.t)
+S         None -> io.print(0)
+S     end
+S end
+S
+S
+T 3
+T 4
+T

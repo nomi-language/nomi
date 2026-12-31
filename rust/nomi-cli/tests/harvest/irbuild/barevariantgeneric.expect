@@ -1,0 +1,40 @@
+# Programs that tests of the Go compiler and engine ran, and what each prints.
+# rust/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 1
+declared-cases 0
+failing 0
+C TestBareVariantGeneric_TakesTheTypeItsCallFixes@ad1b1544
+A run main.nomi
+E 0
+N 0
+H 8ef9a2f7b19fc10bb04efe01aef879265cbc300c3c9ca0f2baa11200fa30b95d
+S -- main.nomi 426 --
+S import std::io
+S
+S fn pick<T>(c: Bool, a: T, b: T) -> T
+S     if c then a else b
+S end
+S
+S fn f() -> Option<String>
+S     x = pick(False, None, Some(1))
+S     io.inspect(x)
+S     None
+S end
+S
+S fn main()
+S     io.inspect(Option.map(Some(94), fn x -> pick(False, None, Some(x))))
+S     io.inspect(Option.map(Some(2), fn x -> pick(True, Some(x), None)))
+S     io.inspect(Option.map(Some(3), fn x -> pick(True, Err("bad"), Ok(x))))
+S     io.inspect(f())
+S end
+S
+S
+T Some(Some(94))
+T Some(Some(2))
+T Some(Err("bad"))
+T Some(1)
+T None
+T

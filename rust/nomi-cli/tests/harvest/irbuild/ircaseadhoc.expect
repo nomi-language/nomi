@@ -1,0 +1,98 @@
+# Programs that tests of the Go compiler and engine ran, and what each prints.
+# rust/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 2
+declared-cases 0
+failing 0
+C TestIRCaseAdHoc_CompletePrograms@05aec709
+A run main.nomi
+E 0
+N 0
+H 7cb459c338f93ee163d07ae852aeaaf87e255def70350e53a3c903b50f26b00b
+S -- main.nomi 709 --
+S import std::io
+S fn below?(n: Int, limit: Int) -> Bool
+S     io.print(limit)
+S     n < limit
+S end
+S fn classify(n: Int) -> String
+S  case
+S      below?(n, 0) -> "negative"
+S      below?(n, 10) -> "small"
+S      _ -> "large"
+S  end
+S end
+S
+S fn main()
+S  io.print(classify(-1))
+S  io.print(classify(5))
+S  io.print(classify(20))
+S  base = 10
+S  choose = fn n: Int -> case
+S      n < base -> "low"
+S      _ -> "high"
+S  end
+S  io.print(choose(2))
+S  io.print(choose(12))
+S  x = 42
+S  size = if x > 50 then "big" else "small"
+S  label = case x
+S      0 -> "zero"
+S      1 -> "one"
+S      _ -> "many"
+S  end
+S  range = case
+S      x < 0 -> "negative"
+S      x < 10 -> "small"
+S      x < 100 -> "medium"
+S      _ -> "large"
+S  end
+S  io.print(size)
+S  io.print(label)
+S  io.print(range)
+S end
+S
+T 0
+T negative
+T 0
+T 10
+T small
+T 0
+T 10
+T large
+T low
+T high
+T small
+T many
+T medium
+T
+C TestIRCaseAdHoc_ConditionCursors@7fd6fd7b
+A run main.nomi
+E 0
+N 0
+H 129a7e2d52174cda2f34ddb40914272bd179851bd73ec6da1053b76db1caf63c
+S -- main.nomi 267 --
+S import std::io
+S fn check?(flag: Bool = False) -> Bool
+S     flag
+S end
+S fn choose(flag: Bool) -> String
+S  case
+S   check?() -> "default"
+S   flag -> "flag"
+S   (1 <
+S    2) -> "comparison"
+S   _ -> "other"
+S  end
+S end
+S fn main()
+S     io.print(choose(True))
+S     io.print(choose(False))
+S end
+S
+S
+T flag
+T comparison
+T

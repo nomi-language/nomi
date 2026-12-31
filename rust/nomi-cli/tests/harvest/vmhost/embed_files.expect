@@ -1,0 +1,73 @@
+# Programs that tests of the Go compiler and engine ran, and what each prints.
+# rust/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 2
+declared-cases 0
+failing 0
+C TestEmbedFiles_AnEmbeddersFileSystemAnswersStdFs@7619e1e5
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 1061 --
+S import
+S     std::fs
+S     std::io.{self, File}
+S     std::path
+S end
+S
+S fn main() -> Result<Unit, io.Error>
+S     io.print(fs.read_text("seed.txt"))
+S     w = try fs.create("out.txt", mode: .ReplaceAtomically)
+S     defer io.Writer.discard(w)
+S     try io.Writer.write_text(w, "written")
+S     try io.Writer.close(w)
+S     try fs.create_dir("d/e", parents: True)
+S     try fs.write_text("d/e/f.txt", "deep")
+S     io.print(fs.list("d") |> Result.map(fn es -> es |> Iter.map(fn e -> e.name) |> Iter.to_list()))
+S     io.print((try fs.metadata("d/e/f.txt")).size)
+S     f = try fs.open_file("d/e/f.txt")
+S     defer File.close_quietly(f)
+S     io.print(File.read_at(f, 1, max: 2) == Ok(Some(String.to_bytes("ee"))))
+S     try File.close(f)
+S     try fs.rename("d/e/f.txt", "moved.txt")
+S     try fs.remove_all("d")
+S     io.print(fs.read_text("missing.txt"))
+S     io.print(fs.read_text("/secret/key"))
+S     io.print(fs.within("/work", fn -> Ok(1)))
+S     dir = try fs.make_temp_dir()
+S     defer fs.remove_all_quietly(dir)
+S     io.print(fs.write_text(path.join(dir, "t.txt"), "t") == Ok(Unit))
+S     Ok(Unit)
+S end
+S
+S
+T ok main.nomi
+T
+C TestEmbedFiles_SetModeCarriesTheHighBits@b1ce90bf
+A run main.nomi
+E 0
+N 0
+H 70752f18de988f11b53b6beff9d4b8dcbd66f56346382cb477612eec9e32870b
+S -- main.nomi 347 --
+S import
+S     std::fs
+S     std::io
+S end
+S
+S fn main() -> Result<Unit, io.Error>
+S     try fs.write_text("run.sh", "")
+S     try fs.set_mode("run.sh", 0o4755)
+S     io.print((try fs.metadata("run.sh")).mode == 0o4755)
+S     try fs.create_dir("shared")
+S     try fs.set_mode("shared", 0o3777)
+S     io.print((try fs.metadata("shared")).mode == 0o3777)
+S     Ok(Unit)
+S end
+S
+S
+T True
+T True
+T

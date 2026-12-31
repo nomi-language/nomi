@@ -1,0 +1,79 @@
+# Programs that tests of the Go compiler and engine ran, and what each prints.
+# rust/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 3
+declared-cases 0
+failing 0
+C TestIRTapName_CompletePrograms@8f62930b
+A run main.nomi
+E 0
+N 0
+H 80ef52dfa8dd1644b164d7584da1115b25c34a69fa6239bc3df9d34ad9b67179
+S -- main.nomi 131 --
+S import std::io
+S fn log_it(n: Int)
+S     io.print("log ${n}")
+S end
+S fn main()
+S   x = 5 |> tap log_it |> tap io.print
+S   io.print(x + 1)
+S end
+S
+T log 5
+T 5
+T 6
+T
+C TestIRTapName_CompletePrograms@aea2a975
+A run main.nomi
+E 0
+N 0
+H a006656e663fcbfd8b30b6c56974e2177b833b7a6d8c52a1726b4500f4a7a2bf
+S -- main.nomi 265 --
+S import std::io
+S fn show<T>(v: T) where T: Display
+S     io.print("show ${v}")
+S end
+S fn labeled(n: Int, label: String = "n")
+S     io.print("${label} = ${n}")
+S end
+S fn main()
+S   x = 3 |> tap show |> tap labeled
+S   io.print("ab" |> tap show |> String.length())
+S   io.print(x)
+S end
+S
+T show 3
+T n = 3
+T show ab
+T 2
+T 3
+T
+C TestIRTapName_CompletePrograms@cd47ab46
+A run main.nomi
+E 0
+N 0
+H 8dea60c7c25ad094d36809eba337799723fe462376c4a2ba374a1455b1c51ba0
+S -- main.nomi 253 --
+S import std::io
+S fn total(xs: Iter<Int>)
+S     io.print(Iter.sum(xs))
+S end
+S fn mark(n: Int) -> Int
+S     io.print("mark")
+S     return n
+S end
+S fn main()
+S   g = fn n: Int -> io.print("g ${n}")
+S   x = mark(4) |> tap g
+S   io.inspect([1, 2] |> tap total)
+S   io.print(x)
+S end
+S
+T mark
+T g 4
+T 3
+T [1, 2]
+T 4
+T

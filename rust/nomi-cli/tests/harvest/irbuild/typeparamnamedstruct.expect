@@ -1,0 +1,43 @@
+# Programs that tests of the Go compiler and engine ran, and what each prints.
+# rust/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 1
+declared-cases 0
+failing 0
+C TestTypeParamNamedStruct_CallsTheInstancesImpl@1b2da408
+A run main.nomi
+E 0
+N 0
+H ff585379194ceb1cc5fb6d7bd8c8d62a0ea9035393b49a7650fc0ba31cf57ad5
+S -- main.nomi 371 --
+S import std::io
+S
+S interface Up
+S     fn update(a: self, b: {x: Int}) -> self
+S end
+S
+S struct P
+S     x: Int
+S end
+S
+S impl Up for P
+S     fn update(_a: P, b: {x: Int}) -> P
+S         P{x: b.x + 10}
+S     end
+S end
+S
+S fn bump<Struct>(p: Struct) -> Struct where Struct: Up
+S     Struct.update(p, {x: 2})
+S end
+S
+S fn main()
+S     io.print(bump(P{x: 1}).x)
+S     io.print(Struct.update(P{x: 1}, {x: 5}).x)
+S end
+S
+S
+T 12
+T 5
+T

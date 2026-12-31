@@ -1,0 +1,47 @@
+# Programs that tests of the Go compiler and engine ran, and what each prints.
+# rust/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 1
+declared-cases 0
+failing 0
+C TestIRGroupGaps_EmptySeededLoopAndAnyAllAgree@78246421
+A run main.nomi
+E 0
+N 0
+H dffa7b8e58859a2355ee9892b53ec6e1482a322a0e4000acc769605907bc888f
+S -- main.nomi 486 --
+S import std::io
+S
+S fn collect(n: Int) -> List<Int>
+S   Iter.loop([], fn seen ->
+S     case Iter.count(seen) >= n
+S       True -> break seen
+S       False -> [Iter.count(seen), ..seen]
+S     end
+S   end
+S   )
+S end
+S
+S fn has_big?(xs: List<Int>) -> Bool
+S   Iter.any_match?(xs, fn n -> n > 2)
+S end
+S
+S fn all_small?(xs: List<Int>) -> Bool
+S   Iter.all_match?(xs, fn n -> n < 3)
+S end
+S
+S fn main()
+S   io.inspect(collect(3))
+S   io.print(has_big?(collect(3)))
+S   io.print(all_small?([1, 2]))
+S   io.print(all_small?([1, 5]))
+S end
+S
+S
+T [2, 1, 0]
+T False
+T True
+T False
+T

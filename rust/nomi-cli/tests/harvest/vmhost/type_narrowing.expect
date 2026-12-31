@@ -1,0 +1,312 @@
+# Programs that tests of the Go compiler and engine ran, and what each prints.
+# rust/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 4
+declared-cases 0
+failing 0
+C TestEmbedWiden_StructFieldFromACall@497ac6c9
+A run main.nomi
+E 0
+N 0
+H b14389aee196e032ed5737ff02e8351d132d71b11cf1b18901659e0338ba3c9c
+S -- main.nomi 357 --
+S import std::io
+S
+S struct Circle
+S     radius: Float
+S end
+S
+S enum Shape
+S     embeds Circle
+S     Point
+S end
+S
+S struct Wrap
+S     shape: Shape
+S     n: Int
+S end
+S
+S fn mk() -> Circle
+S     io.print("mk")
+S     Circle{radius: 2.0}
+S end
+S
+S fn num() -> Int
+S     io.print("num")
+S     1
+S end
+S
+S fn main()
+S     io.inspect(Wrap{shape: mk(), n: num()})
+S     io.inspect(Wrap{n: num(), shape: mk()})
+S end
+S
+S
+T mk
+T num
+T Wrap{shape: Circle{radius: 2.0}, n: 1}
+T num
+T mk
+T Wrap{shape: Circle{radius: 2.0}, n: 1}
+T
+C TestTypeNarrowing_AnElseArmNarrowsAsACaseArmDoes@5c254685
+A run main.nomi
+E 0
+N 0
+H c1dbed17fdd556cad8726132ac5970f24865d6e8f17d38fb7f30998612890717
+S -- main.nomi 915 --
+S import std::io
+S
+S struct Circle
+S     radius: Float
+S end
+S
+S struct Square
+S     side: Float
+S end
+S
+S enum Shape
+S     embeds Circle
+S     embeds Square
+S     Point
+S end
+S
+S fn area(c: Circle) -> Float
+S     3.0 * c.radius * c.radius
+S end
+S
+S fn side(s: Square) -> Float
+S     s.side
+S end
+S
+S fn measure(shape: Shape) -> Float
+S     .Point = shape else
+S         .Circle{radius: r} when r > 9.0 -> return -1.0
+S         .Circle{radius: _}              -> return area(shape)
+S         .Square{side: _}                -> return side(shape)
+S     end
+S
+S     0.0
+S end
+S
+S fn share(found: Option<Int>, n: Int) -> Int
+S     Some(total) = found else
+S         None when n != 0 -> return 100 / n
+S         None             -> return 0
+S     end
+S
+S     total
+S end
+S
+S fn main()
+S     io.print("${measure(Circle{radius: 2.0})} ${measure(Circle{radius: 10.0})} ${measure(Square{side: 5.0})} ${measure(Shape.Point)}")
+S     io.print("${share(None, 4)} ${share(None, 0)} ${share(Some(7), 0)}")
+S end
+S
+S
+T 12.0 -1.0 5.0 0.0
+T 25 0 7
+T
+C TestTypeNarrowing_NarrowedValueWidensBackIntoTheEnum@85ea2034
+A run main.nomi
+E 0
+N 0
+H 86bcf4210d0ee5e5ba3b50f0d88178f8af1592eb4212e220163ce5b35536e963
+S -- main.nomi 1219 --
+S import std::io
+S
+S struct Circle
+S     radius: Float
+S end
+S
+S enum Shape
+S     embeds Circle
+S     Point
+S end
+S
+S struct Wrap
+S     shape: Shape
+S end
+S
+S derive Equatable for Circle
+S
+S derive Equatable for Shape
+S
+S impl Display for Circle
+S     fn to_string(c: Circle) -> String
+S         "circle of ${c.radius}"
+S     end
+S end
+S
+S impl Display for Shape
+S     fn to_string(s: Shape) -> String
+S         case s
+S             .Circle{radius: _} -> "a shape"
+S             .Point -> "a point"
+S         end
+S     end
+S end
+S
+S fn same(value: Shape) -> Shape
+S     case value
+S         .Circle{radius: _} -> value
+S         .Point -> value
+S     end
+S end
+S
+S fn describe(value: Shape, other: Shape) -> String
+S     case value
+S         .Circle{radius: _} ->
+S             all: List<Shape> = [value, Shape.Point]
+S             w = Wrap{shape: value}
+S             "${Display.to_string(value)}; ${Shape.to_string(value)}; ${value == other} ${other != value}; ${Iter.count(all)}; ${Debug.inspect(w)}"
+S         .Point -> Display.to_string(value)
+S     end
+S end
+S
+S fn main()
+S     io.print(describe(Circle{radius: 1.0}, Circle{radius: 1.0}))
+S     io.print(describe(Circle{radius: 1.0}, Shape.Point))
+S     io.print(describe(Shape.Point, Shape.Point))
+S     io.print(Display.to_string(same(Circle{radius: 2.0})))
+S end
+S
+S
+T circle of 1.0; a shape; True False; 2; Wrap{shape: Circle{radius: 1.0}}
+T circle of 1.0; a shape; False True; 2; Wrap{shape: Circle{radius: 1.0}}
+T a point
+T a shape
+T
+C TestTypeNarrowing_RunsInEveryArmShape@0d9511f3
+A run main.nomi
+E 0
+N 0
+H e984990bc6fa5c74af77f75c3e53860edbcb7ebd48688df9d2afe57197ba4dde
+S -- main.nomi 2198 --
+S import std::io
+S
+S struct Circle
+S     radius: Float
+S end
+S
+S type Tag String end
+S
+S enum Shape
+S     embeds Circle
+S     embeds Tag
+S     Point
+S end
+S
+S struct Wrap
+S     shape: Shape
+S end
+S
+S fn take(c: Circle) -> String
+S     "circle ${c.radius}"
+S end
+S
+S fn tag_text(t: Tag) -> String
+S     case t
+S         Tag(s) -> "tag ${s}"
+S     end
+S end
+S
+S fn name(s: Shape) -> String
+S     case s
+S         .Circle{radius: _} -> "a circle"
+S         .Tag(_) -> "a tag"
+S         .Point -> "a point"
+S     end
+S end
+S
+S fn plain(value: Shape) -> String
+S     case value
+S         .Circle{radius:} -> "${take(value)} r=${radius}"
+S         .Tag(_) -> tag_text(value)
+S         .Point -> name(value)
+S     end
+S end
+S
+S fn guarded(value: Shape) -> String
+S     case value
+S         .Circle{radius: _} when value.radius > 1.0 -> "big ${take(value)}"
+S         .Circle{radius: _} -> "small ${value.radius}"
+S         _ -> name(value)
+S     end
+S end
+S
+S fn captured(value: Shape) -> String
+S     case value
+S         .Circle{radius: _} ->
+S             f = fn -> take(value)
+S             f()
+S         _ -> "other"
+S     end
+S end
+S
+S fn as_bound(value: Shape) -> String
+S     case value
+S         Shape.Circle{radius: _} as s -> "${take(value)}, ${name(s)}"
+S         _ -> "other"
+S     end
+S end
+S
+S fn destructured(w: Wrap) -> String
+S     Wrap{shape: s} = w
+S     case s
+S         .Tag(_) -> tag_text(s)
+S         _ -> "not a tag"
+S     end
+S end
+S
+S fn by_if(value: Shape) -> String
+S     if .Circle{radius: _} = value then
+S         take(value)
+S     else
+S         "not a circle"
+S     end
+S end
+S
+S fn by_if_distinct(value: Shape) -> String
+S     if .Tag(_) = value then
+S         tag_text(value)
+S     else
+S         "not a tag"
+S     end
+S end
+S
+S fn main()
+S     io.print(plain(Circle{radius: 2.0}))
+S     io.print(plain(Shape.Tag("x")))
+S     io.print(plain(Shape.Point))
+S     io.print(guarded(Circle{radius: 2.0}))
+S     io.print(guarded(Circle{radius: 0.5}))
+S     io.print(guarded(Shape.Point))
+S     io.print(captured(Circle{radius: 3.0}))
+S     io.print(as_bound(Circle{radius: 4.0}))
+S     io.print(destructured(Wrap{shape: Shape.Tag("y")}))
+S     io.print(destructured(Wrap{shape: Shape.Point}))
+S     io.print(by_if(Circle{radius: 5.0}))
+S     io.print(by_if(Shape.Point))
+S     io.print(by_if_distinct(Shape.Tag("z")))
+S     io.print(by_if_distinct(Circle{radius: 1.0}))
+S end
+S
+S
+T circle 2.0 r=2.0
+T tag x
+T a point
+T big circle 2.0
+T small 0.5
+T a point
+T circle 3.0
+T circle 4.0, a circle
+T tag y
+T not a tag
+T circle 5.0
+T not a circle
+T tag z
+T not a tag
+T

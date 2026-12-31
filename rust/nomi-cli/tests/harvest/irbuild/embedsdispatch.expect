@@ -1,0 +1,105 @@
+# Programs that tests of the Go compiler and engine ran, and what each prints.
+# rust/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 1
+declared-cases 0
+failing 0
+C TestIREmbedsDispatch_StaticTypeDecides@a2af5fed
+A run main.nomi
+E 0
+N 0
+H 378083d94de23ec023c0e77737d54672305b0ed5ef9e3c4527f17ff6f7ab413d
+S -- main.nomi 1286 --
+S import std::io
+S
+S struct Circle
+S   radius: Float
+S end
+S
+S enum Shape
+S   embeds Circle
+S   Dot
+S end
+S
+S impl Display for Circle
+S   fn to_string(_c: Circle) -> String
+S     "circle-display"
+S   end
+S end
+S
+S impl Display for Shape
+S   fn to_string(_s: Shape) -> String
+S     "shape-display"
+S   end
+S end
+S
+S impl Debug for Circle
+S   fn inspect(_c: Circle) -> String
+S     "circle-debug"
+S   end
+S end
+S
+S impl Debug for Shape
+S   fn inspect(_s: Shape) -> String
+S     "shape-debug"
+S   end
+S end
+S
+S impl Equatable for Circle
+S   fn equal?(_a: Circle, _b: Circle) -> Bool
+S     io.print("circle-eq")
+S     True
+S   end
+S end
+S
+S impl Equatable for Shape
+S   fn equal?(_a: Shape, _b: Shape) -> Bool
+S     io.print("shape-eq")
+S     True
+S   end
+S end
+S
+S impl Comparable for Circle
+S   fn compare(_a: Circle, _b: Circle) -> Ordering
+S     io.print("circle-cmp")
+S     Ordering.Equal
+S   end
+S end
+S
+S impl Comparable for Shape
+S   fn compare(_a: Shape, _b: Shape) -> Ordering
+S     io.print("shape-cmp")
+S     Ordering.Less
+S   end
+S end
+S
+S fn make() -> Shape
+S   Circle{radius: 2.0}
+S end
+S
+S fn same?(a: Shape, b: Shape) -> Bool
+S   Equatable.equal?(a, b)
+S end
+S
+S fn main()
+S   bound: Shape = Circle{radius: 1.0}
+S   q = Shape.Circle{radius: 1.0}
+S   io.inspect(bound)
+S   io.inspect(make())
+S   Equatable.equal?(bound, q) |> io.print()
+S   same?(Circle{radius: 3.0}, q) |> io.print()
+S   (bound < q) |> io.print()
+S end
+S
+S
+T shape-debug
+T shape-debug
+T shape-eq
+T True
+T shape-eq
+T True
+T shape-cmp
+T True
+T

@@ -1,0 +1,31 @@
+# Programs that tests of the Go compiler and engine ran, and what each prints.
+# rust/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 1
+declared-cases 0
+failing 0
+C TestIRDotVariant_FunctionMapPayloadRuns@0bf2962e
+A run main.nomi
+E 0
+N 0
+H 4f2da993b27010c2ea4e911021e2a3518fe85ac5a41cae17e6f643f8b1a0d7a2
+S -- main.nomi 231 --
+S import std::io
+S enum Shape
+S   Circle Float
+S   Polygon { sides: Map<String, (Int) -> Int> }
+S end
+S fn make() -> Shape
+S     .Circle(1.0)
+S end
+S fn main()
+S     io.inspect(make())
+S     io.inspect(Shape.Polygon{sides: {"n" => fn x: Int -> x}})
+S end
+S
+S
+T Circle(1.0)
+T Polygon{sides: {"n" => <function>}}
+T

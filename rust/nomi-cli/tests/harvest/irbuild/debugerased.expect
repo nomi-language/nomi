@@ -1,0 +1,154 @@
+# Programs that tests of the Go compiler and engine ran, and what each prints.
+# rust/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 1
+declared-cases 2
+failing 1
+C TestDebugErased_IsPinnedAbsolutely@03f39906
+A test --all --timeout 0 debug_erased.nomi
+E 1
+N 2
+H 1d31469a33b57b7cbd723b20de74f35f518028395cca8e8cc9e31761b8b63418
+S -- debug_erased.nomi 4108 --
+S // `Debug.inspect` on a receiver whose concrete type is chosen at RUN TIME: a
+S // bare type parameter and an existential. The four Debug/Display renderings
+S // `debug_display_surfaces.nomi` pins apart at a CONCRETE receiver, asked again
+S // through the erased route — because getting Debug wrong is a wrong ANSWER and
+S // not a build error, so only the rendered text can see it.
+S //
+S // Every type here is deliberately hostile to the nearest wrong renderer:
+S //
+S //   - `Rev{zeta, alpha}` is NON-ALPHABETICAL, so declaration order and sorted
+S //     order are two different strings. `Debug.inspect` must answer declaration
+S //     order; the assertion `values:` row must answer sorted order.
+S //   - `Custom` carries a HAND-WRITTEN `impl Debug`, so a structural renderer
+S //     reached through the table is visible as `Custom{...}` instead of
+S //     `CUSTOM-DEBUG`.
+S //   - `Meters` is OPAQUE, so Debug must show LESS than the structural walk.
+S //   - `Int` and `String` are SCALARS, whose `impl Debug` is std's own.
+S //
+S // THE NEGATIVE CONTROL is the concrete column. Every value is inspected twice —
+S // once directly and once through the erased route — and the two must agree. A
+S // fixture holding only the erased case cannot see the direct case regress, and
+S // the direct case is what `stdiface.go` declined a Debug table to protect.
+S import std::io
+S
+S struct Rev
+S     zeta:  Int
+S     alpha: Int
+S end
+S
+S struct Custom
+S     zeta:  Int
+S     alpha: Int
+S end
+S
+S impl Debug for Custom
+S     fn inspect(c: Custom) -> String
+S         _ = c
+S         "CUSTOM-DEBUG"
+S     end
+S end
+S
+S opaque type Meters Int end
+S
+S interface Tagged
+S     fn tag_of(value: self) -> String
+S end
+S
+S impl Tagged for Rev
+S     fn tag_of(r: Rev) -> String
+S         _ = r
+S         "rev"
+S     end
+S end
+S
+S impl Tagged for Custom
+S     fn tag_of(c: Custom) -> String
+S         _ = c
+S         "custom"
+S     end
+S end
+S
+S // The BARE type parameter: no bound written, which is the whole point. A
+S // developer inspecting a value writes no ceremony, and the bound is sound to
+S // infer only because every type satisfies Debug.
+S fn erased_param<T>(value: T) -> String
+S     Debug.inspect(value)
+S end
+S
+S // The EXISTENTIAL: the concrete type is chosen by the caller and erased at the
+S // boundary.
+S fn erased_iface(value: Tagged) -> String
+S     Debug.inspect(value)
+S end
+S
+S fn no_rev?(_r: Rev) -> Bool
+S     False
+S end
+S
+S test "the four renderings of one value survive erasure"
+S     r = Rev{zeta: 1, alpha: 2}
+S     c = Custom{zeta: 3, alpha: 4}
+S     m = Meters(7)
+S
+S     // Surface 3 through a BARE TYPE PARAMETER. Declaration order for a
+S     // synthesized body, the hand-written impl where there is one, name-only for
+S     // the opaque type, and std's own rendering for a scalar.
+S     io.print("1 param  Rev    = " + erased_param(r))
+S     io.print("2 param  Custom = " + erased_param(c))
+S     io.print("3 param  Meters = " + erased_param(m))
+S     io.print("4 param  Int    = " + erased_param(42))
+S     io.print("5 param  String = " + erased_param("hi"))
+S
+S     // Surface 3 through an EXISTENTIAL. Only the two Tagged implementors reach
+S     // here, and `Custom` is the one that proves the table honors a hand-written
+S     // impl rather than re-deriving a structural string.
+S     io.print("6 iface  Rev    = " + erased_iface(r))
+S     io.print("7 iface  Custom = " + erased_iface(c))
+S
+S     // THE NEGATIVE CONTROL: the direct route, which must not change. Same values,
+S     // same strings.
+S     io.print("8 direct Rev    = " + Debug.inspect(r))
+S     io.print("9 direct Custom = " + Debug.inspect(c))
+S     io.print("10 direct Meters = " + Debug.inspect(m))
+S     io.print("11 direct Int    = " + Debug.inspect(42))
+S     io.print("12 direct String = " + Debug.inspect("hi"))
+S
+S     // The single most load-bearing string, asserted rather than only printed:
+S     // DECLARATION order through the erased route. Sorted order is
+S     // `Rev{alpha: 2, zeta: 1}` and is what the `values:` row below answers, so
+S     // this one comparison separates the two renderers on its own.
+S     assert erased_param(r) == "Rev{zeta: 1, alpha: 2}"
+S end
+S
+S test "the values row is a different renderer from Debug"
+S     r = Rev{zeta: 1, alpha: 2}
+S
+S     assert no_rev?(r)
+S end
+S
+S
+T ok debug_erased.nomi :: the four renderings of one value survive erasure
+T   1 param  Rev    = Rev{zeta: 1, alpha: 2}
+T   2 param  Custom = CUSTOM-DEBUG
+T   3 param  Meters = <opaque Meters>
+T   4 param  Int    = 42
+T   5 param  String = "hi"
+T   6 iface  Rev    = Rev{zeta: 1, alpha: 2}
+T   7 iface  Custom = CUSTOM-DEBUG
+T   8 direct Rev    = Rev{zeta: 1, alpha: 2}
+T   9 direct Custom = CUSTOM-DEBUG
+T   10 direct Meters = <opaque Meters>
+T   11 direct Int    = 42
+T   12 direct String = "hi"
+T FAIL debug_erased.nomi :: the values row is a different renderer from Debug
+T   line 116: assertion failed
+T     assert no_rev?(r)
+T     values:
+T       r
+T         = Rev{alpha: 2, zeta: 1}
+T test result: FAILED. 1 passed, 1 failed
+T

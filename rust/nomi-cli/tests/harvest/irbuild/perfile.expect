@@ -1,0 +1,3785 @@
+# Programs that tests of the Go compiler and engine ran, and what each prints.
+# rust/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 9
+declared-cases 0
+failing 0
+C TestLowerFileKeepsAnotherFilesGenericRuleCheck@02f218e4
+A run main.nomi
+E 0
+N 0
+H 53c234e5e8472b6ac51c1ae1cab3fe06fad053beb8ebfd8977b010655bfdd3c3
+S -- main.nomi 111 --
+S import
+S     std::io
+S     many.{Many}
+S end
+S
+S fn main()
+S     xs: Many<Int> = [1, 2]
+S     io.print(List.length(xs))
+S end
+S
+S -- many.nomi 70 --
+S pub subtype Many<T> List<T>
+S     when fn xs -> not Iter.empty?(xs)
+S end
+S
+S
+T 2
+T
+C TestLowerFileLinksTheProgramsSharedModules@08e149b7
+A run main.nomi
+E 0
+N 0
+H 10159baf262b43a92d95db59dae1f72c645127301661e0a3ce4e38b295a97c58
+S -- main.nomi 94 --
+S import
+S     std::io
+S     util
+S end
+S
+S fn main()
+S     n = 3
+S     io.print("${n + util.twice(2)}")
+S end
+S
+S -- util.nomi 42 --
+S pub fn twice(n: Int) -> Int
+S     n * 2
+S end
+S
+S
+T 7
+T
+C TestLowerFileLinksTheProgramsSharedModules@58d69d5a
+A run main.nomi
+E 0
+N 0
+H 10159baf262b43a92d95db59dae1f72c645127301661e0a3ce4e38b295a97c58
+S -- main.nomi 231 --
+S import
+S     std::dynamic
+S     std::io
+S     util
+S end
+S
+S fn main()
+S     p: dynamic.PathSegment = .Index(3)
+S
+S     n =
+S         case p
+S             .Index(i) -> i
+S             .Field(_) -> 0
+S         end
+S
+S     io.print("${n + util.twice(2)}")
+S end
+S
+S -- util.nomi 42 --
+S pub fn twice(n: Int) -> Int
+S     n * 2
+S end
+S
+S
+T 7
+T
+C TestLowerFileMatchesTheWholeLowering@69d6ea65
+A run main.nomi
+E 0
+N 0
+H d68bbebae75e7762726450341758c88f0502b8333d4f28c478d2aeb98596d73a
+S -- billing/query1.nomi 4528 --
+S //# Unit 1 of the generated project.
+S
+S import
+S     std::json.ToJson
+S     billing::refund0.Rank0
+S     core::ids.{Describe, Id, Money}
+S     core::util
+S end
+S
+S /// A record of unit 1.
+S pub struct Rec1
+S     id:     Id
+S     name:   String
+S     amount: Money
+S     tags:   List<String> = []
+S
+S     /// A record numbered n.
+S     pub fn new(n: Int) -> Rec1
+S         Rec1{id: Id(n), name: "r${n}", amount: Money.of(n * 10), tags: ["a", "bb"]}
+S     end
+S
+S     /// The record's score: its cents and the length of its tags.
+S     pub fn score(r: Rec1) -> Int
+S         r.tags
+S         |> Iter.map(String.length)
+S         |> Iter.filter(fn n -> n > 0)
+S         |> Iter.reduce(r.amount.cents, fn acc, n -> acc + n)
+S     end
+S end
+S
+S derive Equatable for Rec1
+S derive Hashable for Rec1
+S derive Display for Rec1
+S
+S /// The kinds unit 1 tells apart.
+S pub enum Kind1
+S     Plain
+S     Sized Int
+S     Tagged String
+S end
+S
+S derive Equatable for Kind1
+S derive Hashable for Kind1
+S
+S /// A score, kept apart from other numbers.
+S pub type Score1 Int end
+S
+S derive Equatable for Score1
+S derive Hashable for Score1
+S derive Comparable for Score1
+S
+S /// An entry of unit 1: a kind and its score.
+S pub struct Entry1
+S     kind:  Kind1
+S     score: Score1
+S     label: String
+S end
+S
+S derive Equatable for Entry1
+S derive Hashable for Entry1
+S
+S /// A summary of unit 1's records.
+S pub struct Summary1
+S     name:  String
+S     count: Int
+S end
+S
+S derive Equatable for Summary1
+S derive Display for Summary1
+S derive ToJson for Summary1
+S
+S /// Two values of any types.
+S pub struct Pair1<A, B>
+S     left:  A
+S     right: B
+S end
+S
+S /// The pair the other way round.
+S pub fn swap1<A, B>(pair: Pair1<A, B>) -> Pair1<B, A>
+S     Pair1{left: pair.right, right: pair.left}
+S end
+S
+S /// The item at k, if there is one.
+S pub fn pick1<T>(items: List<T>, k: Int) -> Option<T>
+S     Iter.get(items, k)
+S end
+S
+S impl Describe for Rec1
+S     fn describe(value: Rec1) -> String
+S         "${value.id} ${value.name}"
+S     end
+S
+S     fn weight(value: Rec1) -> Int
+S         value.amount.cents + base1
+S     end
+S end
+S
+S impl Rank0 for Rec1
+S     fn rank(value: Rec1) -> Int
+S         Iter.count(value.tags) + 1
+S     end
+S end
+S
+S /// The unit's base value, read by the files that import it.
+S pub once base1 = util.clamp(37, 0, 1000)
+S
+S /// The kind n stands for.
+S pub fn kind1(n: Int) -> Kind1
+S     case Int.remainder(n, 3)
+S         0 -> .Plain
+S         1 -> .Sized(n)
+S         _ -> .Tagged("t${n}")
+S     end
+S end
+S
+S /// n doubled, or why not.
+S pub fn checked1(n: Int) -> Result<Int, String>
+S     if n < 0 then Err("negative: ${n}") else Ok(n * 2)
+S end
+S
+S /// n doubled twice over.
+S pub fn doubled1(n: Int) -> Result<Int, String>
+S     a = try checked1(n)
+S     b = try checked1(a)
+S     Ok(a + b)
+S end
+S
+S /// What a change to this unit changes.
+S pub fn probe1(n: Int) -> Int
+S     n + 1
+S end
+S
+S /// Step 0 of unit 1.
+S pub fn f1_0(n: Int) -> Int
+S     value =
+S         begin
+S             pair = swap1(Pair1{left: n, right: "p5"})
+S             String.length(pair.left) + pair.right + probe1(n)
+S         end
+S
+S     value + util.ratio + util.sum_all([n, 1]) + util.place(util.spot(n)).y
+S end
+S
+S /// Step 1 of unit 1.
+S pub fn f1_1(n: Int) -> Int
+S     pair = swap1(Pair1{left: n, right: "p4"})
+S     String.length(pair.left) + pair.right + f1_0(Int.remainder(n, 7))
+S end
+S
+S /// Step 2 of unit 1.
+S pub fn f1_2(n: Int) -> Int
+S     a = Score1(n)
+S     b = Score1(n + 8)
+S     entry = Entry1{kind: kind1(n), score: a, label: "x"}
+S     same = entry == Entry1{kind: kind1(n), score: b, label: "x"}
+S
+S     case Comparable.compare(a, b)
+S         .Less    -> 1 + f1_1(Int.remainder(n, 11))
+S         .Equal   -> if same then 0 else 3
+S         .Greater -> 2
+S     end
+S end
+S
+S /// Step 3 of unit 1.
+S pub fn f1_3(n: Int) -> Int
+S     a = Score1(n)
+S     b = Score1(n + 6)
+S     entry = Entry1{kind: kind1(n), score: a, label: "x"}
+S     same = entry == Entry1{kind: kind1(n), score: b, label: "x"}
+S
+S     case Comparable.compare(a, b)
+S         .Less    -> 1 + f1_2(Int.remainder(n, 9))
+S         .Equal   -> if same then 0 else 3
+S         .Greater -> 2
+S     end
+S end
+S
+S /// Step 4 of unit 1.
+S pub fn f1_4(n: Int) -> Int
+S     table = {"a" => n, "b" => n + 8, "c" => f1_3(Int.remainder(n, 11))}
+S
+S     Map.get(table, "b")
+S     |> Option.with_default(0)
+S end
+S
+S /// Step 5 of unit 1.
+S pub fn f1_5(n: Int) -> Int
+S     items = [n, n + 8, n * 2, f1_4(Int.remainder(n, 11))]
+S
+S     case pick1(items, Int.remainder(n, 3))
+S         Some(x) -> x + util.first_or(items, 0)
+S         None    -> 0
+S     end
+S end
+S
+S /// Step 6 of unit 1.
+S pub fn f1_6(n: Int) -> Int
+S     items = [n, n + 7, n * 2, f1_5(Int.remainder(n, 10))]
+S
+S     case pick1(items, Int.remainder(n, 3))
+S         Some(x) -> x + util.first_or(items, 0)
+S         None    -> 0
+S     end
+S end
+S
+S -- billing/query1_test.nomi 1235 --
+S import billing::query1.{self, Entry1, Kind1, Rec1, Score1}
+S
+S group "unit 1"
+S     test "steps give the same answer twice"
+S         subtests [0, 1, 2, 5, 9], n
+S             assert query1.f1_6(n) == query1.f1_6(n)
+S         end
+S     end
+S
+S     test "records compare by value"
+S         entry = Entry1{kind: Kind1.Sized(3), score: Score1(3), label: "e"}
+S         assert entry == Entry1{kind: .Sized(3), score: Score1(3), label: "e"}
+S         refute entry == Entry1{kind: .Plain, score: Score1(3), label: "e"}
+S         assert Hashable.hash(entry) == Hashable.hash(entry)
+S     end
+S
+S     test "records derive over another file's types"
+S         assert Rec1.new(2) == Rec1.new(2)
+S         refute Rec1.new(2) == Rec1.new(3)
+S         assert Hashable.hash(Rec1.new(2)) == Hashable.hash(Rec1.new(2))
+S
+S         assert Display.to_string(Rec1.new(2))
+S             == "Rec1{id: #2, name: r2, amount: 20 EUR, tags: [a, bb]}"
+S     end
+S
+S     test "kinds"
+S         assert query1.kind1(0) == Kind1.Plain
+S         assert query1.kind1(4) == Kind1.Sized(4)
+S     end
+S
+S     test "scores order"
+S         assert Comparable.compare(Score1(1), Score1(2)) == .Less
+S     end
+S
+S     test "doubling"
+S         assert query1.doubled1(2) == Ok(12)
+S         assert Err(_) = query1.doubled1(-1)
+S     end
+S end
+S
+S -- billing/query3.nomi 4296 --
+S //# Unit 3 of the generated project.
+S
+S import
+S     std::json.ToJson
+S     billing::refund0.Rank0
+S     billing::stock2
+S     core::ids.{Describe, Id, Money}
+S     core::text
+S end
+S
+S /// A record of unit 3.
+S pub struct Rec3
+S     id:     Id
+S     name:   String
+S     amount: Money
+S     tags:   List<String> = []
+S
+S     /// A record numbered n.
+S     pub fn new(n: Int) -> Rec3
+S         Rec3{id: Id(n), name: "r${n}", amount: Money.of(n * 10), tags: ["a", "bb"]}
+S     end
+S
+S     /// The record's score: its cents and the length of its tags.
+S     pub fn score(r: Rec3) -> Int
+S         r.tags
+S         |> Iter.map(String.length)
+S         |> Iter.filter(fn n -> n > 0)
+S         |> Iter.reduce(r.amount.cents, fn acc, n -> acc + n)
+S     end
+S end
+S
+S derive Equatable for Rec3
+S derive Hashable for Rec3
+S derive Display for Rec3
+S
+S /// The kinds unit 3 tells apart.
+S pub enum Kind3
+S     Plain
+S     Sized Int
+S     Tagged String
+S end
+S
+S derive Equatable for Kind3
+S derive Hashable for Kind3
+S
+S /// A score, kept apart from other numbers.
+S pub type Score3 Int end
+S
+S derive Equatable for Score3
+S derive Hashable for Score3
+S derive Comparable for Score3
+S
+S /// An entry of unit 3: a kind and its score.
+S pub struct Entry3
+S     kind:  Kind3
+S     score: Score3
+S     label: String
+S end
+S
+S derive Equatable for Entry3
+S derive Hashable for Entry3
+S
+S /// A summary of unit 3's records.
+S pub struct Summary3
+S     name:  String
+S     count: Int
+S end
+S
+S derive Equatable for Summary3
+S derive Display for Summary3
+S derive ToJson for Summary3
+S
+S /// Two values of any types.
+S pub struct Pair3<A, B>
+S     left:  A
+S     right: B
+S end
+S
+S /// The pair the other way round.
+S pub fn swap3<A, B>(pair: Pair3<A, B>) -> Pair3<B, A>
+S     Pair3{left: pair.right, right: pair.left}
+S end
+S
+S /// The item at k, if there is one.
+S pub fn pick3<T>(items: List<T>, k: Int) -> Option<T>
+S     Iter.get(items, k)
+S end
+S
+S impl Describe for Rec3
+S     fn describe(value: Rec3) -> String
+S         "${value.id} ${value.name}"
+S     end
+S
+S     fn weight(value: Rec3) -> Int
+S         value.amount.cents + base3
+S     end
+S end
+S
+S impl Rank0 for Rec3
+S     fn rank(value: Rec3) -> Int
+S         Iter.count(value.tags) + 3
+S     end
+S end
+S
+S /// The unit's base value, read by the files that import it.
+S pub once base3 = 3 * 3 + 1
+S
+S /// The kind n stands for.
+S pub fn kind3(n: Int) -> Kind3
+S     case Int.remainder(n, 3)
+S         0 -> .Plain
+S         1 -> .Sized(n)
+S         _ -> .Tagged("t${n}")
+S     end
+S end
+S
+S /// n doubled, or why not.
+S pub fn checked3(n: Int) -> Result<Int, String>
+S     if n < 0 then Err("negative: ${n}") else Ok(n * 2)
+S end
+S
+S /// n doubled twice over.
+S pub fn doubled3(n: Int) -> Result<Int, String>
+S     a = try checked3(n)
+S     b = try checked3(a)
+S     Ok(a + b)
+S end
+S
+S /// What a change to this unit changes.
+S pub fn probe3(n: Int) -> Int
+S     n + 1
+S end
+S
+S /// Step 0 of unit 3.
+S pub fn f3_0(n: Int) -> Int
+S     value =
+S         begin
+S             a = Score3(n)
+S             b = Score3(n + 6)
+S             entry = Entry3{kind: kind3(n), score: a, label: "x"}
+S             same = entry == Entry3{kind: kind3(n), score: b, label: "x"}
+S
+S             case Comparable.compare(a, b)
+S                 .Less    -> 1 + probe3(n)
+S                 .Equal   -> if same then 0 else 3
+S                 .Greater -> 2
+S             end
+S         end
+S
+S     value + stock2.f2_0(Int.remainder(n, 11)) + stock2.base2 + text.width(["${n}"])
+S end
+S
+S /// Step 1 of unit 3.
+S pub fn f3_1(n: Int) -> Int
+S     r = Rec3.new(n)
+S     s = Rec3.score(r)
+S
+S     if r == Rec3.new(n + 8) then
+S         s + String.length(Display.to_string(r)) + Hashable.hash(r) - Hashable.hash(Rec3.new(n + 8))
+S     else
+S         s + Describe.weight(r) + Rank0.rank(r) + f3_0(Int.remainder(n, 11))
+S     end
+S end
+S
+S /// Step 2 of unit 3.
+S pub fn f3_2(n: Int) -> Int
+S     pair = swap3(Pair3{left: n, right: "p3"})
+S     String.length(pair.left) + pair.right + f3_1(Int.remainder(n, 6))
+S end
+S
+S /// Step 3 of unit 3.
+S pub fn f3_3(n: Int) -> Int
+S     case doubled3(n - 10)
+S         Ok(v)        -> v + f3_2(Int.remainder(n, 13))
+S         Err(message) -> String.length(message)
+S     end
+S end
+S
+S /// Step 4 of unit 3.
+S pub fn f3_4(n: Int) -> Int
+S     a = Score3(n)
+S     b = Score3(n + 5)
+S     entry = Entry3{kind: kind3(n), score: a, label: "x"}
+S     same = entry == Entry3{kind: kind3(n), score: b, label: "x"}
+S
+S     case Comparable.compare(a, b)
+S         .Less    -> 1 + f3_3(Int.remainder(n, 8))
+S         .Equal   -> if same then 0 else 3
+S         .Greater -> 2
+S     end
+S end
+S
+S -- billing/refund0.nomi 6271 --
+S //# Unit 0 of the generated project.
+S
+S import
+S     std::json.ToJson
+S     core::ids.{Describe, Id, Money}
+S     core::util
+S end
+S
+S /// Something with a rank, implemented across cluster 0.
+S pub interface Rank0
+S     fn rank(value: self) -> Int
+S end
+S
+S /// A record of unit 0.
+S pub struct Rec0
+S     id:     Id
+S     name:   String
+S     amount: Money
+S     tags:   List<String> = []
+S
+S     /// A record numbered n.
+S     pub fn new(n: Int) -> Rec0
+S         Rec0{id: Id(n), name: "r${n}", amount: Money.of(n * 10), tags: ["a", "bb"]}
+S     end
+S
+S     /// The record's score: its cents and the length of its tags.
+S     pub fn score(r: Rec0) -> Int
+S         r.tags
+S         |> Iter.map(String.length)
+S         |> Iter.filter(fn n -> n > 0)
+S         |> Iter.reduce(r.amount.cents, fn acc, n -> acc + n)
+S     end
+S end
+S
+S derive Equatable for Rec0
+S derive Hashable for Rec0
+S derive Display for Rec0
+S
+S /// The kinds unit 0 tells apart.
+S pub enum Kind0
+S     Plain
+S     Sized Int
+S     Tagged String
+S end
+S
+S derive Equatable for Kind0
+S derive Hashable for Kind0
+S
+S /// A score, kept apart from other numbers.
+S pub type Score0 Int end
+S
+S derive Equatable for Score0
+S derive Hashable for Score0
+S derive Comparable for Score0
+S
+S /// An entry of unit 0: a kind and its score.
+S pub struct Entry0
+S     kind:  Kind0
+S     score: Score0
+S     label: String
+S end
+S
+S derive Equatable for Entry0
+S derive Hashable for Entry0
+S
+S /// A summary of unit 0's records.
+S pub struct Summary0
+S     name:  String
+S     count: Int
+S end
+S
+S derive Equatable for Summary0
+S derive Display for Summary0
+S derive ToJson for Summary0
+S
+S /// Two values of any types.
+S pub struct Pair0<A, B>
+S     left:  A
+S     right: B
+S end
+S
+S /// The pair the other way round.
+S pub fn swap0<A, B>(pair: Pair0<A, B>) -> Pair0<B, A>
+S     Pair0{left: pair.right, right: pair.left}
+S end
+S
+S /// The item at k, if there is one.
+S pub fn pick0<T>(items: List<T>, k: Int) -> Option<T>
+S     Iter.get(items, k)
+S end
+S
+S impl Describe for Rec0
+S     fn describe(value: Rec0) -> String
+S         "${value.id} ${value.name}"
+S     end
+S
+S     fn weight(value: Rec0) -> Int
+S         value.amount.cents + base0
+S     end
+S end
+S
+S impl Rank0 for Rec0
+S     fn rank(value: Rec0) -> Int
+S         Iter.count(value.tags) + 0
+S     end
+S end
+S
+S /// The unit's base value, read by the files that import it.
+S pub once base0 = util.clamp(0, 0, 1000)
+S
+S /// The kind n stands for.
+S pub fn kind0(n: Int) -> Kind0
+S     case Int.remainder(n, 3)
+S         0 -> .Plain
+S         1 -> .Sized(n)
+S         _ -> .Tagged("t${n}")
+S     end
+S end
+S
+S /// n doubled, or why not.
+S pub fn checked0(n: Int) -> Result<Int, String>
+S     if n < 0 then Err("negative: ${n}") else Ok(n * 2)
+S end
+S
+S /// n doubled twice over.
+S pub fn doubled0(n: Int) -> Result<Int, String>
+S     a = try checked0(n)
+S     b = try checked0(a)
+S     Ok(a + b)
+S end
+S
+S /// What a change to this unit changes.
+S pub fn probe0(n: Int) -> Int
+S     n + 1
+S end
+S
+S /// Step 0 of unit 0.
+S pub fn f0_0(n: Int) -> Int
+S     value =
+S         begin
+S             table = {"a" => n, "b" => n + 8, "c" => probe0(n)}
+S
+S             Map.get(table, "b")
+S             |> Option.with_default(0)
+S         end
+S
+S     value + util.ratio + util.sum_all([n, 1]) + util.place(util.spot(n)).y
+S end
+S
+S /// Step 1 of unit 0.
+S pub fn f0_1(n: Int) -> Int
+S     items = [n, n + 2, n * 2, f0_0(Int.remainder(n, 5))]
+S
+S     case pick0(items, Int.remainder(n, 3))
+S         Some(x) -> x + util.first_or(items, 0)
+S         None    -> 0
+S     end
+S end
+S
+S /// Step 2 of unit 0.
+S pub fn f0_2(n: Int) -> Int
+S     kind = kind0(n + 10)
+S
+S     case kind
+S         .Plain     -> n + base0
+S         .Sized(s)  -> s * 2 + f0_1(Int.remainder(n, 13))
+S         .Tagged(t) -> String.length(t)
+S     end
+S end
+S
+S /// Step 3 of unit 0.
+S pub fn f0_3(n: Int) -> Int
+S     r = Rec0.new(n)
+S     s = Rec0.score(r)
+S
+S     if r == Rec0.new(n + 2) then
+S         s + String.length(Display.to_string(r)) + Hashable.hash(r) - Hashable.hash(Rec0.new(n + 2))
+S     else
+S         s + Describe.weight(r) + Rank0.rank(r) + f0_2(Int.remainder(n, 5))
+S     end
+S end
+S
+S /// Step 4 of unit 0.
+S pub fn f0_4(n: Int) -> Int
+S     a = Score0(n)
+S     b = Score0(n + 7)
+S     entry = Entry0{kind: kind0(n), score: a, label: "x"}
+S     same = entry == Entry0{kind: kind0(n), score: b, label: "x"}
+S
+S     case Comparable.compare(a, b)
+S         .Less    -> 1 + f0_3(Int.remainder(n, 10))
+S         .Equal   -> if same then 0 else 3
+S         .Greater -> 2
+S     end
+S end
+S
+S /// Step 5 of unit 0.
+S pub fn f0_5(n: Int) -> Int
+S     summary = Summary0{name: "s${n}", count: n}
+S     shown = Display.to_string(summary)
+S     String.length(shown) + summary.count + f0_4(Int.remainder(n, 6))
+S end
+S
+S /// Step 6 of unit 0.
+S pub fn f0_6(n: Int) -> Int
+S     r = Rec0.new(n)
+S     s = Rec0.score(r)
+S
+S     if r == Rec0.new(n + 5) then
+S         s + String.length(Display.to_string(r)) + Hashable.hash(r) - Hashable.hash(Rec0.new(n + 5))
+S     else
+S         s + Describe.weight(r) + Rank0.rank(r) + f0_5(Int.remainder(n, 8))
+S     end
+S end
+S
+S /// Step 7 of unit 0.
+S pub fn f0_7(n: Int) -> Int
+S     r = Rec0.new(n)
+S     s = Rec0.score(r)
+S
+S     if r == Rec0.new(n + 10) then
+S         s + String.length(Display.to_string(r)) + Hashable.hash(r) - Hashable.hash(Rec0.new(n + 10))
+S     else
+S         s + Describe.weight(r) + Rank0.rank(r) + f0_6(Int.remainder(n, 13))
+S     end
+S end
+S
+S /// Step 8 of unit 0.
+S pub fn f0_8(n: Int) -> Int
+S     case doubled0(n - 8)
+S         Ok(v)        -> v + f0_7(Int.remainder(n, 11))
+S         Err(message) -> String.length(message)
+S     end
+S end
+S
+S /// Step 9 of unit 0.
+S pub fn f0_9(n: Int) -> Int
+S     words = ["unit", "0", "${n}"]
+S
+S     words
+S     |> Iter.map(String.length)
+S     |> Iter.reduce(f0_8(Int.remainder(n, 13)), fn acc, x -> acc + x)
+S end
+S
+S /// Step 10 of unit 0.
+S pub fn f0_10(n: Int) -> Int
+S     kind = kind0(n + 8)
+S
+S     case kind
+S         .Plain     -> n + base0
+S         .Sized(s)  -> s * 2 + f0_9(Int.remainder(n, 11))
+S         .Tagged(t) -> String.length(t)
+S     end
+S end
+S
+S /// Step 11 of unit 0.
+S pub fn f0_11(n: Int) -> Int
+S     a = Score0(n)
+S     b = Score0(n + 3)
+S     entry = Entry0{kind: kind0(n), score: a, label: "x"}
+S     same = entry == Entry0{kind: kind0(n), score: b, label: "x"}
+S
+S     case Comparable.compare(a, b)
+S         .Less    -> 1 + f0_10(Int.remainder(n, 6))
+S         .Equal   -> if same then 0 else 3
+S         .Greater -> 2
+S     end
+S end
+S
+S /// Step 12 of unit 0.
+S pub fn f0_12(n: Int) -> Int
+S     case doubled0(n - 8)
+S         Ok(v)        -> v + f0_11(Int.remainder(n, 11))
+S         Err(message) -> String.length(message)
+S     end
+S end
+S
+S -- billing/stock2.nomi 5597 --
+S //# Unit 2 of the generated project.
+S
+S import
+S     std::json.ToJson
+S     billing::query1
+S     billing::refund0.Rank0
+S     core::ids.{Describe, Id, Money}
+S end
+S
+S /// A record of unit 2.
+S pub struct Rec2
+S     id:     Id
+S     name:   String
+S     amount: Money
+S     tags:   List<String> = []
+S
+S     /// A record numbered n.
+S     pub fn new(n: Int) -> Rec2
+S         Rec2{id: Id(n), name: "r${n}", amount: Money.of(n * 10), tags: ["a", "bb"]}
+S     end
+S
+S     /// The record's score: its cents and the length of its tags.
+S     pub fn score(r: Rec2) -> Int
+S         r.tags
+S         |> Iter.map(String.length)
+S         |> Iter.filter(fn n -> n > 0)
+S         |> Iter.reduce(r.amount.cents, fn acc, n -> acc + n)
+S     end
+S end
+S
+S derive Equatable for Rec2
+S derive Hashable for Rec2
+S derive Display for Rec2
+S
+S /// The kinds unit 2 tells apart.
+S pub enum Kind2
+S     Plain
+S     Sized Int
+S     Tagged String
+S end
+S
+S derive Equatable for Kind2
+S derive Hashable for Kind2
+S
+S /// A score, kept apart from other numbers.
+S pub type Score2 Int end
+S
+S derive Equatable for Score2
+S derive Hashable for Score2
+S derive Comparable for Score2
+S
+S /// An entry of unit 2: a kind and its score.
+S pub struct Entry2
+S     kind:  Kind2
+S     score: Score2
+S     label: String
+S end
+S
+S derive Equatable for Entry2
+S derive Hashable for Entry2
+S
+S /// A summary of unit 2's records.
+S pub struct Summary2
+S     name:  String
+S     count: Int
+S end
+S
+S derive Equatable for Summary2
+S derive Display for Summary2
+S derive ToJson for Summary2
+S
+S /// Two values of any types.
+S pub struct Pair2<A, B>
+S     left:  A
+S     right: B
+S end
+S
+S /// The pair the other way round.
+S pub fn swap2<A, B>(pair: Pair2<A, B>) -> Pair2<B, A>
+S     Pair2{left: pair.right, right: pair.left}
+S end
+S
+S /// The item at k, if there is one.
+S pub fn pick2<T>(items: List<T>, k: Int) -> Option<T>
+S     Iter.get(items, k)
+S end
+S
+S impl Describe for Rec2
+S     fn describe(value: Rec2) -> String
+S         "${value.id} ${value.name}"
+S     end
+S
+S     fn weight(value: Rec2) -> Int
+S         value.amount.cents + base2
+S     end
+S end
+S
+S impl Rank0 for Rec2
+S     fn rank(value: Rec2) -> Int
+S         Iter.count(value.tags) + 2
+S     end
+S end
+S
+S /// The unit's base value, read by the files that import it.
+S pub once base2 = 2 * 3 + 1
+S
+S /// The kind n stands for.
+S pub fn kind2(n: Int) -> Kind2
+S     case Int.remainder(n, 3)
+S         0 -> .Plain
+S         1 -> .Sized(n)
+S         _ -> .Tagged("t${n}")
+S     end
+S end
+S
+S /// n doubled, or why not.
+S pub fn checked2(n: Int) -> Result<Int, String>
+S     if n < 0 then Err("negative: ${n}") else Ok(n * 2)
+S end
+S
+S /// n doubled twice over.
+S pub fn doubled2(n: Int) -> Result<Int, String>
+S     a = try checked2(n)
+S     b = try checked2(a)
+S     Ok(a + b)
+S end
+S
+S /// What a change to this unit changes.
+S pub fn probe2(n: Int) -> Int
+S     n + 1
+S end
+S
+S /// Step 0 of unit 2.
+S pub fn f2_0(n: Int) -> Int
+S     value =
+S         begin
+S             items = [n, n + 3, n * 2, probe2(n)]
+S
+S             case pick2(items, Int.remainder(n, 3))
+S                 Some(x) -> x + (items |> Iter.first() |> Option.with_default(0))
+S                 None    -> 0
+S             end
+S         end
+S
+S     value + query1.f1_0(Int.remainder(n, 8)) + query1.base1
+S end
+S
+S /// Step 1 of unit 2.
+S pub fn f2_1(n: Int) -> Int
+S     start = f2_0(Int.remainder(n, 12))
+S     m = Int.remainder(n, 9) + 1
+S
+S     1..=m
+S     |> Iter.map(fn x -> x * 9)
+S     |> Iter.filter(fn x -> Int.remainder(x, 2) == 0)
+S     |> Iter.reduce(start, fn acc, x -> acc + x)
+S end
+S
+S /// Step 2 of unit 2.
+S pub fn f2_2(n: Int) -> Int
+S     table = {"a" => n, "b" => n + 10, "c" => f2_1(Int.remainder(n, 13))}
+S
+S     Map.get(table, "b")
+S     |> Option.with_default(0)
+S end
+S
+S /// Step 3 of unit 2.
+S pub fn f2_3(n: Int) -> Int
+S     case doubled2(n - 8)
+S         Ok(v)        -> v + f2_2(Int.remainder(n, 11))
+S         Err(message) -> String.length(message)
+S     end
+S end
+S
+S /// Step 4 of unit 2.
+S pub fn f2_4(n: Int) -> Int
+S     case doubled2(n - 10)
+S         Ok(v)        -> v + f2_3(Int.remainder(n, 13))
+S         Err(message) -> String.length(message)
+S     end
+S end
+S
+S /// Step 5 of unit 2.
+S pub fn f2_5(n: Int) -> Int
+S     r = Rec2.new(n)
+S     s = Rec2.score(r)
+S
+S     if r == Rec2.new(n + 6) then
+S         s + String.length(Display.to_string(r)) + Hashable.hash(r) - Hashable.hash(Rec2.new(n + 6))
+S     else
+S         s + Describe.weight(r) + Rank0.rank(r) + f2_4(Int.remainder(n, 9))
+S     end
+S end
+S
+S /// Step 6 of unit 2.
+S pub fn f2_6(n: Int) -> Int
+S     start = f2_5(Int.remainder(n, 13))
+S     m = Int.remainder(n, 10) + 1
+S
+S     1..=m
+S     |> Iter.map(fn x -> x * 10)
+S     |> Iter.filter(fn x -> Int.remainder(x, 2) == 0)
+S     |> Iter.reduce(start, fn acc, x -> acc + x)
+S end
+S
+S /// Step 7 of unit 2.
+S pub fn f2_7(n: Int) -> Int
+S     start = f2_6(Int.remainder(n, 7))
+S     m = Int.remainder(n, 4) + 1
+S
+S     1..=m
+S     |> Iter.map(fn x -> x * 4)
+S     |> Iter.filter(fn x -> Int.remainder(x, 2) == 0)
+S     |> Iter.reduce(start, fn acc, x -> acc + x)
+S end
+S
+S /// Step 8 of unit 2.
+S pub fn f2_8(n: Int) -> Int
+S     case doubled2(n - 7)
+S         Ok(v)        -> v + f2_7(Int.remainder(n, 10))
+S         Err(message) -> String.length(message)
+S     end
+S end
+S
+S /// Step 9 of unit 2.
+S pub fn f2_9(n: Int) -> Int
+S     start = f2_8(Int.remainder(n, 13))
+S     m = Int.remainder(n, 10) + 1
+S
+S     1..=m
+S     |> Iter.map(fn x -> x * 10)
+S     |> Iter.filter(fn x -> Int.remainder(x, 2) == 0)
+S     |> Iter.reduce(start, fn acc, x -> acc + x)
+S end
+S
+S /// Step 10 of unit 2.
+S pub fn f2_10(n: Int) -> Int
+S     summary = Summary2{name: "s${n}", count: n}
+S     shown = Display.to_string(summary)
+S     String.length(shown) + summary.count + f2_9(Int.remainder(n, 7))
+S end
+S
+S /// Step 11 of unit 2.
+S pub fn f2_11(n: Int) -> Int
+S     table = {"a" => n, "b" => n + 10, "c" => f2_10(Int.remainder(n, 13))}
+S
+S     Map.get(table, "b")
+S     |> Option.with_default(0)
+S end
+S
+S -- core/ids.nomi 1537 --
+S //# Identifiers, money and levels every module shares.
+S
+S import std::json.ToJson
+S
+S /// A record's identifier.
+S pub type Id Int end
+S
+S derive Equatable for Id
+S derive Hashable for Id
+S derive Comparable for Id
+S
+S impl Display for Id
+S     fn to_string(id: Id) -> String
+S         Id(n) = id
+S         "#${n}"
+S     end
+S end
+S
+S /// An amount of money in one currency.
+S pub struct Money
+S     cents:    Int
+S     currency: String = "EUR"
+S
+S     /// Euros, from cents.
+S     pub fn of(cents: Int) -> Money
+S         Money{cents:}
+S     end
+S
+S     /// The sum of two amounts, in the first one's currency.
+S     pub fn add(a: Money, b: Money) -> Money
+S         Money{cents: a.cents + b.cents, currency: a.currency}
+S     end
+S
+S     /// Whether the amount is zero.
+S     pub fn zero?(m: Money) -> Bool
+S         m.cents == 0
+S     end
+S end
+S
+S derive Equatable for Money
+S derive Hashable for Money
+S derive ToJson for Money
+S
+S impl Display for Money
+S     fn to_string(m: Money) -> String
+S         "${m.cents} ${m.currency}"
+S     end
+S end
+S
+S /// How large something is.
+S pub enum Level
+S     Low
+S     Mid
+S     High Int
+S end
+S
+S derive Equatable for Level
+S derive Hashable for Level
+S
+S impl Display for Level
+S     fn to_string(level: Level) -> String
+S         case level
+S             .Low     -> "low"
+S             .Mid     -> "mid"
+S             .High(n) -> "high ${n}"
+S         end
+S     end
+S end
+S
+S /// Something that can say what it is and how much it weighs.
+S pub interface Describe
+S     fn describe(value: self) -> String
+S     fn weight(value: self) -> Int
+S end
+S
+S /// The scale every weight is measured against.
+S pub once scale = 100
+S
+S -- core/text.nomi 544 --
+S //# Text helpers.
+S
+S import core::util
+S
+S /// words joined by sep, each trimmed.
+S pub fn joined(words: List<String>, sep: String) -> String
+S     words
+S     |> Iter.map(String.trim)
+S     |> String.join(sep)
+S end
+S
+S /// s repeated n times, at most ten.
+S pub fn repeated(s: String, n: Int) -> String
+S     1..=util.clamp(n, 0, 10)
+S     |> Iter.map(fn _ -> s)
+S     |> String.join()
+S end
+S
+S /// How many characters the words hold together.
+S pub fn width(words: List<String>) -> Int
+S     words
+S     |> Iter.map(String.length)
+S     |> Iter.to_list()
+S     |> util.total()
+S end
+S
+S -- core/util.nomi 1757 --
+S //# Generic helpers every module uses.
+S
+S import core::ids.{Level, Money}
+S
+S /// A page of results and how many there were.
+S pub struct Page<T>
+S     items: List<T>
+S     total: Int
+S end
+S
+S /// The whole of items as one page.
+S pub fn page<T>(items: List<T>) -> Page<T>
+S     Page{items:, total: Iter.count(items)}
+S end
+S
+S /// The first item, or fallback when there is none.
+S pub fn first_or<T>(items: List<T>, fallback: T) -> T
+S     case List.first(items)
+S         Some(x) -> x
+S         None    -> fallback
+S     end
+S end
+S
+S /// The items for which keep holds, as a list.
+S pub fn keep<T>(items: List<T>, keep: (T) -> Bool) -> List<T>
+S     items
+S     |> Iter.filter(keep)
+S     |> Iter.to_list()
+S end
+S
+S /// n, moved into lo..=hi.
+S pub fn clamp(n: Int, lo: Int, hi: Int) -> Int
+S     case
+S         n < lo -> lo
+S         n > hi -> hi
+S         _      -> n
+S     end
+S end
+S
+S /// The sum of xs.
+S pub fn total(xs: List<Int>) -> Int
+S     Iter.reduce(xs, 0, fn acc, x -> acc + x)
+S end
+S
+S /// The level n falls in.
+S pub fn level_of(n: Int) -> Level
+S     case
+S         n < 10  -> .Low
+S         n < 100 -> .Mid
+S         _       -> .High(n)
+S     end
+S end
+S
+S /// The sum of amounts.
+S pub fn sum_money(amounts: List<Money>) -> Money
+S     Iter.reduce(amounts, Money.of(0), fn acc, m -> Money.add(acc, m))
+S end
+S
+S /// A place on a page, held as a record.
+S pub struct Spot
+S     at: {x: Int, y: Int}
+S end
+S
+S /// The spot at n.
+S pub fn spot(n: Int) -> Spot
+S     Spot{at: {x: n, y: n + 1}}
+S end
+S
+S /// Where a spot is.
+S pub fn place(s: Spot) -> {x: Int, y: Int}
+S     s.at
+S end
+S
+S /// The sum of any numbers.
+S pub fn sum_all(xs: Iter<Int>) -> Int
+S     Iter.reduce(xs, 0, fn acc, x -> acc + x)
+S end
+S
+S /// What a change to the util hub changes.
+S pub fn probe(n: Int) -> Int
+S     n + 1
+S end
+S
+S /// The ratio the hub settles on.
+S pub once ratio = clamp(probe(41), 0, 100)
+S
+S -- main.nomi 219 --
+S //# The generated project's entry: it runs every unit no other unit imports.
+S
+S import
+S     std::io
+S     billing::query3
+S end
+S
+S fn main()
+S     total = 0
+S     total = total + query3.f3_4(6)
+S     io.print("checksum ${total}")
+S end
+S
+S -- nomi.toml 53 --
+S [package]
+S name = "generated"
+S entry_points = ["main"]
+S
+S
+T checksum 13
+T
+C TestLowerFileMatchesTheWholeLowering@9c55f076
+A run main.nomi
+E 0
+N 0
+H fbf8ca8f94c2ca6221fe29f56d083504805002522be10a061dffd2fa0cbc7215
+S -- billing/invoice3.nomi 7123 --
+S //# Unit 3 of the generated project.
+S
+S import
+S     std::json.ToJson
+S     billing::query0.Rank0
+S     billing::session2
+S     core::ids.{Describe, Id, Money}
+S     core::util
+S end
+S
+S /// A record of unit 3.
+S pub struct Rec3
+S     id:     Id
+S     name:   String
+S     amount: Money
+S     tags:   List<String> = []
+S
+S     /// A record numbered n.
+S     pub fn new(n: Int) -> Rec3
+S         Rec3{id: Id(n), name: "r${n}", amount: Money.of(n * 10), tags: ["a", "bb"]}
+S     end
+S
+S     /// The record's score: its cents and the length of its tags.
+S     pub fn score(r: Rec3) -> Int
+S         r.tags
+S         |> Iter.map(String.length)
+S         |> Iter.filter(fn n -> n > 0)
+S         |> Iter.reduce(r.amount.cents, fn acc, n -> acc + n)
+S     end
+S end
+S
+S derive Equatable for Rec3
+S derive Hashable for Rec3
+S derive Display for Rec3
+S
+S /// The kinds unit 3 tells apart.
+S pub enum Kind3
+S     Plain
+S     Sized Int
+S     Tagged String
+S end
+S
+S derive Equatable for Kind3
+S derive Hashable for Kind3
+S
+S /// A score, kept apart from other numbers.
+S pub type Score3 Int end
+S
+S derive Equatable for Score3
+S derive Hashable for Score3
+S derive Comparable for Score3
+S
+S /// An entry of unit 3: a kind and its score.
+S pub struct Entry3
+S     kind:  Kind3
+S     score: Score3
+S     label: String
+S end
+S
+S derive Equatable for Entry3
+S derive Hashable for Entry3
+S
+S /// A summary of unit 3's records.
+S pub struct Summary3
+S     name:  String
+S     count: Int
+S end
+S
+S derive Equatable for Summary3
+S derive Display for Summary3
+S derive ToJson for Summary3
+S
+S /// Two values of any types.
+S pub struct Pair3<A, B>
+S     left:  A
+S     right: B
+S end
+S
+S /// The pair the other way round.
+S pub fn swap3<A, B>(pair: Pair3<A, B>) -> Pair3<B, A>
+S     Pair3{left: pair.right, right: pair.left}
+S end
+S
+S /// The item at k, if there is one.
+S pub fn pick3<T>(items: List<T>, k: Int) -> Option<T>
+S     Iter.get(items, k)
+S end
+S
+S impl Describe for Rec3
+S     fn describe(value: Rec3) -> String
+S         "${value.id} ${value.name}"
+S     end
+S
+S     fn weight(value: Rec3) -> Int
+S         value.amount.cents + base3
+S     end
+S end
+S
+S impl Rank0 for Rec3
+S     fn rank(value: Rec3) -> Int
+S         Iter.count(value.tags) + 3
+S     end
+S end
+S
+S /// The unit's base value, read by the files that import it.
+S pub once base3 = util.clamp(111, 0, 1000)
+S
+S /// The kind n stands for.
+S pub fn kind3(n: Int) -> Kind3
+S     case Int.remainder(n, 3)
+S         0 -> .Plain
+S         1 -> .Sized(n)
+S         _ -> .Tagged("t${n}")
+S     end
+S end
+S
+S /// n doubled, or why not.
+S pub fn checked3(n: Int) -> Result<Int, String>
+S     if n < 0 then Err("negative: ${n}") else Ok(n * 2)
+S end
+S
+S /// n doubled twice over.
+S pub fn doubled3(n: Int) -> Result<Int, String>
+S     a = try checked3(n)
+S     b = try checked3(a)
+S     Ok(a + b)
+S end
+S
+S /// What a change to this unit changes.
+S pub fn probe3(n: Int) -> Int
+S     n + 1
+S end
+S
+S /// Step 0 of unit 3.
+S pub fn f3_0(n: Int) -> Int
+S     value =
+S         begin
+S             pair = swap3(Pair3{left: n, right: "p2"})
+S             String.length(pair.left) + pair.right + probe3(n)
+S         end
+S
+S     value + session2.f2_0(Int.remainder(n, 7)) + session2.base2 + util.ratio + util.sum_all(
+S         [n, 1]
+S     ) + util.place(util.spot(n)).y
+S end
+S
+S /// Step 1 of unit 3.
+S pub fn f3_1(n: Int) -> Int
+S     r = Rec3.new(n)
+S     s = Rec3.score(r)
+S
+S     if r == Rec3.new(n + 6) then
+S         s + String.length(Display.to_string(r)) + Hashable.hash(r) - Hashable.hash(Rec3.new(n + 6))
+S     else
+S         s + Describe.weight(r) + Rank0.rank(r) + f3_0(Int.remainder(n, 9))
+S     end
+S end
+S
+S /// Step 2 of unit 3.
+S pub fn f3_2(n: Int) -> Int
+S     pair = swap3(Pair3{left: n, right: "p10"})
+S     String.length(pair.left) + pair.right + f3_1(Int.remainder(n, 13))
+S end
+S
+S /// Step 3 of unit 3.
+S pub fn f3_3(n: Int) -> Int
+S     a = Score3(n)
+S     b = Score3(n + 4)
+S     entry = Entry3{kind: kind3(n), score: a, label: "x"}
+S     same = entry == Entry3{kind: kind3(n), score: b, label: "x"}
+S
+S     case Comparable.compare(a, b)
+S         .Less    -> 1 + f3_2(Int.remainder(n, 7))
+S         .Equal   -> if same then 0 else 3
+S         .Greater -> 2
+S     end
+S end
+S
+S /// Step 4 of unit 3.
+S pub fn f3_4(n: Int) -> Int
+S     start = f3_3(Int.remainder(n, 9))
+S     m = Int.remainder(n, 6) + 1
+S
+S     1..=m
+S     |> Iter.map(fn x -> x * 6)
+S     |> Iter.filter(fn x -> Int.remainder(x, 2) == 0)
+S     |> Iter.reduce(start, fn acc, x -> acc + x)
+S end
+S
+S /// Step 5 of unit 3.
+S pub fn f3_5(n: Int) -> Int
+S     table = {"a" => n, "b" => n + 2, "c" => f3_4(Int.remainder(n, 5))}
+S
+S     Map.get(table, "b")
+S     |> Option.with_default(0)
+S end
+S
+S /// Step 6 of unit 3.
+S pub fn f3_6(n: Int) -> Int
+S     words = ["unit", "3", "${n}"]
+S
+S     words
+S     |> Iter.map(String.length)
+S     |> Iter.reduce(f3_5(Int.remainder(n, 7)), fn acc, x -> acc + x)
+S end
+S
+S /// Step 7 of unit 3.
+S pub fn f3_7(n: Int) -> Int
+S     a = Score3(n)
+S     b = Score3(n + 7)
+S     entry = Entry3{kind: kind3(n), score: a, label: "x"}
+S     same = entry == Entry3{kind: kind3(n), score: b, label: "x"}
+S
+S     case Comparable.compare(a, b)
+S         .Less    -> 1 + f3_6(Int.remainder(n, 10))
+S         .Equal   -> if same then 0 else 3
+S         .Greater -> 2
+S     end
+S end
+S
+S /// Step 8 of unit 3.
+S pub fn f3_8(n: Int) -> Int
+S     kind = kind3(n + 3)
+S
+S     case kind
+S         .Plain     -> n + base3
+S         .Sized(s)  -> s * 2 + f3_7(Int.remainder(n, 6))
+S         .Tagged(t) -> String.length(t)
+S     end
+S end
+S
+S /// Step 9 of unit 3.
+S pub fn f3_9(n: Int) -> Int
+S     a = Score3(n)
+S     b = Score3(n + 10)
+S     entry = Entry3{kind: kind3(n), score: a, label: "x"}
+S     same = entry == Entry3{kind: kind3(n), score: b, label: "x"}
+S
+S     case Comparable.compare(a, b)
+S         .Less    -> 1 + f3_8(Int.remainder(n, 13))
+S         .Equal   -> if same then 0 else 3
+S         .Greater -> 2
+S     end
+S end
+S
+S /// Step 10 of unit 3.
+S pub fn f3_10(n: Int) -> Int
+S     case doubled3(n - 3)
+S         Ok(v)        -> v + f3_9(Int.remainder(n, 6))
+S         Err(message) -> String.length(message)
+S     end
+S end
+S
+S /// Step 11 of unit 3.
+S pub fn f3_11(n: Int) -> Int
+S     case doubled3(n - 7)
+S         Ok(v)        -> v + f3_10(Int.remainder(n, 10))
+S         Err(message) -> String.length(message)
+S     end
+S end
+S
+S /// Step 12 of unit 3.
+S pub fn f3_12(n: Int) -> Int
+S     summary = Summary3{name: "s${n}", count: n}
+S     shown = Display.to_string(summary)
+S     String.length(shown) + summary.count + f3_11(Int.remainder(n, 7))
+S end
+S
+S /// Step 13 of unit 3.
+S pub fn f3_13(n: Int) -> Int
+S     words = ["unit", "3", "${n}"]
+S
+S     words
+S     |> Iter.map(String.length)
+S     |> Iter.reduce(f3_12(Int.remainder(n, 12)), fn acc, x -> acc + x)
+S end
+S
+S /// Step 14 of unit 3.
+S pub fn f3_14(n: Int) -> Int
+S     summary = Summary3{name: "s${n}", count: n}
+S     shown = Display.to_string(summary)
+S     String.length(shown) + summary.count + f3_13(Int.remainder(n, 8))
+S end
+S
+S /// Step 15 of unit 3.
+S pub fn f3_15(n: Int) -> Int
+S     case doubled3(n - 4)
+S         Ok(v)        -> v + f3_14(Int.remainder(n, 7))
+S         Err(message) -> String.length(message)
+S     end
+S end
+S
+S /// Step 16 of unit 3.
+S pub fn f3_16(n: Int) -> Int
+S     a = Score3(n)
+S     b = Score3(n + 8)
+S     entry = Entry3{kind: kind3(n), score: a, label: "x"}
+S     same = entry == Entry3{kind: kind3(n), score: b, label: "x"}
+S
+S     case Comparable.compare(a, b)
+S         .Less    -> 1 + f3_15(Int.remainder(n, 11))
+S         .Equal   -> if same then 0 else 3
+S         .Greater -> 2
+S     end
+S end
+S
+S -- billing/price1.nomi 2563 --
+S //# Unit 1 of the generated project.
+S
+S import
+S     billing::query0.Rank0
+S     core::ids.{Describe, Id, Money}
+S     core::util
+S end
+S
+S /// A record of unit 1.
+S pub struct Rec1
+S     id:     Id
+S     name:   String
+S     amount: Money
+S     tags:   List<String> = []
+S
+S     /// A record numbered n.
+S     pub fn new(n: Int) -> Rec1
+S         Rec1{id: Id(n), name: "r${n}", amount: Money.of(n * 10), tags: ["a", "bb"]}
+S     end
+S
+S     /// The record's score: its cents and the length of its tags.
+S     pub fn score(r: Rec1) -> Int
+S         r.tags
+S         |> Iter.map(String.length)
+S         |> Iter.filter(fn n -> n > 0)
+S         |> Iter.reduce(r.amount.cents, fn acc, n -> acc + n)
+S     end
+S end
+S
+S derive Equatable for Rec1
+S derive Hashable for Rec1
+S derive Display for Rec1
+S
+S /// The kinds unit 1 tells apart.
+S pub enum Kind1
+S     Plain
+S     Sized Int
+S     Tagged String
+S end
+S
+S derive Equatable for Kind1
+S derive Hashable for Kind1
+S
+S /// A score, kept apart from other numbers.
+S pub type Score1 Int end
+S
+S derive Equatable for Score1
+S derive Hashable for Score1
+S derive Comparable for Score1
+S
+S /// An entry of unit 1: a kind and its score.
+S pub struct Entry1
+S     kind:  Kind1
+S     score: Score1
+S     label: String
+S end
+S
+S derive Equatable for Entry1
+S derive Hashable for Entry1
+S
+S impl Describe for Rec1
+S     fn describe(value: Rec1) -> String
+S         "${value.id} ${value.name}"
+S     end
+S
+S     fn weight(value: Rec1) -> Int
+S         value.amount.cents + base1
+S     end
+S end
+S
+S impl Rank0 for Rec1
+S     fn rank(value: Rec1) -> Int
+S         Iter.count(value.tags) + 1
+S     end
+S end
+S
+S /// The unit's base value, read by the files that import it.
+S pub once base1 = util.clamp(37, 0, 1000)
+S
+S /// The kind n stands for.
+S pub fn kind1(n: Int) -> Kind1
+S     case Int.remainder(n, 3)
+S         0 -> .Plain
+S         1 -> .Sized(n)
+S         _ -> .Tagged("t${n}")
+S     end
+S end
+S
+S /// What a change to this unit changes.
+S pub fn probe1(n: Int) -> Int
+S     n + 1
+S end
+S
+S /// Step 0 of unit 1.
+S pub fn f1_0(n: Int) -> Int
+S     value =
+S         begin
+S             r = Rec1.new(n)
+S             s = Rec1.score(r)
+S
+S             if r == Rec1.new(n + 3) then
+S                 s + String.length(Display.to_string(r)) + Hashable.hash(r) - Hashable.hash(
+S                     Rec1.new(n + 3)
+S                 )
+S             else
+S                 s + Describe.weight(r) + Rank0.rank(r) + probe1(n)
+S             end
+S         end
+S
+S     value + util.ratio + util.sum_all([n, 1]) + util.place(util.spot(n)).y
+S end
+S
+S /// Step 1 of unit 1.
+S pub fn f1_1(n: Int) -> Int
+S     table = {"a" => n, "b" => n + 2, "c" => f1_0(Int.remainder(n, 5))}
+S
+S     Map.get(table, "b")
+S     |> Option.with_default(0)
+S end
+S
+S -- billing/price1_test.nomi 1118 --
+S import billing::price1.{self, Entry1, Kind1, Rec1, Score1}
+S
+S group "unit 1"
+S     test "steps give the same answer twice"
+S         subtests [0, 1, 2, 5, 9], n
+S             assert price1.f1_1(n) == price1.f1_1(n)
+S         end
+S     end
+S
+S     test "records compare by value"
+S         entry = Entry1{kind: Kind1.Sized(3), score: Score1(3), label: "e"}
+S         assert entry == Entry1{kind: .Sized(3), score: Score1(3), label: "e"}
+S         refute entry == Entry1{kind: .Plain, score: Score1(3), label: "e"}
+S         assert Hashable.hash(entry) == Hashable.hash(entry)
+S     end
+S
+S     test "records derive over another file's types"
+S         assert Rec1.new(2) == Rec1.new(2)
+S         refute Rec1.new(2) == Rec1.new(3)
+S         assert Hashable.hash(Rec1.new(2)) == Hashable.hash(Rec1.new(2))
+S
+S         assert Display.to_string(Rec1.new(2))
+S             == "Rec1{id: #2, name: r2, amount: 20 EUR, tags: [a, bb]}"
+S     end
+S
+S     test "kinds"
+S         assert price1.kind1(0) == Kind1.Plain
+S         assert price1.kind1(4) == Kind1.Sized(4)
+S     end
+S
+S     test "scores order"
+S         assert Comparable.compare(Score1(1), Score1(2)) == .Less
+S     end
+S end
+S
+S -- billing/query0.nomi 6328 --
+S //# Unit 0 of the generated project.
+S
+S import core::ids.{Describe, Id, Money}
+S
+S /// Something with a rank, implemented across cluster 0.
+S pub interface Rank0
+S     fn rank(value: self) -> Int
+S end
+S
+S /// A record of unit 0.
+S pub struct Rec0
+S     id:     Id
+S     name:   String
+S     amount: Money
+S     tags:   List<String> = []
+S
+S     /// A record numbered n.
+S     pub fn new(n: Int) -> Rec0
+S         Rec0{id: Id(n), name: "r${n}", amount: Money.of(n * 10), tags: ["a", "bb"]}
+S     end
+S
+S     /// The record's score: its cents and the length of its tags.
+S     pub fn score(r: Rec0) -> Int
+S         r.tags
+S         |> Iter.map(String.length)
+S         |> Iter.filter(fn n -> n > 0)
+S         |> Iter.reduce(r.amount.cents, fn acc, n -> acc + n)
+S     end
+S end
+S
+S derive Equatable for Rec0
+S derive Hashable for Rec0
+S derive Display for Rec0
+S
+S /// The kinds unit 0 tells apart.
+S pub enum Kind0
+S     Plain
+S     Sized Int
+S     Tagged String
+S end
+S
+S derive Equatable for Kind0
+S derive Hashable for Kind0
+S
+S /// A score, kept apart from other numbers.
+S pub type Score0 Int end
+S
+S derive Equatable for Score0
+S derive Hashable for Score0
+S derive Comparable for Score0
+S
+S /// An entry of unit 0: a kind and its score.
+S pub struct Entry0
+S     kind:  Kind0
+S     score: Score0
+S     label: String
+S end
+S
+S derive Equatable for Entry0
+S derive Hashable for Entry0
+S
+S impl Describe for Rec0
+S     fn describe(value: Rec0) -> String
+S         "${value.id} ${value.name}"
+S     end
+S
+S     fn weight(value: Rec0) -> Int
+S         value.amount.cents + base0
+S     end
+S end
+S
+S impl Rank0 for Rec0
+S     fn rank(value: Rec0) -> Int
+S         Iter.count(value.tags) + 0
+S     end
+S end
+S
+S /// The unit's base value, read by the files that import it.
+S pub once base0 = 0 * 3 + 1
+S
+S /// The kind n stands for.
+S pub fn kind0(n: Int) -> Kind0
+S     case Int.remainder(n, 3)
+S         0 -> .Plain
+S         1 -> .Sized(n)
+S         _ -> .Tagged("t${n}")
+S     end
+S end
+S
+S /// What a change to this unit changes.
+S pub fn probe0(n: Int) -> Int
+S     n + 1
+S end
+S
+S /// Step 0 of unit 0.
+S pub fn f0_0(n: Int) -> Int
+S     kind = kind0(n + 8)
+S
+S     case kind
+S         .Plain     -> n + base0
+S         .Sized(s)  -> s * 2 + probe0(n)
+S         .Tagged(t) -> String.length(t)
+S     end
+S end
+S
+S /// Step 1 of unit 0.
+S pub fn f0_1(n: Int) -> Int
+S     start = f0_0(Int.remainder(n, 11))
+S     m = Int.remainder(n, 8) + 1
+S
+S     1..=m
+S     |> Iter.map(fn x -> x * 8)
+S     |> Iter.filter(fn x -> Int.remainder(x, 2) == 0)
+S     |> Iter.reduce(start, fn acc, x -> acc + x)
+S end
+S
+S /// Step 2 of unit 0.
+S pub fn f0_2(n: Int) -> Int
+S     kind = kind0(n + 2)
+S
+S     case kind
+S         .Plain     -> n + base0
+S         .Sized(s)  -> s * 2 + f0_1(Int.remainder(n, 5))
+S         .Tagged(t) -> String.length(t)
+S     end
+S end
+S
+S /// Step 3 of unit 0.
+S pub fn f0_3(n: Int) -> Int
+S     kind = kind0(n + 10)
+S
+S     case kind
+S         .Plain     -> n + base0
+S         .Sized(s)  -> s * 2 + f0_2(Int.remainder(n, 13))
+S         .Tagged(t) -> String.length(t)
+S     end
+S end
+S
+S /// Step 4 of unit 0.
+S pub fn f0_4(n: Int) -> Int
+S     table = {"a" => n, "b" => n + 2, "c" => f0_3(Int.remainder(n, 5))}
+S
+S     Map.get(table, "b")
+S     |> Option.with_default(0)
+S end
+S
+S /// Step 5 of unit 0.
+S pub fn f0_5(n: Int) -> Int
+S     a = Score0(n)
+S     b = Score0(n + 8)
+S     entry = Entry0{kind: kind0(n), score: a, label: "x"}
+S     same = entry == Entry0{kind: kind0(n), score: b, label: "x"}
+S
+S     case Comparable.compare(a, b)
+S         .Less    -> 1 + f0_4(Int.remainder(n, 11))
+S         .Equal   -> if same then 0 else 3
+S         .Greater -> 2
+S     end
+S end
+S
+S /// Step 6 of unit 0.
+S pub fn f0_6(n: Int) -> Int
+S     start = f0_5(Int.remainder(n, 9))
+S     m = Int.remainder(n, 6) + 1
+S
+S     1..=m
+S     |> Iter.map(fn x -> x * 6)
+S     |> Iter.filter(fn x -> Int.remainder(x, 2) == 0)
+S     |> Iter.reduce(start, fn acc, x -> acc + x)
+S end
+S
+S /// Step 7 of unit 0.
+S pub fn f0_7(n: Int) -> Int
+S     table = {"a" => n, "b" => n + 8, "c" => f0_6(Int.remainder(n, 11))}
+S
+S     Map.get(table, "b")
+S     |> Option.with_default(0)
+S end
+S
+S /// Step 8 of unit 0.
+S pub fn f0_8(n: Int) -> Int
+S     r = Rec0.new(n)
+S     s = Rec0.score(r)
+S
+S     if r == Rec0.new(n + 8) then
+S         s + String.length(Display.to_string(r)) + Hashable.hash(r) - Hashable.hash(Rec0.new(n + 8))
+S     else
+S         s + Describe.weight(r) + Rank0.rank(r) + f0_7(Int.remainder(n, 11))
+S     end
+S end
+S
+S /// Step 9 of unit 0.
+S pub fn f0_9(n: Int) -> Int
+S     words = ["unit", "0", "${n}"]
+S
+S     words
+S     |> Iter.map(String.length)
+S     |> Iter.reduce(f0_8(Int.remainder(n, 11)), fn acc, x -> acc + x)
+S end
+S
+S /// Step 10 of unit 0.
+S pub fn f0_10(n: Int) -> Int
+S     a = Score0(n)
+S     b = Score0(n + 7)
+S     entry = Entry0{kind: kind0(n), score: a, label: "x"}
+S     same = entry == Entry0{kind: kind0(n), score: b, label: "x"}
+S
+S     case Comparable.compare(a, b)
+S         .Less    -> 1 + f0_9(Int.remainder(n, 10))
+S         .Equal   -> if same then 0 else 3
+S         .Greater -> 2
+S     end
+S end
+S
+S /// Step 11 of unit 0.
+S pub fn f0_11(n: Int) -> Int
+S     words = ["unit", "0", "${n}"]
+S
+S     words
+S     |> Iter.map(String.length)
+S     |> Iter.reduce(f0_10(Int.remainder(n, 13)), fn acc, x -> acc + x)
+S end
+S
+S /// Step 12 of unit 0.
+S pub fn f0_12(n: Int) -> Int
+S     start = f0_11(Int.remainder(n, 8))
+S     m = Int.remainder(n, 5) + 1
+S
+S     1..=m
+S     |> Iter.map(fn x -> x * 5)
+S     |> Iter.filter(fn x -> Int.remainder(x, 2) == 0)
+S     |> Iter.reduce(start, fn acc, x -> acc + x)
+S end
+S
+S /// Step 13 of unit 0.
+S pub fn f0_13(n: Int) -> Int
+S     start = f0_12(Int.remainder(n, 9))
+S     m = Int.remainder(n, 6) + 1
+S
+S     1..=m
+S     |> Iter.map(fn x -> x * 6)
+S     |> Iter.filter(fn x -> Int.remainder(x, 2) == 0)
+S     |> Iter.reduce(start, fn acc, x -> acc + x)
+S end
+S
+S /// Step 14 of unit 0.
+S pub fn f0_14(n: Int) -> Int
+S     start = f0_13(Int.remainder(n, 10))
+S     m = Int.remainder(n, 7) + 1
+S
+S     1..=m
+S     |> Iter.map(fn x -> x * 7)
+S     |> Iter.filter(fn x -> Int.remainder(x, 2) == 0)
+S     |> Iter.reduce(start, fn acc, x -> acc + x)
+S end
+S
+S /// Step 15 of unit 0.
+S pub fn f0_15(n: Int) -> Int
+S     r = Rec0.new(n)
+S     s = Rec0.score(r)
+S
+S     if r == Rec0.new(n + 6) then
+S         s + String.length(Display.to_string(r)) + Hashable.hash(r) - Hashable.hash(Rec0.new(n + 6))
+S     else
+S         s + Describe.weight(r) + Rank0.rank(r) + f0_14(Int.remainder(n, 9))
+S     end
+S end
+S
+S /// Step 16 of unit 0.
+S pub fn f0_16(n: Int) -> Int
+S     kind = kind0(n + 9)
+S
+S     case kind
+S         .Plain     -> n + base0
+S         .Sized(s)  -> s * 2 + f0_15(Int.remainder(n, 12))
+S         .Tagged(t) -> String.length(t)
+S     end
+S end
+S
+S -- billing/session2.nomi 5816 --
+S //# Unit 2 of the generated project.
+S
+S import
+S     std::json.ToJson
+S     billing::query0.Rank0
+S     core::ids.{Describe, Id, Money}
+S     core::util
+S end
+S
+S /// A record of unit 2.
+S pub struct Rec2
+S     id:     Id
+S     name:   String
+S     amount: Money
+S     tags:   List<String> = []
+S
+S     /// A record numbered n.
+S     pub fn new(n: Int) -> Rec2
+S         Rec2{id: Id(n), name: "r${n}", amount: Money.of(n * 10), tags: ["a", "bb"]}
+S     end
+S
+S     /// The record's score: its cents and the length of its tags.
+S     pub fn score(r: Rec2) -> Int
+S         r.tags
+S         |> Iter.map(String.length)
+S         |> Iter.filter(fn n -> n > 0)
+S         |> Iter.reduce(r.amount.cents, fn acc, n -> acc + n)
+S     end
+S end
+S
+S derive Equatable for Rec2
+S derive Hashable for Rec2
+S derive Display for Rec2
+S
+S /// The kinds unit 2 tells apart.
+S pub enum Kind2
+S     Plain
+S     Sized Int
+S     Tagged String
+S end
+S
+S derive Equatable for Kind2
+S derive Hashable for Kind2
+S
+S /// A score, kept apart from other numbers.
+S pub type Score2 Int end
+S
+S derive Equatable for Score2
+S derive Hashable for Score2
+S derive Comparable for Score2
+S
+S /// An entry of unit 2: a kind and its score.
+S pub struct Entry2
+S     kind:  Kind2
+S     score: Score2
+S     label: String
+S end
+S
+S derive Equatable for Entry2
+S derive Hashable for Entry2
+S
+S /// A summary of unit 2's records.
+S pub struct Summary2
+S     name:  String
+S     count: Int
+S end
+S
+S derive Equatable for Summary2
+S derive Display for Summary2
+S derive ToJson for Summary2
+S
+S /// Two values of any types.
+S pub struct Pair2<A, B>
+S     left:  A
+S     right: B
+S end
+S
+S /// The pair the other way round.
+S pub fn swap2<A, B>(pair: Pair2<A, B>) -> Pair2<B, A>
+S     Pair2{left: pair.right, right: pair.left}
+S end
+S
+S /// The item at k, if there is one.
+S pub fn pick2<T>(items: List<T>, k: Int) -> Option<T>
+S     Iter.get(items, k)
+S end
+S
+S impl Describe for Rec2
+S     fn describe(value: Rec2) -> String
+S         "${value.id} ${value.name}"
+S     end
+S
+S     fn weight(value: Rec2) -> Int
+S         value.amount.cents + base2
+S     end
+S end
+S
+S impl Rank0 for Rec2
+S     fn rank(value: Rec2) -> Int
+S         Iter.count(value.tags) + 2
+S     end
+S end
+S
+S /// The unit's base value, read by the files that import it.
+S pub once base2 = util.clamp(74, 0, 1000)
+S
+S /// The kind n stands for.
+S pub fn kind2(n: Int) -> Kind2
+S     case Int.remainder(n, 3)
+S         0 -> .Plain
+S         1 -> .Sized(n)
+S         _ -> .Tagged("t${n}")
+S     end
+S end
+S
+S /// n doubled, or why not.
+S pub fn checked2(n: Int) -> Result<Int, String>
+S     if n < 0 then Err("negative: ${n}") else Ok(n * 2)
+S end
+S
+S /// n doubled twice over.
+S pub fn doubled2(n: Int) -> Result<Int, String>
+S     a = try checked2(n)
+S     b = try checked2(a)
+S     Ok(a + b)
+S end
+S
+S /// What a change to this unit changes.
+S pub fn probe2(n: Int) -> Int
+S     n + 1
+S end
+S
+S /// Step 0 of unit 2.
+S pub fn f2_0(n: Int) -> Int
+S     value =
+S         begin
+S             kind = kind2(n + 4)
+S
+S             case kind
+S                 .Plain     -> n + base2
+S                 .Sized(s)  -> s * 2 + probe2(n)
+S                 .Tagged(t) -> String.length(t)
+S             end
+S         end
+S
+S     value + util.ratio + util.sum_all([n, 1]) + util.place(util.spot(n)).y
+S end
+S
+S /// Step 1 of unit 2.
+S pub fn f2_1(n: Int) -> Int
+S     words = ["unit", "2", "${n}"]
+S
+S     words
+S     |> Iter.map(String.length)
+S     |> Iter.reduce(f2_0(Int.remainder(n, 12)), fn acc, x -> acc + x)
+S end
+S
+S /// Step 2 of unit 2.
+S pub fn f2_2(n: Int) -> Int
+S     table = {"a" => n, "b" => n + 4, "c" => f2_1(Int.remainder(n, 7))}
+S
+S     Map.get(table, "b")
+S     |> Option.with_default(0)
+S end
+S
+S /// Step 3 of unit 2.
+S pub fn f2_3(n: Int) -> Int
+S     summary = Summary2{name: "s${n}", count: n}
+S     shown = Display.to_string(summary)
+S     String.length(shown) + summary.count + f2_2(Int.remainder(n, 13))
+S end
+S
+S /// Step 4 of unit 2.
+S pub fn f2_4(n: Int) -> Int
+S     start = f2_3(Int.remainder(n, 10))
+S     m = Int.remainder(n, 7) + 1
+S
+S     1..=m
+S     |> Iter.map(fn x -> x * 7)
+S     |> Iter.filter(fn x -> Int.remainder(x, 2) == 0)
+S     |> Iter.reduce(start, fn acc, x -> acc + x)
+S end
+S
+S /// Step 5 of unit 2.
+S pub fn f2_5(n: Int) -> Int
+S     pair = swap2(Pair2{left: n, right: "p7"})
+S     String.length(pair.left) + pair.right + f2_4(Int.remainder(n, 10))
+S end
+S
+S /// Step 6 of unit 2.
+S pub fn f2_6(n: Int) -> Int
+S     words = ["unit", "2", "${n}"]
+S
+S     words
+S     |> Iter.map(String.length)
+S     |> Iter.reduce(f2_5(Int.remainder(n, 10)), fn acc, x -> acc + x)
+S end
+S
+S /// Step 7 of unit 2.
+S pub fn f2_7(n: Int) -> Int
+S     items = [n, n + 7, n * 2, f2_6(Int.remainder(n, 10))]
+S
+S     case pick2(items, Int.remainder(n, 3))
+S         Some(x) -> x + util.first_or(items, 0)
+S         None    -> 0
+S     end
+S end
+S
+S /// Step 8 of unit 2.
+S pub fn f2_8(n: Int) -> Int
+S     items = [n, n + 5, n * 2, f2_7(Int.remainder(n, 8))]
+S
+S     case pick2(items, Int.remainder(n, 3))
+S         Some(x) -> x + util.first_or(items, 0)
+S         None    -> 0
+S     end
+S end
+S
+S /// Step 9 of unit 2.
+S pub fn f2_9(n: Int) -> Int
+S     r = Rec2.new(n)
+S     s = Rec2.score(r)
+S
+S     if r == Rec2.new(n + 10) then
+S         s + String.length(Display.to_string(r)) + Hashable.hash(r) - Hashable.hash(Rec2.new(n + 10))
+S     else
+S         s + Describe.weight(r) + Rank0.rank(r) + f2_8(Int.remainder(n, 13))
+S     end
+S end
+S
+S /// Step 10 of unit 2.
+S pub fn f2_10(n: Int) -> Int
+S     table = {"a" => n, "b" => n + 8, "c" => f2_9(Int.remainder(n, 11))}
+S
+S     Map.get(table, "b")
+S     |> Option.with_default(0)
+S end
+S
+S /// Step 11 of unit 2.
+S pub fn f2_11(n: Int) -> Int
+S     table = {"a" => n, "b" => n + 10, "c" => f2_10(Int.remainder(n, 13))}
+S
+S     Map.get(table, "b")
+S     |> Option.with_default(0)
+S end
+S
+S /// Step 12 of unit 2.
+S pub fn f2_12(n: Int) -> Int
+S     a = Score2(n)
+S     b = Score2(n + 9)
+S     entry = Entry2{kind: kind2(n), score: a, label: "x"}
+S     same = entry == Entry2{kind: kind2(n), score: b, label: "x"}
+S
+S     case Comparable.compare(a, b)
+S         .Less    -> 1 + f2_11(Int.remainder(n, 12))
+S         .Equal   -> if same then 0 else 3
+S         .Greater -> 2
+S     end
+S end
+S
+S -- core/ids.nomi 1537 --
+S //# Identifiers, money and levels every module shares.
+S
+S import std::json.ToJson
+S
+S /// A record's identifier.
+S pub type Id Int end
+S
+S derive Equatable for Id
+S derive Hashable for Id
+S derive Comparable for Id
+S
+S impl Display for Id
+S     fn to_string(id: Id) -> String
+S         Id(n) = id
+S         "#${n}"
+S     end
+S end
+S
+S /// An amount of money in one currency.
+S pub struct Money
+S     cents:    Int
+S     currency: String = "EUR"
+S
+S     /// Euros, from cents.
+S     pub fn of(cents: Int) -> Money
+S         Money{cents:}
+S     end
+S
+S     /// The sum of two amounts, in the first one's currency.
+S     pub fn add(a: Money, b: Money) -> Money
+S         Money{cents: a.cents + b.cents, currency: a.currency}
+S     end
+S
+S     /// Whether the amount is zero.
+S     pub fn zero?(m: Money) -> Bool
+S         m.cents == 0
+S     end
+S end
+S
+S derive Equatable for Money
+S derive Hashable for Money
+S derive ToJson for Money
+S
+S impl Display for Money
+S     fn to_string(m: Money) -> String
+S         "${m.cents} ${m.currency}"
+S     end
+S end
+S
+S /// How large something is.
+S pub enum Level
+S     Low
+S     Mid
+S     High Int
+S end
+S
+S derive Equatable for Level
+S derive Hashable for Level
+S
+S impl Display for Level
+S     fn to_string(level: Level) -> String
+S         case level
+S             .Low     -> "low"
+S             .Mid     -> "mid"
+S             .High(n) -> "high ${n}"
+S         end
+S     end
+S end
+S
+S /// Something that can say what it is and how much it weighs.
+S pub interface Describe
+S     fn describe(value: self) -> String
+S     fn weight(value: self) -> Int
+S end
+S
+S /// The scale every weight is measured against.
+S pub once scale = 100
+S
+S -- core/text.nomi 544 --
+S //# Text helpers.
+S
+S import core::util
+S
+S /// words joined by sep, each trimmed.
+S pub fn joined(words: List<String>, sep: String) -> String
+S     words
+S     |> Iter.map(String.trim)
+S     |> String.join(sep)
+S end
+S
+S /// s repeated n times, at most ten.
+S pub fn repeated(s: String, n: Int) -> String
+S     1..=util.clamp(n, 0, 10)
+S     |> Iter.map(fn _ -> s)
+S     |> String.join()
+S end
+S
+S /// How many characters the words hold together.
+S pub fn width(words: List<String>) -> Int
+S     words
+S     |> Iter.map(String.length)
+S     |> Iter.to_list()
+S     |> util.total()
+S end
+S
+S -- core/util.nomi 1757 --
+S //# Generic helpers every module uses.
+S
+S import core::ids.{Level, Money}
+S
+S /// A page of results and how many there were.
+S pub struct Page<T>
+S     items: List<T>
+S     total: Int
+S end
+S
+S /// The whole of items as one page.
+S pub fn page<T>(items: List<T>) -> Page<T>
+S     Page{items:, total: Iter.count(items)}
+S end
+S
+S /// The first item, or fallback when there is none.
+S pub fn first_or<T>(items: List<T>, fallback: T) -> T
+S     case List.first(items)
+S         Some(x) -> x
+S         None    -> fallback
+S     end
+S end
+S
+S /// The items for which keep holds, as a list.
+S pub fn keep<T>(items: List<T>, keep: (T) -> Bool) -> List<T>
+S     items
+S     |> Iter.filter(keep)
+S     |> Iter.to_list()
+S end
+S
+S /// n, moved into lo..=hi.
+S pub fn clamp(n: Int, lo: Int, hi: Int) -> Int
+S     case
+S         n < lo -> lo
+S         n > hi -> hi
+S         _      -> n
+S     end
+S end
+S
+S /// The sum of xs.
+S pub fn total(xs: List<Int>) -> Int
+S     Iter.reduce(xs, 0, fn acc, x -> acc + x)
+S end
+S
+S /// The level n falls in.
+S pub fn level_of(n: Int) -> Level
+S     case
+S         n < 10  -> .Low
+S         n < 100 -> .Mid
+S         _       -> .High(n)
+S     end
+S end
+S
+S /// The sum of amounts.
+S pub fn sum_money(amounts: List<Money>) -> Money
+S     Iter.reduce(amounts, Money.of(0), fn acc, m -> Money.add(acc, m))
+S end
+S
+S /// A place on a page, held as a record.
+S pub struct Spot
+S     at: {x: Int, y: Int}
+S end
+S
+S /// The spot at n.
+S pub fn spot(n: Int) -> Spot
+S     Spot{at: {x: n, y: n + 1}}
+S end
+S
+S /// Where a spot is.
+S pub fn place(s: Spot) -> {x: Int, y: Int}
+S     s.at
+S end
+S
+S /// The sum of any numbers.
+S pub fn sum_all(xs: Iter<Int>) -> Int
+S     Iter.reduce(xs, 0, fn acc, x -> acc + x)
+S end
+S
+S /// What a change to the util hub changes.
+S pub fn probe(n: Int) -> Int
+S     n + 1
+S end
+S
+S /// The ratio the hub settles on.
+S pub once ratio = clamp(probe(41), 0, 100)
+S
+S -- main.nomi 279 --
+S //# The generated project's entry: it runs every unit no other unit imports.
+S
+S import
+S     std::io
+S     billing::invoice3
+S     billing::price1
+S end
+S
+S fn main()
+S     total = 0
+S     total = total + price1.f1_1(4)
+S     total = total + invoice3.f3_16(6)
+S     io.print("checksum ${total}")
+S end
+S
+S -- nomi.toml 53 --
+S [package]
+S name = "generated"
+S entry_points = ["main"]
+S
+S
+T checksum 105
+T
+C TestLowerFileMatchesTheWholeLowering@ff308238
+A run main.nomi
+E 0
+N 0
+H 930a7a0f5eac42cef6bb3ac1111afd8c4f261fdd8d7bd41602b6b9446dc39d7f
+S -- billing/cart3.nomi 4932 --
+S //# Unit 3 of the generated project.
+S
+S import
+S     std::json.ToJson
+S     billing::tax0.Rank0
+S     core::ids.{Describe, Id, Money}
+S     core::text
+S end
+S
+S /// A record of unit 3.
+S pub struct Rec3
+S     id:     Id
+S     name:   String
+S     amount: Money
+S     tags:   List<String> = []
+S
+S     /// A record numbered n.
+S     pub fn new(n: Int) -> Rec3
+S         Rec3{id: Id(n), name: "r${n}", amount: Money.of(n * 10), tags: ["a", "bb"]}
+S     end
+S
+S     /// The record's score: its cents and the length of its tags.
+S     pub fn score(r: Rec3) -> Int
+S         r.tags
+S         |> Iter.map(String.length)
+S         |> Iter.filter(fn n -> n > 0)
+S         |> Iter.reduce(r.amount.cents, fn acc, n -> acc + n)
+S     end
+S end
+S
+S derive Equatable for Rec3
+S derive Hashable for Rec3
+S derive Display for Rec3
+S
+S /// The kinds unit 3 tells apart.
+S pub enum Kind3
+S     Plain
+S     Sized Int
+S     Tagged String
+S end
+S
+S derive Equatable for Kind3
+S derive Hashable for Kind3
+S
+S /// A score, kept apart from other numbers.
+S pub type Score3 Int end
+S
+S derive Equatable for Score3
+S derive Hashable for Score3
+S derive Comparable for Score3
+S
+S /// An entry of unit 3: a kind and its score.
+S pub struct Entry3
+S     kind:  Kind3
+S     score: Score3
+S     label: String
+S end
+S
+S derive Equatable for Entry3
+S derive Hashable for Entry3
+S
+S /// A summary of unit 3's records.
+S pub struct Summary3
+S     name:  String
+S     count: Int
+S end
+S
+S derive Equatable for Summary3
+S derive Display for Summary3
+S derive ToJson for Summary3
+S
+S /// Two values of any types.
+S pub struct Pair3<A, B>
+S     left:  A
+S     right: B
+S end
+S
+S /// The pair the other way round.
+S pub fn swap3<A, B>(pair: Pair3<A, B>) -> Pair3<B, A>
+S     Pair3{left: pair.right, right: pair.left}
+S end
+S
+S /// The item at k, if there is one.
+S pub fn pick3<T>(items: List<T>, k: Int) -> Option<T>
+S     Iter.get(items, k)
+S end
+S
+S impl Describe for Rec3
+S     fn describe(value: Rec3) -> String
+S         "${value.id} ${value.name}"
+S     end
+S
+S     fn weight(value: Rec3) -> Int
+S         value.amount.cents + base3
+S     end
+S end
+S
+S impl Rank0 for Rec3
+S     fn rank(value: Rec3) -> Int
+S         Iter.count(value.tags) + 3
+S     end
+S end
+S
+S /// The unit's base value, read by the files that import it.
+S pub once base3 = 3 * 3 + 1
+S
+S /// The kind n stands for.
+S pub fn kind3(n: Int) -> Kind3
+S     case Int.remainder(n, 3)
+S         0 -> .Plain
+S         1 -> .Sized(n)
+S         _ -> .Tagged("t${n}")
+S     end
+S end
+S
+S /// n doubled, or why not.
+S pub fn checked3(n: Int) -> Result<Int, String>
+S     if n < 0 then Err("negative: ${n}") else Ok(n * 2)
+S end
+S
+S /// n doubled twice over.
+S pub fn doubled3(n: Int) -> Result<Int, String>
+S     a = try checked3(n)
+S     b = try checked3(a)
+S     Ok(a + b)
+S end
+S
+S /// What a change to this unit changes.
+S pub fn probe3(n: Int) -> Int
+S     n + 1
+S end
+S
+S /// Step 0 of unit 3.
+S pub fn f3_0(n: Int) -> Int
+S     value =
+S         begin
+S             kind = kind3(n + 4)
+S
+S             case kind
+S                 .Plain     -> n + base3
+S                 .Sized(s)  -> s * 2 + probe3(n)
+S                 .Tagged(t) -> String.length(t)
+S             end
+S         end
+S
+S     value + text.width(["${n}"])
+S end
+S
+S /// Step 1 of unit 3.
+S pub fn f3_1(n: Int) -> Int
+S     summary = Summary3{name: "s${n}", count: n}
+S     shown = Display.to_string(summary)
+S     String.length(shown) + summary.count + f3_0(Int.remainder(n, 7))
+S end
+S
+S /// Step 2 of unit 3.
+S pub fn f3_2(n: Int) -> Int
+S     summary = Summary3{name: "s${n}", count: n}
+S     shown = Display.to_string(summary)
+S     String.length(shown) + summary.count + f3_1(Int.remainder(n, 6))
+S end
+S
+S /// Step 3 of unit 3.
+S pub fn f3_3(n: Int) -> Int
+S     kind = kind3(n + 5)
+S
+S     case kind
+S         .Plain     -> n + base3
+S         .Sized(s)  -> s * 2 + f3_2(Int.remainder(n, 8))
+S         .Tagged(t) -> String.length(t)
+S     end
+S end
+S
+S /// Step 4 of unit 3.
+S pub fn f3_4(n: Int) -> Int
+S     r = Rec3.new(n)
+S     s = Rec3.score(r)
+S
+S     if r == Rec3.new(n + 2) then
+S         s + String.length(Display.to_string(r)) + Hashable.hash(r) - Hashable.hash(Rec3.new(n + 2))
+S     else
+S         s + Describe.weight(r) + Rank0.rank(r) + f3_3(Int.remainder(n, 5))
+S     end
+S end
+S
+S /// Step 5 of unit 3.
+S pub fn f3_5(n: Int) -> Int
+S     kind = kind3(n + 10)
+S
+S     case kind
+S         .Plain     -> n + base3
+S         .Sized(s)  -> s * 2 + f3_4(Int.remainder(n, 13))
+S         .Tagged(t) -> String.length(t)
+S     end
+S end
+S
+S /// Step 6 of unit 3.
+S pub fn f3_6(n: Int) -> Int
+S     summary = Summary3{name: "s${n}", count: n}
+S     shown = Display.to_string(summary)
+S     String.length(shown) + summary.count + f3_5(Int.remainder(n, 8))
+S end
+S
+S /// Step 7 of unit 3.
+S pub fn f3_7(n: Int) -> Int
+S     start = f3_6(Int.remainder(n, 11))
+S     m = Int.remainder(n, 8) + 1
+S
+S     1..=m
+S     |> Iter.map(fn x -> x * 8)
+S     |> Iter.filter(fn x -> Int.remainder(x, 2) == 0)
+S     |> Iter.reduce(start, fn acc, x -> acc + x)
+S end
+S
+S /// Step 8 of unit 3.
+S pub fn f3_8(n: Int) -> Int
+S     items = [n, n + 3, n * 2, f3_7(Int.remainder(n, 6))]
+S
+S     case pick3(items, Int.remainder(n, 3))
+S         Some(x) -> x + (items |> Iter.first() |> Option.with_default(0))
+S         None    -> 0
+S     end
+S end
+S
+S -- billing/query2.nomi 5411 --
+S //# Unit 2 of the generated project.
+S
+S import
+S     billing::quote1
+S     billing::tax0.Rank0
+S     core::ids.{Describe, Id, Money}
+S end
+S
+S /// A record of unit 2.
+S pub struct Rec2
+S     id:     Id
+S     name:   String
+S     amount: Money
+S     tags:   List<String> = []
+S
+S     /// A record numbered n.
+S     pub fn new(n: Int) -> Rec2
+S         Rec2{id: Id(n), name: "r${n}", amount: Money.of(n * 10), tags: ["a", "bb"]}
+S     end
+S
+S     /// The record's score: its cents and the length of its tags.
+S     pub fn score(r: Rec2) -> Int
+S         r.tags
+S         |> Iter.map(String.length)
+S         |> Iter.filter(fn n -> n > 0)
+S         |> Iter.reduce(r.amount.cents, fn acc, n -> acc + n)
+S     end
+S end
+S
+S derive Equatable for Rec2
+S derive Hashable for Rec2
+S derive Display for Rec2
+S
+S /// The kinds unit 2 tells apart.
+S pub enum Kind2
+S     Plain
+S     Sized Int
+S     Tagged String
+S end
+S
+S derive Equatable for Kind2
+S derive Hashable for Kind2
+S
+S /// A score, kept apart from other numbers.
+S pub type Score2 Int end
+S
+S derive Equatable for Score2
+S derive Hashable for Score2
+S derive Comparable for Score2
+S
+S /// An entry of unit 2: a kind and its score.
+S pub struct Entry2
+S     kind:  Kind2
+S     score: Score2
+S     label: String
+S end
+S
+S derive Equatable for Entry2
+S derive Hashable for Entry2
+S
+S impl Describe for Rec2
+S     fn describe(value: Rec2) -> String
+S         "${value.id} ${value.name}"
+S     end
+S
+S     fn weight(value: Rec2) -> Int
+S         value.amount.cents + base2
+S     end
+S end
+S
+S impl Rank0 for Rec2
+S     fn rank(value: Rec2) -> Int
+S         Iter.count(value.tags) + 2
+S     end
+S end
+S
+S /// The unit's base value, read by the files that import it.
+S pub once base2 = 2 * 3 + 1
+S
+S /// The kind n stands for.
+S pub fn kind2(n: Int) -> Kind2
+S     case Int.remainder(n, 3)
+S         0 -> .Plain
+S         1 -> .Sized(n)
+S         _ -> .Tagged("t${n}")
+S     end
+S end
+S
+S /// What a change to this unit changes.
+S pub fn probe2(n: Int) -> Int
+S     n + 1
+S end
+S
+S /// Step 0 of unit 2.
+S pub fn f2_0(n: Int) -> Int
+S     value =
+S         begin
+S             kind = kind2(n + 4)
+S
+S             case kind
+S                 .Plain     -> n + base2
+S                 .Sized(s)  -> s * 2 + probe2(n)
+S                 .Tagged(t) -> String.length(t)
+S             end
+S         end
+S
+S     value + quote1.f1_0(Int.remainder(n, 9)) + quote1.base1
+S end
+S
+S /// Step 1 of unit 2.
+S pub fn f2_1(n: Int) -> Int
+S     start = f2_0(Int.remainder(n, 6))
+S     m = Int.remainder(n, 3) + 1
+S
+S     1..=m
+S     |> Iter.map(fn x -> x * 3)
+S     |> Iter.filter(fn x -> Int.remainder(x, 2) == 0)
+S     |> Iter.reduce(start, fn acc, x -> acc + x)
+S end
+S
+S /// Step 2 of unit 2.
+S pub fn f2_2(n: Int) -> Int
+S     a = Score2(n)
+S     b = Score2(n + 5)
+S     entry = Entry2{kind: kind2(n), score: a, label: "x"}
+S     same = entry == Entry2{kind: kind2(n), score: b, label: "x"}
+S
+S     case Comparable.compare(a, b)
+S         .Less    -> 1 + f2_1(Int.remainder(n, 8))
+S         .Equal   -> if same then 0 else 3
+S         .Greater -> 2
+S     end
+S end
+S
+S /// Step 3 of unit 2.
+S pub fn f2_3(n: Int) -> Int
+S     start = f2_2(Int.remainder(n, 5))
+S     m = Int.remainder(n, 2) + 1
+S
+S     1..=m
+S     |> Iter.map(fn x -> x * 2)
+S     |> Iter.filter(fn x -> Int.remainder(x, 2) == 0)
+S     |> Iter.reduce(start, fn acc, x -> acc + x)
+S end
+S
+S /// Step 4 of unit 2.
+S pub fn f2_4(n: Int) -> Int
+S     r = Rec2.new(n)
+S     s = Rec2.score(r)
+S
+S     if r == Rec2.new(n + 10) then
+S         s + String.length(Display.to_string(r)) + Hashable.hash(r) - Hashable.hash(Rec2.new(n + 10))
+S     else
+S         s + Describe.weight(r) + Rank0.rank(r) + f2_3(Int.remainder(n, 13))
+S     end
+S end
+S
+S /// Step 5 of unit 2.
+S pub fn f2_5(n: Int) -> Int
+S     kind = kind2(n + 4)
+S
+S     case kind
+S         .Plain     -> n + base2
+S         .Sized(s)  -> s * 2 + f2_4(Int.remainder(n, 7))
+S         .Tagged(t) -> String.length(t)
+S     end
+S end
+S
+S /// Step 6 of unit 2.
+S pub fn f2_6(n: Int) -> Int
+S     r = Rec2.new(n)
+S     s = Rec2.score(r)
+S
+S     if r == Rec2.new(n + 5) then
+S         s + String.length(Display.to_string(r)) + Hashable.hash(r) - Hashable.hash(Rec2.new(n + 5))
+S     else
+S         s + Describe.weight(r) + Rank0.rank(r) + f2_5(Int.remainder(n, 8))
+S     end
+S end
+S
+S /// Step 7 of unit 2.
+S pub fn f2_7(n: Int) -> Int
+S     a = Score2(n)
+S     b = Score2(n + 2)
+S     entry = Entry2{kind: kind2(n), score: a, label: "x"}
+S     same = entry == Entry2{kind: kind2(n), score: b, label: "x"}
+S
+S     case Comparable.compare(a, b)
+S         .Less    -> 1 + f2_6(Int.remainder(n, 5))
+S         .Equal   -> if same then 0 else 3
+S         .Greater -> 2
+S     end
+S end
+S
+S /// Step 8 of unit 2.
+S pub fn f2_8(n: Int) -> Int
+S     start = f2_7(Int.remainder(n, 13))
+S     m = Int.remainder(n, 10) + 1
+S
+S     1..=m
+S     |> Iter.map(fn x -> x * 10)
+S     |> Iter.filter(fn x -> Int.remainder(x, 2) == 0)
+S     |> Iter.reduce(start, fn acc, x -> acc + x)
+S end
+S
+S /// Step 9 of unit 2.
+S pub fn f2_9(n: Int) -> Int
+S     start = f2_8(Int.remainder(n, 10))
+S     m = Int.remainder(n, 7) + 1
+S
+S     1..=m
+S     |> Iter.map(fn x -> x * 7)
+S     |> Iter.filter(fn x -> Int.remainder(x, 2) == 0)
+S     |> Iter.reduce(start, fn acc, x -> acc + x)
+S end
+S
+S /// Step 10 of unit 2.
+S pub fn f2_10(n: Int) -> Int
+S     start = f2_9(Int.remainder(n, 10))
+S     m = Int.remainder(n, 7) + 1
+S
+S     1..=m
+S     |> Iter.map(fn x -> x * 7)
+S     |> Iter.filter(fn x -> Int.remainder(x, 2) == 0)
+S     |> Iter.reduce(start, fn acc, x -> acc + x)
+S end
+S
+S /// Step 11 of unit 2.
+S pub fn f2_11(n: Int) -> Int
+S     kind = kind2(n + 4)
+S
+S     case kind
+S         .Plain     -> n + base2
+S         .Sized(s)  -> s * 2 + f2_10(Int.remainder(n, 7))
+S         .Tagged(t) -> String.length(t)
+S     end
+S end
+S
+S -- billing/quote1.nomi 5840 --
+S //# Unit 1 of the generated project.
+S
+S import
+S     std::json.ToJson
+S     billing::tax0.Rank0
+S     core::ids.{Describe, Id, Money}
+S     core::text
+S     core::util
+S end
+S
+S /// A record of unit 1.
+S pub struct Rec1
+S     id:     Id
+S     name:   String
+S     amount: Money
+S     tags:   List<String> = []
+S
+S     /// A record numbered n.
+S     pub fn new(n: Int) -> Rec1
+S         Rec1{id: Id(n), name: "r${n}", amount: Money.of(n * 10), tags: ["a", "bb"]}
+S     end
+S
+S     /// The record's score: its cents and the length of its tags.
+S     pub fn score(r: Rec1) -> Int
+S         r.tags
+S         |> Iter.map(String.length)
+S         |> Iter.filter(fn n -> n > 0)
+S         |> Iter.reduce(r.amount.cents, fn acc, n -> acc + n)
+S     end
+S end
+S
+S derive Equatable for Rec1
+S derive Hashable for Rec1
+S derive Display for Rec1
+S
+S /// The kinds unit 1 tells apart.
+S pub enum Kind1
+S     Plain
+S     Sized Int
+S     Tagged String
+S end
+S
+S derive Equatable for Kind1
+S derive Hashable for Kind1
+S
+S /// A score, kept apart from other numbers.
+S pub type Score1 Int end
+S
+S derive Equatable for Score1
+S derive Hashable for Score1
+S derive Comparable for Score1
+S
+S /// An entry of unit 1: a kind and its score.
+S pub struct Entry1
+S     kind:  Kind1
+S     score: Score1
+S     label: String
+S end
+S
+S derive Equatable for Entry1
+S derive Hashable for Entry1
+S
+S /// A summary of unit 1's records.
+S pub struct Summary1
+S     name:  String
+S     count: Int
+S end
+S
+S derive Equatable for Summary1
+S derive Display for Summary1
+S derive ToJson for Summary1
+S
+S /// Two values of any types.
+S pub struct Pair1<A, B>
+S     left:  A
+S     right: B
+S end
+S
+S /// The pair the other way round.
+S pub fn swap1<A, B>(pair: Pair1<A, B>) -> Pair1<B, A>
+S     Pair1{left: pair.right, right: pair.left}
+S end
+S
+S /// The item at k, if there is one.
+S pub fn pick1<T>(items: List<T>, k: Int) -> Option<T>
+S     Iter.get(items, k)
+S end
+S
+S impl Describe for Rec1
+S     fn describe(value: Rec1) -> String
+S         "${value.id} ${value.name}"
+S     end
+S
+S     fn weight(value: Rec1) -> Int
+S         value.amount.cents + base1
+S     end
+S end
+S
+S impl Rank0 for Rec1
+S     fn rank(value: Rec1) -> Int
+S         Iter.count(value.tags) + 1
+S     end
+S end
+S
+S /// The unit's base value, read by the files that import it.
+S pub once base1 = util.clamp(37, 0, 1000)
+S
+S /// The kind n stands for.
+S pub fn kind1(n: Int) -> Kind1
+S     case Int.remainder(n, 3)
+S         0 -> .Plain
+S         1 -> .Sized(n)
+S         _ -> .Tagged("t${n}")
+S     end
+S end
+S
+S /// n doubled, or why not.
+S pub fn checked1(n: Int) -> Result<Int, String>
+S     if n < 0 then Err("negative: ${n}") else Ok(n * 2)
+S end
+S
+S /// n doubled twice over.
+S pub fn doubled1(n: Int) -> Result<Int, String>
+S     a = try checked1(n)
+S     b = try checked1(a)
+S     Ok(a + b)
+S end
+S
+S /// What a change to this unit changes.
+S pub fn probe1(n: Int) -> Int
+S     n + 1
+S end
+S
+S /// Step 0 of unit 1.
+S pub fn f1_0(n: Int) -> Int
+S     value =
+S         begin
+S             items = [n, n + 6, n * 2, probe1(n)]
+S
+S             case pick1(items, Int.remainder(n, 3))
+S                 Some(x) -> x + util.first_or(items, 0)
+S                 None    -> 0
+S             end
+S         end
+S
+S     value + util.ratio + util.sum_all([n, 1]) + util.place(util.spot(n)).y + text.width(["${n}"])
+S end
+S
+S /// Step 1 of unit 1.
+S pub fn f1_1(n: Int) -> Int
+S     start = f1_0(Int.remainder(n, 12))
+S     m = Int.remainder(n, 9) + 1
+S
+S     1..=m
+S     |> Iter.map(fn x -> x * 9)
+S     |> Iter.filter(fn x -> Int.remainder(x, 2) == 0)
+S     |> Iter.reduce(start, fn acc, x -> acc + x)
+S end
+S
+S /// Step 2 of unit 1.
+S pub fn f1_2(n: Int) -> Int
+S     pair = swap1(Pair1{left: n, right: "p5"})
+S     String.length(pair.left) + pair.right + f1_1(Int.remainder(n, 8))
+S end
+S
+S /// Step 3 of unit 1.
+S pub fn f1_3(n: Int) -> Int
+S     pair = swap1(Pair1{left: n, right: "p4"})
+S     String.length(pair.left) + pair.right + f1_2(Int.remainder(n, 7))
+S end
+S
+S /// Step 4 of unit 1.
+S pub fn f1_4(n: Int) -> Int
+S     items = [n, n + 2, n * 2, f1_3(Int.remainder(n, 5))]
+S
+S     case pick1(items, Int.remainder(n, 3))
+S         Some(x) -> x + util.first_or(items, 0)
+S         None    -> 0
+S     end
+S end
+S
+S /// Step 5 of unit 1.
+S pub fn f1_5(n: Int) -> Int
+S     summary = Summary1{name: "s${n}", count: n}
+S     shown = Display.to_string(summary)
+S     String.length(shown) + summary.count + f1_4(Int.remainder(n, 12))
+S end
+S
+S /// Step 6 of unit 1.
+S pub fn f1_6(n: Int) -> Int
+S     words = ["unit", "1", "${n}", " x "]
+S     text.width(words) + String.length(text.joined(words, "-")) + f1_5(Int.remainder(n, 8))
+S end
+S
+S /// Step 7 of unit 1.
+S pub fn f1_7(n: Int) -> Int
+S     table = {"a" => n, "b" => n + 5, "c" => f1_6(Int.remainder(n, 8))}
+S
+S     Map.get(table, "b")
+S     |> Option.with_default(0)
+S end
+S
+S /// Step 8 of unit 1.
+S pub fn f1_8(n: Int) -> Int
+S     words = ["unit", "1", "${n}", " x "]
+S     text.width(words) + String.length(text.joined(words, "-")) + f1_7(Int.remainder(n, 9))
+S end
+S
+S /// Step 9 of unit 1.
+S pub fn f1_9(n: Int) -> Int
+S     case doubled1(n - 7)
+S         Ok(v)        -> v + f1_8(Int.remainder(n, 10))
+S         Err(message) -> String.length(message)
+S     end
+S end
+S
+S /// Step 10 of unit 1.
+S pub fn f1_10(n: Int) -> Int
+S     table = {"a" => n, "b" => n + 5, "c" => f1_9(Int.remainder(n, 8))}
+S
+S     Map.get(table, "b")
+S     |> Option.with_default(0)
+S end
+S
+S /// Step 11 of unit 1.
+S pub fn f1_11(n: Int) -> Int
+S     summary = Summary1{name: "s${n}", count: n}
+S     shown = Display.to_string(summary)
+S     String.length(shown) + summary.count + f1_10(Int.remainder(n, 6))
+S end
+S
+S /// Step 12 of unit 1.
+S pub fn f1_12(n: Int) -> Int
+S     table = {"a" => n, "b" => n + 9, "c" => f1_11(Int.remainder(n, 12))}
+S
+S     Map.get(table, "b")
+S     |> Option.with_default(0)
+S end
+S
+S /// Step 13 of unit 1.
+S pub fn f1_13(n: Int) -> Int
+S     case doubled1(n - 3)
+S         Ok(v)        -> v + f1_12(Int.remainder(n, 6))
+S         Err(message) -> String.length(message)
+S     end
+S end
+S
+S /// Step 14 of unit 1.
+S pub fn f1_14(n: Int) -> Int
+S     case doubled1(n - 10)
+S         Ok(v)        -> v + f1_13(Int.remainder(n, 13))
+S         Err(message) -> String.length(message)
+S     end
+S end
+S
+S -- billing/quote1_test.nomi 1237 --
+S import billing::quote1.{self, Entry1, Kind1, Rec1, Score1}
+S
+S group "unit 1"
+S     test "steps give the same answer twice"
+S         subtests [0, 1, 2, 5, 9], n
+S             assert quote1.f1_14(n) == quote1.f1_14(n)
+S         end
+S     end
+S
+S     test "records compare by value"
+S         entry = Entry1{kind: Kind1.Sized(3), score: Score1(3), label: "e"}
+S         assert entry == Entry1{kind: .Sized(3), score: Score1(3), label: "e"}
+S         refute entry == Entry1{kind: .Plain, score: Score1(3), label: "e"}
+S         assert Hashable.hash(entry) == Hashable.hash(entry)
+S     end
+S
+S     test "records derive over another file's types"
+S         assert Rec1.new(2) == Rec1.new(2)
+S         refute Rec1.new(2) == Rec1.new(3)
+S         assert Hashable.hash(Rec1.new(2)) == Hashable.hash(Rec1.new(2))
+S
+S         assert Display.to_string(Rec1.new(2))
+S             == "Rec1{id: #2, name: r2, amount: 20 EUR, tags: [a, bb]}"
+S     end
+S
+S     test "kinds"
+S         assert quote1.kind1(0) == Kind1.Plain
+S         assert quote1.kind1(4) == Kind1.Sized(4)
+S     end
+S
+S     test "scores order"
+S         assert Comparable.compare(Score1(1), Score1(2)) == .Less
+S     end
+S
+S     test "doubling"
+S         assert quote1.doubled1(2) == Ok(12)
+S         assert Err(_) = quote1.doubled1(-1)
+S     end
+S end
+S
+S -- billing/tax0.nomi 4809 --
+S //# Unit 0 of the generated project.
+S
+S import
+S     std::json.ToJson
+S     core::ids.{Describe, Id, Money}
+S     core::util
+S end
+S
+S /// Something with a rank, implemented across cluster 0.
+S pub interface Rank0
+S     fn rank(value: self) -> Int
+S end
+S
+S /// A record of unit 0.
+S pub struct Rec0
+S     id:     Id
+S     name:   String
+S     amount: Money
+S     tags:   List<String> = []
+S
+S     /// A record numbered n.
+S     pub fn new(n: Int) -> Rec0
+S         Rec0{id: Id(n), name: "r${n}", amount: Money.of(n * 10), tags: ["a", "bb"]}
+S     end
+S
+S     /// The record's score: its cents and the length of its tags.
+S     pub fn score(r: Rec0) -> Int
+S         r.tags
+S         |> Iter.map(String.length)
+S         |> Iter.filter(fn n -> n > 0)
+S         |> Iter.reduce(r.amount.cents, fn acc, n -> acc + n)
+S     end
+S end
+S
+S derive Equatable for Rec0
+S derive Hashable for Rec0
+S derive Display for Rec0
+S
+S /// The kinds unit 0 tells apart.
+S pub enum Kind0
+S     Plain
+S     Sized Int
+S     Tagged String
+S end
+S
+S derive Equatable for Kind0
+S derive Hashable for Kind0
+S
+S /// A score, kept apart from other numbers.
+S pub type Score0 Int end
+S
+S derive Equatable for Score0
+S derive Hashable for Score0
+S derive Comparable for Score0
+S
+S /// An entry of unit 0: a kind and its score.
+S pub struct Entry0
+S     kind:  Kind0
+S     score: Score0
+S     label: String
+S end
+S
+S derive Equatable for Entry0
+S derive Hashable for Entry0
+S
+S /// A summary of unit 0's records.
+S pub struct Summary0
+S     name:  String
+S     count: Int
+S end
+S
+S derive Equatable for Summary0
+S derive Display for Summary0
+S derive ToJson for Summary0
+S
+S /// Two values of any types.
+S pub struct Pair0<A, B>
+S     left:  A
+S     right: B
+S end
+S
+S /// The pair the other way round.
+S pub fn swap0<A, B>(pair: Pair0<A, B>) -> Pair0<B, A>
+S     Pair0{left: pair.right, right: pair.left}
+S end
+S
+S /// The item at k, if there is one.
+S pub fn pick0<T>(items: List<T>, k: Int) -> Option<T>
+S     Iter.get(items, k)
+S end
+S
+S impl Describe for Rec0
+S     fn describe(value: Rec0) -> String
+S         "${value.id} ${value.name}"
+S     end
+S
+S     fn weight(value: Rec0) -> Int
+S         value.amount.cents + base0
+S     end
+S end
+S
+S impl Rank0 for Rec0
+S     fn rank(value: Rec0) -> Int
+S         Iter.count(value.tags) + 0
+S     end
+S end
+S
+S /// The unit's base value, read by the files that import it.
+S pub once base0 = util.clamp(0, 0, 1000)
+S
+S /// The kind n stands for.
+S pub fn kind0(n: Int) -> Kind0
+S     case Int.remainder(n, 3)
+S         0 -> .Plain
+S         1 -> .Sized(n)
+S         _ -> .Tagged("t${n}")
+S     end
+S end
+S
+S /// n doubled, or why not.
+S pub fn checked0(n: Int) -> Result<Int, String>
+S     if n < 0 then Err("negative: ${n}") else Ok(n * 2)
+S end
+S
+S /// n doubled twice over.
+S pub fn doubled0(n: Int) -> Result<Int, String>
+S     a = try checked0(n)
+S     b = try checked0(a)
+S     Ok(a + b)
+S end
+S
+S /// What a change to this unit changes.
+S pub fn probe0(n: Int) -> Int
+S     n + 1
+S end
+S
+S /// Step 0 of unit 0.
+S pub fn f0_0(n: Int) -> Int
+S     value =
+S         begin
+S             r = Rec0.new(n)
+S             s = Rec0.score(r)
+S
+S             if r == Rec0.new(n + 9) then
+S                 s + String.length(Display.to_string(r)) + Hashable.hash(r) - Hashable.hash(
+S                     Rec0.new(n + 9)
+S                 )
+S             else
+S                 s + Describe.weight(r) + Rank0.rank(r) + probe0(n)
+S             end
+S         end
+S
+S     value + util.ratio + util.sum_all([n, 1]) + util.place(util.spot(n)).y
+S end
+S
+S /// Step 1 of unit 0.
+S pub fn f0_1(n: Int) -> Int
+S     r = Rec0.new(n)
+S     s = Rec0.score(r)
+S
+S     if r == Rec0.new(n + 6) then
+S         s + String.length(Display.to_string(r)) + Hashable.hash(r) - Hashable.hash(Rec0.new(n + 6))
+S     else
+S         s + Describe.weight(r) + Rank0.rank(r) + f0_0(Int.remainder(n, 9))
+S     end
+S end
+S
+S /// Step 2 of unit 0.
+S pub fn f0_2(n: Int) -> Int
+S     table = {"a" => n, "b" => n + 6, "c" => f0_1(Int.remainder(n, 9))}
+S
+S     Map.get(table, "b")
+S     |> Option.with_default(0)
+S end
+S
+S /// Step 3 of unit 0.
+S pub fn f0_3(n: Int) -> Int
+S     case doubled0(n - 8)
+S         Ok(v)        -> v + f0_2(Int.remainder(n, 11))
+S         Err(message) -> String.length(message)
+S     end
+S end
+S
+S /// Step 4 of unit 0.
+S pub fn f0_4(n: Int) -> Int
+S     words = ["unit", "0", "${n}"]
+S
+S     words
+S     |> Iter.map(String.length)
+S     |> Iter.reduce(f0_3(Int.remainder(n, 8)), fn acc, x -> acc + x)
+S end
+S
+S /// Step 5 of unit 0.
+S pub fn f0_5(n: Int) -> Int
+S     words = ["unit", "0", "${n}"]
+S
+S     words
+S     |> Iter.map(String.length)
+S     |> Iter.reduce(f0_4(Int.remainder(n, 8)), fn acc, x -> acc + x)
+S end
+S
+S /// Step 6 of unit 0.
+S pub fn f0_6(n: Int) -> Int
+S     pair = swap0(Pair0{left: n, right: "p10"})
+S     String.length(pair.left) + pair.right + f0_5(Int.remainder(n, 13))
+S end
+S
+S /// Step 7 of unit 0.
+S pub fn f0_7(n: Int) -> Int
+S     start = f0_6(Int.remainder(n, 11))
+S     m = Int.remainder(n, 8) + 1
+S
+S     1..=m
+S     |> Iter.map(fn x -> x * 8)
+S     |> Iter.filter(fn x -> Int.remainder(x, 2) == 0)
+S     |> Iter.reduce(start, fn acc, x -> acc + x)
+S end
+S
+S -- core/ids.nomi 1537 --
+S //# Identifiers, money and levels every module shares.
+S
+S import std::json.ToJson
+S
+S /// A record's identifier.
+S pub type Id Int end
+S
+S derive Equatable for Id
+S derive Hashable for Id
+S derive Comparable for Id
+S
+S impl Display for Id
+S     fn to_string(id: Id) -> String
+S         Id(n) = id
+S         "#${n}"
+S     end
+S end
+S
+S /// An amount of money in one currency.
+S pub struct Money
+S     cents:    Int
+S     currency: String = "EUR"
+S
+S     /// Euros, from cents.
+S     pub fn of(cents: Int) -> Money
+S         Money{cents:}
+S     end
+S
+S     /// The sum of two amounts, in the first one's currency.
+S     pub fn add(a: Money, b: Money) -> Money
+S         Money{cents: a.cents + b.cents, currency: a.currency}
+S     end
+S
+S     /// Whether the amount is zero.
+S     pub fn zero?(m: Money) -> Bool
+S         m.cents == 0
+S     end
+S end
+S
+S derive Equatable for Money
+S derive Hashable for Money
+S derive ToJson for Money
+S
+S impl Display for Money
+S     fn to_string(m: Money) -> String
+S         "${m.cents} ${m.currency}"
+S     end
+S end
+S
+S /// How large something is.
+S pub enum Level
+S     Low
+S     Mid
+S     High Int
+S end
+S
+S derive Equatable for Level
+S derive Hashable for Level
+S
+S impl Display for Level
+S     fn to_string(level: Level) -> String
+S         case level
+S             .Low     -> "low"
+S             .Mid     -> "mid"
+S             .High(n) -> "high ${n}"
+S         end
+S     end
+S end
+S
+S /// Something that can say what it is and how much it weighs.
+S pub interface Describe
+S     fn describe(value: self) -> String
+S     fn weight(value: self) -> Int
+S end
+S
+S /// The scale every weight is measured against.
+S pub once scale = 100
+S
+S -- core/text.nomi 544 --
+S //# Text helpers.
+S
+S import core::util
+S
+S /// words joined by sep, each trimmed.
+S pub fn joined(words: List<String>, sep: String) -> String
+S     words
+S     |> Iter.map(String.trim)
+S     |> String.join(sep)
+S end
+S
+S /// s repeated n times, at most ten.
+S pub fn repeated(s: String, n: Int) -> String
+S     1..=util.clamp(n, 0, 10)
+S     |> Iter.map(fn _ -> s)
+S     |> String.join()
+S end
+S
+S /// How many characters the words hold together.
+S pub fn width(words: List<String>) -> Int
+S     words
+S     |> Iter.map(String.length)
+S     |> Iter.to_list()
+S     |> util.total()
+S end
+S
+S -- core/util.nomi 1757 --
+S //# Generic helpers every module uses.
+S
+S import core::ids.{Level, Money}
+S
+S /// A page of results and how many there were.
+S pub struct Page<T>
+S     items: List<T>
+S     total: Int
+S end
+S
+S /// The whole of items as one page.
+S pub fn page<T>(items: List<T>) -> Page<T>
+S     Page{items:, total: Iter.count(items)}
+S end
+S
+S /// The first item, or fallback when there is none.
+S pub fn first_or<T>(items: List<T>, fallback: T) -> T
+S     case List.first(items)
+S         Some(x) -> x
+S         None    -> fallback
+S     end
+S end
+S
+S /// The items for which keep holds, as a list.
+S pub fn keep<T>(items: List<T>, keep: (T) -> Bool) -> List<T>
+S     items
+S     |> Iter.filter(keep)
+S     |> Iter.to_list()
+S end
+S
+S /// n, moved into lo..=hi.
+S pub fn clamp(n: Int, lo: Int, hi: Int) -> Int
+S     case
+S         n < lo -> lo
+S         n > hi -> hi
+S         _      -> n
+S     end
+S end
+S
+S /// The sum of xs.
+S pub fn total(xs: List<Int>) -> Int
+S     Iter.reduce(xs, 0, fn acc, x -> acc + x)
+S end
+S
+S /// The level n falls in.
+S pub fn level_of(n: Int) -> Level
+S     case
+S         n < 10  -> .Low
+S         n < 100 -> .Mid
+S         _       -> .High(n)
+S     end
+S end
+S
+S /// The sum of amounts.
+S pub fn sum_money(amounts: List<Money>) -> Money
+S     Iter.reduce(amounts, Money.of(0), fn acc, m -> Money.add(acc, m))
+S end
+S
+S /// A place on a page, held as a record.
+S pub struct Spot
+S     at: {x: Int, y: Int}
+S end
+S
+S /// The spot at n.
+S pub fn spot(n: Int) -> Spot
+S     Spot{at: {x: n, y: n + 1}}
+S end
+S
+S /// Where a spot is.
+S pub fn place(s: Spot) -> {x: Int, y: Int}
+S     s.at
+S end
+S
+S /// The sum of any numbers.
+S pub fn sum_all(xs: Iter<Int>) -> Int
+S     Iter.reduce(xs, 0, fn acc, x -> acc + x)
+S end
+S
+S /// What a change to the util hub changes.
+S pub fn probe(n: Int) -> Int
+S     n + 1
+S end
+S
+S /// The ratio the hub settles on.
+S pub once ratio = clamp(probe(41), 0, 100)
+S
+S -- main.nomi 273 --
+S //# The generated project's entry: it runs every unit no other unit imports.
+S
+S import
+S     std::io
+S     billing::cart3
+S     billing::query2
+S end
+S
+S fn main()
+S     total = 0
+S     total = total + query2.f2_11(5)
+S     total = total + cart3.f3_8(6)
+S     io.print("checksum ${total}")
+S end
+S
+S -- nomi.toml 53 --
+S [package]
+S name = "generated"
+S entry_points = ["main"]
+S
+S
+T checksum 24
+T
+C TestLowerFileMissesARenderingOfAnotherFilesImplementers@7c9c3d7e
+A run main.nomi
+E 0
+N 0
+H b2bd5674beb47fa0678353b10f11f24fba8d7aef0d3bf89c61578351af2d9177
+S -- main.nomi 240 --
+S import
+S     std::io
+S     named.{Holder}
+S end
+S
+S struct Mark
+S     k: Int
+S end
+S
+S impl Display for Mark
+S     fn to_string(m: Mark) -> String
+S         "m${m.k}"
+S     end
+S end
+S
+S fn main()
+S     h = Holder{held: [Mark{k: 1}]}
+S     io.print(Debug.inspect(h))
+S end
+S
+S -- named.nomi 168 --
+S pub struct Holder
+S     held: List<Display>
+S end
+S
+S impl Debug for Holder
+S     fn inspect(value: Holder) -> String
+S         "Holder(${Debug.inspect(value.held)})"
+S     end
+S end
+S
+S
+T Holder([Mark{k: 1}])
+T
+C TestRelowerEachFileLinksTheSubtypeChecks@72880f50
+A run main.nomi
+E 0
+N 0
+H 9f8736eebfc8bf792a4dc3c5056e2966481a8bc363caf88881bce1d601b757d9
+S -- main.nomi 130 --
+S import std::io
+S
+S fn main()
+S     r: ClosedRange<Int> = 0..=10
+S     io.print(Int.clamp(15, r))
+S     io.print(Int.clamp(-3, 0..=10))
+S end
+S
+S
+T 10
+T 0
+T
+C TestRelowerEachFileSpellsTheStructInterface@ad8529be
+A run main.nomi
+E 0
+N 0
+H 0749a76972f5338aa65e81526758fa7a4ed170f5e3fabe18e47021402b1cd9f9
+S -- main.nomi 177 --
+S struct Dog
+S     name: String
+S end
+S
+S fn count_shapes(shapes: List<Struct>) -> Int
+S     Iter.count(shapes)
+S end
+S
+S fn main()
+S     dbg count_shapes([Dog{name: "Fido"}, {tag: "anon"}])
+S end
+S
+S
+T dbg line 10: count_shapes([Dog{name: "Fido"}, {tag: "anon"}]) = 2
+T

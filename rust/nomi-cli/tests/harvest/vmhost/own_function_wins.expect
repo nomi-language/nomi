@@ -1,0 +1,280 @@
+# Programs that tests of the Go compiler and engine ran, and what each prints.
+# rust/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 2
+declared-cases 0
+failing 0
+C TestTypeMethod_ATypesOwnFunctionRunsBesideAnImpls@0d138807
+A run main.nomi
+E 0
+N 0
+H b80ae61a5def8a075fd3a21b090e2fecf9eebcac2846c544ca400fa1fb0ead8d
+S -- impls.nomi 1247 --
+S import std::money.Money
+S
+S pub interface Shouty
+S     fn uppercase(value: self) -> String
+S end
+S
+S pub interface Sized
+S     fn length(value: self) -> Int
+S     fn both(value: self) -> String
+S end
+S
+S pub interface Loud
+S     fn uppercase(value: self) -> String
+S end
+S
+S pub interface Again<T>
+S     fn repeat(value: self, by: T) -> String
+S end
+S
+S pub struct Fee
+S     amount: Decimal
+S end
+S
+S impl Shouty for String
+S     fn uppercase(_s: String) -> String
+S         "shouty"
+S     end
+S end
+S
+S impl Sized for List<Int>
+S     fn length(_xs: List<Int>) -> Int
+S         99
+S     end
+S
+S     fn both(xs: List<Int>) -> String
+S         "${length(xs)} ${xs |> length()} ${List.length(xs)}"
+S     end
+S end
+S
+S impl Loud for String
+S     fn uppercase(_s: String) -> String
+S         "loud"
+S     end
+S end
+S
+S impl Again<Int> for String
+S     fn repeat(_s: String, by: Int) -> String
+S         "int ${by}"
+S     end
+S end
+S
+S impl Again<Bool> for String
+S     fn repeat(_s: String, by: Bool) -> String
+S         "bool ${by}"
+S     end
+S end
+S
+S impl Add<Fee, Money> for Money
+S     fn add(lhs: Money, rhs: Fee) -> Money
+S         {..lhs, amount: old + rhs.amount}
+S     end
+S end
+S
+S pub fn through_interface<T>(x: T) -> String where T: Shouty
+S     Shouty.uppercase(x)
+S end
+S
+S pub fn through_parameter<T>(x: T) -> String where T: Shouty
+S     T.uppercase(x)
+S end
+S
+S -- main.nomi 1104 --
+S import
+S     std::io
+S     std::money.Money
+S     impls.{Again, Fee, Loud, Shouty, Sized, through_interface, through_parameter}
+S end
+S
+S fn main()
+S     io.print(String.uppercase("abc"))
+S     "abc" |> String.uppercase() |> io.print()
+S     f = String.uppercase
+S     io.print(f("abc"))
+S     io.print(Shouty.uppercase("abc"))
+S     io.print(Loud.uppercase("abc"))
+S     io.print(through_interface("abc"))
+S     io.print(through_parameter("abc"))
+S     io.print(List.both([1, 2]))
+S     io.inspect(List.length(["a"]))
+S     io.inspect(Sized.length([1, 2]))
+S     io.print(String.repeat("ab", 2))
+S     io.print(Again.repeat("ab", 2))
+S     io.print(Again.repeat("ab", True))
+S     price = Money"1.00 USD"
+S     io.inspect(Money.add(price, price) == Ok(Money"2.00 USD"))
+S     io.inspect(price |> Money.add(price) == Ok(Money"2.00 USD"))
+S     io.inspect(price + Fee{amount: 3d} == Money"4.00 USD")
+S     io.inspect(Decimal.divide(10d, 4d))
+S     io.inspect(10d |> Decimal.divide(4d))
+S     io.inspect(Decimal.divide(10d, 3d, 2, .HalfEven))
+S     bytes = String.to_bytes("hi")
+S     io.inspect(Bytes.to_string(bytes))
+S     io.print(Display.to_string(bytes))
+S end
+S
+S -- nomi.toml 47 --
+S [package]
+S name = "app"
+S entry_points = ["main"]
+S
+S
+T ABC
+T ABC
+T ABC
+T shouty
+T loud
+T shouty
+T shouty
+T 99 99 2
+T 1
+T 99
+T abab
+T int 2
+T bool True
+T True
+T True
+T True
+T 2.5d
+T 2.5d
+T 3.33d
+T Ok("hi")
+T Bytes(2)
+T
+C TestTypeMethod_ATypesOwnFunctionRunsBesideAnImpls@b22a271b
+A run main.nomi
+E 0
+N 0
+H b80ae61a5def8a075fd3a21b090e2fecf9eebcac2846c544ca400fa1fb0ead8d
+S -- main.nomi 2240 --
+S import std::io
+S import std::money.Money
+S
+S pub interface Shouty
+S     fn uppercase(value: self) -> String
+S end
+S
+S pub interface Sized
+S     fn length(value: self) -> Int
+S     fn both(value: self) -> String
+S end
+S
+S pub interface Loud
+S     fn uppercase(value: self) -> String
+S end
+S
+S pub interface Again<T>
+S     fn repeat(value: self, by: T) -> String
+S end
+S
+S pub struct Fee
+S     amount: Decimal
+S end
+S
+S impl Shouty for String
+S     fn uppercase(_s: String) -> String
+S         "shouty"
+S     end
+S end
+S
+S impl Sized for List<Int>
+S     fn length(_xs: List<Int>) -> Int
+S         99
+S     end
+S
+S     fn both(xs: List<Int>) -> String
+S         "${length(xs)} ${xs |> length()} ${List.length(xs)}"
+S     end
+S end
+S
+S impl Loud for String
+S     fn uppercase(_s: String) -> String
+S         "loud"
+S     end
+S end
+S
+S impl Again<Int> for String
+S     fn repeat(_s: String, by: Int) -> String
+S         "int ${by}"
+S     end
+S end
+S
+S impl Again<Bool> for String
+S     fn repeat(_s: String, by: Bool) -> String
+S         "bool ${by}"
+S     end
+S end
+S
+S impl Add<Fee, Money> for Money
+S     fn add(lhs: Money, rhs: Fee) -> Money
+S         {..lhs, amount: old + rhs.amount}
+S     end
+S end
+S
+S pub fn through_interface<T>(x: T) -> String where T: Shouty
+S     Shouty.uppercase(x)
+S end
+S
+S pub fn through_parameter<T>(x: T) -> String where T: Shouty
+S     T.uppercase(x)
+S end
+S
+S fn main()
+S     io.print(String.uppercase("abc"))
+S     "abc" |> String.uppercase() |> io.print()
+S     f = String.uppercase
+S     io.print(f("abc"))
+S     io.print(Shouty.uppercase("abc"))
+S     io.print(Loud.uppercase("abc"))
+S     io.print(through_interface("abc"))
+S     io.print(through_parameter("abc"))
+S     io.print(List.both([1, 2]))
+S     io.inspect(List.length(["a"]))
+S     io.inspect(Sized.length([1, 2]))
+S     io.print(String.repeat("ab", 2))
+S     io.print(Again.repeat("ab", 2))
+S     io.print(Again.repeat("ab", True))
+S     price = Money"1.00 USD"
+S     io.inspect(Money.add(price, price) == Ok(Money"2.00 USD"))
+S     io.inspect(price |> Money.add(price) == Ok(Money"2.00 USD"))
+S     io.inspect(price + Fee{amount: 3d} == Money"4.00 USD")
+S     io.inspect(Decimal.divide(10d, 4d))
+S     io.inspect(10d |> Decimal.divide(4d))
+S     io.inspect(Decimal.divide(10d, 3d, 2, .HalfEven))
+S     bytes = String.to_bytes("hi")
+S     io.inspect(Bytes.to_string(bytes))
+S     io.print(Display.to_string(bytes))
+S end
+S
+S -- nomi.toml 47 --
+S [package]
+S name = "app"
+S entry_points = ["main"]
+S
+S
+T ABC
+T ABC
+T ABC
+T shouty
+T loud
+T shouty
+T shouty
+T 99 99 2
+T 1
+T 99
+T abab
+T int 2
+T bool True
+T True
+T True
+T True
+T 2.5d
+T 2.5d
+T 3.33d
+T Ok("hi")
+T Bytes(2)
+T

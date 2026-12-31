@@ -1,0 +1,44 @@
+# Programs that tests of the Go compiler and engine ran, and what each prints.
+# rust/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 2
+declared-cases 0
+failing 0
+C TestUnsupported_DestructureShapesStillRefused@2db816d3
+A run main.nomi
+E 1
+N 0
+H ed1646f820650d334a1652ad92d05888797ff20d46025efef541181e8d9348e2
+S -- main.nomi 50 --
+S fn main()
+S   _ = fn [a, b]: List<Int> -> a + b
+S end
+S
+S
+T --- stderr ---
+T error: refutable pattern in parameter; bind the parameter and use a `case` in the body
+T  --> main.nomi:2:10
+T   |
+T 2 |   _ = fn [a, b]: List<Int> -> a + b
+T   |          ^
+T
+C TestUnsupported_DestructureShapesStillRefused@c81eca2a
+A run main.nomi
+E 1
+N 0
+H 3ab51d09406d8e1677644b3d5d640ba614d6fd8a7b0e7d334a12297075b35eb7
+S -- main.nomi 57 --
+S fn main()
+S   _ = fn {"a" => v}: Map<String, Int> -> v
+S end
+S
+S
+T --- stderr ---
+T error: refutable pattern in parameter; bind the parameter and use a `case` in the body
+T  --> main.nomi:2:10
+T   |
+T 2 |   _ = fn {"a" => v}: Map<String, Int> -> v
+T   |          ^
+T

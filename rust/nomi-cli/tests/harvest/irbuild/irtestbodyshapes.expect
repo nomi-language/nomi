@@ -3,9 +3,117 @@
 #
 # C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
-records 3
-declared-cases 9
+records 7
+declared-cases 12
 failing 1
+C TestIRIterSort_StdElementTakesStdComparator@d92312bb
+A test --all --timeout 0 shapes_test.nomi
+E 0
+N 1
+H e2906891f50866660752e33e5bf5035729b185bc2592c72e8956b42f74f2aac1
+S -- shapes_test.nomi 188 --
+S import std::calendar.Time
+S
+S test "std elements sort by std's comparator"
+S   sorted = Iter.sort([Time"09:30:00", Time"08:15:00"])
+S   assert Debug.inspect(sorted) == "[08:15:00, 09:30:00]"
+S end
+S
+S
+T ok shapes_test.nomi :: std elements sort by std's comparator
+T test result: ok. 1 passed, 0 failed
+T
+C TestIRNestedFn_IsAClosureBoundByName@a40c0eef
+A test --all --timeout 0 shapes_test.nomi
+E 0
+N 2
+H 2c3331a226bab1bec688c2cbe2b9c4e708161bdf6fcc7c8cc263c9b03bd3260b
+S -- shapes_test.nomi 472 --
+S fn outer(n: Int) -> Int
+S   fn clamp(x: Int) -> Int
+S     if x > n then return n
+S     x
+S   end
+S
+S   clamp(3) + clamp(100)
+S end
+S
+S test "a nested fn rebinds its parameter"
+S   fn double_then_inc(x: Int) -> Int
+S     x = x + x
+S     x = x + 1
+S     x
+S   end
+S
+S   assert double_then_inc(10) == 21
+S end
+S
+S test "a nested fn captures and returns early"
+S   limit = 5
+S   fn clamp(x: Int) -> Int
+S     if x > limit then return limit
+S     x
+S   end
+S
+S   assert clamp(2) + clamp(9) == 7
+S   assert outer(10) == 13
+S end
+S
+S
+T ok shapes_test.nomi :: a nested fn rebinds its parameter
+T ok shapes_test.nomi :: a nested fn captures and returns early
+T test result: ok. 2 passed, 0 failed
+T
+C TestIRNestedFn_RecursionIsASelfCapture@9cdf0367
+A run main.nomi
+E 0
+N 0
+H 97b912eb4a61df5f806ca6239dde3e1a4f51ad20aced1642cbb83dc510a5fa6b
+S -- main.nomi 129 --
+S import std::io
+S fn main()
+S   fn fact(n: Int) -> Int
+S     if n <= 1 then return 1
+S     n * fact(n - 1)
+S   end
+S
+S   io.print(fact(5))
+S end
+S
+S
+T 120
+T
+C TestIRNestedFn_RecursionRuns@62adee48
+A run main.nomi
+E 0
+N 0
+H d186c6813a8288c6420f95dc798cc7e9c5c2ff612efa2876c60aceb2689d0f7c
+S -- main.nomi 307 --
+S import std::io
+S fn main()
+S   fn fact(n: Int) -> Int
+S     if n <= 1 then return 1
+S     n * fact(n - 1)
+S   end
+S
+S   step = 2
+S   fn down(n: Int) -> Int
+S     if n <= 0 then return 0
+S     again = fn m: Int -> down(m)
+S     1 + again(n - step)
+S   end
+S
+S   step = 100
+S   io.print(fact(5))
+S   io.print(down(7))
+S   io.print(step)
+S end
+S
+S
+T 120
+T 4
+T 100
+T
 C TestIRTestBody_RebindingBesideALambdaRuns@dda580cc
 A test --all --timeout 0 shapes_test.nomi
 E 0

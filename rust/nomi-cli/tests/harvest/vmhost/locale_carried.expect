@@ -3,7 +3,7 @@
 #
 # C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
-records 5
+records 7
 declared-cases 0
 failing 0
 C TestLocaleLiteral_CarriedOrUnlistedIsNoError@5d5f864f
@@ -141,4 +141,90 @@ T   |
 T 6 |     io.print(String.join_list(["a", "b"], Locale"fr"))
 T   |                                           ^^^^^^^^^^
 T   = help: a locale the program does not carry formats as its source locale; to name one it only compares or negotiates, parse it while the program runs with `Locale.parse`
+T
+C TestNotCarriedLocale_FormatsAsTheSource@0d047a4d
+A run main.nomi
+E 0
+N 0
+H dcfb0f271418276de60a03bc8abb51cdeb12c04ac1d7bf8d04210dc4e7b82150
+S -- main.nomi 619 --
+S import
+S     std::io
+S     std::calendar.Date
+S     std::currency.Currency
+S     std::money.Money
+S end
+S
+S fn main()
+S     fr = Result.with_default(Locale.parse("fr"), Locale"en")
+S     io.print(Date.format(Date"2026-10-20", fr, style: .Long))
+S     io.print(Money.format(Money{amount: 12.5d, currency: Currency"EUR"}, fr))
+S     io.print(String.join_list(["a", "b", "c"], fr))
+S     io.print(Date.format(Date"2026-10-20", Locale"de-CH", style: .Long))
+S     io.print(Locale.negotiate([fr], Locale.available(), Locale"de"))
+S     io.print(Locale.negotiate([Locale"de-AT"], Locale.available(), Locale"en"))
+S     io.print(Locale.fallbacks(fr))
+S end
+S
+S -- nomi.toml 130 --
+S [i18n]
+S   catalogs = "locales"
+S   locales = ["en", "de"]
+S   source_locale = "en"
+S
+S [package]
+S   entry_points = ["main"]
+S   name = "app"
+S
+S
+T October 20, 2026
+T €12.50
+T a, b, and c
+T 20. Oktober 2026
+T de
+T de
+T [fr]
+T
+C TestNotCarriedLocale_FormatsAsTheSource@621d34f1
+A run main.nomi
+E 0
+N 0
+H 44dd4fbf9eddea9899484eb42fe44b215724e465bd02c53586d860ddfae8d2fb
+S -- main.nomi 619 --
+S import
+S     std::io
+S     std::calendar.Date
+S     std::currency.Currency
+S     std::money.Money
+S end
+S
+S fn main()
+S     fr = Result.with_default(Locale.parse("fr"), Locale"en")
+S     io.print(Date.format(Date"2026-10-20", fr, style: .Long))
+S     io.print(Money.format(Money{amount: 12.5d, currency: Currency"EUR"}, fr))
+S     io.print(String.join_list(["a", "b", "c"], fr))
+S     io.print(Date.format(Date"2026-10-20", Locale"de-CH", style: .Long))
+S     io.print(Locale.negotiate([fr], Locale.available(), Locale"de"))
+S     io.print(Locale.negotiate([Locale"de-AT"], Locale.available(), Locale"en"))
+S     io.print(Locale.fallbacks(fr))
+S end
+S
+S -- nomi.toml 130 --
+S [i18n]
+S   catalogs = "locales"
+S   locales = ["en", "de"]
+S   source_locale = "de"
+S
+S [package]
+S   entry_points = ["main"]
+S   name = "app"
+S
+S
+T 20. Oktober 2026
+T 12,50 €
+T a, b und c
+T 20. Oktober 2026
+T de
+T de
+T [fr]
 T

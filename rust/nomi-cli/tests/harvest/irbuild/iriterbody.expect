@@ -1,0 +1,124 @@
+# Programs that tests of the Go compiler and engine ran, and what each prints.
+# rust/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 5
+declared-cases 0
+failing 0
+C TestIRIterBody_CallbackReturnKeepsMapping@c966b2b7
+A run main.nomi
+E 0
+N 0
+H b143286241f1ada9353ad586d493a9b31758ea18dea4552c8bc0a0a1f43ecee2
+S -- main.nomi 158 --
+S import std::io
+S fn main()
+S  mapped = [1, 2, 3, 4, 5]
+S  |> Iter.map(fn x ->
+S   if x == 3 then return 300
+S   x * 10
+S  end)
+S  |> Iter.to_list()
+S  io.inspect(mapped)
+S end
+S
+S
+T [10, 20, 300, 40, 50]
+T
+C TestIRIterBody_LazyRepeatableAndCaptured@4bef5e0e
+A run main.nomi
+E 0
+N 0
+H 7f6b0a2a1cd5d88f586c638c19ed9bb2305ffe92c238051a7090c760b784af66
+S -- main.nomi 258 --
+S import std::io
+S fn source() -> List<Int>
+S     io.print("source")
+S     [1, 2]
+S end
+S fn main()
+S  offset = 10
+S  xs = Iter.map(source(), fn n ->
+S      io.print(n)
+S      n + offset
+S  end)
+S  io.print("created")
+S  io.inspect(Iter.to_list(xs))
+S  io.inspect(Iter.to_list(xs))
+S end
+S
+S
+T source
+T created
+T 1
+T 2
+T [11, 12]
+T 1
+T 2
+T [11, 12]
+T
+C TestIRIterBody_ListIdentityAndEmptyMap@56178af9
+A run main.nomi
+E 0
+N 0
+H 9a83ddce4fa3fc809530bd6e2633aa5fba71bed652767c4ee0a0f3f91e703f74
+S -- main.nomi 392 --
+S import std::io
+S fn empty() -> List<Int>
+S     []
+S end
+S fn size(_xs: List<Int>, n: Int) -> Int
+S     n
+S end
+S fn after() -> Int
+S     io.print("after")
+S     9
+S end
+S fn main()
+S  xs = [1, 2]
+S  io.print(size(Iter.to_list(xs), after()))
+S  io.inspect(Iter.to_list(Iter.map(empty(), fn n ->
+S      io.print(n)
+S      n + 1
+S  end)))
+S  io.inspect(Iter.to_list(Iter.map(Iter.map(xs, fn n -> n + 1), fn n -> "item ${n}")))
+S end
+S
+S
+T after
+T 9
+T []
+T ["item 2", "item 3"]
+T
+C TestIRIterBody_NestedMapSourceRuns@0ca200c4
+A run main.nomi
+E 0
+N 0
+H 844e4038ed5999677dba42a4e2ecdf77861755ad3e266836906963960bfe1b75
+S -- main.nomi 106 --
+S import std::io
+S fn main()
+S     io.inspect(Iter.to_list(Iter.map({1 => {2 => 3}}, fn p -> p.first + 1)))
+S end
+S
+S
+T [2]
+T
+C TestIRIterBody_TourMap@2a34d736
+A run main.nomi
+E 0
+N 0
+H 0d234b41061660759573035739589090d0b46278eccbc10fb26b6a7f81d217bd
+S -- main.nomi 104 --
+S import std::io
+S fn main()
+S  [1, 2, 3]
+S  |> Iter.map(fn n -> n * n)
+S  |> Iter.to_list()
+S  |> io.inspect()
+S end
+S
+S
+T [1, 4, 9]
+T

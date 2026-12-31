@@ -1,0 +1,100 @@
+# Programs that tests of the Go compiler and engine ran, and what each prints.
+# rust/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 3
+declared-cases 0
+failing 0
+C TestIRLogicRetained_CompletePrograms@ae280e4c
+A run main.nomi
+E 0
+N 0
+H 08f73ced839049a6412a2d94aefaf1dac5ec6e031cd73cd22d6cdf629d419303
+S -- main.nomi 237 --
+S import std::io
+S fn positive?(n: Int = 1) -> Bool
+S     n > 0
+S end
+S fn main()
+S  select = fn n: Int -> if n > 0 and n < 100 then positive?() and n < 4 else False or positive?(n)
+S  io.print(select(2))
+S  io.print(select(5))
+S  io.print(select(-1))
+S end
+S
+T True
+T False
+T False
+T
+C TestIRLogicRetained_CompletePrograms@b6b2d91b
+A run main.nomi
+E 0
+N 0
+H 33e9bf6247d2ac5c48aa721da9a9ac9b36fa81634f1eaeec34228eece8c8122a
+S -- main.nomi 405 --
+S import std::io
+S fn mark?(n: Int, value: Bool) -> Bool
+S     io.print(n)
+S     value
+S end
+S fn main()
+S  a = True
+S  choose = fn b: Bool -> a and (b or mark?(1, True))
+S  io.print(choose(True))
+S  io.print(choose(False))
+S  io.print((mark?(2, False) or mark?(3, True)) and (mark?(4, False) or mark?(5, True)))
+S  io.print(False and (mark?(6, True) or mark?(7, True)))
+S  io.print(not mark?(8, False))
+S  io.print(not not True)
+S end
+S
+T True
+T 1
+T True
+T 2
+T 3
+T 4
+T 5
+T True
+T False
+T 8
+T True
+T True
+T
+C TestIRLogicRetained_CompletePrograms@b8383992
+A run main.nomi
+E 0
+N 0
+H 20b5445e1ee2a3ae9e1b392d9eed685f80cc9bdc1f95a2d419c1f44c1ae4f6d1
+S -- main.nomi 338 --
+S import std::io
+S fn mark?(n: Int, value: Bool) -> Bool
+S     io.print(n)
+S     value
+S end
+S fn main()
+S  a = False
+S  b = True
+S  x = a and b
+S  io.print(x)
+S  io.print(b)
+S  io.print(mark?(1, False) and mark?(2, True))
+S  io.print(mark?(3, True) or mark?(4, False))
+S  io.print(mark?(5, True) and mark?(6, False))
+S  io.print(mark?(7, False) or mark?(8, True))
+S end
+S
+T False
+T True
+T 1
+T False
+T 3
+T True
+T 5
+T 6
+T False
+T 7
+T 8
+T True
+T

@@ -1,0 +1,40 @@
+# Programs that tests of the Go compiler and engine ran, and what each prints.
+# rust/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 1
+declared-cases 0
+failing 0
+C TestIterLoop_AParameterWiderThanTheStateRuns@910ff7a8
+A run main.nomi
+E 0
+N 0
+H 13fea8d91309cb2221b7cad62319e18b597fabd422d00091c46fb1b9fdb2f94c
+S -- main.nomi 388 --
+S import std::io
+S
+S fn main()
+S     xs: List<Int> = Iter.loop([1], fn s: List<Display> ->
+S         io.print("state ${s}")
+S         if List.length(s) > 2 then break [7]
+S         [1, 2, 3]
+S     end)
+S     io.inspect(xs)
+S     n: (Int, Int) = Iter.loop((1, 2), fn (a, b): (Display, Int) ->
+S         io.print("${a} ${b}")
+S         if b > 3 then break (0, b)
+S         (1, b + 1)
+S     end)
+S     io.inspect(n)
+S end
+S
+S
+T state [1]
+T state [1, 2, 3]
+T [7]
+T 1 2
+T 1 3
+T 1 4
+T (0, 4)
+T

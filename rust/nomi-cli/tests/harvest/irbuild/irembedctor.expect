@@ -1,0 +1,124 @@
+# Programs that tests of the Go compiler and engine ran, and what each prints.
+# rust/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 3
+declared-cases 0
+failing 0
+C TestIREmbedCtor_EmbeddedMarker@c148b533
+A run main.nomi
+E 0
+N 0
+H 62f30042b6fff109c01e2fb426aa0c71189f5aaea1e78ead981c1f3888f480ed
+S -- main.nomi 373 --
+S import std::io
+S
+S struct Live
+S   since: Int
+S end
+S
+S type Expired end
+S
+S enum Session
+S   embeds Live
+S   embeds Expired
+S end
+S
+S fn label(s: Session) -> String
+S   case s
+S     Session.Live{since:} -> "live since ${since}"
+S     Session.Expired -> "expired"
+S   end
+S end
+S
+S fn main()
+S   gone = Session.Expired
+S   io.inspect(gone)
+S   io.print(label(gone))
+S   io.print(label(Session.Live({since: 3})))
+S end
+S
+S
+T Expired
+T expired
+T live since 3
+T
+C TestIREmbedCtor_EmbeddedStructCallForms@303f0b15
+A run main.nomi
+E 0
+N 0
+H d555070b3935004e282ae929479c066ff6975baece48ad7b34dd38c8b4e36235
+S -- main.nomi 418 --
+S import std::io
+S
+S struct Circle
+S   radius: Float = 3.14
+S end
+S
+S enum Shape
+S   embeds Circle
+S   Dot Float
+S end
+S
+S fn area(s: Shape) -> Float
+S   case s
+S     Shape.Circle{radius:} -> radius
+S     Shape.Dot(d) -> d
+S   end
+S end
+S
+S fn main()
+S   a = Shape.Circle({radius: 2.0})
+S   b = Shape.Circle{}
+S   c = {radius: 2.5} |> Shape.Circle()
+S   e = Shape.Circle{radius: 1.0}
+S   io.inspect(a)
+S   io.inspect(b)
+S   io.print(area(c))
+S   io.print(area(e))
+S end
+S
+S
+T Circle{radius: 2.0}
+T Circle{radius: 3.14}
+T 2.5
+T 1.0
+T
+C TestIREmbedCtor_InlineStructVariantCallForms@7548c279
+A run main.nomi
+E 0
+N 0
+H 2fb99e438309115241c43057cd2c99752c507c5c5cf2e7edbe5c9ffa3e460914
+S -- main.nomi 480 --
+S import std::io
+S
+S enum Shape
+S   Rectangle {width: Float = 2.5, height: Float}
+S   Dot Float
+S end
+S
+S fn area(s: Shape) -> Float
+S   case s
+S     Shape.Rectangle{width:, height:} -> width * height
+S     Shape.Dot(d) -> d
+S   end
+S end
+S
+S fn main()
+S   a = Shape.Rectangle({width: 4.0, height: 5.0})
+S   b = Shape.Rectangle({height: 2.0})
+S   c = {width: 1.0, height: 3.0} |> Shape.Rectangle()
+S   e: Shape = .Rectangle({height: 4.0})
+S   io.inspect(a)
+S   io.inspect(b)
+S   io.print(area(c))
+S   io.print(area(e))
+S end
+S
+S
+T Rectangle{width: 4.0, height: 5.0}
+T Rectangle{width: 2.5, height: 2.0}
+T 3.0
+T 10.0
+T

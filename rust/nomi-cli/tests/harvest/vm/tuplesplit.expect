@@ -1,0 +1,154 @@
+# Programs that tests of the Go compiler and engine ran, and what each prints.
+# rust/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 4
+declared-cases 0
+failing 0
+C TestTupleSplit_ASplitTupleAnswersAsTheRecordDid@87c5bc60
+A run main.nomi
+E 0
+N 0
+H dfb350364db50214a21d855ddf12882c965bca8382cbae48f46bc107f1c8ac24
+S -- main.nomi 937 --
+S import std::io
+S
+S fn pair(i: Int) -> (Int, Int)
+S     (i, i + 1)
+S end
+S
+S fn apart(i: Int) -> Int
+S     (a, b) = pair(i)
+S     a + b
+S end
+S
+S fn pick(a: Int, b: Int) -> Int
+S     case (a, b)
+S         (0, 0) -> 1
+S         (0, _) -> 2
+S         (_, 0) -> 3
+S         _ -> 4
+S     end
+S end
+S
+S fn swap(a: String, b: String) -> String
+S     (x, y) = (b, a)
+S     "${x}/${y}"
+S end
+S
+S fn big(n: Int) -> Int
+S     (a, b) = (n * n, 1)
+S     a + b
+S end
+S
+S fn refs(xs: List<Int>) -> String
+S     (l, u) = (xs, Unit)
+S     _ = u
+S     "${l} ${u == Unit}"
+S end
+S
+S fn walk(i: Int, acc: Int) -> Int
+S     t = (i, acc)
+S     if i == 0 then
+S         acc
+S     else
+S         (n, s) = t
+S         walk(n - 1, s + n)
+S     end
+S end
+S
+S fn whole(i: Int) -> (Int, String)
+S     t = (i, "x")
+S     t
+S end
+S
+S fn main()
+S     io.print("${pick(0, 0)} ${pick(0, 1)} ${pick(1, 0)} ${pick(1, 1)}")
+S     io.print("${big(1099511627776)} ${swap("a", "b")}")
+S     io.print(refs([1, 2]))
+S     io.print("${walk(4, 0)}")
+S     io.print("${whole(1)}")
+S end
+S
+S
+T 1 2 3 4
+T 1208925819614629174706177 b/a
+T [1, 2] True
+T 10
+T (1, x)
+T
+C TestTupleSplit_AStoppedFrameShowsASplitTuple@468607e2
+A run dbg.nomi
+E 0
+N 0
+H b990ad606117e24441230cd9e3e473e7c4043b04a2dbf69dacf05b513d946121
+S -- dbg.nomi 90 --
+S import std::io
+S
+S fn main()
+S   a = 1
+S   t = (a, "x")
+S   (n, s) = t
+S   io.print("${n} ${s}")
+S end
+S
+S
+T 1 x
+T
+C TestTupleSplit_ATupleCaseAllocatesNothing@264c3cf3
+A run main.nomi
+E 0
+N 0
+H e726b440cc164001999e718b51780d80314709efe06e7857282377be9111127b
+S -- main.nomi 306 --
+S import std::io
+S
+S fn pick(a: Int, b: Int) -> Int
+S     case (a, b)
+S         (0, 0) -> 1
+S         (0, _) -> 2
+S         (_, 0) -> 3
+S         _ -> 4
+S     end
+S end
+S
+S fn down(n: Int) -> Int
+S     if n < 1 then 0 else down(n - 1) + pick(Int.remainder(n, 2), Int.remainder(n, 3))
+S end
+S
+S fn main()
+S     down(50) |> io.print()
+S end
+S
+S
+T 134
+T
+C TestTupleSplit_ATupleCaseAllocatesNothing@2b5f6550
+A run main.nomi
+E 0
+N 0
+H 5bb74f76025135a88f193adbfd87034f0e6af973dbaeeab8b18605baab9ec1d8
+S -- main.nomi 307 --
+S import std::io
+S
+S fn pick(a: Int, b: Int) -> Int
+S     case (a, b)
+S         (0, 0) -> 1
+S         (0, _) -> 2
+S         (_, 0) -> 3
+S         _ -> 4
+S     end
+S end
+S
+S fn down(n: Int) -> Int
+S     if n < 1 then 0 else down(n - 1) + pick(Int.remainder(n, 2), Int.remainder(n, 3))
+S end
+S
+S fn main()
+S     down(200) |> io.print()
+S end
+S
+S
+T 534
+T

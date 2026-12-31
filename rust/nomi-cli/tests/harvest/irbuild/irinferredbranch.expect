@@ -1,0 +1,154 @@
+# Programs that tests of the Go compiler and engine ran, and what each prints.
+# rust/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 6
+declared-cases 0
+failing 0
+C TestIRInferredBranch_CompletePrograms@02611c4a
+A run main.nomi
+E 0
+N 0
+H 71017169c62ceebd9773c987eb6086a0de533b1e665a65cc5eeeb1abb71dcd1b
+S -- main.nomi 168 --
+S import std::io
+S fn mark(n: Int) -> Int
+S     io.print(n)
+S     n
+S end
+S fn main()
+S   io.print(case (if True then mark(2) else mark(9))
+S     1 -> "one"
+S     _ -> "other"
+S   end)
+S end
+S
+T 2
+T other
+T
+C TestIRInferredBranch_CompletePrograms@1abdf0a4
+A run main.nomi
+E 0
+N 0
+H c1f95a592eb71f7f12927fb1644755e55ec06e0dd9408c691bf1db487ccfeea8
+S -- main.nomi 168 --
+S import std::io
+S fn main()
+S   io.print((if True then 4 else 8) + (case 1
+S       0 -> 2
+S       _ -> 3
+S   end))
+S   io.print(if (if False then False else True) then 1 else 2)
+S end
+S
+T 7
+T 1
+T
+C TestIRInferredBranch_CompletePrograms@3e82d61f
+A run main.nomi
+E 0
+N 0
+H e216afc4532b022721cd1b6d1bc7be479f0aff07caeebbc78e3315164d1703aa
+S -- main.nomi 281 --
+S import std::io
+S fn choose(a: Bool, b: Bool) -> Int
+S   if a then
+S       if b then 1 else 2
+S   else
+S       case 1
+S           0 -> 3
+S           _ -> 4
+S       end
+S   end
+S end
+S fn main()
+S   choose(True, True) |> io.print()
+S   choose(True, False) |> io.print()
+S   choose(False, True) |> io.print()
+S end
+S
+T 1
+T 2
+T 4
+T
+C TestIRInferredBranch_CompletePrograms@c134d826
+A run main.nomi
+E 0
+N 0
+H b4acc531240bdcb2c1f963784dafaccfbe4572ff0ba32441d6fe15631306cd5f
+S -- main.nomi 185 --
+S import std::io
+S fn mark(n: Int) -> Int
+S     io.print(n)
+S     n
+S end
+S fn main()
+S   io.print(if True then mark(4) else mark(9))
+S   io.print(case 2
+S       0 -> "zero"
+S       _ -> "other"
+S   end)
+S end
+S
+T 4
+T 4
+T other
+T
+C TestIRInferredBranch_CompletePrograms@de961f68
+A run main.nomi
+E 0
+N 0
+H adddb5146a8578f617ab1f5e103c545490e99463d45932ea9375acc4cf905ec1
+S -- main.nomi 177 --
+S import std::io
+S fn main()
+S   base = 7
+S   choose = fn flag: Bool ->
+S       return if flag then base else base + 1
+S   end
+S   choose(True) |> io.print()
+S   choose(False) |> io.print()
+S end
+S
+T 7
+T 8
+T
+C TestIRInferredBranch_ListArmBesideASequenceArm@ca6602a2
+A run entry.nomi
+E 0
+N 0
+H 98060905ad922041b448bd208a60e3669e0a441c5ff5c7f031f515c757f024ee
+S -- entry.nomi 559 --
+S import std::io
+S
+S fn pick<T>(c: Bool, a: T, b: T) -> T
+S     if c then a else b
+S end
+S
+S fn by_if(b: Bool, ys: List<Int>) -> List<Int>
+S     Iter.filter(if b then ys else pick(True, [3], [4]), fn x -> x > 1)
+S     |> Iter.to_list()
+S end
+S
+S fn by_case(m: Option<List<Int>>) -> List<Int>
+S     Iter.filter(case m
+S         Some(o) -> o
+S         None -> pick(False, [7], [8])
+S     end, fn x -> x > 5)
+S     |> Iter.to_list()
+S end
+S
+S fn main()
+S     io.inspect(by_if(True, [1, 2]))
+S     io.inspect(by_if(False, [1, 2]))
+S     io.inspect(by_case(Some([5, 6])))
+S     io.inspect(by_case(None))
+S end
+S
+S
+T [2]
+T [3]
+T [6]
+T [8]
+T

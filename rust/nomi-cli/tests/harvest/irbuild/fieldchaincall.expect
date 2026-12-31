@@ -1,0 +1,87 @@
+# Programs that tests of the Go compiler and engine ran, and what each prints.
+# rust/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 2
+declared-cases 2
+failing 1
+C TestIRFieldChainCall_AssertionRows@7bb48089
+A test --all --timeout 0 control_test.nomi
+E 1
+N 2
+H df06a95c334a9583eadd14fac1dd976d2b8daf245ebae2f08752d6532ca857be
+S -- control_test.nomi 330 --
+S struct Q
+S     f: (Int) -> Int
+S end
+S
+S struct P
+S     t: ((Int) -> Int, Int)
+S     q: Q
+S end
+S
+S test "passes"
+S     p = P{t: (fn x -> x + 1, 1), q: Q{f: fn x -> x + 100}}
+S     assert p.t.first(8) == 9
+S     assert p.q.f(p.t.first(1)) == 102
+S end
+S
+S test "fails"
+S     p = P{t: (fn x -> x + 1, 1), q: Q{f: fn x -> x + 100}}
+S     assert p.q.f(2) == 3
+S end
+S
+S
+T ok control_test.nomi :: passes
+T FAIL control_test.nomi :: fails
+T   line 18: assertion failed
+T     assert p.q.f(2) == 3
+T     values:
+T       p.q.f(2)
+T         = 102
+T test result: FAILED. 1 passed, 1 failed
+T
+C TestIRFieldChainCall_Runs@f780692a
+A run entry.nomi
+E 0
+N 0
+H 976306f248e304b323194b16fab5bab730be1fade8c962352f9284d06ec4775d
+S -- entry.nomi 611 --
+S import std::io
+S
+S struct Q
+S     f: (Int) -> Int
+S end
+S
+S struct P
+S     t: ((Int) -> Int, Int)
+S     q: Q
+S     qs: (Int, (Q, Int))
+S end
+S
+S fn make() -> P
+S     P{t: (fn x -> x * 10, 2), q: Q{f: fn x -> x - 1}, qs: (0, (Q{f: fn x -> x * x}, 3))}
+S end
+S
+S fn main()
+S     p = P{t: (fn x -> x + 1, 1), q: Q{f: fn x -> x + 100}, qs: (0, (Q{f: fn x -> x + 7}, 3))}
+S     io.inspect(p.t.first(8))
+S     io.inspect(p.q.f(8))
+S     io.inspect((p.qs.second).first.f(8))
+S     io.inspect(make().t.first(8))
+S     io.inspect((make().qs.second).first.f(5))
+S     io.inspect(8 |> p.t.first())
+S     pair = (p, 4)
+S     io.inspect(pair.first.q.f(pair.second))
+S end
+S
+S
+T 9
+T 108
+T 15
+T 80
+T 25
+T 9
+T 104
+T

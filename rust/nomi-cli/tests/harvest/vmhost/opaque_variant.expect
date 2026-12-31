@@ -1,0 +1,1047 @@
+# Programs that tests of the Go compiler and engine ran, and what each prints.
+# rust/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 11
+declared-cases 0
+failing 0
+C TestOpaque_AnEmbeddingEnumBuildsItOnlyInItsFile@1e8baed7
+A run main.nomi
+E 1
+N 0
+H d03b2fce6adf1331b30e0da9b038fa46b3a2e074ef7fcd59ad6336279e17b1a3
+S -- lib.nomi 914 --
+S pub opaque type Meters Int end
+S
+S pub opaque type Pct Int
+S     when fn n -> n >= 0 and n <= 100
+S end
+S
+S pub opaque struct Box
+S     w: Int
+S end
+S
+S pub opaque type Pair (Int, Int) end
+S
+S pub enum Len
+S     embeds Meters
+S     embeds Pct
+S     embeds Box
+S     embeds Pair
+S     Zero
+S end
+S
+S pub fn meters(n: Int) -> Meters
+S     Meters(n)
+S end
+S
+S fn widen(l: Len) -> Len
+S     l
+S end
+S
+S pub fn all() -> List<Len>
+S     [
+S         Len.Meters(5),
+S         6 |> Len.Meters(),
+S         widen(.Meters(7)),
+S         Len.Pct(50),
+S         Len.Box{w: 1},
+S         Len.Box({w: 2}),
+S         {w: 3} |> Len.Box(),
+S         Len.Pair((1, 2)),
+S         Len.Zero,
+S     ]
+S end
+S
+S pub fn each() -> List<Len>
+S     Iter.map([8, 9], Len.Meters) |> Iter.to_list()
+S end
+S
+S fn size(l: Len) -> Int
+S     case l
+S         .Meters(n) -> n
+S         .Pct(n)    -> n
+S         .Box{w:}   -> w
+S         _          -> 0
+S     end
+S end
+S
+S pub fn total(ls: List<Len>) -> Int
+S     Iter.map(ls, size) |> Iter.sum()
+S end
+S
+S -- main.nomi 243 --
+S import
+S     std::io
+S     lib.{Meters, Pct, Box, Pair}
+S end
+S
+S enum Mine
+S     embeds Meters
+S     embeds Pct
+S     embeds Box
+S     embeds Pair
+S end
+S
+S fn widen(m: Mine) -> Mine
+S     m
+S end
+S
+S fn main()
+S     io.inspect(widen)
+S     io.inspect(500 |> Mine.Pct())
+S end
+S
+S
+T --- stderr ---
+T error: constructor of opaque type 'Pct' is private to `lib.nomi` — use an exported constructor function
+T   --> main.nomi:19:28
+T    |
+T 19 |     io.inspect(500 |> Mine.Pct())
+T    |                            ^^^
+T
+C TestOpaque_AnEmbeddingEnumBuildsItOnlyInItsFile@385f6b3b
+A run main.nomi
+E 1
+N 0
+H ad0a88bab6165dff7019e743cede342b4a15770472b38eba1a9c4a8c0dddaddd
+S -- lib.nomi 914 --
+S pub opaque type Meters Int end
+S
+S pub opaque type Pct Int
+S     when fn n -> n >= 0 and n <= 100
+S end
+S
+S pub opaque struct Box
+S     w: Int
+S end
+S
+S pub opaque type Pair (Int, Int) end
+S
+S pub enum Len
+S     embeds Meters
+S     embeds Pct
+S     embeds Box
+S     embeds Pair
+S     Zero
+S end
+S
+S pub fn meters(n: Int) -> Meters
+S     Meters(n)
+S end
+S
+S fn widen(l: Len) -> Len
+S     l
+S end
+S
+S pub fn all() -> List<Len>
+S     [
+S         Len.Meters(5),
+S         6 |> Len.Meters(),
+S         widen(.Meters(7)),
+S         Len.Pct(50),
+S         Len.Box{w: 1},
+S         Len.Box({w: 2}),
+S         {w: 3} |> Len.Box(),
+S         Len.Pair((1, 2)),
+S         Len.Zero,
+S     ]
+S end
+S
+S pub fn each() -> List<Len>
+S     Iter.map([8, 9], Len.Meters) |> Iter.to_list()
+S end
+S
+S fn size(l: Len) -> Int
+S     case l
+S         .Meters(n) -> n
+S         .Pct(n)    -> n
+S         .Box{w:}   -> w
+S         _          -> 0
+S     end
+S end
+S
+S pub fn total(ls: List<Len>) -> Int
+S     Iter.map(ls, size) |> Iter.sum()
+S end
+S
+S -- main.nomi 242 --
+S import
+S     std::io
+S     lib.{Meters, Pct, Box, Pair}
+S end
+S
+S enum Mine
+S     embeds Meters
+S     embeds Pct
+S     embeds Box
+S     embeds Pair
+S end
+S
+S fn widen(m: Mine) -> Mine
+S     m
+S end
+S
+S fn main()
+S     io.inspect(widen)
+S     io.inspect(Mine.Box({w: 1}))
+S end
+S
+S
+T --- stderr ---
+T error: constructor of opaque type 'Box' is private to `lib.nomi` — use an exported constructor function
+T   --> main.nomi:19:21
+T    |
+T 19 |     io.inspect(Mine.Box({w: 1}))
+T    |                     ^^^
+T
+C TestOpaque_AnEmbeddingEnumBuildsItOnlyInItsFile@4d5c8cf6
+A run main.nomi
+E 1
+N 0
+H 71fb46f8e1229ffe94255c2d51ee8466f6e3059ccff1df230ccbff50e69db6f7
+S -- lib.nomi 914 --
+S pub opaque type Meters Int end
+S
+S pub opaque type Pct Int
+S     when fn n -> n >= 0 and n <= 100
+S end
+S
+S pub opaque struct Box
+S     w: Int
+S end
+S
+S pub opaque type Pair (Int, Int) end
+S
+S pub enum Len
+S     embeds Meters
+S     embeds Pct
+S     embeds Box
+S     embeds Pair
+S     Zero
+S end
+S
+S pub fn meters(n: Int) -> Meters
+S     Meters(n)
+S end
+S
+S fn widen(l: Len) -> Len
+S     l
+S end
+S
+S pub fn all() -> List<Len>
+S     [
+S         Len.Meters(5),
+S         6 |> Len.Meters(),
+S         widen(.Meters(7)),
+S         Len.Pct(50),
+S         Len.Box{w: 1},
+S         Len.Box({w: 2}),
+S         {w: 3} |> Len.Box(),
+S         Len.Pair((1, 2)),
+S         Len.Zero,
+S     ]
+S end
+S
+S pub fn each() -> List<Len>
+S     Iter.map([8, 9], Len.Meters) |> Iter.to_list()
+S end
+S
+S fn size(l: Len) -> Int
+S     case l
+S         .Meters(n) -> n
+S         .Pct(n)    -> n
+S         .Box{w:}   -> w
+S         _          -> 0
+S     end
+S end
+S
+S pub fn total(ls: List<Len>) -> Int
+S     Iter.map(ls, size) |> Iter.sum()
+S end
+S
+S -- main.nomi 239 --
+S import
+S     std::io
+S     lib.{Meters, Pct, Box, Pair}
+S end
+S
+S enum Mine
+S     embeds Meters
+S     embeds Pct
+S     embeds Box
+S     embeds Pair
+S end
+S
+S fn widen(m: Mine) -> Mine
+S     m
+S end
+S
+S fn main()
+S     io.inspect(widen)
+S     io.inspect(Mine.Pct(500))
+S end
+S
+S
+T --- stderr ---
+T error: constructor of opaque type 'Pct' is private to `lib.nomi` — use an exported constructor function
+T   --> main.nomi:19:21
+T    |
+T 19 |     io.inspect(Mine.Pct(500))
+T    |                     ^^^
+T
+C TestOpaque_AnEmbeddingEnumBuildsItOnlyInItsFile@5a05c0e1
+A run main.nomi
+E 1
+N 0
+H 3efbbffff2222639175f66d8455c5c6e159cacf39a7b299715107f729568e406
+S -- lib.nomi 914 --
+S pub opaque type Meters Int end
+S
+S pub opaque type Pct Int
+S     when fn n -> n >= 0 and n <= 100
+S end
+S
+S pub opaque struct Box
+S     w: Int
+S end
+S
+S pub opaque type Pair (Int, Int) end
+S
+S pub enum Len
+S     embeds Meters
+S     embeds Pct
+S     embeds Box
+S     embeds Pair
+S     Zero
+S end
+S
+S pub fn meters(n: Int) -> Meters
+S     Meters(n)
+S end
+S
+S fn widen(l: Len) -> Len
+S     l
+S end
+S
+S pub fn all() -> List<Len>
+S     [
+S         Len.Meters(5),
+S         6 |> Len.Meters(),
+S         widen(.Meters(7)),
+S         Len.Pct(50),
+S         Len.Box{w: 1},
+S         Len.Box({w: 2}),
+S         {w: 3} |> Len.Box(),
+S         Len.Pair((1, 2)),
+S         Len.Zero,
+S     ]
+S end
+S
+S pub fn each() -> List<Len>
+S     Iter.map([8, 9], Len.Meters) |> Iter.to_list()
+S end
+S
+S fn size(l: Len) -> Int
+S     case l
+S         .Meters(n) -> n
+S         .Pct(n)    -> n
+S         .Box{w:}   -> w
+S         _          -> 0
+S     end
+S end
+S
+S pub fn total(ls: List<Len>) -> Int
+S     Iter.map(ls, size) |> Iter.sum()
+S end
+S
+S -- main.nomi 243 --
+S import
+S     std::io
+S     lib.{Meters, Pct, Box, Pair}
+S end
+S
+S enum Mine
+S     embeds Meters
+S     embeds Pct
+S     embeds Box
+S     embeds Pair
+S end
+S
+S fn widen(m: Mine) -> Mine
+S     m
+S end
+S
+S fn main()
+S     io.inspect(widen)
+S     io.inspect(Mine.Pair((1, 2)))
+S end
+S
+S
+T --- stderr ---
+T error: constructor of opaque type 'Pair' is private to `lib.nomi` — use an exported constructor function
+T   --> main.nomi:19:21
+T    |
+T 19 |     io.inspect(Mine.Pair((1, 2)))
+T    |                     ^^^^
+T
+C TestOpaque_AnEmbeddingEnumBuildsItOnlyInItsFile@882bd228
+A run main.nomi
+E 1
+N 0
+H 1e5b67af707dafc2b7752f70a101b547a87c396f603e477a580a3535c3d16f36
+S -- lib.nomi 914 --
+S pub opaque type Meters Int end
+S
+S pub opaque type Pct Int
+S     when fn n -> n >= 0 and n <= 100
+S end
+S
+S pub opaque struct Box
+S     w: Int
+S end
+S
+S pub opaque type Pair (Int, Int) end
+S
+S pub enum Len
+S     embeds Meters
+S     embeds Pct
+S     embeds Box
+S     embeds Pair
+S     Zero
+S end
+S
+S pub fn meters(n: Int) -> Meters
+S     Meters(n)
+S end
+S
+S fn widen(l: Len) -> Len
+S     l
+S end
+S
+S pub fn all() -> List<Len>
+S     [
+S         Len.Meters(5),
+S         6 |> Len.Meters(),
+S         widen(.Meters(7)),
+S         Len.Pct(50),
+S         Len.Box{w: 1},
+S         Len.Box({w: 2}),
+S         {w: 3} |> Len.Box(),
+S         Len.Pair((1, 2)),
+S         Len.Zero,
+S     ]
+S end
+S
+S pub fn each() -> List<Len>
+S     Iter.map([8, 9], Len.Meters) |> Iter.to_list()
+S end
+S
+S fn size(l: Len) -> Int
+S     case l
+S         .Meters(n) -> n
+S         .Pct(n)    -> n
+S         .Box{w:}   -> w
+S         _          -> 0
+S     end
+S end
+S
+S pub fn total(ls: List<Len>) -> Int
+S     Iter.map(ls, size) |> Iter.sum()
+S end
+S
+S -- main.nomi 240 --
+S import
+S     std::io
+S     lib.{Meters, Pct, Box, Pair}
+S end
+S
+S enum Mine
+S     embeds Meters
+S     embeds Pct
+S     embeds Box
+S     embeds Pair
+S end
+S
+S fn widen(m: Mine) -> Mine
+S     m
+S end
+S
+S fn main()
+S     io.inspect(widen)
+S     io.inspect(Mine.Box{w: 1})
+S end
+S
+S
+T --- stderr ---
+T error: constructor of opaque type 'Box' is private to `lib.nomi` — use an exported constructor function
+T   --> main.nomi:19:21
+T    |
+T 19 |     io.inspect(Mine.Box{w: 1})
+T    |                     ^^^
+T
+C TestOpaque_AnEmbeddingEnumBuildsItOnlyInItsFile@b8e7bd0e
+A run main.nomi
+E 1
+N 0
+H d91a05179b0b3a6bffb3965e8cf8a1d106047af5fc3b452478d6a66d82c8dedb
+S -- lib.nomi 914 --
+S pub opaque type Meters Int end
+S
+S pub opaque type Pct Int
+S     when fn n -> n >= 0 and n <= 100
+S end
+S
+S pub opaque struct Box
+S     w: Int
+S end
+S
+S pub opaque type Pair (Int, Int) end
+S
+S pub enum Len
+S     embeds Meters
+S     embeds Pct
+S     embeds Box
+S     embeds Pair
+S     Zero
+S end
+S
+S pub fn meters(n: Int) -> Meters
+S     Meters(n)
+S end
+S
+S fn widen(l: Len) -> Len
+S     l
+S end
+S
+S pub fn all() -> List<Len>
+S     [
+S         Len.Meters(5),
+S         6 |> Len.Meters(),
+S         widen(.Meters(7)),
+S         Len.Pct(50),
+S         Len.Box{w: 1},
+S         Len.Box({w: 2}),
+S         {w: 3} |> Len.Box(),
+S         Len.Pair((1, 2)),
+S         Len.Zero,
+S     ]
+S end
+S
+S pub fn each() -> List<Len>
+S     Iter.map([8, 9], Len.Meters) |> Iter.to_list()
+S end
+S
+S fn size(l: Len) -> Int
+S     case l
+S         .Meters(n) -> n
+S         .Pct(n)    -> n
+S         .Box{w:}   -> w
+S         _          -> 0
+S     end
+S end
+S
+S pub fn total(ls: List<Len>) -> Int
+S     Iter.map(ls, size) |> Iter.sum()
+S end
+S
+S -- main.nomi 273 --
+S import
+S     std::io
+S     lib.{Meters, Pct, Box, Pair}
+S end
+S
+S enum Mine
+S     embeds Meters
+S     embeds Pct
+S     embeds Box
+S     embeds Pair
+S end
+S
+S fn widen(m: Mine) -> Mine
+S     m
+S end
+S
+S fn main()
+S     io.inspect(widen)
+S     io.inspect(Iter.map([1, 2], Mine.Meters) |> Iter.to_list())
+S end
+S
+S
+T --- stderr ---
+T error: constructor of opaque type 'Meters' is private to `lib.nomi` — use an exported constructor function
+T   --> main.nomi:19:38
+T    |
+T 19 |     io.inspect(Iter.map([1, 2], Mine.Meters) |> Iter.to_list())
+T    |                                      ^^^^^^
+T
+C TestOpaque_AnEmbeddingEnumBuildsItOnlyInItsFile@ba7951c7
+A run main.nomi
+E 1
+N 0
+H 23108420b0579366851566e5b47a51bb4e724917efbd2b488639e440c4af8aa7
+S -- lib.nomi 914 --
+S pub opaque type Meters Int end
+S
+S pub opaque type Pct Int
+S     when fn n -> n >= 0 and n <= 100
+S end
+S
+S pub opaque struct Box
+S     w: Int
+S end
+S
+S pub opaque type Pair (Int, Int) end
+S
+S pub enum Len
+S     embeds Meters
+S     embeds Pct
+S     embeds Box
+S     embeds Pair
+S     Zero
+S end
+S
+S pub fn meters(n: Int) -> Meters
+S     Meters(n)
+S end
+S
+S fn widen(l: Len) -> Len
+S     l
+S end
+S
+S pub fn all() -> List<Len>
+S     [
+S         Len.Meters(5),
+S         6 |> Len.Meters(),
+S         widen(.Meters(7)),
+S         Len.Pct(50),
+S         Len.Box{w: 1},
+S         Len.Box({w: 2}),
+S         {w: 3} |> Len.Box(),
+S         Len.Pair((1, 2)),
+S         Len.Zero,
+S     ]
+S end
+S
+S pub fn each() -> List<Len>
+S     Iter.map([8, 9], Len.Meters) |> Iter.to_list()
+S end
+S
+S fn size(l: Len) -> Int
+S     case l
+S         .Meters(n) -> n
+S         .Pct(n)    -> n
+S         .Box{w:}   -> w
+S         _          -> 0
+S     end
+S end
+S
+S pub fn total(ls: List<Len>) -> Int
+S     Iter.map(ls, size) |> Iter.sum()
+S end
+S
+S -- main.nomi 240 --
+S import
+S     std::io
+S     lib.{Meters, Pct, Box, Pair}
+S end
+S
+S enum Mine
+S     embeds Meters
+S     embeds Pct
+S     embeds Box
+S     embeds Pair
+S end
+S
+S fn widen(m: Mine) -> Mine
+S     m
+S end
+S
+S fn main()
+S     io.inspect(widen)
+S     io.inspect(Mine.Meters(5))
+S end
+S
+S
+T --- stderr ---
+T error: constructor of opaque type 'Meters' is private to `lib.nomi` — use an exported constructor function
+T   --> main.nomi:19:21
+T    |
+T 19 |     io.inspect(Mine.Meters(5))
+T    |                     ^^^^^^
+T
+C TestOpaque_AnEmbeddingEnumBuildsItOnlyInItsFile@bde638f0
+A run main.nomi
+E 0
+N 0
+H e48fe7ff21bba8efcf1ffd87d5cbc0803862f1bd815d5b3e9201755fca85062d
+S -- lib.nomi 914 --
+S pub opaque type Meters Int end
+S
+S pub opaque type Pct Int
+S     when fn n -> n >= 0 and n <= 100
+S end
+S
+S pub opaque struct Box
+S     w: Int
+S end
+S
+S pub opaque type Pair (Int, Int) end
+S
+S pub enum Len
+S     embeds Meters
+S     embeds Pct
+S     embeds Box
+S     embeds Pair
+S     Zero
+S end
+S
+S pub fn meters(n: Int) -> Meters
+S     Meters(n)
+S end
+S
+S fn widen(l: Len) -> Len
+S     l
+S end
+S
+S pub fn all() -> List<Len>
+S     [
+S         Len.Meters(5),
+S         6 |> Len.Meters(),
+S         widen(.Meters(7)),
+S         Len.Pct(50),
+S         Len.Box{w: 1},
+S         Len.Box({w: 2}),
+S         {w: 3} |> Len.Box(),
+S         Len.Pair((1, 2)),
+S         Len.Zero,
+S     ]
+S end
+S
+S pub fn each() -> List<Len>
+S     Iter.map([8, 9], Len.Meters) |> Iter.to_list()
+S end
+S
+S fn size(l: Len) -> Int
+S     case l
+S         .Meters(n) -> n
+S         .Pct(n)    -> n
+S         .Box{w:}   -> w
+S         _          -> 0
+S     end
+S end
+S
+S pub fn total(ls: List<Len>) -> Int
+S     Iter.map(ls, size) |> Iter.sum()
+S end
+S
+S -- main.nomi 241 --
+S import
+S     std::io
+S     lib
+S     lib.{Meters}
+S end
+S
+S enum Mine
+S     embeds Meters
+S     Nothing
+S end
+S
+S fn main()
+S     m: Mine = lib.meters(4)
+S     io.inspect(m)
+S     io.inspect(lib.all())
+S     io.inspect(lib.total(lib.all()) + lib.total(lib.each()))
+S end
+S
+S
+T <opaque Meters>
+T [<opaque Meters>, <opaque Meters>, <opaque Meters>, <opaque Pct>, <opaque Box>, <opaque Box>, <opaque Box>, <opaque Pair>, Zero]
+T 91
+T
+C TestOpaque_AnEmbeddingEnumBuildsItOnlyInItsFile@d01ebd02
+A run main.nomi
+E 1
+N 0
+H f67a4d450c74ed011461a8f0cb195cf1ccb1adf4bc83b4eef62b46d74df1b7ae
+S -- lib.nomi 914 --
+S pub opaque type Meters Int end
+S
+S pub opaque type Pct Int
+S     when fn n -> n >= 0 and n <= 100
+S end
+S
+S pub opaque struct Box
+S     w: Int
+S end
+S
+S pub opaque type Pair (Int, Int) end
+S
+S pub enum Len
+S     embeds Meters
+S     embeds Pct
+S     embeds Box
+S     embeds Pair
+S     Zero
+S end
+S
+S pub fn meters(n: Int) -> Meters
+S     Meters(n)
+S end
+S
+S fn widen(l: Len) -> Len
+S     l
+S end
+S
+S pub fn all() -> List<Len>
+S     [
+S         Len.Meters(5),
+S         6 |> Len.Meters(),
+S         widen(.Meters(7)),
+S         Len.Pct(50),
+S         Len.Box{w: 1},
+S         Len.Box({w: 2}),
+S         {w: 3} |> Len.Box(),
+S         Len.Pair((1, 2)),
+S         Len.Zero,
+S     ]
+S end
+S
+S pub fn each() -> List<Len>
+S     Iter.map([8, 9], Len.Meters) |> Iter.to_list()
+S end
+S
+S fn size(l: Len) -> Int
+S     case l
+S         .Meters(n) -> n
+S         .Pct(n)    -> n
+S         .Box{w:}   -> w
+S         _          -> 0
+S     end
+S end
+S
+S pub fn total(ls: List<Len>) -> Int
+S     Iter.map(ls, size) |> Iter.sum()
+S end
+S
+S -- main.nomi 243 --
+S import
+S     std::io
+S     lib.{Meters, Pct, Box, Pair}
+S end
+S
+S enum Mine
+S     embeds Meters
+S     embeds Pct
+S     embeds Box
+S     embeds Pair
+S end
+S
+S fn widen(m: Mine) -> Mine
+S     m
+S end
+S
+S fn main()
+S     io.inspect(widen)
+S     io.inspect(widen(.Meters(5)))
+S end
+S
+S
+T --- stderr ---
+T error: constructor of opaque type 'Meters' is private to `lib.nomi` — use an exported constructor function
+T   --> main.nomi:19:22
+T    |
+T 19 |     io.inspect(widen(.Meters(5)))
+T    |                      ^
+T
+C TestOpaque_AnEmbeddingEnumBuildsItOnlyInItsFile@e5c3cd58
+A run main.nomi
+E 1
+N 0
+H a63331ee512e9655c7dbff719f943267d2e0bb7ea9393fc68c287b658325de6c
+S -- lib.nomi 914 --
+S pub opaque type Meters Int end
+S
+S pub opaque type Pct Int
+S     when fn n -> n >= 0 and n <= 100
+S end
+S
+S pub opaque struct Box
+S     w: Int
+S end
+S
+S pub opaque type Pair (Int, Int) end
+S
+S pub enum Len
+S     embeds Meters
+S     embeds Pct
+S     embeds Box
+S     embeds Pair
+S     Zero
+S end
+S
+S pub fn meters(n: Int) -> Meters
+S     Meters(n)
+S end
+S
+S fn widen(l: Len) -> Len
+S     l
+S end
+S
+S pub fn all() -> List<Len>
+S     [
+S         Len.Meters(5),
+S         6 |> Len.Meters(),
+S         widen(.Meters(7)),
+S         Len.Pct(50),
+S         Len.Box{w: 1},
+S         Len.Box({w: 2}),
+S         {w: 3} |> Len.Box(),
+S         Len.Pair((1, 2)),
+S         Len.Zero,
+S     ]
+S end
+S
+S pub fn each() -> List<Len>
+S     Iter.map([8, 9], Len.Meters) |> Iter.to_list()
+S end
+S
+S fn size(l: Len) -> Int
+S     case l
+S         .Meters(n) -> n
+S         .Pct(n)    -> n
+S         .Box{w:}   -> w
+S         _          -> 0
+S     end
+S end
+S
+S pub fn total(ls: List<Len>) -> Int
+S     Iter.map(ls, size) |> Iter.sum()
+S end
+S
+S -- main.nomi 241 --
+S import
+S     std::io
+S     lib.{Meters, Pct, Box, Pair}
+S end
+S
+S enum Mine
+S     embeds Meters
+S     embeds Pct
+S     embeds Box
+S     embeds Pair
+S end
+S
+S fn widen(m: Mine) -> Mine
+S     m
+S end
+S
+S fn main()
+S     io.inspect(widen)
+S     io.inspect(Mine.Pair(1, 2))
+S end
+S
+S
+T --- stderr ---
+T error: constructor of opaque type 'Pair' is private to `lib.nomi` — use an exported constructor function
+T   --> main.nomi:19:21
+T    |
+T 19 |     io.inspect(Mine.Pair(1, 2))
+T    |                     ^^^^
+T
+C TestOpaque_AnEmbeddingEnumBuildsItOnlyInItsFile@f15af169
+A run main.nomi
+E 1
+N 0
+H bd6d58d9b8426e42f533c56e4e8cc3121354c9fa618a65f6ae778573dc813b05
+S -- lib.nomi 914 --
+S pub opaque type Meters Int end
+S
+S pub opaque type Pct Int
+S     when fn n -> n >= 0 and n <= 100
+S end
+S
+S pub opaque struct Box
+S     w: Int
+S end
+S
+S pub opaque type Pair (Int, Int) end
+S
+S pub enum Len
+S     embeds Meters
+S     embeds Pct
+S     embeds Box
+S     embeds Pair
+S     Zero
+S end
+S
+S pub fn meters(n: Int) -> Meters
+S     Meters(n)
+S end
+S
+S fn widen(l: Len) -> Len
+S     l
+S end
+S
+S pub fn all() -> List<Len>
+S     [
+S         Len.Meters(5),
+S         6 |> Len.Meters(),
+S         widen(.Meters(7)),
+S         Len.Pct(50),
+S         Len.Box{w: 1},
+S         Len.Box({w: 2}),
+S         {w: 3} |> Len.Box(),
+S         Len.Pair((1, 2)),
+S         Len.Zero,
+S     ]
+S end
+S
+S pub fn each() -> List<Len>
+S     Iter.map([8, 9], Len.Meters) |> Iter.to_list()
+S end
+S
+S fn size(l: Len) -> Int
+S     case l
+S         .Meters(n) -> n
+S         .Pct(n)    -> n
+S         .Box{w:}   -> w
+S         _          -> 0
+S     end
+S end
+S
+S pub fn total(ls: List<Len>) -> Int
+S     Iter.map(ls, size) |> Iter.sum()
+S end
+S
+S -- main.nomi 244 --
+S import
+S     std::io
+S     lib.{Meters, Pct, Box, Pair}
+S end
+S
+S enum Mine
+S     embeds Meters
+S     embeds Pct
+S     embeds Box
+S     embeds Pair
+S end
+S
+S fn widen(m: Mine) -> Mine
+S     m
+S end
+S
+S fn main()
+S     io.inspect(widen)
+S     io.inspect(5 |> Mine.Meters())
+S end
+S
+S
+T --- stderr ---
+T error: constructor of opaque type 'Meters' is private to `lib.nomi` — use an exported constructor function
+T   --> main.nomi:19:26
+T    |
+T 19 |     io.inspect(5 |> Mine.Meters())
+T    |                          ^^^^^^
+T

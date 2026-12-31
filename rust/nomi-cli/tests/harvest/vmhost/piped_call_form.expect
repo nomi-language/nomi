@@ -1,0 +1,968 @@
+# Programs that tests of the Go compiler and engine ran, and what each prints.
+# rust/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 23
+declared-cases 0
+failing 0
+C TestPipe_ALiteralPipedIntoACallFormIsCheckedAndRuns@09f77327
+A run main.nomi
+E 1
+N 0
+H 6dbf3c0aeb572fc2eae17f6716eaa3dab1ec76f866d09260b9c6b543322bbe22
+S -- main.nomi 566 --
+S type Few List<Int>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S type Percent Int
+S     when fn n -> n <= 100
+S end
+S
+S type Short<T> List<T>
+S     when fn xs -> List.length(xs) < 4
+S end
+S
+S type Tiny<T> Short<T>
+S     when fn Short(xs) -> List.length(xs) < 2
+S end
+S
+S subtype Asc (Int, Int)
+S     when fn p -> p.first <= p.second
+S end
+S
+S subtype Pair List<Int>
+S     when fn xs -> List.length(xs) == 2
+S end
+S
+S struct Point
+S     x: Int
+S     y: Int
+S end
+S
+S subtype Right Point
+S     when fn p -> p.x >= 0
+S end
+S
+S enum Held
+S     embeds Few
+S     embeds Percent
+S end
+S
+S fn main()
+S     150 |> Held.Percent() |> dbg
+S end
+S
+S
+T --- stderr ---
+T error: 150 is not a Percent: `fn n -> n <= 100` is false
+T   --> main.nomi:40:5
+T    |
+T 40 |     150 |> Held.Percent() |> dbg
+T    |     ^^^
+T    = help: a literal is checked when the program is compiled; a value known only when it runs goes through `Percent.option_from(...)`, an `Option<Percent>`
+T
+C TestPipe_ALiteralPipedIntoACallFormIsCheckedAndRuns@15248ed9
+A run main.nomi
+E 1
+N 0
+H e839f620910ec1abcf5d91913e5d7b9316e654d754ca2f7c610b6139d00a07f5
+S -- main.nomi 558 --
+S type Few List<Int>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S type Percent Int
+S     when fn n -> n <= 100
+S end
+S
+S type Short<T> List<T>
+S     when fn xs -> List.length(xs) < 4
+S end
+S
+S type Tiny<T> Short<T>
+S     when fn Short(xs) -> List.length(xs) < 2
+S end
+S
+S subtype Asc (Int, Int)
+S     when fn p -> p.first <= p.second
+S end
+S
+S subtype Pair List<Int>
+S     when fn xs -> List.length(xs) == 2
+S end
+S
+S struct Point
+S     x: Int
+S     y: Int
+S end
+S
+S subtype Right Point
+S     when fn p -> p.x >= 0
+S end
+S
+S enum Held
+S     embeds Few
+S     embeds Percent
+S end
+S
+S fn main()
+S     [1] |> Pair() |> dbg
+S end
+S
+S
+T --- stderr ---
+T error: this Pair literal breaks its rule: `fn xs -> List.length(xs) == 2` is false
+T   --> main.nomi:40:5
+T    |
+T 40 |     [1] |> Pair() |> dbg
+T    |     ^^^
+T    = help: a literal is checked when the program is compiled; a value known only when it runs goes through `Pair.option_from(...)`, an `Option<Pair>`
+T
+C TestPipe_ALiteralPipedIntoACallFormIsCheckedAndRuns@4d258212
+A run main.nomi
+E 1
+N 0
+H a5771d90a394b81253a821726c8ffdaff13a08e9796fe54cce0faadede229b29
+S -- main.nomi 569 --
+S type Few List<Int>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S type Percent Int
+S     when fn n -> n <= 100
+S end
+S
+S type Short<T> List<T>
+S     when fn xs -> List.length(xs) < 4
+S end
+S
+S type Tiny<T> Short<T>
+S     when fn Short(xs) -> List.length(xs) < 2
+S end
+S
+S subtype Asc (Int, Int)
+S     when fn p -> p.first <= p.second
+S end
+S
+S subtype Pair List<Int>
+S     when fn xs -> List.length(xs) == 2
+S end
+S
+S struct Point
+S     x: Int
+S     y: Int
+S end
+S
+S subtype Right Point
+S     when fn p -> p.x >= 0
+S end
+S
+S enum Held
+S     embeds Few
+S     embeds Percent
+S end
+S
+S fn main()
+S     xs = [1]
+S     xs |> Few() |> dbg
+S end
+S
+S
+T --- stderr ---
+T error: Few(...) takes a literal: Few is a validated type, and a List<Int> computed when the program runs may not satisfy its rule `fn xs -> List.length(xs) < 3`
+T   --> main.nomi:41:5
+T    |
+T 41 |     xs |> Few() |> dbg
+T    |     ^^
+T    = help: check the value with `Few.option_from(xs)`, an `Option<Few>`
+T
+C TestPipe_ALiteralPipedIntoACallFormIsCheckedAndRuns@5d0b2d36
+A run main.nomi
+E 0
+N 0
+H 5217b49c7c8266bf1f3d9ef19279f9e765bb55e04039ac679347f6b865bbed9a
+S -- main.nomi 922 --
+S type Few List<Int>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S type Percent Int
+S     when fn n -> n <= 100
+S end
+S
+S type Short<T> List<T>
+S     when fn xs -> List.length(xs) < 4
+S end
+S
+S type Tiny<T> Short<T>
+S     when fn Short(xs) -> List.length(xs) < 2
+S end
+S
+S subtype Asc (Int, Int)
+S     when fn p -> p.first <= p.second
+S end
+S
+S subtype Pair List<Int>
+S     when fn xs -> List.length(xs) == 2
+S end
+S
+S struct Point
+S     x: Int
+S     y: Int
+S end
+S
+S subtype Right Point
+S     when fn p -> p.x >= 0
+S end
+S
+S enum Held
+S     embeds Few
+S     embeds Percent
+S end
+S
+S fn main()
+S     [1] |> Few() |> dbg
+S     [] |> Few() |> dbg
+S     Short["a"] |> Tiny() |> dbg
+S     ["b"] |> Tiny() |> dbg
+S     [1.5] |> Short<Float>() |> dbg
+S     (1, 2) |> Asc() |> dbg
+S     [1, 2] |> Pair() |> dbg
+S     {x: 1, y: 2} |> Right() |> dbg
+S     [2] |> Held.Few() |> dbg
+S     50 |> Held.Percent() |> dbg
+S     h: Held = [3] |> Held.Few()
+S     dbg h
+S     p: Option<Pair> = Some([4, 5] |> Pair())
+S     dbg p
+S end
+S
+S
+T dbg line 40: [1] |> Few() = Few([1])
+T dbg line 41: [] |> Few() = Few([])
+T dbg line 42: Short["a"] |> Tiny() = Tiny(Short(["a"]))
+T dbg line 43: ["b"] |> Tiny() = Tiny(Short(["b"]))
+T dbg line 44: [1.5] |> Short<Float>() = Short([1.5])
+T dbg line 45: (1, 2) |> Asc() = (1, 2)
+T dbg line 46: [1, 2] |> Pair() = [1, 2]
+T dbg line 47: {x: 1, y: 2} |> Right() = Point{x: 1, y: 2}
+T dbg line 48: [2] |> Held.Few() = Few([2])
+T dbg line 49: 50 |> Held.Percent() = Percent(50)
+T dbg line 51: h = Few([3])
+T dbg line 53: p = Some([4, 5])
+T
+C TestPipe_ALiteralPipedIntoACallFormIsCheckedAndRuns@5fe83e87
+A run main.nomi
+E 1
+N 0
+H 82e022b9a200ecf918d364541d9a20e42fb21d3050e48a8c74edfda499546d19
+S -- main.nomi 570 --
+S type Few List<Int>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S type Percent Int
+S     when fn n -> n <= 100
+S end
+S
+S type Short<T> List<T>
+S     when fn xs -> List.length(xs) < 4
+S end
+S
+S type Tiny<T> Short<T>
+S     when fn Short(xs) -> List.length(xs) < 2
+S end
+S
+S subtype Asc (Int, Int)
+S     when fn p -> p.first <= p.second
+S end
+S
+S subtype Pair List<Int>
+S     when fn xs -> List.length(xs) == 2
+S end
+S
+S struct Point
+S     x: Int
+S     y: Int
+S end
+S
+S subtype Right Point
+S     when fn p -> p.x >= 0
+S end
+S
+S enum Held
+S     embeds Few
+S     embeds Percent
+S end
+S
+S fn main()
+S     t = (1, 2)
+S     t |> Asc() |> dbg
+S end
+S
+S
+T --- stderr ---
+T error: Asc() takes a literal: Asc is a subtype, and a (Int, Int) computed when the program runs may not satisfy its rule
+T   --> main.nomi:41:5
+T    |
+T 41 |     t |> Asc() |> dbg
+T    |     ^
+T    = help: check the value with `Asc.option_from(...)`, which is `Some` when it satisfies `fn p -> p.first <= p.second` and `None` when not
+T    = help: or test it with the pattern `Asc(name)`: in a `case` arm, as `if Asc(name) = value`, or as `value is Asc(_)`
+T
+C TestPipe_ALiteralPipedIntoACallFormIsCheckedAndRuns@96cdb6e3
+A run main.nomi
+E 1
+N 0
+H f8b45f3c1113deabef653f6b42250357ed91ae6996191f07978eff86b6eb5840
+S -- main.nomi 563 --
+S type Few List<Int>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S type Percent Int
+S     when fn n -> n <= 100
+S end
+S
+S type Short<T> List<T>
+S     when fn xs -> List.length(xs) < 4
+S end
+S
+S type Tiny<T> Short<T>
+S     when fn Short(xs) -> List.length(xs) < 2
+S end
+S
+S subtype Asc (Int, Int)
+S     when fn p -> p.first <= p.second
+S end
+S
+S subtype Pair List<Int>
+S     when fn xs -> List.length(xs) == 2
+S end
+S
+S struct Point
+S     x: Int
+S     y: Int
+S end
+S
+S subtype Right Point
+S     when fn p -> p.x >= 0
+S end
+S
+S enum Held
+S     embeds Few
+S     embeds Percent
+S end
+S
+S fn main()
+S     [1, 2, 3] |> Few() |> dbg
+S end
+S
+S
+T --- stderr ---
+T error: this Few literal breaks its rule: `fn xs -> List.length(xs) < 3` is false
+T   --> main.nomi:40:5
+T    |
+T 40 |     [1, 2, 3] |> Few() |> dbg
+T    |     ^^^^^^^^^
+T    = help: a literal is checked when the program is compiled; a value known only when it runs goes through `Few.option_from(...)`, an `Option<Few>`
+T
+C TestPipe_ALiteralPipedIntoACallFormIsCheckedAndRuns@b8efbbd3
+A run main.nomi
+E 1
+N 0
+H 679093fd2c668f968b4a543520f5d17a5101e121779784eb2240c0cda660bca8
+S -- main.nomi 560 --
+S type Few List<Int>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S type Percent Int
+S     when fn n -> n <= 100
+S end
+S
+S type Short<T> List<T>
+S     when fn xs -> List.length(xs) < 4
+S end
+S
+S type Tiny<T> Short<T>
+S     when fn Short(xs) -> List.length(xs) < 2
+S end
+S
+S subtype Asc (Int, Int)
+S     when fn p -> p.first <= p.second
+S end
+S
+S subtype Pair List<Int>
+S     when fn xs -> List.length(xs) == 2
+S end
+S
+S struct Point
+S     x: Int
+S     y: Int
+S end
+S
+S subtype Right Point
+S     when fn p -> p.x >= 0
+S end
+S
+S enum Held
+S     embeds Few
+S     embeds Percent
+S end
+S
+S fn main()
+S     (2, 1) |> Asc() |> dbg
+S end
+S
+S
+T --- stderr ---
+T error: this Asc literal breaks its rule: `fn p -> p.first <= p.second` is false
+T   --> main.nomi:40:5
+T    |
+T 40 |     (2, 1) |> Asc() |> dbg
+T    |     ^^^^^^
+T    = help: a literal is checked when the program is compiled; a value known only when it runs goes through `Asc.option_from(...)`, an `Option<Asc>`
+T
+C TestPipe_ALiteralPipedIntoACallFormIsCheckedAndRuns@c542bb0d
+A run main.nomi
+E 1
+N 0
+H c3f047f275e7c29f1ae681a3bc20940921aad33304a41959c3f912d351415871
+S -- main.nomi 575 --
+S type Few List<Int>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S type Percent Int
+S     when fn n -> n <= 100
+S end
+S
+S type Short<T> List<T>
+S     when fn xs -> List.length(xs) < 4
+S end
+S
+S type Tiny<T> Short<T>
+S     when fn Short(xs) -> List.length(xs) < 2
+S end
+S
+S subtype Asc (Int, Int)
+S     when fn p -> p.first <= p.second
+S end
+S
+S subtype Pair List<Int>
+S     when fn xs -> List.length(xs) == 2
+S end
+S
+S struct Point
+S     x: Int
+S     y: Int
+S end
+S
+S subtype Right Point
+S     when fn p -> p.x >= 0
+S end
+S
+S enum Held
+S     embeds Few
+S     embeds Percent
+S end
+S
+S fn main()
+S     ["a", "b", "c", "d"] |> Tiny() |> dbg
+S end
+S
+S
+T --- stderr ---
+T error: this Tiny<String> literal breaks the rule of Short<String>: Tiny<String> wraps Short<String>, and its rule `fn xs -> List.length(xs) < 4` is false
+T   --> main.nomi:40:5
+T    |
+T 40 |     ["a", "b", "c", "d"] |> Tiny() |> dbg
+T    |     ^^^^^^^^^^^^^^^^^^^^
+T    = help: a literal is checked when the program is compiled; a value known only when it runs goes through `Tiny.option_from(...)`, an `Option<Tiny<String>>`
+T
+C TestPipe_ALiteralPipedIntoACallFormIsCheckedAndRuns@fe639c71
+A run main.nomi
+E 1
+N 0
+H 735fed6985331d4b49b8eade0e9194d75e1a93dca9de465f2cd3ea25b249aa01
+S -- main.nomi 568 --
+S type Few List<Int>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S type Percent Int
+S     when fn n -> n <= 100
+S end
+S
+S type Short<T> List<T>
+S     when fn xs -> List.length(xs) < 4
+S end
+S
+S type Tiny<T> Short<T>
+S     when fn Short(xs) -> List.length(xs) < 2
+S end
+S
+S subtype Asc (Int, Int)
+S     when fn p -> p.first <= p.second
+S end
+S
+S subtype Pair List<Int>
+S     when fn xs -> List.length(xs) == 2
+S end
+S
+S struct Point
+S     x: Int
+S     y: Int
+S end
+S
+S subtype Right Point
+S     when fn p -> p.x >= 0
+S end
+S
+S enum Held
+S     embeds Few
+S     embeds Percent
+S end
+S
+S fn main()
+S     [1, 2, 3] |> Held.Few() |> dbg
+S end
+S
+S
+T --- stderr ---
+T error: this Few literal breaks its rule: `fn xs -> List.length(xs) < 3` is false
+T   --> main.nomi:40:5
+T    |
+T 40 |     [1, 2, 3] |> Held.Few() |> dbg
+T    |     ^^^^^^^^^
+T    = help: a literal is checked when the program is compiled; a value known only when it runs goes through `Few.option_from(...)`, an `Option<Few>`
+T
+C TestPipe_ARecordPipedIntoAStructRunsAsThePrefixCall@e8c4fe92
+A run main.nomi
+E 0
+N 0
+H 8fa68e5d4bab3d8a394d2f50ba808e87ba1a2e72a3249fe071731e3ca1f1a311
+S -- main.nomi 344 --
+S struct Point
+S     x: Int
+S     y: Int = 0
+S end
+S
+S struct Handler
+S     run: (Int) -> Int
+S end
+S
+S struct Box<T>
+S     v: T
+S end
+S
+S fn main()
+S     {x: 1} |> Point() |> dbg
+S     r = {x: 3, y: 4}
+S     r |> Point() |> dbg
+S     h = {run: fn n -> n + 1} |> Handler()
+S     dbg h.run(1)
+S     b: Box<List<Int>> = {v: []} |> Box()
+S     dbg b
+S     {v: 1} |> Box<Int>() |> dbg
+S end
+S
+S
+T dbg line 15: {x: 1} |> Point() = Point{x: 1, y: 0}
+T dbg line 17: r |> Point() = Point{x: 3, y: 4}
+T dbg line 19: h.run(1) = 2
+T dbg line 21: b = Box{v: []}
+T dbg line 22: {v: 1} |> Box<Int>() = Box{v: 1}
+T
+C TestPipe_ARecordPipedIntoAValidatedStructIsChecked@13fc8f58
+A run main.nomi
+E 1
+N 0
+H 81047aacbfb2234a1df3756ac97fa2c56c67640a74300d7ea72269eb8e3a1a4f
+S -- main.nomi 181 --
+S struct Span
+S     low: Int
+S     high: Int
+S     when fn span -> span.low <= span.high
+S end
+S
+S enum Amount
+S     embeds Span
+S     Zero
+S end
+S
+S fn main()
+S     dbg Amount.Span({low: 3, high: 1})
+S end
+S
+S
+T --- stderr ---
+T error: this Span literal breaks its rule: `fn span -> span.low <= span.high` is false
+T   --> main.nomi:13:21
+T    |
+T 13 |     dbg Amount.Span({low: 3, high: 1})
+T    |                     ^^^^^^^^^^^^^^^^^
+T    = help: a literal is checked when the program is compiled; a value known only when it runs goes through `Span.option_from(...)`, an `Option<Span>`
+T
+C TestPipe_ARecordPipedIntoAValidatedStructIsChecked@283cb188
+A run main.nomi
+E 1
+N 0
+H a67ae0aad3bc84552540bb6aad162e403b6cd80e2f65b728c1aae1eee00905eb
+S -- main.nomi 188 --
+S struct Span
+S     low: Int
+S     high: Int
+S     when fn span -> span.low <= span.high
+S end
+S
+S enum Amount
+S     embeds Span
+S     Zero
+S end
+S
+S fn main()
+S     {low: 3, high: 1} |> Amount.Span() |> dbg
+S end
+S
+S
+T --- stderr ---
+T error: this Span literal breaks its rule: `fn span -> span.low <= span.high` is false
+T   --> main.nomi:13:5
+T    |
+T 13 |     {low: 3, high: 1} |> Amount.Span() |> dbg
+T    |     ^^^^^^^^^^^^^^^^^
+T    = help: a literal is checked when the program is compiled; a value known only when it runs goes through `Span.option_from(...)`, an `Option<Span>`
+T
+C TestPipe_ARecordPipedIntoAValidatedStructIsChecked@317a3cd2
+A run main.nomi
+E 1
+N 0
+H d2f646c03d98cf7f0cf07442c56774153b7b74cd9d5b4532eb2c41c55792b5b4
+S -- main.nomi 181 --
+S struct Span
+S     low: Int
+S     high: Int
+S     when fn span -> span.low <= span.high
+S end
+S
+S enum Amount
+S     embeds Span
+S     Zero
+S end
+S
+S fn main()
+S     {low: 3, high: 1} |> Span() |> dbg
+S end
+S
+S
+T --- stderr ---
+T error: this Span literal breaks its rule: `fn span -> span.low <= span.high` is false
+T   --> main.nomi:13:5
+T    |
+T 13 |     {low: 3, high: 1} |> Span() |> dbg
+T    |     ^^^^^^^^^^^^^^^^^
+T    = help: a literal is checked when the program is compiled; a value known only when it runs goes through `Span.option_from(...)`, an `Option<Span>`
+T
+C TestPipe_ARecordPipedIntoAValidatedStructIsChecked@3f0dd002
+A run main.nomi
+E 1
+N 0
+H 7ae8d072839f3561bfa882cf3765c041e4fa6b858809e80ce4910af94ac42370
+S -- main.nomi 165 --
+S struct Span
+S     low: Int
+S     high: Int
+S     when fn span -> span.low <= span.high
+S end
+S
+S enum Amount
+S     embeds Span
+S     Zero
+S end
+S
+S fn main()
+S     5 |> Span() |> dbg
+S end
+S
+S
+T --- stderr ---
+T error: Span expects an anonymous struct literal {...} matching its fields, got Int
+T   --> main.nomi:13:5
+T    |
+T 13 |     5 |> Span() |> dbg
+T    |     ^
+T
+C TestPipe_ARecordPipedIntoAValidatedStructIsChecked@693113b3
+A run main.nomi
+E 1
+N 0
+H c3d5cd12032d96cdb76b38dc552643f4dd8a159cd7f327c2ba1037543e89d494
+S -- main.nomi 198 --
+S struct Span
+S     low: Int
+S     high: Int
+S     when fn span -> span.low <= span.high
+S end
+S
+S enum Amount
+S     embeds Span
+S     Zero
+S end
+S
+S fn main()
+S     r = {low: 3, high: 1}
+S     r |> Amount.Span() |> dbg
+S end
+S
+S
+T --- stderr ---
+T error: Amount.Span(...) takes a literal: Span is a validated struct, and a record computed when the program runs may not satisfy its rule
+T   --> main.nomi:14:5
+T    |
+T 14 |     r |> Amount.Span() |> dbg
+T    |     ^
+T    = help: check the record with `Span.option_from(...)`, which is `Some` when it satisfies `fn span -> span.low <= span.high` and `None` when not
+T
+C TestPipe_ARecordPipedIntoAValidatedStructIsChecked@7861876b
+A run main.nomi
+E 1
+N 0
+H 42d0efa21525947fb525d6207cface291e25e3bd98609505d194c391f0ec69a4
+S -- main.nomi 191 --
+S struct Span
+S     low: Int
+S     high: Int
+S     when fn span -> span.low <= span.high
+S end
+S
+S enum Amount
+S     embeds Span
+S     Zero
+S end
+S
+S fn main()
+S     r = {low: 3, high: 1}
+S     r |> Span() |> dbg
+S end
+S
+S
+T --- stderr ---
+T error: Span(...) takes a literal: Span is a validated struct, and a record computed when the program runs may not satisfy its rule
+T   --> main.nomi:14:5
+T    |
+T 14 |     r |> Span() |> dbg
+T    |     ^
+T    = help: check the record with `Span.option_from(...)`, which is `Some` when it satisfies `fn span -> span.low <= span.high` and `None` when not
+T
+C TestPipe_ARecordPipedIntoAValidatedStructIsChecked@8af0b00f
+A run main.nomi
+E 1
+N 0
+H d066eea2b988d677a4d73a77b995590cbdbb0d201e40dda3755298c13d6f1373
+S -- main.nomi 158 --
+S struct Span
+S     low: Int
+S     high: Int
+S     when fn span -> span.low <= span.high
+S end
+S
+S enum Amount
+S     embeds Span
+S     Zero
+S end
+S
+S fn main()
+S     dbg Span(5)
+S end
+S
+S
+T --- stderr ---
+T error: Span expects an anonymous struct literal {...} matching its fields, got Int
+T   --> main.nomi:13:14
+T    |
+T 13 |     dbg Span(5)
+T    |              ^
+T
+C TestPipe_ARecordPipedIntoAValidatedStructIsChecked@a4efd0d8
+A run main.nomi
+E 0
+N 0
+H 781ce8a574c3b08bb78853e2881462a5cae97687fd6478e1e6cf38db3c047f8d
+S -- main.nomi 281 --
+S struct Span
+S     low: Int
+S     high: Int
+S     when fn span -> span.low <= span.high
+S end
+S
+S enum Amount
+S     embeds Span
+S     Zero
+S end
+S
+S fn main()
+S     {low: 1, high: 3} |> Span() |> dbg
+S     {low: 2, high: 2} |> Amount.Span() |> dbg
+S     a: Amount = {low: 1, high: 4} |> Span()
+S     dbg a
+S end
+S
+S
+T dbg line 13: {low: 1, high: 3} |> Span() = Span{low: 1, high: 3}
+T dbg line 14: {low: 2, high: 2} |> Amount.Span() = Span{low: 2, high: 2}
+T dbg line 16: a = Span{low: 1, high: 4}
+T
+C TestPipe_ARecordPipedIntoAValidatedStructIsChecked@a8cb6bce
+A run main.nomi
+E 1
+N 0
+H d4823c7cdc00d587b80e3ed8f8e34d059dcb8f8d7291e95f8d7beb84db5525b3
+S -- main.nomi 191 --
+S struct Span
+S     low: Int
+S     high: Int
+S     when fn span -> span.low <= span.high
+S end
+S
+S enum Amount
+S     embeds Span
+S     Zero
+S end
+S
+S fn main()
+S     r = {low: 3, high: 1}
+S     dbg Amount.Span(r)
+S end
+S
+S
+T --- stderr ---
+T error: Amount.Span(...) takes a literal: Span is a validated struct, and a record computed when the program runs may not satisfy its rule
+T   --> main.nomi:14:21
+T    |
+T 14 |     dbg Amount.Span(r)
+T    |                     ^
+T    = help: check the record with `Span.option_from(...)`, which is `Some` when it satisfies `fn span -> span.low <= span.high` and `None` when not
+T
+C TestPipe_ARecordPipedIntoAValidatedStructIsChecked@aeeda4f2
+A run main.nomi
+E 1
+N 0
+H 048702abed67cffdcdc7aa941548e00c74e18eb9f0e98c4f60ad71b13ba48ad0
+S -- main.nomi 174 --
+S struct Span
+S     low: Int
+S     high: Int
+S     when fn span -> span.low <= span.high
+S end
+S
+S enum Amount
+S     embeds Span
+S     Zero
+S end
+S
+S fn main()
+S     dbg Span({low: 3, high: 1})
+S end
+S
+S
+T --- stderr ---
+T error: this Span literal breaks its rule: `fn span -> span.low <= span.high` is false
+T   --> main.nomi:13:14
+T    |
+T 13 |     dbg Span({low: 3, high: 1})
+T    |              ^^^^^^^^^^^^^^^^^
+T    = help: a literal is checked when the program is compiled; a value known only when it runs goes through `Span.option_from(...)`, an `Option<Span>`
+T
+C TestPipe_ARecordPipedIntoAValidatedStructIsChecked@cab8df7c
+A run main.nomi
+E 1
+N 0
+H 71c36f56f9d58ca42084ea292641bd8b348ffe4bc3abb65dab057cabad1cf82a
+S -- main.nomi 172 --
+S struct Span
+S     low: Int
+S     high: Int
+S     when fn span -> span.low <= span.high
+S end
+S
+S enum Amount
+S     embeds Span
+S     Zero
+S end
+S
+S fn main()
+S     5 |> Amount.Span() |> dbg
+S end
+S
+S
+T --- stderr ---
+T error: Amount.Span expects an anonymous struct literal {...} matching its fields, got Int
+T   --> main.nomi:13:5
+T    |
+T 13 |     5 |> Amount.Span() |> dbg
+T    |     ^
+T
+C TestPipe_ARecordPipedIntoAValidatedStructIsChecked@d012d674
+A run main.nomi
+E 1
+N 0
+H b6783376f72599d7381beeb09906a72427d677bd3d2bea11fca362aa56a466c0
+S -- main.nomi 165 --
+S struct Span
+S     low: Int
+S     high: Int
+S     when fn span -> span.low <= span.high
+S end
+S
+S enum Amount
+S     embeds Span
+S     Zero
+S end
+S
+S fn main()
+S     dbg Amount.Span(5)
+S end
+S
+S
+T --- stderr ---
+T error: Amount.Span expects an anonymous struct literal {...} matching its fields, got Int
+T   --> main.nomi:13:21
+T    |
+T 13 |     dbg Amount.Span(5)
+T    |                     ^
+T
+C TestPipe_ARecordPipedIntoAValidatedStructIsChecked@f54668d7
+A run main.nomi
+E 1
+N 0
+H 64d4097da0e47a947c9f08aedad9ff3aada87292a06553039256df345991f165
+S -- main.nomi 184 --
+S struct Span
+S     low: Int
+S     high: Int
+S     when fn span -> span.low <= span.high
+S end
+S
+S enum Amount
+S     embeds Span
+S     Zero
+S end
+S
+S fn main()
+S     r = {low: 3, high: 1}
+S     dbg Span(r)
+S end
+S
+S
+T --- stderr ---
+T error: Span(...) takes a literal: Span is a validated struct, and a record computed when the program runs may not satisfy its rule
+T   --> main.nomi:14:14
+T    |
+T 14 |     dbg Span(r)
+T    |              ^
+T    = help: check the record with `Span.option_from(...)`, which is `Some` when it satisfies `fn span -> span.low <= span.high` and `None` when not
+T

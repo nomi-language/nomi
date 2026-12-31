@@ -1,0 +1,122 @@
+# Programs that tests of the Go compiler and engine ran, and what each prints.
+# rust/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 5
+declared-cases 0
+failing 0
+C TestIRReduceBody_EmptyAndRepeatedFilter@93905220
+A run main.nomi
+E 0
+N 0
+H d00c2529787e73d8b9816f5f2fbca8bd319382cee496fa783e1d0f9bee83eae5
+S -- main.nomi 295 --
+S import std::io
+S fn empty() -> List<Int>
+S     []
+S end
+S fn main()
+S  xs = Iter.filter([1, 2, 3], fn n ->
+S      io.print(n)
+S      n > 1
+S  end)
+S  io.print("created")
+S  io.print(Iter.reduce(xs, 0, fn acc, n -> acc + n))
+S  io.inspect(Iter.to_list(xs))
+S  io.print(Iter.reduce(empty(), 7, fn acc, n -> acc + n))
+S end
+S
+S
+T created
+T 1
+T 2
+T 3
+T 5
+T 1
+T 2
+T 3
+T [2, 3]
+T 7
+T
+C TestIRReduceBody_FilterMapReduce@c274cdd2
+A run main.nomi
+E 0
+N 0
+H 7ea9844ae84eccbf55e8330640865e36c43521e45a1baec24233327aab7e6595
+S -- main.nomi 182 --
+S import std::io
+S fn main()
+S  xs = [1, 2, 3, 4, 5]
+S  answer = xs
+S  |> Iter.filter(fn n -> n > 2)
+S  |> Iter.map(fn n -> n * n)
+S  |> Iter.reduce(0, fn acc, n -> acc + n)
+S  io.print(answer)
+S end
+S
+S
+T 50
+T
+C TestIRReduceBody_NestedIndependentSeeds@ef35c902
+A run main.nomi
+E 0
+N 0
+H a737da4882749cf1706e40662641df964aeb7fb3311242782663c76ad8fb3593
+S -- main.nomi 145 --
+S import std::io
+S fn main()
+S  io.print(Iter.reduce([1, 2], 100, fn outer, n ->
+S   outer + Iter.reduce([3, 4], n, fn inner, x -> inner + x)
+S  end))
+S end
+S
+S
+T 117
+T
+C TestIRReduceBody_NestedMapSourceRuns@43141830
+A run main.nomi
+E 0
+N 0
+H 25d4f2a86deb5e2574bb3210b67bb24fcc4afb19f93a7b65a057daa874a9d18e
+S -- main.nomi 104 --
+S import std::io
+S fn main()
+S     io.print(Iter.reduce({1 => {2 => 3}}, 10, fn acc, p -> acc + p.first))
+S end
+S
+S
+T 11
+T
+C TestIRReduceBody_SeedScopeAndOrder@5ec8eb1f
+A run main.nomi
+E 0
+N 0
+H 2bdec3acbb07d1608591f113c21621d64755b64d5cbb7a89844665643365e778
+S -- main.nomi 314 --
+S import std::io
+S fn source() -> List<Int>
+S     io.print("source")
+S     [1, 2]
+S end
+S fn seed(n: Int) -> Int
+S     io.print("seed")
+S     n
+S end
+S fn main()
+S  x = 10
+S  io.print(Iter.reduce(source(), seed(x), fn acc, x ->
+S      io.print(x)
+S      acc + x
+S  end))
+S  io.print(Iter.reduce([4, 5, 6], 0, fn acc: Int, n: Int -> acc + n))
+S end
+S
+S
+T source
+T seed
+T 1
+T 2
+T 13
+T 15
+T

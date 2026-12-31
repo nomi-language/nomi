@@ -1,0 +1,543 @@
+# Programs that tests of the Go compiler and engine ran, and what each prints.
+# rust/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 7
+declared-cases 0
+failing 0
+C TestOpaque_APatternReadsAnEmbeddedOpaqueTypeOnlyInItsFile@170c07f6
+A run main.nomi
+E 1
+N 0
+H f6a97e3f7ef3bcd3adf89f9a6911956e27fd157891ad493d3f0d92ba43cb9878
+S -- lib.nomi 498 --
+S pub opaque type Meters Int end
+S
+S pub opaque struct Box
+S     w: Int
+S     h: Int
+S end
+S
+S pub opaque type Ids List<Int> end
+S
+S pub enum Own
+S     embeds Meters
+S     embeds Box
+S     embeds Ids
+S end
+S
+S pub fn meters(n: Int) -> Meters
+S     Meters(n)
+S end
+S
+S pub fn box(w: Int, h: Int) -> Box
+S     Box{w:, h:}
+S end
+S
+S pub fn ids(xs: List<Int>) -> Ids
+S     Ids(xs)
+S end
+S
+S pub fn inside(o: Own) -> Int
+S     case o
+S         .Meters(n)   -> n
+S         .Box{w:, h:} -> w * h
+S         .Ids[x, ..]  -> x
+S         .Ids[]       -> 0
+S     end
+S end
+S
+S -- main.nomi 265 --
+S import
+S     std::io
+S     lib.{self, Box, Ids, Meters}
+S end
+S
+S enum Len
+S     embeds Meters
+S     embeds Box
+S     embeds Ids
+S     Zero
+S end
+S
+S fn read(l: Len) -> Int
+S     case l
+S         .Ids[x, ..] -> x
+S         _ -> 0
+S     end
+S end
+S
+S fn main()
+S     io.inspect(read(lib.meters(1)))
+S end
+S
+S
+T --- stderr ---
+T error: cannot destructure opaque type 'Ids' outside `lib.nomi`
+T   --> main.nomi:15:9
+T    |
+T 15 |         .Ids[x, ..] -> x
+T    |         ^
+T
+C TestOpaque_APatternReadsAnEmbeddedOpaqueTypeOnlyInItsFile@5a4b1151
+A run main.nomi
+E 0
+N 0
+H d481576366d88efbca53baa9b4ddc57d9b7d6a88dd5548c12508f53a0415f466
+S -- lib.nomi 498 --
+S pub opaque type Meters Int end
+S
+S pub opaque struct Box
+S     w: Int
+S     h: Int
+S end
+S
+S pub opaque type Ids List<Int> end
+S
+S pub enum Own
+S     embeds Meters
+S     embeds Box
+S     embeds Ids
+S end
+S
+S pub fn meters(n: Int) -> Meters
+S     Meters(n)
+S end
+S
+S pub fn box(w: Int, h: Int) -> Box
+S     Box{w:, h:}
+S end
+S
+S pub fn ids(xs: List<Int>) -> Ids
+S     Ids(xs)
+S end
+S
+S pub fn inside(o: Own) -> Int
+S     case o
+S         .Meters(n)   -> n
+S         .Box{w:, h:} -> w * h
+S         .Ids[x, ..]  -> x
+S         .Ids[]       -> 0
+S     end
+S end
+S
+S -- main.nomi 827 --
+S import
+S     std::io
+S     lib.{self, Box, Ids, Meters}
+S end
+S
+S enum Len
+S     embeds Meters
+S     embeds Box
+S     embeds Ids
+S     Zero
+S end
+S
+S fn kind(l: Len) -> String
+S     case l
+S         .Meters(_) -> "meters"
+S         .Box{}     -> "box"
+S         .Ids(_)    -> "ids"
+S         .Zero      -> "zero"
+S     end
+S end
+S
+S fn whole(l: Len) -> Option<Box>
+S     case l
+S         .Box(b) -> Some(b)
+S         _       -> None
+S     end
+S end
+S
+S fn narrowed(value: Len) -> Meters
+S     case value
+S         .Meters(_) -> value
+S         _          -> lib.meters(0)
+S     end
+S end
+S
+S fn main()
+S     io.inspect([kind(lib.meters(5)), kind(lib.box(2, 3)), kind(lib.ids([7])), kind(Len.Zero)])
+S     io.inspect(whole(lib.box(2, 3)))
+S     io.inspect(narrowed(lib.meters(4)) == lib.meters(4))
+S     io.inspect([lib.inside(lib.meters(6)), lib.inside(lib.box(2, 3)), lib.inside(lib.ids([7]))])
+S end
+S
+S
+T ["meters", "box", "ids", "zero"]
+T Some(<opaque Box>)
+T True
+T [6, 6, 7]
+T
+C TestOpaque_APatternReadsAnEmbeddedOpaqueTypeOnlyInItsFile@9ad94286
+A run main.nomi
+E 1
+N 0
+H 6ded8cc786daa4f59efa5d2fece78ea0f101f9714d3a43d173532f484cd347b9
+S -- lib.nomi 498 --
+S pub opaque type Meters Int end
+S
+S pub opaque struct Box
+S     w: Int
+S     h: Int
+S end
+S
+S pub opaque type Ids List<Int> end
+S
+S pub enum Own
+S     embeds Meters
+S     embeds Box
+S     embeds Ids
+S end
+S
+S pub fn meters(n: Int) -> Meters
+S     Meters(n)
+S end
+S
+S pub fn box(w: Int, h: Int) -> Box
+S     Box{w:, h:}
+S end
+S
+S pub fn ids(xs: List<Int>) -> Ids
+S     Ids(xs)
+S end
+S
+S pub fn inside(o: Own) -> Int
+S     case o
+S         .Meters(n)   -> n
+S         .Box{w:, h:} -> w * h
+S         .Ids[x, ..]  -> x
+S         .Ids[]       -> 0
+S     end
+S end
+S
+S -- main.nomi 276 --
+S import
+S     std::io
+S     lib.{self, Box, Ids, Meters}
+S end
+S
+S enum Len
+S     embeds Meters
+S     embeds Box
+S     embeds Ids
+S     Zero
+S end
+S
+S fn read(l: Len) -> Int
+S     case l
+S         .Ids(xs) -> List.length(xs)
+S         _ -> 0
+S     end
+S end
+S
+S fn main()
+S     io.inspect(read(lib.meters(1)))
+S end
+S
+S
+T --- stderr ---
+T error: cannot destructure opaque type 'Ids' outside `lib.nomi`
+T   --> main.nomi:15:9
+T    |
+T 15 |         .Ids(xs) -> List.length(xs)
+T    |         ^
+T
+C TestOpaque_APatternReadsAnEmbeddedOpaqueTypeOnlyInItsFile@d1055a73
+A run main.nomi
+E 1
+N 0
+H 1e3a9fd1392b8a46990f904b24991782a214682e2b68dfd934142cf4cc9c58ce
+S -- lib.nomi 498 --
+S pub opaque type Meters Int end
+S
+S pub opaque struct Box
+S     w: Int
+S     h: Int
+S end
+S
+S pub opaque type Ids List<Int> end
+S
+S pub enum Own
+S     embeds Meters
+S     embeds Box
+S     embeds Ids
+S end
+S
+S pub fn meters(n: Int) -> Meters
+S     Meters(n)
+S end
+S
+S pub fn box(w: Int, h: Int) -> Box
+S     Box{w:, h:}
+S end
+S
+S pub fn ids(xs: List<Int>) -> Ids
+S     Ids(xs)
+S end
+S
+S pub fn inside(o: Own) -> Int
+S     case o
+S         .Meters(n)   -> n
+S         .Box{w:, h:} -> w * h
+S         .Ids[x, ..]  -> x
+S         .Ids[]       -> 0
+S     end
+S end
+S
+S -- main.nomi 264 --
+S import
+S     std::io
+S     lib.{self, Box, Ids, Meters}
+S end
+S
+S enum Len
+S     embeds Meters
+S     embeds Box
+S     embeds Ids
+S     Zero
+S end
+S
+S fn read(l: Len) -> Int
+S     case l
+S         .Meters(n) -> n
+S         _ -> 0
+S     end
+S end
+S
+S fn main()
+S     io.inspect(read(lib.meters(1)))
+S end
+S
+S
+T --- stderr ---
+T error: cannot destructure opaque type 'Meters' outside `lib.nomi`
+T   --> main.nomi:15:9
+T    |
+T 15 |         .Meters(n) -> n
+T    |         ^
+T
+C TestOpaque_APatternReadsAnEmbeddedOpaqueTypeOnlyInItsFile@e97798b4
+A run main.nomi
+E 1
+N 0
+H 39df8e71233af481361b640885e7a7ef6e2f0681686e5fc140739a7a17cd5b1b
+S -- lib.nomi 498 --
+S pub opaque type Meters Int end
+S
+S pub opaque struct Box
+S     w: Int
+S     h: Int
+S end
+S
+S pub opaque type Ids List<Int> end
+S
+S pub enum Own
+S     embeds Meters
+S     embeds Box
+S     embeds Ids
+S end
+S
+S pub fn meters(n: Int) -> Meters
+S     Meters(n)
+S end
+S
+S pub fn box(w: Int, h: Int) -> Box
+S     Box{w:, h:}
+S end
+S
+S pub fn ids(xs: List<Int>) -> Ids
+S     Ids(xs)
+S end
+S
+S pub fn inside(o: Own) -> Int
+S     case o
+S         .Meters(n)   -> n
+S         .Box{w:, h:} -> w * h
+S         .Ids[x, ..]  -> x
+S         .Ids[]       -> 0
+S     end
+S end
+S
+S -- main.nomi 272 --
+S import
+S     std::io
+S     lib.{self, Box, Ids, Meters}
+S end
+S
+S enum Len
+S     embeds Meters
+S     embeds Box
+S     embeds Ids
+S     Zero
+S end
+S
+S fn read(l: Len) -> Int
+S     case l
+S         .Box({w:, h:}) -> w + h
+S         _ -> 0
+S     end
+S end
+S
+S fn main()
+S     io.inspect(read(lib.meters(1)))
+S end
+S
+S
+T --- stderr ---
+T error: cannot destructure opaque type 'Box' outside `lib.nomi`
+T   --> main.nomi:15:14
+T    |
+T 15 |         .Box({w:, h:}) -> w + h
+T    |              ^
+T
+C TestOpaque_APatternReadsAnEmbeddedOpaqueTypeOnlyInItsFile@fa51374f
+A run main.nomi
+E 1
+N 0
+H 7fcb1fde8409f89ec80ca9e55d2f5e6f4a57725de0621e0204846c34ea6456c3
+S -- lib.nomi 498 --
+S pub opaque type Meters Int end
+S
+S pub opaque struct Box
+S     w: Int
+S     h: Int
+S end
+S
+S pub opaque type Ids List<Int> end
+S
+S pub enum Own
+S     embeds Meters
+S     embeds Box
+S     embeds Ids
+S end
+S
+S pub fn meters(n: Int) -> Meters
+S     Meters(n)
+S end
+S
+S pub fn box(w: Int, h: Int) -> Box
+S     Box{w:, h:}
+S end
+S
+S pub fn ids(xs: List<Int>) -> Ids
+S     Ids(xs)
+S end
+S
+S pub fn inside(o: Own) -> Int
+S     case o
+S         .Meters(n)   -> n
+S         .Box{w:, h:} -> w * h
+S         .Ids[x, ..]  -> x
+S         .Ids[]       -> 0
+S     end
+S end
+S
+S -- main.nomi 262 --
+S import
+S     std::io
+S     lib.{self, Box, Ids, Meters}
+S end
+S
+S enum Len
+S     embeds Meters
+S     embeds Box
+S     embeds Ids
+S     Zero
+S end
+S
+S fn read(l: Len) -> Int
+S     case l
+S         .Box{w:} -> w
+S         _ -> 0
+S     end
+S end
+S
+S fn main()
+S     io.inspect(read(lib.meters(1)))
+S end
+S
+S
+T --- stderr ---
+T error: cannot destructure opaque type 'Box' outside `lib.nomi`
+T   --> main.nomi:15:9
+T    |
+T 15 |         .Box{w:} -> w
+T    |         ^
+T
+C TestOpaque_APatternReadsAnEmbeddedOpaqueTypeOnlyInItsFile@fcff4374
+A run main.nomi
+E 1
+N 0
+H 1edda617c3db44047978ecb8dbc2653a2d2530b847bea5df12a02068be67acbb
+S -- lib.nomi 498 --
+S pub opaque type Meters Int end
+S
+S pub opaque struct Box
+S     w: Int
+S     h: Int
+S end
+S
+S pub opaque type Ids List<Int> end
+S
+S pub enum Own
+S     embeds Meters
+S     embeds Box
+S     embeds Ids
+S end
+S
+S pub fn meters(n: Int) -> Meters
+S     Meters(n)
+S end
+S
+S pub fn box(w: Int, h: Int) -> Box
+S     Box{w:, h:}
+S end
+S
+S pub fn ids(xs: List<Int>) -> Ids
+S     Ids(xs)
+S end
+S
+S pub fn inside(o: Own) -> Int
+S     case o
+S         .Meters(n)   -> n
+S         .Box{w:, h:} -> w * h
+S         .Ids[x, ..]  -> x
+S         .Ids[]       -> 0
+S     end
+S end
+S
+S -- main.nomi 267 --
+S import
+S     std::io
+S     lib.{self, Box, Ids, Meters}
+S end
+S
+S enum Len
+S     embeds Meters
+S     embeds Box
+S     embeds Ids
+S     Zero
+S end
+S
+S fn read(l: Len) -> Int
+S     case l
+S         Len.Meters(n) -> n
+S         _ -> 0
+S     end
+S end
+S
+S fn main()
+S     io.inspect(read(lib.meters(1)))
+S end
+S
+S
+T --- stderr ---
+T error: cannot destructure opaque type 'Meters' outside `lib.nomi`
+T   --> main.nomi:15:9
+T    |
+T 15 |         Len.Meters(n) -> n
+T    |         ^^^
+T

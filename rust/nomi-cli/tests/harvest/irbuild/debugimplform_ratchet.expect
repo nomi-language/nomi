@@ -1,0 +1,88 @@
+# Programs that tests of the Go compiler and engine ran, and what each prints.
+# rust/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 3
+declared-cases 0
+failing 0
+C TestNoteDebugImpl_ATypeDeclaredInABody@f4148850
+A run main.nomi
+E 0
+N 0
+H 82d49a11c406a98a4de7cfd2bb75183d143efb85ea2c380c6ff270afd5cccb52
+S -- main.nomi 130 --
+S fn main()
+S     enum Shape
+S         Circle Int
+S         Dot
+S     end
+S
+S     dbg (Shape.Dot, Shape.Circle(2))
+S     dbg Some(Shape.Dot)
+S end
+S
+S
+T dbg line 7: (Shape.Dot, Shape.Circle(2)) = (Dot, Circle(2))
+T dbg line 8: Some(Shape.Dot) = Some(Dot)
+T
+C TestNoteDebugImpl_AnEmbeddedDistinct@b7355d4e
+A run main.nomi
+E 0
+N 0
+H 7b69c7ab0704fb18f255aa932d7ba51bfcc8aa0431f38dcea138fea8afea0278
+S -- main.nomi 319 --
+S import std::io
+S
+S type Tag String end
+S
+S enum Shape
+S     embeds Tag
+S     Dot
+S end
+S
+S interface Says
+S     fn says(value: self) -> String
+S end
+S
+S impl Says for Shape
+S     fn says(_: Shape) -> String
+S         "shape"
+S     end
+S end
+S
+S struct Holder
+S     v: Says
+S end
+S
+S fn main()
+S     h = Holder{v: Shape.Dot}
+S     io.print(Debug.inspect(h.v))
+S end
+S
+S
+T Dot
+T
+C TestNoteDebugImpl_AnUnlistedClassFails@d7a50672
+A run main.nomi
+E 0
+N 0
+H bfaba30db137996cb8b2e2bca034424bb038e7ec30476aefc53739ef74e08f66
+S -- main.nomi 171 --
+S struct Widget
+S     weight: Int
+S end
+S
+S impl Debug for Widget
+S     fn inspect(w: Widget) -> String
+S         "w${w.weight}"
+S     end
+S end
+S
+S fn main()
+S     dbg [Widget{weight: 1}]
+S end
+S
+S
+T dbg line 12: [Widget{weight: 1}] = [w1]
+T

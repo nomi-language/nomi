@@ -1,0 +1,487 @@
+# Programs that tests of the Go compiler and engine ran, and what each prints.
+# rust/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 9
+declared-cases 1
+failing 1
+C TestIRBoxedExistential_DebugOfEmbedsEnumWithItsOwnDebug@285f02f9
+A run main.nomi
+E 0
+N 0
+H 43638bee245f92d8ecd5fc9d9e30e0eb6e272281869326797d54df9adf2f30e4
+S -- main.nomi 926 --
+S import std::io
+S
+S interface Says
+S     fn says(s: self) -> String
+S end
+S
+S struct Circle
+S     r: Int
+S end
+S
+S impl Debug for Circle
+S     fn inspect(c: Circle) -> String
+S         "circle ${c.r}"
+S     end
+S end
+S
+S impl Says for Circle
+S     fn says(_c: Circle) -> String
+S         "circle"
+S     end
+S end
+S
+S enum Shape
+S     embeds Circle
+S     Dot
+S end
+S
+S impl Says for Shape
+S     fn says(_s: Shape) -> String
+S         "shape"
+S     end
+S end
+S
+S impl Debug for Shape
+S     fn inspect(s: Shape) -> String
+S         case s
+S             .Circle{r:} -> "a shape of radius ${r}"
+S             .Dot -> "a dot"
+S         end
+S     end
+S end
+S
+S fn shape(r: Int) -> Shape
+S     Circle{r:}
+S end
+S
+S fn main()
+S     s: Says = shape(4)
+S     io.print(Debug.inspect(s))
+S     d: Says = Shape.Dot
+S     io.print(Debug.inspect(d))
+S     c: Says = Circle{r: 2}
+S     io.print(Debug.inspect(c))
+S     io.print(Debug.inspect([s, d, c]))
+S     g: Debug = shape(6)
+S     io.print(Debug.inspect(g))
+S     io.inspect(s)
+S     dbg(s)
+S end
+S
+T a shape of radius 4
+T a dot
+T circle 2
+T [a shape of radius 4, a dot, circle 2]
+T a shape of radius 6
+T a shape of radius 4
+T dbg line 58: s = a shape of radius 4
+T
+C TestIRBoxedExistential_DisplayOfAContainerOfAnEmbedsEnum@e9f45f57
+A run main.nomi
+E 0
+N 0
+H 5be81fe6a73cb6342b6ecac6e2b342c52f8402e4c8df67dad40d37bffe173e86
+S -- main.nomi 801 --
+S import std::io
+S struct Circle
+S   r: Int
+S end
+S enum Shape
+S   embeds Circle
+S   Dot
+S end
+S impl Display for Circle
+S   fn to_string(c: Circle) -> String
+S     "circle ${c.r}"
+S   end
+S end
+S impl Display for Shape
+S   fn to_string(s: Shape) -> String
+S     case s
+S       .Circle{r:} -> "shape ${r}"
+S       .Dot -> "dot"
+S     end
+S   end
+S end
+S fn shape(r: Int) -> Shape
+S   Circle{r:}
+S end
+S fn show(d: Display) -> String
+S   "${d}"
+S end
+S fn main()
+S   d: Display = [shape(1), Shape.Dot]
+S   io.print(Display.to_string(d))
+S   io.print(show(d))
+S   io.print("${[shape(1), Shape.Dot]}")
+S   n: Display = [[shape(2)], []]
+S   io.print(Display.to_string(n))
+S   v: Display = Vector[shape(3)]
+S   io.print(Display.to_string(v))
+S   m: Display = {shape(4) => [shape(5)]}
+S   io.print(Display.to_string(m))
+S   xs: List<Display> = [[shape(6)], [7]]
+S   io.print("${xs}")
+S end
+S
+T [shape 1, dot]
+T [shape 1, dot]
+T [shape 1, dot]
+T [[shape 2], []]
+T Vector[shape 3]
+T {shape 4 => [shape 5]}
+T [[shape 6], [7]]
+T
+C TestIRBoxedExistential_DisplayOfAStdContainerWithItsOwnImpl@14720576
+A run main.nomi
+E 0
+N 0
+H 3c532d52603f09d2fc3100ee7c8cba12adfa554be491572a14e9f90b86058e22
+S -- main.nomi 653 --
+S import std::io
+S struct Circle
+S   r: Int
+S end
+S enum Shape
+S   embeds Circle
+S   Dot
+S end
+S impl Display for Shape
+S   fn to_string(s: Shape) -> String
+S     case s
+S       .Circle{r:} -> "shape ${r}"
+S       .Dot -> "dot"
+S     end
+S   end
+S end
+S fn shape(r: Int) -> Shape
+S   Circle{r:}
+S end
+S fn show(d: Display) -> String
+S   "${d}"
+S end
+S fn main()
+S   s: Display = Set[1, 2]
+S   io.print(Display.to_string(s))
+S   m: Display = Some(shape(1))
+S   io.print(show(m))
+S   r: Result<Int, String> = Err("bad")
+S   e: Display = r
+S   io.print(show(e))
+S   xs: List<Display> = [Some(1), Some([shape(2)])]
+S   io.print("${xs}")
+S   n: Display = Some(1)
+S   o: Display = Some(1)
+S   io.print(Bool.to_string(n == o))
+S end
+S
+T Set[1, 2]
+T Some(shape 1)
+T Err(bad)
+T [Some(1), Some([shape 2])]
+T True
+T
+C TestIRBoxedExistential_EmbedsEnumSourceAsIterOfDisplay@18dfda76
+A run main.nomi
+E 0
+N 0
+H ed8d7aa15331612ce2a5956257ebd35ec9b08e022ca4f9ce0354a28863056d4d
+S -- main.nomi 510 --
+S import std::io
+S struct Circle
+S   r: Int
+S end
+S enum Shape
+S   embeds Circle
+S   Dot
+S end
+S impl Display for Shape
+S   fn to_string(s: Shape) -> String
+S     case s
+S       .Circle{r:} -> "shape ${r}"
+S       .Dot -> "dot"
+S     end
+S   end
+S end
+S fn one() -> Shape
+S   Circle{r: 1}
+S end
+S fn show(xs: Iter<Display>) -> String
+S   xs |> Iter.map(Display.to_string) |> String.join(",")
+S end
+S fn main()
+S   shapes: List<Shape> = [one(), Shape.Dot]
+S   io.print(show(shapes))
+S   io.print(show(Set[one()]))
+S   io.print(show(Iter.map(shapes, fn s -> s)))
+S end
+S
+T shape 1,dot
+T shape 1
+T shape 1,dot
+T
+C TestIRBoxedExistential_OnlyWhereTheValueNamesNoImpl@b6539945
+A run main.nomi
+E 0
+N 0
+H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+S -- main.nomi 817 --
+S interface Show
+S     fn show(value: self) -> String
+S end
+S
+S struct P
+S     x: Int
+S end
+S
+S enum Coin
+S     Penny
+S     Dime
+S end
+S
+S struct Circle
+S     r: Int
+S end
+S
+S enum Shape
+S     embeds Circle
+S     Dot
+S end
+S
+S impl Show for P
+S     fn show(p: P) -> String
+S         "p${p.x}"
+S     end
+S end
+S
+S impl Show for Coin
+S     fn show(_c: Coin) -> String
+S         "coin"
+S     end
+S end
+S
+S impl Show for Int
+S     fn show(n: Int) -> String
+S         "i${n}"
+S     end
+S end
+S
+S impl Show for Shape
+S     fn show(_s: Shape) -> String
+S         "shape"
+S     end
+S end
+S
+S impl Show for List<T> where T: Show
+S     fn show(xs: List<T>) -> String
+S         xs |> Iter.map(T.show) |> String.join(" ")
+S     end
+S end
+S
+S fn plain() -> List<Show>
+S     [P{x: 1}, Coin.Penny, 3]
+S end
+S
+S fn boxed() -> List<Show>
+S     s: Shape = Circle{r: 1}
+S     [[1], s, [[2]]]
+S end
+S
+S fn main()
+S     _ = plain()
+S     _ = boxed()
+S end
+S
+S
+T
+C TestIRBoxedExistential_RendersAsTheValue@c8deae08
+A test --all --timeout 0 boxed_test.nomi
+E 1
+N 1
+H 71c1598ccd5975b16c9ff02ced124863b8fe29c4b78081822c98fba9b45f9577
+S -- boxed_test.nomi 288 --
+S import std::io
+S
+S interface Show
+S   fn show(value: self) -> String
+S end
+S
+S impl Show for List<T>
+S   fn show(xs: List<T>) -> String
+S     "n${Iter.count(xs)}"
+S   end
+S end
+S
+S test "rows"
+S   a: Show = [1, 2]
+S   dbg(a)
+S   io.inspect(a)
+S   xs: List<Show> = [a]
+S   ys: List<Show> = [["s"]]
+S   assert xs == ys
+S end
+S
+S
+T FAIL boxed_test.nomi :: rows
+T   dbg line 15: a = [1, 2]
+T   [1, 2]
+T   line 19: assertion failed
+T     assert xs == ys
+T     values:
+T       xs
+T         = [[1, 2]]
+T       ys
+T         = [["s"]]
+T test result: FAILED. 0 passed, 1 failed
+T
+C TestIRBoxedExistential_StdInterfacesBoxOnlyWhereTheValueNamesNoImpl@d2470028
+A run main.nomi
+E 0
+N 0
+H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+S -- main.nomi 853 --
+S struct P
+S     x: Int
+S end
+S
+S enum Coin
+S     Penny
+S     Dime
+S end
+S
+S struct Circle
+S     r: Int
+S end
+S
+S enum Shape
+S     embeds Circle
+S     Dot
+S end
+S
+S impl Display for P
+S     fn to_string(p: P) -> String
+S         "p${p.x}"
+S     end
+S end
+S
+S impl Display for Coin
+S     fn to_string(_c: Coin) -> String
+S         "coin"
+S     end
+S end
+S
+S impl Display for Shape
+S     fn to_string(_s: Shape) -> String
+S         "shape"
+S     end
+S end
+S
+S fn plain() -> List<Display>
+S     [P{x: 1}, Coin.Penny, 3, "s"]
+S end
+S
+S fn plain_debug() -> List<Debug>
+S     [P{x: 1}, Coin.Penny, 3]
+S end
+S
+S fn boxed() -> List<Display>
+S     s: Shape = Circle{r: 1}
+S     ints: List<Int> = []
+S     strings: List<String> = []
+S     [ints, strings, s, {"a" => 1}]
+S end
+S
+S fn boxed_debug() -> List<Debug>
+S     s: Shape = Circle{r: 1}
+S     [[1], Some(2), s]
+S end
+S
+S fn main()
+S     _ = plain()
+S     _ = plain_debug()
+S     _ = boxed()
+S     _ = boxed_debug()
+S end
+S
+S
+T
+C TestIRExistentialBounds_CompareAndHashAsTheMachineDoes@4e35c41c
+A run main.nomi
+E 0
+N 0
+H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+S -- main.nomi 510 --
+S interface Show
+S     fn show(value: self) -> String
+S end
+S
+S struct P
+S     x: Int
+S end
+S
+S impl Show for P
+S     fn show(p: P) -> String
+S         "p${p.x}"
+S     end
+S end
+S
+S fn same?<T>(a: T, b: T) -> Bool where T: Equatable
+S     Equatable.equal?(a, b)
+S end
+S
+S fn bucket<T>(x: T) -> Int where T: Hashable
+S     Hashable.hash(x)
+S end
+S
+S fn held?(a: Show, b: Show) -> Bool
+S     Equatable.equal?(a, b) and Hashable.hash(a) == Hashable.hash(b)
+S end
+S
+S fn main()
+S     a: Show = P{x: 1}
+S     _ = held?(a, a)
+S     _ = same?(a, a)
+S     _ = bucket(a)
+S end
+S
+S
+T
+C TestIRExistentialEquality_IsOneInterfaceComparison@63626193
+A run main.nomi
+E 0
+N 0
+H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+S -- main.nomi 348 --
+S interface Show
+S     fn show(value: self) -> String
+S end
+S
+S struct P
+S     x: Int
+S end
+S
+S impl Show for P
+S     fn show(p: P) -> String
+S         "p${p.x}"
+S     end
+S end
+S
+S fn held?(a: Show, b: Show) -> Bool
+S     a == b and not (a != b)
+S end
+S
+S fn plain?(a: P, b: P) -> Bool
+S     a == b
+S end
+S
+S fn main()
+S     _ = held?(P{x: 1}, P{x: 1})
+S     _ = plain?(P{x: 1}, P{x: 1})
+S end
+S
+S
+T

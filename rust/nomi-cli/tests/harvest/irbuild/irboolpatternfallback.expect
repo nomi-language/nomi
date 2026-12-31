@@ -1,0 +1,32 @@
+# Programs that tests of the Go compiler and engine ran, and what each prints.
+# rust/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 1
+declared-cases 0
+failing 0
+C TestIRBoolPattern_SingletonPayloadBindsAMarker@27e8ce10
+A run main.nomi
+E 0
+N 0
+H f427aa305b45a8a7e87f3b06610e0c4004c8721a034094d16a8fb55196d8a832
+S -- main.nomi 193 --
+S import std::io
+S
+S fn choose(b: Bool) -> String
+S   case b
+S     Bool.True(x) -> Debug.inspect(x)
+S     Bool.False(_) -> "no"
+S   end
+S end
+S
+S fn main()
+S   io.print(choose(True))
+S   io.print(choose(False))
+S end
+S
+S
+T True
+T no
+T

@@ -1,0 +1,105 @@
+# Programs that tests of the Go compiler and engine ran, and what each prints.
+# rust/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 1
+declared-cases 5
+failing 1
+C TestTest_AnAssertionInAConcurrentBlockIsTheFunctions@e9d2b7e2
+A test --all --timeout 0 main.nomi
+E 1
+N 5
+H 9b1dab31bf9abb6736256feddd76bd6ff1a9428560ded0c71d42759cd7a65e77
+S -- main.nomi 1428 --
+S import std::actors.{Actor}
+S import std::assertions.{AssertionFailure}
+S import std::duration.{Duration}
+S import std::io
+S import std::tasks.{Task}
+S import std::timer
+S
+S fn slow() -> Int
+S   timer.sleep(Duration.seconds(5))
+S   io.print("slow finished")
+S   7
+S end
+S
+S fn checked() -> Result<Int, AssertionFailure>
+S   n = concurrent scope
+S     s = Task.spawn(scope, fn -> slow())
+S     t = Task.spawn(scope, fn -> 1)
+S     x = Task.await(t)
+S     assert x == 2
+S     x + Task.await(s)
+S   end
+S   io.print("after the block")
+S   Ok(n)
+S end
+S
+S test "the function's value is the failure"
+S   refute checked()
+S end
+S
+S test "an assertion in a test's block fails the case"
+S   _n = concurrent scope
+S     s = Task.spawn(scope, fn -> slow())
+S     t = Task.spawn(scope, fn -> 1)
+S     x = Task.await(t)
+S     assert x == 2
+S     x + Task.await(s)
+S   end
+S   io.print("after the block")
+S end
+S
+S test "a failed assertion closes the block's actors as its end does"
+S   concurrent scope
+S     _ = Actor.new(scope, 0, on_stop: fn n -> io.print("stopped at ${n}"))
+S     x = 1
+S     assert x == 2
+S   end
+S end
+S
+S test "a failed try closes them too"
+S   concurrent scope
+S     _ = Actor.new(scope, 1, on_stop: fn n -> io.print("stopped at ${n}"))
+S     failed: Result<Int, String> = Err("no")
+S     n = try failed
+S     assert n == 1
+S   end
+S end
+S
+S test "a passing assertion continues the block"
+S   v = concurrent scope
+S     t = Task.spawn(scope, fn -> 2)
+S     x = Task.await(t)
+S     assert x == 2
+S     x + 1
+S   end
+S   assert v == 3
+S end
+S
+S
+T ok main.nomi :: the function's value is the failure
+T FAIL main.nomi :: an assertion in a test's block fails the case
+T   line 35: assertion failed
+T     assert x == 2
+T     values:
+T       x
+T         = 1
+T FAIL main.nomi :: a failed assertion closes the block's actors as its end does
+T   stopped at 0
+T   line 45: assertion failed
+T     assert x == 2
+T     values:
+T       x
+T         = 1
+T FAIL main.nomi :: a failed try closes them too
+T   stopped at 1
+T   line 53: test returned early
+T     try failed
+T     returned:
+T       Err("no")
+T ok main.nomi :: a passing assertion continues the block
+T test result: FAILED. 2 passed, 3 failed
+T

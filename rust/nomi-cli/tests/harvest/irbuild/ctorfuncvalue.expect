@@ -1,0 +1,140 @@
+# Programs that tests of the Go compiler and engine ran, and what each prints.
+# rust/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 1
+declared-cases 0
+failing 0
+C TestCtorFuncValue_BuildsWhatTheCallBuilds@e23b28d1
+A run main.nomi
+E 0
+N 0
+H 8f595b080d4946568dfab4e8fc9d6b6e58c8c1207bbcd7d8b0bdd8aad7016aef
+S -- ids.nomi 24 --
+S pub type UserId Int end
+S
+S -- main.nomi 2185 --
+S import
+S     std::io
+S     ids
+S end
+S
+S type Id Int end
+S
+S type Pair (Int, String) end
+S
+S type Label String end
+S
+S enum Shape
+S     Circle Float
+S     Seg (Int, Int)
+S end
+S
+S enum Box<T>
+S     Full T
+S     Empty
+S end
+S
+S fn apply(f: (Int) -> Id, n: Int) -> Id
+S     f(n)
+S end
+S
+S fn wrap_all<T>(xs: List<T>) -> List<Option<T>>
+S     Iter.map(xs, Some) |> Iter.to_list()
+S end
+S
+S fn main()
+S     // A distinct type named as a value is its constructor.
+S     ids_ = Iter.map([1, 2], Id) |> Iter.to_list()
+S
+S     io.print(Debug.inspect(ids_))
+S     io.print(ids_ == [Id(1), Id(2)])
+S     f = Id
+S     io.print(Debug.inspect(f(3)))
+S     io.print(Debug.inspect(apply(Id, 4)))
+S
+S     io.print(
+S         Debug.inspect(
+S             Iter.map([(1, "a")], Pair)
+S             |> Iter.to_list()
+S         )
+S     )
+S
+S     io.print(
+S         Debug.inspect(
+S             Iter.map([5], ids.UserId)
+S             |> Iter.to_list()
+S         )
+S     )
+S
+S     io.print(
+S         Debug.inspect(
+S             Iter.map([5], ids.UserId)
+S             |> Iter.to_list()
+S         ) == Debug.inspect([ids.UserId(5)])
+S     )
+S
+S     // The std variants, bare and qualified.
+S     xs: List<Option<Int>> = Iter.map([1], Some) |> Iter.to_list()
+S
+S     io.print(Debug.inspect(xs))
+S     io.print(xs == [Some(1)])
+S
+S     io.print(
+S         Debug.inspect(
+S             [1, 2]
+S             |> Iter.map(Option.Some)
+S             |> Iter.to_list()
+S         )
+S     )
+S
+S     oks: List<Result<Int, String>> = Iter.map([1], Ok) |> Iter.to_list()
+S
+S     io.print(Debug.inspect(oks))
+S     errs: List<Result<Int, String>> = Iter.map(["no"], Result.Err) |> Iter.to_list()
+S
+S     io.print(errs == [Err("no")])
+S     r: Result<Int, String> = Err("bad")
+S     io.print(Debug.inspect(Result.map_err(r, Label)))
+S     g: (String) -> Result<Int, String> = Err
+S     io.print(Debug.inspect(g("e")))
+S     io.print(Debug.inspect(wrap_all(["a"])))
+S
+S     // A user enum's positional variants, generic or not.
+S     io.print(Debug.inspect(Option.map(Some(1.5), Shape.Circle)))
+S
+S     io.print(
+S         Debug.inspect(
+S             Iter.map([(1, 2)], Shape.Seg)
+S             |> Iter.to_list()
+S         )
+S     )
+S
+S     bs: List<Box<Int>> = Iter.map([1, 2], Box.Full) |> Iter.to_list()
+S
+S     io.print(Debug.inspect(bs))
+S     io.print(bs == [Box.Full(1), Box.Full(2)])
+S end
+S
+S
+T [Id(1), Id(2)]
+T True
+T Id(3)
+T Id(4)
+T [Pair(1, "a")]
+T [UserId(5)]
+T True
+T [Some(1)]
+T True
+T [Some(1), Some(2)]
+T [Ok(1)]
+T True
+T Err(Label("bad"))
+T Err("e")
+T [Some("a")]
+T Some(Circle(1.5))
+T [Seg(1, 2)]
+T [Full(1), Full(2)]
+T True
+T

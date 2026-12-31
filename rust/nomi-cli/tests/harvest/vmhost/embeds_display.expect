@@ -1,0 +1,87 @@
+# Programs that tests of the Go compiler and engine ran, and what each prints.
+# rust/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 1
+declared-cases 0
+failing 0
+C TestEmbedsEnum_AWrittenImplRendersItsEmbeddedValuesByPosition@aa82450b
+A run main.nomi
+E 0
+N 0
+H f1db8b440aa193d296d38676cf0e9c9f21e8385b14aee7bd18c0d4409fe499c1
+S -- main.nomi 1484 --
+S import std::io
+S
+S struct Circle
+S     r: Int
+S end
+S
+S derive Display for Circle
+S
+S enum Shape
+S     embeds Circle
+S     Dot
+S end
+S
+S impl Display for Shape
+S     fn to_string(s: Shape) -> String
+S         case s
+S             .Circle{r:} -> "shape ${r}"
+S             .Dot -> "dot"
+S         end
+S     end
+S end
+S
+S impl Debug for Shape
+S     fn inspect(s: Shape) -> String
+S         case s
+S             .Circle{r:} -> "dshape ${r}"
+S             .Dot -> "ddot"
+S         end
+S     end
+S end
+S
+S struct Holder
+S     s: Shape
+S end
+S
+S derive Display for Holder
+S
+S enum Wrap
+S     W(Shape)
+S end
+S
+S derive Display for Wrap
+S
+S fn shape(r: Int) -> Shape
+S     Circle{r:}
+S end
+S
+S fn show(d: Display) -> String
+S     "${d}"
+S end
+S
+S fn main()
+S     c = Circle{r: 0}
+S     r: Result<Shape, String> = Ok(shape(4))
+S     io.print("${Some(shape(1))} ${r} ${(shape(2), c)} ${Holder{s: shape(3)}} ${Wrap.W(shape(5))} ${[shape(6), c]} ${{"k" => shape(7)}}")
+S     io.print("${Some((c, shape(8)))} ${Some(c)}")
+S     io.print(Debug.inspect(Some(shape(1))) + " " + Debug.inspect(r) + " " + Debug.inspect((shape(2), c)) + " " + Debug.inspect(Holder{s: shape(3)}) + " " + Debug.inspect(Wrap.W(shape(5))) + " " + Debug.inspect([shape(6)]) + " " + Debug.inspect({"k" => shape(7)}))
+S     m: Display = Some(shape(9))
+S     hd: Display = Holder{s: shape(10)}
+S     tp: Display = (shape(11), 1)
+S     io.print("${show(m)} ${hd} ${tp}")
+S     g: Debug = Some(shape(12))
+S     gs: List<Debug> = [(shape(13), 1), [shape(14)], Holder{s: shape(15)}]
+S     io.print(Debug.inspect(g) + " " + Debug.inspect(gs))
+S end
+S
+S
+T Some(shape 1) Ok(shape 4) (shape 2, Circle{r: 0}) Holder{s: shape 3} W(shape 5) [shape 6, shape 0] {k => shape 7}
+T Some((Circle{r: 0}, shape 8)) Some(Circle{r: 0})
+T Some(dshape 1) Ok(dshape 4) (dshape 2, Circle{r: 0}) Holder{s: dshape 3} W(dshape 5) [dshape 6] {"k" => dshape 7}
+T Some(shape 9) Holder{s: shape 10} (shape 11, 1)
+T Some(dshape 12) [(dshape 13, 1), [dshape 14], Holder{s: dshape 15}]
+T

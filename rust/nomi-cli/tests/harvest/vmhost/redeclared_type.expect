@@ -1,0 +1,119 @@
+# Programs that tests of the Go compiler and engine ran, and what each prints.
+# rust/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 2
+declared-cases 0
+failing 0
+C TestCheckAndLoad_ReportAnImportedFilesBuildErrorOnce@cca3802e
+A run main.nomi
+E 1
+N 0
+H f915a9bbff3a27363db48c18d8e28e8f0e4a17319c464d8cf32073f5d03a847c
+S -- left.nomi 53 --
+S import shared
+S
+S pub fn f() -> String
+S   shared.s()
+S end
+S
+S -- main.nomi 93 --
+S import std::io
+S import left
+S import right
+S
+S fn main()
+S   io.print("${left.f()}${right.f()}")
+S end
+S
+S -- nomi.toml 47 --
+S [package]
+S name = "app"
+S entry_points = ["main"]
+S
+S -- right.nomi 53 --
+S import shared
+S
+S pub fn f() -> String
+S   shared.s()
+S end
+S
+S -- shared.nomi 50 --
+S import std::regex
+S
+S pub fn s() -> String
+S   "h"
+S end
+S
+S
+T --- stderr ---
+T error: imported module 'regex' is unused — remove the import
+T  --> shared.nomi:1:13
+T   |
+T 1 | import std::regex
+T   |             ^^^^^
+T
+C TestCheck_RedeclaredTypeReportsOnlyTheRedeclaration@9d63baad
+A run main.nomi
+E 1
+N 0
+H 04728b3b3eef5e82819f1dda45efbc6c665826c273da2b3aca1e48d245b6b42f
+S -- main.nomi 193 --
+S derive Debug for A
+S
+S struct A
+S     x: Int
+S end
+S
+S derive Equatable for B
+S
+S struct B
+S     x: Int
+S end
+S
+S enum B
+S     One
+S end
+S
+S enum A
+S     One
+S end
+S
+S struct C
+S     x: Int
+S end
+S
+S enum C
+S     One
+S end
+S
+S fn main()
+S end
+S
+S
+T --- stderr ---
+T error: 'B' is already defined in this scope as a type
+T   --> main.nomi:13:6
+T    |
+T 13 | enum B
+T    |      ^
+T    = help: pick a different name
+T    = note: 'B' is first defined here: main.nomi:9:8
+T
+T error: 'A' is already defined in this scope as a type
+T   --> main.nomi:17:6
+T    |
+T 17 | enum A
+T    |      ^
+T    = help: pick a different name
+T    = note: 'A' is first defined here: main.nomi:3:8
+T
+T error: 'C' is already defined in this scope as a type
+T   --> main.nomi:25:6
+T    |
+T 25 | enum C
+T    |      ^
+T    = help: pick a different name
+T    = note: 'C' is first defined here: main.nomi:21:8
+T

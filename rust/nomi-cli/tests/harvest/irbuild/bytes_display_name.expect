@@ -1,0 +1,22 @@
+# Programs that tests of the Go compiler and engine ran, and what each prints.
+# rust/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 1
+declared-cases 0
+failing 0
+C TestBytesTypeName_IsTheNameStdBytesDisplayIsRecordedUnder@e7b6ae2d
+A run main.nomi
+E 0
+N 0
+H 9e11b90a3611e6eeb659df202e0d5fc44892e644585a0f0edef071a6423a90a2
+S -- main.nomi 70 --
+S fn main()
+S     d: Display = Bytes.from_list([1, 2])
+S     dbg "${d}"
+S end
+S
+S
+T dbg line 3: "${d}" = "Bytes(2)"
+T

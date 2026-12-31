@@ -1,0 +1,166 @@
+# Programs that tests of the Go compiler and engine ran, and what each prints.
+# rust/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 3
+declared-cases 1
+failing 0
+C TestRun_MapDestructureRebindInATestBody@9494cf93
+A test --all --timeout 0 main_test.nomi
+E 0
+N 1
+H 00d267a2a446f3521d3b47f601ec2a7fc974fa75c3d12572c5ed591587a9c85e
+S -- main_test.nomi 201 --
+S import std::io
+S
+S test "map rebind"
+S   m = {"host" => "h1", "mode" => "debug", "debug" => "D"}
+S   a = "host"
+S   io.print(a)
+S   assert {"mode" => a, a => b} = m
+S   io.print("${a} ${b}")
+S   assert b == "h1"
+S end
+S
+S
+T ok main_test.nomi :: map rebind
+T   host
+T   debug h1
+T test result: ok. 1 passed, 0 failed
+T
+C TestRun_MapDestructureRebindMissingKeyRunsElse@8cdf2dff
+A run main.nomi
+E 0
+N 0
+H b959c666e3abf3a85f392f6d957be4d6d8454e898f9e06409b807adc77518f42
+S -- main.nomi 267 --
+S import std::io
+S
+S fn note(s: String) -> String
+S   io.print("key ${s}")
+S   s
+S end
+S
+S fn main()
+S   cfg = {"host" => "h1"}
+S   a = "outer"
+S   io.print(a)
+S   {note("host") => a, note("port") => b} = cfg else
+S     io.print("missing: ${a}")
+S     return
+S   end
+S   io.print("${a} ${b}")
+S end
+S
+S
+T outer
+T key host
+T key port
+T missing: outer
+T
+C TestRun_MapPatternKeySeesTheScopeBeforeThePattern@422c80ba
+A run main.nomi
+E 0
+N 0
+H d3573db5ba9f805cf1484e344b10566ace8082a139f11e76abacbd7a1abea756
+S -- main.nomi 1483 --
+S import std::io
+S
+S fn note(s: String) -> String
+S   io.print("key ${s}")
+S   s
+S end
+S
+S fn constant_key(cfg: Map<String, String>)
+S   a = "outer"
+S   io.print(a)
+S   {"host" => a} = cfg else
+S       return
+S   end
+S   io.print("constant: ${a}")
+S end
+S
+S fn computed_key(cfg: Map<String, String>)
+S   a = "outer"
+S   io.print(a)
+S   {note("host") => a} = cfg else
+S       return
+S   end
+S   io.print("computed: ${a}")
+S end
+S
+S fn self_key(m: Map<String, String>)
+S   a = "host"
+S   {a => a} = m else
+S       return
+S   end
+S   io.print("self key: ${a}")
+S end
+S
+S fn later_key(m: Map<String, String>)
+S   a = "host"
+S   {"mode" => a, a => b} = m else
+S       return
+S   end
+S   io.print("later key: ${a} ${b}")
+S end
+S
+S fn param(a: String, m: Map<String, String>)
+S   {note(a) => a, a => b} = m else
+S       return
+S   end
+S   io.print("param: ${a} ${b}")
+S end
+S
+S fn in_case(m: Map<String, String>) -> String
+S   a = "host"
+S   case m
+S     {"mode" => a, a => b} -> "case: ${a} ${b}"
+S     _ -> "case: no match"
+S   end
+S end
+S
+S fn in_if(m: Map<String, String>) -> String
+S   a = "host"
+S   if Some({"mode" => a, a => b}) = Some(m) then
+S     "if: ${a} ${b}"
+S   else
+S     "if: no match"
+S   end
+S end
+S
+S fn in_else(m: Map<String, String>) -> String
+S   a = "host"
+S   {"mode" => a, a => b} = m else
+S     return "else: no match"
+S   end
+S   "else: ${a} ${b}"
+S end
+S
+S fn main()
+S   cfg = {"host" => "h1", "mode" => "debug", "debug" => "D"}
+S   constant_key(cfg)
+S   computed_key(cfg)
+S   self_key(cfg)
+S   later_key(cfg)
+S   param("host", cfg)
+S   io.print(in_case(cfg))
+S   io.print(in_if(cfg))
+S   io.print(in_else(cfg))
+S end
+S
+S
+T outer
+T constant: h1
+T outer
+T key host
+T computed: h1
+T self key: h1
+T later key: debug h1
+T key host
+T param: h1 h1
+T case: debug h1
+T if: debug h1
+T else: debug h1
+T

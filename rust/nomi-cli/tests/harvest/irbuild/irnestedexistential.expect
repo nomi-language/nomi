@@ -1,0 +1,68 @@
+# Programs that tests of the Go compiler and engine ran, and what each prints.
+# rust/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 1
+declared-cases 0
+failing 0
+C TestIRNestedFnExistentialResult_Runs@2b4b5a6f
+A run entry.nomi
+E 0
+N 0
+H aef730d137642062e606f3ddc9c0140419195d320a6bd5a33669b7e88f32f9c6
+S -- entry.nomi 952 --
+S import std::io
+S
+S fn apply(f: (Int) -> Display, n: Int) -> String
+S     Display.to_string(f(n))
+S end
+S
+S fn main()
+S     fn plain() -> Display
+S         5
+S     end
+S
+S     fn arms(c: Bool) -> Display
+S         if c then "yes" else "no"
+S     end
+S
+S     fn cased(n: Int) -> Display
+S         case n
+S             0 -> 1.5
+S             _ -> 2.5
+S         end
+S     end
+S
+S     fn early(n: Int) -> Display
+S         if n > 0 then
+S             return n
+S         end
+S         "negative"
+S     end
+S
+S     io.print(Display.to_string(plain()))
+S     io.print(Display.to_string(arms(True)))
+S     io.print(Display.to_string(arms(False)))
+S     io.print(Display.to_string(cased(0)))
+S     io.print(Display.to_string(cased(1)))
+S     io.print(Display.to_string(early(4)))
+S     io.print(Display.to_string(early(-4)))
+S     f: (Bool) -> Display = fn c -> if c then 1 else 2
+S     io.print(Display.to_string(f(False)))
+S     io.print(apply(fn n -> n * 3, 5))
+S     io.print(apply(fn n -> if n > 0 then "pos" else "neg", 1))
+S end
+S
+S
+T 5
+T yes
+T no
+T 1.5
+T 2.5
+T 4
+T negative
+T 2
+T 15
+T pos
+T

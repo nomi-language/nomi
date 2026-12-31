@@ -1,0 +1,58 @@
+# Programs that tests of the Go compiler and engine ran, and what each prints.
+# rust/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 1
+declared-cases 2
+failing 1
+C TestTest_ALoopBindingElseRegionLeavesTheIteration@fac946ce
+A test --all --timeout 0 loop_test.nomi
+E 1
+N 2
+H 8dd1c47cccb0c66face90391aba05dcaef3d2df52f3042519d228e1519e830e1
+S -- loop_test.nomi 738 --
+S fn pick(n: Int) -> List<Int>
+S     if n < 3 then [n] else []
+S end
+S
+S test "a loop binding else whose region leaves on every arm"
+S     total =
+S         Iter.loop(0, fn n ->
+S             [m] = pick(n) else
+S                 if n > 5 then
+S                     break n
+S                 else
+S                     return n + 1
+S                 end
+S             end
+S             m + n + 1
+S         end)
+S     assert total == 6
+S end
+S
+S test "the same loop checked against a wrong total"
+S     total =
+S         Iter.loop(0, fn n ->
+S             [m] = pick(n) else
+S                 if n > 5 then
+S                     break n
+S                 else
+S                     return n + 1
+S                 end
+S             end
+S             m + n + 1
+S         end)
+S     assert total == 7
+S end
+S
+S
+T ok loop_test.nomi :: a loop binding else whose region leaves on every arm
+T FAIL loop_test.nomi :: the same loop checked against a wrong total
+T   line 32: assertion failed
+T     assert total == 7
+T     values:
+T       total
+T         = 6
+T test result: FAILED. 1 passed, 1 failed
+T
