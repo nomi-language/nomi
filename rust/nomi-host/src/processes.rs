@@ -715,10 +715,8 @@ struct Await {
 
 impl Await {
     fn new(child: Shared<Child>) -> Result<Await, Halt> {
-        let closing = match &child.stdin {
-            Some(stdin) => Writing::start(stdin.clone(), Vec::new(), Then::Close)?.ok(),
-            None => None,
-        };
+        let close = |stdin: &Shared<Writer>| Writing::of(stdin.clone(), Vec::new(), Then::Close);
+        let closing = child.stdin.as_ref().map(close);
         let feed = match &mut locked(&child.state).run {
             Run::Going(going) => going.feed.take(),
             Run::Over(_) => None,

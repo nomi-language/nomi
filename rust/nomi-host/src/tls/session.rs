@@ -693,15 +693,10 @@ impl Shaking {
             }
             if let Some(line) = self.keys.pop_front() {
                 if let Some(log) = &self.config.asks.key_log {
-                    // One that is closed takes no more.
-                    if let Ok(writing) =
-                        Writing::start(log.clone(), line.into_bytes(), Then::Flush)?
-                    {
-                        if let Some(wants) =
-                            self.answered(cx, Asked::Log(Box::new(writing)), None)?
-                        {
-                            return Ok(Turn::Wait(wants));
-                        }
+                    let writing = Writing::of(log.clone(), line.into_bytes(), Then::Flush);
+                    let asked = Asked::Log(Box::new(writing));
+                    if let Some(wants) = self.answered(cx, asked, None)? {
+                        return Ok(Turn::Wait(wants));
                     }
                 }
                 continue;
