@@ -10,7 +10,7 @@ use serde_json::{json, Value};
 use crate::screen::Live;
 
 /// How many instructions run before the page's script has a turn.
-const QUOTA: u64 = 20_000_000;
+pub(crate) const QUOTA: u64 = 20_000_000;
 
 pub struct Run {
     session: Session,
@@ -46,24 +46,30 @@ impl Run {
             self.display.wake();
         }
         let pumped = self.session.pump(QUOTA);
-        let mut out = json!({"waits": self.screen.is_waiting()});
-        let mut outcome = None;
-        match pumped {
-            Pumped::Over => {
-                out["over"] = true.into();
-                let ran = self.session.ran().map(|x| x.outcome);
-                outcome = Some(ran.unwrap_or(Outcome::Stopped));
-            }
-            Pumped::Quota => out["again"] = true.into(),
-            Pumped::Idle(time) => out["idle"] = time.map(|x| x.as_secs_f64() * 1e3).into(),
-        }
+        let is_over = pumped == Pumped::Over;
+        let mut out = go_on(pumped);
+        out["waits"] = self.screen.is_waiting().into();
+        let outcome = is_over.then(|| {
+            out["over"] = true.into();
+            let ran = self.session.ran().map(|x| x.outcome);
+            ran.unwrap_or(Outcome::Stopped)
+        });
         (out, outcome)
     }
 
     /// What was written and shown since this was last asked, in order.
     pub fn shown(&self) -> Value {
-        self.screen.tell(self.screen.written.take());
-        json!(self.screen.take())
+        self.screen.shown()
+    }
+}
+
+/// When the page's script is to step a program again: at once, or after some
+/// milliseconds, or with neither when no time will help.
+pub(crate) fn go_on(pumped: Pumped) -> Value {
+    match pumped {
+        Pumped::Over => json!({}),
+        Pumped::Quota => json!({"again": true}),
+        Pumped::Idle(time) => json!({"idle": time.map(|x| x.as_secs_f64() * 1e3)}),
     }
 }
 

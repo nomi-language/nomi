@@ -10,7 +10,7 @@ use nomi_check::diagnostic::Diagnostic;
 use nomi_check::program::Program;
 use nomi_check::render::Report;
 use nomi_check::source::Sources;
-use nomi_effects::{main_roots, Cases, Edge, Reach, Roots, Walk};
+use nomi_effects::{host_roots, main_roots, Cases, Edge, Reach, Roots, Walk};
 use nomi_image::{FuncId, Image, SymbolId};
 use nomi_syntax::ast::{FuncDef, NodeKind};
 use nomi_syntax::token::Pos;
@@ -145,6 +145,8 @@ pub enum For<'a> {
     /// The tests that it takes, by their names.
     Tests(&'a dyn Fn(&str) -> bool),
     Build,
+    /// A build for a host that calls what the program exports.
+    Calls,
     /// What `nomi effects` tells of. The lists stop nothing, and what the
     /// program reaches is added to this.
     Effects(&'a mut Reach),
@@ -196,6 +198,7 @@ impl Checked {
         let image = &whole.made.image;
         let needs = match &what {
             For::Run | For::Build => Needs::Main,
+            For::Calls => Needs::Calls,
             For::Tests(_) => Needs::Tests,
             For::Check | For::Effects(_) => Needs::Whole,
         };
@@ -204,7 +207,7 @@ impl Checked {
             (Some(held), For::Check) => held.refused_by_check(&whole),
             (Some(held), For::Run) => held.refused_by_run(image),
             (Some(held), For::Tests(is_taken)) => held.refused_by_tests(image, is_taken),
-            (Some(held), For::Build) => held.refused_by_build(image),
+            (Some(held), For::Build | For::Calls) => held.refused_by_build(image),
             (Some(held), For::Effects(reach)) => {
                 held.add_to(reach, &whole);
                 Vec::new()
@@ -216,7 +219,7 @@ impl Checked {
         let mut made = whole.made;
         made.carry(crate::std::locales_of(manifest));
         let missing = missing(&loaded.sources, &paths, &made.image, &made.gaps, needs);
-        if needs == Needs::Main && !missing.is_empty() {
+        if matches!(needs, Needs::Main | Needs::Calls) && !missing.is_empty() {
             return Err(unlowered(missing));
         }
         Ok((made, missing))
@@ -228,6 +231,8 @@ impl Checked {
 pub(crate) enum Needs {
     /// `main` and the boot.
     Main,
+    /// Those and the exports.
+    Calls,
     /// Each test, on its own.
     Tests,
     /// `main`, the exports and the tests.
@@ -271,14 +276,13 @@ fn reached<'g>(
         Walk::new(image, roots).lacks().collect()
     };
     if needs != Needs::Tests {
-        let (funcs, boots) = main_roots(image);
+        let (funcs, boots) = match needs {
+            Needs::Main => main_roots(image),
+            _ => host_roots(image),
+        };
         add(None, from(&funcs, &boots));
-        let exports: Vec<FuncId> = image.exports.iter().map(|x| x.func).collect();
-        if needs == Needs::Whole {
-            add(None, from(&exports, &boots));
-        }
     }
-    if needs != Needs::Main {
+    if matches!(needs, Needs::Tests | Needs::Whole) {
         let whole = |x: &str| x.into();
         let cases = Cases::new(image, &whole);
         for (name, case) in cases.listed() {
@@ -291,6 +295,7 @@ fn reached<'g>(
         let test = match (&x.root, needs) {
             (Some(Root::Test(name)), Needs::Tests) => Some(name.clone()),
             (Some(_), Needs::Whole) | (Some(Root::Main), Needs::Main) => None,
+            (Some(Root::Main | Root::Export), Needs::Calls) => None,
             _ => continue,
         };
         out.push((test, x, None));

@@ -40,7 +40,7 @@ pub(crate) type Script<T> = Pin<Box<dyn Future<Output = T> + Send>>;
 
 pub(crate) struct Drive<T> {
     world: Shared<World>,
-    /// `None` when it is over.
+    /// `None` when it is over, or nothing is asked of the program.
     script: Mutex<Option<Script<T>>>,
     came_to: Mutex<Option<T>>,
 }
@@ -55,19 +55,35 @@ impl<T: Send + 'static> Drive<T> {
         world: Shared<World>,
         script: impl Future<Output = T> + Send + 'static,
     ) -> Shared<Drive<T>> {
+        let drive = Drive::standing(world);
+        drive.ask(script);
+        drive
+    }
+
+    /// The drive of a program that nothing is asked of yet.
+    pub(crate) fn standing(world: Shared<World>) -> Shared<Drive<T>> {
         world.is_shared_as(&world);
-        let drive = Shared::new(Drive {
+        let drive = Drive {
             world,
-            script: Mutex::new(Some(Box::pin(script))),
+            script: Mutex::default(),
             came_to: Mutex::default(),
-        });
+        };
+        drive.stands();
+        Shared::new(drive)
+    }
+
+    /// Lets the tasks that are left go on, with no script.
+    pub(crate) fn stands(&self) {
+        self.world.schedule(Scheduler::begin);
+    }
+
+    /// Starts a script when there is none.
+    pub(crate) fn ask(&self, script: impl Future<Output = T> + Send + 'static) {
+        *locked(&self.script) = Some(Box::pin(script));
         let mut held = None;
-        drive.world.schedule(Scheduler::begin);
-        drive.go_on(&mut held);
-        drive
-            .world
+        self.go_on(&mut held);
+        self.world
             .schedule(|scheduler| scheduler.release(&mut held));
-        drive
     }
 
     /// Has the script take what its call answered, and make the next. The
@@ -152,9 +168,12 @@ impl<T: Send + 'static> Drive<T> {
                 Pick::Alarm(_, Alarm::Put(queue, value)) => queue.push(world, value, false),
                 Pick::OverBudget => self.fail(held, Stop::OverBudget, &mut held),
                 Pick::OverTime => self.fail(held, Stop::OverTime(stood), &mut held),
+                Pick::Cancel => world.stopper.stop(),
                 Pick::Quota => break Pumped::Quota,
                 Pick::Later(time) => break Pumped::Idle(time),
                 Pick::Over => break Pumped::Over,
+                // Only what is asked of it next would go on.
+                Pick::Stuck if locked(&self.script).is_none() => break Pumped::Idle(None),
                 Pick::Stuck => {
                     let waits = world.schedule(|scheduler| scheduler.may_end_from_outside());
                     if waits.iter().any(|wait| wait.ends_from_outside()) {

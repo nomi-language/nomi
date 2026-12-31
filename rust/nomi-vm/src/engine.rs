@@ -18,7 +18,9 @@
 //! (this crate's documentation, "The debugger's protocol").
 //!
 //! An engine that `nomi build` attached a program to runs that program as `run`
-//! does, and every argument is the program's. `NOMI_PROFILE` profiles it.
+//! does, and every argument is the program's. `NOMI_PROFILE` profiles it. Built
+//! for WebAssembly the engine is `nomi-engine.wasm`, a command of a WASI runtime,
+//! which has the program in its memory.
 //!
 //! `nomi-engine-compiler` is the same command in a binary that has the
 //! compiler, which it registers first ([`nomi_host::compile_with`]).
@@ -28,17 +30,20 @@
 
 use std::ffi::OsString;
 use std::fs::File;
+use std::io::Read;
 use std::path::Path;
 use std::process::ExitCode;
 use std::sync::Arc;
 
 use crate::debug::base;
 use crate::{
-    attached_image, debug_over, run_listed_tests, run_on, write_standard, Clock, Host, Outcome,
-    Pace, Program, Ran, Record, Standard, Wires,
+    attached_image, attached_to_module, compiled_image, compiled_program, run_listed_tests, run_on,
+    write_standard, Clock, Host, Outcome, Pace, Program, Ran, Record, Standard, COMPILED,
 };
+#[cfg(unix)]
+use crate::{debug_over, Wires};
 
-const USAGE: &str = "usage: nomi-engine run <image> [args]\n       nomi-engine debug <image> [args]\n       nomi-engine test <directory>\n       nomi-engine [--workers <n>] <record directory>";
+const USAGE: &str = "usage: nomi-engine run <image> [args]\n       nomi-engine <program.nomic> [args]\n       nomi-engine debug <image> [args]\n       nomi-engine test <directory>\n       nomi-engine [--workers <n>] <record directory>";
 
 /// Does what the words after the program's name ask for, or runs the program
 /// attached to this executable, and answers the status to exit with.
@@ -67,6 +72,7 @@ fn command(args: &[OsString]) -> Option<Result<Outcome, String>> {
             read(image).and_then(|image| debug(&image, args))
         }
         [mode, dir] if mode == "test" => run_listed_tests(Path::new(dir)).map(tested),
+        [path, args @ ..] if is_compiled(path) => compiled(path, args),
         [dir] => record(Path::new(dir), Clock::Real.into()),
         [option, workers, dir] if option == "--workers" => {
             let workers = workers.to_str().and_then(|n| n.parse().ok());
@@ -85,9 +91,27 @@ fn read(image: &OsString) -> Result<Vec<u8>, String> {
     std::fs::read(path).map_err(|e| format!("{}: {e}", path.display()))
 }
 
+/// Whether the file at `path` is what `nomi build --no-vm` writes.
+fn is_compiled(path: &OsString) -> bool {
+    let mut head = Vec::new();
+    let read = File::open(path).and_then(|x| x.take(8).read_to_end(&mut head));
+    read.is_ok() && head == COMPILED
+}
+
+fn compiled(path: &OsString, args: &[OsString]) -> Result<Outcome, String> {
+    let program = compiled_program(
+        compiled_image(&path.to_string_lossy(), &read(path)?)?,
+        false,
+    )?;
+    Ok(run_program(program, args))
+}
+
 /// The program `nomi build` attached to this executable. An executable that
-/// cannot be found or read has none, as on a WASI host.
+/// cannot be found or read has none.
 fn attached() -> Result<Option<Vec<u8>>, String> {
+    if cfg!(target_family = "wasm") {
+        return Ok(attached_to_module().map(<[u8]>::to_vec));
+    }
     let exe = std::env::current_exe().and_then(File::open);
     exe.map_or(Ok(None), |mut exe| attached_image(&mut exe))
 }
@@ -103,6 +127,10 @@ fn run(image: Vec<u8>, args: &[OsString], profile: &str) -> Outcome {
         Err(halt) => return halt.into(),
     };
     drop(image);
+    run_program(program, args)
+}
+
+fn run_program(program: Program, args: &[OsString]) -> Outcome {
     let host = Host {
         standard: true,
         stops_on_signals: true,

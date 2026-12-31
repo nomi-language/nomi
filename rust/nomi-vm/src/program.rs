@@ -95,6 +95,10 @@ impl Program {
         Program::of(image, region)
     }
 
+    pub fn image(&self) -> &Image {
+        &self.image
+    }
+
     /// Links `image`, whose files hold what is in `region`. Nothing is said
     /// here about what the engine does not run yet: a run says so where it
     /// meets it.

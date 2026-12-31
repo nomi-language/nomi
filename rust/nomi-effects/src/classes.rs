@@ -11,7 +11,7 @@ use nomi_image::{FuncId, Image};
 use crate::calls::{called, crosses, std_module};
 use crate::crossings::crossing;
 use crate::edge::Edge;
-use crate::walk::{main_roots, Roots, Walk, Way};
+use crate::walk::{host_roots, main_roots, Roots, Walk, Way};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
 pub enum Class {
@@ -70,14 +70,18 @@ pub struct ClassUse {
 }
 
 /// The calls that have one of `classes` in what the `main` of `image` and its
-/// boot reach, by position.
-pub fn class_uses(image: &Image, classes: &[Class]) -> Vec<ClassUse> {
+/// boot reach, by position. One that is built for a host `is_called`, and the
+/// functions that it exports count too.
+pub fn class_uses(image: &Image, is_called: bool, classes: &[Class]) -> Vec<ClassUse> {
     let of = |key: &str| crossing(key)?.class.filter(|x| classes.contains(x));
     // Few programs draw, and each run asks whether one does.
     if !image.texts().any(|x| of(&x).is_some()) {
         return Vec::new();
     }
-    let (funcs, boots) = main_roots(image);
+    let (funcs, boots) = match is_called {
+        true => host_roots(image),
+        false => main_roots(image),
+    };
     let walk = Walk::new(
         image,
         Roots {
@@ -173,9 +177,14 @@ pub fn unsupported(command: &str, target: &str, entry: &str, uses: &[ClassUse]) 
     }
     if !allow.is_empty() {
         let allow = allow.join(" ");
-        out += &format!(
-            "hint: pass {allow} to build anyway; the calls then answer Err(.Unsupported{{...}})\n"
-        );
+        let (pass, then) = match command.contains("--web") {
+            true => ("pass", " "),
+            false => (
+                "build for your platform without --target, or pass",
+                "\n      ",
+            ),
+        };
+        out += &format!("hint: {pass} {allow}{then}to build anyway; the calls then answer Err(.Unsupported{{...}})\n");
     }
     out.pop();
     Some(out)

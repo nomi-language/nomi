@@ -251,8 +251,10 @@ pub(super) fn entries(dir: &mut Dir) -> rustix::io::Result<Vec<(Vec<u8>, FileTyp
     while let Some(entry) = dir.read() {
         let entry = entry?;
         let name = entry.file_name().to_bytes();
-        // One without a number is of a file that is gone.
-        if matches!(name, b"." | b"..") || entry.ino() == 0 {
+        // One without a number is of a file that is gone, but on a WASI host,
+        // which may number none.
+        let is_gone = entry.ino() == 0 && cfg!(unix);
+        if matches!(name, b"." | b"..") || is_gone {
             continue;
         }
         let kind = match entry.file_type() {

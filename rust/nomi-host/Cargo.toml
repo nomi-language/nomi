@@ -45,6 +45,10 @@ listenfd = "1.0"
 nix = { version = "0.32", default-features = false, features = ["fs", "net", "user"] }
 rustix = { version = "1.1", default-features = false, features = ["std", "event", "fs", "param", "process", "system", "termios"] }
 
+# The files of a WASI host.
+[target.'cfg(target_os = "wasi")'.dependencies]
+rustix = { version = "1.1", default-features = false, features = ["std", "fs"] }
+
 # TLS, whose cipher is `ring`, and a socket whose options are set before it is
 # bound or after: a module in WebAssembly has neither.
 [target.'cfg(not(target_family = "wasm"))'.dependencies]

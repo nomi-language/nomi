@@ -21,8 +21,25 @@
 // run is given, by path (relative to the program's working directory,
 // /work), and run answers every file in it when the program ends.
 //
+// A program with exported functions (`export fn`) is loaded once and called
+// any number of times:
+//
+//   import { load } from "./nomi.js";
+//   const nomi = await load("./app.wasm", { stdout, stderr, args, env });
+//   let game = await nomi.call("new_game", "pipeline");  // values cross as JSON
+//   game = await nomi.call("guess", game, "e");
+//   await nomi.exports();     // [{ name, params: [{ name, type }], result, signature }]
+//   nomi.close();             // stops its worker
+//
+// load starts the program in its own worker, runs its main first when it
+// has one (its output goes to stdout like run's), and resolves when the
+// functions can be called. Calls run one at a time, in the order they are
+// made. A call that fails (a trap, an argument its parameter's FromJson
+// refuses) rejects with an Error whose message is the Nomi diagnostic, and
+// the program stays loaded. nomi.d.ts beside this file types each call.
+//
 // This one ES module is the page's loader and the module worker each run
-// executes in: run starts `new Worker(new URL(import.meta.url), { type:
+// executes in: run and load start `new Worker(new URL(import.meta.url), { type:
 // "module" })`, and the copy that finds itself in a worker serves the page.
 // The scripts in engine/ run the program there. Each run gets a fresh instance,
 // so a runaway program can be stopped and the page stays responsive. A module is

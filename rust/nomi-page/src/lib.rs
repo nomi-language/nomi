@@ -7,6 +7,7 @@
 //! script loads both (`tour/src/lib/engine`; `nomi-web`'s documentation, "The
 //! page's script").
 
+pub mod calls;
 pub mod run;
 pub mod screen;
 pub mod text;

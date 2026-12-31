@@ -14,6 +14,16 @@
 //! - `line` gives it a line of that, or its end.
 //! - `files` writes what its file system holds below [`FILES`].
 //!
+//! Or it has one program whose exported functions the page calls:
+//!
+//! - `serve` says what it is, as `program` does.
+//! - `serve-pump` runs it until it waits. The step in which its start ends has
+//!   an `answer`, and so has the one in which a call ends: `ok` is the text of
+//!   the JSON it came to, and `error` why it failed.
+//! - `exports` lists its exported functions.
+//! - `call` starts the call of the one with a `name`, with `args`, the text of
+//!   a JSON array, or answers the `error` of a call that cannot be made.
+//!
 //! The page's script has a program's files and its image in memory, so they
 //! cross as files of WASI and not in the JSON.
 
@@ -25,6 +35,7 @@ use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 use std::time::{SystemTime, UNIX_EPOCH};
 
 use nomi_host::{standard_input_came, FileSystem};
+use nomi_page::calls::Calls;
 use nomi_page::run::Run;
 use nomi_vm::{Host, Outcome, Program};
 use serde_json::{json, Value};
@@ -80,12 +91,18 @@ struct Page {
     input: Lines,
 }
 
+/// The one program of an instance.
+enum Loaded {
+    Runs(Page),
+    Serves(Calls),
+}
+
 thread_local! {
-    static PAGE: RefCell<Option<Page>> = const { RefCell::new(None) };
+    static LOADED: RefCell<Option<Loaded>> = const { RefCell::new(None) };
 }
 
 /// Makes the program ready for its first step.
-fn program(asked: &Value) -> Result<Page, String> {
+fn program(asked: &Value) -> Result<Loaded, String> {
     let texts = |name: &str| {
         let all = asked[name].as_array().into_iter().flatten();
         all.filter_map(|x| x.as_str().map(str::to_string))
@@ -122,8 +139,12 @@ fn program(asked: &Value) -> Result<Page, String> {
         args: texts("args").collect(),
         ..Host::default()
     };
-    let run = Run::start(Arc::new(program), asked["draws"] == true, host);
-    Ok(Page { run, files, input })
+    let program = Arc::new(program);
+    if asked["op"] == "serve" {
+        return Ok(Loaded::Serves(Calls::start(program, host)));
+    }
+    let run = Run::start(program, asked["draws"] == true, host);
+    Ok(Loaded::Runs(Page { run, files, input }))
 }
 
 impl Page {
@@ -156,25 +177,29 @@ impl Page {
 /// The answer to a request, which has the name of what it asks as `op`.
 fn answer(asked: &Value) -> Value {
     let op = asked["op"].as_str().unwrap_or_default();
-    PAGE.with_borrow_mut(|page| match (op, page) {
-        ("program", page) => match program(asked) {
+    let text = |name: &str| asked[name].as_str().unwrap_or_default();
+    LOADED.with_borrow_mut(|loaded| match (op, loaded) {
+        ("program" | "serve", loaded) => match program(asked) {
             Ok(made) => {
-                *page = Some(made);
+                *loaded = Some(made);
                 json!({})
             }
             Err(why) => json!({"error": why}),
         },
-        ("picture-start", Some(_)) => json!({}),
-        ("picture-pump", Some(page)) => page.step(&asked["input"]),
-        ("picture-end", Some(_)) => Value::Null,
-        ("line", Some(page)) => {
+        ("picture-start", Some(Loaded::Runs(_))) => json!({}),
+        ("picture-pump", Some(Loaded::Runs(page))) => page.step(&asked["input"]),
+        ("picture-end", Some(Loaded::Runs(_))) => Value::Null,
+        ("line", Some(Loaded::Runs(page))) => {
             page.input.give(asked["line"].as_str());
             Value::Null
         }
-        ("files", Some(page)) => match page.files() {
+        ("files", Some(Loaded::Runs(page))) => match page.files() {
             Ok(paths) => json!({"files": paths}),
             Err(why) => json!({"error": why.to_string()}),
         },
+        ("serve-pump", Some(Loaded::Serves(calls))) => calls.step(),
+        ("exports", Some(Loaded::Serves(calls))) => calls.exports(),
+        ("call", Some(Loaded::Serves(calls))) => calls.call(text("name"), text("args")),
         (_, None) => json!({"over": true, "error": "there is no program"}),
         (other, _) => json!({"error": format!("no operation {other}")}),
     })
