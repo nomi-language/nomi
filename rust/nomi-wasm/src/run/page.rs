@@ -79,6 +79,7 @@ fn ask(op: Op, on: u32, rest: &[&[u8]]) -> Result<Vec<u8>, String> {
         let parts = std::iter::once(&head[..]).chain(rest.iter().copied());
         let parts: Vec<_> = parts.map(IoSlice::new).collect();
         // The script takes it whole.
+        #[allow(clippy::unused_io_amount)]
         door.write_vectored(&parts)?;
         let mut head = [0; 5];
         door.read_exact(&mut head)?;
@@ -147,7 +148,7 @@ fn crossing(types: &[Type], bits: &[u64]) -> Vec<u8> {
 
 /// The bits of values of these types that crossed.
 fn bits_of(types: &[Type], crossed: &[u8]) -> Vec<u64> {
-    let values = types.iter().zip(crossed.chunks_exact(VALUE));
+    let values = types.iter().zip(crossed.as_chunks::<VALUE>().0);
     let bits = values.map(|(of, value)| {
         let bits = value.last_chunk().copied().map_or(0, u64::from_le_bytes);
         let float = f64::from_bits(bits);

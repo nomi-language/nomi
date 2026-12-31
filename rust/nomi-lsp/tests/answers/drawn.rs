@@ -64,7 +64,7 @@ fn tokens(text: &Text, answer: &Value) -> Vec<Value> {
     let data: Vec<u64> = data.filter_map(Value::as_u64).collect();
     let (mut line, mut start) = (0, 0);
     let mut out = Vec::new();
-    for token in data.chunks_exact(5) {
+    for token in data.as_chunks::<5>().0 {
         if token[0] > 0 {
             start = 0;
         }

@@ -361,7 +361,7 @@ impl<'a> Checker<'_, 'a> {
         let of = program.decls[decl].holder.and_then(|id| {
             let of = &program.impls[id];
             let is_generic = !program.head(id)?.params.is_empty();
-            Some((of.receiver?, of.interface?)).filter(|_| is_generic)
+            is_generic.then_some((of.receiver?, of.interface?))
         });
         let (Some((owner, interface)), Meaning::Function(own)) = (of, program.meaning(decl)) else {
             return;

@@ -97,7 +97,7 @@ pub(crate) fn derive(
 
 fn words(bytes: &[u8]) -> Block {
     let mut block = ZERO;
-    for (word, bytes) in block.iter_mut().zip(bytes.chunks_exact(8)) {
+    for (word, bytes) in block.iter_mut().zip(bytes.as_chunks::<8>().0) {
         *word = bytes
             .iter()
             .rev()

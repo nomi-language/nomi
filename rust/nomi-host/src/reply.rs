@@ -258,7 +258,8 @@ impl Response {
             .as_ref()
             .map_or_else(Vec::new, |head| head.headers.clone());
         let all = |name| {
-            let named = given.chunks_exact(2).filter(move |pair| is(&pair[0], name));
+            let (pairs, _) = given.as_chunks::<2>();
+            let named = pairs.iter().filter(move |pair| is(&pair[0], name));
             named.map(|pair| pair[1].as_str())
         };
         let encoding = all("Transfer-Encoding").next().unwrap_or_default();
@@ -506,21 +507,24 @@ pub(crate) fn is(name: &str, other: &str) -> bool {
 
 /// The first header of the name.
 pub(crate) fn value<'a>(flat: &'a [String], name: &str) -> Option<&'a str> {
-    let mut pairs = flat.chunks_exact(2);
+    let (pairs, _) = flat.as_chunks::<2>();
     pairs
+        .iter()
         .find(|pair| is(&pair[0], name))
         .map(|pair| pair[1].as_str())
 }
 
 /// The values of every header of the name.
 pub(crate) fn values<'a>(flat: &'a [String], name: &'a str) -> impl Iterator<Item = &'a str> {
-    let named = flat.chunks_exact(2).filter(move |pair| is(&pair[0], name));
+    let (pairs, _) = flat.as_chunks::<2>();
+    let named = pairs.iter().filter(move |pair| is(&pair[0], name));
     named.map(|pair| pair[1].as_str())
 }
 
 pub(crate) fn drop_header(flat: &mut Vec<String>, name: &str) {
-    let kept = flat.chunks_exact(2).filter(|pair| !is(&pair[0], name));
-    *flat = kept.flat_map(<[String]>::to_vec).collect();
+    let (pairs, _) = flat.as_chunks::<2>();
+    let kept = pairs.iter().filter(|pair| !is(&pair[0], name));
+    *flat = kept.flatten().cloned().collect();
 }
 
 /// The names that headers say come after the body.

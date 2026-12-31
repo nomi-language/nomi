@@ -592,7 +592,7 @@ impl<'a> Checker<'_, 'a> {
         above: &mut Above<'a>,
     ) {
         let with = Compared {
-            value: Some(value).filter(|_| !above.of_else),
+            value: (!above.of_else).then_some(value),
             guarded: true,
         };
         if self

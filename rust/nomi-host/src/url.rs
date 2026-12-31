@@ -824,7 +824,7 @@ pub(crate) fn query_error(query: &str) -> String {
 
 pub(crate) fn query_encode(pairs: Vec<&str>) -> Result<String, Halt> {
     let mut out = Vec::new();
-    for pair in pairs.chunks_exact(2) {
+    for pair in pairs.as_chunks::<2>().0 {
         if !out.is_empty() {
             out.push(b'&');
         }

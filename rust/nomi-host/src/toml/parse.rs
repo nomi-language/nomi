@@ -406,7 +406,7 @@ impl<'a> Parser<'a> {
     /// Notes whether the entry being read is an array.
     fn set_kind(&mut self, array: bool) {
         let named = !self.key.is_empty() || self.context.is_empty();
-        let key = Some(&self.key).filter(|_| named);
+        let key = named.then_some(&self.key);
         let key = written(self.context.iter().chain(key));
         if array {
             self.array_keys.insert(key);

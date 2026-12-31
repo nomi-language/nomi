@@ -250,6 +250,8 @@ impl Disk {
 
     /// Opens a file that takes the place of the one at `path` when it is
     /// closed. It keeps that one's permissions.
+    // A mode is a `u32` already but on macOS, where it is a `u16`.
+    #[allow(clippy::useless_conversion)]
     fn beside(&self, path: &str) -> Did<Beside> {
         let native = self.native(path)?;
         let mut mode = FILE_MODE.as_raw_mode().into();
@@ -477,6 +479,8 @@ impl Backend for Disk {
         Ok(entries)
     }
 
+    // A mode is a `u32` already but on macOS, where it is a `u16`.
+    #[allow(clippy::useless_conversion)]
     fn create_dir(&self, path: &str, parents: bool) -> Did<()> {
         let native = &self.native(path)?;
         let made = match (self, parents) {

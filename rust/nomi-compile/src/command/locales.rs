@@ -66,7 +66,7 @@ pub(super) fn read_by(image: &Image, called: &BTreeSet<&str>) -> Selection {
     }
     let has_amounts = parts.has(Parts::CURRENCIES | Parts::CURRENCY_NAMES);
     Selection {
-        skeletons: Some(skeletons).filter(|_| !parts.has(Parts::SKELETONS)),
+        skeletons: (!parts.has(Parts::SKELETONS)).then_some(skeletons),
         currencies: has_amounts.then(|| currency_literals(image)).flatten(),
         parts,
     }

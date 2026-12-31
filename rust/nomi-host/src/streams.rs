@@ -297,7 +297,7 @@ impl Buffer {
                 };
             if ends {
                 let mut line = std::mem::take(&mut self.line);
-                for end in [b'\n', b'\r'] {
+                for end in *b"\n\r" {
                     if line.last() == Some(&end) {
                         line.pop();
                     }

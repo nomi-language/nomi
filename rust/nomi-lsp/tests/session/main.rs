@@ -744,12 +744,12 @@ fn tokens(session: &mut Session, uri: &str) -> Vec<(u64, u64, u64, u64)> {
     let data = data.as_array().unwrap().iter().map(|x| x.as_u64().unwrap());
     let data: Vec<u64> = data.collect();
     let (mut line, mut column) = (0, 0);
-    let one = |x: &[u64]| {
+    let one = |x: &[u64; 5]| {
         column = if x[0] > 0 { x[1] } else { column + x[1] };
         line += x[0];
         (line, column, x[2], x[3])
     };
-    data.chunks_exact(5).map(one).collect()
+    data.as_chunks::<5>().0.iter().map(one).collect()
 }
 
 /// The effects of a call, the names that act and the errors that only the

@@ -71,8 +71,10 @@ fn unresolved(name: &str, why: &str, known: bool) -> Parts {
     ]
 }
 
-/// What is set of a socket before it has an address.
+/// What is set of a socket before it has an address. In WebAssembly a program
+/// says it too, and there is no socket to set it of.
 #[derive(Clone, Copy, Debug, Default)]
+#[cfg_attr(target_family = "wasm", allow(dead_code))]
 struct Before {
     /// Whether it may have an address that one lately had.
     reuse_address: bool,
@@ -82,6 +84,7 @@ struct Before {
     only_v6: bool,
 }
 
+#[cfg(not(target_family = "wasm"))]
 impl Before {
     /// Of a socket that listens. On Windows two could share the address with
     /// `reuse_address`.
@@ -95,8 +98,10 @@ impl Before {
 
 /// How the system asks an idle TCP connection whether its other end is there:
 /// two times in nanoseconds and how often it asks before it gives up. 0 is what
-/// Go does, and a number below 0 what the system does.
+/// Go does, and a number below 0 what the system does. In WebAssembly a program
+/// says it too, and there is no connection to ask on.
 #[derive(Clone, Copy, Debug)]
+#[cfg_attr(target_family = "wasm", allow(dead_code))]
 struct Probes {
     on: bool,
     idle: i64,
@@ -820,7 +825,9 @@ fn receive_from(wire: &Wire, into: &mut [u8]) -> std::io::Result<(usize, Address
 fn has_datagrams(line: &Line) -> bool {
     line.on(|wire| {
         Ok(match wire {
-            Wire::Pipe(_) | Wire::Tcp(_) | Wire::Tls(_) => false,
+            Wire::Pipe(_) | Wire::Tcp(_) => false,
+            #[cfg(not(target_family = "wasm"))]
+            Wire::Tls(_) => false,
             #[cfg(unix)]
             Wire::Unix(_) => false,
             _ => true,
@@ -1101,7 +1108,9 @@ fn inherited<K: inherited::Kind + Answer>(a: &[Value]) -> Result<Reply, Halt> {
     answer(Tried(found.map_err(|why| wrong(why).to_vec())))
 }
 
+// It is called as the one of Unix is, which makes what `K` says.
 #[cfg(not(unix))]
+#[allow(clippy::extra_unused_type_parameters)]
 fn inherited<K>(_: &[Value]) -> Result<Reply, Halt> {
     let none = exist("inherit", "").map(|()| Vec::<()>::new());
     answer(Tried(none.map_err(|why| why.parts)))

@@ -333,7 +333,7 @@ pub(crate) fn answer(
         return answer.flat();
     }
 
-    let range = Some(asked.get("Range")).filter(|_| asked.has_that_range(&tag));
+    let range = asked.has_that_range(&tag).then_some(asked.get("Range"));
     let ranges = match read_ranges(range.unwrap_or_default(), data.len()) {
         Ok(ranges) => ranges,
         Err(why) => {

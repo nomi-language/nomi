@@ -1,18 +1,14 @@
 //! TLS where `ring` does not build: there is none, and nothing here is ever
 //! made but the error that says so.
 
-use std::io::Result as Did;
 use std::task::Waker;
 
 use nomi_rt::{Halt, Shared, Value};
 
 use super::{Broke, TlsConfig};
-use crate::ask::{Outside, Turn};
-use crate::connection::{Line, Way};
+use crate::ask::Turn;
+use crate::connection::Line;
 use crate::Context;
-
-/// What rustls has of a configuration.
-pub(super) type Made = ();
 
 pub(super) fn suites(_: bool) -> &'static [u16] {
     &[]
@@ -20,35 +16,6 @@ pub(super) fn suites(_: bool) -> &'static [u16] {
 
 fn none<T>() -> Result<T, Halt> {
     Err(Halt::unsupported("TLS in WebAssembly"))
-}
-
-/// TLS over a connection.
-pub(crate) enum Secure {}
-
-impl Secure {
-    pub(crate) fn under(&self) -> &Shared<Line> {
-        match *self {}
-    }
-
-    pub(crate) fn read(&self, _: &mut [u8], _: bool) -> Did<usize> {
-        match *self {}
-    }
-
-    pub(crate) fn write(&self, _: &[u8], _: &mut bool, _: bool) -> Did<usize> {
-        match *self {}
-    }
-
-    pub(crate) fn wait(&self, _: Way, _: &Waker) -> Outside {
-        match *self {}
-    }
-
-    pub(crate) fn shut(&self) {
-        match *self {}
-    }
-
-    pub(crate) fn export(&self, _: &[u8], _: Option<&[u8]>, _: usize) -> Did<Vec<u8>> {
-        match *self {}
-    }
 }
 
 /// A handshake in progress.

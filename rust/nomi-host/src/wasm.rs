@@ -189,11 +189,10 @@ fn outward(kind: i64, bits: u64) -> [i64; 2] {
 /// The values of a list of such pairs: their kinds, and their bits as a
 /// module holds them. A number that is left over counts for nothing.
 fn pairs(crossed: &[i64]) -> (Vec<i64>, Vec<u64>) {
-    let pairs = crossed.chunks_exact(2).filter_map(|pair| match *pair {
-        [kind, bits] => Some((kind, inward(kind, bits))),
-        _ => None,
-    });
-    pairs.unzip()
+    let pairs = crossed.as_chunks::<2>().0.iter();
+    pairs
+        .map(|&[kind, bits]| (kind, inward(kind, bits)))
+        .unzip()
 }
 
 /// Values of these kinds, as they cross to the program.
