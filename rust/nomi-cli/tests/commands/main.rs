@@ -498,10 +498,19 @@ fn said(nomi: &Path, line: &str, i: usize) -> std::io::Result<String> {
             std::fs::remove_dir_all(dir)?;
         }
     }
-    // The Go command of `NOMI_GO` is built without its commit.
-    Ok(match env!("NOMI_COMMIT") {
+    // The Go command of `NOMI_GO` is built without its commit, so it is no
+    // release either.
+    let out = match env!("NOMI_COMMIT") {
         "" => out,
         commit => out.replace(commit, "unknown"),
+    };
+    let mut tags = env!("NOMI_TAGS").split_whitespace();
+    Ok(match tags.find(|x| nomi_cache::version::is_release(x)) {
+        None => out,
+        Some(tag) => out
+            .replace(&format!("nomi {tag} (unknown, "), "nomi unknown (")
+            .replace(&format!("{tag} (unknown)"), "unknown")
+            .replace(&format!("nomi = \"{tag}\"\n"), ""),
     })
 }
 

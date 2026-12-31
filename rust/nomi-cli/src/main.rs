@@ -270,7 +270,7 @@ fn main() -> ExitCode {
     let args = std::env::args_os().skip(1);
     let args: Vec<String> = args.map(|x| x.to_string_lossy().into_owned()).collect();
     nomi_compile::compiler::register();
-    nomi_cache::artifacts::built_from(version::name());
+    nomi_cache::version::built_from(version::name());
     let ended = match on_its_own_stack(|| command(&args)) {
         Ok(ended) => ended,
         Err(Broken::Panic) => return 2.into(), // it has said why

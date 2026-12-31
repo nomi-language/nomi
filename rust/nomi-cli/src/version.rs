@@ -4,11 +4,12 @@
 //! tag of it. Cargo stamps neither, so `build.rs` does. A build outside a
 //! checkout has no commit and is called `unknown`.
 
+use nomi_cache::version::is_release;
 use nomi_compile::command::{say, Ended};
 use nomi_host::{arch, os};
 use nomi_vm::Standard;
 
-use crate::editor::{from_releases, is_release};
+use crate::editor::from_releases;
 
 pub const USAGE: &str = "usage: nomi version";
 
