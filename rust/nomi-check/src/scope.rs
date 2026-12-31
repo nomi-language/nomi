@@ -1276,16 +1276,17 @@ impl<'a> Scoping<'a> {
                 pos: import.head.pos,
             });
         }
+        let binds = self.takes_module(file, scope, name, pos, target, spelled);
+        if binds {
+            self.set(scope, name, pos, target, Visibility::Internal);
+        }
         self.program.files[file].imported.push(ImportedName {
             name,
             pos,
             listed: None,
-            target,
+            target: if binds { target } else { Target::Unresolved },
             visibility: Visibility::Internal,
         });
-        if self.takes_module(file, scope, name, pos, target, spelled) {
-            self.set(scope, name, pos, target, Visibility::Internal);
-        }
         // `fs::testing` below an import of `fs` names the file under that
         // path. One that names no file stays unbound, and each use reports it.
         for used in &import.stmt.path_uses {

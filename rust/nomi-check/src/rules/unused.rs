@@ -525,8 +525,16 @@ impl<'a> Rules<'_, 'a> {
             }
             let mut files = self.declared.sources.ids().filter(|&x| x != home);
             let asked = of.interface.map(|x| (receiver, x));
+            // One that std has too is an error, and std uses its own.
+            let in_std = |x: &ImplId| {
+                let file = program.impls[*x].file;
+                &*self.declared.sources[file].package == "std"
+            };
             files.any(|x| reads.impls.contains(&(x, id)))
-                || asked.is_some_and(|x| program.demanded.contains(&x))
+                || asked.is_some_and(|x| {
+                    let of_both = program.answers.get(&x);
+                    program.demanded.contains(&x) || of_both.is_some_and(|x| x.iter().any(in_std))
+                })
         })
     }
 
