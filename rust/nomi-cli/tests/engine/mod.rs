@@ -22,6 +22,17 @@ pub fn engine() -> &'static Path {
         if !cfg!(debug_assertions) {
             cargo.arg("--release");
         }
+        // What a test has from its own cargo. A build script asks to run again
+        // when they change, and the next build without them would too.
+        for (name, _) in std::env::vars_os() {
+            let text = name.to_string_lossy();
+            if ["CARGO_PKG_", "CARGO_MANIFEST_"]
+                .iter()
+                .any(|x| text.starts_with(x))
+            {
+                cargo.env_remove(name);
+            }
+        }
         let built = cargo.status().expect("cargo runs");
         assert!(built.success(), "the engine is built");
         made.with_file_name(format!("nomi-engine{}", std::env::consts::EXE_SUFFIX))
