@@ -1,24 +1,22 @@
 //! `nomi types`: TypeScript declarations of the JSON that types become
-//! (cmd/nomi/types_cmd.go). [`writer`] writes them from what the checker
-//! recorded of the types, and this chooses the files and the programs that they
+//! (cmd/nomi/types_cmd.go). [`nomi_compile::typescript`] writes them
+//! from what the checker recorded of the types, and this chooses the files and the programs that they
 //! are checked in.
 
 use std::collections::{BTreeMap, BTreeSet, HashSet};
 use std::path::{Path, PathBuf};
 
+use nomi_check::program::Program;
 use nomi_compile::command::files::{checks, in_order, programs_of};
 use nomi_compile::command::{is_flag, unknown_flag, Ended};
-use nomi_compile::load::{self, beside, module_at, shown, Unread};
+use nomi_compile::load::{self, beside, module_at, shown, Loaded, Unread};
 use nomi_compile::std::locale_data;
+use nomi_compile::typescript::{Ints, Writer};
 use nomi_compile::{text, Refused};
 use nomi_host::words;
 use nomi_project::files::{nomi_files_but, root_of, whole};
 use nomi_project::{manifest, workspace, Settings, Workspace};
 use nomi_vm::{write_standard, Standard};
-
-use writer::{Checked, Writer};
-
-mod writer;
 
 pub const USAGE: &str = "usage: nomi types <paths...> [-o <file>]";
 
@@ -75,7 +73,7 @@ fn declarations(paths: &[&str]) -> Result<String, String> {
     let programs = programs(&all).map_err(failed)?;
     let programs: Result<Vec<_>, _> = programs.iter().map(|x| checked(x)).collect();
     let programs = programs?;
-    let mut writer = Writer::new(&programs);
+    let mut writer = Writer::new(programs.iter().map(|x| (&x.0, &x.1)), Ints::Number);
     for (path, files) in paths.iter().zip(&files) {
         let added = files.iter().map(|x| writer.add_file(x)).sum::<usize>();
         if added > 0 {
@@ -164,7 +162,7 @@ fn programs(files: &BTreeSet<PathBuf>) -> Result<Vec<PathBuf>, String> {
 
 /// The program that starts in the file at `entry`, or what is said of it when
 /// it has an error.
-fn checked(entry: &Path) -> Result<Checked, String> {
+fn checked(entry: &Path) -> Result<(Loaded, Program), String> {
     let loaded = load::program(nomi_compile::std::shared(), entry).map_err(|why| match why {
         Unread::Refused(_, all) => text(&all),
         Unread::Project(_, of) => text(&[*of]),
@@ -173,7 +171,7 @@ fn checked(entry: &Path) -> Result<Checked, String> {
     let names = loaded.paths.iter();
     let names: BTreeMap<_, _> = names.map(|(&x, y)| (x, y.display().to_string())).collect();
     match nomi_compile::check(&loaded.sources, &names) {
-        Ok(program) => Ok(Checked { loaded, program }),
+        Ok(program) => Ok((loaded, program)),
         Err(Refused::Checker(all)) => Err(text(&all)),
         Err(Refused::Builder(why)) => Err(format!("nomi types: {}", why.0)),
     }

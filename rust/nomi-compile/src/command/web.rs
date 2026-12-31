@@ -42,8 +42,6 @@ const PAGE_BEGINS: &str = "// serveThePage answers the page's messages";
 /// The page, as a template of Go's.
 const INDEX: &str = include_str!("../../../../cmd/nomi/web/index.html");
 
-const DECLARATIONS: &str = include_str!("../../../nomi-page/web/nomi.d.ts");
-
 /// The scripts that run a program.
 const SCRIPTS: [(&str, &str); 7] = [
     (
@@ -146,7 +144,7 @@ pub(super) fn build(entry: &Path, folder: Option<&str>, out: &Path, allowed: &[S
 /// `app.wasm` first.
 fn files_of(entry: &Path, allowed: &[String]) -> Result<Vec<(String, Vec<u8>)>, Unmade> {
     let own = |why: String| Unmade::Other(format!("nomi build: {why}"));
-    let image = image_of(entry, true)?;
+    let (image, declared) = image_of(entry, true)?;
     if !image.image[image.image.root].is_empty() {
         let what = "--web for a program that uses std::compiler";
         return Err(refused("nomi build", what).into());
@@ -155,11 +153,11 @@ fn files_of(entry: &Path, allowed: &[String]) -> Result<Vec<(String, Vec<u8>)>, 
     let lacks: Vec<_> = lacks
         .filter(|x| allowed.iter().all(|y| y != x.name()))
         .collect();
-    let uses = class_uses(&image.image, &lacks);
+    let uses = class_uses(&image.image, true, &lacks);
     if let Some(why) = unsupported("nomi build --web", "js/wasm", &shown(entry), &uses) {
         return Err(why.into());
     }
-    let reaches = |class| !class_uses(&image.image, &[class]).is_empty();
+    let reaches = |class| !class_uses(&image.image, true, &[class]).is_empty();
     if reaches(Class::Files) {
         say(Standard::Error, FILES_NOTE);
     }
@@ -169,7 +167,7 @@ fn files_of(entry: &Path, allowed: &[String]) -> Result<Vec<(String, Vec<u8>)>, 
     let mut files = vec![
         ("app.wasm".to_string(), app),
         ("nomi.js".to_string(), loader().into()),
-        ("nomi.d.ts".to_string(), DECLARATIONS.into()),
+        ("nomi.d.ts".to_string(), declared.into()),
         (
             "index.html".to_string(),
             index(&title, reaches(Class::Display)).into(),

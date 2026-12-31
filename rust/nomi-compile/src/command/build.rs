@@ -14,6 +14,7 @@ use nomi_vm::attached_trailer;
 use super::files::{self, shown};
 use super::program::{self, Checked, For, Unmade};
 use super::{is_flag, refused, say, takes_all_calls, unknown_flag, web, Ended, Standard, Words};
+use crate::typescript::for_page;
 use crate::Compiled;
 
 pub const USAGE: &str = "usage: nomi build [file|dir] [-o <out>] [--target <os>/<arch> | --web [--static <dir>] | --no-vm] [--allow-unsupported <class>]
@@ -146,7 +147,7 @@ pub fn build(args: &[String]) -> Ended {
         return Err(format!("nomi build: {out} is a directory, so the program cannot be written there; name the file to write with -o"));
     }
     let image = match image_of(&entry, false) {
-        Ok(image) => image,
+        Ok((image, _)) => image,
         Err(why) => {
             say(Standard::Error, &why.text());
             return Ok(why.status());
@@ -179,13 +180,14 @@ pub fn build(args: &[String]) -> Ended {
 /// The refusal by `command` of the program in the file at `entry` when it
 /// draws, which nothing here can show.
 pub(super) fn draws(command: &str, image: &Compiled, entry: &Path) -> Option<String> {
-    let uses = class_uses(&image.image, &[Class::Display]);
+    let uses = class_uses(&image.image, false, &[Class::Display]);
     unsupported(command, &host(), &shown(entry), &uses)
 }
 
 /// The image that a build of the program in the file at `entry` writes, for a
-/// page or for a machine.
-pub(super) fn image_of(entry: &Path, for_page: bool) -> Result<Compiled, Unmade> {
+/// host that calls what it exports or for one that only runs its `main`, and
+/// the `nomi.d.ts` of the first.
+pub(super) fn image_of(entry: &Path, is_called: bool) -> Result<(Compiled, String), Unmade> {
     let loaded = program::read(entry)?;
     // It names no directory of the machine it was built on.
     let root = loaded.root.clone();
@@ -197,18 +199,24 @@ pub(super) fn image_of(entry: &Path, for_page: bool) -> Result<Compiled, Unmade>
         }
     };
     let checked = program::checked(loaded)?;
-    if for_page && checked.loaded.is_exports_alone() {
-        let what = "--web for a program with exported functions and no `fn main`";
-        return Err(refused("nomi build", what).into());
-    }
-    let main = checked.loaded.require_main("build");
+    let main = match is_called && checked.loaded.is_exports_alone() {
+        true => Ok(()),
+        false => checked.loaded.require_main("build"),
+    };
     main.and_then(|()| no_leftovers(&checked))
         .map_err(|why| format!("nomi build: {why}"))?;
     let refused_by_a_build = checked.refused_by_a_build();
     if !refused_by_a_build.is_empty() {
         return Err(Unmade::Errors(refused_by_a_build));
     }
-    checked.image(&name, For::Build).map(|(image, _)| image)
+    if !is_called {
+        let made = checked.image(&name, For::Build);
+        return made.map(|(image, _)| (image, String::new()));
+    }
+    let called = entry.file_name().unwrap_or_default().to_string_lossy();
+    let declared = for_page(&called, &checked.loaded, &checked.program);
+    let made = checked.image(&name, For::Calls);
+    made.map(|(image, _)| (image, declared))
 }
 
 /// What a program's executable is called: as its file without `.nomi`, or as

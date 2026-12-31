@@ -1884,9 +1884,9 @@ ways:
   them beside it.
 - `app.wasm` carries every locale the program lists, so there is no
   `locales/` folder, and `run`'s `locales` option does nothing.
-- `load` rejects, and `nomi.d.ts` declares `run` and `mount` alone. A
-  program with exported functions and no `fn main` is refused, and so is one
-  that uses `std::compiler`.
+- `load` has no `locales` or `setup` option, since `app.wasm` needs
+  neither.
+- A program that uses `std::compiler` is refused.
 
 It takes the engine from `nomi-engine-web.wasm`, beside `nomi` or on `PATH`,
 or from the file that `NOMI_ENGINE_WEB` names. `make build-cli` installs it

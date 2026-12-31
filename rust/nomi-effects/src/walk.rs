@@ -63,6 +63,13 @@ pub fn main_roots(image: &Image) -> (Vec<FuncId>, Vec<SymbolId>) {
     (funcs, module.boot.into_iter().collect())
 }
 
+/// The same with each function that a host calls.
+pub fn host_roots(image: &Image) -> (Vec<FuncId>, Vec<SymbolId>) {
+    let (mut funcs, boots) = main_roots(image);
+    funcs.extend(image.exports.iter().map(|x| x.func));
+    (funcs, boots)
+}
+
 pub(crate) fn entry(image: &Image) -> Option<&Module> {
     image.entry.map(|x| &image[x])
 }

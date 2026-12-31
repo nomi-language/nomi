@@ -111,10 +111,93 @@ fn main()
 end
 "#;
 
-const EXPORTS: &str = "export fn double(n: Int) -> Int
-    n * 2
+const GAME: &str = r#"import std::io
+import std::json.{FromJson, ToJson}
+
+struct Game
+    word: String
+    guesses: List<String>
+end
+
+derive ToJson for Game
+derive FromJson for Game
+
+enum Outcome
+    Won
+    Playing {left: Int}
+end
+
+derive ToJson for Outcome
+derive FromJson for Outcome
+
+once words = loaded()
+
+fn loaded() -> List<String>
+    io.print("loading the words")
+    ["pipeline"]
+end
+
+export fn new_game(n: Int) -> Game
+    Game{word: must Iter.get(words, n), guesses: []}
+end
+
+export fn guess(game: Game, letter: String) -> Game
+    {..game, guesses: [letter, ..game.guesses]}
+end
+
+export fn outcome(game: Game) -> Outcome
+    Outcome.Playing{left: 6 - Iter.count(game.guesses)}
+end
+
+export fn add(a: Int, name: Int) -> Int
+    a + name
+end
+
+export fn nothing()
+    io.print("called")
+end
+"#;
+
+const BOTH: &str = r#"import std::io
+
+struct App
+    name: String
+end
+
+fn boot(startup: Startup) -> Result<App, String>
+    case Startup.args(startup)
+        [] -> Ok(App{name: "app"})
+        _ -> Err("no arguments")
+    end
+end
+
+fn main()
+    io.print("main ran")
+end
+
+export fn name() -> String
+    App.name
+end
+"#;
+
+const FAILS: &str = "fn main() -> Result<Unit, String>
+    Err(\"no setup\")
+end
+
+export fn one() -> Int
+    1
 end
 ";
+
+const EXPORTS_SERVE: &str = r#"import std::net
+
+export fn dial?() -> Bool
+    case net.dial("127.0.0.1:1")
+        Ok(_) -> True
+        Err(_) -> False
+    end
+end
+"#;
 
 /// The engine's module, or None when it cannot be built here.
 fn engine() -> Option<&'static Path> {
@@ -293,7 +376,7 @@ fn a_build_refuses_what_a_page_cannot_have() {
     for (name, text) in [
         ("hello.nomi", HELLO),
         ("serves.nomi", SERVES),
-        ("exports.nomi", EXPORTS),
+        ("dials.nomi", EXPORTS_SERVE),
         ("file", ""),
         ("mine/nomi.js", "mine"),
         ("plain/index.html", "plain"),
@@ -310,7 +393,9 @@ fn a_build_refuses_what_a_page_cannot_have() {
         (&["serves.nomi"], "nomi build --web: this program opens network connections, which a js/wasm module cannot do:
   serves.nomi:7:18: `net.dial` calls `http/host.dial_with` (reached from fn main)
 hint: pass --allow-unsupported connect to build anyway; the calls then answer Err(.Unsupported{...})\n"),
-        (&["exports.nomi"], "nomi build: nomi-rs does not support --web for a program with exported functions and no `fn main`\n"),
+        (&["dials.nomi"], "nomi build --web: this program opens network connections, which a js/wasm module cannot do:
+  dials.nomi:4:18: `net.dial` calls `http/host.dial_with` (reached from fn dial?)
+hint: pass --allow-unsupported connect to build anyway; the calls then answer Err(.Unsupported{...})\n"),
     ] {
         let args = [&["build", "--web"], args].concat();
         assert_eq!(dir.does(engine, &args), (1, want.to_string()), "{args:?}");
@@ -332,12 +417,114 @@ hint: pass --allow-unsupported connect to build anyway; the calls then answer Er
     assert_eq!(dir.files(""), had);
 }
 
+/// Whether there is a Node to run a folder.
+fn has_node() -> bool {
+    let node = Command::new("node").arg("--version").output();
+    let has = node.is_ok_and(|x| x.status.success());
+    if !has {
+        println!("no node on PATH, so this checks nothing");
+    }
+    has
+}
+
+/// What `harness`, a script that takes one argument of JSON, answers.
+fn harnessed(harness: &str, asked: Value) -> Value {
+    let dir = concat!(env!("CARGO_MANIFEST_DIR"), "/../../cmd/nomi/testdata/web");
+    let ran = Command::new("node")
+        .arg(Path::new(dir).join(harness))
+        .arg(asked.to_string())
+        .output()
+        .unwrap();
+    let errors = String::from_utf8_lossy(&ran.stderr);
+    assert!(ran.status.success(), "{errors}");
+    serde_json::from_slice(&ran.stdout).unwrap()
+}
+
+/// A page calls what a program exports, by `load` in the folder's `nomi.js`,
+/// and `nomi.d.ts` has the type of each call.
+#[test]
+fn a_page_calls_exported_functions() {
+    let Some(engine) = engine() else { return };
+    let dir = Dir::new("calls");
+    for (name, text) in [("game", GAME), ("both", BOTH), ("fails", FAILS)] {
+        let file = format!("{name}.nomi");
+        dir.write(&file, text);
+        let said = dir.does(engine, &["build", "--web", &file]);
+        assert_eq!(said, (0, String::new()), "{name}");
+    }
+    let declared = dir.read("game-web/nomi.d.ts");
+    for want in [
+        "written by `nomi build --web` for game.nomi:",
+        "export interface Game {\n  word: string;\n  guesses: string[];\n}\n",
+        r#"export type Outcome = "Won" | { Playing: { left: number | bigint } };"#,
+        r#"  call(name: "new_game", n: number | bigint): Promise<Game>;"#,
+        r#"  call(name: "guess", game: Game, letter: string): Promise<Game>;"#,
+        r#"  call(name: "add", a: number | bigint, name_: number | bigint): Promise<number | bigint>;"#,
+        r#"  call(name: "nothing"): Promise<void>;"#,
+        "export function load(url: string | URL, options?: NomiLoadOptions): Promise<NomiProgram>;",
+    ] {
+        assert!(declared.contains(want), "{want}\n{declared}");
+    }
+    assert!(!declared.contains("unknown"), "{declared}");
+    if !has_node() {
+        return;
+    }
+    let load = |name: &str, calls: Value| json!({ "folder": dir.0.join(format!("{name}-web")), "calls": calls, "closeThenCall": true });
+    let new = json!({ "word": "pipeline", "guesses": ["e"] });
+    let ran = harnessed(
+        "load-harness.mjs",
+        json!({ "loads": [
+            load("game", json!([
+                ["new_game", 0], ["guess", new, "p"], ["outcome", new], ["new_game", 4],
+                ["nope"], ["add", 1], ["add", 1, "2"], ["nothing"], ["add", 40, 2], ["new_game", 0],
+            ])),
+            load("both", json!([["name"]])),
+            load("fails", json!([["one"]])),
+        ] }),
+    );
+    let game = &ran[0];
+    assert_eq!(game["error"], "", "{game}");
+    let results = game["results"].as_array().unwrap();
+    let value = |i: usize| &results[i]["value"];
+    let start = json!({ "word": "pipeline", "guesses": [] });
+    assert_eq!(value(0), &start);
+    assert_eq!(value(1)["guesses"], json!(["p", "e"]));
+    assert_eq!(value(2), &json!({ "Playing": { "left": 5 } }));
+    let why = |i: usize| results[i]["error"].as_str().unwrap_or_default();
+    assert!(why(3).contains("found nothing"), "{}", results[3]);
+    assert_eq!(why(4), "no exported function `nope`; the exported functions are add, guess, new_game, nothing, outcome");
+    let add = "`add(a: Int, name: Int) -> Int`";
+    assert_eq!(
+        why(5),
+        format!("{add} takes 2 arguments, and was called with 1")
+    );
+    assert_eq!(
+        why(6),
+        format!("argument `name` of {add}: expected Int, got string")
+    );
+    assert_eq!(results[7], json!({ "undefined": true }));
+    assert_eq!((value(8), value(9)), (&json!(42), &start));
+    // The words are loaded by the first call alone.
+    assert_eq!(game["stdout"], "loading the words\ncalled\n");
+    assert_eq!(
+        game["exports"][3],
+        json!({
+            "name": "add",
+            "params": [{ "name": "a", "type": "Int" }, { "name": "name", "type": "Int" }],
+            "result": "Int",
+            "signature": "add(a: Int, name: Int) -> Int",
+        })
+    );
+    assert_eq!(game["afterClose"], "the program was closed");
+    let both = (&ran[1]["stdout"], &ran[1]["results"]);
+    assert_eq!(both, (&json!("main ran\n"), &json!([{ "value": "app" }])));
+    assert_eq!(ran[2]["error"], "error: no setup");
+}
+
 #[test]
 fn a_program_runs_from_its_folder() {
     let Some(engine) = engine() else { return };
-    let node = Command::new("node").arg("--version").output();
-    if !node.is_ok_and(|x| x.status.success()) {
-        println!("no node on PATH, so this checks nothing");
+    if !has_node() {
         return;
     }
     let dir = Dir::new("node");
@@ -392,18 +579,7 @@ fn a_program_runs_from_its_folder() {
         run("draw", json!({ "canvas": true })),
         run("serves", json!({})),
     ];
-    let harness = concat!(
-        env!("CARGO_MANIFEST_DIR"),
-        "/../../cmd/nomi/testdata/web/harness.mjs"
-    );
-    let ran = Command::new("node")
-        .arg(harness)
-        .arg(json!({ "runs": runs }).to_string())
-        .output()
-        .unwrap();
-    let errors = String::from_utf8_lossy(&ran.stderr);
-    assert!(ran.status.success(), "{errors}");
-    let ran: Value = serde_json::from_slice(&ran.stdout).unwrap();
+    let ran = harnessed("harness.mjs", json!({ "runs": runs }));
     let did = |i: usize, want: (i32, &str, &str)| {
         let (stdout, stderr) = (ran[i]["stdout"].as_str(), ran[i]["stderr"].as_str());
         assert_eq!(ran[i]["exitCode"], want.0, "{i}: {}", ran[i]);

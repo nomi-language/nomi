@@ -13,7 +13,7 @@ use nomi_project::{Package, Project, Settings};
 use crate::calls::{Calls, EffectCall, Place};
 use crate::edge::Edge;
 use crate::linked::Linked;
-use crate::walk::{main_roots, test_roots, Roots, Walk};
+use crate::walk::{host_roots, test_roots, Roots, Walk};
 
 /// A program, as its image does not say it.
 pub struct Program<'a> {
@@ -207,11 +207,7 @@ impl<'a> Program<'a> {
         let is_public = matches!(from, From::Public);
         let (funcs, boots) = match from {
             From::Tests(is_taken) => test_roots(image, is_taken),
-            _ => {
-                let (mut funcs, boots) = main_roots(image);
-                funcs.extend(image.exports.iter().map(|x| x.func));
-                (funcs, boots)
-            }
+            _ => host_roots(image),
         };
         let late = if is_public {
             self.public(image)
