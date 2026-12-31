@@ -1,8 +1,9 @@
 //! Nomi's checker: what each name means, what each type is, and what a
 //! program does wrong.
 //!
-//! The Go checker (`internal/analysis`) is the specification. This crate
-//! gives its answers and its messages, and holds them its own way.
+//! `docs/spec.md` says what the language is. This doc says how the checker is
+//! made and what its stages rely on of each other. What one rule does is in the
+//! doc of its module.
 //!
 //! # A program
 //!
@@ -38,7 +39,7 @@
 //!    fields and `once`s that `Program::untyped` lists, whose type is that of
 //!    their value. A body that reads one has it typed first. Until then its
 //!    type is `TypeKind::Unknown`, which unifies with anything. What it
-//!    decides on the way it notes as a [`elaborate::Step`]. An impl's
+//!    decides on the way it notes as a step of [`elaborate`]. An impl's
 //!    functions are held to its interface's here ([`conformance`]).
 //! 7. [`rules`] holds each file whose bodies are typed to the rules about
 //!    whole bodies. It reads the tables and decides no type or callee.
@@ -88,24 +89,20 @@
 //! rule. [`program::ImplOrigin`] says which, so a message can name the text
 //! that caused it. A declaration the checker makes has no node, and its place
 //! is that text's. No syntax is written for it: what such a function does
-//! follows from its `ImplOrigin` and the type's meaning, and where Go writes
-//! out a body, this crate has no records of one. `Program::made` has the rest
-//! that lowers it, by impl, and `Program::given` what a `phrase`, a `noun`, an
-//! `embed` and a `host fn` stand for ([`made`]).
+//! follows from its `ImplOrigin` and the type's meaning. `Program::made` has
+//! the rest that lowers it, by impl, and `Program::given` what a `phrase`, a
+//! `noun`, an `embed` and a `host fn` stand for ([`made`]).
 //!
 //! A call in a generic body names an interface and a type parameter.
 //! [`reach`] finds the function that runs for an instance of the body.
 //!
 //! `Program::answers` finds the impls of an interface for a type by both ids.
-//! Go keeps the same facts in twelve maps keyed by names. The test writes
-//! those from the records to compare them.
 //!
 //! # Diagnostics
 //!
 //! A [`diagnostic::Problem`] holds what is wrong as values, in one enum. Its
 //! code, its arguments and its text are worked out from it in one place. No
-//! stage formats a message and nothing recognizes an error by its text. The
-//! texts are Go's. Most have no code there, and none here.
+//! stage formats a message and nothing recognizes an error by its text.
 //!
 //! A family of messages has an enum of its own in it: a value whose type its
 //! place does not take ([`misfit`]), a call or a literal that cannot build
@@ -137,9 +134,33 @@
 //! it no text is checked. A diagnostic in a catalog names the catalog's locale
 //! and the Nomi file it is for.
 //!
-//! Errors are in the order they are found, and that is Go's order: a body is
-//! walked as Go walks it. A name a pattern binds whose type nothing decides is
-//! reported at the end of its file, as it is there.
+//! Errors are in the order they are found, and `check` then sorts them by file
+//! and by stage. The order is part of what is printed, so the walk of a body
+//! keeps it: what is checked first is said first. A name a pattern binds whose
+//! type nothing decides is reported at the end of its file.
+//!
+//! # Diagnostic codes
+//!
+//! A code names a kind of problem for whatever acts on one, and its arguments
+//! are the values that such a reader needs. A problem that nothing acts on has
+//! no code. A tool reads the code, the arguments and the fix, and nothing reads
+//! the message, so a message can be reworded freely. A code has an explanation
+//! in `nomi-mcp`'s `explain`.
+//!
+//! A fix is a list of edits, made where the problem is, by the code that knows
+//! what the text should say. One marked as a rename is of a declaration's name,
+//! and an editor applies it to every use.
+//!
+//! # Warnings and advice
+//!
+//! A program that checks may still be told something ([`aside`]). A warning is
+//! of a program that likely does not do what its writer meant: `$name` in a
+//! string where a value `name` is in scope, or an `embed` whose directory does
+//! not exist. Every way of running the program says it, and a build refuses
+//! the second. Advice is of a program that means the same either way: a type
+//! parameter that an interface value stands for, an `as` that changes nothing,
+//! an `Option` that a subtype makes needless. Only an editor and
+//! `nomi check --hints` give it, and nothing fails for it.
 //!
 //! # Elaboration
 //!
@@ -155,6 +176,196 @@
 //!
 //! What lowers a body reads these tables, the declarations and the types, and
 //! none of this crate's rules.
+//!
+//! # Calls and their type parameters
+//!
+//! Whatever is called, and however it is written, is one callee with
+//! parameters, and the value a pipe passes is its first argument
+//! (`body::call`). So a stage of a pipe has the records and the errors of the
+//! call it means, and one rule places arguments and one solves type
+//! parameters.
+//!
+//! A call's type parameters come from its arguments first. What its place asks
+//! of the result is worked out before them, as a seed, and is kept back. An
+//! argument is told only the part of it that the argument cannot say by itself:
+//! what the parameters of a lambda are, what an empty list holds, which enum
+//! `.Circle` is of. A parameter that the result holds where no other type will
+//! do is the exception, and takes the seed before any argument, since a value
+//! cannot be converted there afterward. What the arguments leave open the seed
+//! fills at the end. The call is noted at the instance the arguments gave, and
+//! its result meets its place as any other value does.
+//!
+//! Arguments are checked in an order that lets one help another
+//! (`body::order`), and run in the order they are written.
+//!
+//! A type parameter that nothing decides is an error only where a value of it
+//! is made (`body::undetermined`). Anywhere else the body closes it when it
+//! ends: with `Int`, or with `Unit` where `Int` does not meet its bounds. A
+//! record has the closed type, so what is passed and what takes it are built
+//! at one instance. `Place::open` says that the text did not decide it.
+//!
+//! # Number literals
+//!
+//! A number literal takes the number type that its place asks for: whole
+//! numbers any of them, `2.5` and `25%` a `Float` or a `Decimal`, `1d` a
+//! `Decimal` alone. Arithmetic on literals alone passes what is asked of it to
+//! each of them, so `7 / 2` is a division of floats where a `Float` is asked
+//! for. With nothing asked for, all take the type of the one that gives way
+//! least: `1 + 2.5` adds two floats. The type is the literal's in
+//! `Program::values`, and what lowers one never reads its spelling to find it.
+//! A place for a subtype asks for its base, and the value is then held to the
+//! subtype's rule.
+//!
+//! # What answers for an interface
+//!
+//! An operator, a call of an interface's function, a value in an interpolation
+//! and a bound ask one question of a type: what answers for it.
+//! `Infer::reached` is the one place that says, for a body when it ends and for
+//! an instance of a generic one ([`reach`]). So `a == b` and
+//! `Equatable.equal?(a, b)` always agree. In this order it is
+//! ([`elaborate::Reach`]):
+//!
+//! - the type's impl: the one the use chose, or the only one, or among several
+//!   the one with the interface's arguments. A written impl stands before a
+//!   derived one, and either before the `Debug` that an opaque type has of its
+//!   own.
+//! - the instance's own, for a type parameter, and what the value holds, for
+//!   an interface.
+//! - the type's shape, for a tuple, a record and a function. A declared type
+//!   with no impl has `Equatable`, `Hashable` and `Debug` by its shape too, and
+//!   so has one that derives them or `Display`: such a derive is an impl with
+//!   no functions, which the runtime answers from the parts.
+//!
+//! Every type has `Debug`. A type has equality unless it holds a function, an
+//! `Iter` or a handle (`parts`), and a type with an `Equatable` that is a
+//! body of its own answers for whatever it holds. A hash must agree with
+//! equality, so a type with such an `Equatable` has no `Hashable` until it
+//! writes one. What may be an element of a set or a key of a map, and what
+//! meets a bound of `Hashable`, is one question.
+//!
+//! An impl that answers by the shape asks the interface of the type's parts,
+//! and one with a body asks only its own `where` (`body::demand`). Every
+//! missing impl is found from the record that needs it, and is said once for
+//! the program. A type is asked by its declaration and never by its name, so a
+//! program's `Error` never answers for another file's.
+//!
+//! # A type's own functions
+//!
+//! The functions in a type's declaration are an impl with no interface.
+//! `Type.name` is the type's own function before any interface's, so a call
+//! of one goes through no interface and is never ambiguous. A type may not
+//! have a function of its own with the name of one that an interface gives it
+//! ([`coherence`]). `impl Name` without a `for` is only for an interface, in
+//! the file that declares it.
+//!
+//! # Names of std
+//!
+//! A rule about something of std asks for its declaration, by [`known::Known`]
+//! or by the declaration that a call's record names. So an import under another
+//! name keeps the rule, and a program's own type of the same name does not
+//! take it on.
+//!
+//! # Values of a type with a rule
+//!
+//! A subtype, a `type` with a rule and a struct with one have values that keep
+//! the rule. One comes to be in three ways. A literal is held to the rule when
+//! the program is compiled: every part of it is a literal, or its form alone
+//! proves the rule, as `[x]` does for a `NonEmptyList`. Any other value goes
+//! through the type's `option_from`, which nobody writes ([`made`]). And a
+//! function may give back one that was made so. A default that makes one of its
+//! implementors with `self(x)` checks nothing, so such a type writes that
+//! function itself.
+//!
+//! Every literal has one record, a [`elaborate::Ruled`], with the rules of each
+//! type it is made through, each once and after those it is over. It is noted
+//! where the literal is written. The checker does not run a rule: what compiles
+//! the program does, from the record. A literal whose type names a type
+//! parameter has no arguments to be checked at, and is an error. An opaque
+//! type's `option_from` makes a value, so outside the type's file it is refused
+//! as every other form that builds one is.
+//!
+//! A subtype is a static fact. Its value is its base's, and it has its base's
+//! impls, but for those of an interface that makes a value of the type
+//! ([`program::Program::maker_of`]): the base's would make one that no rule has
+//! checked. So `Parse.parse<Port>` is an error, and `Iter.sum` of ports is an
+//! `Int`. `FromJson` is read at the base and then held to the subtype's rules.
+//! A subtype converts to what it narrows, inside a container too, and nothing
+//! converts back but by a proof.
+//!
+//! # What is proven of a value
+//!
+//! A number has a [`range::Range`], from its literals, its type, the tests
+//! around it, exact arithmetic and a few functions of std. A collection and a
+//! text may be known to hold something. Where a range rests on more than
+//! literals, the value has the narrowest subtype of std that the range proves,
+//! and a value whose range proves the subtype asked for is one. A binding never
+//! changes, so what is known of it is true wherever it is read, and nothing is
+//! worked out to a fixed point. No fact relates two bindings.
+//!
+//! A test proves something of a local where it is true, and something else
+//! where it is false ([`body`]'s `narrow`): a comparison with a constant, a
+//! pattern, `is`, an `assert`, and a call of the function that is a subtype's
+//! rule. The same facts serve the branches of an `if`, the right side of `and`
+//! and `or`, the arms of a `case` after one that did not match, and what
+//! follows a branch that leaves. They change the types that `Program::values`
+//! has for the reads, so nothing that lowers a program knows of them.
+//!
+//! The right side of `/` and of a shift is a subtype that std's impl names,
+//! `NonZeroInt` or `NonNegativeInt`, so a checked program does not divide by
+//! zero. The machine checks all the same.
+//!
+//! Where values meet with no type written, the branches of an `if` or the items
+//! of a list, two subtypes join as the nearest type that both are.
+//!
+//! # Patterns
+//!
+//! Whether a pattern matches every value, whether a `case` has an arm for each,
+//! and whether an arm can be reached are one question of one matrix
+//! (`body::cover`). A binding without an `else` needs a pattern that always
+//! matches, and one with an `else`, an `if` and an `is` need one that may not.
+//! Where the matrix cannot tell, as for the rule of a subtype, the pattern
+//! counts as covering nothing, so only an arm that is surely dead is refused.
+//! What a pattern's verdict is, the value's type and the variant or the subtype
+//! its head names are its record ([`elaborate::Pattern`]).
+//!
+//! # `if` without `else`
+//!
+//! Such an `if` is a statement and gives `Unit`. A branch with another value is
+//! an error, with an edit: `_ = ` before a value that a statement drops, or
+//! `else None` where the branch gives an `Option`.
+//!
+//! # A bare `todo`
+//!
+//! `todo "reason"` is syntax. A bare `todo` is parsed as a name, since only
+//! scope says whether a binding is called so. Where none is, each stage reads
+//! the name as the placeholder. The tree is never changed, so checks can share
+//! it.
+//!
+//! # Rules that follow what runs
+//!
+//! A `once` that reads itself, an iterator without an end and a function that
+//! never returns are found by following calls. Each of these rules reports only
+//! what it can show. Where the function of a call is chosen as the program
+//! runs, by a function value, an interface's value or a type parameter, it says
+//! nothing, and the machine still stops a program that goes wrong there. The
+//! rule about the application's fields ([`rules::apps`]) is the other way
+//! around: it must miss no read, so it follows a call of an interface's
+//! function into every impl.
+//!
+//! What a body does with a resource or a task ([`rules::resources`],
+//! [`rules::tasks`]) is a rule about that body alone. It follows every path
+//! through it and looks into no function that it calls, so what a call does
+//! with a value given to it counts for nothing.
+//!
+//! # Visibility
+//!
+//! A declaration is public, internal to its package or private to its file, and
+//! [`program::Program::sees`] is the one answer to who may name it: for an
+//! import, a name after a file's, a function of a type, a hint and an editor's
+//! completion. The help for a name that is not seen says what to write on the
+//! declaration only where the reader can edit it. A package that was fetched is
+//! not the reader's. A `pub import` never widens what it names, and a signature
+//! names no type that fewer files see ([`rules::visibility`]).
 //!
 //! # What is left out
 //!
