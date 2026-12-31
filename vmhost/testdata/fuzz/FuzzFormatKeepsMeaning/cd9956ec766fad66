@@ -1,2 +1,2 @@
 go test fuzz v1
-string("{0(\"\"\"\r\r\n\n\"\"\")}")
+string("begin\n0(\"\"\"\n\n\"\"\") end")
