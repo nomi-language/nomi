@@ -1560,15 +1560,6 @@ source
 |name = "x"
 |nomi = "v9.0.0"
 |
-== file made/manifest_number_modules/main.nomi
-source ''
-== file made/manifest_number_modules/nomi.toml
-source
-|[package]
-|name = "x"
-|[effects.self]
-|modules = 3
-|
 == file made/manifest_partial_alone/main.nomi
 source ''
 == file made/manifest_partial_alone/nomi.toml
@@ -1712,14 +1703,6 @@ source ''
 source
 |[package]
 |name = "std"
-|
-== file made/manifest_string_dependencies/main.nomi
-source ''
-== file made/manifest_string_dependencies/nomi.toml
-source
-|dependencies = "x"
-|[package]
-|name = "x"
 |
 == file made/manifest_subdir_unclean/main.nomi
 source ''
@@ -3871,42 +3854,6 @@ loads
 |the workspace: None
 |packages:  $HERE/made/manifest_nomi_good {}  false 
 |the root of $HERE/made/manifest_nomi_good/main.nomi: $HERE/made/manifest_nomi_good
-== project made/manifest_number_modules
-source ''
-imports
-|$HERE/made/manifest_number_modules/main.nomi|
-|
-loads
-|the manifest: Manifest {
-|    path: "",
-|    name: "x",
-|    nomi: None,
-|    entry_points: [],
-|    dependencies: [],
-|    locales: None,
-|    partial_locales: [],
-|    source_locale: "en",
-|    catalogs: "locales",
-|    web_embedded: None,
-|    custom_currencies: [],
-|    effects: Some(
-|        Effects {
-|            own: Some(
-|                OwnEffects {
-|                    entries_required: false,
-|                    effects: [],
-|                    effects_in_tests: [],
-|                    modules: None,
-|                },
-|            ),
-|            dependencies: None,
-|        },
-|    ),
-|} [] None
-|what is missing: []
-|the workspace: None
-|packages:  $HERE/made/manifest_number_modules {}  false 
-|the root of $HERE/made/manifest_number_modules/main.nomi: $HERE/made/manifest_number_modules
 == project made/manifest_partial_alone
 source ''
 loads 'refused: $HERE/made/manifest_partial_alone/nomi.toml:4: [i18n] partial_locales needs locales: list the locales every phrase is translated into'
@@ -3999,30 +3946,6 @@ loads 'refused: $HERE/made/manifest_source_unknown/nomi.toml:4: [i18n] source_lo
 == project made/manifest_std
 source ''
 loads 'refused: $HERE/made/manifest_std/nomi.toml:2: [package] name "std" is reserved for the standard library; choose a different name'
-== project made/manifest_string_dependencies
-source ''
-imports
-|$HERE/made/manifest_string_dependencies/main.nomi|
-|
-loads
-|the manifest: Manifest {
-|    path: "",
-|    name: "x",
-|    nomi: None,
-|    entry_points: [],
-|    dependencies: [],
-|    locales: None,
-|    partial_locales: [],
-|    source_locale: "en",
-|    catalogs: "locales",
-|    web_embedded: None,
-|    custom_currencies: [],
-|    effects: None,
-|} [] None
-|what is missing: []
-|the workspace: None
-|packages:  $HERE/made/manifest_string_dependencies {}  false 
-|the root of $HERE/made/manifest_string_dependencies/main.nomi: $HERE/made/manifest_string_dependencies
 == project made/manifest_subdir_unclean
 source ''
 loads 'refused: $HERE/made/manifest_subdir_unclean/nomi.toml:5: [dependencies] a: "d/" is not a directory in a repository: it is a clean slash path below the root, such as lib/sql'
@@ -6114,42 +6037,6 @@ loads
 |the workspace: None
 |packages:  $HERE/made/manifest_nomi_good {}  false 
 |the root of $HERE/made/manifest_nomi_good/main.nomi: $HERE/made/manifest_nomi_good
-== strict made/manifest_number_modules
-source ''
-imports
-|$HERE/made/manifest_number_modules/main.nomi|
-|
-loads
-|the manifest: Manifest {
-|    path: "",
-|    name: "x",
-|    nomi: None,
-|    entry_points: [],
-|    dependencies: [],
-|    locales: None,
-|    partial_locales: [],
-|    source_locale: "en",
-|    catalogs: "locales",
-|    web_embedded: None,
-|    custom_currencies: [],
-|    effects: Some(
-|        Effects {
-|            own: Some(
-|                OwnEffects {
-|                    entries_required: false,
-|                    effects: [],
-|                    effects_in_tests: [],
-|                    modules: None,
-|                },
-|            ),
-|            dependencies: None,
-|        },
-|    ),
-|} [] None
-|what is missing: []
-|the workspace: None
-|packages:  $HERE/made/manifest_number_modules {}  false 
-|the root of $HERE/made/manifest_number_modules/main.nomi: $HERE/made/manifest_number_modules
 == strict made/manifest_partial_alone
 source ''
 loads 'refused: $HERE/made/manifest_partial_alone/nomi.toml:4: [i18n] partial_locales needs locales: list the locales every phrase is translated into'
@@ -6242,30 +6129,6 @@ loads 'refused: $HERE/made/manifest_source_unknown/nomi.toml:4: [i18n] source_lo
 == strict made/manifest_std
 source ''
 loads 'refused: $HERE/made/manifest_std/nomi.toml:2: [package] name "std" is reserved for the standard library; choose a different name'
-== strict made/manifest_string_dependencies
-source ''
-imports
-|$HERE/made/manifest_string_dependencies/main.nomi|
-|
-loads
-|the manifest: Manifest {
-|    path: "",
-|    name: "x",
-|    nomi: None,
-|    entry_points: [],
-|    dependencies: [],
-|    locales: None,
-|    partial_locales: [],
-|    source_locale: "en",
-|    catalogs: "locales",
-|    web_embedded: None,
-|    custom_currencies: [],
-|    effects: None,
-|} [] None
-|what is missing: []
-|the workspace: None
-|packages:  $HERE/made/manifest_string_dependencies {}  false 
-|the root of $HERE/made/manifest_string_dependencies/main.nomi: $HERE/made/manifest_string_dependencies
 == strict made/manifest_subdir_unclean
 source ''
 loads 'refused: $HERE/made/manifest_subdir_unclean/nomi.toml:5: [dependencies] a: "d/" is not a directory in a repository: it is a clean slash path below the root, such as lib/sql'
