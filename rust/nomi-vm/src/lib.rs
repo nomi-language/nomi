@@ -105,6 +105,10 @@
 //! native operation around the host's (`asking.rs`). One that may run without
 //! end does so through `Context::away`, so the program can end meanwhile.
 //!
+//! A `host fn` that the program declares itself is answered by who holds the
+//! program, by its key and with its values as JSON (`answered.rs`). The image
+//! has the functions that turn them, as it has an exported function's.
+//!
 //! `std::fs::host.run_on` runs a function with another file system in the
 //! place of the program's (`within.rs`). What is in place is the run's own,
 //! and a task starts with what the one that started it had.
@@ -392,6 +396,7 @@
 //! ([`engine`]) with one.
 
 mod again;
+mod answered;
 mod arith;
 mod asking;
 mod assertion;
@@ -455,6 +460,7 @@ mod types;
 mod within;
 mod world;
 
+pub use answered::{HostCaller, HostCalls};
 pub use attached::{
     attach_to_module, attached_image, attached_to_module, attached_trailer, section_length,
 };

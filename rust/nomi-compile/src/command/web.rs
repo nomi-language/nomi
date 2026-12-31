@@ -16,7 +16,7 @@ use nomi_host::is_colored;
 use nomi_project::{files as projects, manifest};
 use nomi_vm::section_length;
 
-use super::build::{beyond, bytes_of, image_of, write_whole};
+use super::build::{beyond, bytes_of, image_of, write_whole, Caller};
 use super::engine::Engine;
 use super::files::{refusal, shown, whole};
 use super::program::Unmade;
@@ -139,7 +139,7 @@ pub(super) fn build(entry: &Path, folder: Option<&str>, out: &Path, allowed: &[S
 /// `app.wasm` first.
 fn files_of(entry: &Path, allowed: &[String]) -> Result<Vec<(String, Vec<u8>)>, Unmade> {
     let own = |why: String| Unmade::Other(format!("nomi build: {why}"));
-    let (image, declared) = image_of(entry, true)?;
+    let (image, declared) = image_of(entry, Caller::Page)?;
     if !image.image[image.image.root].is_empty() {
         let what = "--web for a program that uses std::compiler";
         return Err(refused("nomi build", what).into());

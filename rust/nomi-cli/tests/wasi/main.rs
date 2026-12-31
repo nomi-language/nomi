@@ -152,6 +152,71 @@ fn main()
 end
 "#;
 
+/// Programs whose own `host fn`s the host of a reactor answers.
+const HOSTED: &str = r#"import
+    std::json.{FromJson, ToJson}
+    helpers::util
+end
+
+struct Point
+    x: Int
+    y: Int
+end
+
+derive ToJson for Point
+derive FromJson for Point
+
+host fn add(a: Int, b: Int) -> Int
+
+host fn greet(name: String) -> String
+
+host fn mirror(p: Point) -> Point
+
+host fn note(text: String)
+
+export fn sum(a: Int, b: Int) -> Int
+    add(a, b) + 1
+end
+
+export fn hello(name: String) -> String
+    "${greet(name)} / ${util.shout(name)}"
+end
+
+export fn flip(x: Int, y: Int) -> Int
+    p = mirror(Point{x:, y:})
+    p.x * 10 + p.y
+end
+
+export fn told(text: String) -> String
+    note(text)
+    "noted"
+end
+"#;
+
+const HOSTED_UTIL: &str = r#"pub host fn shout(text: String) -> String
+"#;
+
+const HOSTED_FUNCTION: &str = r#"host fn apply(n: Int, f: (Int) -> Int) -> Int
+
+export fn twice(n: Int) -> Int
+    apply(n, fn x -> x * 2)
+end
+"#;
+
+const HOSTED_RESULT: &str = r#"host fn lookup(id: Int) -> Result<String, String>
+
+export fn find(id: Int) -> String
+    case lookup(id)
+        Ok(name) -> name
+        Err(why) -> "not found: ${why}"
+    end
+end
+
+export fn found(id: Int) -> Result<String, String>
+    lookup(id)
+end
+"#;
+
 /// The engine's module, or None when it cannot be built here.
 fn engine() -> Option<&'static Path> {
     static ENGINE: LazyLock<Option<PathBuf>> =
@@ -272,11 +337,20 @@ fn a_reactor_is_loaded_and_called_by_its_host() {
     let dir = Dir::new(REACTOR, "reactor");
     dir.write("game.nomi", GAME);
     dir.write("words.nomi", WORDS);
+    dir.write("hosted/nomi.toml", "[package]\nname = \"hosted\"\n");
+    dir.write("hosted/app.nomi", HOSTED);
+    dir.write("hosted/helpers/util.nomi", HOSTED_UTIL);
+    dir.write("hosted/function.nomi", HOSTED_FUNCTION);
+    dir.write("hosted/result.nomi", HOSTED_RESULT);
     std::fs::create_dir(dir.0.join("app")).unwrap();
     for args in [
         "build --target wasip1/wasm game.nomi -o app/game.wasm",
         "build --no-vm game.nomi",
         "build --no-vm words.nomi",
+        "build --no-vm hosted/app.nomi -o app.nomic",
+        "build --no-vm hosted/function.nomi -o function.nomic",
+        "build --no-vm hosted/result.nomi -o result.nomic",
+        "build --target wasip1/wasm hosted/app.nomi -o hosted/app.wasm",
         "build-vm --reactor -o vm/nomi-vm-reactor.wasm",
     ] {
         let args: Vec<_> = args.split(' ').collect();
@@ -303,7 +377,7 @@ fn a_reactor_is_loaded_and_called_by_its_host() {
     let want = include_str!("reactor.txt");
     let lines = said.lines().zip(want.lines());
     for (is, want) in lines {
-        assert_eq!(is, want);
+        assert_eq!(is, want, "{said}");
     }
     assert_eq!(said.lines().count(), want.lines().count());
 }

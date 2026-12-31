@@ -2140,11 +2140,8 @@ host.
 The reactor imports one function besides WASI's, which the runner must
 supply: `nomi.host_call(key_ptr, key_len, args_ptr, args_len: i32) ->
 i64` ([Host functions](#host-functions-the-runner-answers)). A runner
-with none to answer passes `{ nomi: { host_call: () => 0n } }`. The reactor
-that the `nomi` built from `rust/` writes has the same exports and imports
-nothing but WASI, so it refuses a load whose `"host"` or `"host_calls"`
-names a function. The memory that a runner passes it must come from
-`nomi_alloc`.
+with none to answer passes `{ nomi: { host_call: () => 0n } }`. The memory
+that a runner passes the reactor must come from `nomi_alloc`.
 
 A result is UTF-8 JSON: `{"ok": value}`, with `null` for a `Unit`, or
 `{"error": "diagnostic"}`. The module stays usable after an error. The
@@ -2250,9 +2247,9 @@ const instance = await WebAssembly.instantiate(module, { ...wasi.getImportObject
 x = instance.exports;
 ```
 
-A `host fn` whose parameters or result cannot cross as JSON, such as a
-function value, can be answered only from Go. A host function runs to
-its end inside the Nomi call, and `"timeout_ms"` cannot stop it partway.
+The load refuses a `host fn` whose parameters or result cannot cross as
+JSON, such as a function value. A host function runs to its end inside the
+Nomi call, and `"timeout_ms"` cannot stop it partway.
 
 ### `nomi-wasi.js`
 

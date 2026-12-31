@@ -14,4 +14,4 @@ crate-type = ["cdylib"]
 nomi-effects = { path = "../nomi-effects" }
 nomi-text = { path = "../nomi-text" }
 nomi-vm = { path = "../nomi-vm" }
-serde_json = "1"
+serde_json = { version = "1", features = ["raw_value"] }

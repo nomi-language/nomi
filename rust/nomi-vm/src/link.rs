@@ -63,8 +63,10 @@ pub(crate) struct Code {
     pub(crate) blocks: Vec<Steps>,
     /// It is a boot, whose deferred calls run when the program is over.
     pub(crate) boot: bool,
-    /// It is the standard library's.
-    pub(crate) stdlib: bool,
+    /// It is none of the program's own code: the standard library's, or what
+    /// calls a `host fn` that the host answers. A fault in it is reported
+    /// where the program calls it.
+    pub(crate) outside: bool,
     /// Some path reads a cell that nothing on it wrote. The compiler makes no
     /// such function, and the cells of others hold anything when they start.
     pub(crate) reads_unwritten: bool,
@@ -316,7 +318,7 @@ impl Code {
         }
         let mut code = folding.fold();
         code.boot = program.is_boot(id);
-        code.stdlib = func.pos.stdlib;
+        code.outside = func.pos.stdlib || is_answered(program, func);
         if marks.is_some() {
             live::mark(program, &mut code.blocks, code.cells, true);
             debug::keep(program, func, &mut code, seen);
@@ -869,7 +871,8 @@ fn target(program: &Program, call: &Call) -> Result<Target, Halt> {
     };
     if call.crosses {
         let name = program.symbol(sym);
-        let native = match program.kept.as_ref().and_then(|x| x.answers(name)) {
+        let kept = program.kept.as_ref().and_then(|x| x.answers(name));
+        let native = match kept.or_else(|| program.answers.get(&**name).cloned()) {
             Some(native) => native,
             None => intrinsics::find(name)?,
         };
@@ -885,6 +888,20 @@ fn target(program: &Program, call: &Call) -> Result<Target, Halt> {
         CalleeForm::Direct => program.resolve(sym).map(Target::Direct),
         _ => Ok(Target::Dispatched),
     }
+}
+
+/// Whether `func` is what calls a `host fn` of the program's own that its host
+/// answers.
+fn is_answered(program: &Program, func: &Func) -> bool {
+    let mut instrs = func.blocks.iter().flat_map(|x| &*x.instrs);
+    !program.answers.is_empty()
+        && instrs.any(|x| match x {
+            Instr::Call(call) if call.crosses => {
+                let name = call.callee.map(|sym| &**program.symbol(sym));
+                name.is_some_and(|x| program.answers.contains_key(x))
+            }
+            _ => false,
+        })
 }
 
 /// The name of the app field a symbol stands for.

@@ -105,7 +105,7 @@ pub fn program(path: &str, args: &[String]) -> Ended {
     let read = std::fs::read(path);
     let data = read.map_err(|e| own(files::refusal("open", Path::new(path), &e)))?;
     let image = compiled_image(path, &data).map_err(own)?;
-    let program = compiled_program(image, false).map_err(|why| format!("nomi: {why}"))?;
+    let program = compiled_program(image, None).map_err(|why| format!("nomi: {why}"))?;
     drop(data);
     Ok(run_whole(program, host))
 }
