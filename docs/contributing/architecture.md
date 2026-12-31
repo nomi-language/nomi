@@ -111,11 +111,10 @@ subsystem:
   `nomi-vm` or the wasip1 reactor, or writes a browser folder or a `.nomic`.
   `internal/runners` takes the runner a release `nomi` carries for its own
   platform, or finds it beside `nomi` or in a release, or builds it from
-  the compiler's source, and caches it. A release is one file per
-  platform: `nomi`, built with the `nomi_hostrunners` tag, carries that
-  platform's two runners gzipped, and never builds one; the release ships
-  each platform's runners in a `_runners` archive for `--target`, and
-  std/compiler's in a `_compiler` archive. The runners come in two tiers,
+  the compiler's source, and caches it. That is the Go command. A release
+  has the Rust one, with its engines beside it
+  (`rust/nomi-compile/src/command/engine.rs`), and `scripts/release.sh`
+  writes its archives. The runners come in two tiers,
   never a combination: the lean one (`nomi-vm-nonet`), built with every
   optional family's tag (`nomi_nonet`, `nomi_nowasm`), with no net/http,
   crypto/tls, net or wazero, which a program that reaches no family's

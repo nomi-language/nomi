@@ -1,7 +1,7 @@
 # Installing Nomi
 
-`nomi` is one file: the compiler, the test runner, the formatter, the
-language server (`nomi lsp`) and the debugger (`nomi dap`). Nomi is
+`nomi` is the compiler, the test runner, the formatter, the language server
+(`nomi lsp`) and the debugger (`nomi dap`) in one command. Nomi is
 pre-release, and every `0.0.x` release may break the one before, so update
 often.
 
@@ -148,8 +148,7 @@ PS> $env:NOMI_REPLACE=1; irm https://nomi-lang.org/install.ps1 | iex
 
 After the install, the script looks at every other `nomi` on your `PATH`:
 
-- It removes one built in a clone or with `go install`, and names each
-  file it removed.
+- It removes one built from source, and names each file it removed.
 - It leaves one from Homebrew, which `brew uninstall nomi` removes, and
   one that is another release or that it cannot identify. It names each.
 
@@ -171,69 +170,60 @@ $ brew install nomi-language/nomi/nomi
 ### By hand
 
 Download the archive for your platform from the
-[release page](https://github.com/nomi-language/nomi/releases). A release
-is one archive per platform, holding `nomi` alone:
-`nomi_<version>_<os>_<arch>.tar.gz`, or `.zip` for Windows, with
-`nomi_<version>_checksums.txt` beside them. Check the archive against its
-line in the checksums file, unpack it and move `nomi` to a directory on
-your `PATH`:
+[release page](https://github.com/nomi-language/nomi/releases),
+`nomi_<version>_<os>_<arch>.tar.gz`, and `nomi_<version>_checksums.txt`
+beside it. Check the archive against its line in the checksums file, and
+unpack it into a directory on your `PATH`:
 
 ```console
 $ shasum -a 256 nomi_v0.0.1_darwin_arm64.tar.gz
-$ tar -xzf nomi_v0.0.1_darwin_arm64.tar.gz
-$ mv nomi ~/.local/bin/
+$ tar -xzf nomi_v0.0.1_darwin_arm64.tar.gz -C ~/.local/bin
 $ nomi --version
 nomi v0.0.1 (0123456789ab, darwin/arm64)
 ```
 
+The archive holds `nomi` and the engines that `nomi build` writes a program
+into, which `nomi` looks for beside itself. Keep them in one directory. An
+archive whose name ends in `_engines.tar.gz` holds engines alone, and `nomi`
+downloads one when it needs it.
+
 The binaries are not signed. On macOS, Gatekeeper quarantines a file
-downloaded with a browser and refuses to run the unsigned `nomi` from it;
-`xattr -d com.apple.quarantine nomi` clears it. The script and Homebrew
+downloaded with a browser and refuses to run the unsigned `nomi` from it.
+Clear it from the archive before you unpack it:
+`xattr -d com.apple.quarantine nomi_v0.0.1_darwin_arm64.tar.gz`. The script and Homebrew
 download with tools that set no quarantine.
 
 On Windows the install script does this ("Windows" below). By hand,
-download `nomi_<version>_windows_amd64.zip` from the release page, check
-it with `Get-FileHash` against its line in the checksums file, and unzip
-`nomi.exe` into a directory on your `PATH`.
+download `nomi_<version>_windows_amd64.tar.gz`, check it with `Get-FileHash`
+against its line in the checksums file, and unpack it with Windows' own `tar`
+into a directory on your `PATH`.
 
-A release `nomi` needs nothing else installed.
+A release `nomi` needs nothing else installed. On Linux it runs on any
+distribution, since its executables are static, and so are those that `nomi
+build` writes.
 
 ### From source
 
-You need git and Go 1.21 or newer. If your Go is older than the version Nomi
-builds with, the first build downloads that version for you, unless you have
-set `GOTOOLCHAIN=local`.
+You need git and Rust 1.92 or newer:
 
 ```console
 $ git clone https://github.com/nomi-language/nomi.git
-$ go install -C nomi ./cmd/nomi
-$ nomi --version
+$ cargo build --release --manifest-path nomi/rust/Cargo.toml -p nomi-cli -p nomi-vm -p nomi-compile
 ```
 
-`go install` writes `nomi` to `$(go env GOPATH)/bin`, usually `~/go/bin`,
-which must be on `PATH`. `git pull` and the same `go install` keep it
-current. A source build's `nomi --version` prints the commit, with `-dirty`
-appended when the checkout had uncommitted changes:
+That writes `nomi-rs`, `nomi-engine` and `nomi-engine-compiler` to
+`nomi/rust/target/release`. Put the three in one directory on your `PATH`,
+the first as `nomi`:
 
 ```console
+$ install -m 755 nomi/rust/target/release/nomi-rs ~/.local/bin/nomi
+$ install -m 755 nomi/rust/target/release/nomi-engine nomi/rust/target/release/nomi-engine-compiler ~/.local/bin
+$ nomi --version
 nomi 0123456789ab (darwin/arm64)
 ```
 
-Keep the checkout where it is: `nomi build` builds the program's runner
-from it ("What a source build needs" below).
-
-### With `go install`, without a clone
-
-```console
-$ go install github.com/nomi-language/nomi/cmd/nomi@latest
-```
-
-`@latest` is the newest release, `@v0.0.1` names one, and `@<commit>` a
-commit of `main`. `nomi --version` prints the release it was built at:
-
-```console
-nomi v0.0.1 (darwin/arm64)
-```
+`nomi --version` prints the commit, with `-dirty` appended when the checkout
+had uncommitted changes. `git pull` and the same commands keep it current.
 
 ## Editors
 
@@ -246,8 +236,8 @@ an editor" says what each install writes.
 
 A release `nomi` carries the VS Code extension and the Zed extension's
 compiled code. A `nomi` built from source carries neither, since they are
-built with Node and Rust: from a clone, `make install-vscode` (Node 22+)
-and `make install-zed` (Rust through rustup, with the `wasm32-wasip2`
+built with Node and Rust: from a clone, `make install-vscode` (Node 22+ and Go)
+and `make install-zed` (Go, and Rust through rustup with the `wasm32-wasip2`
 target) build and install them.
 
 ## What `nomi` needs besides itself
@@ -268,12 +258,11 @@ editor finds them and `--offline` commands need no network.
 
 ### What a release carries
 
-`nomi build` appends your program to a runner, `nomi-vm`. A release `nomi`
-carries the runners for its own platform inside it, so building an
-executable needs nothing else and no network. For another platform
-(`--target`), for WebAssembly, and for a program importing `std::compiler`,
-`nomi build` downloads the runner it needs from the release and checks it
-against the release's checksums.
+`nomi build` writes your program into an engine. A release has the engines of
+its own platform and the WebAssembly modules beside `nomi`, so a build for
+this machine or for WebAssembly needs nothing else and no network. For another
+platform (`--target`), `nomi build` downloads that platform's engines from
+the release and checks them against the release's checksums.
 
 A release is also one git tag of the compiler's repository (`v0.0.1`),
 which versions the `lib/` packages in it too. A release `nomi` takes the
@@ -282,59 +271,42 @@ names the tag when the repository lacks its release's tag.
 
 ### What a source build needs
 
-A `nomi` built from source builds each runner with Go: the one `NOMI_GO`
-names (a `go` command or a Go installation's root), else the `go` on
-`PATH`.
-
-A `nomi` built from a clone builds the runner from that checkout. To point
-it at another checkout, for instance after moving it, set
-`NOMI_COMPILER_SOURCE` to that checkout's root. The variable also makes a
-`go install`ed `nomi` build the runner from a checkout instead of its own
-version, which is how to try compiler changes on a project without
-reinstalling.
-
-A `go install`ed `nomi` needs no checkout. It builds the runner from the
-compiler module at its own version, which the Go toolchain fetches into the
-module cache like any other dependency, through your `GOPROXY` and checksum
-database, for `--target` platforms too, and caches it.
-
-The `nomi` that `make build-cli` installs is built from `rust/`, with the
-engine for this machine beside it. For another platform it needs that
-platform's engine. Build one there, in a checkout:
+A `nomi` built from source downloads no engine, unless the checkout is at a
+release's tag. For WebAssembly, build the
+modules and put them beside `nomi`:
 
 ```console
-$ cargo build --release --manifest-path rust/Cargo.toml -p nomi-vm -p nomi-compile
+$ rustup target add wasm32-wasip1
+$ cargo build --release --manifest-path nomi/rust/Cargo.toml --target wasm32-wasip1 -p nomi-vm -p nomi-reactor -p nomi-page
+$ install -m 644 nomi/rust/target/wasm32-wasip1/release/{nomi-engine,nomi_engine_reactor,nomi-engine-web}.wasm ~/.local/bin
 ```
 
-Put `rust/target/release/nomi-engine` at `<dir>/linux_amd64/nomi-engine`, for
-`linux/amd64`, and set
-`NOMI_ENGINE_DIR` to `<dir>`. The tooling reference's "The engine of the Rust
-`nomi`" lists where else it is looked for.
-
-On a Mac with Xcode's command line tools, `nomi` starts about 1 ms faster
-linked by the system linker, which `make build` and `make dev-editors` do:
+For another platform it needs that platform's engines. Build them there, in a
+checkout:
 
 ```console
-$ CGO_ENABLED=1 go install -C nomi -ldflags=-linkmode=external ./cmd/nomi
+$ cargo build --release --manifest-path nomi/rust/Cargo.toml -p nomi-vm -p nomi-compile
 ```
+
+Put `nomi/rust/target/release/nomi-engine` at `<dir>/linux_amd64/nomi-engine`,
+for `linux/amd64`, and set `NOMI_ENGINE_DIR` to `<dir>`. The tooling
+reference's "The engine of the Rust `nomi`" lists where else it is looked for.
 
 ## Windows
 
-Nomi builds for Windows (amd64), and CI runs the compiler's Go tests there
-on every push to `main`; the js/wasm, tour and editor checks run on Linux
-only. That is all the testing Windows gets. The PowerShell script of step
-1 above runs in Windows PowerShell 5.1 and PowerShell 7 with no change to
-the execution policy. It checks the release's zip against its SHA-256 and
-puts `nomi.exe` in `%USERPROFILE%\.nomi\bin`. When that directory is not
-on `PATH`, it adds it to your user `PATH` and to the window's, so `nomi`
-works in the same window. On arm64 Windows it installs the amd64 build,
-which Windows runs under emulation. Run again, it replaces `nomi.exe`,
-even one that is running. The zip ("By hand" above) is the manual way.
-Homebrew is for macOS and Linux. The source commands above are the same in
-PowerShell, and `go install` writes `nomi.exe` to `%USERPROFILE%\go\bin`.
-Set Git's `core.autocrlf` to `false` before cloning if you will run the
-tests, since their recorded output has LF line ends; Nomi itself reads
-source with either.
+A release has an amd64 build for Windows. Nothing tests it there yet.
+
+The PowerShell script of step 1 above runs in Windows PowerShell 5.1 and
+PowerShell 7 with no change to the execution policy. It needs Windows 10 version 1803 or later, for the
+`tar.exe` that unpacks the release. It checks the archive against its SHA-256
+and puts `nomi.exe` and its engines in `%USERPROFILE%\.nomi\bin`. When that
+directory is not on `PATH`, it adds it to your user `PATH` and to the
+window's, so `nomi` works in the same window. On arm64 Windows it installs the
+amd64 build, which Windows runs under emulation. Run again, it replaces
+`nomi.exe`, even one that is running. Homebrew is for macOS and Linux.
+
+Set Git's `core.autocrlf` to `false` before cloning to build from source,
+since `nomi` carries the standard library's sources as they are checked out.
 
 Where Windows differs:
 

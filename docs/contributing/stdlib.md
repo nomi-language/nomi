@@ -25,8 +25,8 @@ keeps, under the user cache and under the system temp directory for
 tests, drops an entry nothing has used for 14 days, and a build's std
 artifacts after a day and a kept program after five
 (internal/artifactcache package doc, "Pruning").
-`scripts/release.sh` embeds all three
-instead (the `nomi_stdbundle` tag). Under `go test` the cache is under
+A build with the `nomi_stdbundle` tag
+embeds all three instead. Under `go test` the cache is under
 the system temp directory, for the test and every process it starts.
 Details: [the std bundle](../../internal/irbuild/doc.go).
 
