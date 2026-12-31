@@ -138,8 +138,8 @@ require no failed or blocked case, and as many passing cases as
 `corpus.expect` and `stdlib.expect` declare. A case is a test, or each row of
 the `subtests` tables a test runs (`rt.CountCases`), so a test of nine rows
 counts nine. The packages under `lib/` hold no Go, so `go test ./...`
-runs none of their tests; `TestLibModules` (`cmd/nomi`) runs their Nomi
-tests.
+runs none of their tests; `TestLibModules` (`cmd/nomi`) and
+`rust/nomi-cli/tests/lib_packages.rs` run their Nomi tests.
 
 The harnesses, rotating sets and CI are in
 [harnesses](docs/contributing/harnesses.md).
@@ -201,12 +201,12 @@ print, byte for byte; what each holds, and the other golden files, are in
 
 ```sh
 NOMI_REGENERATE_EXPECTATIONS=1 go test ./internal/expectation -run 'TestExpectation_(Corpus|Stdlib|Tour|Failure)$' -count=1
-NOMI_REGENERATE_EXPECTATIONS=1 go test ./internal/irbuild -count=1 -timeout 30m
 NOMI_REGENERATE_EXPECTATIONS=1 go test ./cmd/nomi-docgen -run TestReferenceInteractiveTestsOnTheVM -count=1
+NOMI_REGENERATE_EXPECTATIONS=1 go test ./internal/irbuild -count=1 -timeout 30m
 NOMI_REGENERATE_EXPECTATIONS=1 go test ./internal/vm -run TestIRImage_DecodedProgramsMatchTheCommittedRecords -count=1
 ```
 
-The Rust compiler and engine check the four files of the first command too, and
+The Rust compiler and engine check the files of the first two commands too, and
 write them with `NOMI_REGENERATE_EXPECTATIONS=1`. `NOMI_EXPECT` says which
 records: `all`, or parts such as `corpus:02-testing/ stdlib:lists tour:40`
 ([harnesses](docs/contributing/harnesses.md#golden-files)):
@@ -216,7 +216,7 @@ NOMI_EXPECT=all cargo test --release --manifest-path rust/Cargo.toml -p nomi-cli
 ```
 
 `scripts/refresh-records.sh` runs the four in that order, with the Rust
-write after the first, keeps each run's
+write after the first two, keeps each run's
 whole output in a log and prints a failed run's failing tests and its
 log's path. Run the last after the `internal/expectation` command, since it reads
 `corpus.expect`.
@@ -304,10 +304,10 @@ until you do).
   until you do.
 - The reserved and contextual words are the lexer's lists
   (`lexer.ReservedWords`, `lexer.ContextualWords`, `lexer.IsKeyword`). Go
-  code reads them. After adding or removing a word, update the lists
-  outside Go that `TestKeywordListsMatchTheLexer` (`internal/docscheck`)
-  names: the spec, `grammar.js`, the highlight query and the bat and VS
-  Code grammars. After adding, removing or renaming a token type, run
+  code reads them. After adding or removing a word, update the lists that
+  `TestKeywordListsMatchTheLexer` (`internal/docscheck`) and
+  `rust/nomi-syntax/tests/outside.rs` name: the spec, `grammar.js`, the
+  highlight query and the bat and VS Code grammars. After adding, removing or renaming a token type, run
   `go generate ./internal/token` (`TestTokenNamesAreCurrent` fails until
   you do).
 - Operator precedence and associativity are one table,
@@ -315,8 +315,8 @@ until you do).
   formatter decides parentheses with `token.OperandNeedsParens`, which
   `TestOperandNeedsParensIsTheParsersAnswer` (`internal/parser`) holds to
   the parser. After changing a level, update `grammar.js` and the spec's
-  table, which `TestPrecedenceTablesMatch` (`internal/docscheck`) holds to
-  it.
+  table, which `TestPrecedenceTablesMatch` (`internal/docscheck`) and
+  `rust/nomi-syntax/tests/outside.rs` hold to it.
 - No fake symbols: a new concept gets its own representation at every layer.
 - Nothing recognizes a diagnostic by its message. Code that acts on one
   kind of error reads its `Code`, and what it names from `Args` or `Fix`
@@ -390,15 +390,18 @@ until you do).
   refuses unless `tour/release.txt` holds that version, and after the push
   tags the commit and pushes the tag (`docs/releasing.md`); `RELEASE=none`
   publishes without a tag.
-- Code examples in the spec are parsed by `internal/parser/spec_examples_test.go`,
-  and every complete program (a `fn main` at column 0, no `...`) is loaded
-  and run by `vmhost.TestSpecPrograms`.
+- Code examples in the spec are parsed by `internal/parser/spec_examples_test.go`
+  and `rust/nomi-repo`, and every complete program (a `fn main` at column 0, no
+  `...`) is loaded and run by `vmhost.TestSpecPrograms` and
+  `the_programs_of_the_specification_run` (`rust/nomi-cli/tests/expect`).
 - When a change affects a workflow described here, update this file in the
   same change.
 
 ## Tooling notes
 
-Rules enforced by something in the repository:
+Rules enforced by something in the repository. The tests of `rust/nomi-repo`
+([harnesses](docs/contributing/harnesses.md#the-repositorys-own-checks)) hold
+all of them but those about Go:
 
 - `internal/docscheck` rejects merge-conflict markers in tracked Markdown and
   Go files, and any tracked go.mod whose `go` line differs from the root
