@@ -1,8 +1,8 @@
 //! Standard input that comes a piece at a time, ends, or is closed.
 
-use std::process::Stdio;
+use std::process::{Command, Stdio};
 
-use crate::child::{directory, nomi, Child};
+use crate::child::{directory, nomi, settled, Child};
 
 /// A line is the program's as it comes, and one that nothing ends is the last.
 #[test]
@@ -44,6 +44,19 @@ end
         .unwrap();
     assert_eq!(String::from_utf8_lossy(&ran.stdout), "Ok(None) False\n");
     assert_eq!(ran.status.code(), Some(0));
+}
+
+/// It has no descriptor for one at all.
+#[test]
+fn a_program_whose_input_is_closed_is_at_its_end() {
+    let program = "import std::io\n\nfn main()\n    io.print(\"${io.read_line()}\")\nend\n";
+    let dir = directory("closed-input", &[("main.nomi", program)]);
+    let mut shell = Command::new("/bin/sh");
+    let line = r#"exec "$0" run main.nomi <&-"#;
+    shell.args(["-c", line, env!("CARGO_BIN_EXE_nomi-rs")]);
+    let mut child = Child::start(settled(shell, &dir));
+    child.says("Ok(None)");
+    child.exits(0);
 }
 
 /// A session on a pipe has no prompt, answers each input as it comes, and ends

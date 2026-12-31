@@ -15074,3 +15074,44 @@ does
 |end
 |
 |
+== run run -
+does
+|
+|(stderr)
+|nomi run: -: no such file or directory
+|
+|(status Some(1))
+|
+== check check -
+does
+|
+|(stderr)
+|nomi check: -: no such file or directory
+|
+|(status Some(1))
+|
+== fmt fmt -
+does
+|
+|(stderr)
+|nomi fmt: -: no such file or directory
+|
+|(status Some(1))
+|
+== watch in dist/watch/endless: run --watch spins.nomi ~ ready ~ stop
+does
+|ready
+|
+|(stderr)
+|
+|(status Some(130))
+|
+== starts-tests NOMI_COLOR=always test --format json refused_test.nomi
+does
+|{"type":"file","file":"<dir>/refused_test.nomi","name":"refused_test.nomi","status":"failed","message":"refused_test.nomi:2:12: undefined variable 'missing'","report":"FAIL refused_test.nomi\n\u001b[1m\u001b[31merror:\u001b[0m \u001b[1mundefined variable 'missing'\u001b[0m\n \u001b[36m-->\u001b[0m refused_test.nomi:2:12\n  \u001b[36m|\u001b[0m\n\u001b[36m2\u001b[0m \u001b[36m|\u001b[0m     \u001b[35massert\u001b[0m \u001b[34mmissing\u001b[0m(\u001b[33m1\u001b[0m) == \u001b[33m1\u001b[0m\n  \u001b[36m|\u001b[0m            \u001b[1m\u001b[31m^^^^^^^\u001b[0m\n"}
+|{"type":"summary","passed":0,"failed":1,"blocked":0}
+|
+|(stderr)
+|
+|(status Some(1))
+|

@@ -143,6 +143,11 @@ impl Child {
         self.process.stdin = None;
     }
 
+    /// Closes the pipe of its output, once a line comes that nothing takes.
+    pub fn closes_output(&mut self) {
+        self.lines = channel().1;
+    }
+
     pub fn is_over(&mut self) -> bool {
         self.process.try_wait().unwrap().is_some()
     }

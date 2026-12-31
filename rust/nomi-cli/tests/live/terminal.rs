@@ -307,3 +307,36 @@ fn a_session_edits_its_lines() {
     pty.types("\x04");
     pty.exits(0);
 }
+
+#[test]
+fn ctrl_c_at_a_prompt_ends_a_session() {
+    let dir = directory("prompt", &[]);
+    let mut pty = Pty::start(&dir, &[], &[]);
+    pty.shows(">> ");
+    pty.types("1 +\x03");
+    pty.exits(0);
+}
+
+/// The terminal has its own mode while the session runs an input, so that a
+/// signal ends it.
+#[test]
+fn ctrl_c_ends_a_session_that_computes() {
+    let dir = directory("computing", &[]);
+    let mut pty = Pty::start(&dir, &[], &[]);
+    for (prompt, line) in [
+        (">> ", "import std::io"),
+        (">> ", "fn spin(n: Int) -> Int"),
+        (".. ", "if n == 1 then io.print(\"spinning\")"),
+        (".. ", "spin(n + 1)"),
+        (".. ", "end"),
+    ] {
+        pty.shows(prompt);
+        pty.types(&format!("{line}\r"));
+    }
+    pty.shows(">> ");
+    pty.types("spin(0)\r");
+    pty.shows("\nspinning");
+    pty.is_as_it_was();
+    pty.types("\x03");
+    pty.exits(130);
+}

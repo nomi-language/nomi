@@ -1,9 +1,10 @@
 //! A pseudo-terminal, with this process at the side of whoever types.
 //!
-//! A shell that ignores SIGINT leads the terminal's session, runs the command,
-//! says how it exited and waits for a line. So the terminal is there after the
-//! command, as it is in a shell, and its mode can be read, and Ctrl-C reaches
-//! the command as the terminal sends it.
+//! A shell that SIGINT does not end leads the terminal's session, runs the
+//! command, says how it exited and waits for a line. The command has the
+//! signal's default action. So the terminal is there after the command, as it
+//! is in a shell, and its mode can be read, and Ctrl-C reaches the command as
+//! the terminal sends it.
 //!
 //! A process takes a terminal as its session's only from inside, which takes
 //! `unsafe` code between a fork and an exec. So this binary runs itself:
@@ -33,7 +34,7 @@ use crate::child::{settled, until};
 /// Says in the environment that this process is to lead a terminal's session.
 const LEADS: &str = "LIVE_TEST_LEADS";
 
-const SHELL: &str = r#"trap "" INT; "$@"; echo "[exited $?]"; read line"#;
+const SHELL: &str = r#"trap : INT; "$@"; echo "[exited $?]"; read line"#;
 
 #[test]
 fn leads_a_session() {

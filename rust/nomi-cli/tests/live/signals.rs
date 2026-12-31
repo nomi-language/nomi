@@ -6,7 +6,7 @@ use std::process::Command;
 
 use rustix::process::Signal;
 
-use crate::child::{directory, nomi, settled, Child};
+use crate::child::{directory, nomi, settled, until, Child};
 use crate::engine::engine;
 
 /// `nomi-rs run` of a program.
@@ -98,6 +98,67 @@ fn a_second_stop_ends_it_at_once() {
     });
 }
 
+/// `--watch` stops the run, whose boot cleans up, and a second signal does not
+/// wait for that.
+#[test]
+fn a_second_stop_ends_a_watch_at_once() {
+    let program = r#"import
+    std::duration.Duration
+    std::fs
+    std::io
+    std::timer
+end
+
+struct App
+    name: String
+end
+
+fn clean()
+    must fs.write_text("cleaning", "")
+    timer.sleep(Duration.seconds(600))
+end
+
+fn boot(_startup: Startup) -> Result<App, String>
+    defer clean()
+    Ok(App{name: "app"})
+end
+
+fn main()
+    io.print("ready")
+    timer.sleep(Duration.seconds(600))
+end
+"#;
+    let dir = directory("watch", &[("main.nomi", program)]);
+    let mut child = Child::start(nomi(&dir, &["run", "--watch", "main.nomi"]));
+    child.says("ready");
+    child.send(Signal::TERM);
+    assert!(until(|| exists(&dir, "cleaning")));
+    child.send(Signal::INT);
+    child.exits(143);
+}
+
+/// Nothing reads what it prints, which ends it with a shell's status for
+/// SIGPIPE.
+#[test]
+fn a_closed_pipe_ends_a_program_that_prints() {
+    let program = r#"import std::io
+
+fn say(n: Int)
+    io.print("line ${n}")
+    say(n + 1)
+end
+
+fn main()
+    say(0)
+end
+"#;
+    each_way("pipe", program, |mut child| {
+        child.says("line 0");
+        child.closes_output();
+        child.exits(141);
+    });
+}
+
 /// No turn of its loop waits for anything.
 #[test]
 fn a_stop_ends_a_program_that_computes() {
@@ -146,7 +207,7 @@ end
         let dir = directory("tests", &files);
         let mut child = Child::start(nomi(&dir, &["test", ".", "--timeout", "0"]));
         child.says("ok a_test.nomi :: first");
-        assert!(crate::child::until(|| exists(&dir, "waits")));
+        assert!(until(|| exists(&dir, "waits")));
         child.send(signal);
         child.dies_of(signal);
         assert!(!exists(&dir, "deferred"));
@@ -236,7 +297,12 @@ end
     child.send(Signal::HUP);
     child.says("outer SIGHUP");
     child.says("none");
-    child.send(Signal::HUP);
+    // `Stream.stop` does not wait for the end of the stream's task, and the
+    // stream drops what comes until then.
+    assert!(until(|| {
+        child.send(Signal::HUP);
+        child.is_over()
+    }));
     child.dies_of(Signal::HUP);
 }
 
