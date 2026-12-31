@@ -2,7 +2,7 @@
 //!
 //! A body asks when it ends. What lowers a body asks again for each instance
 //! of a generic one, where the types that were its parameters are whole
-//! ([`Program::answer`]). Both ask [`Infer::reached`].
+//! ([`Program::answer`]). Both ask `Infer::reached`.
 
 use crate::arena::{DeclId, ImplId, ParamId, TypeId};
 use crate::elaborate::{Reach, Through};

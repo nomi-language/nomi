@@ -140,7 +140,7 @@
 // call. The reactor's package doc lists the options. A reactor with an
 // embedded program refuses nomi_load of another. Releases ship the
 // reactor in the wasip1 runners archive beside nomi-vm. It also writes nomi-wasi.js
-// and nomi-wasi.d.ts (cmd/nomi/wasi): a dependency-free ES module
+// and nomi-wasi.d.ts (rust/nomi-compile/assets): a dependency-free ES module
 // implementing the WASI preview1 imports the reactor needs (stdio, clocks,
 // random, a blocking poll_oneoff sleep, no preopens, ENOSYS for any other
 // import), offering loadRuntime, load and call, and run, in browsers and

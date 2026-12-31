@@ -1,12 +1,12 @@
 //! Whether code runs under the application whose fields it reads.
 //!
 //! The `boot` of an entry makes the program's application, a struct
-//! ([`apps`]), and `App.logger` reads a field of it wherever it is written.
+//! (`apps`), and `App.logger` reads a field of it wherever it is written.
 //! So everything that a program starts from has to run under a `boot` of the
 //! type that the code it reaches reads: `main` under its own file's, a test
 //! under its group's. A `boot` itself runs before there is an application.
 //!
-//! [`Walks`] finds what code reaches: the calls in it, the functions and
+//! `Walks` finds what code reaches: the calls in it, the functions and
 //! lambdas it passes to them, and those that what it calls may give back.
 
 use std::rc::Rc;

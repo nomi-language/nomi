@@ -19,8 +19,8 @@ import (
 // committed file is clean valid Nomi, and each experiment produces exactly what
 // the comment says.
 
-const importActionsFixturePath = "testdata/import_actions.nomi"
-const selectiveInspectFixturePath = "testdata/selective_inspect.nomi"
+const importActionsFixturePath = "../../rust/nomi-lsp/tests/programs/import_actions.nomi"
+const selectiveInspectFixturePath = "../../rust/nomi-lsp/tests/programs/selective_inspect.nomi"
 
 func mustAbsPath(t *testing.T, path string) string {
 	t.Helper()

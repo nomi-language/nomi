@@ -3,7 +3,7 @@
 //!
 //! So its name is exported once in a program, and each of its types is one
 //! known type that crosses as JSON. A `host fn` of a program goes the other
-//! way: some hosts answer one in JSON, and [`host`] notes what keeps them
+//! way: some hosts answer one in JSON, and `host` notes what keeps them
 //! from it.
 
 use nomi_syntax::ast::{ExternFunc, FuncDef, NodeKind, Param, TypeParam};

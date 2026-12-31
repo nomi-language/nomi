@@ -3,7 +3,7 @@
 //! It runs in steps, each over every file before the next. A file's own
 //! declarations depend on its text alone. A `pub import` gives a file names
 //! that others may import, so those are bound next, until none finds more. Then
-//! come the other imports, one file at a time ([`in_turn`]), the names that blocks declare and import for
+//! come the other imports, one file at a time (`in_turn`), the names that blocks declare and import for
 //! themselves, and last the impls, whose interface and type may both be
 //! imported.
 //!

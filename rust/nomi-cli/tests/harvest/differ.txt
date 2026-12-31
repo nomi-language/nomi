@@ -18,6 +18,23 @@ vmhost/written_impl_bound/TestWrittenImplBound_StillAsksItsWhereClause@f95659c9 
 vmhost/display_records/TestDisplayRecord_ATypedLiteralsFailureRendersByItsRecord@32a3b72c :: Go is wrong: a bad literal in a generic function is said after those below it
 
 # The words of an error.
+vmhost/subtype_checks/TestSubtype_ARuleThatCannotBeEvaluated@2b9dc6e7 :: Go is wrong: it counts calls and turns of a loop, a million of them, where this compiler counts 50000000 instructions
+analysis/builder/TestExternFuncInScope@d0ec0ca3 :: Go is wrong: it tells of its embedding API, which is no way to answer a `host fn` for this command
+analysis/checker/TestCheckDeclaredParamNamed@d389036f :: Go is wrong: it tells of its embedding API, which is no way to answer a `host fn` for this command
+analysis/checker/TestCheckHostFnParamDefault@909c90c7 :: Go is wrong: it tells of its embedding API, which is no way to answer a `host fn` for this command
+analysis/checker/TestCheckHostFnParamDefault@f3a0e74d :: Go is wrong: it tells of its embedding API, which is no way to answer a `host fn` for this command
+analysis/impl_block_extern/TestImplBlock_TopLevelExternFunctionRegisters@7109437e :: Go is wrong: it tells of its embedding API, which is no way to answer a `host fn` for this command
+analysis/type_builder/TestBuildTypesExternFuncGeneric@0781eb39 :: Go is wrong: it tells of its embedding API, which is no way to answer a `host fn` for this command
+analysis/unused_parameters/TestUnusedParameterAcceptedForms@431733e9 :: Go is wrong: it tells of its embedding API, which is no way to answer a `host fn` for this command
+parser/hash_syntax/TestReturnArrow@77c74e68 :: Go is wrong: it tells of its embedding API, which is no way to answer a `host fn` for this command
+parser/parser/TestExternFunc@9a914534 :: Go is wrong: it tells of its embedding API, which is no way to answer a `host fn` for this command
+parser/parser/TestExternFuncWhereClause@cc3af93a :: Go is wrong: it tells of its embedding API, which is no way to answer a `host fn` for this command
+parser/parser/TestParsePubExternFn@374751a2 :: Go is wrong: it tells of its embedding API, which is no way to answer a `host fn` for this command
+parser/visibility/TestVisibility_EveryPlacementTakesEachLevel@27957211 :: Go is wrong: it tells of its embedding API, which is no way to answer a `host fn` for this command
+parser/visibility/TestVisibility_EveryPlacementTakesEachLevel@4240a4b1 :: Go is wrong: it tells of its embedding API, which is no way to answer a `host fn` for this command
+parser/visibility/TestVisibility_EveryPlacementTakesEachLevel@7b7703ec :: Go is wrong: it tells of its embedding API, which is no way to answer a `host fn` for this command
+vmhost/embed/TestLoad_AHostFnNoTableAnswersIsAFrontEndError@e6175dbb :: Go is wrong: it tells of its embedding API, which is no way to answer a `host fn` for this command
+vmhost/hosttype/TestLoad_APlainHostTypeNeedsOnlyItsFunctions@550739b4 :: Go is wrong: it tells of its embedding API, which is no way to answer a `host fn` for this command
 vmhost/generic_chain/TestSubtype_AGenericRefusalNamesTheInstance@dcdcedaf :: Go is wrong: a type that nothing says is written `T`, where it should be `_`
 vmhost/seeded_hash/TestSeededHash_CompileTimeChecksDoNotReadAHash@b6cb6a7a :: shows a rule of several lines as it is written and not as nomi fmt lays it out
 

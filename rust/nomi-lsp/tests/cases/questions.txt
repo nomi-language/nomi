@@ -45096,7 +45096,7 @@ diagnostics
 |
 == snippets lsp/TestSelectiveInspectFixture_ServerFixAllKeepsBareImportedInspect/01
 source
-|{"base":"internal/lsp/testdata","document":"selective_inspect.nomi","no_create":true,"no_related":true,"snippets":false}
+|{"base":"rust/nomi-lsp/tests/programs","document":"selective_inspect.nomi","no_create":true,"no_related":true,"snippets":false}
 |// OPEN: selective_inspect.nomi
 |import std::io.inspect
 |

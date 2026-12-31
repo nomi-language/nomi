@@ -78,7 +78,7 @@ fn the_guides_name_tests_that_there_are() {
 }
 
 /// A path can be one that git ignores, which a build writes, a directory that
-/// several packages have, as `testdata/fuzz`, or a module of std without its
+/// several packages have, as `tests/cases`, or a module of std without its
 /// `.nomi`.
 #[test]
 fn the_guides_name_paths_that_there_are() {

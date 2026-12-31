@@ -647,7 +647,9 @@ impl Snapshot {
             }
             Asked::CodeAction => {
                 let Some(at) = self.reader.at(document, &params["range"]["start"]) else {
-                    return Ok(Value::Null);
+                    let fixes = self.lowerings.fixes(&document.path);
+                    let found = self.actions_in(document, params).carried(&fixes);
+                    return Ok(found.unwrap_or_default());
                 };
                 if !at.is_current(document) {
                     return Err(rename::stale());
@@ -728,18 +730,24 @@ impl Snapshot {
             Asked::References if is_manifest => manifests::references(input, pos, &reach),
             Asked::Tokens => reads.in_catalog(input, pos, &|x| Some(tokens::of_catalog(x))),
             Asked::CodeAction => {
-                let asked = actions::InInput {
-                    document: input,
-                    open: self.open.iter().chain(&self.inputs).map(|x| &**x).collect(),
-                    range: &params["range"],
-                    context: &params["context"],
-                };
+                let asked = self.actions_in(input, params);
                 match is_manifest {
-                    true => asked.in_manifest(&self.lowerings.fixes(&input.path)),
+                    true => asked.carried(&self.lowerings.fixes(&input.path)),
                     false => reads.in_catalog(input, pos, &|x| asked.in_catalog(x)),
                 }
             }
             _ => None,
+        }
+    }
+
+    /// The request `params` for the actions in `document`, which has no program
+    /// that is checked.
+    fn actions_in<'r>(&'r self, document: &'r Document, params: &'r Value) -> actions::InInput<'r> {
+        actions::InInput {
+            document,
+            open: self.open.iter().chain(&self.inputs).map(|x| &**x).collect(),
+            range: &params["range"],
+            context: &params["context"],
         }
     }
 

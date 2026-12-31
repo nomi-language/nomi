@@ -139,7 +139,7 @@ impl Record {
             |x: &str| x.contains(" is not supported yet, so ") && x.ends_with(" cannot run");
         let is_gap = |x: &&str| {
             let starts = ["BLOCKED ", "unsupported: ", "machine error: "];
-            let holds = ["the compiler broke down", "nomi-rs does not support "];
+            let holds = ["the compiler broke down", "this nomi does not support "];
             is_unlowered(x)
                 || starts.iter().any(|y| x.starts_with(y))
                 || holds.iter().any(|y| x.contains(y))

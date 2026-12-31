@@ -8,7 +8,7 @@
 //!
 //! The types of an instance are written as a key two compilations agree on: a
 //! number for each type's kind, and a declared type's own linkage name. A
-//! type the runtime has one of its own for ([`RUNTIME`]) is named by its
+//! type the runtime has one of its own for (`RUNTIME`) is named by its
 //! module's last part instead.
 //!
 //! A function in an impl has the receiver and the interface's arguments

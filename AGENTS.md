@@ -178,7 +178,7 @@ five minutes, so neither is a per-change check:
   `FUZZTIME`, 5m by default (`FUZZ=1 make check-full` runs them with the rest).
   A fuzzer finds inputs no program the batch changed relies on, so it does not
   hold a push; what it finds is fixed on `next`, with the failing input kept
-  under the target's `testdata/fuzz`, for the following batch.
+  under `rust/nomi-syntax/tests/fuzz/saved`, for the following batch.
 - When running several suites, capture each exit status separately; a chain
   reports only the last one.
 - Never pass `-timeout 0`. A test that does not end then holds the run

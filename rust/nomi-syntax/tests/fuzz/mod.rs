@@ -35,16 +35,10 @@ pub mod projects;
 pub mod random;
 pub mod seeds;
 
-/// The directories that have `testdata/fuzz/<target>`, with the saved inputs of
-/// a target. Go reads them beside the test that has the Go one.
-const SAVED: &[&str] = &[
-    "cmd/nomi",
-    "internal/analysis",
-    "internal/htmltemplate",
-    "internal/lsp",
-    "internal/mf2",
-    "vmhost",
-];
+/// The directory that has the saved inputs, from the repository's root: a
+/// directory for each target. Go looks for those of a package's targets in its
+/// `testdata/fuzz`, which is a link to this one.
+const SAVED: &str = "rust/nomi-syntax/tests/fuzz/saved";
 
 const FUZZ: &str = "NOMI_FUZZ";
 
@@ -114,12 +108,7 @@ pub fn root() -> PathBuf {
 /// Holds each saved input of `target` to `rule`, which is given a directory
 /// that is not there yet, and the text.
 pub fn replay<T: Saved>(target: &str, rule: impl Fn(&Path, &T) -> Held + Sync) -> Tally {
-    let dirs = SAVED
-        .iter()
-        .map(|x| Path::new(x).join("testdata/fuzz").join(target));
-    let below = { dirs }.find(|x| root().join(x).is_dir());
-    let below = below.unwrap_or_else(|| panic!("{target} has no directory of saved inputs"));
-    let dir = root().join(&below);
+    let dir = root().join(SAVED).join(target);
     let files = std::fs::read_dir(&dir).unwrap_or_else(|e| panic!("{}: {e}", dir.display()));
     let mut files: Vec<PathBuf> = files.map(|x| x.expect("a file").path()).collect();
     files.sort();
@@ -128,7 +117,7 @@ pub fn replay<T: Saved>(target: &str, rule: impl Fn(&Path, &T) -> Held + Sync) -
         let file = std::fs::read_to_string(path).expect("a saved input is text");
         let name = path.file_name().expect("a file has a name");
         Input {
-            name: below.join(name).display().to_string(),
+            name: format!("{target}/{}", name.display()),
             text: decoded(&file).unwrap_or_else(|why| panic!("{}: {why}", path.display())),
         }
     };

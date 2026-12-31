@@ -6,6 +6,7 @@ use std::sync::Arc;
 
 use nomi_check::diagnostic::Diagnostic;
 use nomi_host::is_colored;
+use nomi_syntax::highlight;
 use nomi_vm::{
     compiled_image, compiled_program, run_on, write_standard, Clock, Host, Outcome, Program,
     COMPILED,
@@ -95,6 +96,7 @@ pub fn program(path: &str, args: &[String]) -> Ended {
         args: args.to_vec(),
         output: Some(Box::new(write_standard)),
         standard: true,
+        highlight: Some(highlight::source),
         stops_on_signals: true,
         ..Host::default()
     };
@@ -105,7 +107,7 @@ pub fn program(path: &str, args: &[String]) -> Ended {
     let read = std::fs::read(path);
     let data = read.map_err(|e| own(files::refusal("open", Path::new(path), &e)))?;
     let image = compiled_image(path, &data).map_err(own)?;
-    let program = compiled_program(image, false).map_err(|why| format!("nomi: {why}"))?;
+    let program = compiled_program(image, None).map_err(|why| format!("nomi: {why}"))?;
     drop(data);
     Ok(run_whole(program, host))
 }

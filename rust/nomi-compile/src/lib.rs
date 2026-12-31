@@ -51,7 +51,9 @@
 //! of each. In the image such a file is a handle with those two, so a program
 //! lists its files without their contents, and an `embed` that nothing reaches
 //! is not in it. The contents are read from the disk once the image is made,
-//! and follow its code ([`Compiled::region`]). The engine finds them there by
+//! and follow its code ([`Compiled::region`]). A file that is no longer the one
+//! that was checked is refused, so no contents go under the length and the
+//! SHA-256 of others. The engine finds them there by
 //! their SHA-256, which is also the `ETag` that std's `serve_embedded` answers
 //! with. A directory that a pattern names and that is not there yet is a
 //! warning, and `nomi build` refuses it.
@@ -71,6 +73,7 @@ pub mod cases;
 pub mod command;
 pub mod compiler;
 pub mod effects;
+mod embedded;
 pub mod entries;
 pub mod expression;
 pub mod hosts;
@@ -232,13 +235,12 @@ impl Compiled {
         Ok(out)
     }
 
-    /// What the files that it carries hold, one after another.
+    /// What the files that it carries hold, one after another. Or why one is not
+    /// what the program was compiled with.
     pub fn region(&self) -> Result<Vec<u8>, String> {
         let mut out = Vec::new();
         for file in &self.files {
-            let path = Path::new(&*file.source);
-            let held = ::std::fs::read(path).map_err(|e| format!("{}: {e}", path.display()))?;
-            out.extend(held);
+            embedded::read(file, &mut out)?;
         }
         Ok(out)
     }

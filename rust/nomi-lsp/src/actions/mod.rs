@@ -141,7 +141,8 @@ fn answer(all: Vec<Action>) -> Value {
     }
 }
 
-/// A request for the actions in a manifest or a catalog.
+/// A request for the actions in a manifest or a catalog, or in a source file
+/// whose project does not load.
 pub struct InInput<'r> {
     pub document: &'r Document,
     pub open: Vec<&'r Document>,
@@ -150,11 +151,11 @@ pub struct InInput<'r> {
 }
 
 impl InInput<'_> {
-    /// Those of a manifest: the `fixes` of what is shown in it.
-    pub fn in_manifest(&self, fixes: &[Carried]) -> Option<Value> {
+    /// The `fixes` of what is shown in the file.
+    pub fn carried(&self, fixes: &[Carried]) -> Option<Value> {
         let shown = Shown::all(self.context, &self.document.lines());
         let is_wanted = is_wanted(&self.context["only"], QUICK_FIX);
-        is_wanted.then(|| answer(fixes::in_manifest(fixes, &shown, &self.open)))
+        is_wanted.then(|| answer(fixes::in_input(fixes, &shown, &self.open)))
     }
 
     /// Those of a catalog.

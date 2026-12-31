@@ -33,7 +33,7 @@ const PORTS: std::ops::RangeInclusive<u16> = 8000..=8099;
 const BROWSER: &str = "NOMI_BROWSER";
 
 /// The script that is added to each page.
-const SCRIPT: &str = include_str!("../../../../../cmd/nomi/web/nomi-dev.js");
+const SCRIPT: &str = include_str!("../../../assets/nomi-dev.js");
 
 /// The page before a build has gone well: the script alone.
 const PLACEHOLDER: &str = r#"<!doctype html>

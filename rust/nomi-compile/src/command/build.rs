@@ -182,7 +182,7 @@ pub fn build(args: &[String]) -> Ended {
             vec![module]
         }),
         Form::Compiled => compiled_of(&entry),
-        _ => image_of(&entry, false).and_then(|x| Ok(vec![bytes_of(&x.0)?])),
+        _ => image_of(&entry, Caller::Command).and_then(|x| Ok(vec![bytes_of(&x.0)?])),
     };
     let parts = match made {
         Ok(parts) => parts,
@@ -209,7 +209,7 @@ pub(super) fn bytes_of(image: &Compiled) -> Result<Vec<u8>, Unmade> {
 /// The parts of the compiled program in the file at `entry`. What the engine
 /// that runs it cannot do is not known here.
 fn compiled_of(entry: &Path) -> Result<Vec<Vec<u8>>, Unmade> {
-    let (image, _) = image_of(entry, true)?;
+    let (image, _) = image_of(entry, Caller::Host)?;
     let compiles = !image.image[image.image.root].is_empty();
     let image = bytes_of(&image)?;
     Ok(vec![compiled_head(image.len(), compiles), image])
@@ -218,7 +218,7 @@ fn compiled_of(entry: &Path) -> Result<Vec<Vec<u8>>, Unmade> {
 /// The parts of the executable for the system `target` of the program in the
 /// file at `entry`.
 fn executable_of(entry: &Path, target: &str) -> Result<Vec<Vec<u8>>, Unmade> {
-    let (image, _) = image_of(entry, false)?;
+    let (image, _) = image_of(entry, Caller::Command)?;
     let command = format!("nomi build --target {target}");
     if let Some(why) = draws((&command, target), &image, entry) {
         return Err(why.into());
@@ -259,10 +259,20 @@ pub(super) fn beyond(
     unsupported(command, target, &shown(entry), &uses)
 }
 
-/// The image that a build of the program in the file at `entry` writes, for a
-/// host that calls what it exports or for one that only runs its `main`, and
-/// the `nomi.d.ts` of the first.
-pub(super) fn image_of(entry: &Path, is_called: bool) -> Result<(Compiled, String), Unmade> {
+/// Whom a program is built for.
+#[derive(Clone, Copy, PartialEq)]
+pub(super) enum Caller {
+    /// What only runs its `main`.
+    Command,
+    /// A page, which calls what it exports.
+    Page,
+    /// The host of a reactor, which answers its own `host fn`s too.
+    Host,
+}
+
+/// The image that a build of the program in the file at `entry` writes `by`
+/// whom it is run, and its `nomi.d.ts` when that calls what it exports.
+pub(super) fn image_of(entry: &Path, by: Caller) -> Result<(Compiled, String), Unmade> {
     let loaded = program::read(entry)?;
     // It names no directory of the machine it was built on.
     let root = loaded.root.clone();
@@ -273,7 +283,11 @@ pub(super) fn image_of(entry: &Path, is_called: bool) -> Result<(Compiled, Strin
             name.to_string_lossy().into_owned()
         }
     };
-    let checked = program::checked(loaded)?;
+    let is_called = by != Caller::Command;
+    let checked = match by == Caller::Host && loaded.has_exports() {
+        true => program::checked_for_a_host(loaded)?,
+        false => program::checked(loaded)?,
+    };
     let main = match is_called && checked.loaded.is_exports_alone() {
         true => Ok(()),
         false => checked.loaded.require_main("build"),

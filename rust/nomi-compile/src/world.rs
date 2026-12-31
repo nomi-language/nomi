@@ -4,7 +4,7 @@
 //! Every declaration of the program and of std is in the tables from the
 //! start, in two passes: first an id for each, and then what each is, which
 //! may name any other. A decision of the checker's is read from its tables.
-//! Where one is missing the answer is a [`Gap`](nomi_build::input::Gap).
+//! Where one is missing the answer is a [`Gap`].
 
 use std::cell::RefCell;
 use std::collections::HashMap;

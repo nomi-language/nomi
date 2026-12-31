@@ -50,6 +50,27 @@ end
     };
 }
 
+/// It has a value on one line, one on several, and an assertion that fails.
+const DEBUGGED: &str = r#"import std::assertions.AssertionFailure
+
+struct Point
+    x: Int
+    name: String
+end
+
+fn main() -> Result<Unit, AssertionFailure>
+    p = Point { x: 1, name: "a" }
+    n = dbg p.x + 2
+    kept = [1, 2, 3]
+        |> Iter.map(fn x: Int -> x * n)
+        |> Iter.to_list()
+        |> dbg
+        |> List.length()
+    assert kept == 4
+    Ok(Unit)
+end
+"#;
+
 /// Each path from the directory that a command line runs in, and its text.
 /// What the Go command alone refuses is in `dist`, which no command looks for
 /// programs in.
@@ -121,6 +142,8 @@ pub const FILES: &[(&str, &str)] = &[
     ("warned.nomi", WARNED),
     ("torn.nomi", TORN),
     ("dist/dated.nomi", DATED),
+    ("dist/spoken.nomi", DEBUGGED),
+    ("dist/unnamed/.nomi", "import std::json.ToJson\n\npub struct Point\n    x: Int\nend\n\nderive ToJson for Point\n"),
     ("dist/hosted/main.nomi", HOSTED),
     ("dist/hosted/greeting.nomi", GREETING),
     ("dist/handles/alone.nomi", "host type Handle end\n\nfn main()\nend\n"),

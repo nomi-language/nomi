@@ -10,6 +10,7 @@
 use std::sync::{Mutex, MutexGuard};
 
 use nomi_host::{Buffer, Got, Standard};
+use nomi_report::Looks;
 use nomi_rt::{Halt, Shared, Step, Value};
 
 use crate::function::ask;
@@ -300,11 +301,14 @@ impl Cx<'_> {
     }
 
     /// Writes what `dbg` says, which no `io.capture` takes.
-    pub(crate) fn note(&mut self, text: &str) {
+    pub(crate) fn note(&mut self, text: impl Fn(&Looks) -> String) {
         let captures = &self.own.captures;
         match captures.innermost(|input| matches!(input, Input::Case(_))) {
-            Some(mut case) => self.capture(&mut case, text.as_bytes()),
-            None => self.world.write(Standard::Output, text.as_bytes()),
+            Some(mut case) => self.capture(&mut case, text(&Looks::PLAIN).as_bytes()),
+            None => {
+                let text = text(&self.world.looks(Standard::Output));
+                self.world.write(Standard::Output, text.as_bytes());
+            }
         }
     }
 

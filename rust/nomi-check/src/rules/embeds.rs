@@ -5,7 +5,7 @@
 //! names every file under it but those whose names start with `.` or `_`,
 //! which `all:` before it keeps. A directory with a `nomi.toml` is another
 //! package. The caller says what a package holds
-//! ([`Folder`](crate::source::Folder)).
+//! ([`Folder`]).
 
 use std::collections::BTreeMap;
 

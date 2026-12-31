@@ -30,7 +30,7 @@ C TestImplBlock_TopLevelExternFunctionRegisters@7109437e
 A check main.nomi
 E 1
 N 0
-H 149f198b15fe372912da2ac5ac7ef2c9c57b8bd6802cfdb048d7f60e2cc8b957
+H ad98ee598dd96cef2edd400bf77a815100c52de41c86816e5879c605a52e32c6
 S -- main.nomi 67 --
 S pub struct Widget
 S   n: Int
@@ -42,5 +42,5 @@ S
 T --- stderr ---
 T nomi check: nomi: no host table answers 1 `host` declaration:
 T   - make	(entry:5:13)
-T `nomi` answers only the standard library's `host` declarations; a Go program that embeds Nomi answers its own from a host table passed with vmhost.WithHosts.
+T `nomi` answers only the standard library's `host` declarations; a program with an `export fn` that is built with --no-vm or --target wasip1/wasm has its own answered by the host that loads it.
 T

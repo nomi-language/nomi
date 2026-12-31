@@ -129,25 +129,13 @@ impl Instance {
 
     fn exported(&self, export: &Export) -> Exported {
         let text = |id: StrId| self.program.str(id).to_string();
-        let params: Vec<_> = export
-            .params
-            .iter()
-            .map(|x| (text(x.name), text(x.ty)))
-            .collect();
-        let (name, result) = (text(export.name), text(export.result));
-        let listed: Vec<_> = params
-            .iter()
-            .map(|(name, ty)| format!("{name}: {ty}"))
-            .collect();
-        let mut signature = format!("{name}({})", listed.join(", "));
-        if !result.is_empty() {
-            signature += &format!(" -> {result}");
-        }
+        let params = export.params.iter().map(|x| (x.name, x.ty));
+        let of = params.clone().map(|(name, ty)| (text(name), text(ty)));
         Exported {
-            name,
-            params,
-            result,
-            signature,
+            name: text(export.name),
+            params: of.collect(),
+            result: text(export.result),
+            signature: self.program.signature(export.name, params, export.result),
         }
     }
 

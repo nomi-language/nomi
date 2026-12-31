@@ -1,9 +1,9 @@
 //! `nomi build --web` and `nomi run --web`: the folder that a build writes,
 //! what its programs do under Node, and the server.
 //!
-//! Node runs a folder's own `nomi.js` in a worker, by the harness that the Go
-//! command's folders have (`cmd/nomi/testdata/web/harness.mjs`). It gives Node
-//! a browser's `Worker`, and a `fetch` that reads files.
+//! Node runs a folder's own `nomi.js` in a worker, by `harness.mjs` here, which
+//! the Go command's tests run too. It gives Node a browser's `Worker`, and a
+//! `fetch` that reads files.
 //!
 //! `NOMI_ENGINE_WEB` names the engine's module. Without it the tests build this
 //! workspace's, which needs Rust's `wasm32-wasip1`: with no such target they
@@ -326,7 +326,7 @@ hint: pass --allow-unsupported connect to build anyway; the calls then answer Er
 
 /// What `harness`, a script that takes one argument of JSON, answers.
 fn harnessed(harness: &str, asked: Value) -> Value {
-    let dir = concat!(env!("CARGO_MANIFEST_DIR"), "/../../cmd/nomi/testdata/web");
+    let dir = concat!(env!("CARGO_MANIFEST_DIR"), "/tests/web");
     let ran = Command::new("node")
         .arg(Path::new(dir).join(harness))
         .arg(asked.to_string())

@@ -25,6 +25,21 @@ pub struct Fix {
     pub text: String,
 }
 
+impl Fix {
+    /// The fix that makes `new` of `old`, the text of the file at `path`. None
+    /// when they are the same.
+    pub fn between(path: &Path, title: &str, old: &str, new: &str) -> Option<Fix> {
+        let (start, end, text) = edit(old, new)?;
+        Some(Fix {
+            title: title.to_string(),
+            path: path.to_path_buf(),
+            start,
+            end,
+            text,
+        })
+    }
+}
+
 /// The fixes of a program's refusals. Those of one list and one effect are the
 /// same, and it is made once.
 #[derive(Default)]
@@ -154,14 +169,7 @@ pub(crate) fn fix(
     settings: &Settings,
 ) -> Option<Fix> {
     let (edited, _) = written(path, text, to, settings).ok()?;
-    let (start, end, with) = edit(text, &edited)?;
-    Some(Fix {
-        title: title.to_string(),
-        path: path.to_path_buf(),
-        start,
-        end,
-        text: with,
-    })
+    Fix::between(path, title, text, &edited)
 }
 
 /// The one edit that makes `new` of `old`: the lines from the first that

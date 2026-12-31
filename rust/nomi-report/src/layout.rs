@@ -3,7 +3,7 @@
 use std::collections::HashMap;
 
 use nomi_text::codepoint;
-use nomi_text::color::paint;
+use nomi_text::color::{paint, painted, CYAN};
 use nomi_text::diff::Style;
 
 use crate::failure::{AssertionFailure, EarlyReturnFailure, Failure, Stage};
@@ -21,7 +21,7 @@ pub type Highlight = fn(&str) -> String;
 
 /// How a report is colored.
 #[derive(Clone, Copy)]
-pub(crate) struct Looks {
+pub struct Looks {
     pub style: Style,
     /// Absent where source stays as it is.
     source: Option<Highlight>,
@@ -82,10 +82,10 @@ fn text(out: Vec<u8>) -> String {
 }
 
 /// The report of an assertion failure as `nomi test` and `nomi run` show it.
-pub fn write_assertion_failure(out: &mut Vec<u8>, failure: &AssertionFailure, color: bool) {
+pub fn write_assertion_failure(out: &mut Vec<u8>, failure: &AssertionFailure, looks: &Looks) {
     let block = Block {
         indent: "  ",
-        looks: Looks::of(color),
+        looks: *looks,
     };
     block.write_report(out, failure);
 }
@@ -115,15 +115,29 @@ pub fn format_early_return_failure(failure: &EarlyReturnFailure) -> String {
     text(out)
 }
 
+/// What `dbg` says of the expression `source`, on the line `at`, whose value is
+/// `value` (`DbgText` in rt/dbg.go).
+pub fn dbg_text(at: i32, source: &str, value: &str, looks: &Looks) -> String {
+    let dbg = if looks.is_colored() { CYAN } else { "" };
+    let place = format!("line {at}:");
+    let mut out = [painted(dbg, "dbg").as_bytes(), b" ", &looks.label(&place)].concat();
+    let source = source.trim();
+    if source.contains('\n') {
+        line(&mut out, &[]);
+        looks.write_source(&mut out, "  ", source);
+        out.push(b' ');
+    } else if !source.is_empty() {
+        out.extend([" ", &looks.source(source)].concat().bytes());
+    }
+    line(&mut out, &[&" = ", &looks.source(value)]);
+    text(out)
+}
+
 /// The block under a FAIL line.
 pub(crate) fn write_failure_body(out: &mut Vec<u8>, failure: &Failure, looks: &Looks) {
     match failure {
         Failure::Assertion(failure) => {
-            let block = Block {
-                indent: "  ",
-                looks: *looks,
-            };
-            block.write_report(out, failure);
+            write_assertion_failure(out, failure, looks);
         }
         Failure::EarlyReturn(failure) => write_early_return(out, failure, looks),
         Failure::Fault(text) => line(out, &[&"  ", &text.replace('\n', "\n  ")]),
@@ -275,4 +289,34 @@ fn names_keyword(expr: &str, keyword: &str) -> bool {
         .is_some_and(|rest| rest.is_empty() || rest.starts_with(' '));
     let piped = |line| trim(line).strip_prefix("|> ") == Some(keyword);
     keyword.is_empty() || opens || expr.split('\n').any(piped)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn dbg_has_three_layouts() {
+        let said = |source, value| dbg_text(3, source, value, &Looks::PLAIN);
+        assert_eq!(said(" ", "1"), "dbg line 3: = 1\n");
+        assert_eq!(said("a + b ", "1"), "dbg line 3: a + b = 1\n");
+        assert_eq!(
+            said("f(\n  1,\n\n)", "2"),
+            "dbg line 3:\n  f(\n    1,\n\n  )\n  = 2\n"
+        );
+    }
+
+    #[test]
+    fn dbg_is_colored_with_its_source() {
+        let looks = Looks::of(true).highlighting(|x| format!("<{x}>"));
+        assert_eq!(
+            dbg_text(3, "a", "1", &looks),
+            "\x1b[36mdbg\x1b[0m \x1b[2mline 3:\x1b[0m <a> = <1>\n"
+        );
+        // An executable that was built has nothing that reads source.
+        assert_eq!(
+            dbg_text(3, "a", "1", &Looks::of(true)),
+            "\x1b[36mdbg\x1b[0m \x1b[2mline 3:\x1b[0m a = 1\n"
+        );
+    }
 }

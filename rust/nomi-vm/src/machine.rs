@@ -747,7 +747,7 @@ impl<'a> Machine<'a> {
         let program = self.cx.program;
         let at = self.stack.nomi().ok_or_else(nothing)?;
         let (own, code) = (program.code(at.func)?, program.code(function.func)?);
-        let entered = if !code.stdlib {
+        let entered = if !code.outside {
             None
         } else if program.image[at.func].pos.stdlib {
             at.entered
@@ -1225,7 +1225,8 @@ pub(crate) fn placed(program: &Program, at: &Activation, fault: &mut Fault) {
     let instr = program.instr(at.func, at.block, instruction(program, at));
     let site = site(program, at);
     let todo = matches!(instr, Some(Instr::Todo(_)));
-    fault.pass(site.line, site.stdlib, todo);
+    let outside = site.stdlib || program.code(at.func).is_ok_and(|code| code.outside);
+    fault.pass(site.line, outside, todo);
     if let Some((_, line)) = at.entered {
         fault.place(line);
     }

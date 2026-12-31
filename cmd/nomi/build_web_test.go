@@ -18,6 +18,7 @@ import (
 
 	"github.com/nomi-language/nomi/internal/stdcanvas"
 	"github.com/nomi-language/nomi/internal/wasmmem"
+	"github.com/nomi-language/nomi/rust/nomi-compile/assets"
 	"github.com/nomi-language/nomi/vmhost"
 	"github.com/nomi-language/nomi/vmrunner"
 )
@@ -225,8 +226,8 @@ func TestBuildWeb(t *testing.T) {
 		if !bytes.HasPrefix(glue, head) {
 			t.Fatal("nomi.js does not start with installGo wrapping GOROOT's wasm_exec.js")
 		}
-		if rest := glue[len(head):]; !bytes.Equal(rest, append([]byte(webGlueTail), webLoaderJS...)) {
-			t.Fatal("nomi.js's loader differs from the embedded web/nomi.js")
+		if rest := glue[len(head):]; !bytes.Equal(rest, append([]byte(webGlueTail), assets.PageJS...)) {
+			t.Fatal("nomi.js's loader differs from assets.PageJS")
 		}
 		for _, name := range []string{"wasm_exec.js", "nomi-web.js", "nomi-worker.js"} {
 			if _, err := os.Stat(filepath.Join(folder, name)); err == nil {
@@ -526,7 +527,7 @@ func TestBuildWeb(t *testing.T) {
 			12: {Folder: folders["draw.nomi"], Canvas: true},
 		}
 		spec, _ := json.Marshal(map[string]any{"runs": runs})
-		harness := filepath.Join(repoRoot(t), "cmd", "nomi", "testdata", "web", "harness.mjs")
+		harness := filepath.Join(repoRoot(t), "rust", "nomi-cli", "tests", "web", "harness.mjs")
 		got := runNode(t, env, src, "", node, harness, string(spec))
 		if got.exit != 0 {
 			t.Fatalf("the harness: exit %d\n%s", got.exit, got.transcript())
@@ -620,7 +621,7 @@ func TestBuildWeb(t *testing.T) {
 			map[string]any{"folder": folders["exports.nomi"], "calls": []any{[]any{"double", 21}}},
 			map[string]any{"folder": folders["failing.nomi"], "calls": []any{}},
 		}})
-		harness = filepath.Join(repoRoot(t), "cmd", "nomi", "testdata", "web", "load-harness.mjs")
+		harness = filepath.Join(repoRoot(t), "rust", "nomi-cli", "tests", "web", "load-harness.mjs")
 		got = runNode(t, env, src, "", node, harness, string(loads))
 		if got.exit != 0 {
 			t.Fatalf("the load harness: exit %d\n%s", got.exit, got.transcript())

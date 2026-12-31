@@ -542,8 +542,9 @@ fails on an operation it does not know.
 ### Fuzz targets
 
 A fuzz target is a rule and the inputs that it holds the rule to. It has the
-name of the Go one whose saved inputs it reads, from `testdata/fuzz/<Target>/`
-in the Go one's package. In each, a panic breaks the rule too.
+name of the Go one, and both read the saved inputs of
+`rust/nomi-syntax/tests/fuzz/saved/<Target>/`, to which the package of a Go
+target has a link. In each, a panic breaks the rule too.
 
 Three take a program:
 
@@ -1761,12 +1762,11 @@ cargo build --release --manifest-path rust/Cargo.toml --target wasm32-wasip1 -p 
 ```
 
 `rust/nomi-cli/tests/web` builds folders and reads them, runs their programs
-under Node with the harness of the Go command's folders
-(`cmd/nomi/testdata/web/harness.mjs`), and asks `nomi-rs run --web` for its
-pages. It builds the module unless `NOMI_ENGINE_WEB` names one. Without the
-target `wasm32-wasip1` its tests check nothing and say so, and without Node the
-one that needs it does. No browser is opened, and nothing tests a picture on a
-real canvas.
+under Node with `rust/nomi-cli/tests/web/harness.mjs`, and asks
+`nomi-rs run --web` for its pages. It builds the module unless
+`NOMI_ENGINE_WEB` names one. Without the target `wasm32-wasip1` its tests check
+nothing and say so, and without Node the one that needs it does. No browser is
+opened, and nothing tests a picture on a real canvas.
 
 ### Programs under a WASI host
 
@@ -1781,7 +1781,7 @@ cargo build --release --manifest-path rust/Cargo.toml --target wasm32-wasip1 -p 
 ```
 
 `rust/nomi-cli/tests/wasi` builds programs with them and runs the modules under
-Node's WASI, and drives a reactor through `cmd/nomi/wasi/nomi-wasi.js`. What
+Node's WASI, and drives a reactor through `rust/nomi-compile/assets/nomi-wasi.js`. What
 that prints is `reactor.txt`. `NOMI_ENGINE_WASI` and `NOMI_ENGINE_REACTOR` name
 the modules, which it builds otherwise, and it needs what the tests of a
 browser's programs need.

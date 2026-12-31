@@ -8,7 +8,7 @@
 //! command is over.
 //!
 //! One thread reads the standard input for all the runs. Each run reads through
-//! an [`InputOfRun`], which is at its end once the run is stopped. So a run that
+//! an `InputOfRun`, which is at its end once the run is stopped. So a run that
 //! waits for a line ends, and the next line is the next run's.
 
 use std::collections::BTreeMap;

@@ -80,7 +80,13 @@ fn static_locale_data() -> &'static Arc<Data> {
 
 #[cfg(test)]
 mod tests {
+    use ::std::collections::BTreeSet;
+
+    use nomi_build::input::Checker;
+    use nomi_build::Builder;
+
     use super::*;
+    use crate::world::World;
 
     #[test]
     fn every_module_parses() {
@@ -88,6 +94,57 @@ mod tests {
         assert_eq!(std.ids().count(), MODULES.len());
         // One that does not has the test panic, and names itself.
         assert!(std.ids().all(|x| !std[x].tree.is_empty()));
+    }
+
+    /// The `host fn`s that no program calls. Most are of the bodies that
+    /// std::iter gives its functions, which operations of the machine's stand
+    /// for. The builder makes an instruction of `update`, and the compiler reads
+    /// a `check`'s expression itself.
+    const NOT_CALLED: [&str; 17] = [
+        "iter.chunk_by_each?",
+        "iter.chunks_each?",
+        "iter.cycle_each?",
+        "iter.drop_each?",
+        "iter.drop_while_each?",
+        "iter.filter_each?",
+        "iter.flat_map_each?",
+        "iter.from_each?",
+        "iter.iterate_each?",
+        "iter.map_each?",
+        "iter.repeat_each?",
+        "iter.take_each?",
+        "iter.take_while_each?",
+        "iter.with_index_each?",
+        "iter.zip_each?",
+        "structs.update",
+        "testing.check",
+    ];
+
+    /// A `host fn` that nothing answers would fail the program that calls it, and
+    /// say nothing before.
+    #[test]
+    fn something_answers_every_host_function() {
+        let mut sources = sources();
+        sources.takes_part_of_std = false;
+        let entry = sources.add("", "main", "fn main()\nend\n");
+        sources.entry = Some(entry.expect("it parses"));
+        let program = nomi_check::check(&sources);
+        let name = |_| "main.nomi".to_string();
+        let world = World::new(&sources, program, &name, "").expect("std is sound");
+        let builder = Builder::new(&world);
+        let all = world.tables().fns();
+        // As many are read as a search of std's text finds.
+        let written = MODULES.iter().flat_map(|x| x.1.lines());
+        let is_host = |x: &&str| {
+            let x = x.trim_start();
+            let x = x.strip_prefix("pub ").unwrap_or(x);
+            x.starts_with("host fn ")
+        };
+        let read = all.iter().filter(|x| x.host).count();
+        assert_eq!(read, written.filter(is_host).count());
+        let names = all.iter().filter_map(|x| builder.host_function(x));
+        let lacks: BTreeSet<_> = names.filter(|x| !nomi_vm::is_answered(x)).collect();
+        assert_eq!(lacks, BTreeSet::from(NOT_CALLED.map(str::to_string)));
     }
 
     #[test]
