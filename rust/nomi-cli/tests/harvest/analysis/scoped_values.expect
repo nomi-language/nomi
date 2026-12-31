@@ -1,0 +1,1609 @@
+# Programs that tests of the Go compiler and engine ran, and what each prints.
+# rust/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 51
+declared-cases 0
+failing 0
+C TestAppFieldsAnonymousBootReadsNothing@409dafe6
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 139 --
+S
+S  fn boot(_startup: Startup) -> Result<{name: String, port: Int}, String>
+S      Ok({name: "app", port: 3})
+S  end
+S  fn main()
+S      _ = 1
+S  end
+S  
+S
+T ok main.nomi
+T
+C TestAppFieldsAttachedTestCannotReachAField@0b5aa306
+A check main.nomi
+E 1
+N 0
+H 33ed0740f1a2ccae9e1107b92b11ca947291f72faf83be6525f3bd564c85fcf8
+S -- main.nomi 176 --
+S import
+S     settings.Settings reader
+S end
+S  fn boot(_startup: Startup) -> Result<Settings, String>
+S      Ok(Settings{name:"app",port:3})
+S  end
+S  fn main()
+S      _ = reader.read()
+S  end
+S -- reader.nomi 95 --
+S import settings.Settings
+S
+S //! assert read() == 3
+S //
+S pub fn read() -> Int
+S     Settings.port
+S end
+S
+S -- settings.nomi 51 --
+S  pub struct Settings
+S      name:String
+S port:Int
+S  end
+S
+T --- stderr ---
+T error: this test has no boot, but code it runs reads `Settings.port` (reader.nomi:6)
+T  --> reader.nomi:3:1
+T   |
+T 3 | //! assert read() == 3
+T   | ^^^
+T
+C TestAppFieldsBootLineArgumentReadsNoField@c98be689
+A check main.nomi
+E 1
+N 0
+H 675706ca124caad1277f39657f41fdb69a05cd14f1f06cfd1e46770c818bde48
+S -- main.nomi 291 --
+S
+S  struct App
+S      name: String
+S      n: Int
+S  end
+S  fn boot(_startup: Startup) -> Result<App, String>
+S      Ok(App{name: "app", n: 1})
+S  end
+S  fn main()
+S  end
+S  fn st() -> String
+S      "${App.n}"
+S  end
+S  group "g"
+S   boot boot(Startup.new(args: [st()]))
+S   test "reads"
+S       assert App.n == 1
+S   end
+S  end
+S
+T --- stderr ---
+T error: boot runs before any application field is published, but code it runs reads `App.n` (main.nomi:12)
+T   --> main.nomi:15:3
+T    |
+T 15 |   boot boot(Startup.new(args: [st()]))
+T    |   ^^^^
+T
+C TestAppFieldsBootOutsideAnEntryFile@19b5e991
+A check main.nomi
+E 1
+N 0
+H 5a210ed5948ece9b078584fb87ed4c7beaf889c015068e4965c4dd8455d66be1
+S -- main.nomi 119 --
+S
+S  struct App
+S      name: String
+S  end
+S  fn boot(_startup: Startup) -> Result<App, String>
+S      Ok(App{name: "app"})
+S  end
+S  
+S
+T --- stderr ---
+T error: `boot` belongs in an entry file, one that defines `fn main`; a `group` names an entry's boot with `boot entry.boot(Startup.new())`
+T  --> main.nomi:5:5
+T   |
+T 5 |  fn boot(_startup: Startup) -> Result<App, String>
+T   |     ^^^^
+T
+C TestAppFieldsBootOutsideAnEntryFile@522510e4
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 135 --
+S
+S  struct App
+S      name: String
+S  end
+S  fn boot(_startup: Startup) -> Result<App, String>
+S      Ok(App{name: "app"})
+S  end
+S  fn main()
+S  end
+S  
+S
+T ok main.nomi
+T
+C TestAppFieldsBootValidation@1b5c457a
+A check main.nomi
+E 1
+N 0
+H e3d2560eaf99b61f3ab21804556e2e793a92b4ba0713be35241b81eb18f0e8c8
+S -- main.nomi 71 --
+S
+S  fn boot(startup: Startup) -> (Int, Int)
+S      3
+S  end
+S  fn main()
+S  end
+S  
+S
+T --- stderr ---
+T error: parameter 'startup' is never read
+T  --> main.nomi:2:10
+T   |
+T 2 |  fn boot(startup: Startup) -> (Int, Int)
+T   |          ^^^^^^^
+T   = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: return type mismatch: expected (Int, Int), got Int
+T  --> main.nomi:3:6
+T   |
+T 3 |      3
+T   |      ^
+T   = note: the return type is declared here: main.nomi:2:31
+T
+T error: boot must return `Result<App, E>`: the application struct, or the error that stops the program
+T  --> main.nomi:2:31
+T   |
+T 2 |  fn boot(startup: Startup) -> (Int, Int)
+T   |                               ^^^^^^^^^^
+T   = help: declare `-> Result<App, String>`, or another error type, and wrap the value boot returns in `Ok(...)`
+T
+C TestAppFieldsBootValidation@b34f1650
+A check main.nomi
+E 1
+N 0
+H 01cd313b0ab83d85afe6fa5952c32e6d12fee14ce48552d3729c71ce5f4102d3
+S -- main.nomi 64 --
+S
+S  fn boot(startup: Startup) -> Int
+S      3
+S  end
+S  fn main()
+S  end
+S  
+S
+T --- stderr ---
+T error: parameter 'startup' is never read
+T  --> main.nomi:2:10
+T   |
+T 2 |  fn boot(startup: Startup) -> Int
+T   |          ^^^^^^^
+T   = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: boot must return `Result<App, E>`: the application struct, or the error that stops the program
+T  --> main.nomi:2:31
+T   |
+T 2 |  fn boot(startup: Startup) -> Int
+T   |                               ^^^
+T   = help: declare `-> Result<App, String>`, or another error type, and wrap the value boot returns in `Ok(...)`
+T
+C TestAppFieldsBootValidation@c8144403
+A check main.nomi
+E 1
+N 0
+H 5a40d3f35db543b648dae7d66ecb24318492ecf54dd36b5bb9290b38e4111ff7
+S -- main.nomi 119 --
+S  struct Ctx
+S      n: Int
+S  end
+S  fn boot(_startup: Ctx) -> Result<{n: Int}, String>
+S      Ok({n: 1})
+S  end
+S  fn main()
+S  end
+S  
+S
+T --- stderr ---
+T error: boot takes `startup: Startup` and returns the application struct in a Result: `fn boot(startup: Startup) -> Result<App, E>`
+T  --> main.nomi:4:5
+T   |
+T 4 |  fn boot(_startup: Ctx) -> Result<{n: Int}, String>
+T   |     ^^^^
+T
+C TestAppFieldsEachGroupBootsItsOwnApplication@2946f482
+A check app_test.nomi
+E 0
+N 0
+H faf9f897a7333e8ad29ae19c2eb4c365e50be04b25b40ee4ca23d8a98c55a187
+S -- app_test.nomi 294 --
+S import
+S  services
+S  services.Services
+S  other
+S  other.Other
+S end
+S group "services"
+S  boot services.boot(Startup.new())
+S  test "reads"
+S   assert Services.port == 3
+S   assert services.read() == 3
+S  end
+S end
+S group "other"
+S  boot other.boot(Startup.new())
+S  test "reads"
+S      assert Other.text == "yes"
+S  end
+S end
+S
+S -- other.nomi 187 --
+S pub struct Other
+S     name: String
+S     text: String
+S end
+S pub fn boot(_startup: Startup) -> Result<Other, String>
+S     Ok(Other{name: "app", text: "yes"})
+S end
+S fn main()
+S     _ = Other.text
+S end
+S -- services.nomi 228 --
+S pub struct Services
+S     name: String
+S     port: Int
+S end
+S pub fn boot(_startup: Startup) -> Result<Services, String>
+S     Ok(Services{name: "app", port: 3})
+S end
+S pub fn read() -> Int
+S     Services.port
+S end
+S fn main()
+S     _ = read()
+S end
+S
+T ok app_test.nomi
+T
+C TestAppFieldsEachGroupBootsItsOwnApplication@772f8960
+A check app_test.nomi
+E 1
+N 0
+H a76b4e8dd5fef6d5d4b3cfe527c0b0198cde03cf5d1f5daf6818a8ce538b5df6
+S -- app_test.nomi 162 --
+S import
+S  services
+S  services.Services
+S  other
+S  other.Other
+S end
+S group "other"
+S  boot other.boot(Startup.new())
+S  test "reads"
+S      assert services.read() == 3
+S  end
+S end
+S
+S -- other.nomi 187 --
+S pub struct Other
+S     name: String
+S     text: String
+S end
+S pub fn boot(_startup: Startup) -> Result<Other, String>
+S     Ok(Other{name: "app", text: "yes"})
+S end
+S fn main()
+S     _ = Other.text
+S end
+S -- services.nomi 228 --
+S pub struct Services
+S     name: String
+S     port: Int
+S end
+S pub fn boot(_startup: Startup) -> Result<Services, String>
+S     Ok(Services{name: "app", port: 3})
+S end
+S pub fn read() -> Int
+S     Services.port
+S end
+S fn main()
+S     _ = read()
+S end
+S
+T --- stderr ---
+T error: imported name 'Services' is unused — remove it from the import
+T  --> app_test.nomi:3:11
+T   |
+T 3 |  services.Services
+T   |           ^^^^^^^^
+T
+T error: imported name 'Other' is unused — remove it from the import
+T  --> app_test.nomi:5:8
+T   |
+T 5 |  other.Other
+T   |        ^^^^^
+T
+T error: this test boots `Other`, but code it runs reads `Services.port` (services.nomi:9)
+T  --> app_test.nomi:8:2
+T   |
+T 8 |  boot other.boot(Startup.new())
+T   |  ^^^^
+T
+C TestAppFieldsEachGroupBootsItsOwnApplication@ee248dbe
+A check app_test.nomi
+E 1
+N 0
+H 364f7fa8d8038c05f1b97f31c141502ad5f8838266d9f6191aec0af7b2c17344
+S -- app_test.nomi 169 --
+S import
+S  services
+S  services.Services
+S  other
+S  other.Other
+S end
+S group "other"
+S  boot other.boot(Startup.new())
+S  setup services.read()
+S  test "reads"
+S      assert True
+S  end
+S end
+S
+S -- other.nomi 187 --
+S pub struct Other
+S     name: String
+S     text: String
+S end
+S pub fn boot(_startup: Startup) -> Result<Other, String>
+S     Ok(Other{name: "app", text: "yes"})
+S end
+S fn main()
+S     _ = Other.text
+S end
+S -- services.nomi 228 --
+S pub struct Services
+S     name: String
+S     port: Int
+S end
+S pub fn boot(_startup: Startup) -> Result<Services, String>
+S     Ok(Services{name: "app", port: 3})
+S end
+S pub fn read() -> Int
+S     Services.port
+S end
+S fn main()
+S     _ = read()
+S end
+S
+T --- stderr ---
+T error: imported name 'Services' is unused — remove it from the import
+T  --> app_test.nomi:3:11
+T   |
+T 3 |  services.Services
+T   |           ^^^^^^^^
+T
+T error: imported name 'Other' is unused — remove it from the import
+T  --> app_test.nomi:5:8
+T   |
+T 5 |  other.Other
+T   |        ^^^^^
+T
+T error: this group's setup boots `Other`, but code it runs reads `Services.port` (services.nomi:9)
+T  --> app_test.nomi:8:2
+T   |
+T 8 |  boot other.boot(Startup.new())
+T   |  ^^^^
+T
+C TestAppFieldsEntryBootCalledOnlyOnABootLineOrInATest@8ab5e6f5
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 240 --
+S
+S  struct App
+S      name: String
+S      n: Int
+S  end
+S  fn boot(_startup: Startup) -> Result<App, String>
+S      Ok(App{name: "app", n: 1})
+S  end
+S  fn main()
+S  end
+S   group "g"
+S   boot boot(Startup.new())
+S   test "reads"
+S       assert App.n == 1
+S   end
+S  end
+S
+T ok main.nomi
+T
+C TestAppFieldsEntryBootCalledOnlyOnABootLineOrInATest@9fd9874f
+A check main.nomi
+E 1
+N 0
+H cfd2f0c488f103f485dd5e8cd31f70c9698674a84716d9100af8a560592ba883
+S -- main.nomi 227 --
+S
+S  struct App
+S      name: String
+S      n: Int
+S  end
+S  fn boot(_startup: Startup) -> Result<App, String>
+S      Ok(App{name: "app", n: 1})
+S  end
+S  fn main()
+S  end
+S   fn again(startup: Startup) -> Result<App, String>
+S      boot(startup)
+S  end
+S
+T --- stderr ---
+T error: entry-point boot cannot be called or captured as an ordinary function; a `group` calls it on its `boot` line, and a test may call it to check the Result it returns
+T   --> main.nomi:12:6
+T    |
+T 12 |      boot(startup)
+T    |      ^^^^
+T
+C TestAppFieldsEntryBootCalledOnlyOnABootLineOrInATest@b9a4fd7f
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 225 --
+S
+S  struct App
+S      name: String
+S      n: Int
+S  end
+S  fn boot(_startup: Startup) -> Result<App, String>
+S      Ok(App{name: "app", n: 1})
+S  end
+S  fn main()
+S  end
+S   //! assert boot(Startup.new()) is Ok(_)
+S  fn helper() -> Int
+S      1
+S  end
+S
+T ok main.nomi
+T
+C TestAppFieldsEntryBootCalledOnlyOnABootLineOrInATest@c6c08d3d
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 262 --
+S
+S  struct App
+S      name: String
+S      n: Int
+S  end
+S  fn boot(_startup: Startup) -> Result<App, String>
+S      Ok(App{name: "app", n: 1})
+S  end
+S  fn main()
+S  end
+S   test "calls"
+S   app = try boot(Startup.new())
+S   assert app.n == 1
+S   refute boot(Startup.new()) is Err(_)
+S  end
+S
+T ok main.nomi
+T
+C TestAppFieldsEntryBootCalledOnlyOnABootLineOrInATest@da13d001
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 254 --
+S
+S  struct App
+S      name: String
+S      n: Int
+S  end
+S  fn boot(_startup: Startup) -> Result<App, String>
+S      Ok(App{name: "app", n: 1})
+S  end
+S  fn main()
+S  end
+S   group "g"
+S   setup boot(Startup.new())
+S   test "reads", booted
+S       assert booted is Ok(_)
+S   end
+S  end
+S
+T ok main.nomi
+T
+C TestAppFieldsEntryBootCalledOnlyOnABootLineOrInATest@e23d42fa
+A check main.nomi
+E 1
+N 0
+H ba88297b2d56aeff64fbf669ab099ecef444bb518e874781e7e0ffde9e1f5e4b
+S -- main.nomi 220 --
+S
+S  struct App
+S      name: String
+S      n: Int
+S  end
+S  fn boot(_startup: Startup) -> Result<App, String>
+S      Ok(App{name: "app", n: 1})
+S  end
+S  fn main()
+S  end
+S   test "captures"
+S   f = boot
+S   assert f(Startup.new()) is Ok(_)
+S  end
+S
+T --- stderr ---
+T error: entry-point boot cannot be called or captured as an ordinary function; a `group` calls it on its `boot` line, and a test may call it to check the Result it returns
+T   --> main.nomi:12:7
+T    |
+T 12 |   f = boot
+T    |       ^^^^
+T
+C TestAppFieldsGroupBootMustNameAnEntryBoot@d5d762d3
+A check lib_test.nomi
+E 1
+N 0
+H 5ebd2811398c31d1a4f6bf9c43fa0ceec916cda97adb3c2864974b752fb19a51
+S -- lib.nomi 138 --
+S pub struct Life
+S     name: String
+S     n: Int
+S end
+S pub fn boot(_startup: Startup) -> Result<Life, String>
+S     Ok(Life{name: "app", n: 1})
+S end
+S -- lib_test.nomi 94 --
+S import lib
+S group "custom"
+S  boot lib.boot(Startup.new())
+S  test "read"
+S      assert True
+S  end
+S end
+S
+T --- stderr ---
+T error: `boot` in a `group` calls an entry's boot, the `fn boot` of a file that defines `fn main`, such as `boot server.boot(Startup.new())`; `lib.boot` is not one
+T  --> lib_test.nomi:3:2
+T   |
+T 3 |  boot lib.boot(Startup.new())
+T   |  ^^^^
+T
+T error: `boot` belongs in an entry file, one that defines `fn main`; a `group` names an entry's boot with `boot entry.boot(Startup.new())`
+T  --> lib.nomi:5:8
+T   |
+T 5 | pub fn boot(_startup: Startup) -> Result<Life, String>
+T   |        ^^^^
+T
+C TestAppFieldsGroupBootMustNameAnEntryBoot@e036e1e6
+A check main.nomi
+E 1
+N 0
+H f3d3a38b8c816c629cb0049fec43d41a401491be5f3ba2c72456ed50c85c5916
+S -- main.nomi 224 --
+S
+S  struct Life
+S      name: String
+S      n: Int
+S  end
+S  fn make(_startup: Startup) -> Life
+S      Life{name: "app", n: 1}
+S  end
+S  fn main()
+S  end
+S  
+S  group "custom"
+S   boot make(Startup.new())
+S   test "read"
+S       assert True
+S   end
+S  end
+S  
+S
+T --- stderr ---
+T error: `boot` in a `group` calls an entry's boot, the `fn boot` of a file that defines `fn main`, such as `boot server.boot(Startup.new())`; `make` is not one
+T   --> main.nomi:13:3
+T    |
+T 13 |   boot make(Startup.new())
+T    |   ^^^^
+T
+C TestAppFieldsHelpersNameTheirType@19b6ad5b
+A check app_test.nomi
+E 0
+N 0
+H faf9f897a7333e8ad29ae19c2eb4c365e50be04b25b40ee4ca23d8a98c55a187
+S -- a.nomi 143 --
+S pub struct A
+S     name: String
+S     n: Int
+S end
+S pub fn boot(_startup: Startup) -> Result<A, String>
+S     Ok(A{name: "app", n: 1})
+S end
+S fn main()
+S end
+S -- app_test.nomi 112 --
+S import
+S  a
+S  helpers
+S end
+S group "g"
+S  boot a.boot(Startup.new())
+S  test "reads"
+S   assert helpers.read() > 0
+S  end
+S end
+S
+S -- b.nomi 143 --
+S pub struct B
+S     name: String
+S     n: Int
+S end
+S pub fn boot(_startup: Startup) -> Result<B, String>
+S     Ok(B{name: "app", n: 2})
+S end
+S fn main()
+S end
+S -- helpers.nomi 92 --
+S import
+S  a.A
+S  b.B
+S end
+S pub fn read() -> Int
+S     A.n
+S end
+S pub fn both() -> Int
+S     A.n + B.n
+S end
+S
+T ok app_test.nomi
+T
+C TestAppFieldsHelpersNameTheirType@73ba7199
+A check app_test.nomi
+E 1
+N 0
+H 8519c18537785bf202995c978b509a89f002ea44f4f636823fe05015aed19b20
+S -- a.nomi 143 --
+S pub struct A
+S     name: String
+S     n: Int
+S end
+S pub fn boot(_startup: Startup) -> Result<A, String>
+S     Ok(A{name: "app", n: 1})
+S end
+S fn main()
+S end
+S -- app_test.nomi 112 --
+S import
+S  a
+S  helpers
+S end
+S group "g"
+S  boot a.boot(Startup.new())
+S  test "reads"
+S   assert helpers.both() > 0
+S  end
+S end
+S
+S -- b.nomi 143 --
+S pub struct B
+S     name: String
+S     n: Int
+S end
+S pub fn boot(_startup: Startup) -> Result<B, String>
+S     Ok(B{name: "app", n: 2})
+S end
+S fn main()
+S end
+S -- helpers.nomi 92 --
+S import
+S  a.A
+S  b.B
+S end
+S pub fn read() -> Int
+S     A.n
+S end
+S pub fn both() -> Int
+S     A.n + B.n
+S end
+S
+T --- stderr ---
+T error: code this test runs reads `A.n` (helpers.nomi:9) and `B.n` (helpers.nomi:9); one boot publishes one application type
+T  --> app_test.nomi:6:2
+T   |
+T 6 |  boot a.boot(Startup.new())
+T   |  ^^^^
+T
+C TestAppFieldsHelpersNameTheirType@8cc1d1ff
+A check app_test.nomi
+E 1
+N 0
+H a1268d0392e4185e5845c23ea4b365ffa07632356b016ccac42f26ae5b215a0a
+S -- a.nomi 143 --
+S pub struct A
+S     name: String
+S     n: Int
+S end
+S pub fn boot(_startup: Startup) -> Result<A, String>
+S     Ok(A{name: "app", n: 1})
+S end
+S fn main()
+S end
+S -- app_test.nomi 112 --
+S import
+S  b
+S  helpers
+S end
+S group "g"
+S  boot b.boot(Startup.new())
+S  test "reads"
+S   assert helpers.read() > 0
+S  end
+S end
+S
+S -- b.nomi 143 --
+S pub struct B
+S     name: String
+S     n: Int
+S end
+S pub fn boot(_startup: Startup) -> Result<B, String>
+S     Ok(B{name: "app", n: 2})
+S end
+S fn main()
+S end
+S -- helpers.nomi 92 --
+S import
+S  a.A
+S  b.B
+S end
+S pub fn read() -> Int
+S     A.n
+S end
+S pub fn both() -> Int
+S     A.n + B.n
+S end
+S
+T --- stderr ---
+T error: this test boots `B`, but code it runs reads `A.n` (helpers.nomi:6)
+T  --> app_test.nomi:6:2
+T   |
+T 6 |  boot b.boot(Startup.new())
+T   |  ^^^^
+T
+C TestAppFieldsImportedType@8141bf47
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 176 --
+S import
+S     settings.Settings reader
+S end
+S  fn boot(_startup: Startup) -> Result<Settings, String>
+S      Ok(Settings{name:"app",port:3})
+S  end
+S  fn main()
+S      _ = reader.read()
+S  end
+S -- reader.nomi 67 --
+S import settings.Settings
+S pub fn read() -> Int
+S     Settings.port
+S end
+S -- settings.nomi 51 --
+S  pub struct Settings
+S      name:String
+S port:Int
+S  end
+S
+T ok main.nomi
+T
+C TestAppFieldsImportedTypeBesideAttachedTests@29c0a4c8
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- helper.nomi 72 --
+S //! assert double(2) == 4
+S //
+S pub fn double(n: Int) -> Int
+S     n * 2
+S end
+S
+S -- main.nomi 176 --
+S import
+S     settings.Settings reader
+S end
+S  fn boot(_startup: Startup) -> Result<Settings, String>
+S      Ok(Settings{name:"app",port:3})
+S  end
+S  fn main()
+S      _ = reader.read()
+S  end
+S -- reader.nomi 149 --
+S import settings.Settings
+S pub fn read() -> Int
+S     double(Settings.port)
+S end
+S
+S //! assert double(2) == 4
+S //
+S pub fn double(n: Int) -> Int
+S     n * 2
+S end
+S
+S -- settings.nomi 51 --
+S  pub struct Settings
+S      name:String
+S port:Int
+S  end
+S
+T ok main.nomi
+T
+C TestAppFieldsImportedTypeBesideAttachedTests@68be2b1f
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- helper.nomi 72 --
+S //! assert double(2) == 4
+S //
+S pub fn double(n: Int) -> Int
+S     n * 2
+S end
+S
+S -- main.nomi 176 --
+S import
+S     settings.Settings reader
+S end
+S  fn boot(_startup: Startup) -> Result<Settings, String>
+S      Ok(Settings{name:"app",port:3})
+S  end
+S  fn main()
+S      _ = reader.read()
+S  end
+S -- reader.nomi 96 --
+S import
+S  helper
+S  settings.Settings
+S end
+S pub fn read() -> Int
+S     helper.double(Settings.port)
+S end
+S
+S -- settings.nomi 51 --
+S  pub struct Settings
+S      name:String
+S port:Int
+S  end
+S
+T ok main.nomi
+T
+C TestAppFieldsImportedTypeThroughAnImport@ab4f05c9
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 175 --
+S import
+S     settings.Settings twice
+S end
+S  fn boot(_startup: Startup) -> Result<Settings, String>
+S      Ok(Settings{name:"app",port:3})
+S  end
+S  fn main()
+S      _ = twice.twice()
+S  end
+S -- reader.nomi 67 --
+S import settings.Settings
+S pub fn read() -> Int
+S     Settings.port
+S end
+S -- settings.nomi 51 --
+S  pub struct Settings
+S      name:String
+S port:Int
+S  end
+S -- twice.nomi 61 --
+S import reader
+S pub fn twice() -> Int
+S     reader.read() * 2
+S end
+S
+T ok main.nomi
+T
+C TestAppFieldsInterfaceReplacement@1dda8d03
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 576 --
+S
+S  interface Logger
+S      fn log(logger: self, msg: String) -> Unit
+S  end
+S  struct Console end
+S  struct Audit end
+S  impl Logger for Console
+S      fn log(_logger: Console, msg: String) -> Unit
+S          _ = msg
+S      end
+S  end
+S  impl Logger for Audit
+S      fn log(_logger: Audit, msg: String) -> Unit
+S          _ = msg
+S      end
+S  end
+S  struct App
+S      name: String
+S  logger: Logger
+S  end
+S  fn boot(_startup: Startup) -> Result<App, String>
+S      Ok(App{name:"app",logger:Console{}})
+S  end
+S  fn greet()
+S      Logger.log(App.logger,"hello")
+S  end
+S  fn main()
+S   with App.logger = Audit{}
+S   greet()
+S  end
+S  
+S
+T ok main.nomi
+T
+C TestAppFieldsMetadata@bc4dda01
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 180 --
+S
+S  struct App
+S      name: String
+S      n: Int
+S  end
+S  fn boot(_startup: Startup) -> Result<App, String>
+S      Ok(App{name:"app",n:3})
+S  end
+S  fn main()
+S  with App.n = 4
+S  _ = App.name
+S  end
+S  
+S
+T ok main.nomi
+T
+C TestAppFieldsNoProgramBootHasNoFields@32ccd86d
+A check main.nomi
+E 1
+N 0
+H 289814a4bd5be2acef6401d82070ac0fde02e4672c81581a45257e838b400882
+S -- main.nomi 52 --
+S import reader
+S  fn main()
+S      _ = reader.read()
+S  end
+S -- reader.nomi 67 --
+S import settings.Settings
+S pub fn read() -> Int
+S     Settings.port
+S end
+S -- settings.nomi 51 --
+S  pub struct Settings
+S      name:String
+S port:Int
+S  end
+S
+T --- stderr ---
+T error: `Settings.port` reads an application field only when an entry boot returns `Settings`, and no `fn boot` in this project does; check the entry file that boots it
+T  --> reader.nomi:3:14
+T   |
+T 3 |     Settings.port
+T   |              ^^^^
+T
+C TestAppFieldsPublication@0d4df7ce
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 245 --
+S
+S  struct Services
+S      name: String
+S  read: () -> Int
+S      port: Int
+S  end
+S  fn boot(_startup: Startup) -> Result<Services, String>
+S      Ok(Services{name:"app",read:fn -> Services.port,port:3})
+S  end
+S  fn main()
+S      f = Services.read
+S  _ = f()
+S  end
+S  
+S
+T ok main.nomi
+T
+C TestAppFieldsPublication@21b3ac04
+A check main.nomi
+E 1
+N 0
+H 99814780f52417602d81505e24d67d1ca21907191eed44fc87119a895171bd99
+S -- main.nomi 266 --
+S
+S  struct Services
+S      name: String
+S      port: Int
+S  end
+S  fn read() -> Int
+S      Services.port
+S  end
+S  fn call(f: () -> Int) -> Int
+S      f()
+S  end
+S  fn boot(_startup: Startup) -> Result<Services, String>
+S     Ok(Services{name: "app", port: Services.port})
+S end
+S fn main()
+S end
+S
+T --- stderr ---
+T error: boot runs before any application field is published, but code it runs reads `Services.port` (main.nomi:13)
+T   --> main.nomi:12:5
+T    |
+T 12 |  fn boot(_startup: Startup) -> Result<Services, String>
+T    |     ^^^^
+T
+C TestAppFieldsPublication@230714bd
+A check main.nomi
+E 1
+N 0
+H 99814780f52417602d81505e24d67d1ca21907191eed44fc87119a895171bd99
+S -- main.nomi 278 --
+S
+S  struct Services
+S      name: String
+S      port: Int
+S  end
+S  fn read() -> Int
+S      Services.port
+S  end
+S  fn call(f: () -> Int) -> Int
+S      f()
+S  end
+S  fn boot(_startup: Startup) -> Result<Services, String>
+S     Ok(Services{name: "app", port: call(fn -> Services.port)})
+S end
+S fn main()
+S end
+S
+T --- stderr ---
+T error: boot runs before any application field is published, but code it runs reads `Services.port` (main.nomi:13)
+T   --> main.nomi:12:5
+T    |
+T 12 |  fn boot(_startup: Startup) -> Result<Services, String>
+T    |     ^^^^
+T
+C TestAppFieldsPublication@3edff0f8
+A check main.nomi
+E 1
+N 0
+H 30c8a669ccd3ca992839ef1b6efeabeb0becebfc078da6de9e789584673620d0
+S -- main.nomi 264 --
+S
+S  struct Services
+S      name: String
+S      port: Int
+S  end
+S  fn read() -> Int
+S      Services.port
+S  end
+S  fn call(f: () -> Int) -> Int
+S      f()
+S  end
+S  fn boot(_startup: Startup) -> Result<Services, String>
+S     Ok(Services{name:"app",port:1})
+S end fn main()
+S     _ = boot
+S end
+S
+T --- stderr ---
+T error: entry-point boot cannot be called or captured as an ordinary function; a `group` calls it on its `boot` line, and a test may call it to check the Result it returns
+T   --> main.nomi:15:9
+T    |
+T 15 |     _ = boot
+T    |         ^^^^
+T
+C TestAppFieldsPublication@7e55d3d5
+A check main.nomi
+E 1
+N 0
+H 2255564cb30f661233fc338456fc0b49d1d67e64b7e2c389da1b07b5190eade1
+S -- main.nomi 262 --
+S
+S  struct Services
+S      name: String
+S      port: Int
+S  end
+S  fn read() -> Int
+S      Services.port
+S  end
+S  fn call(f: () -> Int) -> Int
+S      f()
+S  end
+S  fn boot(_startup: Startup) -> Result<Services, String>
+S     Ok(Services{name: Services.name, port: 1})
+S end
+S fn main()
+S end
+S
+T --- stderr ---
+T error: boot runs before any application field is published, but code it runs reads `Services.name` (main.nomi:13)
+T   --> main.nomi:12:5
+T    |
+T 12 |  fn boot(_startup: Startup) -> Result<Services, String>
+T    |     ^^^^
+T
+C TestAppFieldsPublication@e0593495
+A check main.nomi
+E 1
+N 0
+H 341d0212be79c468c71c05489cc7de03c0daec186f1cbc9402f29ca7f6a675b8
+S -- main.nomi 259 --
+S
+S  struct Services
+S      name: String
+S      port: Int
+S  end
+S  fn read() -> Int
+S      Services.port
+S  end
+S  fn call(f: () -> Int) -> Int
+S      f()
+S  end
+S  fn boot(_startup: Startup) -> Result<Services, String>
+S     Ok(Services{name: "app", port: read()})
+S end
+S fn main()
+S end
+S
+T --- stderr ---
+T error: boot runs before any application field is published, but code it runs reads `Services.port` (main.nomi:7)
+T   --> main.nomi:12:5
+T    |
+T 12 |  fn boot(_startup: Startup) -> Result<Services, String>
+T    |     ^^^^
+T
+C TestAppFieldsPublication@eb672f17
+A check main.nomi
+E 1
+N 0
+H efacf730229be61c9b49709273c32519b992798f90901cda03762408f063387c
+S -- main.nomi 287 --
+S
+S  struct Services
+S      name: String
+S      port: Int
+S  end
+S  fn read() -> Int
+S      Services.port
+S  end
+S  fn call(f: () -> Int) -> Int
+S      f()
+S  end
+S  fn boot(_startup: Startup) -> Result<Services, String>
+S     Ok(Services{name:"app",port:1})
+S end fn main()
+S  with Services.port = "bad"
+S  _ = 1
+S  end
+S
+T --- stderr ---
+T error: `Services.port` replacement expects Int, got String
+T   --> main.nomi:15:2
+T    |
+T 15 |  with Services.port = "bad"
+T    |  ^^^^
+T
+C TestAppFieldsReadAndReplaced@bf6cf2e1
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 287 --
+S
+S  struct Services
+S      name: String
+S      port: Int
+S  end
+S  fn boot(_startup: Startup) -> Result<Services, String>
+S      Ok(Services{name: "app", port: 3})
+S  end
+S  fn greet() -> Int
+S      Services.port
+S  end
+S  fn main()
+S   with Services.port = 4
+S   with Services.name = "other"
+S   _ = greet()
+S  end
+S  
+S
+T ok main.nomi
+T
+C TestAppFieldsReplacementSeesTheFieldType@b7dd7fb6
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 239 --
+S
+S  enum Level
+S      Info
+S  Debug
+S  end
+S  struct App
+S      name: String
+S  level: Level
+S  end
+S  fn boot(_startup: Startup) -> Result<App, String>
+S      Ok(App{name: "app", level: .Info})
+S  end
+S  fn main()
+S   with App.level = .Debug
+S   _ = App.level
+S  end
+S  
+S
+T ok main.nomi
+T
+C TestAppFieldsTestPatternIsIrrefutable@83450161
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 108 --
+S
+S  group "g"
+S   setup (Some(1), "a")
+S   test "x", (n, s)
+S    assert n == Some(1)
+S    assert s == "a"
+S   end
+S  end
+S  
+S
+T ok main.nomi
+T
+C TestAppFieldsTestPatternIsIrrefutable@9c3932f1
+A check main.nomi
+E 1
+N 0
+H 7cc2a3f66cae9ddfa3f75f1418c6bb30b31cee6d0de2f194b6ef730ef539104c
+S -- main.nomi 80 --
+S
+S  group "g"
+S   setup Some(1)
+S   test "x", Some(n)
+S       assert n == 1
+S   end
+S  end
+S  
+S
+T --- stderr ---
+T error: a test's pattern must match every setup value; bind it with a name or an irrefutable pattern and match it in the body
+T  --> main.nomi:4:13
+T   |
+T 4 |   test "x", Some(n)
+T   |             ^^^^
+T
+C TestAppFieldsTypeMayNotShadowAField@3b5f1837
+A check main.nomi
+E 1
+N 0
+H 38622916f207b8b33598437769938e0cc0fcdedf3a31a74cf58cb1aba43a26ae
+S -- main.nomi 220 --
+S
+S  struct App
+S      name: String
+S      port: Int
+S
+S      fn port() -> Int
+S          1
+S      end
+S  end
+S  fn boot(_startup: Startup) -> Result<App, String>
+S      Ok(App{name: "app", port: 1})
+S  end
+S  fn main()
+S      _ = App.port
+S  end
+S  
+S
+T --- stderr ---
+T error: `App` is an application type, so `App.port` reads its field `port`; rename this member
+T  --> main.nomi:6:9
+T   |
+T 6 |      fn port() -> Int
+T   |         ^^^^
+T
+C TestAppFieldsTypeMayNotShadowAField@53ba87d8
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 122 --
+S
+S  struct Point
+S      name: String
+S  x: Int
+S
+S      fn x() -> Int
+S          1
+S      end
+S  end
+S  fn main()
+S      _ = Point.x()
+S  end
+S  
+S
+T ok main.nomi
+T
+C TestAppFieldsUnbootedStructIsNotAnApplicationType@6156f32e
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 197 --
+S
+S  struct Services
+S      name: String
+S      port: Int
+S  end
+S  fn boot(_startup: Startup) -> Result<Services, String>
+S      Ok(Services{name: "app", port: 1})
+S  end
+S  fn main()
+S      _ = Services.port
+S  end
+S  
+S
+T ok main.nomi
+T
+C TestAppFieldsUnbootedStructIsNotAnApplicationType@e8189d79
+A check main.nomi
+E 1
+N 0
+H ab5837dbb4c7c4998421dcb7031ef1e0316aa638a7f46e1b7513acbfe582ebf6
+S -- main.nomi 96 --
+S
+S  struct Services
+S      name: String
+S      port: Int
+S  end
+S  fn main()
+S      _ = Services.port
+S  end
+S  
+S
+T --- stderr ---
+T error: `Services.port` reads an application field only when an entry boot returns `Services`, and no `fn boot` in this project does; check the entry file that boots it
+T  --> main.nomi:7:19
+T   |
+T 7 |      _ = Services.port
+T   |                   ^^^^
+T
+C TestAppFieldsUnreadByMainWithCustomTests@ac6af9b5
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 297 --
+S
+S  struct Life
+S      name: String
+S      n: Int
+S  end
+S  fn read() -> Int
+S      1
+S  end
+S  fn boot(_startup: Startup) -> Result<Life, String>
+S      Ok(Life{name:"app",n:1})
+S  end
+S  fn main()
+S      _ = read()
+S  end
+S  group "custom"
+S   boot boot(Startup.new())
+S   test "read"
+S       assert Life.n == read()
+S   end
+S  end
+S  
+S
+T ok main.nomi
+T
+C TestAppFieldsWithTargetsAnApplicationField@7ac5b0d4
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 233 --
+S
+S  struct App
+S      name: String
+S      n: Int
+S  end
+S  struct Point
+S      x: Int
+S  end
+S  fn boot(_startup: Startup) -> Result<App, String>
+S      Ok(App{name: "app", n: 1})
+S  end
+S  fn main()
+S  with App.n = 1
+S  with App.n = App.n + 1
+S  _ = App.n
+S  end
+S
+T ok main.nomi
+T
+C TestAppFieldsWithTargetsAnApplicationField@8f12e040
+A check main.nomi
+E 1
+N 0
+H 45fe8a6b76dd3325a95ee03543324298a9084f1dc8db93f962b6f1da8161c83b
+S -- main.nomi 207 --
+S
+S  struct App
+S      name: String
+S      n: Int
+S  end
+S  struct Point
+S      x: Int
+S  end
+S  fn boot(_startup: Startup) -> Result<App, String>
+S      Ok(App{name: "app", n: 1})
+S  end
+S  fn main()
+S  with Point.x = 1
+S  _ = 1
+S  end
+S
+T --- stderr ---
+T error: `with` replaces an application field, such as `MyApp.logger`; `Point.x` is not one
+T   --> main.nomi:13:13
+T    |
+T 13 |  with Point.x = 1
+T    |             ^
+T
+C TestAppFieldsWithoutBoot@1edc4515
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 203 --
+S
+S  struct App
+S      name: String
+S      n: Int
+S  end
+S  fn boot(_startup: Startup) -> Result<App, String>
+S      Ok(App{name: "app", n: 1})
+S  end
+S  fn main()
+S      _ = 1
+S  end
+S   test "default"
+S      assert True
+S  end
+S  
+S
+T ok main.nomi
+T
+C TestAppFieldsWithoutBoot@1f139f82
+A check main.nomi
+E 1
+N 0
+H da61072d80aa44e59050f61b2059c573837863ca49abd32eb2bd41a06c541ee9
+S -- main.nomi 45 --
+S import server.App
+S fn main()
+S     _ = App.n
+S end
+S -- server.nomi 163 --
+S pub struct App
+S     name: String
+S     n: Int
+S end
+S pub fn boot(_startup: Startup) -> Result<App, String>
+S     Ok(App{name: "app", n: 1})
+S end
+S fn main()
+S     _ = App.n
+S end
+S
+T --- stderr ---
+T error: this program has no boot, but code it runs reads `App.n` (main.nomi:3)
+T  --> main.nomi:2:4
+T   |
+T 2 | fn main()
+T   |    ^^^^
+T
+C TestAppFieldsWithoutBoot@25ac239e
+A check main.nomi
+E 1
+N 0
+H 0b1428912eef5f0ada2105f2d12045e42c454e8e28dcfa33e8f44360924e41c8
+S -- main.nomi 236 --
+S
+S  struct App
+S      name: String
+S      n: Int
+S  end
+S  fn boot(_startup: Startup) -> Result<App, String>
+S      Ok(App{name: "app", n: 1})
+S  end
+S  fn main()
+S      _ = 1
+S  end
+S   group "g"
+S   setup 1
+S   test "default"
+S       assert App.n == 1
+S   end
+S  end
+S
+T --- stderr ---
+T error: this test has no boot, but code it runs reads `App.n` (main.nomi:15)
+T   --> main.nomi:14:3
+T    |
+T 14 |   test "default"
+T    |   ^^^^
+T
+C TestAppFieldsWithoutBoot@761cfb0d
+A check main.nomi
+E 1
+N 0
+H 3b09f90df8e359c6d705d2634be251001f34d0a7259e172a67b5c4929e09502b
+S -- main.nomi 207 --
+S
+S  struct App
+S      name: String
+S      n: Int
+S  end
+S  fn boot(_startup: Startup) -> Result<App, String>
+S      Ok(App{name: "app", n: 1})
+S  end
+S  fn main()
+S      _ = 1
+S  end
+S   test "default"
+S      assert App.n == 1
+S  end
+S
+T --- stderr ---
+T error: this test has no boot, but code it runs reads `App.n` (main.nomi:13)
+T   --> main.nomi:12:3
+T    |
+T 12 |   test "default"
+T    |   ^^^^
+T

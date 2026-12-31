@@ -1,0 +1,366 @@
+# Programs that tests of the Go compiler and engine ran, and what each prints.
+# rust/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 20
+declared-cases 0
+failing 0
+C TestParse_AnonStructTypeField_TrailingComment@af0f489e
+A check main.nomi
+E 1
+N 0
+H 301aff7f82fad402482d8002f77b1033d94d4c05fca55f709d4504c8487319df
+S -- main.nomi 63 --
+S fn f(p: {
+S     x: Int, // x
+S     y: Int // y
+S }) -> Int
+S     1
+S end
+S
+S
+T --- stderr ---
+T error: parameter 'p' is never read
+T  --> main.nomi:1:6
+T   |
+T 1 | fn f(p: {
+T   |      ^
+T   = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+C TestParse_EnumVariant_TrailingComment@112f3324
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 57 --
+S enum Op<T>
+S     An Option<T> // a
+S     B (T) -> T // b
+S end
+S
+S
+T ok main.nomi
+T
+C TestParse_EnumVariant_TrailingComment@17da20a1
+A check main.nomi
+E 1
+N 0
+H f800bb3f6a4db2217d76df4c7445719cde96e61104e97b75b19a0a7bef54b92b
+S -- main.nomi 40 --
+S enum E
+S     A // a
+S     embeds P // p
+S end
+S
+S
+T --- stderr ---
+T error: unknown type "P"
+T  --> main.nomi:3:12
+T   |
+T 3 |     embeds P // p
+T   |            ^
+T   = help: did you mean 'E'?
+T
+C TestParse_EnumVariant_TrailingComment@4e6788e6
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 43 --
+S enum Op
+S     Add(Int) // a
+S     Sub(Int)
+S end
+S
+S
+T ok main.nomi
+T
+C TestParse_EnumVariant_TrailingComment@b8b7143a
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 44 --
+S enum Op
+S     ToJson // note
+S     FromJson
+S end
+S
+S
+T ok main.nomi
+T
+C TestParse_EnumVariant_TrailingComment@bdd5ce4b
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 29 --
+S enum Op
+S     A
+S     B // b
+S end
+S
+S
+T ok main.nomi
+T
+C TestParse_EnumVariant_TrailingComment@cab68440
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 41 --
+S enum Op
+S     /// doc
+S     A // a
+S     B
+S end
+S
+S
+T ok main.nomi
+T
+C TestParse_EnumVariant_TrailingComment@e263b3e2
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 53 --
+S enum Op
+S     Add Int // a
+S     Mul (Int, Int) // m
+S end
+S
+S
+T ok main.nomi
+T
+C TestParse_EnumVariant_TrailingComment@e850b4e9
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 60 --
+S enum Shape
+S     Rect {
+S         w: Int
+S     } // r
+S     Dot
+S end
+S
+S
+T ok main.nomi
+T
+C TestParse_EnumVariant_TrailingComment@fa454891
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 71 --
+S enum Shape
+S     Rect {w: Int, h: Int} // r
+S     Circle {r: Int} // c
+S end
+S
+S
+T ok main.nomi
+T
+C TestParse_EnumVariant_TrailingComment@ff448081
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 44 --
+S enum Op
+S     ToJson
+S     FromJson // note
+S end
+S
+S
+T ok main.nomi
+T
+C TestParse_EnumVariant_TrailingThenOwnLineComment@1e646f77
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 57 --
+S enum Op
+S     A // a
+S
+S     // above B
+S     B
+S     // tail
+S end
+S
+S
+T ok main.nomi
+T
+C TestParse_InterfaceMember_TrailingComment@851ba3e7
+A check main.nomi
+E 1
+N 0
+H 8df3d8a03bb8b1ba16d1c8183a7020731af1689ae5f06aa61d5a2ac21ca5c152
+S -- main.nomi 133 --
+S interface Shape
+S     fn area(s: self) -> Int // a
+S     fn twice(s: self) -> Int
+S         2
+S     end // t
+S     fn last(s: self) -> Int
+S end
+S
+S
+T --- stderr ---
+T error: parameter 's' is never read
+T  --> main.nomi:3:14
+T   |
+T 3 |     fn twice(s: self) -> Int
+T   |              ^
+T   = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+C TestParse_StructField_TrailingComment@4bb05c1f
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 60 --
+S struct P
+S     x: Int // x
+S     y: Int = 1 // y
+S     z: Int
+S end
+S
+S
+T ok main.nomi
+T
+C TestParse_StructVariantField_TrailingComment@70501a73
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 89 --
+S enum Shape
+S     Rect {
+S         w: Int, // w
+S         h: Int, // h
+S         // end
+S     }
+S end
+S
+S
+T ok main.nomi
+T
+C TestParse_StructVariantField_TrailingComment@f5951bc4
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 87 --
+S enum Shape
+S     Rect {
+S         w: Int // w
+S         h: Int // h
+S         // end
+S     }
+S end
+S
+S
+T ok main.nomi
+T
+C TestParse_TrailingComment_OtherItemPositions@1464d83f
+A check main.nomi
+E 1
+N 0
+H 4af3a02cd6f4aaac7723812d99bab11781ad8ca6d617531182ea4164c781070c
+S -- main.nomi 52 --
+S import
+S     std::math // m
+S     std::strings // s
+S end
+S
+S
+T --- stderr ---
+T error: no module `std::math`: the standard library has no math.nomi
+T  --> main.nomi:2:5
+T   |
+T 2 |     std::math // m
+T   |     ^^^^^^^^^
+T   = help: did you mean 'std::path'?
+T
+T error: imported module 'strings' is unused — remove the import
+T  --> main.nomi:3:10
+T   |
+T 3 |     std::strings // s
+T   |          ^^^^^^^
+T
+C TestParse_TrailingComment_OtherItemPositions@27a08d83
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 89 --
+S fn f(x: Int) -> Int
+S     case x
+S         1 -> 2 // one
+S         _ -> 3 // other
+S     end
+S end
+S
+S
+T ok main.nomi
+T
+C TestParse_TrailingComment_OtherItemPositions@aa7845c4
+A check main.nomi
+E 1
+N 0
+H e4b050e913f6672dcce404f3b7e5f7b46b57282e178b540a056ec2b880806cc2
+S -- main.nomi 168 --
+S group "g"
+S     clock Clock.Virtual // c
+S     boot server.boot() // b
+S     setup {name: "x"} // s
+S
+S     test "a", {name:}
+S         assert name == "x" // a
+S     end // end
+S end
+S
+S
+T --- stderr ---
+T error: clock needs the Clock type in scope — add `std/testing.Clock` to your imports
+T  --> main.nomi:2:5
+T   |
+T 2 |     clock Clock.Virtual // c
+T   |     ^^^^^
+T
+T error: undefined variable 'server'
+T  --> main.nomi:3:10
+T   |
+T 3 |     boot server.boot() // b
+T   |          ^^^^^^
+T
+T error: `boot` in a `group` calls an entry's boot, the `fn boot` of a file that defines `fn main`, such as `boot server.boot(Startup.new())`; `server.boot` is not one
+T  --> main.nomi:3:5
+T   |
+T 3 |     boot server.boot() // b
+T   |     ^^^^
+T
+C TestParse_TrailingComment_OtherItemPositions@d866e387
+A check main.nomi
+E 1
+N 0
+H 4192ce9871ba54640c15badb9f4616ba9f4779a0cdfc6231d2eb79028627f9da
+S -- main.nomi 53 --
+S fn main()
+S     x = 1 // x
+S     y: Int = x + 1 // y
+S end
+S
+S
+T --- stderr ---
+T error: binding 'y' is never read
+T  --> main.nomi:3:5
+T   |
+T 3 |     y: Int = x + 1 // y
+T   |     ^
+T   = help: prefix it with '_' if the value is intentionally ignored
+T
