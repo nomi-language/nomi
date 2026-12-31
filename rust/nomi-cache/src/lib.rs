@@ -3,12 +3,13 @@
 //!
 //! [`artifacts`] is the cache of what is made of a program. The engine keeps
 //! the machine code of WebAssembly modules there, so this crate depends on
-//! nothing of the compiler. The package cache is in `nomi-project`. [`disk`]
-//! writes what a cache or a project holds, and [`version`] is the version of the
+//! nothing of the compiler. [`runners`] is the cache of the engines that came of
+//! a release. The package cache is in `nomi-project`. [`disk`] writes what a cache or a project holds, and [`version`] is the version of the
 //! command.
 
 pub mod artifacts;
 pub mod disk;
+pub mod runners;
 pub mod version;
 
 use std::fs::{self, File};

@@ -17,20 +17,12 @@ use nomi_project::{files as projects, manifest};
 use nomi_vm::section_length;
 
 use super::build::{beyond, bytes_of, image_of, write_whole};
+use super::engine::Engine;
 use super::files::{refusal, shown, whole};
 use super::program::Unmade;
-use super::wasi::Module;
 use super::{refused, say, Ended, Standard};
 
 pub(super) mod serve;
-
-/// The engine for a page.
-const ENGINE: Module = Module {
-    variable: "NOMI_ENGINE_WEB",
-    file: "nomi-engine-web.wasm",
-    package: "nomi-page",
-    what: "--web",
-};
 
 /// The section of `app.wasm` that has the program's image
 /// (`vmrunner.WasmSectionName`).
@@ -160,7 +152,7 @@ fn files_of(entry: &Path, allowed: &[String]) -> Result<Vec<(String, Vec<u8>)>, 
     if reaches(Class::Files) {
         say(Standard::Error, FILES_NOTE);
     }
-    let mut app = ENGINE.read().map_err(own)?;
+    let mut app = Engine::page().read().map_err(own)?;
     add_section(&mut app, &bytes_of(&image)?);
     let title = title(entry);
     let mut files = vec![

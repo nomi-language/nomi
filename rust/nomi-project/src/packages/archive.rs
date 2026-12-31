@@ -1,4 +1,5 @@
-//! A repository's archive, a tar that may be in gzip, written out as files.
+//! A repository's archive, a tar that may be in gzip, written out as files, and
+//! a release's, read into memory.
 //!
 //! Only files and directories are. A link is remembered, and is a problem for
 //! the package that holds it alone. The archive comes from another machine, so
@@ -27,23 +28,49 @@ const BLOCK: usize = 512;
 const CUT: &str = "unexpected EOF";
 const WRONG: &str = "archive/tar: invalid tar header";
 
-pub(crate) struct Archive {
+pub struct Archive {
     pub data: Vec<u8>,
     pub is_gzip: bool,
 }
 
 impl Archive {
-    /// Writes what is in the one top directory of the archive into `into`,
-    /// and answers the files and the links, in order.
-    pub fn extract(&self, into: &Path) -> Result<Vec<Entry>, String> {
+    /// The files that are in the archive outside any directory, each with its
+    /// name, which is how a release's archive has them.
+    pub fn top_files(&self) -> Result<Vec<(String, Vec<u8>)>, String> {
+        let mut tar = self.entries()?;
+        let mut out = Vec::new();
+        let mut total = 0;
+        while let Some(header) = tar.next()? {
+            let name = String::from_utf8_lossy(&header.name).into_owned();
+            let name = name.strip_prefix("./").unwrap_or(&name);
+            let is_name = !name.is_empty() && !name.starts_with('.') && clean(name) == name;
+            if header.kind != b'0' || !is_name || name.contains(['/', '\\', '\0', '\n']) {
+                continue;
+            }
+            total += header.size;
+            if total > MOST {
+                return Err(format!("the archive extracts to more than {MOST} bytes"));
+            }
+            out.push((name.to_string(), tar.content(header.size)?));
+        }
+        Ok(out)
+    }
+
+    fn entries(&self) -> Result<Tar<'_>, String> {
         if self.is_gzip && self.data.is_empty() {
             return Err("EOF".to_string());
         }
-        let mut tar = Tar {
+        Ok(Tar {
             octets: Octets::of(self),
             left: 0,
             filler: 0,
-        };
+        })
+    }
+
+    /// Writes what is in the one top directory of the archive into `into`,
+    /// and answers the files and the links, in order.
+    pub(crate) fn extract(&self, into: &Path) -> Result<Vec<Entry>, String> {
+        let mut tar = self.entries()?;
         let mut top = String::new();
         let mut out = Vec::new();
         let mut total = 0;

@@ -326,7 +326,7 @@ std        /Users/me/.cache/nomi/std                1.2 MiB
 |---|---|---|
 | `packages` | Each repository fetched for a project's dependencies ([Dependencies](#dependencies)). | `NOMI_PACKAGE_CACHE` |
 | `artifacts` | Kept programs, compiled WebAssembly modules and the standard library's artifacts. | `NOMI_ARTIFACT_CACHE`, and `NOMI_ARTIFACT_CACHE=off` keeps nothing |
-| `runners` | The `nomi-vm` runners `nomi build` builds, unpacks or downloads ([Executables](#executables)). | `NOMI_RUNNER_CACHE_ROOT` |
+| `runners` | The `nomi-vm` runners `nomi build` builds, unpacks or downloads, and the engines the Rust `nomi` downloads ([Executables](#executables)). | `NOMI_RUNNER_CACHE_ROOT` |
 | `std` | The standard library's source, for go-to-definition ([The language server](#the-language-server)). | `NOMI_STD_CACHE_ROOT` |
 
 The user cache directory is `~/Library/Caches` on macOS, `~/.cache` on
@@ -1043,6 +1043,7 @@ github.com/owner/strutil  v1.1.0   v1.1.0              v2.0.0  through greet
 
 `--offline` on `run`, `test`, `check`, `build`, `effects`, `types`,
 `add` and `fetch` fetches nothing, and names any package the cache lacks.
+The Rust `nomi build --offline` downloads no engine either.
 
 #### The effects of an added dependency
 
@@ -1743,6 +1744,31 @@ ships in an archive of its own per target,
 `nomi_<version>_<os>_<arch>_compiler.tar.gz`, that `nomi build`
 downloads.
 
+#### The engine of the Rust `nomi`
+
+The `nomi` built from `rust/` writes a program into the Rust engine,
+`nomi-engine`, or `nomi-engine-compiler` for a program that imports
+`std::compiler`. It builds for this machine and for `darwin/arm64`,
+`darwin/amd64`, `linux/amd64`, `linux/arm64` and `windows/amd64`, and each
+needs the engine of its own platform. It looks for that engine in this order:
+
+1. for this machine alone, the file that `NOMI_ENGINE_BIN` names;
+2. `<os>_<arch>/nomi-engine` in the directory that `NOMI_ENGINE_DIR` names,
+   with `.exe` after the name for Windows;
+3. for this machine, beside `nomi`, then `engines/<os>_<arch>/` beside it for
+   any platform;
+4. for this machine alone, on `PATH`;
+5. in the runner cache ([Caches](#caches-nomi-cache));
+6. in the release that `nomi` is, whose archive
+   `nomi_<version>_<os>_<arch>_engines.tar.gz` it downloads, checks against the
+   release's checksum file and keeps in that cache. It prints the URL.
+
+A `nomi` built from source is no release and downloads nothing, and
+`--offline` forbids the download. When there is no engine, the message lists
+where it looked and says how to build one. An engine that is built for
+another platform than the target is refused. A program built for another
+platform has been run on none of them.
+
 #### WebAssembly targets
 
 A WebAssembly target writes `<name>.wasm`, with the program inside the
@@ -1764,11 +1790,13 @@ $ node nomi-node.mjs hello.wasm [args...]
 
 The `nomi` built from `rust/` builds `wasip1/wasm` alone of the two, over the
 Rust engine. A module holds a program of any size that its memory of 1 GiB
-has room for. A program that uses `std::compiler` is refused. It takes the
-engine from `nomi-engine.wasm`, or for a program with an `export fn` from
-`nomi_engine_reactor.wasm`, beside `nomi` or on `PATH`. `NOMI_ENGINE_WASI`
-and `NOMI_ENGINE_REACTOR` name another file. `make build-cli` installs both
-when Rust has the target `wasm32-wasip1`.
+has room for. A program that uses `std::compiler` is refused. The engine is
+`nomi-engine.wasm`, or for a program with an `export fn`
+`nomi_engine_reactor.wasm`. It is looked for as this machine's is
+([the engine](#the-engine-of-the-rust-nomi)), with `wasip1_wasm` as the
+directory of its platform and `NOMI_ENGINE_WASI` or `NOMI_ENGINE_REACTOR` to
+name the file. `make build-cli` installs both when Rust has the target
+`wasm32-wasip1`.
 
 ### Effect classes
 
@@ -1852,8 +1880,9 @@ which `nomi` wrote it.
 a program importing `std::compiler`.
 
 The `nomi` built from `rust/` writes the Rust engine under the same names,
-for this machine and for `wasip1/wasm`. That engine has one build, so there
-is no `--no-network`, and only this machine's takes `--compiler`. Its
+for the platforms that its `nomi build` has and for `wasip1/wasm`. That
+engine has one build, so there is no `--no-network`, and the one for
+`wasip1/wasm` takes no `--compiler`. Its
 `nomi-vm` takes a `.nomic` file by its path, and reads none from standard
 input. A `.nomic` file runs on the engines of both commands, and the one that
 the Rust `nomi` writes holds all of std, about 3 MB.
@@ -1901,9 +1930,9 @@ ways:
   neither.
 - A program that uses `std::compiler` is refused.
 
-It takes the engine from `nomi-engine-web.wasm`, beside `nomi` or on `PATH`,
-or from the file that `NOMI_ENGINE_WEB` names. `make build-cli` installs it
-when Rust has the target `wasm32-wasip1`.
+The engine is `nomi-engine-web.wasm`, which `NOMI_ENGINE_WEB` names or which
+is where [the modules of `wasip1/wasm`](#webassembly-targets) are.
+`make build-cli` installs it when Rust has the target `wasm32-wasip1`.
 
 #### Running it from a page
 
@@ -2286,6 +2315,8 @@ behave.
 | `NOMI_RUNNER_CACHE_MAX_ENTRIES` | How many runner directories that cache keeps, 256 unless set; zero or less keeps every one. |
 | `NOMI_STD_CACHE_ROOT` | The directory, in place of `~/.cache/nomi`, under whose `std` the language server writes the standard library's source. |
 | `NOMI_BROWSER` | The command `nomi run --web --open` opens the page with, given its URL, in place of the system's; `none` opens nothing. |
+| `NOMI_ENGINE_BIN` | For the Rust `nomi`, the engine that a build for this machine writes a program into. `nomi-engine-compiler` is taken from beside it ([The engine](#the-engine-of-the-rust-nomi)). |
+| `NOMI_ENGINE_DIR` | For the Rust `nomi`, a directory with the engines of each platform, such as `linux_amd64/nomi-engine` ([The engine](#the-engine-of-the-rust-nomi)). |
 | `NOMI_ENGINE_WASI`, `NOMI_ENGINE_REACTOR` | For the Rust `nomi`, the engine's WebAssembly modules that `--target wasip1/wasm` writes a program into, the second for a program with an `export fn` ([WebAssembly targets](#webassembly-targets)). |
 | `NOMI_ENGINE_WEB` | For the Rust `nomi`, the engine's WebAssembly module that `--web` writes a program into ([A program in the browser](#a-program-in-the-browser)). |
 | `NOMI_GO` | For a `nomi` built from source, the `go` command or Go root to build `nomi-vm` with ([Installing Nomi](install.md)). |

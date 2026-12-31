@@ -5,7 +5,7 @@
 use std::path::Path;
 use std::process::Command;
 
-use nomi_compile::command::build::on_path;
+use nomi_compile::command::on_path;
 
 use super::plan::{Plan, Planned};
 

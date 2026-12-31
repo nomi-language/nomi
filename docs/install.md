@@ -298,6 +298,19 @@ compiler module at its own version, which the Go toolchain fetches into the
 module cache like any other dependency, through your `GOPROXY` and checksum
 database, for `--target` platforms too, and caches it.
 
+The `nomi` that `make build-cli` installs is built from `rust/`, with the
+engine for this machine beside it. For another platform it needs that
+platform's engine. Build one there, in a checkout:
+
+```console
+$ cargo build --release --manifest-path rust/Cargo.toml -p nomi-vm -p nomi-compile
+```
+
+Put `rust/target/release/nomi-engine` at `<dir>/linux_amd64/nomi-engine`, for
+`linux/amd64`, and set
+`NOMI_ENGINE_DIR` to `<dir>`. The tooling reference's "The engine of the Rust
+`nomi`" lists where else it is looked for.
+
 On a Mac with Xcode's command line tools, `nomi` starts about 1 ms faster
 linked by the system linker, which `make build` and `make dev-editors` do:
 

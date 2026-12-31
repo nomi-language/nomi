@@ -5,6 +5,8 @@
 
 use std::sync::OnceLock;
 
+use crate::is_hex;
+
 static NAME: OnceLock<String> = OnceLock::new();
 
 /// Has the command called `name`: its release with its commit after it,
@@ -24,7 +26,8 @@ pub fn release() -> Option<&'static str> {
     release_of(name())
 }
 
-fn release_of(name: &str) -> Option<&str> {
+/// The release that a build called `name` is.
+pub fn release_of(name: &str) -> Option<&str> {
     let release = name.split(" (").next()?;
     is_release(release).then_some(release)
 }
@@ -45,6 +48,24 @@ pub fn is_release(version: &str) -> bool {
         && numbers.split('.').all(is_number)
         && !before.is_empty()
         && before.bytes().all(may)
+        && !is_described(before)
+}
+
+/// Whether `git describe` or Go names a commit that is no release so: what
+/// follows a tag's numbers ends in how many commits it is from there and which
+/// one, `3-g1a2b3c4`, in a time and which one, or in `dirty`.
+fn is_described(after: &str) -> bool {
+    let mut parts = after.rsplit('-');
+    let last = parts.next().unwrap_or_default();
+    let Some(before) = parts.next() else {
+        return last == "dirty";
+    };
+    let is_digits = |x: &str| !x.is_empty() && x.bytes().all(|x| x.is_ascii_digit());
+    let is_commit = |x: &str| !x.is_empty() && is_hex(x);
+    let time = &before[before.len().saturating_sub(14)..];
+    last == "dirty"
+        || last.strip_prefix('g').is_some_and(is_commit) && is_digits(before)
+        || last.len() == 12 && is_commit(last) && time.len() == 14 && is_digits(time)
 }
 
 #[cfg(test)]
@@ -67,5 +88,14 @@ mod tests {
         for version in ["unknown", "1a2b3c4", "v1.2", "v1.02.3", "v1.2.3-", "1.2.3"] {
             assert!(!is_release(version), "{version}");
         }
+        for of_a_commit in [
+            "v0.0.1-3-gabcdef1",
+            "v0.0.1-3-gabcdef1-dirty",
+            "v0.0.1-dirty",
+            "v0.0.2-0.20260102030405-0123456789ab",
+        ] {
+            assert!(!is_release(of_a_commit), "{of_a_commit}");
+        }
+        assert!(is_release("v0.0.0-dryrun"));
     }
 }

@@ -1637,10 +1637,11 @@ a server can update.
 cargo run --release --manifest-path rust/Cargo.toml -p nomi-cli -- test tests/02-testing
 ```
 
-`nomi-rs build` attaches the image to the engine binary, `nomi-engine`. It takes
-the one `NOMI_ENGINE_BIN` names, then the one beside itself, then the one on
-`PATH`. A program that uses `std::compiler` is attached to the
-`nomi-engine-compiler` beside that one. `--image` writes the image alone.
+`nomi-rs build` attaches the image to the engine binary, `nomi-engine`, which
+`rust/nomi-compile/src/command/engine.rs` finds, for this machine or for
+another. `NOMI_ENGINE_BIN` names this machine's. A program that uses
+`std::compiler` is attached to `nomi-engine-compiler`. `--image` writes the
+image alone.
 
 `rust/nomi-cli/tests/cases/commands.txt` has command lines, each with what
 `nomi-rs` does for it: its standard output, its standard error, its exit status,

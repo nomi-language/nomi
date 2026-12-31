@@ -45,6 +45,7 @@ mod literals;
 pub mod load;
 mod reader;
 pub mod records;
+pub mod release;
 pub mod repl;
 mod sites;
 pub mod std;
