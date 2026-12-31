@@ -163,6 +163,7 @@ impl Problem {
             Problem::Unworded(x) => return x.hints(),
             Problem::Unembedded(x) => return x.hints(),
             Problem::Astray(x) => return x.hints(),
+            Problem::Unshown(x) => return vec![x.hint().into()],
             Problem::Lack(x) => return x.hints(program),
             Problem::Uncallable(x) => return x.hints(program),
             Problem::Unused(x) => return of_unused(x),
@@ -362,6 +363,11 @@ impl Problem {
                 "remove the `{what}`; keep what it tests only if evaluating that has an effect \
                  you need"
             ),
+            Problem::Misplaced(Misplaced::StateOfNone) => {
+                "remove the starting state, or give the callback a parameter for the state: \
+                 `Iter.loop(<start>, fn state -> ...)`"
+                    .into()
+            }
             Problem::Misplaced(Misplaced::Iterate) => {
                 "skip states after the step instead: `Iter.iterate(seed, step) |> \
                  Iter.filter(keep)`"
@@ -400,6 +406,11 @@ impl Problem {
                 )
             }
             Problem::BadExit(BadExit::From { what, place }) => of_exit(program, what, place),
+            Problem::Misstart(Misstart::MainTakes) => {
+                "a program reads its arguments in `fn boot(startup: Startup)` with \
+                 `Startup.args(startup)`, and keeps what `main` needs in the application struct"
+                    .into()
+            }
             Problem::Misstart(Misstart::MainReturns) => {
                 "to show a value, print it with `io.print` and return `Ok(Unit)`".into()
             }

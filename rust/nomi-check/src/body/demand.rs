@@ -317,18 +317,11 @@ impl<'a> Checker<'_, 'a> {
         }
     }
 
-    /// Whether `ty` has an impl of `interface`, which a part of it may keep
-    /// from being one for it.
-    pub(super) fn implements_itself(&mut self, ty: TypeId, interface: DeclId) -> bool {
-        let found = self.lacking(ty, interface, false);
-        !found.iter().any(|x| (x.ty, x.interface) == (ty, interface))
-    }
-
     /// Reports the parts of `ty` that keep an impl it has from giving it
     /// `interface`, when nothing else does.
     pub(super) fn lacks_parts(
         &mut self,
-        at: &Node,
+        pos: Pos,
         ty: TypeId,
         interface: DeclId,
         asks: Asks,
@@ -337,7 +330,6 @@ impl<'a> Checker<'_, 'a> {
         if found.is_empty() || found.iter().any(|x| x.interface == interface) {
             return false;
         }
-        let pos = starts_at(at);
         for of in self.unsaid(found, (None, pos), None, false) {
             let lack = self.lack_of(of, &asks, false);
             self.lack(pos, lack);
@@ -569,7 +561,7 @@ impl<'a> Checker<'_, 'a> {
     /// one it is made of. One that holds a part whose type was refused is
     /// said nothing of.
     /// `bounds` is whether a type parameter's bound asks.
-    fn lacking(&mut self, ty: TypeId, interface: DeclId, bounds: bool) -> Vec<Lacking> {
+    pub(super) fn lacking(&mut self, ty: TypeId, interface: DeclId, bounds: bool) -> Vec<Lacking> {
         let mut search = Search {
             bounds,
             within: None,

@@ -970,6 +970,9 @@ impl<'a> Checker<'_, 'a> {
         let Found::Decl(decl) = found else {
             return None;
         };
+        if !self.program().apps.contains(&decl) {
+            return None;
+        }
         let whole = self.program().types.named(decl, &[]);
         let fields = self.fields_of(whole).unwrap_or_default();
         let field = fields.iter().find(|x| *self.text(x.name) == *text);

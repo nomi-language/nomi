@@ -286,7 +286,9 @@ impl Found {
             }
         };
         let types = &declared.program.elaboration.types;
-        let mut params = x.params.iter().filter_map(|x| x.type_annotation.as_ref());
+        // A noun takes none, whatever it is written with.
+        let written: &[Param] = if noun { &[] } else { &x.params };
+        let mut params = written.iter().filter_map(|x| x.type_annotation.as_ref());
         if !params.all(|x| types.contains_key(&(file, x.head.id))) {
             return None;
         }
@@ -298,8 +300,7 @@ impl Found {
         let name = format!("{}.{}", sources[file].short_name(), x.name);
         let of = texts_of(sources, file, locales, &name, text.unwrap_or_default());
         let phrase = of.phrase();
-        let takes: Vec<Takes> = x
-            .params
+        let takes: Vec<Takes> = written
             .iter()
             .map(|x| takes(x, phrase.uses(&x.name)))
             .collect();
@@ -308,12 +309,12 @@ impl Found {
             Some(Meaning::Function(of)) => program.types.as_func(of.ty).map(|x| x.params.to_vec()),
             _ => None,
         };
-        let params = x.params.iter().zip(types.unwrap_or_default());
+        let params = written.iter().zip(types.unwrap_or_default());
         let params = params.map(|(x, ty)| param(program, &x.name, ty));
         let params: Vec<Written> = params.collect();
         for (i, param) in params.iter().enumerate() {
-            let ty = x.params[i].type_annotation.as_deref();
-            if let (Some(ty), Some(what)) = (ty, miswritten(&x.params[i], &takes[i], param)) {
+            let ty = written[i].type_annotation.as_deref();
+            if let (Some(ty), Some(what)) = (ty, miswritten(&written[i], &takes[i], param)) {
                 self.say(ty.head.pos, what);
             }
         }

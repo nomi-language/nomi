@@ -28,6 +28,7 @@ use crate::types::{FuncType, TypeKind};
 
 use super::block::{piped, ungrouped};
 use super::construct::Building;
+use super::html::Place;
 use super::member::Owner;
 use super::select::site_of;
 use super::solve::Opening;
@@ -74,6 +75,9 @@ pub(super) struct Callee<'a> {
     pub site: Option<Pos>,
     /// What is written before the arguments. None for `in`.
     pub func: Option<&'a Node>,
+    /// The place in a page that it writes its value to, which is the slot of
+    /// an `Html` literal.
+    pub writes: Option<Place>,
 }
 
 /// An argument, or the value a pipe passes.
@@ -322,6 +326,7 @@ impl<'a> Checker<'_, 'a> {
             builds: false,
             site: None,
             func: None,
+            writes: None,
         })
     }
 
@@ -370,12 +375,12 @@ impl<'a> Checker<'_, 'a> {
                 let whole = self.program().types.named(decl, &args);
                 let base = self.program().subtype_base(whole);
                 let over = match x.shape {
-                    Shape::Distinct { inner, .. } => inner?,
-                    Shape::Subtype { .. } => base,
-                    Shape::Struct { .. } => whole,
+                    Shape::Distinct { inner, .. } => inner,
+                    Shape::Subtype { .. } => Some(base),
+                    Shape::Struct { .. } => Some(whole),
                     _ => return None,
                 };
-                self.program().types.func(&[over], whole)
+                self.program().types.func(over.as_slice(), whole)
             }
             Meaning::Once(_) => {
                 let ty = self.once_type(decl)?;
@@ -401,6 +406,7 @@ impl<'a> Checker<'_, 'a> {
             builds,
             site: None,
             func: None,
+            writes: None,
         })
     }
 
@@ -813,6 +819,7 @@ impl<'a> Checker<'_, 'a> {
         };
         self.open_bounds(at, &call);
         let ret = self.close(&opening, ret);
+        self.embedded_path(&callee, args);
         Applied {
             ty: self.if_known(ret),
             call: Some(call),
@@ -871,10 +878,13 @@ impl<'a> Checker<'_, 'a> {
             return self.problem_helped(at, problem, None, fix);
         }
         let interface = self.program().as_interface(param).map(|x| x.0);
+        if let Some(place) = callee.writes {
+            return self.unshown(node, place, (want, interface), have);
+        }
         let param = callee.names.get(i).copied().flatten();
         if let (Some(interface), Some(param), Some(func)) = (interface, param, callee.func) {
             let (param, by) = (self.text(param).into(), self.written(func));
-            if self.lacks_parts(at, have, interface, Asks::Argument { param, by }) {
+            if self.lacks_parts(starts_at(at), have, interface, Asks::Argument { param, by }) {
                 return;
             }
         }

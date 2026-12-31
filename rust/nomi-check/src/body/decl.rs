@@ -132,6 +132,9 @@ impl<'a> Checker<'_, 'a> {
                     self.field_defaults(decl, decl, &x.fields);
                 }
                 self.attached(file, node, &x.attached_tests);
+                if let Some(decl) = decl {
+                    self.leaves_app_fields(decl, &x.items);
+                }
                 self.type_items(file, &x.name, &x.items);
             }
             NodeKind::EnumDef(x) => {
@@ -198,9 +201,8 @@ impl<'a> Checker<'_, 'a> {
                     self.host_function(decl, &x.params);
                 }
             }
-            NodeKind::EmbedDecl(x) => {
-                rules::embeds::embeds(self.declared, file, node, x);
-            }
+            // Its files are found before any body is checked.
+            NodeKind::EmbedDecl(_) => {}
             _ => self.loose_statement(file, node),
         }
     }
@@ -290,6 +292,30 @@ impl<'a> Checker<'_, 'a> {
     fn items(&mut self, file: FileId, items: &'a [Node]) {
         for item in items {
             self.item(file, item);
+        }
+    }
+
+    /// Reports each of `items`, which the struct `owner` declares, that has
+    /// the name of a field, when `owner` is an application: `App.port` always
+    /// reads the field.
+    fn leaves_app_fields(&mut self, owner: DeclId, items: &'a [Node]) {
+        if !self.program().apps.contains(&owner) {
+            return;
+        }
+        let whole = self.program().types.named(owner, &[]);
+        let fields = self.fields_of(whole).unwrap_or_default();
+        for item in items {
+            let name = match &item.kind {
+                NodeKind::FuncDef(x) => &x.name,
+                NodeKind::OnceBinding(x) => &x.name,
+                _ => continue,
+            };
+            if fields.iter().any(|x| self.text(x.name) == &**name) {
+                let app = self.text(self.name_of(owner)).into();
+                let name = name.clone();
+                let what = Misdeclared::HidesAppField { app, name };
+                self.problem(item.head.pos, Problem::Misdeclared(what.into()));
+            }
         }
     }
 

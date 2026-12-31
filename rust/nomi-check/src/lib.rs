@@ -552,7 +552,11 @@ impl Found {
             self.files.into_iter().partition(|x| Some(x.file) == entry);
         // A name that is no type is said in its file's turn.
         let no_type = |x: &mut Diagnostic| {
-            Some(x.file) != entry && matches!(x.problem, Problem::UnknownType { .. })
+            Some(x.file) != entry
+                && matches!(
+                    x.problem,
+                    Problem::UnknownType { .. } | Problem::SelfOutsideInterface
+                )
         };
         let mut unknown: Vec<Diagnostic> = types.extract_if(.., no_type).collect();
         for mut of in first.into_iter().chain(others) {
@@ -566,8 +570,10 @@ impl Found {
                 match x.problem {
                     // A file read as a value is found where it is read.
                     Problem::Unreached(Unreached::File { .. }) => later.push(x),
-                    // A tag and a pattern's names are looked at first.
+                    // A tag, a page's markup and a pattern's names are
+                    // looked at first.
                     Problem::NoLiteralTag { .. }
+                    | Problem::BadTemplate { .. }
                     | Problem::TagIsBinding { .. }
                     | Problem::TagIsInterface { .. }
                     | Problem::Unreached(_)
@@ -585,7 +591,11 @@ impl Found {
                     _ => later.push(x),
                 }
             }
-            names.sort_by_key(|x| x.pos);
+            // A page's markup is read once, for all that is wrong with it.
+            names.sort_by_key(|x| match x.problem {
+                Problem::BadTemplate { literal, .. } => literal,
+                _ => x.pos,
+            });
             out.append(&mut names);
             out.append(&mut of.names);
             out.append(&mut idle);

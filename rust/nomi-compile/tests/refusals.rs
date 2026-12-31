@@ -1,15 +1,21 @@
 //! What the compiler says of a program that it refuses.
 
 use std::collections::BTreeMap;
+use std::sync::Arc;
 
 use nomi_check::arena::FileId;
 use nomi_check::render::Report;
+use nomi_check::source::{Entry, EntryKind, Folder, Package, Sources, Stamp};
 use nomi_compile::{Refused, Setting};
 
 /// What is said of the program of `files`, whose first is its entry: each error
 /// with its place, and then its help.
 fn said(files: &[(&str, &str)]) -> Vec<String> {
-    let mut sources = nomi_compile::std::shared().clone();
+    said_over(nomi_compile::std::shared().clone(), files)
+}
+
+/// [`said`], of a program over `sources`.
+fn said_over(mut sources: Sources, files: &[(&str, &str)]) -> Vec<String> {
     let mut names: BTreeMap<FileId, String> = BTreeMap::new();
     for (name, text) in files {
         let file = sources.add("", name, text).expect("it parses");
@@ -26,6 +32,38 @@ fn said(files: &[(&str, &str)]) -> Vec<String> {
         Ok(_) => Vec::new(),
         Err(Refused::Checker(all)) => all.iter().flat_map(lines).collect(),
         Err(Refused::Builder(gap)) => panic!("{}", gap.0),
+    }
+}
+
+/// The files of a package's directory, each by its path.
+struct Held(&'static [&'static str]);
+
+impl Folder for Held {
+    fn entries(&self, path: &str) -> Option<Vec<Entry>> {
+        let below = match path {
+            "." => String::new(),
+            _ => format!("{path}/"),
+        };
+        let inside = self.0.iter().filter_map(|x| x.strip_prefix(&*below));
+        let inside = inside.map(|x| match x.split_once('/') {
+            Some((name, _)) => (name, EntryKind::Directory),
+            None => (x, EntryKind::File),
+        });
+        let all: BTreeMap<_, _> = inside.collect();
+        let entry = |(name, kind): (&str, _)| Entry {
+            name: name.into(),
+            kind,
+        };
+        (!all.is_empty()).then(|| all.into_iter().map(entry).collect())
+    }
+
+    fn stamp(&self, _path: &str) -> Result<Stamp, String> {
+        let sum = "".into();
+        Ok(Stamp { size: 0, sum })
+    }
+
+    fn source(&self, path: &str) -> String {
+        path.to_string()
     }
 }
 
@@ -616,4 +654,417 @@ fn main() end
     )]);
     let own = "cannot be implemented in package \"<program>\" (function `hash`)";
     assert!(text.iter().any(|x| x.contains(own)), "{text:?}");
+}
+
+#[test]
+fn a_literal_path_is_one_that_an_embed_has() {
+    let mut sources = nomi_compile::std::shared().clone();
+    let files = Held(&["main.nomi", "static/index.html", "static/css/site.css"]);
+    let own = Package {
+        files: Some(Arc::new(files)),
+        ..Package::default()
+    };
+    sources.describe("", own);
+    let text = r#"import std::embed.Files
+
+embed site `static`
+
+fn main()
+    dbg Files.read(site, "static/index.html")
+    dbg Files.read(site, "static/indx.html")
+    dbg Files.walk(site, "static/js")
+end
+"#;
+    assert_eq!(
+        said_over(sources, &[("main", text)]),
+        [
+            "main.nomi:7:26: `static/indx.html` is not embedded in `site`",
+            "help: did you mean `static/index.html`?",
+            "main.nomi:8:26: `static/js` is not an embedded directory of `site`",
+            "help: did you mean `static/css`?",
+        ]
+    );
+}
+
+#[test]
+fn a_slot_says_what_it_takes() {
+    let text = said(&[(
+        "main",
+        r#"import std::html.Html
+
+fn main()
+    dbg Html"<p>${fn x: Int -> x}</p>"
+    dbg Html"<p class='${Some(Some(1))}'></p>"
+end
+"#,
+    )]);
+    assert_eq!(
+        text,
+        [
+            r#"main.nomi:4:19: this slot takes a `ToHtml` or a `Display`, and a `(Int) -> Int` is neither"#,
+            r#"help: an element's content takes a value that renders itself (`ToHtml`: a `String`, a number, an `Html`, a `List<Html>`, an `Option` of one), or any other `Display` value, escaped as text"#,
+            r#"main.nomi:5:26: this slot does not show an `Option<Option<Int>>`"#,
+            r#"help: an `Option` writes its value or nothing, and the inner `Option` would show as `Some(...)`: flatten it with `Option.flatten`"#,
+        ]
+    );
+}
+
+#[test]
+fn a_slot_asks_for_the_bounds_of_an_impl() {
+    let text = said(&[(
+        "main",
+        r#"import std::sql.{Sql, ToSql, Value}
+
+interface Unit2
+    fn symbol(unit: self) -> String
+end
+
+struct Bare
+    n: Int
+end
+
+struct Measure<P>
+    amount: Int
+    unit: P
+end
+
+impl ToSql for Measure<P> where P: Unit2
+    fn to_sql(m: Measure<P>) -> Value
+        Value.Int(m.amount)
+    end
+end
+
+fn main()
+    m = Measure{amount: 1, unit: Bare{n: 0}}
+    dbg Sql"SELECT ${m}"
+    dbg Sql"SELECT ${Some(Bare{n: 1})}"
+end
+"#,
+    )]);
+    assert_eq!(
+        text,
+        [
+            r#"main.nomi:25:26: slot expression of type 'Option<Bare>' does not implement 'ToSql' (required by tag 'Sql')"#,
+            r#"main.nomi:24:22: no impl of `Unit2` for `Bare` (required by this `Sql` slot)"#,
+            r#"help: `Measure<P>`'s `ToSql` impl requires `P: Unit2`"#,
+            r#"help: write an `impl Unit2 for Bare` block"#,
+        ]
+    );
+}
+
+#[test]
+fn bad_markup_is_said_before_an_unread_name() {
+    let text = said(&[(
+        "main",
+        r#"import std::html.Html
+
+fn page(name: String) -> Html
+    Html"<dvi></dvi>"
+end
+
+fn main()
+    dbg page("a")
+end
+"#,
+    )]);
+    assert_eq!(
+        text,
+        [
+            r#"main.nomi:4:10: unknown element `<dvi>`; a custom element's name has a hyphen"#,
+            r#"main.nomi:3:9: parameter 'name' is never read"#,
+            r#"help: read it in the body, or prefix it with '_' if the function does not need it"#,
+        ]
+    );
+}
+
+#[test]
+fn an_import_that_binds_nothing_is_not_unused() {
+    let text = said(&[
+        (
+            "main",
+            r#"import users
+
+fn users() -> Int
+    1
+end
+
+fn main()
+    dbg users()
+end
+"#,
+        ),
+        (
+            "users",
+            r#"pub fn count() -> Int
+    6
+end
+"#,
+        ),
+    ]);
+    assert_eq!(
+        text,
+        [
+            r#"main.nomi:1:8: 'users' is already defined in this scope as a function on line 3, so `import users` cannot bind it"#,
+            r#"help: import it under another name with `as`"#,
+        ]
+    );
+}
+
+#[test]
+fn main_takes_nothing() {
+    let text = said(&[(
+        "main",
+        r#"fn main(args: List<String>)
+    dbg args
+end
+"#,
+    )]);
+    assert_eq!(
+        text,
+        [
+            r#"main.nomi:1:9: `main` takes no parameters"#,
+            r#"help: a program reads its arguments in `fn boot(startup: Startup)` with `Startup.args(startup)`, and keeps what `main` needs in the application struct"#,
+        ]
+    );
+}
+
+#[test]
+fn the_names_of_an_applications_fields_are_its_own() {
+    let text = said(&[(
+        "main",
+        r#"struct App
+    port: Int
+
+    fn port() -> Int
+        1
+    end
+end
+
+struct Point
+    x: Int
+end
+
+fn boot(_startup: Startup) -> Result<App, String>
+    Ok(App{port: 1})
+end
+
+fn main()
+    with Point.x = 1
+    dbg App.port
+end
+"#,
+    )]);
+    assert_eq!(
+        text,
+        [
+            r#"main.nomi:4:8: `App` is an application type, so `App.port` reads its field `port`; rename this member"#,
+            r#"main.nomi:18:16: `with` replaces an application field, such as `MyApp.logger`; `Point.x` is not one"#,
+        ]
+    );
+}
+
+#[test]
+fn the_errors_of_a_lambdas_tries_are_one_type() {
+    let text = said(&[(
+        "main",
+        r#"fn a() -> Result<Int, String>
+    Ok(1)
+end
+
+fn b() -> Result<Int, Int>
+    Ok(2)
+end
+
+fn main()
+    f = fn -> Ok(try a() + try b())
+    dbg f()
+    g: () -> Result<Int, String> = fn -> Ok(try b())
+    dbg g()
+end
+"#,
+    )]);
+    assert_eq!(
+        text,
+        [
+            r#"main.nomi:10:9: inconsistent error types in `try` expressions: String vs Int"#,
+            r#"main.nomi:12:36: inconsistent error types in `try` expressions: String vs Int"#,
+        ]
+    );
+}
+
+#[test]
+fn a_loop_without_a_state_says_how_to_have_one() {
+    let text = said(&[(
+        "main",
+        r#"fn main()
+    _ = Iter.loop(1, fn ->
+        break
+    end)
+end
+"#,
+    )]);
+    assert_eq!(
+        text,
+        [
+            r#"main.nomi:2:22: this lambda takes no parameters, but a (S) -> S takes 1 parameter"#,
+            r#"help: take the parameter and ignore it: `fn _ -> ...`"#,
+            r#"main.nomi:2:19: a stateless `Iter.loop` takes no starting state"#,
+            r#"help: remove the starting state, or give the callback a parameter for the state: `Iter.loop(<start>, fn state -> ...)`"#,
+        ]
+    );
+}
+
+#[test]
+fn a_noun_with_parameters_is_said_whatever_their_types() {
+    let text = said(&[(
+        "main",
+        r#"noun book(n: Int) `.input {$count :integer} .match $count one {{book}} * {{books}}`
+
+fn main()
+    dbg book
+end
+"#,
+    )]);
+    assert_eq!(
+        text,
+        [
+            r#"main.nomi:1:6: `noun book` takes no parameters"#,
+            r#"help: its forms read one value, `$count`, how many things the text names, which a phrase gives with `:nomi:noun count=...`"#,
+        ]
+    );
+}
+
+#[test]
+fn an_iterator_in_a_slot_is_collected_first() {
+    let text = said(&[(
+        "main",
+        r#"import std::sql.Sql
+
+fn main()
+    xs = [1, 2] |> Iter.map(fn x -> x + 1)
+    dbg Sql"SELECT ${xs}"
+end
+"#,
+    )]);
+    assert_eq!(
+        text,
+        [
+            "main.nomi:5:22: this value is an `Iter<Int>`, and Iter<Int> does not require ToSql \
+             of its implementors",
+            "help: an `Iter` is a lazy sequence; collect it with `Iter.to_list()` first",
+        ]
+    );
+}
+
+#[test]
+fn what_closes_no_tag_is_said_before_the_tag_left_open() {
+    let text = said(&[(
+        "main",
+        r#"import std::html.Html
+
+fn main()
+    dbg Html"<p>a</div>"
+end
+"#,
+    )]);
+    assert_eq!(
+        text,
+        [
+            "main.nomi:4:18: `</div>` closes `<p>`, opened at line 4",
+            "main.nomi:4:14: `<p>` is not closed in this literal",
+        ]
+    );
+}
+
+#[test]
+fn a_type_of_one_value_takes_no_arguments() {
+    let text = said(&[("main", "type Mark end\n\nfn main()\n    dbg Mark()\nend\n")]);
+    let refused = "main.nomi:4:9: Mark is a zero-sized type and takes no arguments; write Mark";
+    assert_eq!(text, [refused]);
+}
+
+#[test]
+fn patterns_joined_outside_parentheses_say_to_write_them() {
+    let text = said(&[(
+        "main",
+        r#"fn f?(m: Option<Int>) -> Bool
+    m is Some(1) or None
+end
+
+fn main()
+    dbg f?(None)
+end
+"#,
+    )]);
+    assert_eq!(
+        text,
+        [
+            "main.nomi:2:21: 'or' operands must be Bool, got Option<_>",
+            "help: `or` here joins two Bool values; to test several patterns, put them in \
+             parentheses: `m is (Some(1) or None)`",
+        ]
+    );
+}
+
+#[test]
+fn a_part_without_equality_is_named_for_a_hash_too() {
+    let text = said(&[
+        (
+            "main",
+            r#"import lib.Shape
+
+struct Drv
+    v: Shape
+end
+
+derive Hashable for Drv
+
+fn main()
+    dbg Drv{v: Shape.Dot}
+end
+"#,
+        ),
+        (
+            "lib",
+            r#"pub enum Shape
+    Dot
+    Fn {f: (Int) -> Int}
+end
+"#,
+        ),
+    ]);
+    assert_eq!(
+        text,
+        [
+            "main.nomi:4:5: no impl of `Hashable` for `Shape` (required via `derive Hashable for \
+             Drv`, field `v`)",
+            "help: `Shape` holds `(Int) -> Int`, a function value, which has no equality; write \
+             an `impl Hashable for Shape` block that leaves it out",
+        ]
+    );
+}
+
+#[test]
+fn the_import_of_an_impl_that_std_has_too_is_not_unused() {
+    let text = said(&[
+        ("main", "import other\n\nfn main()\n    dbg 1\nend\n"),
+        (
+            "other",
+            r#"impl Display for Int
+    fn to_string(_n: self) -> String
+        "one"
+    end
+end
+"#,
+        ),
+    ]);
+    let text: Vec<_> = text.iter().map(|x| &x[..40]).collect();
+    assert_eq!(
+        text,
+        [
+            "other.nomi:1:1: duplicate impl: `Display",
+            "other.nomi:2:8: orphan impl: `Display` (",
+            "other.nomi:2:22: `self` is a type only i",
+        ]
+    );
 }

@@ -819,6 +819,15 @@ No crate has a place for the rest yet:
 - **A bad literal in a generic function is said after those of the functions
   below it.** Errors of one file should be in the order of its text.
   (`nomi-compile` has them so.)
+- **A type that nothing says is written in four ways.** The operand of `m is
+  Some(_) or None` is an `Option<?1>`, `fn x -> x` where a `Unit` is asked for
+  is a `(?) -> Unit`, a generic subtype is a `Held<T>` with the `T` of its
+  declaration, and other errors have `_`. It should be `_`, which is what a
+  program writes for one. (`nomi-check` has `_`.)
+- **A slot of a typed literal that is a call is said at its parenthesis.** In
+  `Sql"${Some(f)}"`, where the value does not implement `ToSql`, the place is
+  that of the `(`. It should be where the value starts, as it is for an
+  argument. (`nomi-check` copies it, in `slot_takes`.)
 
 ## Tasks (`nomi-vm`)
 
@@ -914,6 +923,9 @@ No crate has a place for the rest yet:
   `[effects.self]` holds no module to anything, both without an error. The Go
   TOML decoder answers no error for a map that is given another type. Each
   should be refused at its line, as `package = "x"` is. (`Walk::value`)
+- **A table's name that nothing closes is said at the line below it.** With
+  `[module` on the first line, `nomi.toml` is refused at line 2, where the `]`
+  is missing from line 1. (`nomi-project` says line 1.)
 - **`nomi fetch` does not see that a file in the package cache changed.** It
   holds the cache's list of a repository's sums to `nomi.lock`, and never the
   files to the list, so it succeeds with a source file edited, removed or added

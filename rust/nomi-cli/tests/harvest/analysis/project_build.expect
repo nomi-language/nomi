@@ -201,7 +201,7 @@ C TestBuildProject_MalformedManifestSurfacesAsTypeError@cd907001
 A check main.nomi
 E 1
 N 0
-H 8e74cbfd03ed1ef1bea4db62f9f7a3c845aaf6e95aba7b6d09ba6392f56c2c1e
+H d1ffab4e765aabe8167e56ecd4f769e809dde3404f8a95b6051c373dbc50f73a
 S -- main.nomi 23 --
 S fn main()
 S     Unit
@@ -213,11 +213,11 @@ S name = "todo"
 S
 S
 T --- stderr ---
-T error: toml: line 2: expected '.' or ']' to end table name, but got '\n' instead
-T  --> nomi.toml:2:1
+T error: toml: line 1: unclosed table, expected `]`
+T  --> nomi.toml:1:1
 T   |
-T 2 | name = "todo"
-T   | ^^^^^^^^^^^^^
+T 1 | [module
+T   | ^^^^^^^
 T
 C TestBuildProject_PrivateModuleMemberHiddenAcrossFiles@fc2f696a
 A check main.nomi

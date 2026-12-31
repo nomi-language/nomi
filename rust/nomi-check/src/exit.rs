@@ -48,6 +48,12 @@ pub enum BadExit {
         ty: TypeId,
         either: bool,
     },
+    /// The errors of a lambda's `try`s, or the error of its result and theirs,
+    /// which are not one type.
+    TwoErrors {
+        one: TypeId,
+        other: TypeId,
+    },
 }
 
 impl BadExit {
@@ -99,6 +105,11 @@ impl BadExit {
                 "`{what}` can return AssertionFailure, but the enclosing function returns \
                  Result<_, {}>",
                 program.display(*ty)
+            ),
+            BadExit::TwoErrors { one, other } => format!(
+                "inconsistent error types in `try` expressions: {} vs {}",
+                program.display(*one),
+                program.display(*other)
             ),
             BadExit::OutOfLambda { from, ty, either } => {
                 let ty = program.display(*ty);

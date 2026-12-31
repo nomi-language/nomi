@@ -8,13 +8,165 @@ use crate::arena::{DeclId, TypeId};
 use crate::diagnostic::Problem;
 use crate::elaborate::{Attribute, HtmlSlot, Step};
 use crate::known::Item;
-use crate::program::{Means, Target};
+use crate::lack::Asks;
+use crate::misfit::article;
+use crate::program::{Means, Program, Target};
 use crate::template::{self, At, Context};
 use crate::types::TypeKind;
 
 use super::call::Arg;
 use super::syntax::starts_at;
 use super::{Checker, Ty};
+
+/// Where in a page a slot is, by what it takes there.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Place {
+    /// An element's content.
+    Content,
+    /// The text of a `<title>` or a `<textarea>`.
+    PlainText,
+    Attribute,
+    /// A part of a URL after its start.
+    Url,
+    UrlStart,
+    Css,
+    OptionalAttribute,
+}
+
+impl Place {
+    fn of(context: &Context) -> Place {
+        match context {
+            Context::Text => Place::Content,
+            Context::PlainText => Place::PlainText,
+            Context::Attribute => Place::Attribute,
+            Context::UrlPath | Context::UrlQuery | Context::UrlFragment => Place::Url,
+            Context::UrlStart => Place::UrlStart,
+            Context::Css => Place::Css,
+            Context::OptionalAttribute(_) => Place::OptionalAttribute,
+        }
+    }
+}
+
+/// What the text of a value would be, which an element's content does not show
+/// unless it is the value's own.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Text {
+    Own,
+    /// `Some(...)`
+    Wrapper,
+    /// `[a, b]`
+    Collection,
+    /// `(a, b)`
+    Tuple,
+    /// Any of these, since only its `Display` is known.
+    Unknown,
+}
+
+/// A slot whose value the page does not show there.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum Unshown {
+    /// An `Option` of an `Option` where the page shows its value.
+    Nested { ty: TypeId },
+    /// A `have`, whose text is `text`, where a slot at `place` takes a `want`.
+    Value {
+        place: Place,
+        want: TypeId,
+        have: TypeId,
+        text: Text,
+    },
+}
+
+/// The name of a type in backticks after its article, which `Html` has as "an
+/// HTML" and `Url` as "a URL".
+fn with_its_article(name: &str) -> String {
+    let a = match name {
+        x if x.starts_with("Html") => "an",
+        x if x.starts_with("Url") => "a",
+        _ => article(name),
+    };
+    format!("{a} `{name}`")
+}
+
+impl Unshown {
+    pub(crate) fn message(&self, program: &Program) -> String {
+        let (place, want, have, text) = match self {
+            Unshown::Nested { ty } => {
+                return format!("this slot does not show an `{}`", program.display(*ty));
+            }
+            Unshown::Value {
+                place,
+                want,
+                have,
+                text,
+            } => (place, *want, *have, text),
+        };
+        let (want, have) = program.display_both(want, have);
+        let have = with_its_article(&have);
+        match (place, text) {
+            (Place::Content, Text::Own) => {
+                format!("this slot takes a `ToHtml` or a `Display`, and {have} is neither")
+            }
+            (Place::Content, _) => format!("element content does not show {have}"),
+            _ => {
+                let want = with_its_article(&want);
+                format!("this slot takes {want}, and {have} is not one")
+            }
+        }
+    }
+
+    pub(crate) fn hint(&self) -> &'static str {
+        let (place, text) = match self {
+            Unshown::Nested { .. } => {
+                return "an `Option` writes its value or nothing, and the inner `Option` would \
+                        show as `Some(...)`: flatten it with `Option.flatten`"
+            }
+            Unshown::Value { place, text, .. } => (place, text),
+        };
+        match (place, text) {
+            (Place::Content, Text::Own) => {
+                "an element's content takes a value that renders itself (`ToHtml`: a `String`, a \
+                 number, an `Html`, a `List<Html>`, an `Option` of one), or any other `Display` \
+                 value, escaped as text"
+            }
+            (Place::Content, Text::Wrapper) => {
+                "an `Option` or a `Result` would show as `Some(...)` or `Ok(...)`: unwrap it; an \
+                 `Option` of a `ToHtml` value shows its value, and `None` nothing"
+            }
+            (Place::Content, Text::Collection) => {
+                "a collection would show as its `Display` form, `[a, b]`: render its elements \
+                 with `Html.each`, or join them into a `String`"
+            }
+            (Place::Content, Text::Tuple) => {
+                "a tuple would show as `(a, b)`: put each part in a slot of its own"
+            }
+            (Place::Content, Text::Unknown) => {
+                "a value known only as a `Display` may hold an `Option`, a list or a tuple, which \
+                 would show as `Some(...)`, `[a, b]` or `(a, b)`: take a `ToHtml`, or write it as \
+                 text first, `\"${...}\"`"
+            }
+            (Place::PlainText, _) => {
+                "`<title>` and `<textarea>` hold text, not markup: pass a `String`"
+            }
+            (Place::Attribute, _) => {
+                "an attribute's value is text: pass a `String` or another `Display` value, or an \
+                 `Option` of one, which writes nothing for `None`"
+            }
+            (Place::Url, _) => {
+                "a slot after the start of a URL is text, escaped for its part of the URL: pass a \
+                 `String` or another `Display` value, or an `Option` of one"
+            }
+            (Place::UrlStart, _) => {
+                "a URL attribute's value starts with a `Url` (`Url.parse(text)`) or a `SafeUrl` \
+                 the program vouches for, so data cannot make a `javascript:` link"
+            }
+            (Place::Css, _) => "a `style` value takes a number, or a `Css` the program vouches for",
+            (Place::OptionalAttribute, _) => {
+                "`name=${...}` writes the attribute or leaves it out: pass a `Bool` or an \
+                 `Option<String>`; to write text, quote the value, `name=\"${...}\"`"
+            }
+        }
+    }
+}
 
 /// Where a template's text is in its file.
 struct Places<'a> {
@@ -95,7 +247,9 @@ impl<'a> Checker<'_, 'a> {
             Err(faults) => {
                 for fault in faults {
                     let message = fault.message.into();
-                    self.problem(places.pos(fault.at), Problem::BadTemplate { message });
+                    let literal = node.head.pos;
+                    let problem = Problem::BadTemplate { message, literal };
+                    self.problem(places.pos(fault.at), problem);
                 }
                 for slot in &places.slots {
                     self.expr(slot);
@@ -116,11 +270,12 @@ impl<'a> Checker<'_, 'a> {
         };
         self.built_by_std(node.head.pos, at, "assemble");
         for ((slot, context), (name, checked)) in slots.into_iter().zip(found) {
+            let place = Place::of(&context);
             let attribute = match context {
                 Context::OptionalAttribute(x) => Some(x),
                 _ => None,
             };
-            self.html_slot(slot, &name, checked, attribute);
+            self.html_slot((slot, place), &name, checked, attribute);
         }
         Some(whole)
     }
@@ -183,7 +338,7 @@ impl<'a> Checker<'_, 'a> {
                 if open || self.has(inner, Item::Display) {
                     if self.is(Some(inner), Item::Option) {
                         let ty = found;
-                        self.problem(slot, Problem::NestedOptionSlot { ty });
+                        self.problem(slot, Problem::Unshown(Box::new(Unshown::Nested { ty })));
                     }
                     name.push_str("_option");
                 }
@@ -213,25 +368,59 @@ impl<'a> Checker<'_, 'a> {
         if !known || self.is_never(ty) || self.program().as_interface(ty).is_some() {
             return false;
         }
+        self.text_of(ty) == Text::Own && !self.has(ty, Item::ToHtml) && self.has(ty, Item::Display)
+    }
+
+    fn text_of(&mut self, ty: TypeId) -> Text {
+        let known = match *self.kind(ty) {
+            TypeKind::Tuple(_) => return Text::Tuple,
+            TypeKind::Param(x) => self.program().types.params[x].bounds.clone(),
+            _ => self.program().interfaces_of(ty).unwrap_or_default(),
+        };
+        let shown = self.std(Item::Display, &[]);
+        if known.into_iter().any(|x| Some(x) == shown) {
+            return Text::Unknown;
+        }
         let base = self.base(ty);
-        let holds = [
-            Item::List,
-            Item::Map,
-            Item::Set,
-            Item::Vector,
-            Item::Option,
-            Item::Result,
-        ];
-        !holds.into_iter().any(|x| self.is(Some(base), x))
-            && !self.has(ty, Item::ToHtml)
-            && self.has(ty, Item::Display)
+        let is_any = |of: &[Item]| of.iter().any(|&x| self.is(Some(base), x));
+        if is_any(&[Item::Option, Item::Result]) {
+            Text::Wrapper
+        } else if is_any(&[Item::List, Item::Map, Item::Set, Item::Vector]) {
+            Text::Collection
+        } else {
+            Text::Own
+        }
+    }
+
+    /// Reports the `have` of `slot`, which is at `place` in the page and takes
+    /// a `want`, one of `interface`.
+    pub(super) fn unshown(
+        &mut self,
+        slot: &'a Node,
+        place: Place,
+        (want, interface): (TypeId, Option<DeclId>),
+        have: TypeId,
+    ) {
+        let asks = Asks::Slot("Html".into());
+        if interface.is_some_and(|x| self.lacks_parts(starts_at(slot), have, x, asks)) {
+            return;
+        }
+        let have = self.resolved(have);
+        let text = self.text_of(have);
+        let what = Unshown::Value {
+            place,
+            want,
+            have,
+            text,
+        };
+        self.problem(slot, Problem::Unshown(Box::new(what)));
     }
 
     /// Notes the call of `name` that writes the value of `slot`, or the
     /// `attribute` that the value may leave out.
     fn html_slot(
         &mut self,
-        slot: &'a Node,
+        (slot, place): (&'a Node, Place),
         name: &str,
         checked: Option<Ty>,
         attribute: Option<Attribute>,
@@ -246,6 +435,7 @@ impl<'a> Checker<'_, 'a> {
             }
             return;
         };
+        callee.writes = Some(place);
         // The attribute's name comes first, and is no value of the literal's.
         if let (Some(_), [_, value]) = (&attribute, &*callee.ty.params) {
             let value = *value;

@@ -215,8 +215,12 @@ impl Program {
     /// equality, or one with an `Equatable` of its own and no `Hashable`
     /// that agrees with it.
     pub(crate) fn without_hash(&mut self, ty: TypeId, within: bool) -> Option<TypeId> {
-        let none = self.without_equality(ty, within);
-        none.or_else(|| self.unlike(ty, Item::Hashable, true, &mut Vec::new()))
+        if let Some(part) = self.without_equality(ty, within) {
+            return Some(part);
+        }
+        let part = self.unlike(ty, Item::Hashable, true, &mut Vec::new())?;
+        // One without equality is said as `within` has it.
+        (within || self.without_equality(part, true).is_none()).then_some(part)
     }
 
     /// The first `Set` or `Map` in `ty` whose element or key cannot be one.

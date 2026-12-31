@@ -180,6 +180,12 @@ impl<'a> Checker<'_, 'a> {
             out.extend(self.branches_as_one(want, have));
             return out;
         }
+        if let Misfit::Operands(_, Some(patterns)) = what {
+            out.push(format!(
+                "`or` here joins two Bool values; to test several patterns, put them in \
+                 parentheses: `{patterns}`"
+            ));
+        }
         if let Some(node) = node.map(argument) {
             for reads in read_at(what) {
                 let read = match reads {

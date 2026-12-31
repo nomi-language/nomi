@@ -121,14 +121,14 @@ C TestDeclarationOrLambda@edb72f0c
 A check main.nomi
 E 1
 N 0
-H da6ceda90219b01c8bca2ac0b4f1d41f418184822724fb26704eeaf421c7f83d
+H e7cc8b6a617c6ab3b3fbe0aab810bf8210159d1a639f4db588368ea123f613a9
 S -- main.nomi 27 --
 S fn main()
 S     fn x -> x
 S end
 S
 T --- stderr ---
-T error: return type mismatch: expected Unit, got (?) -> Unit
+T error: return type mismatch: expected Unit, got (_) -> Unit
 T  --> main.nomi:2:5
 T   |
 T 2 |     fn x -> x

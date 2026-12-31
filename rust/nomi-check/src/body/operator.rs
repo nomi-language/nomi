@@ -1,6 +1,8 @@
 //! Operators, and the pipe.
 
-use nomi_syntax::ast::{self, Binary, Head, If, Lambda, Node, NodeKind, Span, Syntax, Tap, Unary};
+use nomi_syntax::ast::{
+    self, Binary, Head, If, Is, Lambda, Node, NodeKind, Span, Syntax, Tap, Unary,
+};
 use nomi_syntax::token::Pos;
 
 use crate::arena::{DeclId, ImplId, TypeId};
@@ -72,6 +74,17 @@ fn is_collection(node: &Node) -> bool {
         NodeKind::ListLit(x) => x.type_name.as_deref().is_none_or(is_collection_name),
         NodeKind::MapLit(x) => x.type_name.is_none(),
         _ => false,
+    }
+}
+
+/// The `is` test that ends `node`, written last in a run of `and`, `or` and
+/// `not` without parentheses.
+fn last_test(node: &Node) -> Option<&Is> {
+    match &node.kind {
+        NodeKind::Is(x) => Some(x),
+        NodeKind::Binary(x) if matches!(x.op.0, "and" | "or") => last_test(&x.right),
+        NodeKind::Unary(x) if x.op.0 == "not" => last_test(&x.right),
+        _ => None,
     }
 }
 
@@ -181,11 +194,17 @@ impl<'a> Checker<'_, 'a> {
                     c.narrow(&facts);
                     c.expr(&x.right)
                 });
-                for (side, ty) in [(&x.left, left), (&x.right, right)] {
-                    if let Some(ty) = ty {
-                        let op = if x.op.0 == "and" { "and" } else { "or" };
-                        self.must_be_bool(Misfit::Operands(op), &**side, ty);
-                    }
+                let op = if x.op.0 == "and" { "and" } else { "or" };
+                if let Some(ty) = left {
+                    self.must_be_bool(Misfit::Operands(op, None), &*x.left, ty);
+                }
+                if let Some(ty) = right {
+                    let patterns = last_test(&x.left).filter(|_| op == "or").map(|test| {
+                        let mut written = |x| self.written(ungrouped(x));
+                        let (value, first) = (written(&test.value), written(&test.pattern));
+                        format!("{value} is ({first} or {})", written(&x.right)).into()
+                    });
+                    self.must_be_bool(Misfit::Operands(op, patterns), &*x.right, ty);
                 }
                 self.std(Item::Bool, &[])
             }

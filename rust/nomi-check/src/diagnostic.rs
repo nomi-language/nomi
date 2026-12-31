@@ -10,6 +10,8 @@ use nomi_syntax::token::Pos;
 
 use crate::arena::{DeclId, FileId, TypeId};
 use crate::aside::Aside;
+use crate::body::embedded::NotEmbedded;
+use crate::body::html::Unshown;
 use crate::coherence::Incoherence;
 use crate::conformance::Nonconforming;
 use crate::coverage::Coverage;
@@ -534,6 +536,7 @@ pub enum Problem {
     Unproven(Unproven),
     Unworded(Box<Unworded>),
     Unembedded(Box<Unembedded>),
+    NotEmbedded(Box<NotEmbedded>),
     /// A derive that nothing can write.
     Underivable(Box<Underivable>),
     Misdeclared(Box<Misdeclared>),
@@ -895,11 +898,11 @@ pub enum Problem {
     /// What is wrong with the markup of an `Html` literal.
     BadTemplate {
         message: Box<str>,
+        /// Where the literal starts.
+        literal: Pos,
     },
-    /// An `Option` of an `Option` where a page shows its value.
-    NestedOptionSlot {
-        ty: TypeId,
-    },
+    /// A value that a page does not show where its slot is.
+    Unshown(Box<Unshown>),
 }
 
 /// The first parameter of a call that no argument is for.
@@ -1294,6 +1297,7 @@ impl Problem {
             Problem::Unproven(x) => x.message(program),
             Problem::Unworded(x) => x.message(),
             Problem::Unembedded(x) => x.message(),
+            Problem::NotEmbedded(x) => x.message(),
             Problem::Underivable(x) => x.message(),
             Problem::Misdeclared(x) => x.message(program),
             Problem::DerivedOutOfScope { written, import } => {
@@ -1883,10 +1887,8 @@ impl Problem {
                          `case`, `then`)"
                     .to_string(),
             },
-            Problem::BadTemplate { message } => message.to_string(),
-            Problem::NestedOptionSlot { ty } => {
-                format!("this slot does not show an `{}`", program.display(*ty))
-            }
+            Problem::BadTemplate { message, .. } => message.to_string(),
+            Problem::Unshown(x) => x.message(program),
             Problem::AlreadyDefined { name, prior } => format!(
                 "'{}' is already defined in this scope as a {}",
                 text(name),

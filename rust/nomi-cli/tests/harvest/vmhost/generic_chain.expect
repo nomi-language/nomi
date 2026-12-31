@@ -459,7 +459,7 @@ C TestSubtype_AGenericRefusalNamesTheInstance@dcdcedaf
 A run main.nomi
 E 1
 N 0
-H e122850a8f975f7641d0a91a133c9250f81bd40263a6e1091206283fd78022cd
+H d94bc5981dbb50c22646478614d385090751d4b97892b443f396cad0342d9f7d
 S -- main.nomi 231 --
 S subtype Short<T> List<T>
 S     when fn xs -> List.length(xs) < 4
@@ -479,7 +479,7 @@ S end
 S
 S
 T --- stderr ---
-T error: type mismatch: expected Held<T>, got Int
+T error: type mismatch: expected Held<_>, got Int
 T   --> main.nomi:14:14
 T    |
 T 14 |     dbg Held(5)

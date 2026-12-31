@@ -9,7 +9,7 @@ use crate::diagnostic::{Diagnostic, Problem};
 use crate::elaborate::{self, Display, Place, Step, Tagged};
 use crate::infer::Mode;
 use crate::known::Item;
-use crate::lack::Lack;
+use crate::lack::{Asks, Lack};
 use crate::misfit::Misfit;
 use crate::misshapen::{Headed, Misshapen};
 use crate::names::Name;
@@ -21,7 +21,7 @@ use crate::types::TypeKind;
 
 use super::names::Found;
 use super::ranges::Leaves;
-use super::syntax::{holds_number, holds_unnamed, is_arithmetic, is_number, starts_at, Unnamed};
+use super::syntax::{holds_number, holds_unnamed, is_arithmetic, is_number, Unnamed};
 use super::{Checker, Old, Ty};
 
 /// What is said of a part of a literal, and of what is spread in it, that is
@@ -1105,13 +1105,39 @@ impl<'a> Checker<'_, 'a> {
             return;
         };
         let ty = self.resolved(ty);
+        let pos = value.head.pos;
         let takes = match self.program().as_interface(slot).map(|x| x.0) {
-            Some(interface) => self.implements_itself(ty, interface),
+            Some(interface) => {
+                let is_value = self.program().interfaces_of(ty).is_some();
+                if is_value && self.guaranteed(ty, interface, false) == Some(false) {
+                    let at = (None, pos);
+                    let (pos, mut lack) = self.unguaranteed((ty, interface), at, None, false);
+                    if let Lack::Unguaranteed(of) = &mut lack {
+                        // A slot has no type parameter to give it.
+                        of.help = match self.program().is_std(ty, Item::Iter) {
+                            true => "an `Iter` is a lazy sequence; collect it with \
+                                     `Iter.to_list()` first"
+                                .into(),
+                            false => {
+                                let asked = self.text(self.name_of(interface));
+                                format!("a slot's value must have a type that implements {asked}")
+                                    .into()
+                            }
+                        };
+                    }
+                    return self.lack(pos, lack);
+                }
+                let asks = Asks::Slot(self.text(self.name_of(tag)).into());
+                if self.lacks_parts(pos, ty, interface, asks) {
+                    return;
+                }
+                self.lacking(ty, interface, false).is_empty()
+            }
             None => self.unify(Mode::Same, slot, ty),
         };
         if !takes {
             let tag = self.name_of(tag);
-            self.lack(starts_at(value), Lack::Slot { ty, slot, tag });
+            self.lack(pos, Lack::Slot { ty, slot, tag });
         }
     }
 

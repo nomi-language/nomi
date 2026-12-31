@@ -20,7 +20,7 @@ irbuild/cotenant/TestCoTenant_APrivateIfaceFieldOfAPublicStructIsAFrontEndError@
 
 # The words of an error.
 vmhost/containercompare/TestLoad_OrderingOverAnAnonymousStructIsACompileError@60df2c00 :: says that an anonymous struct lacks Comparable as it does of any other type, and at the function's name
-vmhost/generic_chain/TestSubtype_AGenericRefusalNamesTheInstance@dcdcedaf :: shows a type parameter that nothing settles as _ and not by its name
+vmhost/generic_chain/TestSubtype_AGenericRefusalNamesTheInstance@dcdcedaf :: Go is wrong: a type that nothing says is written `T`, where it should be `_`
 vmhost/secret_debug/TestSecretDebug_ACipherKeyHasNoDisplayAndNoToJson@6037ab58 :: names the module of PrivateKey, since another module of std, which the program does not load, has a type of the name with the impl
 vmhost/seeded_hash/TestSeededHash_CompileTimeChecksDoNotReadAHash@b6cb6a7a :: shows a rule of several lines as it is written and not as nomi fmt lays it out
 
@@ -35,88 +35,11 @@ vmhost/catalog_load/TestCatalogLoad_ABuiltProgramChecksAsTheProgramDoes@64b0ffa8
 # A module that only Go's tests have.
 vmhost/programstd/TestProgramStd_AStructHoldsAnActorOverItsFilesInterface@af83a7b7 :: std::_fixtures::actors is a module that Go's tests add to std, and nomi has none of the name
 
-analysis/main_params/TestCheckMainParams_RejectsParameters@6a4bbe93 :: `main` with parameters is not refused
-analysis/main_params/TestCheckMainParams_RejectsParameters@6b0d6bd1 :: `main` with parameters is not refused
-analysis/main_params/TestCheckMainParams_RejectsParameters@953cb21e :: `main` with parameters is not refused
-analysis/checker_try_error_inference/TestTryErrInference_ConflictingTryErrTypes_Rejected@9afafad0 :: `try` on two types of error in one function is not refused
-analysis/checker_typed_literal/TestTypedLiteral_TwoImplsForASqlModulesTypeAreADuplicate@d86b3f64 :: a call of a type that has no fields gets another message
 frontend/phrases/TestPhrases_EachCheckRefuses@e587143b :: a catalog that nothing reads is not refused
 frontend/phrases/TestPhrases_EachCheckRefuses@fd05fde7 :: a catalog that nothing reads is not refused
 frontend/phrases/TestPhrases_EachCheckRefuses@fd854b0a :: a catalog that nothing reads is not refused
-analysis/embed_paths_interface/TestEmbeddedPathsCheckTheSameAgainstInterfaces@d559aebb :: a literal path is not checked against the files of an `embed`
-frontend/embed_paths/TestEmbedPaths_ALiteralNamingWhatIsNotEmbeddedIsRefused@17be0e43 :: a literal path is not checked against the files of an `embed`
-frontend/embed_paths/TestEmbedPaths_ALiteralNamingWhatIsNotEmbeddedIsRefused@1a951776 :: a literal path is not checked against the files of an `embed`
-frontend/embed_paths/TestEmbedPaths_ALiteralNamingWhatIsNotEmbeddedIsRefused@2b7b5b7a :: a literal path is not checked against the files of an `embed`
-frontend/embed_paths/TestEmbedPaths_ALiteralNamingWhatIsNotEmbeddedIsRefused@307875b3 :: a literal path is not checked against the files of an `embed`
-frontend/embed_paths/TestEmbedPaths_ALiteralNamingWhatIsNotEmbeddedIsRefused@4d7a30c6 :: a literal path is not checked against the files of an `embed`
-frontend/embed_paths/TestEmbedPaths_ALiteralNamingWhatIsNotEmbeddedIsRefused@568aed5b :: a literal path is not checked against the files of an `embed`
-frontend/embed_paths/TestEmbedPaths_ALiteralNamingWhatIsNotEmbeddedIsRefused@6a9c9aea :: a literal path is not checked against the files of an `embed`
-frontend/embed_paths/TestEmbedPaths_ALiteralNamingWhatIsNotEmbeddedIsRefused@84c20527 :: a literal path is not checked against the files of an `embed`
-frontend/embed_paths/TestEmbedPaths_ALiteralNamingWhatIsNotEmbeddedIsRefused@899b64d5 :: a literal path is not checked against the files of an `embed`
-frontend/embed_paths/TestEmbedPaths_ALiteralNamingWhatIsNotEmbeddedIsRefused@9c601ac8 :: a literal path is not checked against the files of an `embed`
-frontend/embed_paths/TestEmbedPaths_ALiteralNamingWhatIsNotEmbeddedIsRefused@a3a7884a :: a literal path is not checked against the files of an `embed`
-frontend/embed_paths/TestEmbedPaths_ALiteralNamingWhatIsNotEmbeddedIsRefused@a74aec5d :: a literal path is not checked against the files of an `embed`
-frontend/embed_paths/TestEmbedPaths_ALiteralNamingWhatIsNotEmbeddedIsRefused@a7c25f82 :: a literal path is not checked against the files of an `embed`
-frontend/embed_paths/TestEmbedPaths_ALiteralNamingWhatIsNotEmbeddedIsRefused@d1f737d0 :: a literal path is not checked against the files of an `embed`
-frontend/embed_paths/TestEmbedPaths_ALiteralNamingWhatIsNotEmbeddedIsRefused@db67e1bd :: a literal path is not checked against the files of an `embed`
-frontend/embed_paths/TestEmbedPaths_APathUnderABaseThatDoesNotExistIsNotChecked@174c8a52 :: a literal path is not checked against the files of an `embed`
-frontend/embed_paths/TestEmbedPaths_APathUnderABaseThatDoesNotExistIsNotChecked@96ab58c8 :: a literal path is not checked against the files of an `embed`
-frontend/embed_paths/TestEmbedPaths_APathUnderABaseThatDoesNotExistIsNotChecked@993f19f1 :: a literal path is not checked against the files of an `embed`
-analysis/scoped_values/TestAppFieldsTypeMayNotShadowAField@3b5f1837 :: a member or a `with` that clashes with an application field gets no error, or another one
-analysis/scoped_values/TestAppFieldsWithTargetsAnApplicationField@8f12e040 :: a member or a `with` that clashes with an application field gets no error, or another one
-analysis/project_build/TestBuildProject_MalformedManifestSurfacesAsTypeError@cd907001 :: a nomi.toml that cannot be read gets another message and place
-frontend/html_template/TestHtmlTemplate_ElementContentRefusesAValueKnownOnlyAsDisplay@3288c561 :: a slot of a typed literal that takes another interface gets the message of `in`
-frontend/html_template/TestHtmlTemplate_ElementContentRefusesAValueKnownOnlyAsDisplay@7181478e :: a slot of a typed literal that takes another interface gets the message of `in`
-frontend/html_template/TestHtmlTemplate_ElementContentRefusesAValueKnownOnlyAsDisplay@73143737 :: a slot of a typed literal that takes another interface gets the message of `in`
-frontend/html_template/TestHtmlTemplate_ElementContentRefusesAValueKnownOnlyAsDisplay@c76c356a :: a slot of a typed literal that takes another interface gets the message of `in`
-frontend/html_template/TestHtmlTemplate_ElementContentRefusesAValueKnownOnlyAsDisplay@d7c39f0e :: a slot of a typed literal that takes another interface gets the message of `in`
-frontend/html_template/TestHtmlTemplate_SlotTypeErrorsSayWhatTheContextTakes@0c72d596 :: a slot of a typed literal that takes another interface gets the message of `in`
-frontend/html_template/TestHtmlTemplate_SlotTypeErrorsSayWhatTheContextTakes@2255589a :: a slot of a typed literal that takes another interface gets the message of `in`
-frontend/html_template/TestHtmlTemplate_SlotTypeErrorsSayWhatTheContextTakes@246a3d70 :: a slot of a typed literal that takes another interface gets the message of `in`
-frontend/html_template/TestHtmlTemplate_SlotTypeErrorsSayWhatTheContextTakes@4041ee9c :: a slot of a typed literal that takes another interface gets the message of `in`
-frontend/html_template/TestHtmlTemplate_SlotTypeErrorsSayWhatTheContextTakes@4dacc1ae :: a slot of a typed literal that takes another interface gets the message of `in`
-frontend/html_template/TestHtmlTemplate_SlotTypeErrorsSayWhatTheContextTakes@4f78b3d6 :: a slot of a typed literal that takes another interface gets the message of `in`
-frontend/html_template/TestHtmlTemplate_SlotTypeErrorsSayWhatTheContextTakes@92c3bdaf :: a slot of a typed literal that takes another interface gets the message of `in`
-frontend/html_template/TestHtmlTemplate_SlotTypeErrorsSayWhatTheContextTakes@d3422158 :: a slot of a typed literal that takes another interface gets the message of `in`
-frontend/html_template/TestHtmlTemplate_SlotTypeErrorsSayWhatTheContextTakes@d78dce22 :: a slot of a typed literal that takes another interface gets the message of `in`
-frontend/interface_position/TestInterfacePosition_OneErrorPerCause@3d50e0a1 :: a slot of a typed literal that takes another interface gets the message of `in`
-frontend/interface_position/TestInterfacePosition_OneErrorPerCause@3ee53f23 :: a slot of a typed literal that takes another interface gets the message of `in`
-frontend/interface_position/TestInterfacePosition_OneErrorPerCause@6128398e :: a slot of a typed literal that takes another interface gets the message of `in`
-frontend/interface_position/TestInterfacePosition_OneErrorPerCause@8e97cc8a :: a slot of a typed literal that takes another interface gets the message of `in`
-frontend/interface_position/TestInterfacePosition_OneErrorPerCause@92ce0a77 :: a slot of a typed literal that takes another interface gets the message of `in`
-frontend/interface_position/TestInterfacePosition_OneErrorPerCause@d9d3b2c4 :: a slot of a typed literal that takes another interface gets the message of `in`
-frontend/interface_position/TestInterfacePosition_OneErrorPerCause@df7a781a :: a slot of a typed literal that takes another interface gets the message of `in`
-frontend/interface_position/TestInterfacePosition_OneErrorPerCause@f07f7829 :: a slot of a typed literal that takes another interface gets the message of `in`
-analysis/is/TestIs_Errors@47602a3a :: a type that is not known is written `_`, and Go writes `?`
-parser/hash_syntax/TestDeclarationOrLambda@edb72f0c :: a type that is not known is written `_`, and Go writes `?`
-analysis/checker_typed_literal/TestTypedLiteral_SlotOfAnotherInterfaceTypeIsRefused@d7f1667f :: a value of an interface's type in a slot gets another message
-frontend/interface_position/TestInterfacePosition_OneErrorPerCause@9e1e51d8 :: an error of the checker's is missing, and the builder then stops at a body
-frontend/nouns/TestNouns_EachCheckRefuses@2c1bc865 :: an error of the checker's is missing, and the builder then stops at a body
-analysis/file_paths/TestShortName_ADeclarationTakesTheName@6056a0e8 :: an import whose name a declaration takes is also said to be unused
-analysis/file_paths/TestShortName_ADeclarationTakesTheName@f0cc5389 :: an import whose name a declaration takes is also said to be unused
-frontend/import_name_collision/TestDeclarationNamedLikeAFileImportTakesTheName@45332c55 :: an import whose name a declaration takes is also said to be unused
-frontend/import_name_collision/TestDeclarationNamedLikeAFileImportTakesTheName@5e1aabb5 :: an import whose name a declaration takes is also said to be unused
-frontend/import_name_collision/TestDeclarationNamedLikeAFileImportTakesTheName@6f7471c1 :: an import whose name a declaration takes is also said to be unused
-frontend/import_name_collision/TestDeclarationNamedLikeAFileImportTakesTheName@a7e00fef :: an import whose name a declaration takes is also said to be unused
-frontend/import_name_collision/TestDeclarationNamedLikeAFileImportTakesTheName@e67071f4 :: an import whose name a declaration takes is also said to be unused
-frontend/import_name_collision/TestDeclarationNamedLikeAFileImportTakesTheName@f9c7e9ae :: an import whose name a declaration takes is also said to be unused
-analysis/project_build/TestImplCollision_CrossModuleRejected@03eebce6 :: the same errors come out in another order, and an import of a module whose impl is refused is also said to be unused
-frontend/interface_position/TestInterfacePosition_OneErrorPerCause@12ca206e :: the bounds of an impl are not checked for a slot of a typed literal
-frontend/interface_position/TestInterfacePosition_OneErrorPerCause@c63303de :: the bounds of an impl are not checked for a slot of a typed literal
-analysis/manifest_workspace/TestWorkspaceFile_AProblemStopsAMembersBuild@043f9900 :: the caret of an error in nomi-workspace.toml has another length
-frontend/derive_equality_across_files/TestDeriveEqualityOfAnotherFilesEmbedsEnum@4818e7ac :: the hint about a field with no equality names the other type
-frontend/html_template/TestHtmlTemplate_SlotTypeErrorsSayWhatTheContextTakes@b8f01562 :: the hint about an `Option` in an `Option` in a slot is missing
-frontend/itercallback/TestIterCallback_AFoldTakesItsStartingValueAsAnArgument@a01688cd :: the hint about the state of a loop's callback is missing
+analysis/project_build/TestBuildProject_MalformedManifestSurfacesAsTypeError@cd907001 :: Go is wrong: a table's name that nothing closes is said at the line below it
+analysis/is/TestIs_Errors@47602a3a :: Go is wrong: a type that nothing says is written `?1`, where it should be `_`
+parser/hash_syntax/TestDeclarationOrLambda@edb72f0c :: Go is wrong: a type that nothing says is written `?`, where it should be `_`
 analysis/type_argument_variance/TestTypeArgumentVariance_LiteralOperandMismatchIsRefused@23107312 :: the hint to annotate the binding is missing
 analysis/type_argument_variance/TestTypeArgumentVariance_LiteralOperandMismatchIsRefused@8ff0d597 :: the hint to annotate the binding is missing
-frontend/interface_position/TestInterfacePosition_OneErrorPerCause@2384a55b :: the builder does not lower a body that Go lowers
-frontend/interface_position/TestInterfacePosition_OneErrorPerCause@3a874c87 :: the builder does not lower a body that Go lowers
-frontend/interface_position/TestInterfacePosition_OneErrorPerCause@405c4e63 :: the builder does not lower a body that Go lowers
-frontend/interface_position/TestInterfacePosition_OneErrorPerCause@b0f66383 :: the builder does not lower a body that Go lowers
-frontend/html_template/TestHtmlTemplate_MarkupErrorsAreAtTheirCharacter@135ce96f :: the same errors come out in another order
-frontend/html_template/TestHtmlTemplate_MarkupErrorsAreAtTheirCharacter@2c991791 :: the same errors come out in another order
-frontend/html_template/TestHtmlTemplate_MarkupErrorsAreAtTheirCharacter@925486ed :: the same errors come out in another order
-frontend/html_template/TestHtmlTemplate_MarkupErrorsAreAtTheirCharacter@9dd96e2e :: the same errors come out in another order
-frontend/html_template/TestHtmlTemplate_MarkupErrorsAreAtTheirCharacter@c6e3b212 :: the same errors come out in another order
-frontend/html_template/TestHtmlTemplate_MarkupErrorsAreAtTheirCharacter@d3981f3f :: the same errors come out in another order
-frontend/html_template/TestHtmlTemplate_MarkupErrorsAreAtTheirCharacter@eb67903f :: the same errors come out in another order
