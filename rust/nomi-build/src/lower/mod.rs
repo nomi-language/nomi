@@ -105,6 +105,8 @@ struct Frame {
     inside: Point,
     defers: i64,
     scopes: Vec<Scope>,
+    /// The blocks whose value the function returns, or a loop's callback.
+    returned: HashSet<*const crate::body::Block>,
     signal: Signal,
     /// The loop whose callback is being lowered.
     loops: Option<loops::Loop>,
@@ -448,6 +450,7 @@ impl<'c> Builder<'c> {
             inside: at,
             defers: 0,
             scopes: Vec::new(),
+            returned: HashSet::new(),
             signal: Signal::None,
             loops: None,
             unmatched: None,

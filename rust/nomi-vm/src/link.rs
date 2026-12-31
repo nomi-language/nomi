@@ -234,8 +234,9 @@ pub(crate) enum Link {
     Call(Box<Calling>),
     Search(Box<Search>),
     Defer(Box<Deferring>),
-    /// Ends the scope of the `defer` of this number.
-    RunDefer(i64),
+    /// Ends the scope of the `defer` of this number. The call returns the
+    /// operand there, if it is one.
+    RunDefer(i64, Temp),
     Iter(Box<Iter>),
     CtlRead(Temp, CtlPart),
     Render(Temp, Shared<Parts>),
@@ -598,6 +599,7 @@ impl Link {
             | Link::Keep(src)
             | Link::Tap(src)
             | Link::Leaves(src)
+            | Link::RunDefer(_, src)
             | Link::Record(src) => see(src),
             Link::Arith(
                 _,
@@ -702,7 +704,6 @@ impl Link {
             }
             Link::Value(_)
             | Link::Keeping(_)
-            | Link::RunDefer(_)
             | Link::Binding(..)
             | Link::AppField(_)
             | Link::Save
@@ -781,7 +782,7 @@ fn link(
                 again: None,
             },
         })),
-        Instr::RunDefer(run) => Link::RunDefer(run.id),
+        Instr::RunDefer(run) => Link::RunDefer(run.id, run.val),
         Instr::Iter(iter) => Link::Iter(Box::new(iter.clone())),
         Instr::CtlRead(CtlRead { src, part, .. }) => Link::CtlRead(*src, *part),
         Instr::Store(store) => match store.kind {

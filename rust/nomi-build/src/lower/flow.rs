@@ -81,7 +81,7 @@ impl Builder<'_> {
         if let Some(v) = self.tail(tail, returns)? {
             let at = tail.pos();
             self.copy_to(at, result, v.t);
-            self.close_scope(at);
+            self.close_scope(at, result);
             self.give_back(at, Some(result), Ctl::None);
         }
         Ok(self.close())
@@ -150,23 +150,39 @@ impl Builder<'_> {
         self.frame().scopes.push(Scope::default());
     }
 
-    pub(super) fn run_defers(&mut self, at: Point, ids: &[i64]) {
+    /// `val`: what the function or a loop's callback returns as the scope ends,
+    /// if it does.
+    pub(super) fn run_defers(&mut self, at: Point, ids: &[i64], val: Temp) {
         let pos = self.pos(at);
         for &id in ids.iter().rev() {
-            self.emit(Instr::RunDefer(RunDefer { pos, id }));
+            self.emit(Instr::RunDefer(RunDefer { pos, id, val }));
         }
     }
 
-    /// Runs what the block deferred and gives back its app fields.
-    pub(super) fn close_scope(&mut self, at: Point) {
+    /// Runs what the block deferred and gives back its app fields. `val` as in
+    /// [`Self::run_defers`].
+    pub(super) fn close_scope(&mut self, at: Point, val: Temp) {
         let Some(scope) = self.frame().scopes.pop() else {
             return;
         };
         if !(scope.root && self.frame().unrun) {
-            self.run_defers(at, &scope.defers);
+            self.run_defers(at, &scope.defers, val);
         }
         if let Some(saved) = scope.saved {
             self.restore_scope(at, saved);
+        }
+    }
+
+    /// Notes that the function, or the callback being lowered, returns `e`.
+    pub(super) fn returns(&mut self, e: &Expr) {
+        self.frame().returned.extend(exits::ending_blocks(e));
+    }
+
+    /// `val`, the value of `block`, when it is returned as the block ends.
+    fn returned(&mut self, block: &Block, val: Temp) -> Temp {
+        match self.frame().returned.contains(&std::ptr::from_ref(block)) {
+            true => val,
+            false => Temp::NONE,
         }
     }
 
@@ -202,6 +218,7 @@ impl Builder<'_> {
         let Node::Expr(e) = node else {
             return self.node(node, result).map(Some);
         };
+        self.returns(e);
         match &e.kind {
             ExprKind::Return(_) => self.leave(e)?,
             ExprKind::Break(_) | ExprKind::Continue => self.signal(e)?,
@@ -302,6 +319,7 @@ impl Builder<'_> {
             self.give_back(at, None, Ctl::None);
             return Ok(());
         };
+        self.returns(value);
         let returns = self.frame().returns;
         let v = self.want(value, returns)?;
         match self.is(v.ty, &Type::Never) {
@@ -533,8 +551,8 @@ impl Builder<'_> {
         let result = self.frame().result;
         let unit = self.is(sig.result, &Type::Unit);
         let mut node = Node::Expr(body);
-        // The scope this arm closes, when it has a block of its own.
-        let mut own = false;
+        // The block of its own this arm has, whose scope it closes.
+        let mut own = None;
         if let ExprKind::Block(block) = &body.kind {
             if block.stmts.is_empty() && unit {
                 let v = self.unit_const(body.pos);
@@ -544,7 +562,7 @@ impl Builder<'_> {
             }
             let (lead, tail) = exits::split(block);
             self.open_scope();
-            own = true;
+            own = Some(block);
             self.leading(&lead)?;
             node = tail;
         } else {
@@ -577,8 +595,9 @@ impl Builder<'_> {
                     self.stuck(at);
                     return Ok(());
                 }
-                if own {
-                    self.close_scope(at);
+                if let Some(block) = own {
+                    let val = self.returned(block, result);
+                    self.close_scope(at, val);
                 }
                 self.jump(at, exit);
                 return Ok(());
@@ -600,11 +619,12 @@ impl Builder<'_> {
         self.arm_value(at, exit, v, own)
     }
 
-    fn arm_value(&mut self, at: Point, exit: BlockId, v: Val, own: bool) -> Result<()> {
+    fn arm_value(&mut self, at: Point, exit: BlockId, v: Val, own: Option<&Block>) -> Result<()> {
         let result = self.frame().result;
         self.copy_to(at, result, v.t);
-        if own {
-            self.close_scope(at);
+        if let Some(block) = own {
+            let val = self.returned(block, result);
+            self.close_scope(at, val);
         }
         self.jump(at, exit);
         Ok(())
@@ -703,7 +723,9 @@ impl Builder<'_> {
                     b.copy_to(tail.pos(), result, v.t);
                 }
             }
-            b.close_scope(tail.pos());
+            let result = b.frame().result;
+            let val = b.returned(block, result);
+            b.close_scope(tail.pos(), val);
             Ok(())
         })
     }
@@ -723,7 +745,8 @@ impl Builder<'_> {
                 (Node::Unit(at), _) => b.unit_const(at),
                 _ => return gap("a block that ends in a statement"),
             };
-            b.close_scope(tail.pos());
+            let val = b.returned(block, v.t);
+            b.close_scope(tail.pos(), val);
             Ok(v)
         })
     }
@@ -757,7 +780,7 @@ impl Builder<'_> {
                 lead.push(tail);
                 b.open_scope();
                 b.leading(&lead)?;
-                b.close_scope(e.pos);
+                b.close_scope(e.pos, Temp::NONE);
                 Ok(())
             }),
             _ => self.lower(e).map(drop),
@@ -1113,7 +1136,7 @@ impl Builder<'_> {
             self.frame().result = result;
         }
         if let Some(v) = self.tail(tail, returns)? {
-            self.close_scope(tail.pos());
+            self.close_scope(tail.pos(), v.t);
             self.give_back(tail.pos(), Some(v.t), Ctl::None);
         }
         let captures = std::mem::take(&mut self.frame().captures);

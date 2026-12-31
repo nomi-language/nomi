@@ -39,9 +39,9 @@ custom-currency-call
     checked at compile time.
 
 defer-on-error-cannot-fail
-    A `defer on error` runs only when its function fails through a `try` or
-    a `return` of `Err` or `None`, and this function returns a type that
-    carries no failure, so only a trap would run it. Write `defer`.
+    A `defer on error` runs only when its function fails, by returning `Err`
+    or `None` or by a trap, and this function returns a type that carries no
+    failure, so only a trap would run it. Write `defer`.
 
 derive-hashable-own-equatable
     A `derive Hashable` names a type that has a hand-written `impl

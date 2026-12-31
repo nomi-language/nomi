@@ -7156,11 +7156,15 @@ among them, most recent first.
   function, lambda or test body returning `Err(...)` when its result is a
   `Result`, or `None` when it is an `Option`, whichever way it returns it: a
   `try` that propagates, `return Err(e)`, or a last expression that is an
-  `Err`.
-- **Anything else is a normal exit**, and drops the call unrun: the block
-  reaching its end, a `return` or last expression of any other value, and a
-  callback's `break` or `continue`. A `defer on error` in a nested block
-  whose end is reached is dropped there, even if the function fails later.
+  `Err`. A trap in a deferred call is one for the calls registered before it.
+- **A block that ends the function** (a branch of a last `if`, an arm of a last
+  `case`, a last `begin` or `concurrent`) is left as the function returns, so
+  its value is what the function returns.
+- **Anything else is a normal exit**, and drops the call unrun: a `return` or
+  last expression of any other value, a callback's `break` or `continue`, and
+  the end of a nested block after which the function goes on. The call is
+  dropped there even if the block's value is an `Err` or the function fails
+  later.
 - **The function must be able to fail.** In a function whose result is
   neither a `Result` nor an `Option`, where only a trap could run it, it is the
   error `` `defer on error` runs only when `f` fails, and it returns Int,
