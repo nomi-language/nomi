@@ -1806,8 +1806,12 @@ from `docs/cheatsheet.md` and written there.
 
 `the_programs_of_the_specification_run`, in the same harness, runs each complete
 program of `docs/spec.md` with `nomi-rs run` and requires that it ends well. It
-has no records, and runs whatever `NOMI_EXPECT` says. `vmhost.TestSpecPrograms`
-does the same in Go.
+requires the same output of the program under a debugger that stops it nowhere,
+and from the image of `nomi-rs build`, unless the build refuses the program for
+a `todo` or a `dbg`. It runs that image itself, since the executable takes the
+engine's binary, which a test of `nomi-cli` does not build. It has no records,
+and runs whatever `NOMI_EXPECT` says. `vmhost/spec_programs_test.go` does the
+same in Go.
 
 ### The harvest
 

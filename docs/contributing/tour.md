@@ -86,8 +86,10 @@ the doctest:
 - **`read-only:<glob>`** (repeatable, `path.Match` over the `// FILE:`
   path): data files the example only names. The doctest fails a marked file
   the run reads, an unmarked data file it never reads, and a glob that
-  matches nothing. The Rust harness finds what a run reads by running the
-  block again with the file's text changed.
+  matches nothing. A read is one that the program makes of the file's
+  contents, or the compiler for an `embed`; a listing, metadata and an open
+  that fails are none. The Rust harness counts the reads of the block's
+  tools too.
 - **`tool:<package>/<name>`** (repeatable): runs `nomi tool <package> <name>`
   in the block's project before each run, as a reader runs `sqlkit generate`
   before `nomi run`.
