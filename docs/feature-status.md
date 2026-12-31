@@ -222,9 +222,9 @@ Not yet implemented:
 ## Platforms
 
 - [x] macOS and Linux: built, tested in CI on Linux (`.github/workflows/test.yml`) and day to day on macOS.
-- [ ] Windows (amd64): `scripts/release.sh` builds a windows/amd64 archive, and CI's `windows` and `windows-irbuild` jobs run vet and the Go tests on Windows on each push to `main` and each pull request. Outside CI, nothing has run on Windows. What is written for Windows, checked there only as far as those tests reach:
+- [ ] Windows (amd64): `scripts/release.sh` builds a windows/amd64 archive, and CI's `windows` and `windows-irbuild` jobs run vet and the Go tests on Windows on each push to `main` and each pull request. Outside CI, nothing has run on Windows, and no test runs the Rust `nomi` of a release there. What is written for Windows, checked there only as far as those tests reach:
   - Paths: std::fs takes `/` or `\` and returns `/`, with a drive as `C:/Users`; the compiler names files by OS path and modules by `/`.
-  - Executables: `nomi build` writes `<entry>.exe` with no `-o`, release archives are `.zip`, and `go` and `nomi-vm` are found by their `.exe` names.
+  - Executables: `nomi build` writes `<entry>.exe` with no `-o`, and `go` and `nomi-vm` are found by their `.exe` names.
   - The language server: document URIs are `file:///C:/...`, and each URI a client sends is made canonical (drive upper-cased, `%3A` unescaped) before a handler reads it.
   - The debugger: breakpoints match a client's path whatever the drive letter's case, and the integrated terminal connects over a Unix socket, which needs Windows 10 1803 or later.
   - Signals: `nomi run --watch` and `nomi run --web` stop on Ctrl-C through `os.Interrupt`; the tests that send a child Ctrl-C skip on Windows, since Go cannot.

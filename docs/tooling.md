@@ -1273,9 +1273,8 @@ the root.
 - **Only files and directories install.** A link in a package's own
   directory is an error.
 
-A `nomi` is a release when it was installed from a release archive, with
-`go install github.com/nomi-language/nomi/cmd/nomi@<tag>`, or built in a
-clean checkout at a release tag. `nomi version` names its tag. Any other
+A `nomi` is a release when it was installed from a release archive, or built
+in a clean checkout at a release tag. `nomi version` names its tag. Any other
 build is a `nomi` built from source.
 
 ## Running tests
@@ -1730,24 +1729,17 @@ needs nothing else installed.
 
 #### Where `nomi-vm` comes from
 
-A `nomi` from a release archive carries `nomi-vm` for its own platform.
-For another target, `nomi build` downloads that platform's runners
-archive from the same release, checks it against the release's checksum
-file, and caches it ([Caches](#caches-nomi-cache)); it prints the URL it
-downloads. A `nomi` built from source builds `nomi-vm` from its checkout
-with `go build`.
+The Go command, which `make build-cli` installs as `nomi-go`, builds
+`nomi-vm` from its checkout with `go build`. No release has it.
 
 `nomi-vm` comes in a full build and a lean one without the network and
 WebAssembly modules, which a program that reaches neither gets. A program
-that imports `std::compiler` needs `nomi-vm-compiler`, which a release
-ships in an archive of its own per target,
-`nomi_<version>_<os>_<arch>_compiler.tar.gz`, that `nomi build`
-downloads.
+that imports `std::compiler` needs `nomi-vm-compiler`.
 
 #### The engine of the Rust `nomi`
 
-The `nomi` built from `rust/` writes a program into the Rust engine,
-`nomi-engine`, or `nomi-engine-compiler` for a program that imports
+The `nomi` built from `rust/`, which is the `nomi` of a release, writes a
+program into the Rust engine, `nomi-engine`, or `nomi-engine-compiler` for a program that imports
 `std::compiler`. It builds for this machine and for `darwin/arm64`,
 `darwin/amd64`, `linux/amd64`, `linux/arm64` and `windows/amd64`, and each
 needs the engine of its own platform. It looks for that engine in this order:
@@ -2383,7 +2375,7 @@ and changes nothing.
 
 A `nomi` installed by Homebrew, or built from source, is not replaced:
 `nomi upgrade` prints the command that updates it (`brew upgrade nomi`,
-`git pull` and `go install`, or `go install ...@latest`) and rewrites the
+or `git pull` and `make build-cli`) and rewrites the
 editors' support from the running `nomi`. A dev extension, and any other
 support `nomi` did not write, is left alone. VS Code's extension records no
 version, so it is rewritten only when `nomi` was replaced.

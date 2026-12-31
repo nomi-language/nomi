@@ -3,8 +3,7 @@
 //! alone, over [`nomi_host::get`], which is what every request of the command
 //! goes through.
 //!
-//! What a release has here. scripts/release.sh writes the Go command's, which
-//! has no engines in it:
+//! What a release has, which scripts/release.sh writes:
 //!
 //! ```text
 //! <root>/latest                                    leads to <root>/tag/<version>
@@ -12,6 +11,7 @@
 //!   nomi_<version>_checksums.txt                   the SHA-256 of each archive
 //!   nomi_<version>_<os>_<arch>.tar.gz              nomi, and the engines beside it
 //!   nomi_<version>_<os>_<arch>_engines.tar.gz      the engines of that target
+//!   nomi_<version>_wasip1_wasm_engines.tar.gz      the WebAssembly modules
 //! ```
 //!
 //! An archive has its files outside any directory. It is read only once it is

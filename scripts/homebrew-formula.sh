@@ -12,8 +12,8 @@
 #
 # The version is the release's tag, such as v0.0.1; the formula's version
 # drops the v. A checksums file that lists no archive for one of the four
-# platforms prints nothing and exits 1. TestHomebrewFormulaRendersFromTheChecksums
-# (cmd/nomi) runs it on a fixture.
+# platforms prints nothing and exits 1. rust/nomi-repo/tests/release runs it
+# on a fixture.
 
 set -euo pipefail
 
