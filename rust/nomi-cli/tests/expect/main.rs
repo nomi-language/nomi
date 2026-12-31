@@ -190,8 +190,9 @@ fn the_harvest_is_brought_in() -> Result<(), String> {
     let mut golden = harvest::read(&path)?;
     let commands = Commands::new(go.into(), &repository)?.keeping();
     harvest::import(Path::new(&raw), &commands, &repository, &mut golden)?;
-    commands.end()?;
-    harvest::write(&path, golden)
+    // Written first: an hour of answers is not lost to a directory that stays.
+    harvest::write(&path, golden)?;
+    commands.end()
 }
 
 #[test]

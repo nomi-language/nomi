@@ -135,6 +135,9 @@ impl Commands {
     }
 
     pub fn end(&self) -> Result<(), String> {
+        // A Go command's module cache is read-only, and so cannot be removed
+        // as it is.
+        writable(&self.dir);
         fs::remove_dir_all(&self.dir).map_err(|why| format!("{}: {why}", self.dir.display()))
     }
 
@@ -273,4 +276,29 @@ fn cases(report: &str, path: &Path) -> usize {
     let counts = ["passed", "failed", "blocked"];
     let counted = words.windows(2).filter(|x| counts.contains(&x[1]));
     counted.filter_map(|x| x[0].parse::<usize>().ok()).sum()
+}
+
+/// Makes the directory `dir` and all under it writable, where it can.
+fn writable(dir: &Path) {
+    let Ok(entries) = fs::read_dir(dir) else {
+        return;
+    };
+    for entry in entries.flatten() {
+        let path = entry.path();
+        let Ok(data) = fs::symlink_metadata(&path) else {
+            continue;
+        };
+        if data.is_symlink() {
+            continue;
+        }
+        let mut permissions = data.permissions();
+        if permissions.readonly() {
+            #[allow(clippy::permissions_set_readonly_false)]
+            permissions.set_readonly(false);
+            let _ = fs::set_permissions(&path, permissions);
+        }
+        if data.is_dir() {
+            writable(&path);
+        }
+    }
 }
