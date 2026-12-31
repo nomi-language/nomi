@@ -31,11 +31,10 @@
 //! The `toml` crate parses, and not a port of the Go decoder, so a text that
 //! is no TOML is refused at the same line in other words.
 
-pub mod artifacts;
 pub mod cache;
-mod disk;
 pub mod files;
 mod graph;
+mod lacks;
 pub mod layout;
 pub mod lines;
 pub mod lock;
@@ -56,6 +55,7 @@ use std::sync::Arc;
 use nomi_locale::Data;
 
 pub use files::Directory;
+pub use lacks::{Lacks, Why};
 pub use manifest::Manifest;
 pub use paths::clean as clean_path;
 pub use problem::{listed, Problem, Reached};
@@ -124,6 +124,7 @@ pub struct Project {
     /// The packages that the cache does not hold.
     pub missing: Vec<Release>,
     pub workspace: Option<Workspace>,
+    settings: Settings,
 }
 
 /// A package on the disk.
@@ -192,6 +193,7 @@ impl Project {
             packages: packages(own(root, manifest), &graph, is_main),
             missing: graph.missing,
             workspace,
+            settings: settings.clone(),
         })
     }
 
@@ -201,10 +203,17 @@ impl Project {
     pub fn alone(root: &Path, settings: &Settings) -> Project {
         let root = paths::absolute(root);
         let manifest = Manifest::load(&root, settings).ok().flatten();
+        let packages = packages(own(root, manifest), &graph::Graph::default(), true);
+        Project::of(packages, settings)
+    }
+
+    /// The project that has `packages`, its own one first, and lacks none.
+    pub fn of(packages: Vec<Package>, settings: &Settings) -> Project {
         Project {
-            packages: packages(own(root, manifest), &graph::Graph::default(), true),
+            packages,
             missing: Vec::new(),
             workspace: None,
+            settings: settings.clone(),
         }
     }
 

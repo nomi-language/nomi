@@ -24,8 +24,19 @@ pub(super) struct Store {
     pub whole: String,
 }
 
+const GET: &str = "nomi_repl_get_";
+const PUT: &str = "nomi_repl_put_";
+
 pub(super) fn put(id: u32) -> String {
-    format!("nomi_repl_put_{id}")
+    format!("{PUT}{id}")
+}
+
+/// Whether the session answers the host function `name`: it gives or takes a
+/// value.
+pub(super) fn is_answered(name: &str) -> bool {
+    let name = name.strip_suffix('?').unwrap_or(name);
+    let id = name.strip_prefix(GET).or_else(|| name.strip_prefix(PUT));
+    id.is_some_and(|x| x.parse::<u32>().is_ok_and(|n| n.to_string() == x))
 }
 
 /// What the file of an input holds beside the input.
@@ -168,7 +179,7 @@ impl Source {
         let values = out.import(input, plan);
         for (name, id, ty) in values {
             let is_bool = if ty == "Bool" { "?" } else { "" };
-            let (get, ty) = (format!("nomi_repl_get_{id}{is_bool}"), plan.spelled(ty));
+            let (get, ty) = (format!("{GET}{id}{is_bool}"), plan.spelled(ty));
             out.made(&format!("private host fn {get}() -> {ty}"));
             out.made(&format!("private once {name}: {ty} = {get}()"));
         }

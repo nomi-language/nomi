@@ -72,15 +72,3 @@ pub(crate) fn is_same(a: &Path, b: &Path) -> bool {
         _ => false,
     }
 }
-
-/// The names in the directory `dir`, in order, each with whether it is a
-/// directory and no link to one. None when `dir` cannot be read.
-pub(crate) fn names(dir: &Path) -> Option<Vec<(String, bool)>> {
-    let mut out = Vec::new();
-    for entry in fs::read_dir(dir).ok()?.flatten() {
-        let is_dir = entry.file_type().is_ok_and(|x| x.is_dir());
-        out.push((entry.file_name().to_string_lossy().into_owned(), is_dir));
-    }
-    out.sort();
-    Some(out)
-}

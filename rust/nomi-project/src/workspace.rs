@@ -6,11 +6,12 @@ use std::fs;
 use std::io::ErrorKind;
 use std::path::{Path, PathBuf};
 
+use nomi_cache::disk::names;
 use nomi_text::quote::quote;
 
 use crate::layout::{self, Run};
 use crate::manifest::{self, Manifest, Needs};
-use crate::paths::{absolute, below, clean, from_to, is_same, names};
+use crate::paths::{absolute, below, clean, from_to, is_same};
 use crate::problem::{listed, Problem, Reached};
 use crate::schema::{Document, WORKSPACE};
 use crate::{lock, Settings};

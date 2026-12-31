@@ -4,11 +4,11 @@ use std::collections::{BTreeMap, HashMap};
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
 
+use nomi_cache::disk::Temporary;
 use nomi_text::quote::quote;
 
 use super::archive::Archive;
 use super::Session;
-use crate::disk::Temporary;
 use crate::version::{is_commit, is_version};
 
 /// Why a repository did not answer.

@@ -4,10 +4,11 @@
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 
+use nomi_cache::disk::{self, Temporary, SHARED};
+
 use super::remote::{self, Failure, Kind, Remote};
 use super::{Change, Session};
 use crate::cache::{self, Held, Place};
-use crate::disk::{self, Temporary, SHARED};
 use crate::graph::{self, Graph, Main, Selection};
 use crate::lock::{self, Locked};
 use crate::manifest::{Needs, Requirement};

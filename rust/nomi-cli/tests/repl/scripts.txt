@@ -1873,6 +1873,13 @@ fn adder(n: Int) -> (Int) -> Int
 end
 add2(3)
 adder(4)(5)
+=== a host function that nothing answers
+host fn f() -> Int
+f()
+import std::json
+private host fn g(a: Int) -> Int
+host fn h() -> Strin
+1 + 1
 === random numbers and time are reached
 import std::random
 import std::instant.Instant

@@ -264,7 +264,7 @@ pub fn is_tool(file: &str) -> bool {
 }
 
 fn files_below(dir: &Path, path: &str, out: &mut Vec<String>) {
-    for (name, is_dir) in paths::names(dir).unwrap_or_default() {
+    for (name, is_dir) in nomi_cache::disk::names(dir).unwrap_or_default() {
         if is_dir && !name.starts_with('.') && name != "internal" {
             files_below(&dir.join(&name), &format!("{path}/{name}"), out);
         } else if let Some(name) = name.strip_suffix(".nomi").filter(|_| !is_dir) {

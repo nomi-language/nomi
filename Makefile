@@ -1,6 +1,6 @@
 NODE22_BIN ?= /opt/homebrew/opt/node@22/bin
 
-.PHONY: test test-go test-std test-programs test-tour fmt build build-tour-grammar-wasm deploy-tour start-tour build-cli build-zed build-zed-queries build-helix install-helix build-nvim build-nvim-parser install-nvim test-nvim build-vscode install-vscode test-vscode install-zed dev-editors dev-nvim dev-helix dev-zed use-release use-source clean-legacy enable-hooks check-full fuzz publish-main
+.PHONY: test test-go test-std test-programs test-tour fmt build build-tour-grammar-wasm deploy-tour start-tour build-cli build-cli-go build-zed build-zed-queries build-helix install-helix build-nvim build-nvim-parser install-nvim test-nvim build-vscode install-vscode test-vscode install-zed dev-editors dev-nvim dev-helix dev-zed use-release use-source clean-legacy enable-hooks check-full fuzz publish-main
 
 test: test-std test-programs test-go
 
@@ -91,7 +91,22 @@ LOCAL_LINK_FLAGS := -ldflags=-linkmode=external
 endif
 endif
 
+# build-cli installs the Rust command as `nomi` in Go's bin directory, with
+# the engines it runs programs on beside it, and the Go command as `nomi-go`
+# (the comparisons under rust/ build their own Go binary; nomi-go is for
+# running one by hand). ./nomi at the root is the Rust command too.
+# build-cli-go installs the Go command as `nomi` again.
+GO_BIN := $(shell go env GOPATH)/bin
+RUST_OUT := rust/target/release
+
 build-cli:
+	cargo build --release --manifest-path rust/Cargo.toml -p nomi-cli -p nomi-vm -p nomi-compile
+	install -m 755 $(RUST_OUT)/nomi-rs $(GO_BIN)/nomi
+	install -m 755 $(RUST_OUT)/nomi-rs nomi
+	for b in nomi-engine nomi-engine-compiler; do install -m 755 $(RUST_OUT)/$$b $(GO_BIN)/$$b; done
+	$(LOCAL_LINK_ENV) go build $(LOCAL_LINK_FLAGS) -o $(GO_BIN)/nomi-go ./cmd/nomi
+
+build-cli-go:
 	$(LOCAL_LINK_ENV) go build $(LOCAL_LINK_FLAGS) -o nomi ./cmd/nomi
 	$(LOCAL_LINK_ENV) go install $(LOCAL_LINK_FLAGS) ./cmd/nomi
 

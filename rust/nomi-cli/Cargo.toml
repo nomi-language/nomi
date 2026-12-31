@@ -11,6 +11,7 @@ path = "src/main.rs"
 
 [dependencies]
 nomi-build = { path = "../nomi-build" }
+nomi-cache = { path = "../nomi-cache" }
 nomi-check = { path = "../nomi-check" }
 nomi-compile = { path = "../nomi-compile" }
 nomi-dap = { path = "../nomi-dap" }
