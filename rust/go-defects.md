@@ -332,8 +332,8 @@ Add an entry whenever a port copies behavior that looks like a defect.
   (`publishDiagnostics` in `internal/lsp/diagnostics.go` adds the lowering's
   errors after it folds the others.)
 
-It answers these rightly, and `rust/nomi-lsp/tests/differs.txt` lists the
-rows of the export that differ for it:
+It answers these rightly, and `rust/nomi-lsp/tests/differs.txt` has the reasons
+for which its answers differ from the export:
 
 - **A change of a doc example leaves the comment.** "Convert from pipe" or
   "Pattern match on" in a `//!` line that needs several lines starts only the

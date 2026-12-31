@@ -29,24 +29,8 @@ pub fn ask(
 ) -> Result<Vec<Row>, Failed> {
     let mut counts = BTreeMap::<String, usize>::new();
     for row in rows {
-        let names = &client.names;
-        let asked = row["at"].as_str().unwrap_or(&names.document);
-        // A place is a range, `2:1-2:1`, after the file when that is another.
-        let (path, stopped) = match asked.rsplit_once('-') {
-            Some((start, _)) if kind == "inline_values" => names.place_of(start),
-            _ => (asked.to_string(), String::new()),
-        };
-        let text = names.text(&path);
-        let mut params = json!({"textDocument": {"uri": uri::of(&names.path(&path))}});
-        if let Some(range) = row["range"].as_str() {
-            params["range"] = names.range(&path, range).ok_or("no range in a row")?;
-        }
-        if kind == "inline_values" {
-            let start = names.position(&path, &stopped).ok_or("no place in a row")?;
-            let stopped = json!({"start": start, "end": start});
-            params["context"] = json!({"frameId": 1, "stoppedLocation": stopped});
-        }
-        let answer = client.ask(method, params)?;
+        let (path, own) = own(client, (kind, method), &row)?;
+        let text = client.names.text(&path);
         let written_as = Syntax::of(&text);
         let at = Asked {
             kind,
@@ -55,7 +39,6 @@ pub fn ask(
             text: &text,
             syntax: &written_as,
         };
-        let own = written(kind, &text, &answer);
         let mut of_go = keyed(
             kind,
             row["answer"].as_array().into_iter().flatten().cloned(),
@@ -77,6 +60,34 @@ pub fn ask(
         count,
     };
     Ok(counts.into_iter().map(row).collect())
+}
+
+/// What the server answers to a `row` of one kind, and the document that it is
+/// about.
+pub fn own(
+    client: &mut Client,
+    (kind, method): (&str, &str),
+    row: &Value,
+) -> Result<(String, Vec<Value>), Failed> {
+    let names = &client.names;
+    let asked = row["at"].as_str().unwrap_or(&names.document);
+    // A place is a range, `2:1-2:1`, after the file when that is another.
+    let (path, stopped) = match asked.rsplit_once('-') {
+        Some((start, _)) if kind == "inline_values" => names.place_of(start),
+        _ => (asked.to_string(), String::new()),
+    };
+    let text = names.text(&path);
+    let mut params = json!({"textDocument": {"uri": uri::of(&names.path(&path))}});
+    if let Some(range) = row["range"].as_str() {
+        params["range"] = names.range(&path, range).ok_or("no range in a row")?;
+    }
+    if kind == "inline_values" {
+        let start = names.position(&path, &stopped).ok_or("no place in a row")?;
+        let stopped = json!({"start": start, "end": start});
+        params["context"] = json!({"frameId": 1, "stoppedLocation": stopped});
+    }
+    let answer = client.ask(method, params)?;
+    Ok((path, written(kind, &text, &answer)))
 }
 
 /// The items of an answer by where each is.
