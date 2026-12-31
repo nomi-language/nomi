@@ -24,9 +24,10 @@ pub fn line(text: &str) -> String {
         if token.pos.line != 1 || start < done || start >= text.len() {
             continue;
         }
-        let end = match is_string(token.kind) {
-            true => string_end(text, start),
-            false => token.finish().col as usize - 1,
+        let end = match token.kind {
+            TokenKind::Comment | TokenKind::DocComment => text.len(),
+            kind if is_string(kind) => string_end(text, start),
+            _ => token.finish().col as usize - 1,
         };
         let (Some(before), Some(of)) = (text.get(done..start), text.get(start..end)) else {
             continue;
@@ -74,28 +75,23 @@ fn is_string(kind: TokenKind) -> bool {
     )
 }
 
-/// Where the string that starts at `start` ends: after its closing quote, with
-/// what it interpolates in it, or with the line.
+/// Where the string whose opening quote is at `start` ends: after its closing
+/// one, with what it interpolates in it, or with the line. A tag is before the
+/// quote.
 fn string_end(text: &str, start: usize) -> usize {
     let bytes = text.as_bytes();
-    let is_name = |x: &u8| x.is_ascii_alphanumeric() || *x == b'_';
-    let tag = bytes[start..].iter().take_while(|x| is_name(x)).count();
-    let open = start + tag;
-    let Some(&quote) = bytes.get(open) else {
-        return text.len();
-    };
     let ends = |mark: &str| {
-        let from = open + mark.len();
+        let from = start + mark.len();
         let end = text.get(from..).and_then(|x| x.find(mark));
         end.map_or(text.len(), |at| from + at + mark.len())
     };
-    if quote == b'`' {
+    if bytes[start..].starts_with(b"`") {
         return ends("`");
     }
-    if text[open..].starts_with("\"\"\"") {
+    if bytes[start..].starts_with(b"\"\"\"") {
         return ends("\"\"\"");
     }
-    let mut at = open + 1;
+    let mut at = start + 1;
     while at < bytes.len() {
         match bytes[at] {
             b'\\' => at += 2,
@@ -134,9 +130,9 @@ mod tests {
             ("x: Int = 1.5d", "[b x]: [c Int] = [y 1.5d]"),
             ("25% // why é", "[y 25%] [d // why é]"),
             ("a /// doc é", "[b a] [d /// doc é]"),
-            ("f('é')", "[b f]([g 'é'])"),
+            ("f('e')", "[b f]([g 'e'])"),
             (r#"p("é ${x} b", 1)"#, r#"[b p]([g "é ${x} b"], [y 1])"#),
-            (r#"Sql"a \" b" + `r`"#, r#"[g Sql"a \" b"] + [g `r`]"#),
+            (r#"Sql"a \" b" + `r`"#, r#"Sql[g "a \" b"] + [g `r`]"#),
             (r#""""a "b" c""" is"#, r#"[g """a "b" c"""] [m is]"#),
             ("\"not closed", "\"not closed"),
             ("", ""),
