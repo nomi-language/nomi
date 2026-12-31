@@ -2856,6 +2856,13 @@ does
 |ok tests/16-concurrency/concurrent_runtime_test.nomi :: a timeout cancels tasks waiting on a stream
 |ok tests/16-concurrency/concurrent_runtime_test.nomi :: sibling cancellation is observable under a virtual clock / a short-circuit cancels its siblings instead of waiting for them
 |ok tests/16-concurrency/concurrent_runtime_test.nomi :: sibling cancellation is observable under a virtual clock / cancellation reaches tasks nested inside a canceled sibling
+|ok tests/16-concurrency/deferred_calls_run_whole_test.nomi :: a deferred call runs whole / when a cancel comes while it runs at the end of a function
+|ok tests/16-concurrency/deferred_calls_run_whole_test.nomi :: a deferred call runs whole / when a cancel is pending as it starts
+|ok tests/16-concurrency/deferred_calls_run_whole_test.nomi :: a deferred call runs whole / when a cancel comes while it runs at the end of a block in a function
+|ok tests/16-concurrency/deferred_calls_run_whole_test.nomi :: a deferred call runs whole / when a cancel comes while it runs at a `return`
+|ok tests/16-concurrency/deferred_calls_run_whole_test.nomi :: a deferred call runs whole / when a cancel comes while it runs on an error
+|ok tests/16-concurrency/deferred_calls_run_whole_test.nomi :: a deferred call runs whole / when a time limit runs out while it runs
+|ok tests/16-concurrency/deferred_calls_run_whole_test.nomi :: the end of a `concurrent` block is no deferred call / a cancel ends its wait for a task that never ends
 |ok tests/16-concurrency/jobs/jobs_test.nomi :: a worker over an in-memory store / it runs a job enqueued after it starts
 |ok tests/16-concurrency/jobs/jobs_test.nomi :: a worker over an in-memory store / it runs a job enqueued before it starts
 |ok tests/16-concurrency/jobs/jobs_test.nomi :: a worker over an in-memory store / a completed job is marked completed
@@ -2972,7 +2979,7 @@ does
 |ok tests/16-concurrency/task_scope/task_scope_test.nomi :: on an actor's scope / a task ends with its actor
 |ok tests/16-concurrency/unobserved_failure_test.nomi :: a trap no code read fails the block at its end
 |ok tests/16-concurrency/unobserved_failure_test.nomi :: a trap read with Task.outcome does not fail the block
-|test result: ok. 190 passed, 0 failed
+|test result: ok. 197 passed, 0 failed
 |
 |(stderr)
 |nomi: an actor's change trapped: line 102: `String.to_int("none")` found nothing
@@ -3042,7 +3049,7 @@ does
 |
 |(status Some(0))
 |
-== test-repository repository: test tests/20-data-access
+== test-repository repository: test --timeout 120s tests/20-data-access
 does
 |ok tests/20-data-access/csv_test.nomi :: records round-trip through encode and decode
 |ok tests/20-data-access/csv_test.nomi :: embedded quotes are doubled and read back once
