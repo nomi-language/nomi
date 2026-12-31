@@ -82,6 +82,8 @@ pub struct Program {
     /// Whether a subtype's rule that fails fails its caller too. In a run it
     /// says that the value does not hold it.
     pub(crate) rules_fail: bool,
+    /// Whether an update makes a new value where it could change the old one.
+    pub(crate) copies: bool,
 }
 
 impl Program {
@@ -145,6 +147,7 @@ impl Program {
             read_locales: Box::new(Program::carried_locales),
             kept: None,
             rules_fail: false,
+            copies: false,
             phrases: OnceLock::new(),
             embedded: HashMap::new(),
             marks: None,
@@ -197,6 +200,15 @@ impl Program {
         let running = running.clone();
         program.read_locales_with(move || running.shared_locales().clone());
         Ok(program)
+    }
+
+    /// The program with no value changed in place. It answers what the program
+    /// does, more slowly; one that does not changes a value that something
+    /// still reads.
+    pub fn copying(mut self) -> Program {
+        self.copies = true;
+        self.unlink();
+        self
     }
 
     /// The program with its functions to be linked for a debugger.

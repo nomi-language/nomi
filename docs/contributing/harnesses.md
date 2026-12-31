@@ -8,7 +8,9 @@ verification rules.
 **Harnesses.** Fuzzers and tests hold the implementation to properties.
 Each harness's doc comment, in the file named here, gives its inputs, its
 known-gaps list, its commands and its environment variables. A fuzz target
-runs as `go test ./<pkg> -run '^$' -fuzz '^<Name>$' -fuzztime 5m`. A
+runs as `go test ./<pkg> -run '^$' -fuzz '^<Name>$' -fuzztime 5m`. Lowering,
+running and formatting have Rust targets too, over the same saved inputs
+("Fuzz targets" below). A
 harness named with `NOMI_CORPUS_WALKS=full` walks a fixed sample of the
 corpus by default and every input under the variable
 (`internal/rotation`'s `CorpusWalk`).
@@ -536,6 +538,42 @@ NOMI_NUM_CASES=/tmp/numcases.jsonl cargo test --manifest-path rust/Cargo.toml -p
 
 A new operation needs a case in the Go test and an arm in `cases.rs`, which
 fails on an operation it does not know.
+
+### Fuzz targets
+
+Three crates have a fuzz target, each in its `tests/fuzz.rs`. A target has the
+name of the Go one whose saved inputs it reads from
+`vmhost/testdata/fuzz/<Target>/`, and holds the same rule. In each, a panic
+breaks the rule too.
+
+- `FuzzFormatKeepsMeaning` (`nomi-format`): the formatted text parses to the
+  same tree, has the same comments, formats to itself, and gets the same
+  errors from the checker. `GAPS` lists the known breaks, and a test fails
+  for an entry that breaks nothing.
+- `FuzzFrontEndAcceptsSoItLowers` (`nomi-compile`): a program that is refused
+  has an error with a place. One that is taken has a type for each value and
+  no function that is left out.
+- `FuzzLoweredProgramsRun` (`nomi-vm`): the engine runs what is lowered to an
+  end of the program's own, and a program that has to end does so within a
+  number of steps. It does the same when each update makes a new value
+  (`Program::copying`), and from the image that `nomi build` writes.
+
+A target is an ordinary test. It replays the saved inputs, and then makes new
+ones, each from its number: programs that a generator writes by their types,
+and the programs of the repository, laid out another way or with a mistake.
+`NOMI_FUZZ` says how many it makes, 60 without it, or which, as `5000..9000`:
+
+```sh
+NOMI_FUZZ=5000 cargo test --release --manifest-path rust/Cargo.toml -p nomi-format --test fuzz -- --nocapture
+NOMI_FUZZ=5000 cargo test --release --manifest-path rust/Cargo.toml -p nomi-compile --test fuzz -- --nocapture
+NOMI_FUZZ=5000 cargo test --release --manifest-path rust/Cargo.toml -p nomi-vm --test fuzz -- --nocapture
+```
+
+Each prints how many inputs came to each class. One that breaks the rule is
+written to `rust/target/tmp/fuzz/<Target>/` in the form of a saved input. Made
+small and moved to the saved inputs, it is replayed from then on, by the Go
+target too. What the targets share is `rust/nomi-syntax/tests/fuzz/`: the
+reader of saved inputs, the loop, the generators and the seeds.
 
 ### Committed cases
 

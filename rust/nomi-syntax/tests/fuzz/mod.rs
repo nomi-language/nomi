@@ -1,0 +1,341 @@
+//! What the fuzz targets of several crates share.
+//!
+//! A target is a rule and the inputs that it holds the rule to. An input is a
+//! source text. With `// FILE: <path>` lines it is several files, the first of
+//! them the entry; without, it is one file, `main.nomi` ([`Files`]).
+//!
+//! A target has two tests. One goes through its saved inputs ([`replay`]),
+//! each a text that once broke the rule. The other makes new ones, each from
+//! its number alone ([`generate`]): `NOMI_FUZZ` is how many, or which, as
+//! `NOMI_FUZZ=2000` and `NOMI_FUZZ=5000..9000` say, and [`COUNT`] without it.
+//! What goes on in an input is bounded by counts, so a run ends.
+//!
+//! An input that breaks the rule is written below Cargo's `target/tmp/fuzz`, in
+//! the form of the saved ones. To keep it, make it small and move it to
+//! [`SAVED`]; each file there is replayed.
+//!
+//! [`programs`] writes well-typed programs, [`layout`] lays a text out
+//! another way, and [`mutate`] breaks one of the [`seeds`].
+
+use std::any::Any;
+use std::collections::BTreeMap;
+use std::ops::Range;
+use std::panic::{catch_unwind, AssertUnwindSafe};
+use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicUsize, Ordering};
+use std::sync::Mutex;
+
+pub mod layout;
+pub mod mutate;
+pub mod programs;
+pub mod random;
+pub mod seeds;
+
+/// Where the saved inputs of each target are, in a directory of its name.
+const SAVED: &str = "vmhost/testdata/fuzz";
+
+const FUZZ: &str = "NOMI_FUZZ";
+
+/// How many inputs a target makes when nothing says.
+const COUNT: u64 = 60;
+
+/// The first line of a saved input.
+const HEADER: &str = "go test fuzz v1";
+
+/// How many of the inputs that break the rule are shown whole.
+const SHOWN: usize = 5;
+
+/// The depth of an expression is the depth of the calls that read it.
+const STACK: usize = 256 << 20;
+
+#[derive(Clone)]
+pub struct Input {
+    pub name: String,
+    pub text: Vec<u8>,
+}
+
+/// What came of an input: the name of its class, or how it breaks the rule.
+pub type Held = Result<&'static str, String>;
+
+/// How many inputs are of each class.
+pub type Tally = BTreeMap<&'static str, usize>;
+
+pub fn root() -> PathBuf {
+    Path::new(env!("CARGO_MANIFEST_DIR")).join("../..")
+}
+
+/// Holds each saved input of `target` to `rule`, which is given a directory
+/// that is not there yet, and the text.
+pub fn replay(target: &str, rule: impl Fn(&Path, &[u8]) -> Held + Sync) -> Tally {
+    let dir = root().join(SAVED).join(target);
+    let files = std::fs::read_dir(&dir).unwrap_or_else(|e| panic!("{}: {e}", dir.display()));
+    let mut files: Vec<PathBuf> = files.map(|x| x.expect("a file").path()).collect();
+    files.sort();
+    let saved = |n: u64| {
+        let path = &files[n as usize];
+        let file = std::fs::read_to_string(path).expect("a saved input is text");
+        let name = path.file_name().expect("a file has a name");
+        Input {
+            name: format!("{SAVED}/{target}/{}", name.to_string_lossy()),
+            text: decoded(&file).unwrap_or_else(|why| panic!("{}: {why}", path.display())),
+        }
+    };
+    assert!(!files.is_empty(), "{target} has no saved input");
+    each(target, 0..files.len() as u64, saved, rule)
+}
+
+/// Holds the inputs that `make` gives for the numbers that [`FUZZ`] asks for to
+/// `rule`.
+pub fn generate(
+    target: &str,
+    make: impl Fn(u64) -> Input + Sync,
+    rule: impl Fn(&Path, &[u8]) -> Held + Sync,
+) -> Tally {
+    let asked = std::env::var(FUZZ).ok();
+    let numbers = asked.as_deref().map_or(Some(0..COUNT), numbers);
+    let numbers = numbers.unwrap_or_else(|| panic!("{FUZZ} is a count, or a range as 100..200"));
+    each(target, numbers, make, rule)
+}
+
+fn numbers(asked: &str) -> Option<Range<u64>> {
+    match asked.split_once("..") {
+        Some((from, to)) => Some(from.parse().ok()?..to.parse().ok()?),
+        None => Some(0..asked.parse().ok()?),
+    }
+}
+
+fn each(
+    target: &str,
+    numbers: Range<u64>,
+    make: impl Fn(u64) -> Input + Sync,
+    rule: impl Fn(&Path, &[u8]) -> Held + Sync,
+) -> Tally {
+    // The two tests of a target run at one time.
+    static RUNS: AtomicUsize = AtomicUsize::new(0);
+    let run = RUNS.fetch_add(1, Ordering::Relaxed);
+    let dir = Path::new(env!("CARGO_TARGET_TMPDIR")).join("fuzz");
+    let work = dir.join(format!("{target}-{}-{run}", std::process::id()));
+    let all: Vec<u64> = numbers.collect();
+    let next = AtomicUsize::new(0);
+    let tally = Mutex::new(Tally::new());
+    let broken: Mutex<Vec<(Input, String)>> = Mutex::default();
+    let one = |n: u64| {
+        let input = make(n);
+        let of_it = work.join(n.to_string());
+        let held = catch_unwind(AssertUnwindSafe(|| rule(&of_it, &input.text)));
+        // An input that is no program writes nothing.
+        let _ = std::fs::remove_dir_all(&of_it);
+        match held.unwrap_or_else(|why| Err(format!("a panic: {}", said(&*why)))) {
+            Ok(class) => *tally.lock().unwrap().entry(class).or_default() += 1,
+            Err(why) => broken.lock().unwrap().push((input, why)),
+        }
+    };
+    std::thread::scope(|scope| {
+        for _ in 0..std::thread::available_parallelism().map_or(1, usize::from) {
+            let work = || {
+                while let Some(&n) = all.get(next.fetch_add(1, Ordering::Relaxed)) {
+                    one(n);
+                }
+            };
+            let thread = std::thread::Builder::new().stack_size(STACK);
+            thread.spawn_scoped(scope, work).expect("a thread");
+        }
+    });
+    let _ = std::fs::remove_dir_all(&work);
+    let tally = tally.into_inner().unwrap();
+    let mut broken = broken.into_inner().unwrap();
+    broken.sort_by(|x, y| x.0.name.cmp(&y.0.name));
+    let count = all.len();
+    println!(
+        "{target}: {count} inputs, {} broken; {tally:?}",
+        broken.len()
+    );
+    if broken.is_empty() {
+        return tally;
+    }
+    let kept = dir.join(target);
+    std::fs::create_dir_all(&kept).expect("a directory for what breaks the rule");
+    for (at, (input, why)) in broken.iter().enumerate() {
+        let path = kept.join(input.name.replace(['/', ' '], "-"));
+        std::fs::write(&path, encoded(&input.text)).expect("an input is written");
+        println!("\n{} ({}): {why}", input.name, path.display());
+        if at < SHOWN {
+            println!("{}", numbered(&String::from_utf8_lossy(&input.text)));
+        }
+    }
+    panic!("{} of {count} inputs break the rule", broken.len());
+}
+
+/// What a panic said.
+fn said(why: &(dyn Any + Send)) -> &str {
+    let text = why.downcast_ref::<String>().map(String::as_str);
+    let text = text.or_else(|| why.downcast_ref::<&str>().copied());
+    text.unwrap_or("it said nothing")
+}
+
+pub fn numbered(text: &str) -> String {
+    let lines = text.split('\n').enumerate();
+    lines.map(|(n, x)| format!("{:4} | {x}\n", n + 1)).collect()
+}
+
+/// The text of a saved input: one argument of the type `string` on a line after
+/// [`HEADER`], as Go quotes it.
+fn decoded(file: &str) -> Result<Vec<u8>, String> {
+    let mut lines = file.lines();
+    if lines.next() != Some(HEADER) {
+        return Err(format!("the first line is not {HEADER:?}"));
+    }
+    let args: Vec<&str> = lines.filter(|x| !x.is_empty()).collect();
+    let [arg] = args[..] else {
+        return Err(format!("{} arguments, and not one", args.len()));
+    };
+    let body = arg.strip_prefix("string(\"");
+    let body = body.and_then(|x| x.strip_suffix("\")"));
+    let body = body.ok_or("the argument is no string")?;
+    unquoted(body).ok_or_else(|| "an escape that is none".to_string())
+}
+
+/// `text` as [`decoded`] reads it.
+fn encoded(text: &[u8]) -> String {
+    let mut body = String::new();
+    for chunk in text.utf8_chunks() {
+        for c in chunk.valid().chars() {
+            match c {
+                '"' | '\\' => body.extend(['\\', c]),
+                '\n' => body += "\\n",
+                c if c.is_control() => body += &format!("\\u{:04x}", u32::from(c)),
+                c => body.push(c),
+            }
+        }
+        body.extend(chunk.invalid().iter().map(|x| format!("\\x{x:02x}")));
+    }
+    format!("{HEADER}\nstring(\"{body}\")\n")
+}
+
+fn unquoted(body: &str) -> Option<Vec<u8>> {
+    let mut out = Vec::with_capacity(body.len());
+    let mut rest = body;
+    while let Some(at) = rest.find('\\') {
+        out.extend(rest[..at].bytes());
+        let mut after = rest[at + 1..].chars();
+        let c = after.next()?;
+        rest = after.as_str();
+        let digits = match c {
+            'x' => 2,
+            'u' => 4,
+            'U' => 8,
+            _ => {
+                let at = "abfnrtv\\\"".find(c)?;
+                out.push(b"\x07\x08\x0c\n\r\t\x0b\\\""[at]);
+                continue;
+            }
+        };
+        let number = u32::from_str_radix(rest.get(..digits)?, 16).ok()?;
+        rest = &rest[digits..];
+        match c {
+            'x' => out.push(number as u8),
+            _ => out.extend(char::from_u32(number)?.to_string().bytes()),
+        }
+    }
+    out.extend(rest.bytes());
+    Some(out)
+}
+
+#[test]
+fn a_saved_input_is_read_as_go_writes_it() {
+    let quoted = r#"string("a\n\t\"b\\\x00\xff\u00e9\U0001f600é'")"#;
+    let file = format!("{HEADER}\n{quoted}\n");
+    let want = b"a\n\t\"b\\\x00\xff\xc3\xa9\xf0\x9f\x98\x80\xc3\xa9'";
+    assert_eq!(decoded(&file).unwrap(), want);
+    assert_eq!(decoded(&encoded(want)).unwrap(), want);
+    let why = decoded(&format!("{HEADER}\nuint(1)\n")).unwrap_err();
+    assert_eq!(why, "the argument is no string");
+}
+
+/// The files of an input, the entry first.
+#[derive(Clone)]
+pub struct Files(pub Vec<(String, Vec<u8>)>);
+
+/// How large an input is worth a check, and how many files it has.
+const MOST_BYTES: usize = 1 << 16;
+const MOST_FILES: usize = 16;
+
+impl Files {
+    /// The files of `text`. None for an input that names a file outside its
+    /// directory, or one that no program has, or that is too large.
+    pub fn of(text: &[u8]) -> Option<Files> {
+        if text.len() > MOST_BYTES {
+            return None;
+        }
+        let mut files: Vec<(String, Vec<u8>)> = Vec::new();
+        let mut current = None;
+        for line in text.split_inclusive(|&b| b == b'\n') {
+            if let Some(name) = file_marker(line) {
+                let at = files.iter().position(|x| x.0 == name);
+                current = Some(at.unwrap_or(files.len()));
+                if at.is_none() {
+                    files.push((name.to_string(), Vec::new()));
+                }
+            } else if let Some(at) = current {
+                files[at].1.extend(line);
+            }
+        }
+        if files.is_empty() {
+            return Some(Files(vec![("main.nomi".into(), text.to_vec())]));
+        }
+        let is_one = |name: &str| {
+            let is_inside = !name.starts_with('/') && !name.contains("..") && !name.contains("//");
+            let mut ends = [".nomi", ".go", "go.mod", "/nomi.toml"].into_iter();
+            is_inside && (name == "nomi.toml" || ends.any(|x| name.ends_with(x)))
+        };
+        let is_program = files[0].0.ends_with(".nomi") && files.len() <= MOST_FILES;
+        (is_program && files.iter().all(|x| is_one(&x.0))).then_some(Files(files))
+    }
+
+    /// The files as one text, which [`Files::of`] reads.
+    pub fn text(&self) -> Vec<u8> {
+        if let [(name, text)] = &self.0[..] {
+            if name == "main.nomi" {
+                return text.clone();
+            }
+        }
+        let mut out = Vec::new();
+        for (name, text) in &self.0 {
+            out.extend(format!("// FILE: {name}\n").bytes());
+            out.extend(text);
+            if !text.ends_with(b"\n") {
+                out.push(b'\n');
+            }
+        }
+        out
+    }
+
+    /// Writes them below `dir`, and answers where the entry is.
+    pub fn write(&self, dir: &Path) -> PathBuf {
+        for (name, text) in &self.0 {
+            let path = dir.join(name);
+            let parent = path.parent().expect("a file is in a directory");
+            let made = std::fs::create_dir_all(parent).and_then(|()| std::fs::write(&path, text));
+            made.unwrap_or_else(|e| panic!("{}: {e}", path.display()));
+        }
+        dir.join(&self.0[0].0)
+    }
+
+    /// Changes each file that is Nomi.
+    pub fn each(&mut self, mut change: impl FnMut(&str) -> String) {
+        for (name, text) in &mut self.0 {
+            if let (true, Ok(old)) = (name.ends_with(".nomi"), std::str::from_utf8(text)) {
+                *text = change(old).into_bytes();
+            }
+        }
+    }
+}
+
+/// The name in a line `// FILE: name`.
+fn file_marker(line: &[u8]) -> Option<&str> {
+    let line = std::str::from_utf8(line).ok()?;
+    let name = line.strip_prefix("//")?.trim_start();
+    let name = name.strip_prefix("FILE:")?.trim();
+    let is_of_one = |c: char| c.is_ascii_alphanumeric() || "_.-/".contains(c);
+    (!name.is_empty() && name.chars().all(is_of_one)).then_some(name)
+}
