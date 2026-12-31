@@ -1,0 +1,58 @@
+# Programs that tests of the Go compiler and engine ran, and what each prints.
+# rust/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 1
+declared-cases 0
+failing 0
+C TestZeroSizedPositionalPayload_IsAPayload@414c43ae
+A check main.nomi
+E 1
+N 0
+H 56e7b9fd86c5b65bbd18736b7e129d993d416930bff019abef9bb1210719f2fd
+S -- main.nomi 467 --
+S
+S type Mark end
+S
+S type Expired end
+S
+S enum Signal
+S   Ping(Unit)
+S   Marked(Mark)
+S   embeds Expired
+S   Stop
+S end
+S
+S fn main()
+S   pairs: List<(Signal, String)> = [(Signal.Ping(Unit), "a"), (Signal.Stop, "b")]
+S   _ = pairs
+S   _ = Signal.Marked(Mark)
+S   _ = Signal.Expired
+S   f: (Unit) -> Signal = Signal.Ping
+S   _ = f
+S   n: Int = Signal.Ping(Unit)
+S   _ = n
+S   s = Signal.Stop
+S   _ = case s
+S     Signal.Ping -> 1
+S     Signal.Marked(_) -> 2
+S     Signal.Expired -> 3
+S     Signal.Stop -> 4
+S   end
+S end
+S
+S
+T --- stderr ---
+T error: type mismatch: expected Int, got Signal
+T   --> main.nomi:20:12
+T    |
+T 20 |   n: Int = Signal.Ping(Unit)
+T    |            ^^^^^^^^^^^^^^^^^
+T
+T error: variant Ping carries data; pattern needs an explicit payload (e.g. Ping(_) or Ping(name))
+T   --> main.nomi:24:5
+T    |
+T 24 |     Signal.Ping -> 1
+T    |     ^^^^^^
+T

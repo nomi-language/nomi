@@ -1,0 +1,431 @@
+# Programs that tests of the Go compiler and engine ran, and what each prints.
+# rust/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 9
+declared-cases 0
+failing 0
+C TestDocumentManager_ADependencyManifestInErrorIsOneError@bda23ecc
+A check app/main.nomi
+E 1
+N 0
+H 25e56c2f36f3498c200142e66ddad7834827fd1e4c7a9c3522ef1e04a9b51947
+S -- app/main.nomi 71 --
+S import
+S   std::io
+S   dep::util
+S end
+S
+S fn main()
+S   io.print(util.one())
+S end
+S
+S -- app/nomi.toml 88 --
+S [package]
+S name = "app"
+S entry_points = ["main"]
+S
+S [dependencies]
+S dep = { dir = "../dep" }
+S
+S -- dep/nomi.toml 22 --
+S [package
+S name = "dep"
+S
+S -- dep/util.nomi 33 --
+S pub fn one() -> String
+S   "1"
+S end
+S
+S -- lox/interpreter.nomi 127 --
+S import lox::value.Value
+S
+S pub fn run(src: String) -> Value
+S   Value{text: src}
+S end
+S
+S test "run"
+S   assert run("1").text == "1"
+S end
+S
+S -- lox/main.nomi 127 --
+S import
+S   std::io
+S   lox::interpreter
+S   lox::value.Value
+S end
+S
+S fn main()
+S   v: Value = interpreter.run("1")
+S   io.print(v.text)
+S end
+S
+S -- lox/value.nomi 36 --
+S pub struct Value
+S   text: String
+S end
+S
+S
+T --- stderr ---
+T error: toml: line 2: expected '.' or ']' to end table name, but got '\n' instead
+T  --> dep/nomi.toml:2:1
+T   |
+T 2 | name = "dep"
+T   | ^^^^^^^^^^^^
+T   = note: [dependencies] dep of <dir>/app/nomi.toml names this package: app/nomi.toml:6:1
+T
+C TestDocumentManager_AManifestEditedIntoErrorIsOneError@c963a16d
+A check lox/main.nomi
+E 0
+N 0
+H a323bf90aae8d4c78ccd3194c0d963a38eb50791e894182b83f152bd6ecb8b00
+S -- lox/interpreter.nomi 127 --
+S import lox::value.Value
+S
+S pub fn run(src: String) -> Value
+S   Value{text: src}
+S end
+S
+S test "run"
+S   assert run("1").text == "1"
+S end
+S
+S -- lox/main.nomi 127 --
+S import
+S   std::io
+S   lox::interpreter
+S   lox::value.Value
+S end
+S
+S fn main()
+S   v: Value = interpreter.run("1")
+S   io.print(v.text)
+S end
+S
+S -- lox/nomi.toml 47 --
+S [package]
+S name = "lox"
+S entry_points = ["main"]
+S
+S -- lox/value.nomi 36 --
+S pub struct Value
+S   text: String
+S end
+S
+S
+T ok lox/main.nomi
+T
+C TestDocumentManager_AManifestInErrorIsOneError@68bd0a08
+A check lox/interpreter.nomi
+E 1
+N 0
+H 73e17255d5d6c02322d9812bbbd16ab3985dd775f1b54ab67c09c550c940ac79
+S -- lox/interpreter.nomi 127 --
+S import lox::value.Value
+S
+S pub fn run(src: String) -> Value
+S   Value{text: src}
+S end
+S
+S test "run"
+S   assert run("1").text == "1"
+S end
+S
+S -- lox/main.nomi 127 --
+S import
+S   std::io
+S   lox::interpreter
+S   lox::value.Value
+S end
+S
+S fn main()
+S   v: Value = interpreter.run("1")
+S   io.print(v.text)
+S end
+S
+S -- lox/nomi.toml 46 --
+S [module]
+S name = "lox"
+S entry_points = ["main"]
+S
+S -- lox/value.nomi 36 --
+S pub struct Value
+S   text: String
+S end
+S
+S
+T --- stderr ---
+T error: nomi.toml has no [module] table; its tables are [dependencies], [effects], [i18n], [money], [package], and its tools' tables, each named for the package or a dependency
+T  --> lox/nomi.toml:1:1
+T   |
+T 1 | [module]
+T   | ^^^^^^^^
+T
+C TestDocumentManager_AManifestInErrorIsOneError@8e2a1dba
+A check lox/main.nomi
+E 1
+N 0
+H 3247a12f4b0239b8eecdd3875821ab4b4e54f8385e764106c96312bd50f4503f
+S -- lox/interpreter.nomi 127 --
+S import lox::value.Value
+S
+S pub fn run(src: String) -> Value
+S   Value{text: src}
+S end
+S
+S test "run"
+S   assert run("1").text == "1"
+S end
+S
+S -- lox/main.nomi 127 --
+S import
+S   std::io
+S   lox::interpreter
+S   lox::value.Value
+S end
+S
+S fn main()
+S   v: Value = interpreter.run("1")
+S   io.print(v.text)
+S end
+S
+S -- lox/nomi.toml 22 --
+S [package
+S name = "lox"
+S
+S -- lox/value.nomi 36 --
+S pub struct Value
+S   text: String
+S end
+S
+S
+T --- stderr ---
+T error: toml: line 2: expected '.' or ']' to end table name, but got '\n' instead
+T  --> lox/nomi.toml:2:1
+T   |
+T 2 | name = "lox"
+T   | ^^^^^^^^^^^^
+T
+C TestDocumentManager_AManifestInErrorIsOneError@a02c9d64
+A check lox/main.nomi
+E 1
+N 0
+H 73e17255d5d6c02322d9812bbbd16ab3985dd775f1b54ab67c09c550c940ac79
+S -- lox/interpreter.nomi 127 --
+S import lox::value.Value
+S
+S pub fn run(src: String) -> Value
+S   Value{text: src}
+S end
+S
+S test "run"
+S   assert run("1").text == "1"
+S end
+S
+S -- lox/main.nomi 127 --
+S import
+S   std::io
+S   lox::interpreter
+S   lox::value.Value
+S end
+S
+S fn main()
+S   v: Value = interpreter.run("1")
+S   io.print(v.text)
+S end
+S
+S -- lox/nomi.toml 46 --
+S [module]
+S name = "lox"
+S entry_points = ["main"]
+S
+S -- lox/value.nomi 36 --
+S pub struct Value
+S   text: String
+S end
+S
+S
+T --- stderr ---
+T error: nomi.toml has no [module] table; its tables are [dependencies], [effects], [i18n], [money], [package], and its tools' tables, each named for the package or a dependency
+T  --> lox/nomi.toml:1:1
+T   |
+T 1 | [module]
+T   | ^^^^^^^^
+T
+C TestDocumentManager_AManifestInErrorIsOneError@cb30007f
+A check lox/interpreter.nomi
+E 1
+N 0
+H c48b01b89a4c68ddb5b558c31ee5762def0723a469229a3bcede6ac1e93d0551
+S -- lox/interpreter.nomi 127 --
+S import lox::value.Value
+S
+S pub fn run(src: String) -> Value
+S   Value{text: src}
+S end
+S
+S test "run"
+S   assert run("1").text == "1"
+S end
+S
+S -- lox/main.nomi 127 --
+S import
+S   std::io
+S   lox::interpreter
+S   lox::value.Value
+S end
+S
+S fn main()
+S   v: Value = interpreter.run("1")
+S   io.print(v.text)
+S end
+S
+S -- lox/nomi.toml 34 --
+S [package]
+S entry_points = ["main"]
+S
+S -- lox/value.nomi 36 --
+S pub struct Value
+S   text: String
+S end
+S
+S
+T --- stderr ---
+T error: [package] name is required (non-empty, non-whitespace)
+T  --> lox/nomi.toml:1:1
+T   |
+T 1 | [package]
+T   | ^^^^^^^^^
+T
+C TestDocumentManager_AManifestInErrorIsOneError@d001f499
+A check lox/interpreter.nomi
+E 1
+N 0
+H 3247a12f4b0239b8eecdd3875821ab4b4e54f8385e764106c96312bd50f4503f
+S -- lox/interpreter.nomi 127 --
+S import lox::value.Value
+S
+S pub fn run(src: String) -> Value
+S   Value{text: src}
+S end
+S
+S test "run"
+S   assert run("1").text == "1"
+S end
+S
+S -- lox/main.nomi 127 --
+S import
+S   std::io
+S   lox::interpreter
+S   lox::value.Value
+S end
+S
+S fn main()
+S   v: Value = interpreter.run("1")
+S   io.print(v.text)
+S end
+S
+S -- lox/nomi.toml 22 --
+S [package
+S name = "lox"
+S
+S -- lox/value.nomi 36 --
+S pub struct Value
+S   text: String
+S end
+S
+S
+T --- stderr ---
+T error: toml: line 2: expected '.' or ']' to end table name, but got '\n' instead
+T  --> lox/nomi.toml:2:1
+T   |
+T 2 | name = "lox"
+T   | ^^^^^^^^^^^^
+T
+C TestDocumentManager_AManifestInErrorIsOneError@d5cb85f5
+A check lox/main.nomi
+E 1
+N 0
+H c48b01b89a4c68ddb5b558c31ee5762def0723a469229a3bcede6ac1e93d0551
+S -- lox/interpreter.nomi 127 --
+S import lox::value.Value
+S
+S pub fn run(src: String) -> Value
+S   Value{text: src}
+S end
+S
+S test "run"
+S   assert run("1").text == "1"
+S end
+S
+S -- lox/main.nomi 127 --
+S import
+S   std::io
+S   lox::interpreter
+S   lox::value.Value
+S end
+S
+S fn main()
+S   v: Value = interpreter.run("1")
+S   io.print(v.text)
+S end
+S
+S -- lox/nomi.toml 34 --
+S [package]
+S entry_points = ["main"]
+S
+S -- lox/value.nomi 36 --
+S pub struct Value
+S   text: String
+S end
+S
+S
+T --- stderr ---
+T error: [package] name is required (non-empty, non-whitespace)
+T  --> lox/nomi.toml:1:1
+T   |
+T 1 | [package]
+T   | ^^^^^^^^^
+T
+C TestDocumentManager_AManifestInErrorIsOneError@ff01c5ba
+A check lox/interpreter.nomi
+E 0
+N 0
+H cd089c0832b8939a89ff3ea7ecb6859a56a61021517dda8939595ff1a6ba36a1
+S -- lox/interpreter.nomi 127 --
+S import lox::value.Value
+S
+S pub fn run(src: String) -> Value
+S   Value{text: src}
+S end
+S
+S test "run"
+S   assert run("1").text == "1"
+S end
+S
+S -- lox/main.nomi 127 --
+S import
+S   std::io
+S   lox::interpreter
+S   lox::value.Value
+S end
+S
+S fn main()
+S   v: Value = interpreter.run("1")
+S   io.print(v.text)
+S end
+S
+S -- lox/nomi.toml 47 --
+S [package]
+S name = "lox"
+S entry_points = ["main"]
+S
+S -- lox/value.nomi 36 --
+S pub struct Value
+S   text: String
+S end
+S
+S
+T ok lox/interpreter.nomi
+T

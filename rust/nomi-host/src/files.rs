@@ -213,6 +213,12 @@ impl FileSystem {
         memory.map_or(Vec::new(), Memory::files)
     }
 
+    /// The path of each file whose contents were read in one in memory.
+    pub fn read(&self) -> Vec<String> {
+        let memory = self.backend().ok().and_then(|x| x.sandbox());
+        memory.map_or(Vec::new(), Memory::read)
+    }
+
     fn over(memory: Memory) -> Shared<FileSystem> {
         FileSystem::of(Some(Box::new(View::whole(Shared::new(memory)))), false)
     }

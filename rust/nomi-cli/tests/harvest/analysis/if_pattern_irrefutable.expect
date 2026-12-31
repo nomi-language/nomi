@@ -1,0 +1,385 @@
+# Programs that tests of the Go compiler and engine ran, and what each prints.
+# rust/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 13
+declared-cases 0
+failing 0
+C TestIfPattern_IrrefutableIsRejected@0d625828
+A check main.nomi
+E 1
+N 0
+H 8db420f3adc5b12a8d9763cafdab6f4819e488ea20fb1a0890b3ef581ffbf6da
+S -- main.nomi 141 --
+S type Meters Int end
+S
+S struct Pair
+S     a: Int
+S     b: Int
+S end
+S
+S enum Only
+S     V(Int)
+S end
+S
+S fn f(n: Int) -> Int
+S     if a = n then a + 1 else 0
+S end
+S
+S
+T --- stderr ---
+T error: this pattern always matches a value of type Int, so the `if` has nothing to test; bind it on its own line with `pattern = value`
+T   --> main.nomi:13:8
+T    |
+T 13 |     if a = n then a + 1 else 0
+T    |        ^
+T
+C TestIfPattern_IrrefutableIsRejected@151a8985
+A check main.nomi
+E 1
+N 0
+H 5e2b367bc5013ca332cfdaec430ad8435b34f3c9ae363abbe81a07925ea20d79
+S -- main.nomi 147 --
+S type Meters Int end
+S
+S struct Pair
+S     a: Int
+S     b: Int
+S end
+S
+S enum Only
+S     V(Int)
+S end
+S
+S fn f() -> Int
+S     x = 3
+S     if x = 0 then return 1
+S     x
+S end
+S
+S
+T --- stderr ---
+T error: this pattern always matches a value of type Int, so the `if` has nothing to test; bind it on its own line with `pattern = value`
+T   --> main.nomi:14:8
+T    |
+T 14 |     if x = 0 then return 1
+T    |        ^
+T    = help: `if x = ...` binds a new `x`; to compare the existing `x` with the value, write `if x == ...`
+T
+C TestIfPattern_IrrefutableIsRejected@241fa868
+A check main.nomi
+E 1
+N 0
+H 91b80c09422cbdcbec1ee0bfe5ed15ca4048eaf23d7dcdfe8d057783baa2f3fa
+S -- main.nomi 154 --
+S type Meters Int end
+S
+S struct Pair
+S     a: Int
+S     b: Int
+S end
+S
+S enum Only
+S     V(Int)
+S end
+S
+S fn f(w: Meters) -> Int
+S     if Meters(m) = w then return m
+S     0
+S end
+S
+S
+T --- stderr ---
+T error: this pattern always matches a value of type Meters, so the `if` has nothing to test; bind it on its own line with `pattern = value`
+T   --> main.nomi:13:8
+T    |
+T 13 |     if Meters(m) = w then return m
+T    |        ^^^^^^
+T
+C TestIfPattern_IrrefutableIsRejected@26487ae7
+A check main.nomi
+E 1
+N 0
+H 1026c54bcb9b35b1defdb6722e0c745243aad8874d3a9fb614db41660ea6d046
+S -- main.nomi 143 --
+S type Meters Int end
+S
+S struct Pair
+S     a: Int
+S     b: Int
+S end
+S
+S enum Only
+S     V(Int)
+S end
+S
+S fn f(n: Int) -> Int
+S     if _ = n then return 1
+S     0
+S end
+S
+S
+T --- stderr ---
+T error: this pattern always matches a value of type Int, so the `if` has nothing to test; bind it on its own line with `pattern = value`
+T   --> main.nomi:13:8
+T    |
+T 13 |     if _ = n then return 1
+T    |        ^
+T
+C TestIfPattern_IrrefutableIsRejected@708d73ab
+A check main.nomi
+E 1
+N 0
+H c37a5f414a4fcc5179d1ce97361e4425147232fae136b8c9428fb1fbfe78eae4
+S -- main.nomi 159 --
+S type Meters Int end
+S
+S struct Pair
+S     a: Int
+S     b: Int
+S end
+S
+S enum Only
+S     V(Int)
+S end
+S
+S fn f(p: (Int, Int)) -> Int
+S     if (a, b) = p then return a + b
+S     0
+S end
+S
+S
+T --- stderr ---
+T error: this pattern always matches a value of type (Int, Int), so the `if` has nothing to test; bind it on its own line with `pattern = value`
+T   --> main.nomi:13:8
+T    |
+T 13 |     if (a, b) = p then return a + b
+T    |        ^
+T
+C TestIfPattern_IrrefutableIsRejected@7e5e21a9
+A check main.nomi
+E 1
+N 0
+H 964dbfba00e8ee8703a0fe0a20e7756ad076db37ca02c4dfc4638b0126dc425d
+S -- main.nomi 146 --
+S type Meters Int end
+S
+S struct Pair
+S     a: Int
+S     b: Int
+S end
+S
+S enum Only
+S     V(Int)
+S end
+S
+S fn f(x: String) -> Int
+S     if x = 0 then return x
+S     0
+S end
+S
+S
+T --- stderr ---
+T error: this pattern always matches a value of type Int, so the `if` has nothing to test; bind it on its own line with `pattern = value`
+T   --> main.nomi:13:8
+T    |
+T 13 |     if x = 0 then return x
+T    |        ^
+T
+C TestIfPattern_IrrefutableIsRejected@9f0750e9
+A check main.nomi
+E 1
+N 0
+H ed0f8d65c0be6c81d28c7d840caa34c6cf840b9a2cb725a20c59a2ef29fdaafa
+S -- main.nomi 143 --
+S type Meters Int end
+S
+S struct Pair
+S     a: Int
+S     b: Int
+S end
+S
+S enum Only
+S     V(Int)
+S end
+S
+S fn f(n: Int) -> Int
+S     if y = n then return y
+S     0
+S end
+S
+S
+T --- stderr ---
+T error: this pattern always matches a value of type Int, so the `if` has nothing to test; bind it on its own line with `pattern = value`
+T   --> main.nomi:13:8
+T    |
+T 13 |     if y = n then return y
+T    |        ^
+T
+C TestIfPattern_IrrefutableIsRejected@b5b197de
+A check main.nomi
+E 1
+N 0
+H 91ec9e0fc4ab796a3c000b3b677b7fc0298b8d8a3c23691fd5757661a9cfb703
+S -- main.nomi 152 --
+S type Meters Int end
+S
+S struct Pair
+S     a: Int
+S     b: Int
+S end
+S
+S enum Only
+S     V(Int)
+S end
+S
+S fn f(o: Only) -> Int
+S     if Only.V(n) = o then return n
+S     0
+S end
+S
+S
+T --- stderr ---
+T error: this pattern always matches a value of type Only, so the `if` has nothing to test; bind it on its own line with `pattern = value`
+T   --> main.nomi:13:8
+T    |
+T 13 |     if Only.V(n) = o then return n
+T    |        ^^^^
+T
+C TestIfPattern_IrrefutableIsRejected@bc4def34
+A check main.nomi
+E 1
+N 0
+H 86f5127c74b642cc690d924dc5502dab605a1f215da4f16861806a462a0aaa95
+S -- main.nomi 159 --
+S type Meters Int end
+S
+S struct Pair
+S     a: Int
+S     b: Int
+S end
+S
+S enum Only
+S     V(Int)
+S end
+S
+S fn f(p: Pair) -> Int
+S     if Pair{a:, b:} = p then return a + b
+S     0
+S end
+S
+S
+T --- stderr ---
+T error: this pattern always matches a value of type Pair, so the `if` has nothing to test; bind it on its own line with `pattern = value`
+T   --> main.nomi:13:8
+T    |
+T 13 |     if Pair{a:, b:} = p then return a + b
+T    |        ^^^^
+T
+C TestIfPattern_IrrefutableIsRejected@e4586cae
+A check main.nomi
+E 1
+N 0
+H 603033f3c1d75e34802c40891587ddd0f342ce237550129078761872aa6a8e61
+S -- main.nomi 144 --
+S type Meters Int end
+S
+S struct Pair
+S     a: Int
+S     b: Int
+S end
+S
+S enum Only
+S     V(Int)
+S end
+S
+S fn f(x: Int) -> Int
+S     if x = 0 then return -x
+S     x
+S end
+S
+S
+T --- stderr ---
+T error: this pattern always matches a value of type Int, so the `if` has nothing to test; bind it on its own line with `pattern = value`
+T   --> main.nomi:13:8
+T    |
+T 13 |     if x = 0 then return -x
+T    |        ^
+T    = help: `if x = ...` binds a new `x`; to compare the existing `x` with the value, write `if x == ...`
+T
+C TestIfPattern_RefutableIsAccepted@a647068c
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 173 --
+S type Meters Int end
+S
+S struct Pair
+S     a: Int
+S     b: Int
+S end
+S
+S enum Only
+S     V(Int)
+S end
+S
+S fn f(p: (Int, Option<Int>)) -> Int
+S     if (a, Some(b)) = p then return a + b
+S     0
+S end
+S
+S
+T ok main.nomi
+T
+C TestIfPattern_RefutableIsAccepted@d5a06693
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 157 --
+S type Meters Int end
+S
+S struct Pair
+S     a: Int
+S     b: Int
+S end
+S
+S enum Only
+S     V(Int)
+S end
+S
+S fn f(m: Option<Int>) -> Int
+S     if Some(v) = m then return v
+S     0
+S end
+S
+S
+T ok main.nomi
+T
+C TestIfPattern_RefutableIsAccepted@f3f41802
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 143 --
+S type Meters Int end
+S
+S struct Pair
+S     a: Int
+S     b: Int
+S end
+S
+S enum Only
+S     V(Int)
+S end
+S
+S fn f(n: Int) -> Int
+S     if 0 = n then return 1
+S     n
+S end
+S
+S
+T ok main.nomi
+T

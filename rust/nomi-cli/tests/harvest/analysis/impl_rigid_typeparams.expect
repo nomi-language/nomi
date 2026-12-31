@@ -1,0 +1,618 @@
+# Programs that tests of the Go compiler and engine ran, and what each prints.
+# rust/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 17
+declared-cases 0
+failing 0
+C TestImplRigidTypeParams_Accepted@3a7a3d2d
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 277 --
+S interface Named
+S     fn name(n: self) -> String
+S end
+S
+S interface Show<T>
+S     fn show(s: self, x: T) -> String
+S end
+S
+S struct Cache<T>
+S     item: T
+S end
+S
+S impl Show<T> for Cache<T> where T: Named
+S     fn show(_s: Cache<T>, x: T) -> String where T: Named
+S         Named.name(x)
+S     end
+S end
+S
+S
+T ok main.nomi
+T
+C TestImplRigidTypeParams_Accepted@44d417f8
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 720 --
+S interface Named
+S     fn name(n: self) -> String
+S end
+S
+S interface Mapper<T>
+S     fn apply<U>(m: self, f: (T) -> U) -> List<U>
+S     fn both<U, W>(m: self, f: (T) -> U, g: (T) -> W) -> (List<U>, List<W>)
+S     fn pick<U>(m: self, x: U, y: U) -> U where U: Equatable
+S end
+S
+S struct Bag<T>
+S     items: List<T>
+S end
+S
+S impl Mapper<T> for Bag<T>
+S     fn apply<V>(b: Bag<T>, f: (T) -> V) -> List<V>
+S         b.items |> Iter.map(f) |> Iter.to_list()
+S     end
+S
+S     fn both<Y, X>(b: Bag<T>, f: (T) -> X, g: (T) -> Y) -> (List<X>, List<Y>)
+S         (b.items |> Iter.map(f) |> Iter.to_list(), b.items |> Iter.map(g) |> Iter.to_list())
+S     end
+S
+S     fn pick<U>(_b: Bag<T>, x: U, y: U) -> U where U: Equatable
+S         if x == y then x else y
+S     end
+S end
+S
+S
+T ok main.nomi
+T
+C TestImplRigidTypeParams_Accepted@69e1930e
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 720 --
+S interface Named
+S     fn name(n: self) -> String
+S end
+S
+S interface Mapper<T>
+S     fn apply<U>(m: self, f: (T) -> U) -> List<U>
+S     fn both<U, W>(m: self, f: (T) -> U, g: (T) -> W) -> (List<U>, List<W>)
+S     fn pick<U>(m: self, x: U, y: U) -> U where U: Equatable
+S end
+S
+S struct Bag<T>
+S     items: List<T>
+S end
+S
+S impl Mapper<T> for Bag<T>
+S     fn apply<V>(b: Bag<T>, f: (T) -> V) -> List<V>
+S         b.items |> Iter.map(f) |> Iter.to_list()
+S     end
+S
+S     fn both<X, Y>(b: Bag<T>, f: (T) -> X, g: (T) -> Y) -> (List<X>, List<Y>)
+S         (b.items |> Iter.map(f) |> Iter.to_list(), b.items |> Iter.map(g) |> Iter.to_list())
+S     end
+S
+S     fn pick<U>(_b: Bag<T>, x: U, y: U) -> U where U: Equatable
+S         if x == y then x else y
+S     end
+S end
+S
+S
+T ok main.nomi
+T
+C TestImplRigidTypeParams_Accepted@79583a79
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 275 --
+S interface Holder<T>
+S     fn hold(h: self) -> T
+S     fn put(h: self, x: T) -> self
+S end
+S
+S struct Shelf<T>
+S     item: T
+S end
+S
+S impl Holder for Shelf<T>
+S     fn hold(s: Shelf<T>) -> T
+S         s.item
+S     end
+S
+S     fn put(_h: Shelf<T>, x: T) -> Shelf<T>
+S         Shelf{item: x}
+S     end
+S end
+S
+S
+T ok main.nomi
+T
+C TestImplRigidTypeParams_Accepted@8f12007e
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 437 --
+S interface Store<K, V>
+S     fn get(store: self, key: K) -> Option<V>
+S     fn put(store: self, key: K, value: V) -> self
+S end
+S
+S struct Cache<T>
+S     items: Map<String, T>
+S end
+S
+S impl Store<String, List<T>> for Cache<T>
+S     fn get(cache: Cache<T>, key: String) -> Option<List<T>>
+S         _ = (cache, key)
+S         None
+S     end
+S
+S     fn put(cache: Cache<T>, key: String, value: List<T>) -> Cache<T>
+S         _ = (key, value)
+S         cache
+S     end
+S end
+S
+S
+T ok main.nomi
+T
+C TestImplRigidTypeParams_Accepted@a7b30362
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 277 --
+S interface Named
+S     fn name(n: self) -> String
+S end
+S
+S interface Show<T>
+S     fn show(s: self, x: T) -> String where T: Named
+S end
+S
+S struct Cache<T>
+S     item: T
+S end
+S
+S impl Show<T> for Cache<T>
+S     fn show(_s: Cache<T>, x: T) -> String where T: Named
+S         Named.name(x)
+S     end
+S end
+S
+S
+T ok main.nomi
+T
+C TestImplRigidTypeParams_Accepted@f0b6718d
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 261 --
+S interface Pair<A, B>
+S     fn first(p: self) -> A
+S     fn second(p: self) -> B
+S end
+S
+S struct Two<A, B>
+S     a: A
+S     b: B
+S end
+S
+S impl Pair<A, B> for Two<A, B>
+S     fn first(t: Two<A, B>) -> A
+S         t.a
+S     end
+S
+S     fn second(t: Two<A, B>) -> B
+S         t.b
+S     end
+S end
+S
+S
+T ok main.nomi
+T
+C TestImplRigidTypeParams_Rejected@2ee86352
+A check main.nomi
+E 1
+N 0
+H 04814ade59f32dd32aaca3115e74ebf35848068fab552bb38d06b3ef0c5cfedb
+S -- main.nomi 262 --
+S interface Named
+S     fn name(n: self) -> String
+S end
+S
+S interface Show<T>
+S     fn show(s: self, x: T) -> String
+S end
+S
+S struct Cache<T>
+S     item: T
+S end
+S
+S impl Show<T> for Cache<T>
+S     fn show(_s: Cache<T>, x: T) -> String where T: Named
+S         Named.name(x)
+S     end
+S end
+S
+S
+T --- stderr ---
+T error: impl function 'show': `where T: Named` is not required by interface 'Show', and a call through the interface does not check it; put it on the impl block (`impl ... where T: Named`)
+T   --> main.nomi:14:8
+T    |
+T 14 |     fn show(_s: Cache<T>, x: T) -> String where T: Named
+T    |        ^^^^
+T
+C TestImplRigidTypeParams_Rejected@433e4a77
+A check main.nomi
+E 1
+N 0
+H e3600a29f8a7a66f5df4f5b1397da984b5f91c435d6131fe7cc984620355f717
+S -- main.nomi 717 --
+S interface Named
+S     fn name(n: self) -> String
+S end
+S
+S interface Mapper<T>
+S     fn apply<U>(m: self, f: (T) -> U) -> List<U>
+S     fn both<U, W>(m: self, f: (T) -> U, g: (T) -> W) -> (List<U>, List<W>)
+S     fn pick<U>(m: self, x: U, y: U) -> U where U: Equatable
+S end
+S
+S struct Bag<T>
+S     items: List<T>
+S end
+S
+S impl Mapper<T> for Bag<T>
+S     fn apply<V>(b: Bag<T>, f: (T) -> V) -> List<V>
+S         b.items |> Iter.map(f) |> Iter.to_list()
+S     end
+S
+S     fn both<X>(b: Bag<T>, f: (T) -> X, g: (T) -> X) -> (List<X>, List<X>)
+S         (b.items |> Iter.map(f) |> Iter.to_list(), b.items |> Iter.map(g) |> Iter.to_list())
+S     end
+S
+S     fn pick<U>(_b: Bag<T>, x: U, y: U) -> U where U: Equatable
+S         if x == y then x else y
+S     end
+S end
+S
+S
+T --- stderr ---
+T error: impl function 'both': parameter 3 has type (T) -> X, but interface 'Mapper' declares (T) -> W
+T   --> main.nomi:20:8
+T    |
+T 20 |     fn both<X>(b: Bag<T>, f: (T) -> X, g: (T) -> X) -> (List<X>, List<X>)
+T    |        ^^^^
+T    = help: interface 'Mapper<T>' requires `fn both(m: Bag<T>, f: (T) -> U, g: (T) -> W) -> (List<U>, List<W>)`
+T
+T error: impl function 'both': return type (List<X>, List<X>) does not match interface 'Mapper' return type (List<U>, List<W>)
+T   --> main.nomi:20:8
+T    |
+T 20 |     fn both<X>(b: Bag<T>, f: (T) -> X, g: (T) -> X) -> (List<X>, List<X>)
+T    |        ^^^^
+T    = help: interface 'Mapper<T>' requires `fn both(m: Bag<T>, f: (T) -> U, g: (T) -> W) -> (List<U>, List<W>)`
+T
+C TestImplRigidTypeParams_Rejected@4e60ebdf
+A check main.nomi
+E 1
+N 0
+H c81ecf55d4212e26007a3c184389fbd17c45b3cba99cbbe8b13ea4b1a637a3dc
+S -- main.nomi 277 --
+S interface Holder<T>
+S     fn hold(h: self) -> T
+S     fn put(h: self, x: T) -> self
+S end
+S
+S struct Shelf<T>
+S     item: T
+S end
+S
+S impl Holder for Shelf<T>
+S     fn hold(s: Shelf<T>) -> T
+S         s.item
+S     end
+S
+S     fn put(h: Shelf<T>, x: Int) -> Shelf<T>
+S         _ = x
+S         h
+S     end
+S end
+S
+S
+T --- stderr ---
+T error: impl function 'put': parameter 2 has type Int, but interface 'Holder' declares T
+T   --> main.nomi:15:8
+T    |
+T 15 |     fn put(h: Shelf<T>, x: Int) -> Shelf<T>
+T    |        ^^^
+T    = help: interface 'Holder' requires `fn put(h: Shelf<T>, x: T) -> Shelf<T>`
+T
+C TestImplRigidTypeParams_Rejected@628b7bab
+A check main.nomi
+E 1
+N 0
+H de91ce2fd4a6a5f0907d1d87a808fad4113663447462f11dd4bdafc805bde749
+S -- main.nomi 730 --
+S interface Named
+S     fn name(n: self) -> String
+S end
+S
+S interface Mapper<T>
+S     fn apply<U>(m: self, f: (T) -> U) -> List<U>
+S     fn both<U, W>(m: self, f: (T) -> U, g: (T) -> W) -> (List<U>, List<W>)
+S     fn pick<U>(m: self, x: U, y: U) -> U where U: Equatable
+S end
+S
+S struct Bag<T>
+S     items: List<T>
+S end
+S
+S impl Mapper<T> for Bag<T>
+S     fn apply<V>(b: Bag<T>, f: (T) -> V) -> List<V>
+S         b.items |> Iter.map(f) |> Iter.to_list()
+S     end
+S
+S     fn both<X, Y>(b: Bag<T>, f: (T) -> X, g: (T) -> Y) -> (List<X>, List<Y>)
+S         (b.items |> Iter.map(f) |> Iter.to_list(), b.items |> Iter.map(g) |> Iter.to_list())
+S     end
+S
+S     fn pick<U>(_b: Bag<T>, x: U, y: U) -> U where U: Equatable and Named
+S         if x == y then x else y
+S     end
+S end
+S
+S
+T --- stderr ---
+T error: impl function 'pick': `where U: Named` is not required by interface 'Mapper', and a call through the interface does not check it
+T   --> main.nomi:24:8
+T    |
+T 24 |     fn pick<U>(_b: Bag<T>, x: U, y: U) -> U where U: Equatable and Named
+T    |        ^^^^
+T
+C TestImplRigidTypeParams_Rejected@86649919
+A check main.nomi
+E 1
+N 0
+H 13e2f2accb478b34fbc489f5ebf9dad3db86490ae40dc6d3e7e3a264435a26ec
+S -- main.nomi 179 --
+S interface Pair<A, B>
+S     fn first(p: self) -> A
+S end
+S
+S struct Two<A, B>
+S     a: A
+S     b: B
+S end
+S
+S impl Pair<A, B> for Two<A, B>
+S     fn first(t: Two<A, B>) -> B
+S         t.b
+S     end
+S end
+S
+S
+T --- stderr ---
+T error: impl function 'first': return type B does not match interface 'Pair' return type A
+T   --> main.nomi:11:8
+T    |
+T 11 |     fn first(t: Two<A, B>) -> B
+T    |        ^^^^^
+T    = help: interface 'Pair<A, B>' requires `fn first(p: Two<A, B>) -> A`
+T
+C TestImplRigidTypeParams_Rejected@99dee9c1
+A check main.nomi
+E 1
+N 0
+H da5fa3a71cb48a9f53fcd1b639846ffef8eda9ba2281023afbbce566715ef496
+S -- main.nomi 417 --
+S interface Store<K, V>
+S     fn get(store: self, key: K) -> Option<V>
+S     fn put(store: self, key: K, value: V) -> self
+S end
+S
+S struct Cache<T>
+S     items: Map<String, T>
+S end
+S
+S impl Store<String, T> for Cache<T>
+S     fn get(cache: Cache<T>, key: String) -> Option<T>
+S         Map.get(cache.items, key)
+S     end
+S
+S     fn put(cache: Cache<T>, key: String, value: Int) -> Cache<T>
+S         _ = (key, value)
+S         cache
+S     end
+S end
+S
+S
+T --- stderr ---
+T error: impl function 'put': parameter 3 has type Int, but interface 'Store' declares T
+T   --> main.nomi:15:8
+T    |
+T 15 |     fn put(cache: Cache<T>, key: String, value: Int) -> Cache<T>
+T    |        ^^^
+T    = help: interface 'Store<String, T>' requires `fn put(store: Cache<T>, key: String, value: T) -> Cache<T>`
+T
+C TestImplRigidTypeParams_Rejected@a5ca58a2
+A check main.nomi
+E 1
+N 0
+H ef022d6182cba0d58d0f13f8a84671dea93a51f90cc7726a716462029e6a0881
+S -- main.nomi 439 --
+S interface Store<K, V>
+S     fn get(store: self, key: K) -> Option<V>
+S     fn put(store: self, key: K, value: V) -> self
+S end
+S
+S struct Cache<T>
+S     items: Map<String, T>
+S end
+S
+S impl Store<String, List<T>> for Cache<T>
+S     fn get(cache: Cache<T>, key: String) -> Option<List<Int>>
+S         _ = (cache, key)
+S         None
+S     end
+S
+S     fn put(cache: Cache<T>, key: String, value: List<T>) -> Cache<T>
+S         _ = (key, value)
+S         cache
+S     end
+S end
+S
+S
+T --- stderr ---
+T error: impl function 'get': return type Option<List<Int>> does not match interface 'Store' return type Option<List<T>>
+T   --> main.nomi:11:8
+T    |
+T 11 |     fn get(cache: Cache<T>, key: String) -> Option<List<Int>>
+T    |        ^^^
+T    = help: interface 'Store<String, List<T>>' requires `fn get(store: Cache<T>, key: String) -> Option<List<T>>`
+T
+C TestImplRigidTypeParams_Rejected@a935f0f0
+A check main.nomi
+E 1
+N 0
+H 03805c7ab1c09afb138956f3633e9e91261b5ff2e41e05b26e7c5738036c2207
+S -- main.nomi 450 --
+S interface Store<K, V>
+S     fn get(store: self, key: K) -> Option<V>
+S     fn put(store: self, key: K, value: V) -> self
+S end
+S
+S struct Cache<T>
+S     items: Map<String, T>
+S end
+S
+S impl Store<String, T> for Cache<T>
+S     fn get(cache: Cache<T>, key: String) -> Option<Int>
+S         _ = Map.get(cache.items, key)
+S         None
+S     end
+S
+S     fn put(cache: Cache<T>, key: String, value: T) -> Cache<T>
+S         Cache{items: Map.put(cache.items, key, value)}
+S     end
+S end
+S
+S
+T --- stderr ---
+T error: impl function 'get': return type Option<Int> does not match interface 'Store' return type Option<T>
+T   --> main.nomi:11:8
+T    |
+T 11 |     fn get(cache: Cache<T>, key: String) -> Option<Int>
+T    |        ^^^
+T    = help: interface 'Store<String, T>' requires `fn get(store: Cache<T>, key: String) -> Option<T>`
+T
+C TestImplRigidTypeParams_Rejected@d62cc97c
+A check main.nomi
+E 1
+N 0
+H 809ee8d854e4ce633cac9ef147dbdf14659208c1c3f823e9f70f4d1384b11344
+S -- main.nomi 717 --
+S interface Named
+S     fn name(n: self) -> String
+S end
+S
+S interface Mapper<T>
+S     fn apply<U>(m: self, f: (T) -> U) -> List<U>
+S     fn both<U, W>(m: self, f: (T) -> U, g: (T) -> W) -> (List<U>, List<W>)
+S     fn pick<U>(m: self, x: U, y: U) -> U where U: Equatable
+S end
+S
+S struct Bag<T>
+S     items: List<T>
+S end
+S
+S impl Mapper<T> for Bag<T>
+S     fn apply(b: Bag<T>, f: (T) -> T) -> List<T>
+S         b.items |> Iter.map(f) |> Iter.to_list()
+S     end
+S
+S     fn both<X, Y>(b: Bag<T>, f: (T) -> X, g: (T) -> Y) -> (List<X>, List<Y>)
+S         (b.items |> Iter.map(f) |> Iter.to_list(), b.items |> Iter.map(g) |> Iter.to_list())
+S     end
+S
+S     fn pick<U>(_b: Bag<T>, x: U, y: U) -> U where U: Equatable
+S         if x == y then x else y
+S     end
+S end
+S
+S
+T --- stderr ---
+T error: impl function 'apply': parameter 2 has type (T) -> T, but interface 'Mapper' declares (T) -> U
+T   --> main.nomi:16:8
+T    |
+T 16 |     fn apply(b: Bag<T>, f: (T) -> T) -> List<T>
+T    |        ^^^^^
+T    = help: interface 'Mapper<T>' requires `fn apply(m: Bag<T>, f: (T) -> U) -> List<U>`
+T
+T error: impl function 'apply': return type List<T> does not match interface 'Mapper' return type List<U>
+T   --> main.nomi:16:8
+T    |
+T 16 |     fn apply(b: Bag<T>, f: (T) -> T) -> List<T>
+T    |        ^^^^^
+T    = help: interface 'Mapper<T>' requires `fn apply(m: Bag<T>, f: (T) -> U) -> List<U>`
+T
+C TestImplRigidTypeParams_Rejected@f2a0e85a
+A check main.nomi
+E 1
+N 0
+H a16c87408f04bcfb422c99be14214aadf95da64b8fbd4ed3fa55fa6526842c8d
+S -- main.nomi 721 --
+S interface Named
+S     fn name(n: self) -> String
+S end
+S
+S interface Mapper<T>
+S     fn apply<U>(m: self, f: (T) -> U) -> List<U>
+S     fn both<U, W>(m: self, f: (T) -> U, g: (T) -> W) -> (List<U>, List<W>)
+S     fn pick<U>(m: self, x: U, y: U) -> U where U: Equatable
+S end
+S
+S struct Bag<T>
+S     items: List<T>
+S end
+S
+S impl Mapper<T> for Bag<T>
+S     fn apply(b: Bag<T>, f: (T) -> Int) -> List<Int>
+S         b.items |> Iter.map(f) |> Iter.to_list()
+S     end
+S
+S     fn both<X, Y>(b: Bag<T>, f: (T) -> X, g: (T) -> Y) -> (List<X>, List<Y>)
+S         (b.items |> Iter.map(f) |> Iter.to_list(), b.items |> Iter.map(g) |> Iter.to_list())
+S     end
+S
+S     fn pick<U>(_b: Bag<T>, x: U, y: U) -> U where U: Equatable
+S         if x == y then x else y
+S     end
+S end
+S
+S
+T --- stderr ---
+T error: impl function 'apply': parameter 2 has type (T) -> Int, but interface 'Mapper' declares (T) -> U
+T   --> main.nomi:16:8
+T    |
+T 16 |     fn apply(b: Bag<T>, f: (T) -> Int) -> List<Int>
+T    |        ^^^^^
+T    = help: interface 'Mapper<T>' requires `fn apply(m: Bag<T>, f: (T) -> U) -> List<U>`
+T
+T error: impl function 'apply': return type List<Int> does not match interface 'Mapper' return type List<U>
+T   --> main.nomi:16:8
+T    |
+T 16 |     fn apply(b: Bag<T>, f: (T) -> Int) -> List<Int>
+T    |        ^^^^^
+T    = help: interface 'Mapper<T>' requires `fn apply(m: Bag<T>, f: (T) -> U) -> List<U>`
+T

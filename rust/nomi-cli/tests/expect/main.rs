@@ -257,13 +257,17 @@ fn programs_print_what_is_recorded() -> Result<(), String> {
 fn the_programs_of_the_specification_run() -> Result<(), String> {
     let repository = repository()?;
     let commands = Commands::new(env!("CARGO_BIN_EXE_nomi-rs").into(), &repository)?;
-    let (wrong, count) = specification::run(&commands, &repository)?;
+    let counts = specification::run(&commands, &repository)?;
     commands.end()?;
-    println!("{count} programs of the specification");
-    match (wrong, count) {
-        // With fewer, the blocks are not found.
-        (0, 100..) => Ok(()),
-        (0, _) => Err(format!("the specification has {count} programs")),
+    let specification::Counts { all, built, wrong } = counts;
+    println!("{all} programs of the specification, {built} of them built");
+    match (wrong, all, built) {
+        // With fewer, the blocks are not found, or none is built. Most have a
+        // `dbg`.
+        (0, 100.., 10..) => Ok(()),
+        (0, ..) => Err(format!(
+            "the specification has {all} programs, and {built} are built"
+        )),
         _ => Err(format!("{wrong} programs do not run")),
     }
 }

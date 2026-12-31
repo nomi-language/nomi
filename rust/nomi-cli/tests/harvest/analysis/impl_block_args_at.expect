@@ -1,0 +1,37 @@
+# Programs that tests of the Go compiler and engine ran, and what each prints.
+# rust/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 1
+declared-cases 0
+failing 0
+C TestImplBlockArgsAt_MatchesTheReceiver@f8baf4d6
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 236 --
+S interface Show
+S     fn show(s: self) -> Int
+S end
+S
+S struct Pair<A, B>
+S     a: A
+S     b: B
+S end
+S
+S impl Show for Pair<B, A>
+S     fn show(_p: Pair<B, A>) -> Int
+S         1
+S     end
+S end
+S
+S fn run() -> Int
+S     p = Pair{a: 1, b: "x"}
+S     Show.show(p)
+S end
+S
+S
+T ok main.nomi
+T

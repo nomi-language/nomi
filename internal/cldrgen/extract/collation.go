@@ -11,7 +11,7 @@ import (
 	"github.com/nomi-language/nomi/internal/cldrgen"
 )
 
-// extractCollation writes data/collation from an unpacked CLDR release
+// extractCollation writes the collation directory from an unpacked CLDR release
 // (the source archive, https://github.com/unicode-org/cldr/archive/refs/tags/release-48-2.zip):
 // common/uca/FractionalUCA_SHORT.txt copied unchanged, and rules.txt, the
 // rules of every collation type cldrgen compiles from common/collation/*.xml

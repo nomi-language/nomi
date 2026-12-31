@@ -1,0 +1,51 @@
+# Programs that tests of the Go compiler and engine ran, and what each prints.
+# rust/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 2
+declared-cases 0
+failing 0
+C TestImplBlockEndPos@9d531d2a
+A check main.nomi
+E 1
+N 0
+H c0e884a098e853e27162249a10e5bb002a813a623e7dd3b9c132755ca4eb8303
+S -- main.nomi 76 --
+S impl Speech for Bar
+S     fn speak(_b: self) -> String
+S         "x"
+S     end
+S end
+S
+T --- stderr ---
+T error: impl block: undefined interface 'Speech'
+T  --> main.nomi:1:1
+T   |
+T 1 | impl Speech for Bar
+T   | ^^^^
+T
+T error: `self` is a type only in an interface's signatures
+T  --> main.nomi:2:18
+T   |
+T 2 |     fn speak(_b: self) -> String
+T   |                  ^^^^
+T
+T error: unknown type "Bar"
+T  --> main.nomi:1:17
+T   |
+T 1 | impl Speech for Bar
+T   |                 ^^^
+T
+C TestInterfaceDefEndPos@7b20f7d3
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 37 --
+S interface Foo
+S     fn bar() -> Int
+S end
+S
+T ok main.nomi
+T

@@ -1,0 +1,79 @@
+# Programs that tests of the Go compiler and engine ran, and what each prints.
+# rust/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 2
+declared-cases 0
+failing 0
+C TestHole_NamesTheExpectedTypeAndWhatFits@001e30f2
+A check main.nomi
+E 1
+N 0
+H ea900f641c4b1e655a43f7d75127e6d92fb28024d2961ef0f3e3b805713da0a1
+S -- main.nomi 141 --
+S fn pick(xs: List<String>, fallback: String, count: Int) -> String
+S   label = "x"
+S   first = List.first(xs)
+S   Option.with_default(first, _)
+S end
+S
+S
+T --- stderr ---
+T error: parameter 'fallback' is never read
+T  --> main.nomi:1:27
+T   |
+T 1 | fn pick(xs: List<String>, fallback: String, count: Int) -> String
+T   |                           ^^^^^^^^
+T   = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'count' is never read
+T  --> main.nomi:1:45
+T   |
+T 1 | fn pick(xs: List<String>, fallback: String, count: Int) -> String
+T   |                                             ^^^^^
+T   = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: binding 'label' is never read
+T  --> main.nomi:2:3
+T   |
+T 2 |   label = "x"
+T   |   ^^^^^
+T   = help: prefix it with '_' if the value is intentionally ignored
+T
+T error: `_` is a discard name, not a value
+T  --> main.nomi:4:30
+T   |
+T 4 |   Option.with_default(first, _)
+T   |                              ^
+T   = help: for a function of the missing arguments, write a lambda: `fn x -> Option.with_default(first, x)`
+T   = help: as a hole, it stands for a value of type `String`
+T   = help: in scope with that type: `label`, `fallback`
+T
+C TestHole_NamesTheTypeWhenNothingFits@3c658ad5
+A check main.nomi
+E 1
+N 0
+H 6679941ecc83d204604c9be081a508e2fe695be001eccd10e766dcf0d9c5e917
+S -- main.nomi 47 --
+S fn f(n: Int) -> String
+S   x: String = _
+S   x
+S end
+S
+S
+T --- stderr ---
+T error: parameter 'n' is never read
+T  --> main.nomi:1:6
+T   |
+T 1 | fn f(n: Int) -> String
+T   |      ^
+T   = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: `_` is a discard name, not a value
+T  --> main.nomi:2:15
+T   |
+T 2 |   x: String = _
+T   |               ^
+T   = help: as a hole, it stands for a value of type `String`
+T

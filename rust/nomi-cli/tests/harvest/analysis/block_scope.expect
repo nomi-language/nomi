@@ -1,0 +1,910 @@
+# Programs that tests of the Go compiler and engine ran, and what each prints.
+# rust/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 38
+declared-cases 0
+failing 0
+C TestBlockScope_BindingDoesNotLeak@129cf7e3
+A check main.nomi
+E 1
+N 0
+H f82c994d2da8283af185f15efbdc5e1b43ef03bb3fce8ffa32f9ca64a3e99b2c
+S -- main.nomi 110 --
+S fn main()
+S flag = True
+S total = 1
+S if flag then
+S Unit
+S else
+S inner = total + 1
+S _ = inner
+S end
+S _ = inner
+S _ = flag
+S end
+S
+S
+T --- stderr ---
+T error: undefined variable 'inner'
+T   --> main.nomi:10:5
+T    |
+T 10 | _ = inner
+T    |     ^^^^^
+T
+C TestBlockScope_BindingDoesNotLeak@444ef921
+A check main.nomi
+E 1
+N 0
+H 2aa6b6d3d16dc381dea977071df7a9a0f15d40620f1a54f1d15ef141a28cb3ef
+S -- main.nomi 138 --
+S fn main()
+S flag = True
+S total = 1
+S if flag then
+S Unit
+S else if total > 0 then
+S inner = total + 1
+S _ = inner
+S else
+S Unit
+S end
+S _ = inner
+S _ = flag
+S end
+S
+S
+T --- stderr ---
+T error: undefined variable 'inner'
+T   --> main.nomi:12:5
+T    |
+T 12 | _ = inner
+T    |     ^^^^^
+T
+C TestBlockScope_BindingDoesNotLeak@624ed94a
+A check main.nomi
+E 1
+N 0
+H f04d7e16b36204e77f005fb4eb05690e6777a977413c0cc47df3b77292ac86cc
+S -- main.nomi 93 --
+S fn main()
+S flag = True
+S total = 1
+S begin
+S inner = total + 1
+S _ = inner
+S end
+S _ = inner
+S _ = flag
+S end
+S
+S
+T --- stderr ---
+T error: undefined variable 'inner'
+T  --> main.nomi:8:5
+T   |
+T 8 | _ = inner
+T   |     ^^^^^
+T
+C TestBlockScope_BindingDoesNotLeak@9cf5616d
+A check main.nomi
+E 1
+N 0
+H f82c994d2da8283af185f15efbdc5e1b43ef03bb3fce8ffa32f9ca64a3e99b2c
+S -- main.nomi 119 --
+S fn main()
+S flag = True
+S total = 1
+S case flag
+S True ->
+S inner = total + 1
+S _ = inner
+S False -> Unit
+S end
+S _ = inner
+S _ = flag
+S end
+S
+S
+T --- stderr ---
+T error: undefined variable 'inner'
+T   --> main.nomi:10:5
+T    |
+T 10 | _ = inner
+T    |     ^^^^^
+T
+C TestBlockScope_BindingDoesNotLeak@9e4e163c
+A check main.nomi
+E 1
+N 0
+H f82c994d2da8283af185f15efbdc5e1b43ef03bb3fce8ffa32f9ca64a3e99b2c
+S -- main.nomi 103 --
+S fn main()
+S flag = True
+S total = 1
+S begin
+S begin
+S inner = total + 1
+S _ = inner
+S end
+S end
+S _ = inner
+S _ = flag
+S end
+S
+S
+T --- stderr ---
+T error: undefined variable 'inner'
+T   --> main.nomi:10:5
+T    |
+T 10 | _ = inner
+T    |     ^^^^^
+T
+C TestBlockScope_BindingDoesNotLeak@a6495fcc
+A check main.nomi
+E 1
+N 0
+H f04d7e16b36204e77f005fb4eb05690e6777a977413c0cc47df3b77292ac86cc
+S -- main.nomi 100 --
+S fn main()
+S flag = True
+S total = 1
+S if flag then
+S inner = total + 1
+S _ = inner
+S end
+S _ = inner
+S _ = flag
+S end
+S
+S
+T --- stderr ---
+T error: undefined variable 'inner'
+T  --> main.nomi:8:5
+T   |
+T 8 | _ = inner
+T   |     ^^^^^
+T
+C TestBlockScope_BindingDoesNotLeak@f6e16718
+A check main.nomi
+E 1
+N 0
+H f04d7e16b36204e77f005fb4eb05690e6777a977413c0cc47df3b77292ac86cc
+S -- main.nomi 105 --
+S fn main()
+S flag = True
+S total = 1
+S concurrent _scope
+S inner = total + 1
+S _ = inner
+S end
+S _ = inner
+S _ = flag
+S end
+S
+S
+T --- stderr ---
+T error: undefined variable 'inner'
+T  --> main.nomi:8:5
+T   |
+T 8 | _ = inner
+T   |     ^^^^^
+T
+C TestBlockScope_BlockEndingInABindingIsUnit@d41cf4ce
+A check main.nomi
+E 1
+N 0
+H 5c5fe6c975c53fad236b43fd26a4a966bf38de955c735359169ad457aab17f45
+S -- main.nomi 72 --
+S
+S fn main()
+S   v = if True then
+S     _x = 1
+S   else
+S     2
+S   end
+S   _ = v
+S end
+S
+S
+T --- stderr ---
+T error: if/else branch type mismatch: then is Unit, else is Int
+T  --> main.nomi:6:5
+T   |
+T 6 |     2
+T   |     ^
+T
+C TestBlockScope_DiscardBindingLastIsAccepted@12d098bd
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 96 --
+S fn main()
+S flag = True
+S total = 1
+S concurrent _scope
+S _total = total + 1
+S end
+S _ = total
+S _ = flag
+S end
+S
+S
+T ok main.nomi
+T
+C TestBlockScope_DiscardBindingLastIsAccepted@29a55735
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 84 --
+S fn main()
+S flag = True
+S total = 1
+S begin
+S _total = total + 1
+S end
+S _ = total
+S _ = flag
+S end
+S
+S
+T ok main.nomi
+T
+C TestBlockScope_DiscardBindingLastIsAccepted@29d7e32d
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 92 --
+S fn main()
+S flag = True
+S total = 1
+S f = fn ->
+S _total = total + 1
+S end
+S f()
+S _ = total
+S _ = flag
+S end
+S
+S
+T ok main.nomi
+T
+C TestBlockScope_DiscardBindingLastIsAccepted@2f21859e
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 91 --
+S fn main()
+S flag = True
+S total = 1
+S if flag then
+S _total = total + 1
+S end
+S _ = total
+S _ = flag
+S end
+S
+S
+T ok main.nomi
+T
+C TestBlockScope_DiscardBindingLastIsAccepted@32de229b
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 94 --
+S fn main()
+S flag = True
+S total = 1
+S v = begin
+S _total = total + 1
+S end
+S _ = v
+S _ = total
+S _ = flag
+S end
+S
+S
+T ok main.nomi
+T
+C TestBlockScope_DiscardBindingLastIsAccepted@3cc3b3d4
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 94 --
+S fn main()
+S flag = True
+S total = 1
+S begin
+S begin
+S _total = total + 1
+S end
+S end
+S _ = total
+S _ = flag
+S end
+S
+S
+T ok main.nomi
+T
+C TestBlockScope_DiscardBindingLastIsAccepted@87c3f890
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 129 --
+S fn main()
+S flag = True
+S total = 1
+S if flag then
+S Unit
+S else if total > 0 then
+S _total = total + 1
+S else
+S Unit
+S end
+S _ = total
+S _ = flag
+S end
+S
+S
+T ok main.nomi
+T
+C TestBlockScope_DiscardBindingLastIsAccepted@b7cf9012
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 110 --
+S fn main()
+S flag = True
+S total = 1
+S case flag
+S True ->
+S _total = total + 1
+S False -> Unit
+S end
+S _ = total
+S _ = flag
+S end
+S
+S
+T ok main.nomi
+T
+C TestBlockScope_DiscardBindingLastIsAccepted@d8e2cc4f
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 101 --
+S fn main()
+S flag = True
+S total = 1
+S if flag then
+S Unit
+S else
+S _total = total + 1
+S end
+S _ = total
+S _ = flag
+S end
+S
+S
+T ok main.nomi
+T
+C TestBlockScope_OtherBodies@0a863f3a
+A check main.nomi
+E 1
+N 0
+H 05b5e5ea9578d029bbc31915868bdccbe2e81162438b6687170c040f2a1d6932
+S -- main.nomi 222 --
+S
+S struct App
+S     port: Int
+S end
+S fn boot(_startup: Startup) -> Result<App, String>
+S     Ok(App{port: 3})
+S end
+S fn main()
+S   total = App.port
+S   if True then
+S     with App.port = 4
+S     total = total + App.port
+S   end
+S   _ = total
+S end
+S
+S
+T --- stderr ---
+T error: binding 'total' is never read
+T   --> main.nomi:12:5
+T    |
+T 12 |     total = total + App.port
+T    |     ^^^^^
+T    = help: prefix it with '_' if the value is intentionally ignored
+T
+C TestBlockScope_OtherBodies@2fa54943
+A check main.nomi
+E 1
+N 0
+H 049ffd9b370ba9e6c18d473cdd0ddd331ccc7bf2e15585db70a653d6f7c3e281
+S -- main.nomi 151 --
+S
+S fn pick(m: Option<Int>) -> Int
+S   total = 1
+S   Some(n) = m else
+S     total = total + 1
+S     return 0
+S   end
+S   n + total
+S end
+S fn main()
+S   _ = pick(None)
+S end
+S
+S
+T --- stderr ---
+T error: binding 'total' is never read
+T  --> main.nomi:5:5
+T   |
+T 5 |     total = total + 1
+T   |     ^^^^^
+T   = help: prefix it with '_' if the value is intentionally ignored
+T
+C TestBlockScope_OtherBodies@d8cf9c4d
+A check main.nomi
+E 1
+N 0
+H 3ddcb27311bcb046b55b201f03f6ab81d8a663682111c47b22271d2ad8dea6a4
+S -- main.nomi 66 --
+S
+S test "t"
+S   total = 1
+S   assert total == 1
+S   total = total + 1
+S end
+S
+S
+T --- stderr ---
+T error: binding 'total' is never read
+T  --> main.nomi:5:3
+T   |
+T 5 |   total = total + 1
+T   |   ^^^^^
+T   = help: prefix it with '_' if the value is intentionally ignored
+T
+C TestBlockScope_ShadowNothingReadsIsNeverRead@0bca9118
+A check main.nomi
+E 1
+N 0
+H 4ede331732e2fba4cbc8e689d1cc4308892061f770ff352e022783145c63d78e
+S -- main.nomi 90 --
+S fn main()
+S flag = True
+S total = 1
+S if flag then
+S total = total + 1
+S end
+S _ = total
+S _ = flag
+S end
+S
+S
+T --- stderr ---
+T error: binding 'total' is never read
+T  --> main.nomi:5:1
+T   |
+T 5 | total = total + 1
+T   | ^^^^^
+T   = help: prefix it with '_' if the value is intentionally ignored
+T
+C TestBlockScope_ShadowNothingReadsIsNeverRead@28ad7ab2
+A check main.nomi
+E 1
+N 0
+H 3ee992880176796fa8e6ccf068a6fd344f7c160e1dc53d2e8799f48041b0bb56
+S -- main.nomi 128 --
+S fn main()
+S flag = True
+S total = 1
+S if flag then
+S Unit
+S else if total > 0 then
+S total = total + 1
+S else
+S Unit
+S end
+S _ = total
+S _ = flag
+S end
+S
+S
+T --- stderr ---
+T error: binding 'total' is never read
+T  --> main.nomi:7:1
+T   |
+T 7 | total = total + 1
+T   | ^^^^^
+T   = help: prefix it with '_' if the value is intentionally ignored
+T
+C TestBlockScope_ShadowNothingReadsIsNeverRead@2d87874d
+A check main.nomi
+E 1
+N 0
+H 4ede331732e2fba4cbc8e689d1cc4308892061f770ff352e022783145c63d78e
+S -- main.nomi 83 --
+S fn main()
+S flag = True
+S total = 1
+S begin
+S total = total + 1
+S end
+S _ = total
+S _ = flag
+S end
+S
+S
+T --- stderr ---
+T error: binding 'total' is never read
+T  --> main.nomi:5:1
+T   |
+T 5 | total = total + 1
+T   | ^^^^^
+T   = help: prefix it with '_' if the value is intentionally ignored
+T
+C TestBlockScope_ShadowNothingReadsIsNeverRead@7365a655
+A check main.nomi
+E 1
+N 0
+H 4ede331732e2fba4cbc8e689d1cc4308892061f770ff352e022783145c63d78e
+S -- main.nomi 91 --
+S fn main()
+S flag = True
+S total = 1
+S f = fn ->
+S total = total + 1
+S end
+S f()
+S _ = total
+S _ = flag
+S end
+S
+S
+T --- stderr ---
+T error: binding 'total' is never read
+T  --> main.nomi:5:1
+T   |
+T 5 | total = total + 1
+T   | ^^^^^
+T   = help: prefix it with '_' if the value is intentionally ignored
+T
+C TestBlockScope_ShadowNothingReadsIsNeverRead@7e0dc3a6
+A check main.nomi
+E 1
+N 0
+H f286eb9e15b545efa84f03755c5f0971c3abee9bd505457c8ed449ead4820b3c
+S -- main.nomi 109 --
+S fn main()
+S flag = True
+S total = 1
+S case flag
+S True ->
+S total = total + 1
+S False -> Unit
+S end
+S _ = total
+S _ = flag
+S end
+S
+S
+T --- stderr ---
+T error: binding 'total' is never read
+T  --> main.nomi:6:1
+T   |
+T 6 | total = total + 1
+T   | ^^^^^
+T   = help: prefix it with '_' if the value is intentionally ignored
+T
+C TestBlockScope_ShadowNothingReadsIsNeverRead@8c4e1277
+A check main.nomi
+E 1
+N 0
+H 4ede331732e2fba4cbc8e689d1cc4308892061f770ff352e022783145c63d78e
+S -- main.nomi 93 --
+S fn main()
+S flag = True
+S total = 1
+S v = begin
+S total = total + 1
+S end
+S _ = v
+S _ = total
+S _ = flag
+S end
+S
+S
+T --- stderr ---
+T error: binding 'total' is never read
+T  --> main.nomi:5:1
+T   |
+T 5 | total = total + 1
+T   | ^^^^^
+T   = help: prefix it with '_' if the value is intentionally ignored
+T
+C TestBlockScope_ShadowNothingReadsIsNeverRead@ab5c2f18
+A check main.nomi
+E 1
+N 0
+H f286eb9e15b545efa84f03755c5f0971c3abee9bd505457c8ed449ead4820b3c
+S -- main.nomi 93 --
+S fn main()
+S flag = True
+S total = 1
+S begin
+S begin
+S total = total + 1
+S end
+S end
+S _ = total
+S _ = flag
+S end
+S
+S
+T --- stderr ---
+T error: binding 'total' is never read
+T  --> main.nomi:6:1
+T   |
+T 6 | total = total + 1
+T   | ^^^^^
+T   = help: prefix it with '_' if the value is intentionally ignored
+T
+C TestBlockScope_ShadowNothingReadsIsNeverRead@e9fed5f6
+A check main.nomi
+E 1
+N 0
+H 4ede331732e2fba4cbc8e689d1cc4308892061f770ff352e022783145c63d78e
+S -- main.nomi 95 --
+S fn main()
+S flag = True
+S total = 1
+S concurrent _scope
+S total = total + 1
+S end
+S _ = total
+S _ = flag
+S end
+S
+S
+T --- stderr ---
+T error: binding 'total' is never read
+T  --> main.nomi:5:1
+T   |
+T 5 | total = total + 1
+T   | ^^^^^
+T   = help: prefix it with '_' if the value is intentionally ignored
+T
+C TestBlockScope_ShadowNothingReadsIsNeverRead@f73350b0
+A check main.nomi
+E 1
+N 0
+H 3ee992880176796fa8e6ccf068a6fd344f7c160e1dc53d2e8799f48041b0bb56
+S -- main.nomi 100 --
+S fn main()
+S flag = True
+S total = 1
+S if flag then
+S Unit
+S else
+S total = total + 1
+S end
+S _ = total
+S _ = flag
+S end
+S
+S
+T --- stderr ---
+T error: binding 'total' is never read
+T  --> main.nomi:7:1
+T   |
+T 7 | total = total + 1
+T   | ^^^^^
+T   = help: prefix it with '_' if the value is intentionally ignored
+T
+C TestBlockScope_ShadowReadInItsBlockIsAccepted@1c78175f
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 103 --
+S fn main()
+S flag = True
+S total = 1
+S v = begin
+S total = total + 1
+S _ = total
+S end
+S _ = v
+S _ = total
+S _ = flag
+S end
+S
+S
+T ok main.nomi
+T
+C TestBlockScope_ShadowReadInItsBlockIsAccepted@3fa2b118
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 93 --
+S fn main()
+S flag = True
+S total = 1
+S begin
+S total = total + 1
+S _ = total
+S end
+S _ = total
+S _ = flag
+S end
+S
+S
+T ok main.nomi
+T
+C TestBlockScope_ShadowReadInItsBlockIsAccepted@4522db66
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 100 --
+S fn main()
+S flag = True
+S total = 1
+S if flag then
+S total = total + 1
+S _ = total
+S end
+S _ = total
+S _ = flag
+S end
+S
+S
+T ok main.nomi
+T
+C TestBlockScope_ShadowReadInItsBlockIsAccepted@57f3eb89
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 101 --
+S fn main()
+S flag = True
+S total = 1
+S f = fn ->
+S total = total + 1
+S _ = total
+S end
+S f()
+S _ = total
+S _ = flag
+S end
+S
+S
+T ok main.nomi
+T
+C TestBlockScope_ShadowReadInItsBlockIsAccepted@641b5fd6
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 103 --
+S fn main()
+S flag = True
+S total = 1
+S begin
+S begin
+S total = total + 1
+S _ = total
+S end
+S end
+S _ = total
+S _ = flag
+S end
+S
+S
+T ok main.nomi
+T
+C TestBlockScope_ShadowReadInItsBlockIsAccepted@9233e462
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 105 --
+S fn main()
+S flag = True
+S total = 1
+S concurrent _scope
+S total = total + 1
+S _ = total
+S end
+S _ = total
+S _ = flag
+S end
+S
+S
+T ok main.nomi
+T
+C TestBlockScope_ShadowReadInItsBlockIsAccepted@a0f58a20
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 110 --
+S fn main()
+S flag = True
+S total = 1
+S if flag then
+S Unit
+S else
+S total = total + 1
+S _ = total
+S end
+S _ = total
+S _ = flag
+S end
+S
+S
+T ok main.nomi
+T
+C TestBlockScope_ShadowReadInItsBlockIsAccepted@a25a5a63
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 138 --
+S fn main()
+S flag = True
+S total = 1
+S if flag then
+S Unit
+S else if total > 0 then
+S total = total + 1
+S _ = total
+S else
+S Unit
+S end
+S _ = total
+S _ = flag
+S end
+S
+S
+T ok main.nomi
+T
+C TestBlockScope_ShadowReadInItsBlockIsAccepted@fe64b949
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 119 --
+S fn main()
+S flag = True
+S total = 1
+S case flag
+S True ->
+S total = total + 1
+S _ = total
+S False -> Unit
+S end
+S _ = total
+S _ = flag
+S end
+S
+S
+T ok main.nomi
+T

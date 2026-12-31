@@ -1,0 +1,653 @@
+# Programs that tests of the Go compiler and engine ran, and what each prints.
+# rust/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 30
+declared-cases 0
+failing 0
+C TestTryBoundary_AssertionInABlockOfAnAssertingFunction@68686117
+A check main.nomi
+E 1
+N 0
+H b4b42ef59ce3658f4ac097c2ea35242f1bf35ff1fccf32a7cb8e9052a3e6b8b2
+S -- main.nomi 150 --
+S import std::assertions.{AssertionFailure}
+S
+S fn demo() -> Result<Int, AssertionFailure>
+S   n = concurrent scope
+S     assert 1 == 1
+S     2
+S   end
+S   Ok(n)
+S end
+S
+T --- stderr ---
+T error: binding 'scope' is never read
+T  --> main.nomi:4:18
+T   |
+T 4 |   n = concurrent scope
+T   |                  ^^^^^
+T   = help: prefix it with '_' if the value is intentionally ignored
+T
+C TestTryBoundary_AssertionInABlockOfAnAssertingFunction@987b07a0
+A check main.nomi
+E 1
+N 0
+H ce33f45022304e96115fa325bb02e52f91eb29cb564c485758e1be8f6910fc3a
+S -- main.nomi 89 --
+S fn demo() -> Result<Int, String>
+S   concurrent scope
+S     assert 1 == 1
+S     Ok(2)
+S   end
+S end
+S
+T --- stderr ---
+T error: binding 'scope' is never read
+T  --> main.nomi:2:14
+T   |
+T 2 |   concurrent scope
+T   |              ^^^^^
+T   = help: prefix it with '_' if the value is intentionally ignored
+T
+T error: `assert` can return AssertionFailure, but the enclosing function returns Result<_, String>
+T  --> main.nomi:3:5
+T   |
+T 3 |     assert 1 == 1
+T   |     ^^^^^^
+T
+C TestTryBoundary_AssertionInAConcurrentBlockIsTheFunctions@9e3bbbf4
+A check main.nomi
+E 1
+N 0
+H d543a40a6f631af937d1ce34f01a0dcee30c9b2214baf485b318c64147f13ee1
+S -- main.nomi 77 --
+S fn demo() -> Int
+S   v = concurrent scope
+S     assert 1 == 1
+S     2
+S   end
+S   v
+S end
+S
+T --- stderr ---
+T error: binding 'scope' is never read
+T  --> main.nomi:2:18
+T   |
+T 2 |   v = concurrent scope
+T   |                  ^^^^^
+T   = help: prefix it with '_' if the value is intentionally ignored
+T
+T error: `assert` can return AssertionFailure, but the enclosing function returns Int
+T  --> main.nomi:3:5
+T   |
+T 3 |     assert 1 == 1
+T   |     ^^^^^^
+T
+C TestTryBoundary_BreakOnlyLambdaBodyHasTheBreakValuesResult@90aeca74
+A check main.nomi
+E 1
+N 0
+H ebb9d94d2c875156e3e4aa05342edaa551e3a57ec1c428249ac4b28c5ec3b927
+S -- main.nomi 139 --
+S fn parse(n: Int) -> Result<Int, String>
+S   Ok(n)
+S end
+S fn demo() -> Int
+S   Iter.loop(0, fn acc ->
+S     v = try parse(acc)
+S     break v
+S   end)
+S end
+S
+T --- stderr ---
+T error: `try` cannot propagate a Result out of a lambda whose result is Int: the lambda must produce a Result or an Option
+T  --> main.nomi:6:9
+T   |
+T 6 |     v = try parse(acc)
+T   |         ^^^
+T
+C TestTryBoundary_BreakOnlyLambdaBodyWithAResultHoldsTheTry@18ab2c24
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 208 --
+S fn parse(n: Int) -> Result<Int, String>
+S   Ok(n)
+S end
+S fn demo() -> Result<Int, String>
+S   Iter.loop(Ok(0), fn acc: Result<Int, String> ->
+S     v = try parse(Result.with_default(acc, 0))
+S     break Ok(v)
+S   end)
+S end
+S
+T ok main.nomi
+T
+C TestTryBoundary_ConcurrentBlockInALambda@635d2c40
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 247 --
+S import std::tasks.Task
+S
+S fn short_fail() -> Result<Int, String>
+S   Err("boom")
+S end
+S fn demo() -> Unit
+S   f = fn ->
+S     concurrent scope
+S       x = Task.spawn(scope, fn -> short_fail())
+S       n = try Task.await(x)
+S       Ok(n)
+S     end
+S   end
+S   _ = f()
+S end
+S
+T ok main.nomi
+T
+C TestTryBoundary_ConcurrentBlockInALambda@b3d21e78
+A check main.nomi
+E 1
+N 0
+H f98417e3ce7e600117ced9af03b29b1b68a3dfdee80252ecba3d26324716328d
+S -- main.nomi 243 --
+S import std::tasks.Task
+S
+S fn short_fail() -> Result<Int, String>
+S   Err("boom")
+S end
+S fn demo() -> Unit
+S   f = fn ->
+S     concurrent scope
+S       x = Task.spawn(scope, fn -> short_fail())
+S       n = try Task.await(x)
+S       n
+S     end
+S   end
+S   _ = f()
+S end
+S
+T --- stderr ---
+T error: `try` cannot propagate a Result out of a lambda whose result is Int: the lambda must produce a Result or an Option
+T   --> main.nomi:10:11
+T    |
+T 10 |       n = try Task.await(x)
+T    |           ^^^
+T
+C TestTryBoundary_ConcurrentBlockIsNoBoundary@43370b9a
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 226 --
+S import std::tasks.Task
+S
+S fn short_fail() -> Result<Int, String>
+S   Err("boom")
+S end
+S fn demo() -> Result<Int, String>
+S   n = concurrent scope
+S     x = Task.spawn(scope, fn -> short_fail())
+S     try Task.await(x)
+S   end
+S   Ok(n + 1)
+S end
+S
+T ok main.nomi
+T
+C TestTryBoundary_ConcurrentBlockIsNoBoundary@472afe19
+A check main.nomi
+E 1
+N 0
+H c732ca9acdd8b2bd41387e0f4e5a4eb1098abb26fcca4f824ff794b8c05ba4e5
+S -- main.nomi 207 --
+S import std::tasks.Task
+S
+S fn short_fail() -> Result<Int, String>
+S   Err("boom")
+S end
+S fn demo() -> Unit
+S   n = concurrent scope
+S     x = Task.spawn(scope, fn -> short_fail())
+S     try Task.await(x)
+S   end
+S   _ = n
+S end
+S
+T --- stderr ---
+T error: `try` cannot propagate a Result out of a function returning Unit: the enclosing function must return a Result or an Option
+T  --> main.nomi:9:5
+T   |
+T 9 |     try Task.await(x)
+T   |     ^^^
+T
+C TestTryBoundary_ConcurrentBlockIsNoBoundary@5554808a
+A check main.nomi
+E 1
+N 0
+H c9458f32d1f283dff3d71684ae0d6c39e130eb41b1ef0bec80bc9e691e7f6604
+S -- main.nomi 216 --
+S import std::tasks.Task
+S
+S fn short_fail() -> Result<Int, String>
+S   Err("boom")
+S end
+S fn demo() -> Option<Int>
+S   n = concurrent scope
+S     x = Task.spawn(scope, fn -> short_fail())
+S     try Task.await(x)
+S   end
+S   Some(n)
+S end
+S
+T --- stderr ---
+T error: `try` on a Result cannot propagate out of a function returning Option<Int>: the enclosing function must return a Result
+T  --> main.nomi:9:5
+T   |
+T 9 |     try Task.await(x)
+T   |     ^^^
+T
+C TestTryBoundary_ContinueOnlyLambdaBodyHasTheCallbacksResult@8817e017
+A check main.nomi
+E 1
+N 0
+H 41df85a52409d03867d4b92b05942d2d8861068741294e0022c7e1b2be4beaad
+S -- main.nomi 142 --
+S fn parse(n: Int) -> Result<Int, String>
+S   Ok(n)
+S end
+S fn demo() -> Unit
+S   Iter.each([1, 2], fn x ->
+S     _ = try parse(x)
+S     continue
+S   end)
+S end
+S
+T --- stderr ---
+T error: `try` cannot propagate a Result out of a lambda whose result is Unit: the lambda must produce a Result or an Option
+T  --> main.nomi:6:9
+T   |
+T 6 |     _ = try parse(x)
+T   |         ^^^
+T
+C TestTryBoundary_ContinueOnlyLambdaBodyWithAResultHoldsTheTry@2eb87d26
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 205 --
+S fn parse(n: Int) -> Result<Int, String>
+S   Ok(n)
+S end
+S fn demo() -> Result<Int, String>
+S   Iter.loop(Ok(0), fn acc: Result<Int, String> ->
+S     _ = try parse(Result.with_default(acc, 0))
+S     continue
+S   end)
+S end
+S
+T ok main.nomi
+T
+C TestTryBoundary_ErrorTypeMustMatch@2de8713a
+A check main.nomi
+E 1
+N 0
+H 3d2d203e92e0dcdf163e133b2762bdab5f57b71ade62dc5537f033e4a8e8b49f
+S -- main.nomi 95 --
+S fn r() -> Result<Int, Int>
+S   Err(7)
+S end
+S fn f() -> Result<Int, String>
+S   v = try r()
+S   Ok(v)
+S end
+S
+T --- stderr ---
+T error: `try` error type mismatch: expected String, got Int (the enclosing function returns Result<Int, String>); convert the error before the `try`, for example with Result.map_err
+T  --> main.nomi:5:7
+T   |
+T 5 |   v = try r()
+T   |       ^^^
+T   = help: write the error as a String that says what failed: `|> try Result.map_err(fn e -> "...: ${e}")`
+T
+C TestTryBoundary_GenericBoundaryIsNotSatisfiedByAConcreteError@b311e287
+A check main.nomi
+E 1
+N 0
+H 77614c1c13ead7b503a7ac515e1b8e8f5331726fbfe265a631d5b2154f1ee11c
+S -- main.nomi 101 --
+S fn r() -> Result<Int, String>
+S   Err("boom")
+S end
+S fn f<E>() -> Result<Int, E>
+S   v = try r()
+S   Ok(v)
+S end
+S
+T --- stderr ---
+T error: `try` error type mismatch: expected E, got String (the enclosing function returns Result<Int, E>); convert the error before the `try`, for example with Result.map_err
+T  --> main.nomi:5:7
+T   |
+T 5 |   v = try r()
+T   |       ^^^
+T
+C TestTryBoundary_GenericBoundaryMatchingItsOwnErrorTypeIsClean@a6f1770a
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 68 --
+S fn f<E>(r: Result<Int, E>) -> Result<Int, E>
+S   v = try r
+S   Ok(v)
+S end
+S
+T ok main.nomi
+T
+C TestTryBoundary_InterfaceTypedErrorSideAcceptsAnImplementer@bd2e4bdb
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 227 --
+S struct Boom
+S   why: String
+S end
+S impl Display for Boom
+S   fn to_string(value: Boom) -> String
+S     value.why
+S   end
+S end
+S fn r() -> Result<Int, Boom>
+S   Err(Boom{why: "boom"})
+S end
+S fn f() -> Result<Int, Display>
+S   v = try r()
+S   Ok(v)
+S end
+S
+T ok main.nomi
+T
+C TestTryBoundary_LambdaFlavorDisagreement@ed8ec310
+A check main.nomi
+E 1
+N 0
+H ace53d5c221d83f751a7be0d233395f746096250a258f2f55caceb9b87e5c427
+S -- main.nomi 190 --
+S fn parse(n: Int) -> Result<Int, String>
+S   Ok(n)
+S end
+S fn find(n: Int) -> Option<Int>
+S   Some(n)
+S end
+S fn main()
+S   _ = fn x: Int ->
+S     a = try parse(x)
+S     b = try find(x)
+S     Ok(a + b)
+S   end
+S end
+S
+T --- stderr ---
+T error: `try` on an Option cannot propagate out of a lambda whose result is Result<Int, ?1>: the lambda must produce an Option
+T   --> main.nomi:10:9
+T    |
+T 10 |     b = try find(x)
+T    |         ^^^
+T
+C TestTryBoundary_LambdaResultCannotHoldAPropagatedOption@dd25e01f
+A check main.nomi
+E 1
+N 0
+H e41e96118a3c213ed31adcb7709407d04561194f577a11ba3ee83bd76087ee26
+S -- main.nomi 109 --
+S fn find(n: Int) -> Option<Int>
+S   Some(n)
+S end
+S fn main()
+S   _ = fn x: Int ->
+S     v = try find(x)
+S     v
+S   end
+S end
+S
+T --- stderr ---
+T error: `try` cannot propagate an Option out of a lambda whose result is Int: the lambda must produce a Result or an Option
+T  --> main.nomi:6:9
+T   |
+T 6 |     v = try find(x)
+T   |         ^^^
+T
+C TestTryBoundary_LambdaResultCannotHoldAPropagatedResult@faaf3224
+A check main.nomi
+E 1
+N 0
+H a8104b3758436cdecb3a8e06f457e9108b2e89f588fee43eb1ea96f1236c1fb2
+S -- main.nomi 117 --
+S fn parse(n: Int) -> Result<Int, String>
+S   Ok(n)
+S end
+S fn main()
+S   _ = fn x: Int ->
+S     v = try parse(x)
+S     v
+S   end
+S end
+S
+T --- stderr ---
+T error: `try` cannot propagate a Result out of a lambda whose result is Int: the lambda must produce a Result or an Option
+T  --> main.nomi:6:9
+T   |
+T 6 |     v = try parse(x)
+T   |         ^^^
+T
+C TestTryBoundary_LambdaWithAResultTailIsClean@a6f4d9c1
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 121 --
+S fn parse(n: Int) -> Result<Int, String>
+S   Ok(n)
+S end
+S fn main()
+S   _ = fn x: Int ->
+S     v = try parse(x)
+S     Ok(v)
+S   end
+S end
+S
+T ok main.nomi
+T
+C TestTryBoundary_MapErrAtTheSiteIsClean@e491dc09
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 148 --
+S fn r() -> Result<Int, Int>
+S   Err(7)
+S end
+S fn f() -> Result<Int, String>
+S   v = try Result.map_err(r(), fn code: Int -> Int.to_string(code))
+S   Ok(v)
+S end
+S
+T ok main.nomi
+T
+C TestTryBoundary_MatchingErrorTypeIsClean@e3b3d1f8
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 103 --
+S fn r() -> Result<Int, String>
+S   Err("boom")
+S end
+S fn f() -> Result<Int, String>
+S   v = try r()
+S   Ok(v)
+S end
+S
+T ok main.nomi
+T
+C TestTryBoundary_NonResultBoundaryIsRejected@8e263187
+A check main.nomi
+E 1
+N 0
+H b2c44d6c32f1368f9b8627bfec37972d037fe406d0a248137ddc1a147b279047
+S -- main.nomi 83 --
+S fn r() -> Result<Int, String>
+S   Err("boom")
+S end
+S fn f() -> Int
+S   v = try r()
+S   v
+S end
+S
+T --- stderr ---
+T error: `try` cannot propagate a Result out of a function returning Int: the enclosing function must return a Result or an Option
+T  --> main.nomi:5:7
+T   |
+T 5 |   v = try r()
+T   |       ^^^
+T
+C TestTryBoundary_OptionCannotPropagateIntoAResult@9a032421
+A check main.nomi
+E 1
+N 0
+H 5f7f5aa60d3f74c14c77cdd09febad66985bb81abb67c51161285ac0727f8c60
+S -- main.nomi 94 --
+S fn find() -> Option<Int>
+S   None
+S end
+S fn f() -> Result<Int, String>
+S   v = try find()
+S   Ok(v)
+S end
+S
+T --- stderr ---
+T error: `try` on an Option cannot propagate out of a function returning Result<Int, String>: the enclosing function must return an Option
+T  --> main.nomi:5:7
+T   |
+T 5 |   v = try find()
+T   |       ^^^
+T
+C TestTryBoundary_OptionIntoOptionIsClean@63c42c50
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 88 --
+S fn find() -> Option<Int>
+S   None
+S end
+S fn f() -> Option<Int>
+S   v = try find()
+S   Some(v)
+S end
+S
+T ok main.nomi
+T
+C TestTryBoundary_PipeStageIsChecked@176ffb8a
+A check main.nomi
+E 1
+N 0
+H 4f440856f7092a9dd37e8c37d1c23c158d4f611c45138a410a696eb2c0bcb563
+S -- main.nomi 63 --
+S fn f() -> Result<Int, String>
+S   n =
+S     try Some(1)
+S   Ok(n)
+S end
+S
+T --- stderr ---
+T error: `try` on an Option cannot propagate out of a function returning Result<Int, String>: the enclosing function must return an Option
+T  --> main.nomi:3:5
+T   |
+T 3 |     try Some(1)
+T   |     ^^^
+T
+C TestTryBoundary_ResultCannotPropagateIntoAOption@810dca5a
+A check main.nomi
+E 1
+N 0
+H aa4e8ad1554b41a10889b7ebc0244e336efe5f30f618f3b00923358ae6657c83
+S -- main.nomi 97 --
+S fn r() -> Result<Int, String>
+S   Err("boom")
+S end
+S fn f() -> Option<Int>
+S   v = try r()
+S   Some(v)
+S end
+S
+T --- stderr ---
+T error: `try` on a Result cannot propagate out of a function returning Option<Int>: the enclosing function must return a Result
+T  --> main.nomi:5:7
+T   |
+T 5 |   v = try r()
+T   |       ^^^
+T
+C TestTryBoundary_TestBodyIsExempt@a8d40830
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 91 --
+S fn r() -> Result<Int, Int>
+S   Err(7)
+S end
+S test "propagates"
+S   v = try r()
+S   assert v == 1
+S end
+S
+T ok main.nomi
+T
+C TestTryBoundary_UndeclaredReturnTypeIsRejected@0c5c8cd0
+A check main.nomi
+E 1
+N 0
+H cdf7c3b6dacfe5a52ecf118fc953d4fbe9d1a219c02b71bf6ed0728f37e45044
+S -- main.nomi 72 --
+S fn r() -> Result<Int, String>
+S   Err("boom")
+S end
+S fn f()
+S   _ = try r()
+S end
+S
+T --- stderr ---
+T error: `try` cannot propagate a Result out of a function returning Unit: the enclosing function must return a Result or an Option
+T  --> main.nomi:5:7
+T   |
+T 5 |   _ = try r()
+T   |       ^^^
+T
+C TestTryBoundary_UnresolvedReturnTypeIsNotUnit@d0eb3a82
+A check main.nomi
+E 1
+N 0
+H edef141ea1804f65e8ea02d7a95c61ffec750075eeccbd5e5884d1d396fa1b77
+S -- main.nomi 104 --
+S fn r() -> Result<Int, String>
+S   Err("boom")
+S end
+S fn f() -> Result<Int, Missing>
+S   v = try r()
+S   Ok(v)
+S end
+S
+T --- stderr ---
+T error: unknown type "Missing"
+T  --> main.nomi:4:23
+T   |
+T 4 | fn f() -> Result<Int, Missing>
+T   |                       ^^^^^^^
+T

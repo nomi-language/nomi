@@ -1,0 +1,36 @@
+# Programs that tests of the Go compiler and engine ran, and what each prints.
+# rust/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 1
+declared-cases 0
+failing 0
+C TestReturnOnlyParam_TheExpectedTypeMustMeetTheBound@a0d9640c
+A check main.nomi
+E 1
+N 0
+H 163d2a831e0aad69ec6baf2f7d19ad0160b83f8e04343cae8ce1ce4c602960a9
+S -- main.nomi 159 --
+S struct P
+S     n: Int
+S end
+S
+S fn first<T>() -> Option<T> where T: Variants
+S     T.variants() |> List.first()
+S end
+S
+S fn main()
+S     c: Option<P> = first()
+S     _ = c
+S end
+S
+S
+T --- stderr ---
+T error: P does not implement Variants (required by `where T: Variants`)
+T   --> main.nomi:10:20
+T    |
+T 10 |     c: Option<P> = first()
+T    |                    ^^^^^
+T    = help: add `derive Variants` to `P` or write an `impl Variants for P` block with `fn variants() -> List<P>`
+T

@@ -1,0 +1,188 @@
+# Programs that tests of the Go compiler and engine ran, and what each prints.
+# rust/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 9
+declared-cases 0
+failing 0
+C TestCheck_MembershipHintIsOnlyForStdAndMembershipNames@37bdf72b
+A check main.nomi
+E 1
+N 0
+H 6c7a917dd12e244246740a3008c867eb2f457157347e39dee28bf8800fe94fec
+S -- main.nomi 60 --
+S struct Map
+S   n: Int
+S end
+S fn main()
+S   _b = Map.has_key(1)
+S end
+S
+S
+T --- stderr ---
+T error: type name 'Map' is reserved by the language and cannot be redeclared as a struct; pick a different name (e.g. `struct MyMap`)
+T  --> main.nomi:1:8
+T   |
+T 1 | struct Map
+T   |        ^^^
+T
+C TestCheck_MembershipHintIsOnlyForStdAndMembershipNames@e27b4041
+A check main.nomi
+E 1
+N 0
+H b03546f5584a51f72411fd24fb9d4e7a0045a1854272d5eb3d07b31620612478
+S -- main.nomi 52 --
+S fn main()
+S   m = {"a" => 1}
+S   _ = Map.size_of(m)
+S end
+S
+S
+T --- stderr ---
+T error: type 'Map' has no member 'size_of'
+T  --> main.nomi:3:11
+T   |
+T 3 |   _ = Map.size_of(m)
+T   |           ^^^^^^^
+T
+C TestCheck_MembershipMemberNamesIn@0fe824c4
+A check main.nomi
+E 1
+N 0
+H 52302f1d5491529cc7cf4bb6023839fb1276d9371217c2acb83c3d16dfcac2c8
+S -- main.nomi 62 --
+S fn main()
+S   m = {"a" => 1}
+S   _ = Map.contains_key(m, "a")
+S end
+S
+S
+T --- stderr ---
+T error: type 'Map' has no member 'contains_key'
+T  --> main.nomi:3:11
+T   |
+T 3 |   _ = Map.contains_key(m, "a")
+T   |           ^^^^^^^^^^^^
+T   = help: test a key with `k in m` (it calls `Map.contains?(m, k)`); `Map.get(m, k)` gives its value as an `Option`
+T
+C TestCheck_MembershipMemberNamesIn@4134ac8f
+A check main.nomi
+E 1
+N 0
+H 7fb62a462c5b599daea5a27b749e81cea858f58d14017ed9aa74ea22becfa81c
+S -- main.nomi 42 --
+S fn main()
+S   _ = List.includes([1], 1)
+S end
+S
+S
+T --- stderr ---
+T error: type 'List' has no member 'includes'
+T  --> main.nomi:2:12
+T   |
+T 2 |   _ = List.includes([1], 1)
+T   |            ^^^^^^^^
+T   = help: test membership with `x in list` (it calls `List.contains?(list, x)`)
+T
+C TestCheck_MembershipMemberNamesIn@4c5c274c
+A check main.nomi
+E 1
+N 0
+H 72ed106e1bd0f07c91f4a831faf221cb661bfff45a15c7847f222091699f39d0
+S -- main.nomi 52 --
+S fn main()
+S   s = Set["a"]
+S   _ = Set.has?(s, "a")
+S end
+S
+S
+T --- stderr ---
+T error: type 'Set' has no member 'has?'
+T  --> main.nomi:3:11
+T   |
+T 3 |   _ = Set.has?(s, "a")
+T   |           ^^^^
+T   = help: test membership with `x in s` (it calls `Set.contains?(s, x)`)
+T
+C TestCheck_MembershipMemberNamesIn@897ac874
+A check main.nomi
+E 1
+N 0
+H f274b2f118d6745f9a0e4c0c5ff56d9260083b0561fd87335c7d582f02872bca
+S -- main.nomi 57 --
+S fn main()
+S   m = {"a" => 1}
+S   _ = Map.has_key(m, "a")
+S end
+S
+S
+T --- stderr ---
+T error: type 'Map' has no member 'has_key'
+T  --> main.nomi:3:11
+T   |
+T 3 |   _ = Map.has_key(m, "a")
+T   |           ^^^^^^^
+T   = help: test a key with `k in m` (it calls `Map.contains?(m, k)`); `Map.get(m, k)` gives its value as an `Option`
+T
+C TestCheck_MembershipMemberNamesIn@9476c317
+A check main.nomi
+E 1
+N 0
+H cec1799372e2b48e579d6393e68c9cdaded738d9808bcc192b4870ad07e16587
+S -- main.nomi 58 --
+S fn main()
+S   m = {"a" => 1}
+S   _ = Map.has_value?(m, 1)
+S end
+S
+S
+T --- stderr ---
+T error: type 'Map' has no member 'has_value?'
+T  --> main.nomi:3:11
+T   |
+T 3 |   _ = Map.has_value?(m, 1)
+T   |           ^^^^^^^^^^
+T   = help: test a value with `v in Map.values(m)`; `k in m` tests a key
+T
+C TestCheck_MembershipMemberNamesIn@b05c6fb0
+A check main.nomi
+E 1
+N 0
+H 8807b812a03e34c8197e1016176a2adbc82f4782fae9151d08fefa971340768f
+S -- main.nomi 57 --
+S fn main()
+S   m = {"a" => 1}
+S   _ = Map.has_value(m, 1)
+S end
+S
+S
+T --- stderr ---
+T error: type 'Map' has no member 'has_value'
+T  --> main.nomi:3:11
+T   |
+T 3 |   _ = Map.has_value(m, 1)
+T   |           ^^^^^^^^^
+T   = help: test a value with `v in Map.values(m)`; `k in m` tests a key
+T
+C TestCheck_MembershipMemberNamesIn@c1f25606
+A check main.nomi
+E 1
+N 0
+H e164b1bb14a40f159af7e21e048d1a1859807c6a8858a9ecdfadfea032f558a4
+S -- main.nomi 52 --
+S fn main()
+S   m = {"a" => 1}
+S   _ = m.has_key("a")
+S end
+S
+S
+T --- stderr ---
+T error: Map<String, Int> has no field 'has_key'
+T  --> main.nomi:3:9
+T   |
+T 3 |   _ = m.has_key("a")
+T   |         ^^^^^^^
+T   = help: Nomi has no method calls: a function on a Map is called through its owner, `Map.name(value, ...)`
+T   = help: test a key with `k in m` (it calls `Map.contains?(m, k)`); `Map.get(m, k)` gives its value as an `Option`
+T

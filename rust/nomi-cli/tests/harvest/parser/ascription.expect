@@ -1,0 +1,138 @@
+# Programs that tests of the Go compiler and engine ran, and what each prints.
+# rust/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 5
+declared-cases 0
+failing 0
+C TestAscriptionChainIsRefused@e59e71a5
+A check main.nomi
+E 1
+N 0
+H ecb8fc9b6a708f68dec9f526b9d4f390b523430f18b1066c0c960d85a54eca5e
+S -- main.nomi 38 --
+S fn main()
+S     x = 1 as Int as Int
+S end
+S
+S
+T --- stderr ---
+T error: `as` can't follow another `as`: an expression has one ascribed type
+T  --> main.nomi:2:18
+T   |
+T 2 |     x = 1 as Int as Int
+T   |                  ^^
+T   = help: keep the type the value needs: `... as Int`, or drop this one
+T
+C TestAscriptionPrecedence@2f0a0591
+A check main.nomi
+E 1
+N 0
+H dd379a2749d8042ec06d735d567d0878c917185810dbbd125b5c6f1239c7aae2
+S -- main.nomi 56 --
+S fn main()
+S     x = xs |> Iter.to_list() as List<Int>
+S end
+S
+S
+T --- stderr ---
+T error: binding 'x' is never read
+T  --> main.nomi:2:5
+T   |
+T 2 |     x = xs |> Iter.to_list() as List<Int>
+T   |     ^
+T   = help: prefix it with '_' if the value is intentionally ignored
+T
+T error: undefined variable 'xs'
+T  --> main.nomi:2:9
+T   |
+T 2 |     x = xs |> Iter.to_list() as List<Int>
+T   |         ^^
+T   = help: did you mean 'x'?
+T
+C TestAscriptionPrecedence@590fb513
+A check main.nomi
+E 1
+N 0
+H ce7cd830cdeca24fc93ed688443b843171648fc1de24bf2ba69f677b1dc1cdb4
+S -- main.nomi 36 --
+S fn main()
+S     x = a == b as Int
+S end
+S
+S
+T --- stderr ---
+T error: binding 'x' is never read
+T  --> main.nomi:2:5
+T   |
+T 2 |     x = a == b as Int
+T   |     ^
+T   = help: prefix it with '_' if the value is intentionally ignored
+T
+T error: undefined variable 'a'
+T  --> main.nomi:2:9
+T   |
+T 2 |     x = a == b as Int
+T   |         ^
+T   = help: did you mean 'x'?
+T
+T error: undefined variable 'b'
+T  --> main.nomi:2:14
+T   |
+T 2 |     x = a == b as Int
+T   |              ^
+T   = help: did you mean 'x'?
+T
+C TestAscriptionPrecedence@ad5e1b3f
+A check main.nomi
+E 1
+N 0
+H 97d9ffdda817bc9e29d08f0614e290f9b8cce7e85b47ea0950a28e5237cde78f
+S -- main.nomi 35 --
+S fn main()
+S     x = 1 + 2 as Int
+S end
+S
+S
+T --- stderr ---
+T error: binding 'x' is never read
+T  --> main.nomi:2:5
+T   |
+T 2 |     x = 1 + 2 as Int
+T   |     ^
+T   = help: prefix it with '_' if the value is intentionally ignored
+T
+C TestAscriptionPrecedence@e80622d1
+A check main.nomi
+E 1
+N 0
+H 20978d72db3bf1cefd430dd8559b460325725fb0806f6aa8f2d53850cc9b92a1
+S -- main.nomi 38 --
+S fn main()
+S     x = p and q as Bool
+S end
+S
+S
+T --- stderr ---
+T error: binding 'x' is never read
+T  --> main.nomi:2:5
+T   |
+T 2 |     x = p and q as Bool
+T   |     ^
+T   = help: prefix it with '_' if the value is intentionally ignored
+T
+T error: undefined variable 'p'
+T  --> main.nomi:2:9
+T   |
+T 2 |     x = p and q as Bool
+T   |         ^
+T   = help: did you mean 'x'?
+T
+T error: undefined variable 'q'
+T  --> main.nomi:2:15
+T   |
+T 2 |     x = p and q as Bool
+T   |               ^
+T   = help: did you mean 'x'?
+T

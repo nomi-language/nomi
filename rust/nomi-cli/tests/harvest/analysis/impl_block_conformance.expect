@@ -1,0 +1,268 @@
+# Programs that tests of the Go compiler and engine ran, and what each prints.
+# rust/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 9
+declared-cases 0
+failing 0
+C TestImplBlock_CorrectSignatures_NoError@47329ddc
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 273 --
+S pub interface Speech
+S     fn speak(value: self) -> String
+S end
+S
+S pub struct Dog
+S     name: String
+S end
+S pub struct Cat
+S     name: String
+S end
+S
+S impl Speech for Dog
+S     fn speak(d: Dog) -> String
+S         d.name
+S     end
+S end
+S
+S impl Speech for Cat
+S     host fn speak(c: Cat) -> String
+S end
+S
+T ok main.nomi
+T
+C TestImplBlock_DestructuredParamNameFree_Allowed@b6b715b4
+A check main.nomi
+E 1
+N 0
+H c370d3472c3fa0129774fb19855785d97dfe7ffa2ebe5dc60b2408a11df6bb1a
+S -- main.nomi 210 --
+S pub interface Adder
+S     fn add(value: self, rhs: Step) -> counter
+S end
+S
+S pub type Step Int end
+S pub type counter Int end
+S
+S impl Adder for counter
+S     fn add(lhs: counter, Step(n)) -> counter
+S         lhs
+S     end
+S end
+S
+T --- stderr ---
+T error: parameter 'n' is never read
+T  --> main.nomi:9:31
+T   |
+T 9 |     fn add(lhs: counter, Step(n)) -> counter
+T   |                               ^
+T   = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: distinct type name "counter" must be PascalCase
+T  --> main.nomi:6:10
+T   |
+T 6 | pub type counter Int end
+T   |          ^^^^^^^
+T
+C TestImplBlock_ExternReturnTypeMismatch_Rejected@e0f7ba27
+A check main.nomi
+E 1
+N 0
+H db8a8698892fbfaf9ac35dce56136ef24d05021b6f7fc92045d10abebbf78902
+S -- main.nomi 155 --
+S pub interface Speech
+S     fn speak(value: self) -> String
+S end
+S
+S pub struct Dog
+S     name: String
+S end
+S
+S impl Speech for Dog
+S     host fn speak(d: Dog) -> Int
+S end
+S
+T --- stderr ---
+T error: impl function 'speak': return type Int does not match interface 'Speech' return type String
+T   --> main.nomi:10:13
+T    |
+T 10 |     host fn speak(d: Dog) -> Int
+T    |             ^^^^^
+T    = help: interface 'Speech' requires `fn speak(value: Dog) -> String`
+T
+C TestImplBlock_FnParamTypeMismatch_Rejected@64efcd2c
+A check main.nomi
+E 1
+N 0
+H 88021093ca6a2a5377092e9c01d9b9a67b551d2a7597eca77bf6b29367c16268
+S -- main.nomi 198 --
+S pub interface Greeter
+S     fn greet(value: self, name: String) -> String
+S end
+S
+S pub struct Bot
+S     id: Int
+S end
+S
+S impl Greeter for Bot
+S     fn greet(_b: Bot, _name: Int) -> String
+S         "hi"
+S     end
+S end
+S
+T --- stderr ---
+T error: impl function 'greet': parameter 2 has type Int, but interface 'Greeter' declares String
+T   --> main.nomi:10:8
+T    |
+T 10 |     fn greet(_b: Bot, _name: Int) -> String
+T    |        ^^^^^
+T    = help: interface 'Greeter' requires `fn greet(value: Bot, name: String) -> String`
+T
+C TestImplBlock_FnReturnTypeMismatch_Rejected@a01b8e5c
+A check main.nomi
+E 1
+N 0
+H 139da6507d86553f7b74c49eec0d5fe904d3dffd4da6989affc6649df38c7c81
+S -- main.nomi 169 --
+S pub interface Speech
+S     fn speak(value: self) -> String
+S end
+S
+S pub struct Dog
+S     name: String
+S end
+S
+S impl Speech for Dog
+S     fn speak(_d: Dog) -> Int
+S         0
+S     end
+S end
+S
+T --- stderr ---
+T error: impl function 'speak': return type Int does not match interface 'Speech' return type String
+T   --> main.nomi:10:8
+T    |
+T 10 |     fn speak(_d: Dog) -> Int
+T    |        ^^^^^
+T    = help: interface 'Speech' requires `fn speak(value: Dog) -> String`
+T
+C TestImplBlock_OverridesFinalDefault_Rejected@77f36ac8
+A check main.nomi
+E 1
+N 0
+H 0d868aaecd1cc07734f7774d34c7db8641a5c30c63a96b90a5792b0482500313
+S -- main.nomi 194 --
+S pub interface Greeter
+S     fn greet(_value: self) -> String
+S         "hi"
+S     end
+S end
+S
+S pub struct Bot
+S     id: Int
+S end
+S
+S impl Greeter for Bot
+S     fn greet(_b: Bot) -> String
+S         "yo"
+S     end
+S end
+S
+T --- stderr ---
+T error: impl function 'greet': 'greet' is a final default on interface 'Greeter'; mark it `open` on the interface to allow overriding
+T   --> main.nomi:12:8
+T    |
+T 12 |     fn greet(_b: Bot) -> String
+T    |        ^^^^^
+T
+C TestImplBlock_OverridesOpenDefault_Allowed@73e352ab
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 199 --
+S pub interface Greeter
+S     open fn greet(_value: self) -> String
+S         "hi"
+S     end
+S end
+S
+S pub struct Bot
+S     id: Int
+S end
+S
+S impl Greeter for Bot
+S     fn greet(_b: Bot) -> String
+S         "yo"
+S     end
+S end
+S
+T ok main.nomi
+T
+C TestImplBlock_ParamNameMismatch_Rejected@f7f05960
+A check main.nomi
+E 1
+N 0
+H ccd8e59f150c288dd194e6149f6571ed8b1d9524d4495178c68e62c553087d3d
+S -- main.nomi 193 --
+S pub interface Adder
+S     fn add(value: self, amount: Int) -> Int
+S end
+S
+S pub struct counter
+S     n: Int
+S end
+S
+S impl Adder for counter
+S     fn add(c: counter, _delta: Int) -> Int
+S         c.n
+S     end
+S end
+S
+T --- stderr ---
+T error: impl function 'add': parameter name '_delta' does not match interface declaration 'amount'
+T   --> main.nomi:10:24
+T    |
+T 10 |     fn add(c: counter, _delta: Int) -> Int
+T    |                        ^^^^^^
+T    = help: rename it 'amount'
+T    = note: interface function 'add' is declared here: main.nomi:2:8
+T
+T error: struct name "counter" must be PascalCase
+T  --> main.nomi:5:12
+T   |
+T 5 | pub struct counter
+T   |            ^^^^^^^
+T
+C TestImplBlock_SelfParamNameFree_Allowed@088621a3
+A check main.nomi
+E 1
+N 0
+H 4c3701c739e13efcefd7d36f7d44e626554a82b788dd02815cad963ae445a6d2
+S -- main.nomi 224 --
+S pub interface Adder
+S     fn add(value: self, amount: Int) -> Int
+S end
+S
+S pub struct counter
+S     n: Int
+S end
+S
+S impl Adder for counter
+S     fn add(counter: counter, amount: Int) -> Int
+S         _ = amount
+S         counter.n
+S     end
+S end
+S
+T --- stderr ---
+T error: struct name "counter" must be PascalCase
+T  --> main.nomi:5:12
+T   |
+T 5 | pub struct counter
+T   |            ^^^^^^^
+T

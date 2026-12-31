@@ -1,0 +1,633 @@
+# Programs that tests of the Go compiler and engine ran, and what each prints.
+# rust/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 20
+declared-cases 0
+failing 0
+C TestParseSubtestsCountsAsATestsAssertion@2d88588e
+A check main.nomi
+E 1
+N 0
+H c3801f3a0e7f9463fac7c80f84cfd1422f753c159638b3385f1f4fdf2bdb6dd4
+S -- main.nomi 49 --
+S test "t"
+S   subtests [1], n
+S     check(n)
+S   end
+S end
+S
+T --- stderr ---
+T error: undefined variable 'check'
+T  --> main.nomi:3:5
+T   |
+T 3 |     check(n)
+T   |     ^^^^^
+T
+C TestParseSubtestsCountsAsATestsAssertion@ceb55597
+A check main.nomi
+E 1
+N 0
+H 0de8566e1f52fd98a666b0d638a641e31b89eb1ebb120f304665180cf169a664
+S -- main.nomi 73 --
+S group "g"
+S   test "t"
+S     subtests [1], n
+S       check(n)
+S     end
+S   end
+S end
+S
+T --- stderr ---
+T error: undefined variable 'check'
+T  --> main.nomi:4:7
+T   |
+T 4 |       check(n)
+T   |       ^^^^^
+T
+C TestParseSubtestsCountsAsATestsAssertion@f89e9371
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 53 --
+S test "t"
+S   subtests [1], n
+S     assert n > 0
+S   end
+S end
+S
+T ok main.nomi
+T
+C TestParseSubtestsErrors@0eea898d
+A check main.nomi
+E 1
+N 0
+H 896121c5881d50926b56d2a5cbb24db1ba8c072ff0f07b442cce566493c69d75
+S -- main.nomi 44 --
+S test "t"
+S   subtests cases,
+S   assert True
+S end
+S
+T --- stderr ---
+T error: expected a pattern after the rows in `subtests`, such as `subtests cases, (input, expected)`
+T  --> main.nomi:2:3
+T   |
+T 2 |   subtests cases,
+T   |   ^^^^^^^^
+T
+C TestParseSubtestsErrors@8c0d0423
+A check main.nomi
+E 1
+N 0
+H ce74c066c962cd0fd892aefa0bcbfe8cbc2fe53fce41ec5ae8dcf582e09d2999
+S -- main.nomi 46 --
+S test "t"
+S   subtests cases, row assert True
+S end
+S
+T --- stderr ---
+T error: unexpected `assert`: a `subtests` body starts on the line after its header and ends at `end`
+T  --> main.nomi:2:23
+T   |
+T 2 |   subtests cases, row assert True
+T   |                       ^^^^^^
+T
+C TestParseSubtestsIsAContextualKeyword@67d088ee
+A check main.nomi
+E 1
+N 0
+H 6dcaa04766b62513d26f5f8ac2bc1ccb956106bb90c1bd2eeaf0c3fba9a4c704
+S -- main.nomi 139 --
+S fn subtests(n: Int) -> Int
+S   n
+S end
+S
+S fn f()
+S   subtests = 3
+S   subtests(2)
+S   g(subtests, 1)
+S   subtests
+S   x = subtests + 1
+S   subtests.field
+S end
+S
+T --- stderr ---
+T error: binding 'x' is never read
+T   --> main.nomi:10:3
+T    |
+T 10 |   x = subtests + 1
+T    |   ^
+T    = help: prefix it with '_' if the value is intentionally ignored
+T
+T error: `Int` is not a function
+T  --> main.nomi:7:3
+T   |
+T 7 |   subtests(2)
+T   |   ^^^^^^^^
+T
+T error: undefined variable 'g'
+T  --> main.nomi:8:3
+T   |
+T 8 |   g(subtests, 1)
+T   |   ^
+T   = help: did you mean 'f'?
+T
+T error: non-final expression has type Int, but only Unit results can be ignored — write `_ = ...` if intentional, use `dbg ...` to inspect it, or move it to the end to return it
+T  --> main.nomi:9:3
+T   |
+T 9 |   subtests
+T   |   ^^^^^^^^
+T
+T error: Int has no field 'field'
+T   --> main.nomi:11:12
+T    |
+T 11 |   subtests.field
+T    |            ^^^^^
+T
+C TestParseSubtestsName@6992b9fb
+A check main.nomi
+E 1
+N 0
+H 81bc77ffe0a877a15b09da1ddea0c075b55dbf4731d30867ef7e6a052050e336
+S -- main.nomi 569 --
+S test "t"
+S   subtests cases, (description, year, expected), description
+S     assert year > 0
+S   end
+S   subtests cases, (a, b, sum), "${a} + ${b}"
+S     assert a + b == sum
+S   end
+S   subtests cases, Ok(n) or Err(n), label(n) |> String.trim
+S     assert n > 0
+S   end
+S   subtests cases, n, (Label{text: "x"}).text
+S     assert n > 0
+S   end
+S   subtests cases, (_, year), if year > 0 then "after" else "before"
+S     assert year != 0
+S   end
+S   subtests cases, (
+S     _description,
+S     year
+S   ), year
+S     assert year != 0
+S   end
+S   subtests cases, (_description, year)
+S     assert year != 0
+S   end
+S end
+S
+T --- stderr ---
+T error: binding 'expected' is never read
+T  --> main.nomi:2:39
+T   |
+T 2 |   subtests cases, (description, year, expected), description
+T   |                                       ^^^^^^^^
+T   = help: prefix it with '_' if the value is intentionally ignored
+T
+T error: undefined variable 'cases'
+T  --> main.nomi:2:12
+T   |
+T 2 |   subtests cases, (description, year, expected), description
+T   |            ^^^^^
+T
+T error: undefined variable 'cases'
+T  --> main.nomi:5:12
+T   |
+T 5 |   subtests cases, (a, b, sum), "${a} + ${b}"
+T   |            ^^^^^
+T
+T error: undefined variable 'cases'
+T  --> main.nomi:8:12
+T   |
+T 8 |   subtests cases, Ok(n) or Err(n), label(n) |> String.trim
+T   |            ^^^^^
+T
+T error: undefined variable 'label'
+T  --> main.nomi:8:36
+T   |
+T 8 |   subtests cases, Ok(n) or Err(n), label(n) |> String.trim
+T   |                                    ^^^^^
+T
+T error: a pipe stage is a call: write `String.trim()`
+T  --> main.nomi:8:48
+T   |
+T 8 |   subtests cases, Ok(n) or Err(n), label(n) |> String.trim
+T   |                                                ^^^^^^^^^^^
+T   = help: the pipe passes its value as the first argument of the call after `|>`; a name without parentheses is a function reference
+T
+T error: undefined variable 'cases'
+T   --> main.nomi:11:12
+T    |
+T 11 |   subtests cases, n, (Label{text: "x"}).text
+T    |            ^^^^^
+T
+T error: unknown type "Label"
+T   --> main.nomi:11:23
+T    |
+T 11 |   subtests cases, n, (Label{text: "x"}).text
+T    |                       ^^^^^
+T
+T error: undefined variable 'cases'
+T   --> main.nomi:14:12
+T    |
+T 14 |   subtests cases, (_, year), if year > 0 then "after" else "before"
+T    |            ^^^^^
+T
+T error: undefined variable 'cases'
+T   --> main.nomi:17:12
+T    |
+T 17 |   subtests cases, (
+T    |            ^^^^^
+T
+T error: undefined variable 'cases'
+T   --> main.nomi:23:12
+T    |
+T 23 |   subtests cases, (_description, year)
+T    |            ^^^^^
+T
+C TestParseSubtestsNameErrors@6da3f77f
+A check main.nomi
+E 1
+N 0
+H 616bf0c000bd9ae3a4e0890d2dd521a805f56c5437e2ff07531d90e896939c4d
+S -- main.nomi 52 --
+S test "t"
+S   subtests cases, row, name assert True
+S end
+S
+T --- stderr ---
+T error: unexpected `assert`: a `subtests` body starts on the line after its header and ends at `end`
+T  --> main.nomi:2:29
+T   |
+T 2 |   subtests cases, row, name assert True
+T   |                             ^^^^^^
+T
+C TestParseSubtestsNameErrors@c651cd88
+A check main.nomi
+E 1
+N 0
+H e7fc8bd1dddb0164bc573f53754df417cddc3eacff833927eb0354a0fa798d3a
+S -- main.nomi 39 --
+S test "t"
+S   subtests cases, row, end
+S end
+S
+T --- stderr ---
+T error: expected the row's name after the pattern in `subtests`, such as `subtests cases, (description, input), description`
+T  --> main.nomi:2:3
+T   |
+T 2 |   subtests cases, row, end
+T   |   ^^^^^^^^
+T
+T error: unexpected `end`
+T  --> main.nomi:3:1
+T   |
+T 3 | end
+T   | ^^^
+T
+C TestParseSubtestsNameErrors@d08538f8
+A check main.nomi
+E 1
+N 0
+H 55b0a68a818653fbfeab09b18ce6e052889090f35975eaca6bd473fd53620387
+S -- main.nomi 49 --
+S test "t"
+S   subtests cases, row,
+S   assert True
+S end
+S
+T --- stderr ---
+T error: expected the row's name after the pattern in `subtests`, such as `subtests cases, (description, input), description`
+T  --> main.nomi:2:3
+T   |
+T 2 |   subtests cases, row,
+T   |   ^^^^^^^^
+T
+C TestParseSubtestsRowsAndPatterns@53bffd05
+A check main.nomi
+E 1
+N 0
+H 6999ccb38835830a6807f433ea7c1aeb319cf43dd4e1b8acd2ad818ddc263497
+S -- main.nomi 185 --
+S fn f()
+S   subtests [
+S     Point{x: 1, y: 2},
+S   ], Point{x:, y:}
+S     assert x < y
+S   end
+S   subtests 1..=3, n
+S     assert n > 0
+S   end
+S   subtests xs |> Iter.map(g), _
+S     assert True
+S   end
+S end
+S
+T --- stderr ---
+T error: unknown type "Point"
+T  --> main.nomi:3:5
+T   |
+T 3 |     Point{x: 1, y: 2},
+T   |     ^^^^^
+T
+T error: `subtests` can return AssertionFailure, but the enclosing function returns Unit
+T  --> main.nomi:2:3
+T   |
+T 2 |   subtests [
+T   |   ^^^^^^^^
+T
+T error: `subtests` can return AssertionFailure, but the enclosing function returns Unit
+T  --> main.nomi:7:3
+T   |
+T 7 |   subtests 1..=3, n
+T   |   ^^^^^^^^
+T
+T error: undefined variable 'xs'
+T   --> main.nomi:10:12
+T    |
+T 10 |   subtests xs |> Iter.map(g), _
+T    |            ^^
+T
+T error: undefined variable 'g'
+T   --> main.nomi:10:27
+T    |
+T 10 |   subtests xs |> Iter.map(g), _
+T    |                           ^
+T    = help: did you mean 'f'?
+T
+T error: `subtests` can return AssertionFailure, but the enclosing function returns Unit
+T   --> main.nomi:10:3
+T    |
+T 10 |   subtests xs |> Iter.map(g), _
+T    |   ^^^^^^^^
+T
+C TestParseSubtestsStage@a8fe6631
+A check main.nomi
+E 1
+N 0
+H 7110fc4d2099154c66233c50a1ddb5a9ea44109abfb81a6f30fc748485f8e286
+S -- main.nomi 220 --
+S test "t"
+S   [
+S     ("a", 1),
+S   ]
+S   |> subtests (description, n), description
+S     assert n > 0
+S   end
+S   cases |> subtests n
+S     assert n > 0
+S   end
+S   xs
+S   |> Iter.map(g)
+S   // the rows
+S   |> subtests _
+S     assert True
+S   end
+S end
+S
+T --- stderr ---
+T error: undefined variable 'cases'
+T  --> main.nomi:8:3
+T   |
+T 8 |   cases |> subtests n
+T   |   ^^^^^
+T
+T error: undefined variable 'xs'
+T   --> main.nomi:11:3
+T    |
+T 11 |   xs
+T    |   ^^
+T
+T error: undefined variable 'g'
+T   --> main.nomi:12:15
+T    |
+T 12 |   |> Iter.map(g)
+T    |               ^
+T
+C TestParseSubtestsStageErrors@2de18780
+A check main.nomi
+E 1
+N 0
+H e11f33678d0374da4da1f2177fe892871b4eb386255238181415d8a7f0d2f743
+S -- main.nomi 62 --
+S test "t"
+S   [1] |> subtests n
+S     assert n > 0
+S   end |> dbg
+S end
+S
+T --- stderr ---
+T error: `|> subtests` must be the last stage of its pipeline: it has no value to pass on
+T  --> main.nomi:4:7
+T   |
+T 4 |   end |> dbg
+T   |       ^^
+T
+C TestParseSubtestsStageErrors@89043403
+A check main.nomi
+E 1
+N 0
+H 9aeca11993c1e85b08176820499b30ac21a30494771a8dd985e3dc0b2e19eb58
+S -- main.nomi 62 --
+S test "t"
+S   assert [1] |> subtests n
+S     assert n > 0
+S   end
+S end
+S
+T --- stderr ---
+T error: a `|> subtests` stage has no value, so its pipeline must be a statement of its own
+T  --> main.nomi:2:17
+T   |
+T 2 |   assert [1] |> subtests n
+T   |                 ^^^^^^^^
+T
+T error: unexpected `end`
+T  --> main.nomi:5:1
+T   |
+T 5 | end
+T   | ^^^
+T
+C TestParseSubtestsStageErrors@bf0a266b
+A check main.nomi
+E 1
+N 0
+H ce4941b571a8f2d3354e63bb5d448c1f60bf14507b584530b8a79bb52e1989f1
+S -- main.nomi 44 --
+S test "t"
+S   [1] |> subtests n assert True
+S end
+S
+T --- stderr ---
+T error: unexpected `assert`: a `subtests` body starts on the line after its header and ends at `end`
+T  --> main.nomi:2:21
+T   |
+T 2 |   [1] |> subtests n assert True
+T   |                     ^^^^^^
+T
+C TestParseSubtestsStageErrors@f18d54dc
+A check main.nomi
+E 1
+N 0
+H 8303a80a8d98691cea4f0911d3c765bfeedaf6e19f7adef2863acb61c2449e05
+S -- main.nomi 58 --
+S test "t"
+S   f([1] |> subtests n
+S     assert n > 0
+S   end)
+S end
+S
+T --- stderr ---
+T error: a `|> subtests` stage has no value, so its pipeline must be a statement of its own
+T  --> main.nomi:2:12
+T   |
+T 2 |   f([1] |> subtests n
+T   |            ^^^^^^^^
+T
+T error: unexpected `)`
+T  --> main.nomi:4:6
+T   |
+T 4 |   end)
+T   |      ^
+T
+C TestParseSubtestsStageErrors@fd603763
+A check main.nomi
+E 1
+N 0
+H 38ffcd69fb2a1628f766e4c0a974dcffc10f74f1153e961eb8dd283ea37d8c5f
+S -- main.nomi 45 --
+S once x = [1] |> subtests n
+S   assert n > 0
+S end
+S
+T --- stderr ---
+T error: a `|> subtests` stage has no value, so its pipeline must be a statement of its own
+T  --> main.nomi:1:17
+T   |
+T 1 | once x = [1] |> subtests n
+T   |                 ^^^^^^^^
+T
+C TestParseSubtestsStageIsAContextualKeyword@1f67cace
+A check main.nomi
+E 1
+N 0
+H fd383c63af60ff443d8262729b72a45b44b4517c57beb13d10d7336d944e893b
+S -- main.nomi 65 --
+S fn f()
+S   x |> subtests(y)
+S   x |> subtests
+S   x |> subtests - 2
+S end
+S
+T --- stderr ---
+T error: undefined variable 'subtests'
+T  --> main.nomi:2:8
+T   |
+T 2 |   x |> subtests(y)
+T   |        ^^^^^^^^
+T
+T error: undefined variable 'x'
+T  --> main.nomi:2:3
+T   |
+T 2 |   x |> subtests(y)
+T   |   ^
+T   = help: did you mean 'f'?
+T
+T error: undefined variable 'y'
+T  --> main.nomi:2:17
+T   |
+T 2 |   x |> subtests(y)
+T   |                 ^
+T   = help: did you mean 'f'?
+T
+T error: undefined variable 'x'
+T  --> main.nomi:3:3
+T   |
+T 3 |   x |> subtests
+T   |   ^
+T   = help: did you mean 'f'?
+T
+T error: a pipe stage is a call: write `subtests()`
+T  --> main.nomi:3:8
+T   |
+T 3 |   x |> subtests
+T   |        ^^^^^^^^
+T   = help: the pipe passes its value as the first argument of the call after `|>`; a name without parentheses is a function reference
+T
+T error: undefined variable 'subtests'
+T  --> main.nomi:3:8
+T   |
+T 3 |   x |> subtests
+T   |        ^^^^^^^^
+T
+T error: undefined variable 'x'
+T  --> main.nomi:4:3
+T   |
+T 4 |   x |> subtests - 2
+T   |   ^
+T   = help: did you mean 'f'?
+T
+T error: a pipe stage is a call, such as `f()`, or a keyword stage (`dbg`, `if`, `case`, `then`)
+T  --> main.nomi:4:8
+T   |
+T 4 |   x |> subtests - 2
+T   |        ^^^^^^^^^^^^
+T   = help: the pipe passes its value as the first argument of the call after `|>`; a name without parentheses is a function reference
+T
+T error: undefined variable 'subtests'
+T  --> main.nomi:4:8
+T   |
+T 4 |   x |> subtests - 2
+T   |        ^^^^^^^^
+T
+C TestParseSubtestsStageTakesAMapOrSetPattern@9f1c856e
+A check main.nomi
+E 1
+N 0
+H ef264a3b277a6b1f5191a8eb697b7240c23df85d2fdd8d337a539cfdb1909bae
+S -- main.nomi 107 --
+S test "t"
+S   xs |> subtests {"a" => n}
+S     assert n > 0
+S   end
+S   xs |> subtests [n]
+S     assert n > 0
+S   end
+S end
+S
+T --- stderr ---
+T error: undefined variable 'xs'
+T  --> main.nomi:2:3
+T   |
+T 2 |   xs |> subtests {"a" => n}
+T   |   ^^
+T
+T error: undefined variable 'xs'
+T  --> main.nomi:5:3
+T   |
+T 5 |   xs |> subtests [n]
+T   |   ^^
+T
+C TestParseSubtestsStatement@a0edc6d6
+A check main.nomi
+E 1
+N 0
+H 87be4aa4aac3762659155297ef19ec33ae4f117e67836498dc53101c3d4e717f
+S -- main.nomi 75 --
+S test "t"
+S   subtests cases, (line, known)
+S     assert line == known
+S   end
+S end
+S
+T --- stderr ---
+T error: undefined variable 'cases'
+T  --> main.nomi:2:12
+T   |
+T 2 |   subtests cases, (line, known)
+T   |            ^^^^^
+T

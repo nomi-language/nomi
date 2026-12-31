@@ -1,0 +1,290 @@
+# Programs that tests of the Go compiler and engine ran, and what each prints.
+# rust/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 14
+declared-cases 0
+failing 0
+C TestRedundantPreludeImport_BraceItemsReportedIndividually@f3f967aa
+A check main.nomi
+E 1
+N 0
+H b84e5fa732627bdb5b0a923ca54fa91bf3e08814f102bed5f82cf25f204cada6
+S -- main.nomi 113 --
+S import std::comparable.{Comparable, Ordering}
+S
+S fn cmp(a: Int, b: Int) -> Ordering
+S   Comparable.compare(a, b)
+S end
+S
+S
+T --- stderr ---
+T error: imported name 'Comparable' is already in scope from the prelude — remove it from the import
+T  --> main.nomi:1:25
+T   |
+T 1 | import std::comparable.{Comparable, Ordering}
+T   |                         ^^^^^^^^^^
+T
+T error: imported name 'Ordering' is already in scope from the prelude — remove it from the import
+T  --> main.nomi:1:37
+T   |
+T 1 | import std::comparable.{Comparable, Ordering}
+T   |                                     ^^^^^^^^
+T
+C TestRedundantPreludeImport_DiagnosticCarriesCode@a6171111
+A check main.nomi
+E 1
+N 0
+H 547b68b4b733f12907a4e58b981cbb87f493ef336a5f937636847dd4e711214d
+S -- main.nomi 74 --
+S import std::strings.String
+S
+S fn f(s: String) -> Int
+S   String.length(s)
+S end
+S
+S
+T --- stderr ---
+T error: imported name 'String' is already in scope from the prelude — remove it from the import
+T  --> main.nomi:1:21
+T   |
+T 1 | import std::strings.String
+T   |                     ^^^^^^
+T
+C TestRedundantPreludeImport_LifecycleTypes@5f62e124
+A check main.nomi
+E 1
+N 0
+H e7d6e77de7cbb4ee99f9e123ca9b98eb605dbe8131f045aa8b03e362870a2391
+S -- main.nomi 69 --
+S import std::startup.Startup as Input
+S fn pass(x: Input) -> Input { x }
+S
+T --- stderr ---
+T error: unexpected `{`: a function's body starts on the line after its header and ends at `end`
+T  --> main.nomi:2:28
+T   |
+T 2 | fn pass(x: Input) -> Input { x }
+T   |                            ^
+T
+C TestRedundantPreludeImport_LifecycleTypes@a0c3b416
+A check main.nomi
+E 1
+N 0
+H 15b18ace36424802e2c047c575e0eae262d68e43f8ad00b0070e75151378a574
+S -- main.nomi 64 --
+S import std::startup.Startup
+S fn pass(x: Startup) -> Startup { x }
+S
+T --- stderr ---
+T error: unexpected `{`: a function's body starts on the line after its header and ends at `end`
+T  --> main.nomi:2:32
+T   |
+T 2 | fn pass(x: Startup) -> Startup { x }
+T   |                                ^
+T
+C TestRedundantPreludeImport_LifecycleTypes@b2dab211
+A check main.nomi
+E 1
+N 0
+H e7d6e77de7cbb4ee99f9e123ca9b98eb605dbe8131f045aa8b03e362870a2391
+S -- main.nomi 81 --
+S import std::concurrency.ConcurrentScope as Input
+S fn pass(x: Input) -> Input { x }
+S
+T --- stderr ---
+T error: unexpected `{`: a function's body starts on the line after its header and ends at `end`
+T  --> main.nomi:2:28
+T   |
+T 2 | fn pass(x: Input) -> Input { x }
+T   |                            ^
+T
+C TestRedundantPreludeImport_LifecycleTypes@dc4d9a87
+A check main.nomi
+E 1
+N 0
+H 485fa585c5fbf5e05bc8952839eca6d70e402169c4ad1348867531d3f32b70cb
+S -- main.nomi 92 --
+S import std::concurrency.ConcurrentScope
+S fn pass(x: ConcurrentScope) -> ConcurrentScope { x }
+S
+T --- stderr ---
+T error: unexpected `{`: a function's body starts on the line after its header and ends at `end`
+T  --> main.nomi:2:48
+T   |
+T 2 | fn pass(x: ConcurrentScope) -> ConcurrentScope { x }
+T   |                                                ^
+T
+C TestRedundantPreludeImport_LoadBearingImportsExempt@27d73685
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 92 --
+S import std::iter.Iter as It
+S
+S fn demo() -> Int
+S   It.loop(0, fn n ->
+S       break n
+S   end)
+S end
+S
+S
+T ok main.nomi
+T
+C TestRedundantPreludeImport_LoadBearingImportsExempt@5daa0ac4
+A check main.nomi
+E 1
+N 0
+H b5acbb9e705dd7be60f07d2954a6a4c9b2ccaec79445c76c7a393e2d3412f400
+S -- main.nomi 311 --
+S import std::literals.{Fragment, Literal}
+S
+S struct Tag
+S   body: String
+S end
+S
+S impl Literal for Tag
+S   fn from_fragments(fragments: List<Fragment<String>>) -> Tag
+S     Tag{body: Iter.reduce(fragments, "", fn acc, f ->
+S       case f
+S         .Static(s) -> acc + s
+S         .Dynamic(v) -> acc + v
+S       end
+S     )}
+S   end
+S end
+S
+S
+T --- stderr ---
+T error: unexpected `)`
+T   --> main.nomi:14:5
+T    |
+T 14 |     )}
+T    |     ^
+T
+T error: expected ',' or ')' in argument list
+T   --> main.nomi:15:6
+T    |
+T 15 |   end
+T    |      ^
+T
+C TestRedundantPreludeImport_LoadBearingImportsExempt@b215a7af
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 90 --
+S import std::iter.Iter.{loop}
+S
+S fn demo() -> Int
+S   loop(0, fn n ->
+S       break n
+S   end)
+S end
+S
+S
+T ok main.nomi
+T
+C TestRedundantPreludeImport_LoadBearingImportsExempt@da31f583
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 97 --
+S import std::strings
+S
+S fn f(s: String) -> String
+S   String.normalize(s, strings.NormalForm.NFC)
+S end
+S
+S
+T ok main.nomi
+T
+C TestRedundantPreludeImport_LoadBearingImportsExempt@fba04550
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 118 --
+S import std::comparable.Ordering.{Less}
+S
+S fn f?(o: Ordering) -> Bool
+S   case o
+S     Less -> True
+S     _ -> False
+S   end
+S end
+S
+S
+T ok main.nomi
+T
+C TestRedundantPreludeImport_SelfItemUnderPreludeType@2aa5aa7b
+A check main.nomi
+E 1
+N 0
+H e5e9562b9742203797c9f134a7ec68aa631dd2dfd583e6bec69e476784340f68
+S -- main.nomi 73 --
+S import std::option.Option.{self, None}
+S
+S fn f() -> Option<Int>
+S   None
+S end
+S
+S
+T --- stderr ---
+T error: imported name 'None' is already in scope from the prelude — remove it from the import
+T  --> main.nomi:1:34
+T   |
+T 1 | import std::option.Option.{self, None}
+T   |                                  ^^^^
+T
+T error: imported name 'Option' is already in scope from the prelude — remove it from the import
+T  --> main.nomi:1:28
+T   |
+T 1 | import std::option.Option.{self, None}
+T   |                            ^^^^
+T
+C TestRedundantPreludeImport_StdlibExempt@70318f65
+A check main.nomi
+E 1
+N 0
+H b4606d5824715ba83315d02a92a9c728c66732b9ccf39afc6b90ff14516f7246
+S -- main.nomi 71 --
+S import std::iter.Iter
+S
+S fn f(xs: List<Int>) -> Int
+S   Iter.count(xs)
+S end
+S
+S
+T --- stderr ---
+T error: imported name 'Iter' is already in scope from the prelude — remove it from the import
+T  --> main.nomi:1:18
+T   |
+T 1 | import std::iter.Iter
+T   |                  ^^^^
+T
+C TestRedundantPreludeImport_UsedNameStillReported@2438e3ab
+A check main.nomi
+E 1
+N 0
+H b4606d5824715ba83315d02a92a9c728c66732b9ccf39afc6b90ff14516f7246
+S -- main.nomi 88 --
+S import std::iter.Iter
+S
+S fn demo() -> Int
+S   Iter.loop(0, fn n ->
+S       break n
+S   end)
+S end
+S
+S
+T --- stderr ---
+T error: imported name 'Iter' is already in scope from the prelude — remove it from the import
+T  --> main.nomi:1:18
+T   |
+T 1 | import std::iter.Iter
+T   |                  ^^^^
+T

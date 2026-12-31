@@ -1,0 +1,182 @@
+# Programs that tests of the Go compiler and engine ran, and what each prints.
+# rust/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 5
+declared-cases 0
+failing 0
+C TestCalleeAt_AProgramsImplHasNoStdIdentity@a26a28e3
+A check main.nomi
+E 0
+N 0
+H 475f23b17cb0b0bd43336cf0f8612ff6d990e07906d1fa2bca982f17f3f5adac
+S -- main.nomi 164 --
+S struct P
+S     n: Int
+S end
+S
+S impl Hashable for P
+S     fn hash(p: P) -> Int
+S         p.n
+S     end
+S end
+S
+S fn hashed<T>(x: T) -> Int where T: Hashable
+S     Hashable.hash(x)
+S end
+S
+S
+T ok main.nomi
+T --- stderr ---
+T warning: `T` is used only as the type of `x`, under one bound: write `x: Hashable`
+T   --> main.nomi:11:11
+T    |
+T 11 | fn hashed<T>(x: T) -> Int where T: Hashable
+T    |           ^
+T    = help: a parameter of type Hashable takes a value of any implementor, as `T` does; keep `T` when the caller's type matters past the call
+T
+C TestCallee_BareCallInADefaultIsForSelf@dc608113
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 476 --
+S interface Greet
+S     fn name(value: self) -> String
+S
+S     open fn greet(value: self) -> String
+S         "hi " + name(value)
+S     end
+S
+S     open fn twice(value: self) -> String
+S         greet(value) + greet(value)
+S     end
+S end
+S
+S struct P
+S     n: String
+S end
+S
+S impl Greet for P
+S     fn name(p: P) -> String
+S         p.n
+S     end
+S end
+S
+S struct Q
+S     n: String
+S end
+S
+S impl Greet for Q
+S     fn name(q: Q) -> String
+S         q.n
+S     end
+S
+S     fn greet(q: Q) -> String
+S         "hello " + q.n
+S     end
+S end
+S
+S
+T ok main.nomi
+T
+C TestCallee_ImplBlockTypeParamQualifies@e2b07a53
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 434 --
+S interface Make
+S     fn make() -> self
+S end
+S
+S impl Make for Int
+S     fn make() -> Int
+S         1
+S     end
+S end
+S
+S struct Box<A>
+S     v: A
+S
+S     fn fresh() -> A where A: Make
+S         A.make()
+S     end
+S end
+S
+S impl Make for Box<A> where A: Make
+S     fn make() -> Box<A>
+S         Box{v: A.make()}
+S     end
+S end
+S
+S impl<B> Make for List<B> where B: Make
+S     fn make() -> List<B>
+S         [B.make()]
+S     end
+S end
+S
+S fn made<T>() -> T where T: Make
+S     T.make()
+S end
+S
+S
+T ok main.nomi
+T
+C TestCallee_MembershipIsACallOfContains@5f7c6a93
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 257 --
+S fn has?(xs: List<Int>) -> Bool
+S     3 in xs
+S end
+S
+S fn has_written?(xs: List<Int>) -> Bool
+S     Contains.contains?(xs, 3)
+S end
+S
+S fn holds?<T>(xs: List<T>, x: T) -> Bool where T: Equatable
+S     x in xs
+S end
+S
+S fn holds_int?(xs: List<Int>) -> Bool
+S     holds?(xs, 3)
+S end
+S
+S
+T ok main.nomi
+T
+C TestCallee_QualifiedCallOnADefaultsSelfIsForSelf@9ab37ee8
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 322 --
+S interface Greet
+S     fn name(value: self) -> String
+S
+S     open fn greet(value: self) -> String
+S         "hi " + Greet.name(value)
+S     end
+S
+S     open fn twice(value: self) -> List<String>
+S         [Greet.greet(value)]
+S     end
+S end
+S
+S struct P
+S     n: String
+S end
+S
+S impl Greet for P
+S     fn name(p: P) -> String
+S         p.n
+S     end
+S end
+S
+S
+T ok main.nomi
+T

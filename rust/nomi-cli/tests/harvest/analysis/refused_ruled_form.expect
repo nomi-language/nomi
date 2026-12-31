@@ -1,0 +1,708 @@
+# Programs that tests of the Go compiler and engine ran, and what each prints.
+# rust/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 15
+declared-cases 0
+failing 0
+C TestOpaque_ARefusedConstructionOfATypeWithARuleRecordsNothing@1f2187c0
+A check main.nomi
+E 1
+N 0
+H 4fcfdc6d1c180008d67b8bda90c369ebdc3d8dc2111f0a13382e26d681a355dd
+S -- lib.nomi 292 --
+S pub opaque type Percent Int
+S     when fn n -> n <= 100
+S end
+S
+S pub opaque type Meters Int end
+S
+S pub opaque struct Span
+S     low:  Int
+S     high: Int
+S     when fn span -> span.low <= span.high
+S end
+S
+S pub enum Amount
+S     embeds Percent
+S     embeds Span
+S end
+S
+S pub fn percent() -> Percent
+S     Percent(5)
+S end
+S
+S -- main.nomi 69 --
+S import lib.Amount
+S
+S fn f(n: Int)
+S     _a = 150 |> Amount.Percent()
+S end
+S
+S
+T --- stderr ---
+T error: parameter 'n' is never read
+T  --> main.nomi:3:6
+T   |
+T 3 | fn f(n: Int)
+T   |      ^
+T   = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: constructor of opaque type 'Percent' is private to `lib.nomi` — use an exported constructor function
+T  --> main.nomi:4:24
+T   |
+T 4 |     _a = 150 |> Amount.Percent()
+T   |                        ^^^^^^^
+T
+C TestOpaque_ARefusedConstructionOfATypeWithARuleRecordsNothing@2457da67
+A check main.nomi
+E 1
+N 0
+H 5578691f79c604ebf1aca30ba0f30aaf6cb501d4aae1566f5a5efbab8acbb108
+S -- lib.nomi 292 --
+S pub opaque type Percent Int
+S     when fn n -> n <= 100
+S end
+S
+S pub opaque type Meters Int end
+S
+S pub opaque struct Span
+S     low:  Int
+S     high: Int
+S     when fn span -> span.low <= span.high
+S end
+S
+S pub enum Amount
+S     embeds Percent
+S     embeds Span
+S end
+S
+S pub fn percent() -> Percent
+S     Percent(5)
+S end
+S
+S -- main.nomi 57 --
+S import lib.Percent
+S
+S fn f(n: Int)
+S     _a = Percent(n)
+S end
+S
+S
+T --- stderr ---
+T error: constructor of opaque type 'Percent' is private to `lib.nomi` — use an exported constructor function
+T  --> main.nomi:4:10
+T   |
+T 4 |     _a = Percent(n)
+T   |          ^^^^^^^
+T
+C TestOpaque_ARefusedConstructionOfATypeWithARuleRecordsNothing@246c33df
+A check main.nomi
+E 1
+N 0
+H bc61a3b0d1fdf08427e3b662c04d8165d66e631f14b24e8efc01eae30067f87c
+S -- lib.nomi 292 --
+S pub opaque type Percent Int
+S     when fn n -> n <= 100
+S end
+S
+S pub opaque type Meters Int end
+S
+S pub opaque struct Span
+S     low:  Int
+S     high: Int
+S     when fn span -> span.low <= span.high
+S end
+S
+S pub enum Amount
+S     embeds Percent
+S     embeds Span
+S end
+S
+S pub fn percent() -> Percent
+S     Percent(5)
+S end
+S
+S -- main.nomi 57 --
+S import lib.Percent
+S
+S fn f(n: Int)
+S     _a = Percent(5)
+S end
+S
+S
+T --- stderr ---
+T error: parameter 'n' is never read
+T  --> main.nomi:3:6
+T   |
+T 3 | fn f(n: Int)
+T   |      ^
+T   = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: constructor of opaque type 'Percent' is private to `lib.nomi` — use an exported constructor function
+T  --> main.nomi:4:10
+T   |
+T 4 |     _a = Percent(5)
+T   |          ^^^^^^^
+T
+C TestOpaque_ARefusedConstructionOfATypeWithARuleRecordsNothing@485d58b8
+A check main.nomi
+E 1
+N 0
+H 4c2a05c348cdf5db31e12c5d7687c1c6957e14a1ce0c873fbeba116aef45c84e
+S -- lib.nomi 292 --
+S pub opaque type Percent Int
+S     when fn n -> n <= 100
+S end
+S
+S pub opaque type Meters Int end
+S
+S pub opaque struct Span
+S     low:  Int
+S     high: Int
+S     when fn span -> span.low <= span.high
+S end
+S
+S pub enum Amount
+S     embeds Percent
+S     embeds Span
+S end
+S
+S pub fn percent() -> Percent
+S     Percent(5)
+S end
+S
+S -- main.nomi 65 --
+S import lib.Span
+S
+S fn f(n: Int)
+S     _a = Span{low: 1, high: 3}
+S end
+S
+S
+T --- stderr ---
+T error: parameter 'n' is never read
+T  --> main.nomi:3:6
+T   |
+T 3 | fn f(n: Int)
+T   |      ^
+T   = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: constructor of opaque type 'Span' is private to `lib.nomi` — use an exported constructor function
+T  --> main.nomi:4:10
+T   |
+T 4 |     _a = Span{low: 1, high: 3}
+T   |          ^^^^
+T
+C TestOpaque_ARefusedConstructionOfATypeWithARuleRecordsNothing@48fa4d42
+A check main.nomi
+E 1
+N 0
+H ee779e8f6f3907bbfaea2df1dfefdde9bf2bd1f6cabf6bf744288199aad36f2d
+S -- lib.nomi 292 --
+S pub opaque type Percent Int
+S     when fn n -> n <= 100
+S end
+S
+S pub opaque type Meters Int end
+S
+S pub opaque struct Span
+S     low:  Int
+S     high: Int
+S     when fn span -> span.low <= span.high
+S end
+S
+S pub enum Amount
+S     embeds Percent
+S     embeds Span
+S end
+S
+S pub fn percent() -> Percent
+S     Percent(5)
+S end
+S
+S -- main.nomi 74 --
+S import lib.Amount
+S
+S fn f(n: Int)
+S     _a = Amount.Span{low: 3, high: 1}
+S end
+S
+S
+T --- stderr ---
+T error: parameter 'n' is never read
+T  --> main.nomi:3:6
+T   |
+T 3 | fn f(n: Int)
+T   |      ^
+T   = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: constructor of opaque type 'Span' is private to `lib.nomi` — use an exported constructor function
+T  --> main.nomi:4:17
+T   |
+T 4 |     _a = Amount.Span{low: 3, high: 1}
+T   |                 ^^^^
+T
+C TestOpaque_ARefusedConstructionOfATypeWithARuleRecordsNothing@502be11b
+A check main.nomi
+E 1
+N 0
+H 4be9a87da1d485bffc50dd386bfba5bffba489375ed761cead56c92670ad008e
+S -- lib.nomi 292 --
+S pub opaque type Percent Int
+S     when fn n -> n <= 100
+S end
+S
+S pub opaque type Meters Int end
+S
+S pub opaque struct Span
+S     low:  Int
+S     high: Int
+S     when fn span -> span.low <= span.high
+S end
+S
+S pub enum Amount
+S     embeds Percent
+S     embeds Span
+S end
+S
+S pub fn percent() -> Percent
+S     Percent(5)
+S end
+S
+S -- main.nomi 67 --
+S import lib.Meters
+S
+S fn f(n: Int)
+S     _a = Iter.map([n], Meters)
+S end
+S
+S
+T --- stderr ---
+T error: constructor of opaque type 'Meters' is private to `lib.nomi` — use an exported constructor function
+T  --> main.nomi:4:24
+T   |
+T 4 |     _a = Iter.map([n], Meters)
+T   |                        ^^^^^^
+T
+C TestOpaque_ARefusedConstructionOfATypeWithARuleRecordsNothing@5b0cb77e
+A check main.nomi
+E 1
+N 0
+H b052de4aaccefbd6959f2a84d1e09071b9fb9c39a2cfbfc0fe469fa6b068b0bc
+S -- lib.nomi 292 --
+S pub opaque type Percent Int
+S     when fn n -> n <= 100
+S end
+S
+S pub opaque type Meters Int end
+S
+S pub opaque struct Span
+S     low:  Int
+S     high: Int
+S     when fn span -> span.low <= span.high
+S end
+S
+S pub enum Amount
+S     embeds Percent
+S     embeds Span
+S end
+S
+S pub fn percent() -> Percent
+S     Percent(5)
+S end
+S
+S -- main.nomi 76 --
+S import lib.Amount
+S
+S fn f(n: Int)
+S     _a = Amount.Span({low: 3, high: 1})
+S end
+S
+S
+T --- stderr ---
+T error: parameter 'n' is never read
+T  --> main.nomi:3:6
+T   |
+T 3 | fn f(n: Int)
+T   |      ^
+T   = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: constructor of opaque type 'Span' is private to `lib.nomi` — use an exported constructor function
+T  --> main.nomi:4:17
+T   |
+T 4 |     _a = Amount.Span({low: 3, high: 1})
+T   |                 ^^^^
+T
+C TestOpaque_ARefusedConstructionOfATypeWithARuleRecordsNothing@adbce340
+A check main.nomi
+E 1
+N 0
+H 7759913a406c0464e0709e96e38d7aaa05ab370e39f60602a8f31141a611edad
+S -- lib.nomi 292 --
+S pub opaque type Percent Int
+S     when fn n -> n <= 100
+S end
+S
+S pub opaque type Meters Int end
+S
+S pub opaque struct Span
+S     low:  Int
+S     high: Int
+S     when fn span -> span.low <= span.high
+S end
+S
+S pub enum Amount
+S     embeds Percent
+S     embeds Span
+S end
+S
+S pub fn percent() -> Percent
+S     Percent(5)
+S end
+S
+S -- main.nomi 59 --
+S import lib.Percent
+S
+S fn f(n: Int)
+S     _a = Percent(150)
+S end
+S
+S
+T --- stderr ---
+T error: parameter 'n' is never read
+T  --> main.nomi:3:6
+T   |
+T 3 | fn f(n: Int)
+T   |      ^
+T   = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: constructor of opaque type 'Percent' is private to `lib.nomi` — use an exported constructor function
+T  --> main.nomi:4:10
+T   |
+T 4 |     _a = Percent(150)
+T   |          ^^^^^^^
+T
+C TestOpaque_ARefusedConstructionOfATypeWithARuleRecordsNothing@b7129ccb
+A check main.nomi
+E 1
+N 0
+H cb25e1d5c13d0c36d61b25451d7ff2960ca0a0c0aed2cb13d6c59ed8a146bd6c
+S -- lib.nomi 292 --
+S pub opaque type Percent Int
+S     when fn n -> n <= 100
+S end
+S
+S pub opaque type Meters Int end
+S
+S pub opaque struct Span
+S     low:  Int
+S     high: Int
+S     when fn span -> span.low <= span.high
+S end
+S
+S pub enum Amount
+S     embeds Percent
+S     embeds Span
+S end
+S
+S pub fn percent() -> Percent
+S     Percent(5)
+S end
+S
+S -- main.nomi 65 --
+S import lib.Span
+S
+S fn f(n: Int)
+S     _a = Span{low: 3, high: 1}
+S end
+S
+S
+T --- stderr ---
+T error: parameter 'n' is never read
+T  --> main.nomi:3:6
+T   |
+T 3 | fn f(n: Int)
+T   |      ^
+T   = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: constructor of opaque type 'Span' is private to `lib.nomi` — use an exported constructor function
+T  --> main.nomi:4:10
+T   |
+T 4 |     _a = Span{low: 3, high: 1}
+T   |          ^^^^
+T
+C TestOpaque_ARefusedConstructionOfATypeWithARuleRecordsNothing@bf9c5da2
+A check main.nomi
+E 1
+N 0
+H c799bfbca7b7b45d2100351986313cc395abf11574b7d04fef7d19437bd753a3
+S -- lib.nomi 292 --
+S pub opaque type Percent Int
+S     when fn n -> n <= 100
+S end
+S
+S pub opaque type Meters Int end
+S
+S pub opaque struct Span
+S     low:  Int
+S     high: Int
+S     when fn span -> span.low <= span.high
+S end
+S
+S pub enum Amount
+S     embeds Percent
+S     embeds Span
+S end
+S
+S pub fn percent() -> Percent
+S     Percent(5)
+S end
+S
+S -- main.nomi 65 --
+S import lib.Span
+S
+S fn f(n: Int)
+S     _a = Span{low: n, high: 1}
+S end
+S
+S
+T --- stderr ---
+T error: constructor of opaque type 'Span' is private to `lib.nomi` — use an exported constructor function
+T  --> main.nomi:4:10
+T   |
+T 4 |     _a = Span{low: n, high: 1}
+T   |          ^^^^
+T
+C TestOpaque_ARefusedConstructionOfATypeWithARuleRecordsNothing@c96ad415
+A check main.nomi
+E 1
+N 0
+H 573939ecc80b69af5e7460720180e57d1ba05c56f37bd37e6d85053d596006d8
+S -- lib.nomi 292 --
+S pub opaque type Percent Int
+S     when fn n -> n <= 100
+S end
+S
+S pub opaque type Meters Int end
+S
+S pub opaque struct Span
+S     low:  Int
+S     high: Int
+S     when fn span -> span.low <= span.high
+S end
+S
+S pub enum Amount
+S     embeds Percent
+S     embeds Span
+S end
+S
+S pub fn percent() -> Percent
+S     Percent(5)
+S end
+S
+S -- main.nomi 69 --
+S import lib.Percent
+S
+S fn f(n: Int)
+S     _a = Iter.map([n], Percent)
+S end
+S
+S
+T --- stderr ---
+T error: constructor of opaque type 'Percent' is private to `lib.nomi` — use an exported constructor function
+T  --> main.nomi:4:24
+T   |
+T 4 |     _a = Iter.map([n], Percent)
+T   |                        ^^^^^^^
+T
+C TestOpaque_ARefusedConstructionOfATypeWithARuleRecordsNothing@caa38d3d
+A check main.nomi
+E 1
+N 0
+H a806d5cacb1ab1876b16f7ef2d3b21acda46c113cd28b95187e6e20adc1fce29
+S -- lib.nomi 292 --
+S pub opaque type Percent Int
+S     when fn n -> n <= 100
+S end
+S
+S pub opaque type Meters Int end
+S
+S pub opaque struct Span
+S     low:  Int
+S     high: Int
+S     when fn span -> span.low <= span.high
+S end
+S
+S pub enum Amount
+S     embeds Percent
+S     embeds Span
+S end
+S
+S pub fn percent() -> Percent
+S     Percent(5)
+S end
+S
+S -- main.nomi 61 --
+S import lib.Percent
+S
+S fn f(n: Int)
+S     _a = n |> Percent()
+S end
+S
+S
+T --- stderr ---
+T error: constructor of opaque type 'Percent' is private to `lib.nomi` — use an exported constructor function
+T  --> main.nomi:4:15
+T   |
+T 4 |     _a = n |> Percent()
+T   |               ^^^^^^^
+T
+C TestOpaque_ARefusedConstructionOfATypeWithARuleRecordsNothing@e868b91d
+A check main.nomi
+E 1
+N 0
+H 25cfebae344f29ef362fa51a03c9b99dcee46ec6b6e2ef7819586fcc79aaad2e
+S -- lib.nomi 292 --
+S pub opaque type Percent Int
+S     when fn n -> n <= 100
+S end
+S
+S pub opaque type Meters Int end
+S
+S pub opaque struct Span
+S     low:  Int
+S     high: Int
+S     when fn span -> span.low <= span.high
+S end
+S
+S pub enum Amount
+S     embeds Percent
+S     embeds Span
+S end
+S
+S pub fn percent() -> Percent
+S     Percent(5)
+S end
+S
+S -- main.nomi 67 --
+S import lib.Span
+S
+S fn f(n: Int)
+S     _a = Span({low: 3, high: 1})
+S end
+S
+S
+T --- stderr ---
+T error: parameter 'n' is never read
+T  --> main.nomi:3:6
+T   |
+T 3 | fn f(n: Int)
+T   |      ^
+T   = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: constructor of opaque type 'Span' is private to `lib.nomi` — use an exported constructor function
+T  --> main.nomi:4:10
+T   |
+T 4 |     _a = Span({low: 3, high: 1})
+T   |          ^^^^
+T
+C TestOpaque_ARefusedConstructionOfATypeWithARuleRecordsNothing@f0d7d93e
+A check main.nomi
+E 1
+N 0
+H 5c4ddbbc0ad8a6aff3c7a4094e094cc13a79e3f95f1576704b620f8f50a7e0f1
+S -- lib.nomi 292 --
+S pub opaque type Percent Int
+S     when fn n -> n <= 100
+S end
+S
+S pub opaque type Meters Int end
+S
+S pub opaque struct Span
+S     low:  Int
+S     high: Int
+S     when fn span -> span.low <= span.high
+S end
+S
+S pub enum Amount
+S     embeds Percent
+S     embeds Span
+S end
+S
+S pub fn percent() -> Percent
+S     Percent(5)
+S end
+S
+S -- main.nomi 63 --
+S import lib.Percent
+S
+S fn f(n: Int)
+S     _a = 150 |> Percent()
+S end
+S
+S
+T --- stderr ---
+T error: parameter 'n' is never read
+T  --> main.nomi:3:6
+T   |
+T 3 | fn f(n: Int)
+T   |      ^
+T   = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: constructor of opaque type 'Percent' is private to `lib.nomi` — use an exported constructor function
+T  --> main.nomi:4:17
+T   |
+T 4 |     _a = 150 |> Percent()
+T   |                 ^^^^^^^
+T
+C TestOpaque_ARefusedConstructionOfATypeWithARuleRecordsNothing@f4607e33
+A check main.nomi
+E 1
+N 0
+H e35f09dd65cee13a175d241b6e171dd9c0ba234e97fbead737f9627657b8735a
+S -- lib.nomi 292 --
+S pub opaque type Percent Int
+S     when fn n -> n <= 100
+S end
+S
+S pub opaque type Meters Int end
+S
+S pub opaque struct Span
+S     low:  Int
+S     high: Int
+S     when fn span -> span.low <= span.high
+S end
+S
+S pub enum Amount
+S     embeds Percent
+S     embeds Span
+S end
+S
+S pub fn percent() -> Percent
+S     Percent(5)
+S end
+S
+S -- main.nomi 65 --
+S import lib.Amount
+S
+S fn f(n: Int)
+S     _a = Amount.Percent(150)
+S end
+S
+S
+T --- stderr ---
+T error: parameter 'n' is never read
+T  --> main.nomi:3:6
+T   |
+T 3 | fn f(n: Int)
+T   |      ^
+T   = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: constructor of opaque type 'Percent' is private to `lib.nomi` — use an exported constructor function
+T  --> main.nomi:4:17
+T   |
+T 4 |     _a = Amount.Percent(150)
+T   |                 ^^^^^^^
+T

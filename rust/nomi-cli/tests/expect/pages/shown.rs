@@ -20,10 +20,11 @@
 //! site's build tells the kinds of block apart by these lines
 //! (`tour/src/lib/rehype-shiki.mjs`).
 
+use std::collections::BTreeSet;
 use std::path::Path;
 
 use nomi_regex::Regex;
-use nomi_web::block::{sections, Block as Files};
+use nomi_web::block::{clean, sections, Block as Files};
 use nomi_web::run::{self, Ready};
 use nomi_web::screen::{Seen, TICKS};
 
@@ -92,8 +93,10 @@ impl Runner<'_> {
         }
         let mut printed = String::new();
         let mut source = block.fence.text.clone();
+        let mut read = BTreeSet::new();
         for (package, name) in block.tools() {
-            let mut ran = run::tool(self.root, &source, package, name);
+            let (mut ran, by_it) = run::tool(self.root, &source, package, name);
+            read.extend(by_it);
             printed += ran["output"].as_str().unwrap_or_default();
             let why = ran["error"].as_str().unwrap_or_default();
             if !why.is_empty() {
@@ -113,33 +116,14 @@ impl Runner<'_> {
             }
         }
         let is_alone = sections(&source).is_empty();
-        let files = || Files::read(&source);
-        let ready = match files() {
+        let ready = match Files::read(&source) {
             Ok(files) => self.compile_files(files, is_alone)?,
             Err(why) => Err(why),
         };
-        let shown = self.shown_of(block, &printed, ready)?;
-        for name in files_of(&source).into_iter().filter(|x| is_data(x)) {
-            let is_marked = block.all_of(READ_ONLY).any(|x| matches(x, name));
-            let mut files = files()?;
-            let data = files.files.get_mut(&nomi_web::block::clean(name));
-            let data = data.ok_or_else(|| format!("it has no {name}"))?;
-            change(data, is_marked);
-            let ready = self.compile_files(files, is_alone)?;
-            let is_read = self.shown_of(block, &printed, ready).as_ref() != Ok(&shown);
-            match (is_marked, is_read) {
-                (true, true) => {
-                    return Err(format!(
-                        "{name} is marked {READ_ONLY}, and the block reads it"
-                    ))
-                }
-                (false, false) => {
-                    return Err(format!(
-                    "{name} can be edited, and the block does not read it: it is {READ_ONLY}{name}"
-                ))
-                }
-                _ => {}
-            }
+        let shown = self.shown_of(block, &printed, &ready)?;
+        if let Ok(ready) = &ready {
+            read.extend(ready.read());
+            marked_as_read(block, &source, &read)?;
         }
         let waits = [MANUAL, PREDICT].into_iter().find(|x| block.has(x));
         match waits {
@@ -150,17 +134,17 @@ impl Runner<'_> {
         }
     }
 
-    fn shown_of(&self, block: &Block, printed: &str, ready: Compiled) -> Result<String, String> {
+    fn shown_of(&self, block: &Block, printed: &str, ready: &Compiled) -> Result<String, String> {
         let is_error = block.has(ERROR);
         let ready = match ready {
             Ok(ready) => ready,
-            Err(why) if !is_error => return Err(not_compiled(&why)),
-            Err(why) if !has(COMPILE_ERROR, &why) => {
+            Err(why) if !is_error => return Err(not_compiled(why)),
+            Err(why) if !has(COMPILE_ERROR, why) => {
                 return Err(format!(
                     "the page would not know what it shows for an error of the compiler's, since its first line names no place:\n{why}"
                 ))
             }
-            Err(why) => return Ok(joined(printed, &why)),
+            Err(why) => return Ok(joined(printed, why)),
         };
         let (mut output, stopped, recorder) = ready.run();
         let seen = recorder.take();
@@ -187,7 +171,7 @@ impl Runner<'_> {
             shown += &report;
             shown.push('\n');
         }
-        let shown = drawn(block, &ready, &seen, shown)?;
+        let shown = drawn(block, ready, &seen, shown)?;
         is_whole(shown)
     }
 }
@@ -350,24 +334,28 @@ fn is_data(name: &str) -> bool {
     !name.ends_with(".nomi") && !name.ends_with(".toml")
 }
 
-/// Makes `data` another text, whose size is the same when `keeps_size`. A
-/// program that reads it shows something else, and one that only looks at what
-/// files there are does not.
-fn change(data: &mut Vec<u8>, keeps_size: bool) {
-    for x in data.iter_mut() {
-        *x = match *x {
-            b'z' => b'a',
-            b'Z' => b'A',
-            b'9' => b'1',
-            b'a'..=b'y' | b'A'..=b'Y' | b'0'..=b'8' => *x + 1,
-            x => x,
-        };
+/// Holds each data file of `source`, the block after its tools, to its word: a
+/// reader can edit one where an edit can change what the block shows. So one
+/// that is in `read`, whose contents the block's programs read, is not marked,
+/// and any other is.
+fn marked_as_read(block: &Block, source: &str, read: &BTreeSet<String>) -> Result<(), String> {
+    for name in files_of(source).into_iter().filter(|x| is_data(x)) {
+        let is_marked = block.all_of(READ_ONLY).any(|x| matches(x, name));
+        match (is_marked, read.contains(&clean(name))) {
+            (true, true) => {
+                return Err(format!(
+                    "{name} is marked {READ_ONLY}, and the block reads it"
+                ))
+            }
+            (false, false) => {
+                return Err(format!(
+                    "{name} can be edited, and the block does not read it: it is {READ_ONLY}{name}"
+                ))
+            }
+            _ => {}
+        }
     }
-    if !keeps_size {
-        let more = data.clone();
-        data.extend(more);
-        data.extend(b"x\n");
-    }
+    Ok(())
 }
 
 #[cfg(test)]
@@ -445,6 +433,33 @@ mod tests {
         assert!(shown("read-only:a.txt", &looks).is_ok());
         refused("read-only:a.txt", &reads, "the block reads it");
         refused("", &looks, "the block does not read it");
+        // What it reads need not be in what it shows.
+        let sizes = code("fs.read_text(\"a.txt\") |> Result.map(fn _ -> 1) |> dbg");
+        assert!(!shown("", &sizes).unwrap().contains("abc"));
+        refused("read-only:a.txt", &sizes, "the block reads it");
+        let missing = code("fs.read_text(\"b.txt\") |> Result.map(fn _ -> 1) |> dbg");
+        refused("", &missing, "the block does not read it");
+    }
+
+    #[test]
+    fn a_file_that_the_compiler_reads_is_read() {
+        let code = |pattern: &str| {
+            format!("// FILE: main.nomi\nimport\n    std::embed.Files\nend\n\nembed site `{pattern}`\n\nfn main()\n    dbg Files.paths(site)\nend\n\n// FILE: a/b.txt\nabc\n\n// FILE: a/c.txt\nabc")
+        };
+        assert!(!shown("", &code("a")).unwrap().contains("abc"));
+        refused("read-only:a/c.txt", &code("a"), "the block reads it");
+        refused("", &code("a/b.txt"), "a/c.txt can be edited");
+        assert!(shown("read-only:a/c.txt", &code("a/b.txt")).is_ok());
+    }
+
+    #[test]
+    fn a_file_that_a_tool_reads_is_read() {
+        let code = |read: &str| {
+            format!("// FILE: nomi.toml\n[package]\nname = \"cafe\"\nentry_points = [\"main\"]\n\n// FILE: main.nomi\nfn main()\n    dbg 1\nend\n\n// FILE: tools/look.nomi\nimport std::fs\n\nfn main()\n    fs.read_text(\"{read}\") |> Result.map(fn _ -> 1) |> dbg\nend\n\n// FILE: a.txt\nabc")
+        };
+        let tool = "manual tool:cafe/look";
+        assert!(!shown(tool, &code("a.txt")).unwrap().contains("abc"));
+        refused(tool, &code("b.txt"), "the block does not read it");
     }
 
     #[test]

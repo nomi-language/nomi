@@ -1,0 +1,980 @@
+# Programs that tests of the Go compiler and engine ran, and what each prints.
+# rust/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 19
+declared-cases 0
+failing 0
+C TestCheck_StructSpread_Accepts@47067f98
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 463 --
+S struct Point
+S   x: Int
+S   y: Int
+S end
+S struct Weight
+S   kg: Float
+S end
+S interface Speaker
+S   fn say(s: self) -> String
+S end
+S struct Loud
+S   n: Int
+S end
+S impl Speaker for Loud
+S   fn say(_s: Loud) -> String
+S     "loud"
+S   end
+S end
+S struct Quiet
+S   n: Int
+S end
+S impl Speaker for Quiet
+S   fn say(_s: Quiet) -> String
+S     "quiet"
+S   end
+S end
+S struct Stage
+S   who: Speaker
+S   seats: Int
+S end
+S struct Box<T>
+S   item: T
+S   tag: String
+S end
+S fn main()
+S   p = Point{x: 1, y: 2}
+S   _a = {..p, x: 9, y: 8}
+S end
+S
+S
+T ok main.nomi
+T
+C TestCheck_StructSpread_Accepts@4c9c354d
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 449 --
+S struct Point
+S   x: Int
+S   y: Int
+S end
+S struct Weight
+S   kg: Float
+S end
+S interface Speaker
+S   fn say(s: self) -> String
+S end
+S struct Loud
+S   n: Int
+S end
+S impl Speaker for Loud
+S   fn say(_s: Loud) -> String
+S     "loud"
+S   end
+S end
+S struct Quiet
+S   n: Int
+S end
+S impl Speaker for Quiet
+S   fn say(_s: Quiet) -> String
+S     "quiet"
+S   end
+S end
+S struct Stage
+S   who: Speaker
+S   seats: Int
+S end
+S struct Box<T>
+S   item: T
+S   tag: String
+S end
+S fn main()
+S   _a = {..Point{x: 1, y: 2}, y: 6}
+S end
+S
+S
+T ok main.nomi
+T
+C TestCheck_StructSpread_Accepts@4ff6e72f
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 484 --
+S struct Point
+S   x: Int
+S   y: Int
+S end
+S struct Weight
+S   kg: Float
+S end
+S interface Speaker
+S   fn say(s: self) -> String
+S end
+S struct Loud
+S   n: Int
+S end
+S impl Speaker for Loud
+S   fn say(_s: Loud) -> String
+S     "loud"
+S   end
+S end
+S struct Quiet
+S   n: Int
+S end
+S impl Speaker for Quiet
+S   fn say(_s: Quiet) -> String
+S     "quiet"
+S   end
+S end
+S struct Stage
+S   who: Speaker
+S   seats: Int
+S end
+S struct Box<T>
+S   item: T
+S   tag: String
+S end
+S fn main()
+S   s = Stage{who: Loud{n: 1}, seats: 3}
+S   _a = {..s, who: Quiet{n: 2}}
+S end
+S
+S
+T ok main.nomi
+T
+C TestCheck_StructSpread_Accepts@793ddcfa
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 476 --
+S struct Point
+S   x: Int
+S   y: Int
+S end
+S struct Weight
+S   kg: Float
+S end
+S interface Speaker
+S   fn say(s: self) -> String
+S end
+S struct Loud
+S   n: Int
+S end
+S impl Speaker for Loud
+S   fn say(_s: Loud) -> String
+S     "loud"
+S   end
+S end
+S struct Quiet
+S   n: Int
+S end
+S impl Speaker for Quiet
+S   fn say(_s: Quiet) -> String
+S     "quiet"
+S   end
+S end
+S struct Stage
+S   who: Speaker
+S   seats: Int
+S end
+S struct Box<T>
+S   item: T
+S   tag: String
+S end
+S fn main()
+S   b: Box<Int> = Box{item: 3, tag: "t"}
+S   _a = {..b, tag: "u"}
+S end
+S
+S
+T ok main.nomi
+T
+C TestCheck_StructSpread_Accepts@84f38193
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 457 --
+S struct Point
+S   x: Int
+S   y: Int
+S end
+S struct Weight
+S   kg: Float
+S end
+S interface Speaker
+S   fn say(s: self) -> String
+S end
+S struct Loud
+S   n: Int
+S end
+S impl Speaker for Loud
+S   fn say(_s: Loud) -> String
+S     "loud"
+S   end
+S end
+S struct Quiet
+S   n: Int
+S end
+S impl Speaker for Quiet
+S   fn say(_s: Quiet) -> String
+S     "quiet"
+S   end
+S end
+S struct Stage
+S   who: Speaker
+S   seats: Int
+S end
+S struct Box<T>
+S   item: T
+S   tag: String
+S end
+S fn main()
+S   p = Point{x: 1, y: 2}
+S   _a = {..p, x: 9}
+S end
+S
+S
+T ok main.nomi
+T
+C TestCheck_StructSpread_Accepts@affa3c87
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 452 --
+S struct Point
+S   x: Int
+S   y: Int
+S end
+S struct Weight
+S   kg: Float
+S end
+S interface Speaker
+S   fn say(s: self) -> String
+S end
+S struct Loud
+S   n: Int
+S end
+S impl Speaker for Loud
+S   fn say(_s: Loud) -> String
+S     "loud"
+S   end
+S end
+S struct Quiet
+S   n: Int
+S end
+S impl Speaker for Quiet
+S   fn say(_s: Quiet) -> String
+S     "quiet"
+S   end
+S end
+S struct Stage
+S   who: Speaker
+S   seats: Int
+S end
+S struct Box<T>
+S   item: T
+S   tag: String
+S end
+S fn main()
+S   r = {x: 1, y: 2}
+S   _a = {..r, y: 7}
+S end
+S
+S
+T ok main.nomi
+T
+C TestCheck_StructSpread_Accepts@ca01dd1a
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 475 --
+S struct Point
+S   x: Int
+S   y: Int
+S end
+S struct Weight
+S   kg: Float
+S end
+S interface Speaker
+S   fn say(s: self) -> String
+S end
+S struct Loud
+S   n: Int
+S end
+S impl Speaker for Loud
+S   fn say(_s: Loud) -> String
+S     "loud"
+S   end
+S end
+S struct Quiet
+S   n: Int
+S end
+S impl Speaker for Quiet
+S   fn say(_s: Quiet) -> String
+S     "quiet"
+S   end
+S end
+S struct Stage
+S   who: Speaker
+S   seats: Int
+S end
+S struct Box<T>
+S   item: T
+S   tag: String
+S end
+S fn main()
+S   b: Box<Int> = Box{item: 3, tag: "t"}
+S   _a = {..b, item: 4}
+S end
+S
+S
+T ok main.nomi
+T
+C TestCheck_StructSpread_Accepts@cbad23bf
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 469 --
+S struct Point
+S   x: Int
+S   y: Int
+S end
+S struct Weight
+S   kg: Float
+S end
+S interface Speaker
+S   fn say(s: self) -> String
+S end
+S struct Loud
+S   n: Int
+S end
+S impl Speaker for Loud
+S   fn say(_s: Loud) -> String
+S     "loud"
+S   end
+S end
+S struct Quiet
+S   n: Int
+S end
+S impl Speaker for Quiet
+S   fn say(_s: Quiet) -> String
+S     "quiet"
+S   end
+S end
+S struct Stage
+S   who: Speaker
+S   seats: Int
+S end
+S struct Box<T>
+S   item: T
+S   tag: String
+S end
+S fn main()
+S   p = Point{x: 1, y: 2}
+S   _a = {..p, y: {..p, x: 8}.x}
+S end
+S
+S
+T ok main.nomi
+T
+C TestCheck_StructSpread_Accepts@f0358a32
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 467 --
+S struct Point
+S   x: Int
+S   y: Int
+S end
+S struct Weight
+S   kg: Float
+S end
+S interface Speaker
+S   fn say(s: self) -> String
+S end
+S struct Loud
+S   n: Int
+S end
+S impl Speaker for Loud
+S   fn say(_s: Loud) -> String
+S     "loud"
+S   end
+S end
+S struct Quiet
+S   n: Int
+S end
+S impl Speaker for Quiet
+S   fn say(_s: Quiet) -> String
+S     "quiet"
+S   end
+S end
+S struct Stage
+S   who: Speaker
+S   seats: Int
+S end
+S struct Box<T>
+S   item: T
+S   tag: String
+S end
+S fn main()
+S   p = Point{x: 1, y: 2}
+S   _a = {..{..p, x: 3}, y: 4}
+S end
+S
+S
+T ok main.nomi
+T
+C TestCheck_StructSpread_AnonymousHeadStaysAnonymous@3f20ae90
+A check main.nomi
+E 1
+N 0
+H 0c9f9543371171875404f3152f4f98a4fb7de80563ef769c2201ab05abf60ee4
+S -- main.nomi 508 --
+S struct Point
+S   x: Int
+S   y: Int
+S end
+S struct Weight
+S   kg: Float
+S end
+S interface Speaker
+S   fn say(s: self) -> String
+S end
+S struct Loud
+S   n: Int
+S end
+S impl Speaker for Loud
+S   fn say(_s: Loud) -> String
+S     "loud"
+S   end
+S end
+S struct Quiet
+S   n: Int
+S end
+S impl Speaker for Quiet
+S   fn say(_s: Quiet) -> String
+S     "quiet"
+S   end
+S end
+S struct Stage
+S   who: Speaker
+S   seats: Int
+S end
+S struct Box<T>
+S   item: T
+S   tag: String
+S end
+S fn takes_point(p: Point) -> Int
+S   p.x
+S end
+S
+S fn main()
+S   r = {x: 1, y: 2}
+S   _a = takes_point({..r, y: 7})
+S end
+S
+S
+T --- stderr ---
+T error: argument 1: expected Point, got {x: Int, y: Int}
+T   --> main.nomi:41:20
+T    |
+T 41 |   _a = takes_point({..r, y: 7})
+T    |                    ^^^^^^^^^^^
+T
+C TestCheck_StructSpread_Refuses@11018c1f
+A check main.nomi
+E 1
+N 0
+H f248dea03b0f535b169c9a4139689fd41014c0fce0f0c69b8d66af590bac9bb5
+S -- main.nomi 441 --
+S struct Point
+S   x: Int
+S   y: Int
+S end
+S struct Weight
+S   kg: Float
+S end
+S interface Speaker
+S   fn say(s: self) -> String
+S end
+S struct Loud
+S   n: Int
+S end
+S impl Speaker for Loud
+S   fn say(_s: Loud) -> String
+S     "loud"
+S   end
+S end
+S struct Quiet
+S   n: Int
+S end
+S impl Speaker for Quiet
+S   fn say(_s: Quiet) -> String
+S     "quiet"
+S   end
+S end
+S struct Stage
+S   who: Speaker
+S   seats: Int
+S end
+S struct Box<T>
+S   item: T
+S   tag: String
+S end
+S fn main()
+S   n = 5
+S   _a = {..n, x: 1}
+S end
+S
+S
+T --- stderr ---
+T error: struct spread `..` requires a struct, got Int
+T   --> main.nomi:37:9
+T    |
+T 37 |   _a = {..n, x: 1}
+T    |         ^^
+T
+C TestCheck_StructSpread_Refuses@80084357
+A check main.nomi
+E 1
+N 0
+H c760ef272dfb40952a954556cdb3ce3a7e73d1f16939e486b987031a43b14408
+S -- main.nomi 459 --
+S struct Point
+S   x: Int
+S   y: Int
+S end
+S struct Weight
+S   kg: Float
+S end
+S interface Speaker
+S   fn say(s: self) -> String
+S end
+S struct Loud
+S   n: Int
+S end
+S impl Speaker for Loud
+S   fn say(_s: Loud) -> String
+S     "loud"
+S   end
+S end
+S struct Quiet
+S   n: Int
+S end
+S impl Speaker for Quiet
+S   fn say(_s: Quiet) -> String
+S     "quiet"
+S   end
+S end
+S struct Stage
+S   who: Speaker
+S   seats: Int
+S end
+S struct Box<T>
+S   item: T
+S   tag: String
+S end
+S fn main()
+S   p = Point{x: 1, y: 2}
+S   _a = {..p, x: "s"}
+S end
+S
+S
+T --- stderr ---
+T error: field 'x' of Point: expected Int, got String
+T   --> main.nomi:37:17
+T    |
+T 37 |   _a = {..p, x: "s"}
+T    |                 ^^^
+T
+C TestCheck_StructSpread_Refuses@81866b74
+A check main.nomi
+E 1
+N 0
+H 9124cd91cddfbb6fda2ebe5e55b062b28fac2e8e14d8f1cd7c5517d4d6607d10
+S -- main.nomi 457 --
+S struct Point
+S   x: Int
+S   y: Int
+S end
+S struct Weight
+S   kg: Float
+S end
+S interface Speaker
+S   fn say(s: self) -> String
+S end
+S struct Loud
+S   n: Int
+S end
+S impl Speaker for Loud
+S   fn say(_s: Loud) -> String
+S     "loud"
+S   end
+S end
+S struct Quiet
+S   n: Int
+S end
+S impl Speaker for Quiet
+S   fn say(_s: Quiet) -> String
+S     "quiet"
+S   end
+S end
+S struct Stage
+S   who: Speaker
+S   seats: Int
+S end
+S struct Box<T>
+S   item: T
+S   tag: String
+S end
+S fn main()
+S   p = Point{x: 1, y: 2}
+S   _a = {..p, z: 3}
+S end
+S
+S
+T --- stderr ---
+T error: Point has no field 'z'
+T   --> main.nomi:37:14
+T    |
+T 37 |   _a = {..p, z: 3}
+T    |              ^
+T
+C TestCheck_StructSpread_Refuses@9e5f14d7
+A check main.nomi
+E 1
+N 0
+H 22c2fd7106836e1b40bf285326ec124960f3c23f5d0646a5d7715654ec7db4b4
+S -- main.nomi 479 --
+S struct Point
+S   x: Int
+S   y: Int
+S end
+S struct Weight
+S   kg: Float
+S end
+S interface Speaker
+S   fn say(s: self) -> String
+S end
+S struct Loud
+S   n: Int
+S end
+S impl Speaker for Loud
+S   fn say(_s: Loud) -> String
+S     "loud"
+S   end
+S end
+S struct Quiet
+S   n: Int
+S end
+S impl Speaker for Quiet
+S   fn say(_s: Quiet) -> String
+S     "quiet"
+S   end
+S end
+S struct Stage
+S   who: Speaker
+S   seats: Int
+S end
+S struct Box<T>
+S   item: T
+S   tag: String
+S end
+S fn main()
+S   s = Stage{who: Loud{n: 1}, seats: 3}
+S   _a = {..s, who: {n: 2}}
+S end
+S
+S
+T --- stderr ---
+T error: field 'who' of Stage: expected Speaker, got {n: Int}
+T   --> main.nomi:37:19
+T    |
+T 37 |   _a = {..s, who: {n: 2}}
+T    |                   ^^^^^^
+T    = help: no impl can be written for an anonymous struct, which implements only Struct, and Equatable, Hashable, Display, ToJson and FromJson, each when every field does; declare a struct of your own that implements `Speaker`
+T    = help: a brace without `..` is a whole new Speaker; to change only the fields written, write `{.., n: 2}`
+T
+C TestCheck_StructSpread_Refuses@e36b6233
+A check main.nomi
+E 1
+N 0
+H 90d809613eeee7ecfbda6de4ebbe4568239d40b524efff2e04f7a5552ee0b7ad
+S -- main.nomi 464 --
+S struct Point
+S   x: Int
+S   y: Int
+S end
+S struct Weight
+S   kg: Float
+S end
+S interface Speaker
+S   fn say(s: self) -> String
+S end
+S struct Loud
+S   n: Int
+S end
+S impl Speaker for Loud
+S   fn say(_s: Loud) -> String
+S     "loud"
+S   end
+S end
+S struct Quiet
+S   n: Int
+S end
+S impl Speaker for Quiet
+S   fn say(_s: Quiet) -> String
+S     "quiet"
+S   end
+S end
+S struct Stage
+S   who: Speaker
+S   seats: Int
+S end
+S struct Box<T>
+S   item: T
+S   tag: String
+S end
+S fn main()
+S   w = Weight{kg: 1.0}
+S   n = 1
+S   _a = {..w, kg: n}
+S end
+S
+S
+T --- stderr ---
+T error: field 'kg' of Weight: expected Float, got Int
+T   --> main.nomi:38:18
+T    |
+T 38 |   _a = {..w, kg: n}
+T    |                  ^
+T
+C TestCheck_StructSpread_RejectsNoFields@4b546c07
+A check main.nomi
+E 1
+N 0
+H 150debf13464e9a950fec3fb0c131c710ca7c92a0607e355193b1fb34aba17f7
+S -- main.nomi 446 --
+S struct Point
+S   x: Int
+S   y: Int
+S end
+S struct Weight
+S   kg: Float
+S end
+S interface Speaker
+S   fn say(s: self) -> String
+S end
+S struct Loud
+S   n: Int
+S end
+S impl Speaker for Loud
+S   fn say(_s: Loud) -> String
+S     "loud"
+S   end
+S end
+S struct Quiet
+S   n: Int
+S end
+S impl Speaker for Quiet
+S   fn say(_s: Quiet) -> String
+S     "quiet"
+S   end
+S end
+S struct Stage
+S   who: Speaker
+S   seats: Int
+S end
+S struct Box<T>
+S   item: T
+S   tag: String
+S end
+S fn main()
+S   r = {x: 1, y: 2}
+S   _a = {..r}
+S end
+S
+S
+T --- stderr ---
+T error: a struct spread with no fields is its base value; write `r`
+T   --> main.nomi:37:9
+T    |
+T 37 |   _a = {..r}
+T    |         ^^
+T
+C TestCheck_StructSpread_RejectsNoFields@b04fbb96
+A check main.nomi
+E 1
+N 0
+H 14b3c7dfb59b74abcbc74486b26167b32be07714b1f516bf3bb40fa221831959
+S -- main.nomi 443 --
+S struct Point
+S   x: Int
+S   y: Int
+S end
+S struct Weight
+S   kg: Float
+S end
+S interface Speaker
+S   fn say(s: self) -> String
+S end
+S struct Loud
+S   n: Int
+S end
+S impl Speaker for Loud
+S   fn say(_s: Loud) -> String
+S     "loud"
+S   end
+S end
+S struct Quiet
+S   n: Int
+S end
+S impl Speaker for Quiet
+S   fn say(_s: Quiet) -> String
+S     "quiet"
+S   end
+S end
+S struct Stage
+S   who: Speaker
+S   seats: Int
+S end
+S struct Box<T>
+S   item: T
+S   tag: String
+S end
+S fn main()
+S   _a = {..Point{x: 1, y: 2}}
+S end
+S
+S
+T --- stderr ---
+T error: a struct spread with no fields is its base value; write the value itself
+T   --> main.nomi:36:9
+T    |
+T 36 |   _a = {..Point{x: 1, y: 2}}
+T    |         ^^
+T
+C TestCheck_StructSpread_RejectsNoFields@dc8fa6af
+A check main.nomi
+E 1
+N 0
+H 22e93af65c4085a479229a5296e7319ade0b9452fa53cc7523ed8a13d52ab19b
+S -- main.nomi 451 --
+S struct Point
+S   x: Int
+S   y: Int
+S end
+S struct Weight
+S   kg: Float
+S end
+S interface Speaker
+S   fn say(s: self) -> String
+S end
+S struct Loud
+S   n: Int
+S end
+S impl Speaker for Loud
+S   fn say(_s: Loud) -> String
+S     "loud"
+S   end
+S end
+S struct Quiet
+S   n: Int
+S end
+S impl Speaker for Quiet
+S   fn say(_s: Quiet) -> String
+S     "quiet"
+S   end
+S end
+S struct Stage
+S   who: Speaker
+S   seats: Int
+S end
+S struct Box<T>
+S   item: T
+S   tag: String
+S end
+S fn main()
+S   p = Point{x: 1, y: 2}
+S   _a = {..p}
+S end
+S
+S
+T --- stderr ---
+T error: a struct spread with no fields is its base value; write `p`
+T   --> main.nomi:37:9
+T    |
+T 37 |   _a = {..p}
+T    |         ^^
+T
+C TestCheck_StructSpread_ResultTakesTheHeadsType@abca919f
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 620 --
+S struct Point
+S   x: Int
+S   y: Int
+S end
+S struct Weight
+S   kg: Float
+S end
+S interface Speaker
+S   fn say(s: self) -> String
+S end
+S struct Loud
+S   n: Int
+S end
+S impl Speaker for Loud
+S   fn say(_s: Loud) -> String
+S     "loud"
+S   end
+S end
+S struct Quiet
+S   n: Int
+S end
+S impl Speaker for Quiet
+S   fn say(_s: Quiet) -> String
+S     "quiet"
+S   end
+S end
+S struct Stage
+S   who: Speaker
+S   seats: Int
+S end
+S struct Box<T>
+S   item: T
+S   tag: String
+S end
+S fn takes_point(p: Point) -> Int
+S   p.x
+S end
+S
+S fn takes_record(r: {x: Int, y: Int}) -> Int
+S   r.x
+S end
+S
+S fn main()
+S   p = Point{x: 1, y: 2}
+S   _a = takes_point({..p, x: 9})
+S   r = {x: 1, y: 2}
+S   _b = takes_record({..r, y: 7})
+S end
+S
+S
+T ok main.nomi
+T

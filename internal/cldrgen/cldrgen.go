@@ -19,12 +19,15 @@ const (
 	SourceURL = "https://github.com/unicode-org/cldr-json/tree/48.2.0/cldr-json/cldr-core/supplemental"
 )
 
-// RootFile is the generated root blob, relative to internal/cldrfull.
+// RootFile is the generated root blob, in OutDir.
 const RootFile = "root.cldr"
 
-// DataDir is the vendored data's directory relative to internal/cldrfull,
-// which `go generate` runs the generator from.
-const DataDir = "../cldrgen/data"
+// DataDir is the vendored data's directory and OutDir the generated blobs',
+// both from the repository's root.
+const (
+	DataDir = "rust/nomi-cldr/data"
+	OutDir  = "rust/nomi-locale/data"
+)
 
 // Rule is one category's rule as CLDR's JSON writes it.
 type Rule struct {
@@ -225,8 +228,8 @@ func GenerateAll(dir string) (map[string][]byte, error) {
 // (pinyin and stroke) and Korean, 160 KB to 250 KB each.
 const LargeCollation = 64 << 10
 
-// CollationCJKFile is the generated blob of the large tailorings,
-// relative to internal/cldrfull.
+// CollationCJKFile is the generated blob of the large tailorings, in
+// OutDir.
 const CollationCJKFile = "collation-cjk.cldr"
 
 // writeRecords writes a section's records sorted by key, a collation

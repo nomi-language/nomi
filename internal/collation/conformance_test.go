@@ -16,7 +16,7 @@ import (
 
 // The root collation a program carries passes CLDR's conformance tests for
 // its release (common/uca/CollationTest_CLDR_*_SHORT.txt, vendored gzipped
-// in testdata): every line sorts at or after the line before it, at the
+// in rust/nomi-cldr/tests/conformance): every line sorts at or after the line before it, at the
 // identical level, with variable characters non-ignorable in one file and
 // shifted in the other. Lines with lone surrogates, which a Nomi string
 // cannot hold, are skipped. The sort keys order the lines the same way.
@@ -38,7 +38,7 @@ func shippedRoot(t *testing.T) *collation.Root {
 }
 
 func conformance(t *testing.T, file string, shifted bool) {
-	f, err := os.Open(filepath.Join("testdata", file))
+	f, err := os.Open(filepath.Join("..", "..", "rust", "nomi-cldr", "tests", "conformance", file))
 	if err != nil {
 		t.Fatal(err)
 	}

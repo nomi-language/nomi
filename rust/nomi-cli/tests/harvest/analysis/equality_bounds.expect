@@ -1,0 +1,1543 @@
+# Programs that tests of the Go compiler and engine ran, and what each prints.
+# rust/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 45
+declared-cases 0
+failing 0
+C TestEqualityBoundAcceptsATypeWithEquality@1ba0a199
+A check main.nomi
+E 0
+N 0
+H dd341078e1882ea639a3c69445e81d2a67cda538477193e44c945e9b7702945b
+S -- main.nomi 437 --
+S struct Point
+S     x: Int
+S     y: Int
+S end
+S
+S struct Tag
+S     name: String
+S end
+S
+S impl Equatable for Tag
+S     fn equal?(a: Tag, b: Tag) -> Bool
+S         String.lowercase(a.name) == String.lowercase(b.name)
+S     end
+S end
+S
+S struct Op
+S     f: (Int) -> Int
+S end
+S
+S fn same?<T>(a: T, b: T) -> Bool where T: Equatable
+S     a == b
+S end
+S
+S fn key<T>(a: T) -> Int where T: Hashable
+S     Hashable.hash(a)
+S end
+S
+S fn f?() -> Bool
+S     same?(Ordering.Less, Ordering.Less)
+S end
+S
+S
+T ok main.nomi
+T --- stderr ---
+T warning: `T` is used only as the type of `a`, under one bound: write `a: Hashable`
+T   --> main.nomi:24:8
+T    |
+T 24 | fn key<T>(a: T) -> Int where T: Hashable
+T    |        ^
+T    = help: a parameter of type Hashable takes a value of any implementor, as `T` does; keep `T` when the caller's type matters past the call
+T
+C TestEqualityBoundAcceptsATypeWithEquality@4f7ef5f0
+A check main.nomi
+E 0
+N 0
+H dd341078e1882ea639a3c69445e81d2a67cda538477193e44c945e9b7702945b
+S -- main.nomi 442 --
+S struct Point
+S     x: Int
+S     y: Int
+S end
+S
+S struct Tag
+S     name: String
+S end
+S
+S impl Equatable for Tag
+S     fn equal?(a: Tag, b: Tag) -> Bool
+S         String.lowercase(a.name) == String.lowercase(b.name)
+S     end
+S end
+S
+S struct Op
+S     f: (Int) -> Int
+S end
+S
+S fn same?<T>(a: T, b: T) -> Bool where T: Equatable
+S     a == b
+S end
+S
+S fn key<T>(a: T) -> Int where T: Hashable
+S     Hashable.hash(a)
+S end
+S
+S fn f?() -> Bool
+S     Point{x: 1, y: 2} in [Point{x: 1, y: 2}]
+S end
+S
+S
+T ok main.nomi
+T --- stderr ---
+T warning: `T` is used only as the type of `a`, under one bound: write `a: Hashable`
+T   --> main.nomi:24:8
+T    |
+T 24 | fn key<T>(a: T) -> Int where T: Hashable
+T    |        ^
+T    = help: a parameter of type Hashable takes a value of any implementor, as `T` does; keep `T` when the caller's type matters past the call
+T
+C TestEqualityBoundAcceptsATypeWithEquality@50e55d64
+A check main.nomi
+E 0
+N 0
+H dd341078e1882ea639a3c69445e81d2a67cda538477193e44c945e9b7702945b
+S -- main.nomi 434 --
+S struct Point
+S     x: Int
+S     y: Int
+S end
+S
+S struct Tag
+S     name: String
+S end
+S
+S impl Equatable for Tag
+S     fn equal?(a: Tag, b: Tag) -> Bool
+S         String.lowercase(a.name) == String.lowercase(b.name)
+S     end
+S end
+S
+S struct Op
+S     f: (Int) -> Int
+S end
+S
+S fn same?<T>(a: T, b: T) -> Bool where T: Equatable
+S     a == b
+S end
+S
+S fn key<T>(a: T) -> Int where T: Hashable
+S     Hashable.hash(a)
+S end
+S
+S fn f?() -> Bool
+S     key((1, Point{x: 1, y: 2})) == 0
+S end
+S
+S
+T ok main.nomi
+T --- stderr ---
+T warning: `T` is used only as the type of `a`, under one bound: write `a: Hashable`
+T   --> main.nomi:24:8
+T    |
+T 24 | fn key<T>(a: T) -> Int where T: Hashable
+T    |        ^
+T    = help: a parameter of type Hashable takes a value of any implementor, as `T` does; keep `T` when the caller's type matters past the call
+T
+C TestEqualityBoundAcceptsATypeWithEquality@51abfe96
+A check main.nomi
+E 0
+N 0
+H dd341078e1882ea639a3c69445e81d2a67cda538477193e44c945e9b7702945b
+S -- main.nomi 429 --
+S struct Point
+S     x: Int
+S     y: Int
+S end
+S
+S struct Tag
+S     name: String
+S end
+S
+S impl Equatable for Tag
+S     fn equal?(a: Tag, b: Tag) -> Bool
+S         String.lowercase(a.name) == String.lowercase(b.name)
+S     end
+S end
+S
+S struct Op
+S     f: (Int) -> Int
+S end
+S
+S fn same?<T>(a: T, b: T) -> Bool where T: Equatable
+S     a == b
+S end
+S
+S fn key<T>(a: T) -> Int where T: Hashable
+S     Hashable.hash(a)
+S end
+S
+S fn f?() -> Bool
+S     key(Point{x: 1, y: 2}) == 0
+S end
+S
+S
+T ok main.nomi
+T --- stderr ---
+T warning: `T` is used only as the type of `a`, under one bound: write `a: Hashable`
+T   --> main.nomi:24:8
+T    |
+T 24 | fn key<T>(a: T) -> Int where T: Hashable
+T    |        ^
+T    = help: a parameter of type Hashable takes a value of any implementor, as `T` does; keep `T` when the caller's type matters past the call
+T
+C TestEqualityBoundAcceptsATypeWithEquality@54529c63
+A check main.nomi
+E 0
+N 0
+H dd341078e1882ea639a3c69445e81d2a67cda538477193e44c945e9b7702945b
+S -- main.nomi 445 --
+S struct Point
+S     x: Int
+S     y: Int
+S end
+S
+S struct Tag
+S     name: String
+S end
+S
+S impl Equatable for Tag
+S     fn equal?(a: Tag, b: Tag) -> Bool
+S         String.lowercase(a.name) == String.lowercase(b.name)
+S     end
+S end
+S
+S struct Op
+S     f: (Int) -> Int
+S end
+S
+S fn same?<T>(a: T, b: T) -> Bool where T: Equatable
+S     a == b
+S end
+S
+S fn key<T>(a: T) -> Int where T: Hashable
+S     Hashable.hash(a)
+S end
+S
+S fn f?() -> Bool
+S     same?(Point{x: 1, y: 2}, Point{x: 1, y: 2})
+S end
+S
+S
+T ok main.nomi
+T --- stderr ---
+T warning: `T` is used only as the type of `a`, under one bound: write `a: Hashable`
+T   --> main.nomi:24:8
+T    |
+T 24 | fn key<T>(a: T) -> Int where T: Hashable
+T    |        ^
+T    = help: a parameter of type Hashable takes a value of any implementor, as `T` does; keep `T` when the caller's type matters past the call
+T
+C TestEqualityBoundAcceptsATypeWithEquality@5b1d0a09
+A check main.nomi
+E 0
+N 0
+H dd341078e1882ea639a3c69445e81d2a67cda538477193e44c945e9b7702945b
+S -- main.nomi 438 --
+S struct Point
+S     x: Int
+S     y: Int
+S end
+S
+S struct Tag
+S     name: String
+S end
+S
+S impl Equatable for Tag
+S     fn equal?(a: Tag, b: Tag) -> Bool
+S         String.lowercase(a.name) == String.lowercase(b.name)
+S     end
+S end
+S
+S struct Op
+S     f: (Int) -> Int
+S end
+S
+S fn same?<T>(a: T, b: T) -> Bool where T: Equatable
+S     a == b
+S end
+S
+S fn key<T>(a: T) -> Int where T: Hashable
+S     Hashable.hash(a)
+S end
+S
+S fn f?() -> Bool
+S     same?(Some(Point{x: 1, y: 2}), None)
+S end
+S
+S
+T ok main.nomi
+T --- stderr ---
+T warning: `T` is used only as the type of `a`, under one bound: write `a: Hashable`
+T   --> main.nomi:24:8
+T    |
+T 24 | fn key<T>(a: T) -> Int where T: Hashable
+T    |        ^
+T    = help: a parameter of type Hashable takes a value of any implementor, as `T` does; keep `T` when the caller's type matters past the call
+T
+C TestEqualityBoundAcceptsATypeWithEquality@609ee475
+A check main.nomi
+E 0
+N 0
+H dd341078e1882ea639a3c69445e81d2a67cda538477193e44c945e9b7702945b
+S -- main.nomi 461 --
+S struct Point
+S     x: Int
+S     y: Int
+S end
+S
+S struct Tag
+S     name: String
+S end
+S
+S impl Equatable for Tag
+S     fn equal?(a: Tag, b: Tag) -> Bool
+S         String.lowercase(a.name) == String.lowercase(b.name)
+S     end
+S end
+S
+S struct Op
+S     f: (Int) -> Int
+S end
+S
+S fn same?<T>(a: T, b: T) -> Bool where T: Equatable
+S     a == b
+S end
+S
+S fn key<T>(a: T) -> Int where T: Hashable
+S     Hashable.hash(a)
+S end
+S
+S fn f?() -> Bool
+S     List.starts_with?([Point{x: 1, y: 2}], [Point{x: 1, y: 2}])
+S end
+S
+S
+T ok main.nomi
+T --- stderr ---
+T warning: `T` is used only as the type of `a`, under one bound: write `a: Hashable`
+T   --> main.nomi:24:8
+T    |
+T 24 | fn key<T>(a: T) -> Int where T: Hashable
+T    |        ^
+T    = help: a parameter of type Hashable takes a value of any implementor, as `T` does; keep `T` when the caller's type matters past the call
+T
+C TestEqualityBoundAcceptsATypeWithEquality@7ac2f6ea
+A check main.nomi
+E 0
+N 0
+H dd341078e1882ea639a3c69445e81d2a67cda538477193e44c945e9b7702945b
+S -- main.nomi 456 --
+S struct Point
+S     x: Int
+S     y: Int
+S end
+S
+S struct Tag
+S     name: String
+S end
+S
+S impl Equatable for Tag
+S     fn equal?(a: Tag, b: Tag) -> Bool
+S         String.lowercase(a.name) == String.lowercase(b.name)
+S     end
+S end
+S
+S struct Op
+S     f: (Int) -> Int
+S end
+S
+S fn same?<T>(a: T, b: T) -> Bool where T: Equatable
+S     a == b
+S end
+S
+S fn key<T>(a: T) -> Int where T: Hashable
+S     Hashable.hash(a)
+S end
+S
+S fn f?() -> Bool
+S     Iter.contains?([Point{x: 1, y: 2}], Point{x: 1, y: 2})
+S end
+S
+S
+T ok main.nomi
+T --- stderr ---
+T warning: `T` is used only as the type of `a`, under one bound: write `a: Hashable`
+T   --> main.nomi:24:8
+T    |
+T 24 | fn key<T>(a: T) -> Int where T: Hashable
+T    |        ^
+T    = help: a parameter of type Hashable takes a value of any implementor, as `T` does; keep `T` when the caller's type matters past the call
+T
+C TestEqualityBoundAcceptsATypeWithEquality@d2eccb5d
+A check main.nomi
+E 0
+N 0
+H dd341078e1882ea639a3c69445e81d2a67cda538477193e44c945e9b7702945b
+S -- main.nomi 448 --
+S struct Point
+S     x: Int
+S     y: Int
+S end
+S
+S struct Tag
+S     name: String
+S end
+S
+S impl Equatable for Tag
+S     fn equal?(a: Tag, b: Tag) -> Bool
+S         String.lowercase(a.name) == String.lowercase(b.name)
+S     end
+S end
+S
+S struct Op
+S     f: (Int) -> Int
+S end
+S
+S fn same?<T>(a: T, b: T) -> Bool where T: Equatable
+S     a == b
+S end
+S
+S fn key<T>(a: T) -> Int where T: Hashable
+S     Hashable.hash(a)
+S end
+S
+S fn f?() -> Bool
+S     Point{x: 1, y: 2} in Vector[Point{x: 1, y: 2}]
+S end
+S
+S
+T ok main.nomi
+T --- stderr ---
+T warning: `T` is used only as the type of `a`, under one bound: write `a: Hashable`
+T   --> main.nomi:24:8
+T    |
+T 24 | fn key<T>(a: T) -> Int where T: Hashable
+T    |        ^
+T    = help: a parameter of type Hashable takes a value of any implementor, as `T` does; keep `T` when the caller's type matters past the call
+T
+C TestEqualityBoundAcceptsATypeWithEquality@ef1360a4
+A check main.nomi
+E 0
+N 0
+H dd341078e1882ea639a3c69445e81d2a67cda538477193e44c945e9b7702945b
+S -- main.nomi 431 --
+S struct Point
+S     x: Int
+S     y: Int
+S end
+S
+S struct Tag
+S     name: String
+S end
+S
+S impl Equatable for Tag
+S     fn equal?(a: Tag, b: Tag) -> Bool
+S         String.lowercase(a.name) == String.lowercase(b.name)
+S     end
+S end
+S
+S struct Op
+S     f: (Int) -> Int
+S end
+S
+S fn same?<T>(a: T, b: T) -> Bool where T: Equatable
+S     a == b
+S end
+S
+S fn key<T>(a: T) -> Int where T: Hashable
+S     Hashable.hash(a)
+S end
+S
+S fn f?() -> Bool
+S     key([Point{x: 1, y: 2}]) == 0
+S end
+S
+S
+T ok main.nomi
+T --- stderr ---
+T warning: `T` is used only as the type of `a`, under one bound: write `a: Hashable`
+T   --> main.nomi:24:8
+T    |
+T 24 | fn key<T>(a: T) -> Int where T: Hashable
+T    |        ^
+T    = help: a parameter of type Hashable takes a value of any implementor, as `T` does; keep `T` when the caller's type matters past the call
+T
+C TestEqualityBoundAcceptsATypeWithEquality@f41c8feb
+A check main.nomi
+E 0
+N 0
+H dd341078e1882ea639a3c69445e81d2a67cda538477193e44c945e9b7702945b
+S -- main.nomi 439 --
+S struct Point
+S     x: Int
+S     y: Int
+S end
+S
+S struct Tag
+S     name: String
+S end
+S
+S impl Equatable for Tag
+S     fn equal?(a: Tag, b: Tag) -> Bool
+S         String.lowercase(a.name) == String.lowercase(b.name)
+S     end
+S end
+S
+S struct Op
+S     f: (Int) -> Int
+S end
+S
+S fn same?<T>(a: T, b: T) -> Bool where T: Equatable
+S     a == b
+S end
+S
+S fn key<T>(a: T) -> Int where T: Hashable
+S     Hashable.hash(a)
+S end
+S
+S fn f?() -> Bool
+S     same?(Tag{name: "a"}, Tag{name: "A"})
+S end
+S
+S
+T ok main.nomi
+T --- stderr ---
+T warning: `T` is used only as the type of `a`, under one bound: write `a: Hashable`
+T   --> main.nomi:24:8
+T    |
+T 24 | fn key<T>(a: T) -> Int where T: Hashable
+T    |        ^
+T    = help: a parameter of type Hashable takes a value of any implementor, as `T` does; keep `T` when the caller's type matters past the call
+T
+C TestEqualityBoundAcceptsATypeWithEquality@f6bbbff3
+A check main.nomi
+E 0
+N 0
+H dd341078e1882ea639a3c69445e81d2a67cda538477193e44c945e9b7702945b
+S -- main.nomi 456 --
+S struct Point
+S     x: Int
+S     y: Int
+S end
+S
+S struct Tag
+S     name: String
+S end
+S
+S impl Equatable for Tag
+S     fn equal?(a: Tag, b: Tag) -> Bool
+S         String.lowercase(a.name) == String.lowercase(b.name)
+S     end
+S end
+S
+S struct Op
+S     f: (Int) -> Int
+S end
+S
+S fn same?<T>(a: T, b: T) -> Bool where T: Equatable
+S     a == b
+S end
+S
+S fn key<T>(a: T) -> Int where T: Hashable
+S     Hashable.hash(a)
+S end
+S
+S fn f?() -> Bool
+S     List.contains?([Point{x: 1, y: 2}], Point{x: 1, y: 2})
+S end
+S
+S
+T ok main.nomi
+T --- stderr ---
+T warning: `T` is used only as the type of `a`, under one bound: write `a: Hashable`
+T   --> main.nomi:24:8
+T    |
+T 24 | fn key<T>(a: T) -> Int where T: Hashable
+T    |        ^
+T    = help: a parameter of type Hashable takes a value of any implementor, as `T` does; keep `T` when the caller's type matters past the call
+T
+C TestEqualityBoundRefusesATypeWithoutEquality@1d4b553a
+A check main.nomi
+E 1
+N 0
+H a2e70010255d3f6b96be44c11d9fa6ca9fe5389723b8d2e3ed2e2aa82cc8fe0a
+S -- main.nomi 428 --
+S struct Point
+S     x: Int
+S     y: Int
+S end
+S
+S struct Tag
+S     name: String
+S end
+S
+S impl Equatable for Tag
+S     fn equal?(a: Tag, b: Tag) -> Bool
+S         String.lowercase(a.name) == String.lowercase(b.name)
+S     end
+S end
+S
+S struct Op
+S     f: (Int) -> Int
+S end
+S
+S fn same?<T>(a: T, b: T) -> Bool where T: Equatable
+S     a == b
+S end
+S
+S fn key<T>(a: T) -> Int where T: Hashable
+S     Hashable.hash(a)
+S end
+S
+S fn f?() -> Bool
+S     key(Op{f: fn x -> x}) == 0
+S end
+S
+S
+T --- stderr ---
+T error: Op does not implement Hashable (required by `where T: Hashable`)
+T   --> main.nomi:29:5
+T    |
+T 29 |     key(Op{f: fn x -> x}) == 0
+T    |     ^^^
+T    = help: `Op` holds `(Int) -> Int`, and a function value has no equality
+T
+C TestEqualityBoundRefusesATypeWithoutEquality@4d964f9c
+A check main.nomi
+E 1
+N 0
+H facf098cd662eab506047b9c074fd2a6525fb4f0e5e29e731cadb74d53f969e0
+S -- main.nomi 440 --
+S struct Point
+S     x: Int
+S     y: Int
+S end
+S
+S struct Tag
+S     name: String
+S end
+S
+S impl Equatable for Tag
+S     fn equal?(a: Tag, b: Tag) -> Bool
+S         String.lowercase(a.name) == String.lowercase(b.name)
+S     end
+S end
+S
+S struct Op
+S     f: (Int) -> Int
+S end
+S
+S fn same?<T>(a: T, b: T) -> Bool where T: Equatable
+S     a == b
+S end
+S
+S fn key<T>(a: T) -> Int where T: Hashable
+S     Hashable.hash(a)
+S end
+S
+S fn f?() -> Bool
+S     Op{f: fn x -> x} in [Op{f: fn x -> x}]
+S end
+S
+S
+T --- stderr ---
+T error: no impl of `Equatable` for `Op` (required via membership test `in`)
+T   --> main.nomi:29:25
+T    |
+T 29 |     Op{f: fn x -> x} in [Op{f: fn x -> x}]
+T    |                         ^
+T    = help: `List<T>`'s `Contains` impl requires `T: Equatable`
+T    = help: `Op` holds a function, an Iter or a handle to running state, which has no equality; write an `impl Equatable for Op` block that leaves it out
+T
+C TestEqualityBoundRefusesATypeWithoutEquality@87abe91d
+A check main.nomi
+E 1
+N 0
+H 8153c6eb94015dbb916d3eccb89a527e41d798ee78a8b7ac1ca4470eb558423e
+S -- main.nomi 440 --
+S struct Point
+S     x: Int
+S     y: Int
+S end
+S
+S struct Tag
+S     name: String
+S end
+S
+S impl Equatable for Tag
+S     fn equal?(a: Tag, b: Tag) -> Bool
+S         String.lowercase(a.name) == String.lowercase(b.name)
+S     end
+S end
+S
+S struct Op
+S     f: (Int) -> Int
+S end
+S
+S fn same?<T>(a: T, b: T) -> Bool where T: Equatable
+S     a == b
+S end
+S
+S fn key<T>(a: T) -> Int where T: Hashable
+S     Hashable.hash(a)
+S end
+S
+S fn f?() -> Bool
+S     Equatable.equal?([fn x: Int -> x], [])
+S end
+S
+S
+T --- stderr ---
+T error: List<(Int) -> Int> does not implement Equatable (required by `Equatable.equal?`)
+T   --> main.nomi:29:21
+T    |
+T 29 |     Equatable.equal?([fn x: Int -> x], [])
+T    |                     ^
+T    = help: `List<(Int) -> Int>` holds `(Int) -> Int`, and a function value has no equality
+T
+C TestEqualityBoundRefusesATypeWithoutEquality@9da261ea
+A check main.nomi
+E 1
+N 0
+H d9e15ba2182d01b636147255048d0c66920722cd1092baf2ae8a934e23b761db
+S -- main.nomi 442 --
+S struct Point
+S     x: Int
+S     y: Int
+S end
+S
+S struct Tag
+S     name: String
+S end
+S
+S impl Equatable for Tag
+S     fn equal?(a: Tag, b: Tag) -> Bool
+S         String.lowercase(a.name) == String.lowercase(b.name)
+S     end
+S end
+S
+S struct Op
+S     f: (Int) -> Int
+S end
+S
+S fn same?<T>(a: T, b: T) -> Bool where T: Equatable
+S     a == b
+S end
+S
+S fn key<T>(a: T) -> Int where T: Hashable
+S     Hashable.hash(a)
+S end
+S
+S fn f?() -> Bool
+S     Hashable.hash(Some(fn x: Int -> x)) == 0
+S end
+S
+S
+T --- stderr ---
+T error: Option<(Int) -> Int> does not implement Hashable (required by `Hashable.hash`)
+T   --> main.nomi:29:18
+T    |
+T 29 |     Hashable.hash(Some(fn x: Int -> x)) == 0
+T    |                  ^
+T    = help: `Option<(Int) -> Int>` holds `(Int) -> Int`, and a function value has no equality
+T
+C TestEqualityBoundRefusesATypeWithoutEquality@cf09fb73
+A check main.nomi
+E 1
+N 0
+H 19ac914849c7f5ef937f1fa452b5312ddab5039665fb895fe451f2f9549358cf
+S -- main.nomi 438 --
+S struct Point
+S     x: Int
+S     y: Int
+S end
+S
+S struct Tag
+S     name: String
+S end
+S
+S impl Equatable for Tag
+S     fn equal?(a: Tag, b: Tag) -> Bool
+S         String.lowercase(a.name) == String.lowercase(b.name)
+S     end
+S end
+S
+S struct Op
+S     f: (Int) -> Int
+S end
+S
+S fn same?<T>(a: T, b: T) -> Bool where T: Equatable
+S     a == b
+S end
+S
+S fn key<T>(a: T) -> Int where T: Hashable
+S     Hashable.hash(a)
+S end
+S
+S fn f?() -> Bool
+S     Hashable.hash([fn x: Int -> x]) == 0
+S end
+S
+S
+T --- stderr ---
+T error: List<(Int) -> Int> does not implement Hashable (required by `Hashable.hash`)
+T   --> main.nomi:29:18
+T    |
+T 29 |     Hashable.hash([fn x: Int -> x]) == 0
+T    |                  ^
+T    = help: `List<(Int) -> Int>` holds `(Int) -> Int`, and a function value has no equality
+T
+C TestEqualityBoundRefusesATypeWithoutEquality@d41cb938
+A check main.nomi
+E 1
+N 0
+H 53b3d4a10c2ac681761a3042668aca9134e6ac150fede9a8658ec2f39d5bb784
+S -- main.nomi 443 --
+S struct Point
+S     x: Int
+S     y: Int
+S end
+S
+S struct Tag
+S     name: String
+S end
+S
+S impl Equatable for Tag
+S     fn equal?(a: Tag, b: Tag) -> Bool
+S         String.lowercase(a.name) == String.lowercase(b.name)
+S     end
+S end
+S
+S struct Op
+S     f: (Int) -> Int
+S end
+S
+S fn same?<T>(a: T, b: T) -> Bool where T: Equatable
+S     a == b
+S end
+S
+S fn key<T>(a: T) -> Int where T: Hashable
+S     Hashable.hash(a)
+S end
+S
+S fn f?() -> Bool
+S     same?(Op{f: fn x -> x}, Op{f: fn x -> x})
+S end
+S
+S
+T --- stderr ---
+T error: Op does not implement Equatable (required by `where T: Equatable`)
+T   --> main.nomi:29:5
+T    |
+T 29 |     same?(Op{f: fn x -> x}, Op{f: fn x -> x})
+T    |     ^^^^^
+T    = help: `Op` holds `(Int) -> Int`, and a function value has no equality
+T
+C TestEqualityBoundRefusesATypeWithoutEquality@d7f8d64b
+A check main.nomi
+E 1
+N 0
+H c80aacf3c61db547b8035ccac681e381dc4f31587714ee1672820589fa459150
+S -- main.nomi 441 --
+S struct Point
+S     x: Int
+S     y: Int
+S end
+S
+S struct Tag
+S     name: String
+S end
+S
+S impl Equatable for Tag
+S     fn equal?(a: Tag, b: Tag) -> Bool
+S         String.lowercase(a.name) == String.lowercase(b.name)
+S     end
+S end
+S
+S struct Op
+S     f: (Int) -> Int
+S end
+S
+S fn same?<T>(a: T, b: T) -> Bool where T: Equatable
+S     a == b
+S end
+S
+S fn key<T>(a: T) -> Int where T: Hashable
+S     Hashable.hash(a)
+S end
+S
+S fn f?() -> Bool
+S     Hashable.hash((1, fn x: Int -> x)) == 0
+S end
+S
+S
+T --- stderr ---
+T error: (Int, (Int) -> Int) does not implement Hashable (required by `Hashable.hash`)
+T   --> main.nomi:29:18
+T    |
+T 29 |     Hashable.hash((1, fn x: Int -> x)) == 0
+T    |                  ^
+T    = help: `(Int, (Int) -> Int)` holds `(Int) -> Int`, and a function value has no equality
+T
+C TestEqualityBoundRefusesATypeWithoutEquality@edf963af
+A check main.nomi
+E 1
+N 0
+H ad97f152b2664b5b7a2da3968b898abbf620e27602e532ce2a4fe2ec5fd5d662
+S -- main.nomi 444 --
+S struct Point
+S     x: Int
+S     y: Int
+S end
+S
+S struct Tag
+S     name: String
+S end
+S
+S impl Equatable for Tag
+S     fn equal?(a: Tag, b: Tag) -> Bool
+S         String.lowercase(a.name) == String.lowercase(b.name)
+S     end
+S end
+S
+S struct Op
+S     f: (Int) -> Int
+S end
+S
+S fn same?<T>(a: T, b: T) -> Bool where T: Equatable
+S     a == b
+S end
+S
+S fn key<T>(a: T) -> Int where T: Hashable
+S     Hashable.hash(a)
+S end
+S
+S fn f?() -> Bool
+S     Hashable.hash(Some(Op{f: fn x -> x})) == 0
+S end
+S
+S
+T --- stderr ---
+T error: no impl of `Hashable` for `Op` (required by the call `Hashable.hash`)
+T   --> main.nomi:29:18
+T    |
+T 29 |     Hashable.hash(Some(Op{f: fn x -> x})) == 0
+T    |                  ^
+T    = help: `Op` holds a function, an Iter or a handle to running state, which has no equality; write an `impl Hashable for Op` block that leaves it out
+T
+C TestEqualityInterfaceValueStillNeedsAnImpl@e4e5b0d3
+A check main.nomi
+E 1
+N 0
+H 7503bf9564fae6c14737bf7c80768715c846b87d662cbdc2610bb8bcff13e420
+S -- main.nomi 477 --
+S struct Point
+S     x: Int
+S     y: Int
+S end
+S
+S struct Tag
+S     name: String
+S end
+S
+S impl Equatable for Tag
+S     fn equal?(a: Tag, b: Tag) -> Bool
+S         String.lowercase(a.name) == String.lowercase(b.name)
+S     end
+S end
+S
+S struct Op
+S     f: (Int) -> Int
+S end
+S
+S fn same?<T>(a: T, b: T) -> Bool where T: Equatable
+S     a == b
+S end
+S
+S fn key<T>(a: T) -> Int where T: Hashable
+S     Hashable.hash(a)
+S end
+S
+S fn hold(h: Hashable) -> Int
+S     Hashable.hash(h)
+S end
+S
+S fn f() -> Int
+S     hold(Point{x: 1, y: 2})
+S end
+S
+S
+T --- stderr ---
+T error: argument 1: expected Hashable, got Point
+T   --> main.nomi:33:10
+T    |
+T 33 |     hold(Point{x: 1, y: 2})
+T    |          ^^^^^^^^^^^^^^^^^
+T    = help: add `derive Hashable` to `Point` or write an `impl Hashable for Point` block with `fn hash(value: Point) -> Int`
+T
+C TestQualifiedEqualityOverAValueWithNoEqualityIsRefused@021d14f6
+A check main.nomi
+E 1
+N 0
+H a4d78ff916a53a6a43d6e4fb7b215a9e8913a9897c7995158bde8eaeb9cf2650
+S -- main.nomi 92 --
+S fn inc(n: Int) -> Int
+S     n + 1
+S end
+S
+S fn f?() -> Bool
+S     Hashable.hash({a: [inc]}) == 0
+S end
+S
+S
+T --- stderr ---
+T error: {a: List<(Int) -> Int>} does not implement Hashable (required by `Hashable.hash`)
+T  --> main.nomi:6:18
+T   |
+T 6 |     Hashable.hash({a: [inc]}) == 0
+T   |                  ^
+T   = help: `{a: List<(Int) -> Int>}` holds `(Int) -> Int`, and a function value has no equality
+T
+C TestQualifiedEqualityOverAValueWithNoEqualityIsRefused@089f1077
+A check main.nomi
+E 1
+N 0
+H 1d3ee54a3eaba607466e20a5d85ee9f4a62182c26f013fbdb280f3a97d3a304b
+S -- main.nomi 104 --
+S fn inc(n: Int) -> Int
+S     n + 1
+S end
+S
+S fn f?(s: Set<(Int) -> Int>) -> Bool
+S     Equatable.equal?(s, s)
+S end
+S
+S
+T --- stderr ---
+T error: Set<(Int) -> Int> does not implement Equatable (required by `Equatable.equal?`)
+T  --> main.nomi:6:21
+T   |
+T 6 |     Equatable.equal?(s, s)
+T   |                     ^
+T   = help: `Set<(Int) -> Int>` holds `(Int) -> Int`, and a function value has no equality
+T
+C TestQualifiedEqualityOverAValueWithNoEqualityIsRefused@139e25e0
+A check main.nomi
+E 1
+N 0
+H 0a25d034affb020af454906cf444b8a816229e24be7c3803e2a94a33d0877e6b
+S -- main.nomi 101 --
+S fn inc(n: Int) -> Int
+S     n + 1
+S end
+S
+S fn f?() -> Bool
+S     Vector.equal?(Vector[inc], Vector[inc])
+S end
+S
+S
+T --- stderr ---
+T error: Vector<(Int) -> Int> does not implement Equatable (required by `Vector.equal?`)
+T  --> main.nomi:6:18
+T   |
+T 6 |     Vector.equal?(Vector[inc], Vector[inc])
+T   |                  ^
+T   = help: `Vector<(Int) -> Int>` holds `(Int) -> Int`, and a function value has no equality
+T
+C TestQualifiedEqualityOverAValueWithNoEqualityIsRefused@1d6f439b
+A check main.nomi
+E 1
+N 0
+H dd686b9a59ef693bb744434e1298a3a47e8fadc6ac656abed3c2652a655f5786
+S -- main.nomi 98 --
+S fn inc(n: Int) -> Int
+S     n + 1
+S end
+S
+S fn f?() -> Bool
+S     Equatable.equal?({a: inc}, {a: inc})
+S end
+S
+S
+T --- stderr ---
+T error: {a: (Int) -> Int} does not implement Equatable (required by `Equatable.equal?`)
+T  --> main.nomi:6:21
+T   |
+T 6 |     Equatable.equal?({a: inc}, {a: inc})
+T   |                     ^
+T   = help: `{a: (Int) -> Int}` holds `(Int) -> Int`, and a function value has no equality
+T
+C TestQualifiedEqualityOverAValueWithNoEqualityIsRefused@42a5db6e
+A check main.nomi
+E 1
+N 0
+H 909445e01cc0da783877fd546405ca436b486b5221af34106615c1d1ad0fefad
+S -- main.nomi 92 --
+S fn inc(n: Int) -> Int
+S     n + 1
+S end
+S
+S fn f?() -> Bool
+S     Equatable.equal?([inc], [inc])
+S end
+S
+S
+T --- stderr ---
+T error: List<(Int) -> Int> does not implement Equatable (required by `Equatable.equal?`)
+T  --> main.nomi:6:21
+T   |
+T 6 |     Equatable.equal?([inc], [inc])
+T   |                     ^
+T   = help: `List<(Int) -> Int>` holds `(Int) -> Int`, and a function value has no equality
+T
+C TestQualifiedEqualityOverAValueWithNoEqualityIsRefused@54f6911b
+A check main.nomi
+E 1
+N 0
+H 5937a15716a0a03898aec3304b54ed474a612e80f4adb245fd2c6779045db5c4
+S -- main.nomi 87 --
+S fn inc(n: Int) -> Int
+S     n + 1
+S end
+S
+S fn f?() -> Bool
+S     Hashable.hash([inc]) == 0
+S end
+S
+S
+T --- stderr ---
+T error: List<(Int) -> Int> does not implement Hashable (required by `Hashable.hash`)
+T  --> main.nomi:6:18
+T   |
+T 6 |     Hashable.hash([inc]) == 0
+T   |                  ^
+T   = help: `List<(Int) -> Int>` holds `(Int) -> Int`, and a function value has no equality
+T
+C TestQualifiedEqualityOverAValueWithNoEqualityIsRefused@56616ca0
+A check main.nomi
+E 1
+N 0
+H a5f16f290e88eecece98ff97bd0754e5c6dd461a84ef28e05b15261f251742fb
+S -- main.nomi 91 --
+S fn inc(n: Int) -> Int
+S     n + 1
+S end
+S
+S fn f?() -> Bool
+S     List.equal?([[inc]], [[inc]])
+S end
+S
+S
+T --- stderr ---
+T error: List<List<(Int) -> Int>> does not implement Equatable (required by `List.equal?`)
+T  --> main.nomi:6:16
+T   |
+T 6 |     List.equal?([[inc]], [[inc]])
+T   |                ^
+T   = help: `List<List<(Int) -> Int>>` holds `(Int) -> Int`, and a function value has no equality
+T
+C TestQualifiedEqualityOverAValueWithNoEqualityIsRefused@59870e91
+A check main.nomi
+E 1
+N 0
+H 2af57c5fce7f56750672b9ef5500fc5a4584f161d892f0d8c8c967886da582e5
+S -- main.nomi 118 --
+S fn inc(n: Int) -> Int
+S     n + 1
+S end
+S
+S fn f?() -> Bool
+S     Result.hash((Ok(inc) as Result<(Int) -> Int, Int>)) == 0
+S end
+S
+S
+T --- stderr ---
+T error: Result<(Int) -> Int, Int> does not implement Hashable (required by `Result.hash`)
+T  --> main.nomi:6:16
+T   |
+T 6 |     Result.hash((Ok(inc) as Result<(Int) -> Int, Int>)) == 0
+T   |                ^
+T   = help: `Result<(Int) -> Int, Int>` holds `(Int) -> Int`, and a function value has no equality
+T
+C TestQualifiedEqualityOverAValueWithNoEqualityIsRefused@5f26b38e
+A check main.nomi
+E 1
+N 0
+H e3180831dc540f87e9e8b2ac679b811132d5b0de51694f8626d3ccb853212df8
+S -- main.nomi 102 --
+S fn inc(n: Int) -> Int
+S     n + 1
+S end
+S
+S fn f?() -> Bool
+S     Equatable.equal?({1 => inc}, {1 => inc})
+S end
+S
+S
+T --- stderr ---
+T error: Map<Int, (Int) -> Int> does not implement Equatable (required by `Equatable.equal?`)
+T  --> main.nomi:6:21
+T   |
+T 6 |     Equatable.equal?({1 => inc}, {1 => inc})
+T   |                     ^
+T   = help: `Map<Int, (Int) -> Int>` holds `(Int) -> Int`, and a function value has no equality
+T
+C TestQualifiedEqualityOverAValueWithNoEqualityIsRefused@68fb09ec
+A check main.nomi
+E 1
+N 0
+H c2cf7c23e7d20bb35bb516b9ba768b46299763f6d62af7ecf1efdee576bc38db
+S -- main.nomi 103 --
+S fn inc(n: Int) -> Int
+S     n + 1
+S end
+S
+S fn f?(s: Set<(Int) -> Int>) -> Bool
+S     Hashable.hash(s) == 0
+S end
+S
+S
+T --- stderr ---
+T error: Set<(Int) -> Int> does not implement Hashable (required by `Hashable.hash`)
+T  --> main.nomi:6:18
+T   |
+T 6 |     Hashable.hash(s) == 0
+T   |                  ^
+T   = help: `Set<(Int) -> Int>` holds `(Int) -> Int`, and a function value has no equality
+T
+C TestQualifiedEqualityOverAValueWithNoEqualityIsRefused@7711c330
+A check main.nomi
+E 1
+N 0
+H 5197781daf67863380e6baf756b0d6e65699d1f393c68ea1b3985c99cb0ef9eb
+S -- main.nomi 90 --
+S fn inc(n: Int) -> Int
+S     n + 1
+S end
+S
+S fn f?() -> Bool
+S     Hashable.hash((1, inc)) == 0
+S end
+S
+S
+T --- stderr ---
+T error: (Int, (Int) -> Int) does not implement Hashable (required by `Hashable.hash`)
+T  --> main.nomi:6:18
+T   |
+T 6 |     Hashable.hash((1, inc)) == 0
+T   |                  ^
+T   = help: `(Int, (Int) -> Int)` holds `(Int) -> Int`, and a function value has no equality
+T
+C TestQualifiedEqualityOverAValueWithNoEqualityIsRefused@7d62c2be
+A check main.nomi
+E 1
+N 0
+H 7a067d2c1dbde28fe5c80a6f8f606f41b07a633875ade6af863dbda6fb2d2266
+S -- main.nomi 92 --
+S fn inc(n: Int) -> Int
+S     n + 1
+S end
+S
+S fn f?() -> Bool
+S     Option.equal?(Some(inc), None)
+S end
+S
+S
+T --- stderr ---
+T error: Option<(Int) -> Int> does not implement Equatable (required by `Option.equal?`)
+T  --> main.nomi:6:18
+T   |
+T 6 |     Option.equal?(Some(inc), None)
+T   |                  ^
+T   = help: `Option<(Int) -> Int>` holds `(Int) -> Int`, and a function value has no equality
+T
+C TestQualifiedEqualityOverAValueWithNoEqualityIsRefused@7eaa26e9
+A check main.nomi
+E 1
+N 0
+H efbba7fa690781e5d873557ed788f8e75f4879511a0fb451de0dac19622fae41
+S -- main.nomi 104 --
+S fn inc(n: Int) -> Int
+S     n + 1
+S end
+S
+S fn f?() -> Bool
+S     Equatable.equal?(Vector[inc], Vector[inc])
+S end
+S
+S
+T --- stderr ---
+T error: Vector<(Int) -> Int> does not implement Equatable (required by `Equatable.equal?`)
+T  --> main.nomi:6:21
+T   |
+T 6 |     Equatable.equal?(Vector[inc], Vector[inc])
+T   |                     ^
+T   = help: `Vector<(Int) -> Int>` holds `(Int) -> Int`, and a function value has no equality
+T
+C TestQualifiedEqualityOverAValueWithNoEqualityIsRefused@8dad3f0e
+A check main.nomi
+E 1
+N 0
+H a573071b8fcf37ddf503888779509354a733915f7bfaeccad51650063a006b57
+S -- main.nomi 92 --
+S fn inc(n: Int) -> Int
+S     n + 1
+S end
+S
+S fn f?() -> Bool
+S     Hashable.hash({1 => inc}) == 0
+S end
+S
+S
+T --- stderr ---
+T error: Map<Int, (Int) -> Int> does not implement Hashable (required by `Hashable.hash`)
+T  --> main.nomi:6:18
+T   |
+T 6 |     Hashable.hash({1 => inc}) == 0
+T   |                  ^
+T   = help: `Map<Int, (Int) -> Int>` holds `(Int) -> Int`, and a function value has no equality
+T
+C TestQualifiedEqualityOverAValueWithNoEqualityIsRefused@94c454c5
+A check main.nomi
+E 1
+N 0
+H 26f9cd9b606591babc8633e7e675599be246c9833fb7e1a9b496fa3701551d44
+S -- main.nomi 97 --
+S fn inc(n: Int) -> Int
+S     n + 1
+S end
+S
+S fn f?() -> Bool
+S     List.equal?([(1, inc)], [(1, inc)])
+S end
+S
+S
+T --- stderr ---
+T error: List<(Int, (Int) -> Int)> does not implement Equatable (required by `List.equal?`)
+T  --> main.nomi:6:16
+T   |
+T 6 |     List.equal?([(1, inc)], [(1, inc)])
+T   |                ^
+T   = help: `List<(Int, (Int) -> Int)>` holds `(Int) -> Int`, and a function value has no equality
+T
+C TestQualifiedEqualityOverAValueWithNoEqualityIsRefused@955a1c5b
+A check main.nomi
+E 1
+N 0
+H aec6c1672b348143ea7e1b0158e118ddfcf913f3be3479414d0b1d8c7fb5bd9d
+S -- main.nomi 97 --
+S fn inc(n: Int) -> Int
+S     n + 1
+S end
+S
+S fn f?() -> Bool
+S     List.equal?([{a: inc}], [{a: inc}])
+S end
+S
+S
+T --- stderr ---
+T error: List<{a: (Int) -> Int}> does not implement Equatable (required by `List.equal?`)
+T  --> main.nomi:6:16
+T   |
+T 6 |     List.equal?([{a: inc}], [{a: inc}])
+T   |                ^
+T   = help: `List<{a: (Int) -> Int}>` holds `(Int) -> Int`, and a function value has no equality
+T
+C TestQualifiedEqualityOverAValueWithNoEqualityIsRefused@9b32a857
+A check main.nomi
+E 1
+N 0
+H 0f111d4f76ed70da3e54b51d2763431cf5e24e00c708581d499ada69e2bc22e3
+S -- main.nomi 87 --
+S fn inc(n: Int) -> Int
+S     n + 1
+S end
+S
+S fn f?() -> Bool
+S     List.equal?([inc], [inc])
+S end
+S
+S
+T --- stderr ---
+T error: List<(Int) -> Int> does not implement Equatable (required by `List.equal?`)
+T  --> main.nomi:6:16
+T   |
+T 6 |     List.equal?([inc], [inc])
+T   |                ^
+T   = help: `List<(Int) -> Int>` holds `(Int) -> Int`, and a function value has no equality
+T
+C TestQualifiedEqualityOverAValueWithNoEqualityIsRefused@a17219b8
+A check main.nomi
+E 1
+N 0
+H cfcc3ec8b4187fee64d766f1493f74251dce9d278fa695e3eeae5684bf0e9153
+S -- main.nomi 89 --
+S fn inc(n: Int) -> Int
+S     n + 1
+S end
+S
+S fn f?() -> Bool
+S     Option.hash(Some(inc)) == 0
+S end
+S
+S
+T --- stderr ---
+T error: Option<(Int) -> Int> does not implement Hashable (required by `Option.hash`)
+T  --> main.nomi:6:16
+T   |
+T 6 |     Option.hash(Some(inc)) == 0
+T   |                ^
+T   = help: `Option<(Int) -> Int>` holds `(Int) -> Int`, and a function value has no equality
+T
+C TestQualifiedEqualityOverAValueWithNoEqualityIsRefused@a4aef171
+A check main.nomi
+E 1
+N 0
+H 6062fca2a8d8ecd9150687c6dcea5bacc8b3642d586975890b5a2d246a08d3fb
+S -- main.nomi 98 --
+S fn inc(n: Int) -> Int
+S     n + 1
+S end
+S
+S fn f?(s: Set<(Int) -> Int>) -> Bool
+S     Set.equal?(s, s)
+S end
+S
+S
+T --- stderr ---
+T error: Set<(Int) -> Int> does not implement Equatable (required by `Set.equal?`)
+T  --> main.nomi:6:15
+T   |
+T 6 |     Set.equal?(s, s)
+T   |               ^
+T   = help: `Set<(Int) -> Int>` holds `(Int) -> Int`, and a function value has no equality
+T
+C TestQualifiedEqualityOverAValueWithNoEqualityIsRefused@b4856cf1
+A check main.nomi
+E 1
+N 0
+H 7fe1910c34f70eda0d64cdce56422c7d2e412694a472d974e92fe3b65fe4c87f
+S -- main.nomi 96 --
+S fn inc(n: Int) -> Int
+S     n + 1
+S end
+S
+S fn f?() -> Bool
+S     Map.equal?({1 => inc}, {1 => inc})
+S end
+S
+S
+T --- stderr ---
+T error: Map<Int, (Int) -> Int> does not implement Equatable (required by `Map.equal?`)
+T  --> main.nomi:6:15
+T   |
+T 6 |     Map.equal?({1 => inc}, {1 => inc})
+T   |               ^
+T   = help: `Map<Int, (Int) -> Int>` holds `(Int) -> Int`, and a function value has no equality
+T
+C TestQualifiedEqualityOverAValueWithNoEqualityIsRefused@beb6bbfa
+A check main.nomi
+E 1
+N 0
+H a99d89855eb66896c58cb09420221a65ad2dc6fe7ddb40605e99403de4853dad
+S -- main.nomi 98 --
+S fn inc(n: Int) -> Int
+S     n + 1
+S end
+S
+S fn f?() -> Bool
+S     Equatable.equal?((1, inc), (1, inc))
+S end
+S
+S
+T --- stderr ---
+T error: (Int, (Int) -> Int) does not implement Equatable (required by `Equatable.equal?`)
+T  --> main.nomi:6:21
+T   |
+T 6 |     Equatable.equal?((1, inc), (1, inc))
+T   |                     ^
+T   = help: `(Int, (Int) -> Int)` holds `(Int) -> Int`, and a function value has no equality
+T
+C TestQualifiedEqualityOverAValueWithNoEqualityIsRefused@c6a7c6e0
+A check main.nomi
+E 1
+N 0
+H 692c532ca7a776e7634d6da758b29502da33510ace5a2cb90a20ed382eae7be0
+S -- main.nomi 94 --
+S fn inc(n: Int) -> Int
+S     n + 1
+S end
+S
+S fn f?() -> Bool
+S     Option.equal?(Some([inc]), None)
+S end
+S
+S
+T --- stderr ---
+T error: Option<List<(Int) -> Int>> does not implement Equatable (required by `Option.equal?`)
+T  --> main.nomi:6:18
+T   |
+T 6 |     Option.equal?(Some([inc]), None)
+T   |                  ^
+T   = help: `Option<List<(Int) -> Int>>` holds `(Int) -> Int`, and a function value has no equality
+T
+C TestQualifiedEqualityOverAValueWithNoEqualityIsRefused@cedd8ffe
+A check main.nomi
+E 1
+N 0
+H c9bc308ea224f430a9d895aa360447d0300cb4d7a1e86c1cbe4a9703768d8bab
+S -- main.nomi 155 --
+S fn inc(n: Int) -> Int
+S     n + 1
+S end
+S
+S fn f?() -> Bool
+S     Result.equal?((Ok(inc) as Result<(Int) -> Int, Int>), (Ok(inc) as Result<(Int) -> Int, Int>))
+S end
+S
+S
+T --- stderr ---
+T error: Result<(Int) -> Int, Int> does not implement Equatable (required by `Result.equal?`)
+T  --> main.nomi:6:18
+T   |
+T 6 |     Result.equal?((Ok(inc) as Result<(Int) -> Int, Int>), (Ok(inc) as Result<(Int) -> Int, Int>))
+T   |                  ^
+T   = help: `Result<(Int) -> Int, Int>` holds `(Int) -> Int`, and a function value has no equality
+T
+C TestQualifiedEqualityOverAValueWithNoEqualityIsRefused@e6470bc4
+A check main.nomi
+E 1
+N 0
+H e36e8c49141a8ff6db1ce9d5009b99c031f81848027ebb2443b262df4f5f10f2
+S -- main.nomi 93 --
+S fn inc(n: Int) -> Int
+S     n + 1
+S end
+S
+S fn f?() -> Bool
+S     Hashable.hash(Vector[inc]) == 0
+S end
+S
+S
+T --- stderr ---
+T error: Vector<(Int) -> Int> does not implement Hashable (required by `Hashable.hash`)
+T  --> main.nomi:6:18
+T   |
+T 6 |     Hashable.hash(Vector[inc]) == 0
+T   |                  ^
+T   = help: `Vector<(Int) -> Int>` holds `(Int) -> Int`, and a function value has no equality
+T

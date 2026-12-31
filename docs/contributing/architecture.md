@@ -92,10 +92,11 @@ subsystem:
   tests built for js under Node),
   [logging and actors](../../std/doc.go)
   (`std/log`, `std/log/testing` and `std/actors`, written in Nomi alone).
-- **Locale data and collation.** CLDR data from `internal/cldrgen` in
-  `internal/cldrfull`, cut per program to its listed locales;
-  `internal/collation` is a UCA collator over it. Details:
-  [locale data](../../internal/cldrgen/doc.go),
+- **Locale data and collation.** CLDR data in `rust/nomi-locale/data`, cut per
+  program to its listed locales. `rust/nomi-cldr` writes it, and
+  `internal/cldrgen` writes the same bytes. `internal/collation` is a UCA
+  collator over it. Details: [locale data](../../rust/nomi-cldr/src/lib.rs),
+  [its generator in Go](../../internal/cldrgen/doc.go),
   [collation](../../internal/collation/doc.go).
 - **Embedding and packages.** `vmhost` is the public Go API that the CLI,
   REPL and tour wasm use, and through which a Go program hosts Nomi and

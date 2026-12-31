@@ -1,0 +1,331 @@
+# Programs that tests of the Go compiler and engine ran, and what each prints.
+# rust/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 9
+declared-cases 0
+failing 0
+C TestImplCoherence_ADeriveBesideAWrittenImplConflicts@3358d6dd
+A check main.nomi
+E 1
+N 0
+H 9b4a02bb318f58dba78f61b09b574e472af60e44c57d8743bba482c27ab1145b
+S -- main.nomi 166 --
+S struct P
+S     x: Int
+S end
+S
+S derive Display for P
+S
+S impl Display for P
+S     fn to_string(p: P) -> String
+S         "p ${p.x}"
+S     end
+S end
+S
+S fn main()
+S     dbg "${P{x: 1}}"
+S end
+S
+S
+T --- stderr ---
+T error: `derive Display for P` conflicts with a hand-written `impl Display for P` block — a derived impl is synthesized whole, so it cannot coexist with a manual impl; drop one
+T  --> main.nomi:7:1
+T   |
+T 7 | impl Display for P
+T   | ^^^^
+T   = note: the other impl is here: main.nomi:5:8
+T
+C TestImplCoherence_AFunctionTwiceInOneBlockIsARepeatedName@36451784
+A check main.nomi
+E 1
+N 0
+H 66e49fbfec7d5a17e40d6fd408fef65c5dd8965cee4b84bc28f09264e2c4f679
+S -- main.nomi 205 --
+S struct P
+S     x: Int
+S end
+S
+S impl Display for P
+S     fn to_string(p: P) -> String
+S         "a ${p.x}"
+S     end
+S
+S     fn to_string(p: P) -> String
+S         "b ${p.x}"
+S     end
+S end
+S
+S fn main()
+S     dbg "${P{x: 1}}"
+S end
+S
+S
+T --- stderr ---
+T error: function 'to_string' is declared twice in `impl Display for P`
+T   --> main.nomi:10:8
+T    |
+T 10 |     fn to_string(p: P) -> String
+T    |        ^^^^^^^^^
+T    = note: the first is here: main.nomi:6:8
+T
+C TestImplCoherence_BlocksDifferingInWhereAreADuplicate@92592935
+A check main.nomi
+E 1
+N 0
+H 231b8d851e4ab0da5ce1657187cd44d3a5611b2263fab3e076891d951eb6655d
+S -- main.nomi 327 --
+S interface Show
+S     fn show(value: self) -> String
+S end
+S
+S struct Box<T>
+S     v: T
+S end
+S
+S impl Show for Box<T> where T: Display
+S     fn show(b: Box<T>) -> String
+S         "${b.v}"
+S     end
+S end
+S
+S impl Show for Box<T> where T: Equatable
+S     fn show(_b: Box<T>) -> String
+S         "eq"
+S     end
+S end
+S
+S fn main()
+S     dbg Show.show(Box{v: 1})
+S end
+S
+S
+T --- stderr ---
+T error: duplicate impl: `Show` is implemented for `Box` twice in this module; a type implements an interface once at each set of type arguments
+T   --> main.nomi:15:1
+T    |
+T 15 | impl Show for Box<T> where T: Equatable
+T    | ^^^^
+T    = note: the other impl is here: main.nomi:9:1
+T
+C TestImplCoherence_BlocksWritingDifferentFunctionsAreADuplicate@117f2f33
+A check main.nomi
+E 1
+N 0
+H 94ba2cf7d5f98eea9f2503fdca79430dd9b1c8eb1ebc44934cc047003d993573
+S -- main.nomi 351 --
+S interface Named
+S     fn first(value: self) -> String
+S         "first"
+S     end
+S
+S     fn last(value: self) -> String
+S         "last"
+S     end
+S end
+S
+S struct P
+S     x: Int
+S end
+S
+S impl Named for P
+S     fn first(_p: P) -> String
+S         "p"
+S     end
+S end
+S
+S impl Named for P
+S     fn last(_p: P) -> String
+S         "q"
+S     end
+S end
+S
+S fn main()
+S     dbg Named.first(P{x: 1})
+S end
+S
+S
+T --- stderr ---
+T error: parameter 'value' is never read
+T  --> main.nomi:2:14
+T   |
+T 2 |     fn first(value: self) -> String
+T   |              ^^^^^
+T   = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'value' is never read
+T  --> main.nomi:6:13
+T   |
+T 6 |     fn last(value: self) -> String
+T   |             ^^^^^
+T   = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: duplicate impl: `Named` is implemented for `P` twice in this module; a type implements an interface once at each set of type arguments
+T   --> main.nomi:21:1
+T    |
+T 21 | impl Named for P
+T    | ^^^^
+T    = note: the other impl is here: main.nomi:15:1
+T
+T error: impl function 'first': 'first' is a final default on interface 'Named'; mark it `open` on the interface to allow overriding
+T   --> main.nomi:16:8
+T    |
+T 16 |     fn first(_p: P) -> String
+T    |        ^^^^^
+T
+T error: impl function 'last': 'last' is a final default on interface 'Named'; mark it `open` on the interface to allow overriding
+T   --> main.nomi:22:8
+T    |
+T 22 |     fn last(_p: P) -> String
+T    |        ^^^^
+T
+C TestImplCoherence_DistinctInstantiationsAreNotADuplicate@5e62c4f1
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 349 --
+S interface Holds<T>
+S     fn holds?(b: self, x: T) -> Bool
+S end
+S
+S struct Box
+S     n: Int
+S     s: String
+S end
+S
+S impl Holds<Int> for Box
+S     fn holds?(b: Box, x: Int) -> Bool
+S         b.n == x
+S     end
+S end
+S
+S impl Holds<String> for Box
+S     fn holds?(b: Box, x: String) -> Bool
+S         b.s == x
+S     end
+S end
+S
+S fn main()
+S     dbg Holds.holds?(Box{n: 1, s: "a"}, 1)
+S end
+S
+S
+T ok main.nomi
+T
+C TestImplCoherence_DistinctInstantiationsAreNotADuplicate@e777bb6d
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 338 --
+S struct Bag
+S     n: Int
+S end
+S
+S impl Add<List<Int>, Bag> for Bag
+S     fn add(lhs: Bag, rhs: List<Int>) -> Bag
+S         Bag{n: lhs.n + Iter.count(rhs)}
+S     end
+S end
+S
+S impl Add<List<String>, Bag> for Bag
+S     fn add(lhs: Bag, rhs: List<String>) -> Bag
+S         Bag{n: lhs.n - Iter.count(rhs)}
+S     end
+S end
+S
+S fn main()
+S     dbg (Bag{n: 1} + [1, 2]).n
+S end
+S
+S
+T ok main.nomi
+T
+C TestImplCoherence_DistinctInstantiationsAreNotADuplicate@fd4b1e51
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 130 --
+S interface Tag<T>
+S end
+S
+S struct P
+S     x: Int
+S end
+S
+S impl Tag<Int> for P end
+S
+S impl Tag<String> for P end
+S
+S fn main()
+S     dbg P{x: 1}
+S end
+S
+S
+T ok main.nomi
+T
+C TestImplCoherence_OneInstantiationTwiceIsADuplicate@954824c4
+A check main.nomi
+E 1
+N 0
+H f0d3df287bd6649066e523dba4d91457d4adb9706dbc6e8db2d867ca789e0199
+S -- main.nomi 127 --
+S interface Tag<T>
+S end
+S
+S struct P
+S     x: Int
+S end
+S
+S impl Tag<Int> for P end
+S
+S impl Tag<Int> for P end
+S
+S fn main()
+S     dbg P{x: 1}
+S end
+S
+S
+T --- stderr ---
+T error: duplicate impl: `Tag<Int>` is implemented for `P` twice in this module; a type implements an interface once at each set of type arguments
+T   --> main.nomi:10:1
+T    |
+T 10 | impl Tag<Int> for P end
+T    | ^^^^
+T    = note: the other impl is here: main.nomi:8:1
+T
+C TestImplCoherence_TwoEmptyBlocksAreADuplicate@5243582b
+A check main.nomi
+E 1
+N 0
+H ddb814ac12e31acadc9caa87b8e8c93e0c091985b849b128940ea0d0c84a19ac
+S -- main.nomi 123 --
+S struct P
+S     x: Int
+S end
+S
+S interface Marked
+S end
+S
+S impl Marked for P
+S end
+S
+S impl Marked for P
+S end
+S
+S fn main()
+S     dbg P{x: 1}
+S end
+S
+S
+T --- stderr ---
+T error: duplicate impl: `Marked` is implemented for `P` twice in this module; a type implements an interface once at each set of type arguments
+T   --> main.nomi:11:1
+T    |
+T 11 | impl Marked for P
+T    | ^^^^
+T    = note: the other impl is here: main.nomi:8:1
+T

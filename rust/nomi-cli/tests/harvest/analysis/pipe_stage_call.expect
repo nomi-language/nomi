@@ -1,0 +1,1012 @@
+# Programs that tests of the Go compiler and engine ran, and what each prints.
+# rust/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 30
+declared-cases 0
+failing 0
+C TestPipeStage_BareNameIsRejected@0a3647e2
+A check main.nomi
+E 1
+N 0
+H 93362a95dd39a919419edb6c2cf794883fec8f9d696f75bfce6ad072c6314c5f
+S -- main.nomi 176 --
+S enum Dir
+S   North
+S end
+S
+S fn double(n: Int) -> Int
+S   n * 2
+S end
+S
+S struct Box
+S   n: Int
+S
+S   fn make(n: Int) -> Box
+S     Box{n:}
+S   end
+S end
+S
+S fn main()
+S   x = 3 |> Int.to_string
+S   _ = x
+S end
+S
+S
+T --- stderr ---
+T error: a pipe stage is a call: write `Int.to_string()`
+T   --> main.nomi:18:12
+T    |
+T 18 |   x = 3 |> Int.to_string
+T    |            ^^^^^^^^^^^^^
+T    = help: the pipe passes its value as the first argument of the call after `|>`; a name without parentheses is a function reference
+T
+C TestPipeStage_BareNameIsRejected@0ae5b863
+A check main.nomi
+E 1
+N 0
+H 98b27d049ecc70ef8637d6c33bb1d34cf9ebc18e237d3d9097e78c02ac177058
+S -- main.nomi 186 --
+S enum Dir
+S   North
+S end
+S
+S fn double(n: Int) -> Int
+S   n * 2
+S end
+S
+S struct Box
+S   n: Int
+S
+S   fn make(n: Int) -> Box
+S     Box{n:}
+S   end
+S end
+S
+S fn main()
+S   x: Result<Int, String> = 3 |> Ok
+S   _ = x
+S end
+S
+S
+T --- stderr ---
+T error: a pipe stage is a call: write `Ok()`
+T   --> main.nomi:18:33
+T    |
+T 18 |   x: Result<Int, String> = 3 |> Ok
+T    |                                 ^^
+T    = help: the pipe passes its value as the first argument of the call after `|>`; a name without parentheses is a function reference
+T
+C TestPipeStage_BareNameIsRejected@1a48af59
+A check main.nomi
+E 1
+N 0
+H df22bcd4b377bf8169f7afdeef1eb1f06a731bdbe8fe80fb55bd3120bb5641b7
+S -- main.nomi 164 --
+S enum Dir
+S   North
+S end
+S
+S fn double(n: Int) -> Int
+S   n * 2
+S end
+S
+S struct Box
+S   n: Int
+S
+S   fn make(n: Int) -> Box
+S     Box{n:}
+S   end
+S end
+S
+S fn main()
+S   x = 3 |> 4
+S   _ = x
+S end
+S
+S
+T --- stderr ---
+T error: a pipe stage is a call, such as `f()`, or a keyword stage (`dbg`, `if`, `case`, `then`)
+T   --> main.nomi:18:12
+T    |
+T 18 |   x = 3 |> 4
+T    |            ^
+T    = help: the pipe passes its value as the first argument of the call after `|>`; a name without parentheses is a function reference
+T
+C TestPipeStage_BareNameIsRejected@20dd3b9b
+A check main.nomi
+E 1
+N 0
+H c3099d9d43a862a6d6745c2e8ffc4ac84a30dd21856253bd89fec357663fb748
+S -- main.nomi 169 --
+S enum Dir
+S   North
+S end
+S
+S fn double(n: Int) -> Int
+S   n * 2
+S end
+S
+S struct Box
+S   n: Int
+S
+S   fn make(n: Int) -> Box
+S     Box{n:}
+S   end
+S end
+S
+S fn main()
+S   x = 3 |> double
+S   _ = x
+S end
+S
+S
+T --- stderr ---
+T error: a pipe stage is a call: write `double()`
+T   --> main.nomi:18:12
+T    |
+T 18 |   x = 3 |> double
+T    |            ^^^^^^
+T    = help: the pipe passes its value as the first argument of the call after `|>`; a name without parentheses is a function reference
+T
+C TestPipeStage_BareNameIsRejected@3937aad3
+A check main.nomi
+E 1
+N 0
+H cac44c1ae76c466e321c6a63bccb8b2cc18a6ab959d77d303b29a27596009091
+S -- main.nomi 174 --
+S enum Dir
+S   North
+S end
+S
+S fn double(n: Int) -> Int
+S   n * 2
+S end
+S
+S struct Box
+S   n: Int
+S
+S   fn make(n: Int) -> Box
+S     Box{n:}
+S   end
+S end
+S
+S fn main()
+S   x: Dir = 3 |> .North
+S   _ = x
+S end
+S
+S
+T --- stderr ---
+T error: a pipe stage is a call: write the variant through its enum, as in `Enum.North()`
+T   --> main.nomi:18:17
+T    |
+T 18 |   x: Dir = 3 |> .North
+T    |                 ^^^^^^
+T    = help: the pipe passes its value as the first argument of the call after `|>`; a name without parentheses is a function reference
+T
+C TestPipeStage_BareNameIsRejected@633ffad2
+A check main.nomi
+E 1
+N 0
+H bbd4cdb9c84bd74616c3a75a4baa150ac3a5a6b24d7f945b42f615fdc8cceae9
+S -- main.nomi 188 --
+S enum Dir
+S   North
+S end
+S
+S fn double(n: Int) -> Int
+S   n * 2
+S end
+S
+S struct Box
+S   n: Int
+S
+S   fn make(n: Int) -> Box
+S     Box{n:}
+S   end
+S end
+S
+S fn main()
+S   x = 3 |> double |> Int.to_string()
+S   _ = x
+S end
+S
+S
+T --- stderr ---
+T error: a pipe stage is a call: write `double()`
+T   --> main.nomi:18:12
+T    |
+T 18 |   x = 3 |> double |> Int.to_string()
+T    |            ^^^^^^
+T    = help: the pipe passes its value as the first argument of the call after `|>`; a name without parentheses is a function reference
+T
+C TestPipeStage_BareNameIsRejected@6fdef7b3
+A check main.nomi
+E 1
+N 0
+H 24110e51fb1d279eea18d5646a2b06dae62cc0277f39cee188bb5f9bc5767bab
+S -- main.nomi 171 --
+S enum Dir
+S   North
+S end
+S
+S fn double(n: Int) -> Int
+S   n * 2
+S end
+S
+S struct Box
+S   n: Int
+S
+S   fn make(n: Int) -> Box
+S     Box{n:}
+S   end
+S end
+S
+S fn main()
+S   x = 3 |> (double)
+S   _ = x
+S end
+S
+S
+T --- stderr ---
+T error: a pipe stage is a call: write `double()`
+T   --> main.nomi:18:12
+T    |
+T 18 |   x = 3 |> (double)
+T    |            ^^^^^^^^
+T    = help: the pipe passes its value as the first argument of the call after `|>`; a name without parentheses is a function reference
+T
+C TestPipeStage_BareNameIsRejected@bee148c1
+A check main.nomi
+E 1
+N 0
+H 6ed27861c543b004fe1dfb6b35458eaf6d356b86652912c4319f08e7aa329eea
+S -- main.nomi 171 --
+S enum Dir
+S   North
+S end
+S
+S fn double(n: Int) -> Int
+S   n * 2
+S end
+S
+S struct Box
+S   n: Int
+S
+S   fn make(n: Int) -> Box
+S     Box{n:}
+S   end
+S end
+S
+S fn main()
+S   x = 3 |> Box.make
+S   _ = x
+S end
+S
+S
+T --- stderr ---
+T error: a pipe stage is a call: write `Box.make()`
+T   --> main.nomi:18:12
+T    |
+T 18 |   x = 3 |> Box.make
+T    |            ^^^^^^^^
+T    = help: the pipe passes its value as the first argument of the call after `|>`; a name without parentheses is a function reference
+T
+C TestPipeStage_BareNameIsRejected@dd220df4
+A check main.nomi
+E 1
+N 0
+H a150cec541b91c3ecc813d1069c9a9414452b41ba1794f21cd136040a8950b91
+S -- main.nomi 180 --
+S enum Dir
+S   North
+S end
+S
+S fn double(n: Int) -> Int
+S   n * 2
+S end
+S
+S struct Box
+S   n: Int
+S
+S   fn make(n: Int) -> Box
+S     Box{n:}
+S   end
+S end
+S
+S fn main()
+S   x: Option<Int> = 3 |> Some
+S   _ = x
+S end
+S
+S
+T --- stderr ---
+T error: a pipe stage is a call: write `Some()`
+T   --> main.nomi:18:25
+T    |
+T 18 |   x: Option<Int> = 3 |> Some
+T    |                         ^^^^
+T    = help: the pipe passes its value as the first argument of the call after `|>`; a name without parentheses is a function reference
+T
+C TestPipeStage_CallsLambdasAndKeywordsAreAccepted@0103558d
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 231 --
+S enum Dir
+S   North
+S end
+S
+S fn double(n: Int) -> Int
+S   n * 2
+S end
+S
+S struct Box
+S   n: Int
+S
+S   fn make(n: Int) -> Box
+S     Box{n:}
+S   end
+S end
+S
+S fn demo() -> Option<Unit>
+S   x = [1, 2] |> Iter.map(double) |> Iter.to_list()
+S   _ = x
+S   Some(Unit)
+S end
+S
+S
+T ok main.nomi
+T
+C TestPipeStage_CallsLambdasAndKeywordsAreAccepted@0cb069d8
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 217 --
+S enum Dir
+S   North
+S end
+S
+S fn double(n: Int) -> Int
+S   n * 2
+S end
+S
+S struct Box
+S   n: Int
+S
+S   fn make(n: Int) -> Box
+S     Box{n:}
+S   end
+S end
+S
+S fn demo() -> Option<Unit>
+S   x: Result<Int, String> = 3 |> Ok()
+S   _ = x
+S   Some(Unit)
+S end
+S
+S
+T ok main.nomi
+T
+C TestPipeStage_CallsLambdasAndKeywordsAreAccepted@15edcbc2
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 220 --
+S enum Dir
+S   North
+S end
+S
+S fn double(n: Int) -> Int
+S   n * 2
+S end
+S
+S struct Box
+S   n: Int
+S
+S   fn make(n: Int) -> Box
+S     Box{n:}
+S   end
+S end
+S
+S fn demo() -> Option<Unit>
+S   x = (3, 4) |> then fn (a, b) -> a + b
+S   _ = x
+S   Some(Unit)
+S end
+S
+S
+T ok main.nomi
+T
+C TestPipeStage_CallsLambdasAndKeywordsAreAccepted@16be4084
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 226 --
+S enum Dir
+S   North
+S end
+S
+S fn double(n: Int) -> Int
+S   n * 2
+S end
+S
+S struct Box
+S   n: Int
+S
+S   fn make(n: Int) -> Box
+S     Box{n:}
+S   end
+S end
+S
+S fn demo() -> Option<Unit>
+S   x = 3 |> then fn n ->
+S     n |> double()
+S end
+S   _ = x
+S   Some(Unit)
+S end
+S
+S
+T ok main.nomi
+T
+C TestPipeStage_CallsLambdasAndKeywordsAreAccepted@1ca9691d
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 211 --
+S enum Dir
+S   North
+S end
+S
+S fn double(n: Int) -> Int
+S   n * 2
+S end
+S
+S struct Box
+S   n: Int
+S
+S   fn make(n: Int) -> Box
+S     Box{n:}
+S   end
+S end
+S
+S fn demo() -> Option<Unit>
+S   x = True |> if then 1 else 0
+S   _ = x
+S   Some(Unit)
+S end
+S
+S
+T ok main.nomi
+T
+C TestPipeStage_CallsLambdasAndKeywordsAreAccepted@2cf9d446
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 219 --
+S enum Dir
+S   North
+S end
+S
+S fn double(n: Int) -> Int
+S   n * 2
+S end
+S
+S struct Box
+S   n: Int
+S
+S   fn make(n: Int) -> Box
+S     Box{n:}
+S   end
+S end
+S
+S fn demo() -> Option<Unit>
+S   x = 3 |> double() |> Int.to_string()
+S   _ = x
+S   Some(Unit)
+S end
+S
+S
+T ok main.nomi
+T
+C TestPipeStage_CallsLambdasAndKeywordsAreAccepted@3a715a76
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 223 --
+S enum Dir
+S   North
+S end
+S
+S fn double(n: Int) -> Int
+S   n * 2
+S end
+S
+S struct Box
+S   n: Int
+S
+S   fn make(n: Int) -> Box
+S     Box{n:}
+S   end
+S end
+S
+S fn demo() -> Option<Unit>
+S   x = Some(3) |> try Option.map(fn v -> v)
+S   _ = x
+S   Some(Unit)
+S end
+S
+S
+T ok main.nomi
+T
+C TestPipeStage_CallsLambdasAndKeywordsAreAccepted@6498fba4
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 202 --
+S enum Dir
+S   North
+S end
+S
+S fn double(n: Int) -> Int
+S   n * 2
+S end
+S
+S struct Box
+S   n: Int
+S
+S   fn make(n: Int) -> Box
+S     Box{n:}
+S   end
+S end
+S
+S fn demo() -> Option<Unit>
+S   x = 3 |> Box.make()
+S   _ = x
+S   Some(Unit)
+S end
+S
+S
+T ok main.nomi
+T
+C TestPipeStage_CallsLambdasAndKeywordsAreAccepted@6e6b76a5
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 231 --
+S enum Dir
+S   North
+S end
+S
+S fn double(n: Int) -> Int
+S   n * 2
+S end
+S
+S struct Box
+S   n: Int
+S
+S   fn make(n: Int) -> Box
+S     Box{n:}
+S   end
+S end
+S
+S fn demo() -> Option<Unit>
+S   x = 3 |> case
+S     3 -> True
+S     _ -> False
+S   end
+S   _ = x
+S   Some(Unit)
+S end
+S
+S
+T ok main.nomi
+T
+C TestPipeStage_CallsLambdasAndKeywordsAreAccepted@a4f9701f
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 200 --
+S enum Dir
+S   North
+S end
+S
+S fn double(n: Int) -> Int
+S   n * 2
+S end
+S
+S struct Box
+S   n: Int
+S
+S   fn make(n: Int) -> Box
+S     Box{n:}
+S   end
+S end
+S
+S fn demo() -> Option<Unit>
+S   x = 3 |> double()
+S   _ = x
+S   Some(Unit)
+S end
+S
+S
+T ok main.nomi
+T
+C TestPipeStage_CallsLambdasAndKeywordsAreAccepted@c92cf396
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 210 --
+S enum Dir
+S   North
+S end
+S
+S fn double(n: Int) -> Int
+S   n * 2
+S end
+S
+S struct Box
+S   n: Int
+S
+S   fn make(n: Int) -> Box
+S     Box{n:}
+S   end
+S end
+S
+S fn demo() -> Option<Unit>
+S   x = 3 |> then fn n -> n + 1
+S   _ = x
+S   Some(Unit)
+S end
+S
+S
+T ok main.nomi
+T
+C TestPipeStage_CallsLambdasAndKeywordsAreAccepted@f49d8a75
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 195 --
+S enum Dir
+S   North
+S end
+S
+S fn double(n: Int) -> Int
+S   n * 2
+S end
+S
+S struct Box
+S   n: Int
+S
+S   fn make(n: Int) -> Box
+S     Box{n:}
+S   end
+S end
+S
+S fn demo() -> Option<Unit>
+S   x = 3 |> dbg
+S   _ = x
+S   Some(Unit)
+S end
+S
+S
+T ok main.nomi
+T
+C TestPipeStage_GroupedDbgIsRejected@ac47b8ea
+A check main.nomi
+E 1
+N 0
+H 547dc5a1ff655c3fba9791678278378a4049efb9a7d62100abce7de54f229167
+S -- main.nomi 177 --
+S enum Dir
+S   North
+S end
+S
+S fn double(n: Int) -> Int
+S   n * 2
+S end
+S
+S struct Box
+S   n: Int
+S
+S   fn make(n: Int) -> Box
+S     Box{n:}
+S   end
+S end
+S
+S fn main()
+S   x = 5 |> ((dbg double))
+S   _ = x
+S end
+S
+S
+T --- stderr ---
+T error: a parenthesized `dbg expr` is not a pipe stage: it is the value of `expr`, and the pipe has nothing to call
+T   --> main.nomi:18:12
+T    |
+T 18 |   x = 5 |> ((dbg double))
+T    |            ^^^^^^^^^^^^^^
+T    = help: write `|> dbg` to print the piped value and pass it on, or `dbg expr` as its own statement
+T
+C TestPipeStage_GroupedDbgIsRejected@e922c072
+A check main.nomi
+E 1
+N 0
+H 87a8679acce830939efee79b95f231ebbc6bebdaf5d141890a920c6fd27e9796
+S -- main.nomi 170 --
+S enum Dir
+S   North
+S end
+S
+S fn double(n: Int) -> Int
+S   n * 2
+S end
+S
+S struct Box
+S   n: Int
+S
+S   fn make(n: Int) -> Box
+S     Box{n:}
+S   end
+S end
+S
+S fn main()
+S   x = 5 |> (dbg 1)
+S   _ = x
+S end
+S
+S
+T --- stderr ---
+T error: a parenthesized `dbg expr` is not a pipe stage: it is the value of `expr`, and the pipe has nothing to call
+T   --> main.nomi:18:12
+T    |
+T 18 |   x = 5 |> (dbg 1)
+T    |            ^^^^^^^
+T    = help: write `|> dbg` to print the piped value and pass it on, or `dbg expr` as its own statement
+T
+C TestPipeStage_IfConditionIsReportedAtThePipedValue@44729183
+A check main.nomi
+E 1
+N 0
+H 680d153a9c1edc6af0203593674d0334a298bde092feeceeea603d312749a8ba
+S -- main.nomi 181 --
+S enum Dir
+S   North
+S end
+S
+S fn double(n: Int) -> Int
+S   n * 2
+S end
+S
+S struct Box
+S   n: Int
+S
+S   fn make(n: Int) -> Box
+S     Box{n:}
+S   end
+S end
+S
+S fn main()
+S   x = 0 == if 1 then 1 else 0
+S   _ = x
+S end
+S
+S
+T --- stderr ---
+T error: if condition must be Bool, got Int
+T   --> main.nomi:18:15
+T    |
+T 18 |   x = 0 == if 1 then 1 else 0
+T    |               ^
+T
+C TestPipeStage_IfConditionIsReportedAtThePipedValue@4d2b6cf6
+A check main.nomi
+E 1
+N 0
+H 5abed8a4aa7899bc1bf22b1f95d096eefe5c5253f26dc93cb899823b7495d047
+S -- main.nomi 184 --
+S enum Dir
+S   North
+S end
+S
+S fn double(n: Int) -> Int
+S   n * 2
+S end
+S
+S struct Box
+S   n: Int
+S
+S   fn make(n: Int) -> Box
+S     Box{n:}
+S   end
+S end
+S
+S fn main()
+S   x = 0 == 1 |> if then 1 else 0
+S   _ = x
+S end
+S
+S
+T --- stderr ---
+T error: if condition must be Bool, got Int
+T   --> main.nomi:18:12
+T    |
+T 18 |   x = 0 == 1 |> if then 1 else 0
+T    |            ^
+T
+C TestPipeStage_InterfaceMethodHasTheDirectCallsType@d30c22c7
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 188 --
+S fn piped(xs: List<String>) -> List<Int>
+S     xs |> Iter.map(String.length) |> Iter.to_list()
+S end
+S
+S fn direct(xs: List<String>) -> List<Int>
+S     Iter.to_list(Iter.map(xs, String.length))
+S end
+S
+S
+T ok main.nomi
+T
+C TestPipeStage_LambdaIsRejected@063d05d9
+A check main.nomi
+E 1
+N 0
+H c6e73084b225ad77e633084416f5b118e1ec5ee796568be783746554831242a6
+S -- main.nomi 188 --
+S enum Dir
+S   North
+S end
+S
+S fn double(n: Int) -> Int
+S   n * 2
+S end
+S
+S struct Box
+S   n: Int
+S
+S   fn make(n: Int) -> Box
+S     Box{n:}
+S   end
+S end
+S
+S fn main()
+S   x = 3 |> fn n -> n + 1 |> double()
+S   _ = x
+S end
+S
+S
+T --- stderr ---
+T error: a lambda is not a pipe stage: write `then fn n -> ...`
+T   --> main.nomi:18:12
+T    |
+T 18 |   x = 3 |> fn n -> n + 1 |> double()
+T    |            ^^^^^^^^^^^^^^^^^^^^^^^^^
+T    = help: `then` applies a lambda to the piped value; a named function, called as `|> f()`, is the other way to write the step
+T
+C TestPipeStage_LambdaIsRejected@1160cc91
+A check main.nomi
+E 1
+N 0
+H c2c393d66eba9544af13b6f3d04a572fd71a48eed0e71bc073975990038abcaa
+S -- main.nomi 178 --
+S enum Dir
+S   North
+S end
+S
+S fn double(n: Int) -> Int
+S   n * 2
+S end
+S
+S struct Box
+S   n: Int
+S
+S   fn make(n: Int) -> Box
+S     Box{n:}
+S   end
+S end
+S
+S fn main()
+S   x = 3 |> (fn n -> n + 1)
+S   _ = x
+S end
+S
+S
+T --- stderr ---
+T error: a lambda is not a pipe stage: write `then fn n -> ...`
+T   --> main.nomi:18:13
+T    |
+T 18 |   x = 3 |> (fn n -> n + 1)
+T    |             ^^^^^^^^^^^^^
+T    = help: `then` applies a lambda to the piped value; a named function, called as `|> f()`, is the other way to write the step
+T
+C TestPipeStage_LambdaIsRejected@2fb21725
+A check main.nomi
+E 1
+N 0
+H 1439a5990b89c5def64281c7efb32a5b60223fd18b8dde444a5a3033a03406cd
+S -- main.nomi 176 --
+S enum Dir
+S   North
+S end
+S
+S fn double(n: Int) -> Int
+S   n * 2
+S end
+S
+S struct Box
+S   n: Int
+S
+S   fn make(n: Int) -> Box
+S     Box{n:}
+S   end
+S end
+S
+S fn main()
+S   x = 3 |> fn n -> n + 1
+S   _ = x
+S end
+S
+S
+T --- stderr ---
+T error: a lambda is not a pipe stage: write `then fn n -> ...`
+T   --> main.nomi:18:12
+T    |
+T 18 |   x = 3 |> fn n -> n + 1
+T    |            ^^^^^^^^^^^^^
+T    = help: `then` applies a lambda to the piped value; a named function, called as `|> f()`, is the other way to write the step
+T
+C TestPipeStage_LambdaIsRejected@df8632c5
+A check main.nomi
+E 1
+N 0
+H 63cbc7f63ae0f61f55a01e3e91c4466fd176c341bdd7c28bfcc2351421b4dc3d
+S -- main.nomi 186 --
+S enum Dir
+S   North
+S end
+S
+S fn double(n: Int) -> Int
+S   n * 2
+S end
+S
+S struct Box
+S   n: Int
+S
+S   fn make(n: Int) -> Box
+S     Box{n:}
+S   end
+S end
+S
+S fn main()
+S   x = (3, 4) |> fn (a, b) -> a + b
+S   _ = x
+S end
+S
+S
+T --- stderr ---
+T error: a lambda is not a pipe stage: write `then fn v -> ...`
+T   --> main.nomi:18:17
+T    |
+T 18 |   x = (3, 4) |> fn (a, b) -> a + b
+T    |                 ^^^^^^^^^^^^^^^^^^
+T    = help: `then` applies a lambda to the piped value; a named function, called as `|> f()`, is the other way to write the step
+T

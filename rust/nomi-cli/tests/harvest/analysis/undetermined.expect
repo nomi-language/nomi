@@ -1,0 +1,1363 @@
+# Programs that tests of the Go compiler and engine ran, and what each prints.
+# rust/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 81
+declared-cases 0
+failing 0
+C TestUndeterminedTypeArgs_Accepted@09d4a910
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 48 --
+S fn main()
+S   dbg List.concat([], [1])
+S   Unit
+S end
+S
+S
+T ok main.nomi
+T
+C TestUndeterminedTypeArgs_Accepted@261ee90d
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 55 --
+S fn main()
+S   dbg Iter.map([], fn x -> x + 1)
+S   Unit
+S end
+S
+S
+T ok main.nomi
+T
+C TestUndeterminedTypeArgs_Accepted@27af960b
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 60 --
+S fn main()
+S   dbg Result.map(Ok(3), fn x -> x + 1)
+S   Unit
+S end
+S
+S
+T ok main.nomi
+T
+C TestUndeterminedTypeArgs_Accepted@2db44942
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 51 --
+S fn main()
+S   dbg Iter.flatten([[1], []])
+S   Unit
+S end
+S
+S
+T ok main.nomi
+T
+C TestUndeterminedTypeArgs_Accepted@32879531
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 32 --
+S fn main()
+S   dbg None
+S   Unit
+S end
+S
+S
+T ok main.nomi
+T
+C TestUndeterminedTypeArgs_Accepted@34df47e8
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 48 --
+S fn main()
+S   dbg Iter.to_list([None])
+S   Unit
+S end
+S
+S
+T ok main.nomi
+T
+C TestUndeterminedTypeArgs_Accepted@3798c48e
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 44 --
+S fn main()
+S   dbg List.first([[]])
+S   Unit
+S end
+S
+S
+T ok main.nomi
+T
+C TestUndeterminedTypeArgs_Accepted@388769b8
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 46 --
+S fn main()
+S   dbg Iter.flatten([[]])
+S   Unit
+S end
+S
+S
+T ok main.nomi
+T
+C TestUndeterminedTypeArgs_Accepted@3b87f812
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 43 --
+S fn main()
+S   dbg Iter.to_set([])
+S   Unit
+S end
+S
+S
+T ok main.nomi
+T
+C TestUndeterminedTypeArgs_Accepted@4d6bb0a4
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 33 --
+S fn main()
+S   dbg Ok(1)
+S   Unit
+S end
+S
+S
+T ok main.nomi
+T
+C TestUndeterminedTypeArgs_Accepted@4e396efb
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 62 --
+S fn main()
+S   dbg Iter.to_set([]) == Iter.to_set([])
+S   Unit
+S end
+S
+S
+T ok main.nomi
+T
+C TestUndeterminedTypeArgs_Accepted@5eb84aed
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 32 --
+S fn main()
+S   dbg [[]]
+S   Unit
+S end
+S
+S
+T ok main.nomi
+T
+C TestUndeterminedTypeArgs_Accepted@64803f0e
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 51 --
+S fn main()
+S   dbg Result.collect([Ok(1)])
+S   Unit
+S end
+S
+S
+T ok main.nomi
+T
+C TestUndeterminedTypeArgs_Accepted@65c2d9b4
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 42 --
+S fn main()
+S   dbg Set[] == Set[]
+S   Unit
+S end
+S
+S
+T ok main.nomi
+T
+C TestUndeterminedTypeArgs_Accepted@663e5d49
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 74 --
+S fn main()
+S   xs: List<Option<Int>> = []
+S   dbg Option.values(xs)
+S   Unit
+S end
+S
+S
+T ok main.nomi
+T
+C TestUndeterminedTypeArgs_Accepted@68a51851
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 42 --
+S fn main()
+S   dbg Ok(1) == Ok(1)
+S   Unit
+S end
+S
+S
+T ok main.nomi
+T
+C TestUndeterminedTypeArgs_Accepted@6e5860a7
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 45 --
+S fn main()
+S   dbg Iter.sum([]) == 0
+S   Unit
+S end
+S
+S
+T ok main.nomi
+T
+C TestUndeterminedTypeArgs_Accepted@733eada5
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 40 --
+S fn main()
+S   dbg Iter.max([])
+S   Unit
+S end
+S
+S
+T ok main.nomi
+T
+C TestUndeterminedTypeArgs_Accepted@7cb55724
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 45 --
+S fn main()
+S   dbg Iter.sum<Int>([])
+S   Unit
+S end
+S
+S
+T ok main.nomi
+T
+C TestUndeterminedTypeArgs_Accepted@873ff638
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 36 --
+S fn main()
+S   dbg [] == []
+S   Unit
+S end
+S
+S
+T ok main.nomi
+T
+C TestUndeterminedTypeArgs_Accepted@8b5eaa19
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 47 --
+S fn main()
+S   dbg Iter.sort([]) == []
+S   Unit
+S end
+S
+S
+T ok main.nomi
+T
+C TestUndeterminedTypeArgs_Accepted@8c33b65f
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 38 --
+S fn main()
+S   dbg Some(None)
+S   Unit
+S end
+S
+S
+T ok main.nomi
+T
+C TestUndeterminedTypeArgs_Accepted@8d790876
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 56 --
+S fn main()
+S   dbg Iter.max([]) == Iter.max([])
+S   Unit
+S end
+S
+S
+T ok main.nomi
+T
+C TestUndeterminedTypeArgs_Accepted@98b47032
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 50 --
+S fn main()
+S   dbg Option.values<Int>([])
+S   Unit
+S end
+S
+S
+T ok main.nomi
+T
+C TestUndeterminedTypeArgs_Accepted@a204ab48
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 34 --
+S fn main()
+S   dbg [None]
+S   Unit
+S end
+S
+S
+T ok main.nomi
+T
+C TestUndeterminedTypeArgs_Accepted@a68f037e
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 45 --
+S fn main()
+S   dbg Option.values([])
+S   Unit
+S end
+S
+S
+T ok main.nomi
+T
+C TestUndeterminedTypeArgs_Accepted@a7c5268d
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 61 --
+S fn main()
+S   dbg Result.collect([Ok(1), Err("e")])
+S   Unit
+S end
+S
+S
+T ok main.nomi
+T
+C TestUndeterminedTypeArgs_Accepted@ad6611cc
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 52 --
+S fn main()
+S   dbg Option.values([Some(1)])
+S   Unit
+S end
+S
+S
+T ok main.nomi
+T
+C TestUndeterminedTypeArgs_Accepted@b30cedb8
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 61 --
+S fn main()
+S   xs: List<Int> = []
+S   dbg Iter.sum(xs)
+S   Unit
+S end
+S
+S
+T ok main.nomi
+T
+C TestUndeterminedTypeArgs_Accepted@c58da2ed
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 46 --
+S fn main()
+S   dbg Iter.to_vector([])
+S   Unit
+S end
+S
+S
+T ok main.nomi
+T
+C TestUndeterminedTypeArgs_Accepted@c5a1a49b
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 36 --
+S fn main()
+S   dbg Err("x")
+S   Unit
+S end
+S
+S
+T ok main.nomi
+T
+C TestUndeterminedTypeArgs_Accepted@c6e153a2
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 51 --
+S fn main()
+S   dbg Vector.length(Vector[])
+S   Unit
+S end
+S
+S
+T ok main.nomi
+T
+C TestUndeterminedTypeArgs_Accepted@cb4992d6
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 44 --
+S fn main()
+S   dbg Iter.to_list([])
+S   Unit
+S end
+S
+S
+T ok main.nomi
+T
+C TestUndeterminedTypeArgs_Accepted@d1f191b2
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 48 --
+S fn main()
+S   dbg Iter.sum([[]]) == []
+S   Unit
+S end
+S
+S
+T ok main.nomi
+T
+C TestUndeterminedTypeArgs_Accepted@da29ca9f
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 44 --
+S fn main()
+S   dbg Iter.flatten([])
+S   Unit
+S end
+S
+S
+T ok main.nomi
+T
+C TestUndeterminedTypeArgs_Accepted@e0b30669
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 30 --
+S fn main()
+S   dbg []
+S   Unit
+S end
+S
+S
+T ok main.nomi
+T
+C TestUndeterminedTypeArgs_Accepted@e2db48cf
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 35 --
+S fn main()
+S   dbg ([], 1)
+S   Unit
+S end
+S
+S
+T ok main.nomi
+T
+C TestUndeterminedTypeArgs_Accepted@e9f5d4c4
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 49 --
+S fn main()
+S   dbg Option.values([None])
+S   Unit
+S end
+S
+S
+T ok main.nomi
+T
+C TestUndeterminedTypeArgs_Accepted@ec75828c
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 46 --
+S fn main()
+S   dbg Iter.count([None])
+S   Unit
+S end
+S
+S
+T ok main.nomi
+T
+C TestUndeterminedTypeArgs_Accepted@eeef3ce2
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 40 --
+S fn main()
+S   dbg Iter.min([])
+S   Unit
+S end
+S
+S
+T ok main.nomi
+T
+C TestUndeterminedTypeArgs_Accepted@f02ec349
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 42 --
+S fn main()
+S   dbg List.first([])
+S   Unit
+S end
+S
+S
+T ok main.nomi
+T
+C TestUndeterminedTypeArgs_Accepted@f1a025c1
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 36 --
+S fn main()
+S   dbg Vector[]
+S   Unit
+S end
+S
+S
+T ok main.nomi
+T
+C TestUndeterminedTypeArgs_Accepted@f22882b6
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 42 --
+S fn main()
+S   dbg Iter.count([])
+S   Unit
+S end
+S
+S
+T ok main.nomi
+T
+C TestUndeterminedTypeArgs_Accepted@f6c2b5f3
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 51 --
+S fn main()
+S   [] |> Iter.to_list() |> dbg
+S   Unit
+S end
+S
+S
+T ok main.nomi
+T
+C TestUndeterminedTypeArgs_Accepted@f9afda15
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 33 --
+S fn main()
+S   dbg Set[]
+S   Unit
+S end
+S
+S
+T ok main.nomi
+T
+C TestUndeterminedTypeArgs_BindingErrorIsNotRepeated@3b1cdee3
+A check main.nomi
+E 1
+N 0
+H 26dfd7e4f3b8b87ca547500f2040d01055d3e918e687ab4250250a6d04816d91
+S -- main.nomi 55 --
+S fn main()
+S   xs = Option.values([])
+S   dbg xs
+S   Unit
+S end
+S
+S
+T --- stderr ---
+T error: binding 'xs' type is not locally determined: it has unsolved type parameter(s) — add an annotation (`xs: T = …`) or a type argument (`f<T>(…)`)
+T  --> main.nomi:2:3
+T   |
+T 2 |   xs = Option.values([])
+T   |   ^^
+T
+C TestUndeterminedTypeArgs_FixedByALaterUse@d175ffcf
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 97 --
+S fn main()
+S   r = (Option.collect([None]), 1)
+S   s: (Option<List<Int>>, Int) = r
+S   dbg s
+S   Unit
+S end
+S
+S
+T ok main.nomi
+T
+C TestUndeterminedTypeArgs_Rejected@0760ec16
+A check main.nomi
+E 1
+N 0
+H 82a9fad231f12c73617707433b142e63b5f8b00039a18967decacc91953891e7
+S -- main.nomi 59 --
+S test "t"
+S   dbg Result.partition([Ok(1)])
+S   assert True
+S end
+S
+S
+T --- stderr ---
+T error: the type argument E of `Result.partition` is not determined: annotate the value passed in, or give the call its type arguments, as in `Result.partition<T, E>(…)`
+T  --> main.nomi:2:24
+T   |
+T 2 |   dbg Result.partition([Ok(1)])
+T   |                        ^^^^^^^
+T   = help: `Result.partition` needs to know E, and nothing in the call or in how its result is used fixes it
+T
+C TestUndeterminedTypeArgs_Rejected@08bfd77d
+A check main.nomi
+E 1
+N 0
+H ec041a5bc1ca5281c3bdef89f9f0d565f14fc1cf906ba3c317dffce81a5c0183
+S -- main.nomi 58 --
+S test "t"
+S   dbg Result.collect([Err(1)])
+S   assert True
+S end
+S
+S
+T --- stderr ---
+T error: the type argument T of `Result.collect` is not determined: annotate the value passed in, or give the call its type arguments, as in `Result.collect<T, E>(…)`
+T  --> main.nomi:2:22
+T   |
+T 2 |   dbg Result.collect([Err(1)])
+T   |                      ^^^^^^^^
+T   = help: `Result.collect` needs to know T, and nothing in the call or in how its result is used fixes it
+T
+C TestUndeterminedTypeArgs_Rejected@16f97985
+A check main.nomi
+E 1
+N 0
+H 0a1c1e088fd6ea08144b6c6c9066fe6ae04441cfae90c0c89f0e9983efd75a62
+S -- main.nomi 69 --
+S test "t"
+S   assert Iter.count(Iter.to_map([])) == 0
+S   assert True
+S end
+S
+S
+T --- stderr ---
+T error: the element type of `[]` is not determined: annotate it, as in `xs: List<(K, V)> = []` with K and V filled in, or pass a typed value
+T  --> main.nomi:2:33
+T   |
+T 2 |   assert Iter.count(Iter.to_map([])) == 0
+T   |                                 ^^
+T   = help: `Iter.to_map` needs to know K and V, and nothing in the call or in how its result is used fixes them
+T
+C TestUndeterminedTypeArgs_Rejected@19bfde40
+A check main.nomi
+E 1
+N 0
+H 5661bfe49911ee8a54a9116bf41131e912c80fdba9ff756580ee9dc38ec1f056
+S -- main.nomi 52 --
+S test "t"
+S   dbg Result.collect([])
+S   assert True
+S end
+S
+S
+T --- stderr ---
+T error: the element type of `[]` is not determined: annotate it, as in `xs: List<Result<T, E>> = []` with T and E filled in, or pass a typed value
+T  --> main.nomi:2:22
+T   |
+T 2 |   dbg Result.collect([])
+T   |                      ^^
+T   = help: `Result.collect` needs to know T, and nothing in the call or in how its result is used fixes it
+T
+C TestUndeterminedTypeArgs_Rejected@1ae7aade
+A check main.nomi
+E 1
+N 0
+H 734119767cdb87e9f75867d52c126c18a07b69eda3da0d3e9abb5d3828494425
+S -- main.nomi 49 --
+S test "t"
+S   dbg Iter.to_map([])
+S   assert True
+S end
+S
+S
+T --- stderr ---
+T error: the element type of `[]` is not determined: annotate it, as in `xs: List<(K, V)> = []` with K and V filled in, or pass a typed value
+T  --> main.nomi:2:19
+T   |
+T 2 |   dbg Iter.to_map([])
+T   |                   ^^
+T   = help: `Iter.to_map` needs to know K and V, and nothing in the call or in how its result is used fixes them
+T
+C TestUndeterminedTypeArgs_Rejected@2ece5703
+A check main.nomi
+E 1
+N 0
+H b26653ffaaa2609056937956ea56a3f32d160870965d70a1465231eb5be8ea3c
+S -- main.nomi 59 --
+S test "t"
+S   [] |> Option.collect() |> dbg
+S   assert True
+S end
+S
+S
+T --- stderr ---
+T error: the element type of `[]` is not determined: annotate it, as in `xs: List<Option<T>> = []` with T filled in, or pass a typed value
+T  --> main.nomi:2:3
+T   |
+T 2 |   [] |> Option.collect() |> dbg
+T   |   ^^
+T   = help: `Option.collect` needs to know T, and nothing in the call or in how its result is used fixes it
+T
+C TestUndeterminedTypeArgs_Rejected@3a498bc6
+A check main.nomi
+E 1
+N 0
+H 0a07f6dc0484be9faae04222d4e44a0b02f47b49973cf1703efcf06ba47aa68c
+S -- main.nomi 58 --
+S test "t"
+S   dbg Option.collect(Vector[])
+S   assert True
+S end
+S
+S
+T --- stderr ---
+T error: the element type of `Vector[]` is not determined: annotate it, as in `xs: Vector<Option<T>> = Vector[]` with T filled in, or pass a typed value
+T  --> main.nomi:2:22
+T   |
+T 2 |   dbg Option.collect(Vector[])
+T   |                      ^^^^^^^^
+T   = help: `Option.collect` needs to know T, and nothing in the call or in how its result is used fixes it
+T
+C TestUndeterminedTypeArgs_Rejected@5757a8fd
+A check main.nomi
+E 1
+N 0
+H 029b4c96965063eacca04a8e3da5a9343a9c43fd4d60e1cbe28a406754ca071e
+S -- main.nomi 49 --
+S test "t"
+S   dbg Iter.sum(Set[])
+S   assert True
+S end
+S
+S
+T --- stderr ---
+T error: the element type of `Set[]` is not determined: annotate it, as in `xs: Set<T> = Set[]` with T filled in, or pass a typed value
+T  --> main.nomi:2:16
+T   |
+T 2 |   dbg Iter.sum(Set[])
+T   |                ^^^^^
+T   = help: `Iter.sum` needs to know T, and nothing in the call or in how its result is used fixes it
+T
+C TestUndeterminedTypeArgs_Rejected@5ac198b9
+A check main.nomi
+E 1
+N 0
+H b1876ea90f1460273c59784f23b6f0b6d6d887e357df61d26cab50fdc0d9afb2
+S -- main.nomi 62 --
+S test "t"
+S   dbg Iter.sum([]) == Iter.sum([])
+S   assert True
+S end
+S
+S
+T --- stderr ---
+T error: the element type of `[]` is not determined: annotate it, as in `xs: List<T> = []` with T filled in, or pass a typed value
+T  --> main.nomi:2:16
+T   |
+T 2 |   dbg Iter.sum([]) == Iter.sum([])
+T   |                ^^
+T   = help: `Iter.sum` needs to know T, and nothing in the call or in how its result is used fixes it
+T
+C TestUndeterminedTypeArgs_Rejected@7772947b
+A check main.nomi
+E 1
+N 0
+H baa58f58c9ef824eae40742e8fe5ea44efe0f5f927eba55c0cdbe6550f483994
+S -- main.nomi 67 --
+S test "t"
+S   dbg Iter.sum(Set.union(Set[], Set[]))
+S   assert True
+S end
+S
+S
+T --- stderr ---
+T error: the type argument T of `Iter.sum` is not determined: annotate the value passed in, or give the call its type arguments, as in `Iter.sum<T>(…)`
+T  --> main.nomi:2:16
+T   |
+T 2 |   dbg Iter.sum(Set.union(Set[], Set[]))
+T   |                ^^^^^^^^^^^^^^^^^^^^^^^
+T   = help: `Iter.sum` needs to know T, and nothing in the call or in how its result is used fixes it
+T
+C TestUndeterminedTypeArgs_Rejected@84b6befa
+A check main.nomi
+E 1
+N 0
+H 8347576479383abc316f6a8a55b5dcb483a967e53ee7aafd02ecec5cc0c65cae
+S -- main.nomi 57 --
+S test "t"
+S   dbg Iter.map([], fn x -> x)
+S   assert True
+S end
+S
+S
+T --- stderr ---
+T error: the element type of `[]` is not determined: annotate it, as in `xs: List<T> = []` with T filled in, or pass a typed value
+T  --> main.nomi:2:16
+T   |
+T 2 |   dbg Iter.map([], fn x -> x)
+T   |                ^^
+T   = help: `Iter.map` needs to know T, and nothing in the call or in how its result is used fixes it
+T
+C TestUndeterminedTypeArgs_Rejected@9b2f874e
+A check main.nomi
+E 1
+N 0
+H 03f3648c2ff4bd90cc2adfbe232c66deaf213fb8791d03015beab7ab24f6d781
+S -- main.nomi 56 --
+S test "t"
+S   dbg Option.collect([None])
+S   assert True
+S end
+S
+S
+T --- stderr ---
+T error: the type argument T of `Option.collect` is not determined: annotate the value passed in, or give the call its type arguments, as in `Option.collect<T>(…)`
+T  --> main.nomi:2:22
+T   |
+T 2 |   dbg Option.collect([None])
+T   |                      ^^^^^^
+T   = help: `Option.collect` needs to know T, and nothing in the call or in how its result is used fixes it
+T
+C TestUndeterminedTypeArgs_Rejected@c31c22f2
+A check main.nomi
+E 1
+N 0
+H 61b5230c51966f073c2300cb64b9f400b696e5185d3448073d8ad129561736f7
+S -- main.nomi 52 --
+S test "t"
+S   dbg Option.collect([])
+S   assert True
+S end
+S
+S
+T --- stderr ---
+T error: the element type of `[]` is not determined: annotate it, as in `xs: List<Option<T>> = []` with T filled in, or pass a typed value
+T  --> main.nomi:2:22
+T   |
+T 2 |   dbg Option.collect([])
+T   |                      ^^
+T   = help: `Option.collect` needs to know T, and nothing in the call or in how its result is used fixes it
+T
+C TestUndeterminedTypeArgs_ResultMakesAValue@0f5c0603
+A check main.nomi
+E 1
+N 0
+H cc05a73275aae9160a18d4fbe9a1d7171126e726c1cbe842ef638faa282a4d95
+S -- main.nomi 109 --
+S fn pick<T>(xs: List<T>) -> T
+S   todo
+S end
+S
+S fn f() -> Option<Int>
+S   _a = try Vector.get(Vector[], 0)
+S   None
+S end
+S
+S
+T --- stderr ---
+T error: the element type of `Vector[]` is not determined: annotate it, as in `xs: Vector<T> = Vector[]` with T filled in, or pass a typed value
+T  --> main.nomi:6:23
+T   |
+T 6 |   _a = try Vector.get(Vector[], 0)
+T   |                       ^^^^^^^^
+T   = help: `Vector.get` needs to know T, and nothing in the call or in how its result is used fixes it
+T
+C TestUndeterminedTypeArgs_ResultMakesAValue@16ec18e7
+A check main.nomi
+E 1
+N 0
+H 88cf333f62a28311994adb0ae5cf77abe2fc5f78fb9159a7c52f1169c276c132
+S -- main.nomi 101 --
+S fn pick<T>(xs: List<T>) -> T
+S   todo
+S end
+S
+S fn f() -> Option<Int>
+S   _a = must Map.get({}, 1)
+S   None
+S end
+S
+S
+T --- stderr ---
+T error: the element type of `{}` is not determined: annotate it, as in `xs: Map<Int, V> = {}` with V filled in, or pass a typed value
+T  --> main.nomi:6:21
+T   |
+T 6 |   _a = must Map.get({}, 1)
+T   |                     ^^
+T   = help: `Map.get` needs to know V, and nothing in the call or in how its result is used fixes it
+T
+C TestUndeterminedTypeArgs_ResultMakesAValue@1949cd10
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 122 --
+S fn pick<T>(xs: List<T>) -> T
+S   todo
+S end
+S
+S fn f() -> Option<Int>
+S   x: Int = must Vector.get(Vector[], 0)
+S   dbg x
+S   None
+S end
+S
+S
+T ok main.nomi
+T
+C TestUndeterminedTypeArgs_ResultMakesAValue@2c267100
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 94 --
+S fn pick<T>(xs: List<T>) -> T
+S   todo
+S end
+S
+S fn f() -> Option<Int>
+S   dbg pick([]) == 1
+S   None
+S end
+S
+S
+T ok main.nomi
+T
+C TestUndeterminedTypeArgs_ResultMakesAValue@4a31aeb0
+A check main.nomi
+E 1
+N 0
+H 399614609ffef9cef37f45bb1f05029977690f05dad4360658e1206ab21098d7
+S -- main.nomi 90 --
+S fn pick<T>(xs: List<T>) -> T
+S   todo
+S end
+S
+S fn f() -> Option<Int>
+S   _a = pick([])
+S   None
+S end
+S
+S
+T --- stderr ---
+T error: the element type of `[]` is not determined: annotate it, as in `xs: List<T> = []` with T filled in, or pass a typed value
+T  --> main.nomi:6:13
+T   |
+T 6 |   _a = pick([])
+T   |             ^^
+T   = help: `pick` needs to know T, and nothing in the call or in how its result is used fixes it
+T
+C TestUndeterminedTypeArgs_ResultMakesAValue@50924f7f
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 105 --
+S fn pick<T>(xs: List<T>) -> T
+S   todo
+S end
+S
+S fn f() -> Option<Int>
+S   9 |> Divide.divide(2) |> dbg
+S   None
+S end
+S
+S
+T ok main.nomi
+T
+C TestUndeterminedTypeArgs_ResultMakesAValue@6cf4fb86
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 112 --
+S fn pick<T>(xs: List<T>) -> T
+S   todo
+S end
+S
+S fn f() -> Option<Int>
+S   x: Int = try List.first([])
+S   dbg x
+S   None
+S end
+S
+S
+T ok main.nomi
+T
+C TestUndeterminedTypeArgs_ResultMakesAValue@6d1c6404
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 104 --
+S fn pick<T>(xs: List<T>) -> T
+S   todo
+S end
+S
+S fn f() -> Option<Int>
+S   dbg Multiply.multiply(3, 4)
+S   None
+S end
+S
+S
+T ok main.nomi
+T
+C TestUndeterminedTypeArgs_ResultMakesAValue@8789d46c
+A check main.nomi
+E 1
+N 0
+H 2865a9a31186ab464f232a5767fbc4356442728be3bbc88cf79c83ecd2ac4ee4
+S -- main.nomi 109 --
+S fn pick<T>(xs: List<T>) -> T
+S   todo
+S end
+S
+S fn f() -> Option<Int>
+S   _ = must Vector.get(Vector[], 0)
+S   None
+S end
+S
+S
+T --- stderr ---
+T error: the element type of `Vector[]` is not determined: annotate it, as in `xs: Vector<T> = Vector[]` with T filled in, or pass a typed value
+T  --> main.nomi:6:23
+T   |
+T 6 |   _ = must Vector.get(Vector[], 0)
+T   |                       ^^^^^^^^
+T   = help: `Vector.get` needs to know T, and nothing in the call or in how its result is used fixes it
+T
+C TestUndeterminedTypeArgs_ResultMakesAValue@9519a02d
+A check main.nomi
+E 1
+N 0
+H 9b6db92fb5fdbe884012e923492e950912f28ffc9dd783eb9f3fd0ead96398e9
+S -- main.nomi 110 --
+S fn pick<T>(xs: List<T>) -> T
+S   todo
+S end
+S
+S fn f() -> Option<Int>
+S   _a = must Vector.get(Vector[], 0)
+S   None
+S end
+S
+S
+T --- stderr ---
+T error: the element type of `Vector[]` is not determined: annotate it, as in `xs: Vector<T> = Vector[]` with T filled in, or pass a typed value
+T  --> main.nomi:6:24
+T   |
+T 6 |   _a = must Vector.get(Vector[], 0)
+T   |                        ^^^^^^^^
+T   = help: `Vector.get` needs to know T, and nothing in the call or in how its result is used fixes it
+T
+C TestUndeterminedTypeArgs_ResultMakesAValue@96f19d3d
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 104 --
+S fn pick<T>(xs: List<T>) -> T
+S   todo
+S end
+S
+S fn f() -> Option<Int>
+S   dbg Divide.divide(1.0, 2.0)
+S   None
+S end
+S
+S
+T ok main.nomi
+T
+C TestUndeterminedTypeArgs_ResultMakesAValue@a50eef3d
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 115 --
+S fn pick<T>(xs: List<T>) -> T
+S   todo
+S end
+S
+S fn f() -> Option<Int>
+S   _a = must Vector.get<Int>(Vector[], 0)
+S   None
+S end
+S
+S
+T ok main.nomi
+T
+C TestUndeterminedTypeArgs_ResultMakesAValue@a7539ee4
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 105 --
+S fn pick<T>(xs: List<T>) -> T
+S   todo
+S end
+S
+S fn f() -> Option<Int>
+S   _a = Vector.get(Vector[], 0)
+S   None
+S end
+S
+S
+T ok main.nomi
+T
+C TestUndeterminedTypeArgs_ResultMakesAValue@ad2b7af6
+A check main.nomi
+E 1
+N 0
+H fb5051db8c42d7bce77bcdb1229f2f010469da1f00ceb27815a667501034a421
+S -- main.nomi 90 --
+S fn pick<T>(xs: List<T>) -> T
+S   todo
+S end
+S
+S fn f() -> Option<Int>
+S   dbg must None
+S   None
+S end
+S
+S
+T --- stderr ---
+T error: the type this `must` unwraps to is not determined: annotate the value it unwraps (`v: T = …`) or give a call a type argument (`f<T>(…)`)
+T  --> main.nomi:6:7
+T   |
+T 6 |   dbg must None
+T   |       ^^^^^^^^^
+T
+C TestUndeterminedTypeArgs_ResultMakesAValue@b25809f7
+A check main.nomi
+E 1
+N 0
+H 5f28b91ebae35684bc0dce639f2566e4e9b0474c5a01ff9893fe9f13f4c05d34
+S -- main.nomi 100 --
+S fn pick<T>(xs: List<T>) -> T
+S   todo
+S end
+S
+S fn f() -> Option<Int>
+S   dbg must List.first([])
+S   None
+S end
+S
+S
+T --- stderr ---
+T error: the element type of `[]` is not determined: annotate it, as in `xs: List<T> = []` with T filled in, or pass a typed value
+T  --> main.nomi:6:23
+T   |
+T 6 |   dbg must List.first([])
+T   |                       ^^
+T   = help: `List.first` needs to know T, and nothing in the call or in how its result is used fixes it
+T
+C TestUndeterminedTypeArgs_ResultMakesAValue@b5eaad60
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 99 --
+S fn pick<T>(xs: List<T>) -> T
+S   todo
+S end
+S
+S fn f() -> Option<Int>
+S   1 |> Add.add(2) |> dbg
+S   None
+S end
+S
+S
+T ok main.nomi
+T
+C TestUndeterminedTypeArgs_ResultMakesAValue@bb7f0097
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 101 --
+S fn pick<T>(xs: List<T>) -> T
+S   todo
+S end
+S
+S fn f() -> Option<Int>
+S   _ = Divide.divide(20, 4)
+S   None
+S end
+S
+S
+T ok main.nomi
+T
+C TestUndeterminedTypeArgs_ResultMakesAValue@bc7e41d5
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 109 --
+S fn pick<T>(xs: List<T>) -> T
+S   todo
+S end
+S
+S fn f() -> Option<Int>
+S   3 |> Multiply.multiply(4) |> dbg
+S   None
+S end
+S
+S
+T ok main.nomi
+T
+C TestUndeterminedTypeArgs_ResultMakesAValue@bddd9a5a
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 113 --
+S fn pick<T>(xs: List<T>) -> T
+S   todo
+S end
+S
+S fn f() -> Option<Int>
+S   dbg must Vector.get(Vector[], 0) + 1
+S   None
+S end
+S
+S
+T ok main.nomi
+T
+C TestUndeterminedTypeArgs_ResultMakesAValue@debb1798
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 94 --
+S fn pick<T>(xs: List<T>) -> T
+S   todo
+S end
+S
+S fn f() -> Option<Int>
+S   dbg Add.add(1, 2)
+S   None
+S end
+S
+S
+T ok main.nomi
+T
+C TestUndeterminedTypeArgs_ResultMakesAValue@e3dceeec
+A check main.nomi
+E 1
+N 0
+H 652a62c37d62fc13314131ecd1bc3a7e8a3bae8bfc2941d7287bf91696c1a143
+S -- main.nomi 112 --
+S fn pick<T>(xs: List<T>) -> T
+S   todo
+S end
+S
+S fn f() -> Option<Int>
+S   _a = Vector[] |> must Vector.get(0)
+S   None
+S end
+S
+S
+T --- stderr ---
+T error: the element type of `Vector[]` is not determined: annotate it, as in `xs: Vector<T> = Vector[]` with T filled in, or pass a typed value
+T  --> main.nomi:6:8
+T   |
+T 6 |   _a = Vector[] |> must Vector.get(0)
+T   |        ^^^^^^^^
+T   = help: `Vector.get` needs to know T, and nothing in the call or in how its result is used fixes it
+T

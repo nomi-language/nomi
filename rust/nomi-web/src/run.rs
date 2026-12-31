@@ -1,6 +1,7 @@
 //! Compiles a block and runs it (`runSource`, `finish` and `tool` in
 //! cmd/nomi-wasm).
 
+use std::cell::RefCell;
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
 use std::sync::Arc;
@@ -9,7 +10,7 @@ use std::time::{SystemTime, UNIX_EPOCH};
 use nomi_check::render::Report;
 use nomi_compile::cases::declares;
 use nomi_compile::command::program::{checked, For, Unmade};
-use nomi_compile::load::{self, Loaded, Reading, Unread};
+use nomi_compile::load::{self, Loaded, Question, Reading, Unread};
 use nomi_compile::std::{locale_data, shared};
 use nomi_host::{Display, FileSystem, Standard};
 use nomi_page::screen::{Part, Written};
@@ -87,6 +88,8 @@ pub struct Made {
     /// What of it the compiler does not lower. It fails where a run comes to
     /// it.
     pub missing: Vec<Report>,
+    /// The files that its `embed` declarations name. The compiler read them.
+    embedded: BTreeSet<String>,
     /// Whether what its `main` or its boot fails with says the status.
     exits: bool,
     /// The host functions of std's `canvas/host` and `compiler` that it calls.
@@ -126,6 +129,8 @@ impl Made {
     /// The program that was read, where each file is named from `root`.
     pub fn of(loaded: Loaded, root: &Path) -> Result<Made, Unmade> {
         let checked = checked(loaded)?;
+        let asked = checked.loaded.basis.asked.all().into_iter();
+        let embedded = asked.filter(|x| x.0 == Question::Stamp);
         let sources = &checked.loaded.sources;
         let tree = sources.entry.map(|x| &sources[x].tree);
         let is_main = |x: &NodeKind| matches!(x, NodeKind::FuncDef(x) if &*x.name == "main");
@@ -148,6 +153,7 @@ impl Made {
             has_tests,
             reads_input,
             missing: missing.into_iter().map(|x| x.error).collect(),
+            embedded: embedded.map(|x| named(root, &x.1)).collect(),
             exits,
             crossings,
         })
@@ -158,6 +164,8 @@ impl Made {
 pub struct Ready {
     pub block: Block,
     programs: Vec<Made>,
+    /// Each file system that a run of it was given.
+    given: RefCell<Vec<Arc<FileSystem>>>,
 }
 
 impl Ready {
@@ -177,7 +185,16 @@ impl Ready {
         let entries = std::iter::once(&block.entry).chain(&block.tests);
         let programs = entries.map(|x| made(root, &root.join(x), is_alone));
         let programs = programs.collect::<Result<_, _>>()?;
-        Ok(Ready { block, programs })
+        Ok(Ready::with(block, programs))
+    }
+
+    fn with(block: Block, programs: Vec<Made>) -> Ready {
+        let given = RefCell::default();
+        Ready {
+            block,
+            programs,
+            given,
+        }
     }
 
     pub fn main(&self) -> &Made {
@@ -235,7 +252,20 @@ impl Ready {
         let files: Vec<_> = files
             .map(|(path, data)| (format!("{WORK}/{path}"), data.clone()))
             .collect();
-        FileSystem::memory(cwd.trim_end_matches('/'), now, &files)
+        let files = FileSystem::memory(cwd.trim_end_matches('/'), now, &files);
+        self.given.borrow_mut().push(files.clone());
+        files
+    }
+
+    /// The files whose contents were read so far, by the compiler for an
+    /// `embed` and by the runs of its programs. Those of the block are named as
+    /// it names them.
+    pub fn read(&self) -> BTreeSet<String> {
+        let embedded = self.programs.iter().flat_map(|x| x.embedded.clone());
+        let given = self.given.borrow();
+        let opened = given.iter().flat_map(|x| x.read());
+        let opened = opened.map(|x| named(Path::new(WORK), Path::new(&x)));
+        embedded.chain(opened).collect()
     }
 
     /// What its tests say when all of them pass, or what they say, with
@@ -372,20 +402,18 @@ fn reference_cases(module: &str, body: &str, context: &str) -> Result<Cases, Unm
 }
 
 /// Runs a tool of a package that the block has or names, and answers the
-/// block's source with what it wrote (`ToolMarked` in vmhost/tool.go).
-pub fn tool(root: &Path, source: &str, package: &str, name: &str) -> Value {
+/// block's source with what it wrote (`ToolMarked` in vmhost/tool.go), beside
+/// the files whose contents it read ([`Ready::read`]).
+pub fn tool(root: &Path, source: &str, package: &str, name: &str) -> (Value, BTreeSet<String>) {
     let read = Block::read(source).and_then(|block| match &block.refused {
         Some(why) => Err(why.clone()),
         None => tool_of(root, &block, package, name).map(|x| (block, x)),
     });
     let (block, made) = match read {
         Ok(read) => read,
-        Err(why) => return refused(&why),
+        Err(why) => return (refused(&why), BTreeSet::new()),
     };
-    let ready = Ready {
-        block,
-        programs: vec![made],
-    };
+    let ready = Ready::with(block, vec![made]);
     let written = Written::default();
     let files = ready.files_with(&ready.block.files);
     let host = Host {
@@ -396,7 +424,7 @@ pub fn tool(root: &Path, source: &str, package: &str, name: &str) -> Value {
     let (output, stopped) = ended(ready.main(), &ran.outcome, written.take());
     let output = whole(output);
     if let Some(why) = stopped {
-        return answer(&output, &why, Some(Stage::Run));
+        return (answer(&output, &why, Some(Stage::Run)), ready.read());
     }
     let block = &ready.block;
     let mut changed = BTreeMap::new();
@@ -413,7 +441,7 @@ pub fn tool(root: &Path, source: &str, package: &str, name: &str) -> Value {
     let mut out = answer(&output, "", None);
     out["source"] = with_sections(source, &changed).into();
     out["files"] = json!(changed);
-    out
+    (out, ready.read())
 }
 
 fn tool_of(root: &Path, block: &Block, package: &str, name: &str) -> Result<Made, String> {

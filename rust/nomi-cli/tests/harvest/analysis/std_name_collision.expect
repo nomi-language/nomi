@@ -1,0 +1,52 @@
+# Programs that tests of the Go compiler and engine ran, and what each prints.
+# rust/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 2
+declared-cases 0
+failing 0
+C TestConcurrentScope_StdTaskSpawnBesideNoUserTask_Errors@5145b1aa
+A check main.nomi
+E 1
+N 0
+H 3bc79eb8e3ab7a924301cf047d906a553b7572e953700fe944525664df57f4fe
+S -- main.nomi 124 --
+S import std::tasks.Task
+S
+S fn start(scope: ConcurrentScope) -> Unit
+S   t = Task.spawn(scope, fn -> 42)
+S   _ = Task.inspect(t)
+S end
+S
+T --- stderr ---
+T error: Task bound to 't' is never awaited or canceled: line 5 passes it to `Task.inspect`, which neither awaits nor cancels it; pass it to `Task.await`, `Task.outcome` or `Task.cancel`
+T  --> main.nomi:4:3
+T   |
+T 4 |   t = Task.spawn(scope, fn -> 42)
+T   |   ^
+T
+C TestConcurrentScope_UserTaskTypeSpawnIsNotTaskSpawn_OK@985778cf
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 175 --
+S struct Task
+S   n: Int
+S
+S   fn spawn(n: Int) -> Task
+S     Task{n:}
+S   end
+S
+S   fn spawn_all(t: Task) -> Int
+S     t.n
+S   end
+S end
+S
+S fn demo() -> Int
+S   Task.spawn(4) |> Task.spawn_all()
+S end
+S
+T ok main.nomi
+T

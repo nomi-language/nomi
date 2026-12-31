@@ -1,0 +1,393 @@
+# Programs that tests of the Go compiler and engine ran, and what each prints.
+# rust/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 10
+declared-cases 0
+failing 0
+C TestPositionalStructLit_Errors@09c10827
+A check main.nomi
+E 1
+N 0
+H 486a24f7900541eba1f3500d267a53d4e2f45c90889c4e4120e35f2f840b326a
+S -- main.nomi 222 --
+S struct Student
+S   name: String
+S   score: Int
+S end
+S
+S struct Opt
+S   a: Int
+S   b: Int = 2
+S end
+S
+S enum Shape
+S   Rect {w: Float, h: Float}
+S end
+S
+S fn apply<A, B>(x: A, f: (A) -> B) -> B
+S   f(x)
+S end
+S
+S fn main()
+S   s = Student{"x"}
+S   _ = s
+S end
+S
+S
+T --- stderr ---
+T error: a struct literal names its fields; `Student` has 2 fields, and this literal gives 1 value without names
+T   --> main.nomi:20:7
+T    |
+T 20 |   s = Student{"x"}
+T    |       ^^^^^^^
+T    = help: its fields are `name` and `score`; write each value as `field: value`
+T
+C TestPositionalStructLit_Errors@1daccccb
+A check main.nomi
+E 1
+N 0
+H 799a1e836e97a641aed53508d0bdc9a3c88f5a66e7ddc7ad3a4863d80862428b
+S -- main.nomi 217 --
+S struct Student
+S   name: String
+S   score: Int
+S end
+S
+S struct Opt
+S   a: Int
+S   b: Int = 2
+S end
+S
+S enum Shape
+S   Rect {w: Float, h: Float}
+S end
+S
+S fn apply<A, B>(x: A, f: (A) -> B) -> B
+S   f(x)
+S end
+S
+S fn main()
+S   s = Nope{1}
+S   _ = s
+S end
+S
+S
+T --- stderr ---
+T error: unknown type "Nope"
+T   --> main.nomi:20:7
+T    |
+T 20 |   s = Nope{1}
+T    |       ^^^^
+T
+T error: a struct literal names its fields; write each value as `field: value` in `Nope{...}`
+T   --> main.nomi:20:7
+T    |
+T 20 |   s = Nope{1}
+T    |       ^^^^
+T
+C TestPositionalStructLit_Errors@208aacbf
+A check main.nomi
+E 1
+N 0
+H a7249487d6e91abb16422d5356007c057b11387958974780a3df638925fbf637
+S -- main.nomi 230 --
+S struct Student
+S   name: String
+S   score: Int
+S end
+S
+S struct Opt
+S   a: Int
+S   b: Int = 2
+S end
+S
+S enum Shape
+S   Rect {w: Float, h: Float}
+S end
+S
+S fn apply<A, B>(x: A, f: (A) -> B) -> B
+S   f(x)
+S end
+S
+S fn main()
+S   s = Shape.Rect{1.0, 2.0}
+S   _ = s
+S end
+S
+S
+T --- stderr ---
+T error: a struct literal names its fields; write `Shape.Rect{w: 1.0, h: 2.0}`
+T   --> main.nomi:20:7
+T    |
+T 20 |   s = Shape.Rect{1.0, 2.0}
+T    |       ^^^^^
+T
+C TestPositionalStructLit_Errors@5387e4e5
+A check main.nomi
+E 1
+N 0
+H a1bbb1e2d0b4de26b1403323bdda5a2c608a805219a78c7e5678675e8b77101a
+S -- main.nomi 261 --
+S struct Student
+S   name: String
+S   score: Int
+S end
+S
+S struct Opt
+S   a: Int
+S   b: Int = 2
+S end
+S
+S enum Shape
+S   Rect {w: Float, h: Float}
+S end
+S
+S fn apply<A, B>(x: A, f: (A) -> B) -> B
+S   f(x)
+S end
+S
+S fn main()
+S   s = apply(("a", 1), fn x -> Student{x.first, x.second})
+S   _ = s
+S end
+S
+S
+T --- stderr ---
+T error: parameter 'x' is never read
+T   --> main.nomi:20:26
+T    |
+T 20 |   s = apply(("a", 1), fn x -> Student{x.first, x.second})
+T    |                          ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: a struct literal names its fields; write `Student{name: x.first, score: x.second}`
+T   --> main.nomi:20:31
+T    |
+T 20 |   s = apply(("a", 1), fn x -> Student{x.first, x.second})
+T    |                               ^^^^^^^
+T
+T error: undefined variable 'x'
+T   --> main.nomi:20:39
+T    |
+T 20 |   s = apply(("a", 1), fn x -> Student{x.first, x.second})
+T    |                                       ^
+T    = help: did you mean 's'?
+T
+T error: undefined variable 'x'
+T   --> main.nomi:20:48
+T    |
+T 20 |   s = apply(("a", 1), fn x -> Student{x.first, x.second})
+T    |                                                ^
+T    = help: did you mean 's'?
+T
+C TestPositionalStructLit_Errors@99c74f03
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 274 --
+S struct Student
+S   name: String
+S   score: Int
+S end
+S
+S struct Opt
+S   a: Int
+S   b: Int = 2
+S end
+S
+S enum Shape
+S   Rect {w: Float, h: Float}
+S end
+S
+S fn apply<A, B>(x: A, f: (A) -> B) -> B
+S   f(x)
+S end
+S
+S fn main()
+S   s = apply(("a", 1), fn x -> Student{name: x.first, score: x.second})
+S   _ = s
+S end
+S
+S
+T ok main.nomi
+T
+C TestPositionalStructLit_Errors@a0be4099
+A check main.nomi
+E 1
+N 0
+H 495d6083baacd4be848dac683799cbea8ee8e2a6d9c8d2c04af07890296381e0
+S -- main.nomi 216 --
+S struct Student
+S   name: String
+S   score: Int
+S end
+S
+S struct Opt
+S   a: Int
+S   b: Int = 2
+S end
+S
+S enum Shape
+S   Rect {w: Float, h: Float}
+S end
+S
+S fn apply<A, B>(x: A, f: (A) -> B) -> B
+S   f(x)
+S end
+S
+S fn main()
+S   s = Opt{1}
+S   _ = s
+S end
+S
+S
+T --- stderr ---
+T error: a struct literal names its fields; write `Opt{a: 1}`
+T   --> main.nomi:20:7
+T    |
+T 20 |   s = Opt{1}
+T    |       ^^^
+T
+C TestPositionalStructLit_Errors@a26a4166
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 219 --
+S struct Student
+S   name: String
+S   score: Int
+S end
+S
+S struct Opt
+S   a: Int
+S   b: Int = 2
+S end
+S
+S enum Shape
+S   Rect {w: Float, h: Float}
+S end
+S
+S fn apply<A, B>(x: A, f: (A) -> B) -> B
+S   f(x)
+S end
+S
+S fn main()
+S   s = Opt{a: 1}
+S   _ = s
+S end
+S
+S
+T ok main.nomi
+T
+C TestPositionalStructLit_Errors@d1ce347a
+A check main.nomi
+E 1
+N 0
+H 7751a1b4303db66328331aa37839aa53d4764e061962b3f837870b304a0ee186
+S -- main.nomi 222 --
+S struct Student
+S   name: String
+S   score: Int
+S end
+S
+S struct Opt
+S   a: Int
+S   b: Int = 2
+S end
+S
+S enum Shape
+S   Rect {w: Float, h: Float}
+S end
+S
+S fn apply<A, B>(x: A, f: (A) -> B) -> B
+S   f(x)
+S end
+S
+S fn main()
+S   s = Opt{1, 2, 3}
+S   _ = s
+S end
+S
+S
+T --- stderr ---
+T error: a struct literal names its fields; `Opt` has 2 fields, and this literal gives 3 values without names
+T   --> main.nomi:20:7
+T    |
+T 20 |   s = Opt{1, 2, 3}
+T    |       ^^^
+T    = help: its fields are `a` and `b` (with a default); write each value as `field: value`
+T
+C TestPositionalStructLit_Errors@e5200938
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 236 --
+S struct Student
+S   name: String
+S   score: Int
+S end
+S
+S struct Opt
+S   a: Int
+S   b: Int = 2
+S end
+S
+S enum Shape
+S   Rect {w: Float, h: Float}
+S end
+S
+S fn apply<A, B>(x: A, f: (A) -> B) -> B
+S   f(x)
+S end
+S
+S fn main()
+S   s = Shape.Rect{w: 1.0, h: 2.0}
+S   _ = s
+S end
+S
+S
+T ok main.nomi
+T
+C TestPositionalStructLit_Errors@f5349275
+A check main.nomi
+E 1
+N 0
+H dd1257f80e363a5e50a6da943daa0fd3dc59eaa5b3b704695db68f20fb96dbf7
+S -- main.nomi 231 --
+S struct Student
+S   name: String
+S   score: Int
+S end
+S
+S struct Opt
+S   a: Int
+S   b: Int = 2
+S end
+S
+S enum Shape
+S   Rect {w: Float, h: Float}
+S end
+S
+S fn apply<A, B>(x: A, f: (A) -> B) -> B
+S   f(x)
+S end
+S
+S fn main()
+S   s = Student{name: "x", 4}
+S   _ = s
+S end
+S
+S
+T --- stderr ---
+T error: a struct literal names its fields; `Student` has 2 fields, and this literal gives 2 values, 1 without a name
+T   --> main.nomi:20:7
+T    |
+T 20 |   s = Student{name: "x", 4}
+T    |       ^^^^^^^
+T    = help: its fields are `name` and `score`; write each value as `field: value`
+T

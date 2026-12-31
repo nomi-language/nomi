@@ -1,0 +1,92 @@
+# Programs that tests of the Go compiler and engine ran, and what each prints.
+# rust/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 3
+declared-cases 0
+failing 0
+C TestParse_CommentLineDoesNotJoinStatements@70e2f140
+A check main.nomi
+E 1
+N 0
+H a8f96c06d0276a9f06956690d04ea0bc30fd06fe409d57d48920c65f844e4459
+S -- main.nomi 39 --
+S fn main()
+S     x
+S     // note
+S     -1
+S end
+S
+S
+T --- stderr ---
+T error: undefined variable 'x'
+T  --> main.nomi:2:5
+T   |
+T 2 |     x
+T   |     ^
+T
+T error: return type mismatch: expected Unit, got Int
+T  --> main.nomi:4:5
+T   |
+T 4 |     -1
+T   |     ^^
+T
+C TestParse_CommentLineDoesNotJoinStatements@ba35c1c8
+A check main.nomi
+E 1
+N 0
+H ec41fafcd45af799884341aae366994279e66414f68f262c41d862c9f6b5dca8
+S -- main.nomi 46 --
+S fn main()
+S     f(x)
+S     // note
+S     (x, 2)
+S end
+S
+S
+T --- stderr ---
+T error: undefined variable 'f'
+T  --> main.nomi:2:5
+T   |
+T 2 |     f(x)
+T   |     ^
+T
+T error: undefined variable 'x'
+T  --> main.nomi:2:7
+T   |
+T 2 |     f(x)
+T   |       ^
+T
+T error: undefined variable 'x'
+T  --> main.nomi:4:6
+T   |
+T 4 |     (x, 2)
+T   |      ^
+T
+C TestParse_CommentLineDoesNotJoinStatements@e55eeed1
+A check main.nomi
+E 1
+N 0
+H 156371391c9ba281b982ea692aaeccd4824849b1c9cae110abb405966c1c088f
+S -- main.nomi 43 --
+S fn main()
+S     x
+S     // note
+S     |> f()
+S end
+S
+S
+T --- stderr ---
+T error: undefined variable 'f'
+T  --> main.nomi:4:8
+T   |
+T 4 |     |> f()
+T   |        ^
+T
+T error: undefined variable 'x'
+T  --> main.nomi:2:5
+T   |
+T 2 |     x
+T   |     ^
+T

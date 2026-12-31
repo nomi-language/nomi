@@ -1,0 +1,1825 @@
+# Programs that tests of the Go compiler and engine ran, and what each prints.
+# rust/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 46
+declared-cases 0
+failing 0
+C TestPatternQualifier_ANameThatIsNotATypeIsRejected@1c7f0069
+A check main.nomi
+E 1
+N 0
+H 85e5f56e6f5e160307eea8fe5a4545aa78905ee08e917a431276643b1ef6e75e
+S -- main.nomi 164 --
+S enum Shape
+S   Ring {r: Int}
+S   Square(Int)
+S end
+S
+S enum Holder<T>
+S   Of {value: T}
+S end
+S
+S fn helper(n: Int) -> Int
+S   n
+S end
+S
+S fn main()
+S   s: Shape = Of.Square(4)
+S   _ = s
+S end
+S
+S
+T --- stderr ---
+T error: variant 'Of' must be qualified through its enum; use 'Holder.Of'
+T   --> main.nomi:15:14
+T    |
+T 15 |   s: Shape = Of.Square(4)
+T    |              ^^
+T
+T error: ({value: T}) -> Holder<T> has no field 'Square'
+T   --> main.nomi:15:17
+T    |
+T 15 |   s: Shape = Of.Square(4)
+T    |                 ^^^^^^
+T
+C TestPatternQualifier_ANameThatIsNotATypeIsRejected@1f7fbc38
+A check main.nomi
+E 1
+N 0
+H 9b30f713d49d70acec0a31893ba16b34024d714f58e0486bdce7dfb53a8dca3a
+S -- main.nomi 196 --
+S enum Shape
+S   Ring {r: Int}
+S   Square(Int)
+S end
+S
+S enum Holder<T>
+S   Of {value: T}
+S end
+S
+S fn helper(n: Int) -> Int
+S   n
+S end
+S
+S fn main()
+S   m = Some(1)
+S   _ = case m
+S     None.Some(n) -> n
+S     _ -> 0
+S   end
+S end
+S
+S
+T --- stderr ---
+T error: `None` is a variant of Option, not a type
+T   --> main.nomi:17:5
+T    |
+T 17 |     None.Some(n) -> n
+T    |     ^^^^
+T    = help: write `Option.Some`, or `.Some`
+T
+C TestPatternQualifier_ANameThatIsNotATypeIsRejected@31828196
+A check main.nomi
+E 1
+N 0
+H 977b3347c803286f445bdbea68ce5ef8a1bc0e16fbd4d13a207b5fb60f5c1feb
+S -- main.nomi 216 --
+S enum Shape
+S   Ring {r: Int}
+S   Square(Int)
+S end
+S
+S enum Holder<T>
+S   Of {value: T}
+S end
+S
+S fn helper(n: Int) -> Int
+S   n
+S end
+S
+S fn main()
+S   m = Some(Shape.Square(1))
+S   _ = case m
+S     Some(Of.Square(n)) -> n
+S     _ -> 0
+S   end
+S end
+S
+S
+T --- stderr ---
+T error: `Of` is a variant of Holder, not a type
+T   --> main.nomi:17:10
+T    |
+T 17 |     Some(Of.Square(n)) -> n
+T    |          ^^
+T    = help: write `Shape.Square`, or `.Square`
+T
+C TestPatternQualifier_ANameThatIsNotATypeIsRejected@6750d0a6
+A check main.nomi
+E 1
+N 0
+H 4db175a42dab82cd80e0f5b0454a0df900502ec30069156c7556d3b238b148be
+S -- main.nomi 192 --
+S enum Shape
+S   Ring {r: Int}
+S   Square(Int)
+S end
+S
+S enum Holder<T>
+S   Of {value: T}
+S end
+S
+S fn helper(n: Int) -> Int
+S   n
+S end
+S
+S fn main()
+S   s = Shape.Square(1)
+S   _ = if Of.Square(n) = s then n else 0
+S end
+S
+S
+T --- stderr ---
+T error: `Of` is a variant of Holder, not a type
+T   --> main.nomi:16:10
+T    |
+T 16 |   _ = if Of.Square(n) = s then n else 0
+T    |          ^^
+T    = help: write `Shape.Square`, or `.Square`
+T
+C TestPatternQualifier_ANameThatIsNotATypeIsRejected@67f9471d
+A check main.nomi
+E 1
+N 0
+H 5c988e1851187e52fe20eb93dbbde772dbdef811e7fd9699899e4a5f014dcc69
+S -- main.nomi 208 --
+S enum Shape
+S   Ring {r: Int}
+S   Square(Int)
+S end
+S
+S enum Holder<T>
+S   Of {value: T}
+S end
+S
+S fn helper(n: Int) -> Int
+S   n
+S end
+S
+S fn main()
+S   s = Shape.Square(1)
+S   _ = case s
+S     helper.Square(n) -> n
+S     _ -> 0
+S   end
+S end
+S
+S
+T --- stderr ---
+T error: `helper` is a function, not a type
+T   --> main.nomi:17:5
+T    |
+T 17 |     helper.Square(n) -> n
+T    |     ^^^^^^
+T    = help: write `Shape.Square`, or `.Square`
+T
+C TestPatternQualifier_ANameThatIsNotATypeIsRejected@6d438af9
+A check main.nomi
+E 1
+N 0
+H b3bd303a096112e69b7f729c244189d4e1b5a60e0ca6b7011ed4037136f613c8
+S -- main.nomi 208 --
+S enum Shape
+S   Ring {r: Int}
+S   Square(Int)
+S end
+S
+S enum Holder<T>
+S   Of {value: T}
+S end
+S
+S fn helper(n: Int) -> Int
+S   n
+S end
+S
+S fn main()
+S   s = Shape.Square(1)
+S   _ = case s
+S     Square.Square(n) -> n
+S     _ -> 0
+S   end
+S end
+S
+S
+T --- stderr ---
+T error: `Square` is a variant of Shape, not a type
+T   --> main.nomi:17:5
+T    |
+T 17 |     Square.Square(n) -> n
+T    |     ^^^^^^
+T    = help: write `Shape.Square`, or `.Square`
+T
+C TestPatternQualifier_ANameThatIsNotATypeIsRejected@79289801
+A check main.nomi
+E 1
+N 0
+H 04e48ff9fbefbfc853a110179b3c1223c17028724ffe8f64115d090587ee8be8
+S -- main.nomi 170 --
+S enum Shape
+S   Ring {r: Int}
+S   Square(Int)
+S end
+S
+S enum Holder<T>
+S   Of {value: T}
+S end
+S
+S fn helper(n: Int) -> Int
+S   n
+S end
+S
+S fn main()
+S   m: Option<Int> = Some.Some(4)
+S   _ = m
+S end
+S
+S
+T --- stderr ---
+T error: (T) -> Option<T> has no field 'Some'
+T   --> main.nomi:15:25
+T    |
+T 15 |   m: Option<Int> = Some.Some(4)
+T    |                         ^^^^
+T
+C TestPatternQualifier_ANameThatIsNotATypeIsRejected@84e9c5e4
+A check main.nomi
+E 1
+N 0
+H 9c94469a50b403cfbcb90a475ad3e34b2ec711b1af4bd349d76535cd22f14a5d
+S -- main.nomi 213 --
+S enum Shape
+S   Ring {r: Int}
+S   Square(Int)
+S end
+S
+S enum Holder<T>
+S   Of {value: T}
+S end
+S
+S fn helper(n: Int) -> Int
+S   n
+S end
+S
+S fn main()
+S   s = Shape.Square(1)
+S   _ = case s
+S     .Ring{r:} -> r
+S     Of .Square(n) -> n
+S   end
+S end
+S
+S
+T --- stderr ---
+T error: `Of` is a variant of Holder, not a type
+T   --> main.nomi:18:5
+T    |
+T 18 |     Of .Square(n) -> n
+T    |     ^^
+T    = help: write `Shape.Square`, or `.Square`
+T
+C TestPatternQualifier_ANameThatIsNotATypeIsRejected@994522dd
+A check main.nomi
+E 1
+N 0
+H 6de15856b113c2f0cdca5d79e12180bd96f7f0dd3a9c285b7d278e0d9a7e720b
+S -- main.nomi 196 --
+S enum Shape
+S   Ring {r: Int}
+S   Square(Int)
+S end
+S
+S enum Holder<T>
+S   Of {value: T}
+S end
+S
+S fn helper(n: Int) -> Int
+S   n
+S end
+S
+S fn main()
+S   m = Some(1)
+S   _ = case m
+S     Some.Some(n) -> n
+S     _ -> 0
+S   end
+S end
+S
+S
+T --- stderr ---
+T error: `Some` is a variant of Option, not a type
+T   --> main.nomi:17:5
+T    |
+T 17 |     Some.Some(n) -> n
+T    |     ^^^^
+T    = help: write `Option.Some`, or `.Some`
+T
+C TestPatternQualifier_ANameThatIsNotATypeIsRejected@a775dd52
+A check main.nomi
+E 1
+N 0
+H 22dd04d4dd2f74c31109446d40b20ce183644c7ae0354f4c7766feace7c4cc1f
+S -- main.nomi 206 --
+S enum Shape
+S   Ring {r: Int}
+S   Square(Int)
+S end
+S
+S enum Holder<T>
+S   Of {value: T}
+S end
+S
+S fn helper(n: Int) -> Int
+S   n
+S end
+S
+S fn main()
+S   s = Shape.Square(1)
+S   _ = case s
+S     Some.Square(n) -> n
+S     _ -> 0
+S   end
+S end
+S
+S
+T --- stderr ---
+T error: `Some` is a variant of Option, not a type
+T   --> main.nomi:17:5
+T    |
+T 17 |     Some.Square(n) -> n
+T    |     ^^^^
+T    = help: write `Shape.Square`, or `.Square`
+T
+C TestPatternQualifier_ANameThatIsNotATypeIsRejected@bee4a454
+A check main.nomi
+E 1
+N 0
+H ac1065a608107d83808f84d2d3d9bfba70c72f1dd9db3c261ce71defe90a6463
+S -- main.nomi 207 --
+S enum Shape
+S   Ring {r: Int}
+S   Square(Int)
+S end
+S
+S enum Holder<T>
+S   Of {value: T}
+S end
+S
+S fn helper(n: Int) -> Int
+S   n
+S end
+S
+S fn main()
+S   s = Shape.Square(1)
+S   _ = case s
+S     Square.Ring{r:} -> r
+S     _ -> 0
+S   end
+S end
+S
+S
+T --- stderr ---
+T error: `Square` is a variant of Shape, not a type
+T   --> main.nomi:17:5
+T    |
+T 17 |     Square.Ring{r:} -> r
+T    |     ^^^^^^
+T    = help: write `Shape.Ring`, or `.Ring`
+T
+C TestPatternQualifier_ANameThatIsNotATypeIsRejected@d98d64b3
+A check main.nomi
+E 1
+N 0
+H d99bda13657c54fa55c93b662a3420f61137f849b578f4dd45adc6baeaa730b2
+S -- main.nomi 202 --
+S enum Shape
+S   Ring {r: Int}
+S   Square(Int)
+S end
+S
+S enum Holder<T>
+S   Of {value: T}
+S end
+S
+S fn helper(n: Int) -> Int
+S   n
+S end
+S
+S fn main()
+S   h = Holder.Of{value: 1}
+S   _ = case h
+S     Of.Of{value:} -> value
+S   end
+S end
+S
+S
+T --- stderr ---
+T error: `Of` is a variant of Holder, not a type
+T   --> main.nomi:17:5
+T    |
+T 17 |     Of.Of{value:} -> value
+T    |     ^^
+T    = help: write `Holder.Of`, or `.Of`
+T
+C TestPatternQualifier_ANameThatIsNotATypeIsRejected@da383a72
+A check main.nomi
+E 1
+N 0
+H c4ce2863bdfd50e3ba9f23ac6f45423b78b1e7621263ea2b90dc09bd7eb91e7e
+S -- main.nomi 212 --
+S enum Shape
+S   Ring {r: Int}
+S   Square(Int)
+S end
+S
+S enum Holder<T>
+S   Of {value: T}
+S end
+S
+S fn helper(n: Int) -> Int
+S   n
+S end
+S
+S fn main()
+S   s = Shape.Square(1)
+S   _ = case s
+S     .Ring{r:} -> r
+S     Of.Square(n) -> n
+S   end
+S end
+S
+S
+T --- stderr ---
+T error: `Of` is a variant of Holder, not a type
+T   --> main.nomi:18:5
+T    |
+T 18 |     Of.Square(n) -> n
+T    |     ^^
+T    = help: write `Shape.Square`, or `.Square`
+T
+C TestPatternQualifier_ANameThatIsNotATypeIsRejected@e0e53cd3
+A check main.nomi
+E 1
+N 0
+H 8b626fc19f49717c0ec542ca3ae9b19816b182a017c8326954326017405e3d20
+S -- main.nomi 211 --
+S enum Shape
+S   Ring {r: Int}
+S   Square(Int)
+S end
+S
+S enum Holder<T>
+S   Of {value: T}
+S end
+S
+S fn helper(n: Int) -> Int
+S   n
+S end
+S
+S fn main()
+S   x = 3
+S   s = Shape.Square(1)
+S   _ = case s
+S     x.Square(n) -> n
+S     _ -> 0
+S   end
+S end
+S
+S
+T --- stderr ---
+T error: unknown type "x"
+T   --> main.nomi:18:5
+T    |
+T 18 |     x.Square(n) -> n
+T    |     ^
+T
+C TestPatternQualifier_ANameThatIsNotATypeIsRejected@fe43c20d
+A check main.nomi
+E 1
+N 0
+H d70d3f0046ae183ccd17f1778339692f28495a1b18370c86af2f06085656b683
+S -- main.nomi 203 --
+S enum Shape
+S   Ring {r: Int}
+S   Square(Int)
+S end
+S
+S enum Holder<T>
+S   Of {value: T}
+S end
+S
+S fn helper(n: Int) -> Int
+S   n
+S end
+S
+S fn main()
+S   s = Shape.Square(1)
+S   Of.Square(n) = s else
+S       return
+S   end
+S   _ = n
+S end
+S
+S
+T --- stderr ---
+T error: `Of` is a variant of Holder, not a type
+T   --> main.nomi:16:3
+T    |
+T 16 |   Of.Square(n) = s else
+T    |   ^^
+T    = help: write `Shape.Square`, or `.Square`
+T
+C TestPatternQualifier_ImportedNamesThatAreNotTypesAreRejected@2f36257b
+A check main.nomi
+E 1
+N 0
+H 18ef008bb65dcfc2571c14e6e1f5526c67846da3b23560ea130ca2352c465ffd
+S -- main.nomi 161 --
+S import shapes
+S import shapes.Holder.{Of}
+S import shapes.Shape.{Ring}
+S
+S fn main()
+S   s = shapes.Shape.Dot(1)
+S   _ = case s
+S     shapes.Dot(n) -> n
+S     _ -> 0
+S   end
+S end
+S
+S -- shapes.nomi 82 --
+S pub enum Shape
+S   Dot(Int)
+S   Ring(Int)
+S end
+S
+S pub enum Holder<T>
+S   Of {value: T}
+S end
+S
+S
+T --- stderr ---
+T error: imported name 'Of' is unused — remove it from the import
+T  --> main.nomi:2:23
+T   |
+T 2 | import shapes.Holder.{Of}
+T   |                       ^^
+T
+T error: `shapes` is a module, not a type
+T  --> main.nomi:8:5
+T   |
+T 8 |     shapes.Dot(n) -> n
+T   |     ^^^^^^
+T   = help: write `Shape.Dot`, or `.Dot`
+T
+C TestPatternQualifier_ImportedNamesThatAreNotTypesAreRejected@4184040f
+A check main.nomi
+E 1
+N 0
+H d66e54736adf46390ab76ac0fe6f3f2aa6674738f30c27002fd5553d922e3a10
+S -- main.nomi 159 --
+S import shapes
+S import shapes.Holder.{Of}
+S import shapes.Shape.{Ring}
+S
+S fn main()
+S   s = shapes.Shape.Dot(1)
+S   _ = case s
+S     Ring.Dot(n) -> n
+S     _ -> 0
+S   end
+S end
+S
+S -- shapes.nomi 82 --
+S pub enum Shape
+S   Dot(Int)
+S   Ring(Int)
+S end
+S
+S pub enum Holder<T>
+S   Of {value: T}
+S end
+S
+S
+T --- stderr ---
+T error: imported name 'Of' is unused — remove it from the import
+T  --> main.nomi:2:23
+T   |
+T 2 | import shapes.Holder.{Of}
+T   |                       ^^
+T
+T error: `Ring` is a variant of Shape, not a type
+T  --> main.nomi:8:5
+T   |
+T 8 |     Ring.Dot(n) -> n
+T   |     ^^^^
+T   = help: write `Shape.Dot`, or `.Dot`
+T
+C TestPatternQualifier_ImportedNamesThatAreNotTypesAreRejected@ca6e63a9
+A check main.nomi
+E 1
+N 0
+H 80b348d2e0cf776477ded962a47afe49d47506694dce2bfcb7871a21b1c8d7ab
+S -- main.nomi 157 --
+S import shapes
+S import shapes.Holder.{Of}
+S import shapes.Shape.{Ring}
+S
+S fn main()
+S   s = shapes.Shape.Dot(1)
+S   _ = case s
+S     Of.Dot(n) -> n
+S     _ -> 0
+S   end
+S end
+S
+S -- shapes.nomi 82 --
+S pub enum Shape
+S   Dot(Int)
+S   Ring(Int)
+S end
+S
+S pub enum Holder<T>
+S   Of {value: T}
+S end
+S
+S
+T --- stderr ---
+T error: `Of` is a variant of Holder, not a type
+T  --> main.nomi:8:5
+T   |
+T 8 |     Of.Dot(n) -> n
+T   |     ^^
+T   = help: write `Shape.Dot`, or `.Dot`
+T
+C TestPatternQualifier_ImportedSpellings@4637a71b
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 151 --
+S import shapes
+S import shapes.{Shape as Sh}
+S
+S fn main()
+S   s = shapes.Shape.Dot(1)
+S   _ = case s
+S     shapes.Shape.Dot(n) -> n
+S     Sh.Ring(n) -> n
+S   end
+S end
+S
+S -- shapes.nomi 42 --
+S pub enum Shape
+S   Dot(Int)
+S   Ring(Int)
+S end
+S
+S
+T ok main.nomi
+T
+C TestPatternQualifier_ImportedSpellings@d04072b6
+A check main.nomi
+E 1
+N 0
+H 2a2aa01dd58270f2a8e5bd5adbfcced3e387492decbf568fbcf05bb735c431e4
+S -- main.nomi 113 --
+S import shapes
+S
+S fn main()
+S   s = shapes.Shape.Dot(1)
+S   _ = case s
+S     shapes.Shap.Dot(n) -> n
+S     _ -> 0
+S   end
+S end
+S
+S -- shapes.nomi 42 --
+S pub enum Shape
+S   Dot(Int)
+S   Ring(Int)
+S end
+S
+S
+T --- stderr ---
+T error: unknown type "shapes.Shap"
+T  --> main.nomi:6:5
+T   |
+T 6 |     shapes.Shap.Dot(n) -> n
+T   |     ^^^^^^^^^^^
+T   = help: did you mean 'shapes.Shape'?
+T
+C TestPatternQualifier_TheEnumItselfIsAccepted@0e0154a7
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 293 --
+S enum Color
+S   Red
+S   Blue
+S end
+S
+S enum Mood
+S   Blue
+S   Calm
+S end
+S
+S enum Shape
+S   Dot(Int)
+S   Rect {w: Int}
+S end
+S
+S struct Point
+S   x: Int
+S end
+S
+S typealias Label String
+S
+S typealias Tint Color
+S
+S fn main()
+S   enum Hue
+S     Warm
+S     Cool
+S   end
+S   h = Hue.Warm
+S   _ = case h
+S     Hue.Cool -> 1
+S     Hue.Warm -> 0
+S   end
+S end
+S
+S
+T ok main.nomi
+T
+C TestPatternQualifier_TheEnumItselfIsAccepted@6074a8ce
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 272 --
+S enum Color
+S   Red
+S   Blue
+S end
+S
+S enum Mood
+S   Blue
+S   Calm
+S end
+S
+S enum Shape
+S   Dot(Int)
+S   Rect {w: Int}
+S end
+S
+S struct Point
+S   x: Int
+S end
+S
+S typealias Label String
+S
+S typealias Tint Color
+S
+S fn main()
+S   s = Shape.Dot(1)
+S   _ = case s
+S     Shape.Dot(n) -> n
+S     Shape.Rect{w:} -> w
+S   end
+S end
+S
+S
+T ok main.nomi
+T
+C TestPatternQualifier_TheEnumItselfIsAccepted@746f2199
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 260 --
+S enum Color
+S   Red
+S   Blue
+S end
+S
+S enum Mood
+S   Blue
+S   Calm
+S end
+S
+S enum Shape
+S   Dot(Int)
+S   Rect {w: Int}
+S end
+S
+S struct Point
+S   x: Int
+S end
+S
+S typealias Label String
+S
+S typealias Tint Color
+S
+S fn main()
+S   c = Color.Red
+S   _ = case c
+S     Tint.Blue -> 1
+S     Tint.Red -> 0
+S   end
+S end
+S
+S
+T ok main.nomi
+T
+C TestPatternQualifier_TheEnumItselfIsAccepted@b51cb82b
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 266 --
+S enum Color
+S   Red
+S   Blue
+S end
+S
+S enum Mood
+S   Blue
+S   Calm
+S end
+S
+S enum Shape
+S   Dot(Int)
+S   Rect {w: Int}
+S end
+S
+S struct Point
+S   x: Int
+S end
+S
+S typealias Label String
+S
+S typealias Tint Color
+S
+S fn main()
+S   m = Some(1)
+S   _ = case m
+S     Option.Some(n) -> n
+S     Option.None -> 0
+S   end
+S end
+S
+S
+T ok main.nomi
+T
+C TestPatternQualifier_TheEnumItselfIsAccepted@f0e9188e
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 257 --
+S enum Color
+S   Red
+S   Blue
+S end
+S
+S enum Mood
+S   Blue
+S   Calm
+S end
+S
+S enum Shape
+S   Dot(Int)
+S   Rect {w: Int}
+S end
+S
+S struct Point
+S   x: Int
+S end
+S
+S typealias Label String
+S
+S typealias Tint Color
+S
+S fn main()
+S   c = Color.Red
+S   _ = case c
+S     Color.Blue -> 1
+S     .Red -> 0
+S   end
+S end
+S
+S
+T ok main.nomi
+T
+C TestPatternQualifier_TheEnumNameOverAVariantNameIsAccepted@47713e75
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 215 --
+S enum Shape
+S   Ring {r: Int}
+S   Square(Int)
+S end
+S
+S enum Holder<T>
+S   Of {value: T}
+S end
+S
+S fn helper(n: Int) -> Int
+S   n
+S end
+S
+S fn main()
+S   s = Shape.Square(1)
+S   _ = case s
+S     Shape.Ring{r:} -> r
+S     .Square(n) -> n
+S   end
+S end
+S
+S
+T ok main.nomi
+T
+C TestPatternQualifier_TheEnumNameOverAVariantNameIsAccepted@764e4b19
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 215 --
+S enum Shape
+S   Ring {r: Int}
+S   Square(Int)
+S end
+S
+S enum Holder<T>
+S   Of {value: T}
+S end
+S
+S fn helper(n: Int) -> Int
+S   n
+S end
+S
+S fn main()
+S   s = Shape.Square(1)
+S   _ = case s
+S     .Ring{r:} -> r
+S     Shape.Square(n) -> n
+S   end
+S end
+S
+S
+T ok main.nomi
+T
+C TestPatternQualifier_TheEnumNameOverAVariantNameIsAccepted@8c0c272a
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 208 --
+S enum Shape
+S   Ring {r: Int}
+S   Square(Int)
+S end
+S
+S enum Holder<T>
+S   Of {value: T}
+S end
+S
+S fn helper(n: Int) -> Int
+S   n
+S end
+S
+S fn main()
+S   m = Some(1)
+S   _ = case m
+S     Option.Some(n) -> n
+S     Option.None -> 0
+S   end
+S end
+S
+S
+T ok main.nomi
+T
+C TestPatternQualifier_TheEnumNameOverAVariantNameIsAccepted@8f73fca3
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 206 --
+S enum Shape
+S   Ring {r: Int}
+S   Square(Int)
+S end
+S
+S enum Holder<T>
+S   Of {value: T}
+S end
+S
+S fn helper(n: Int) -> Int
+S   n
+S end
+S
+S fn main()
+S   h = Holder.Of{value: 1}
+S   _ = case h
+S     Holder.Of{value:} -> value
+S   end
+S end
+S
+S
+T ok main.nomi
+T
+C TestPatternQualifier_UnknownOrForeignIsRejected@2b7fc2aa
+A check main.nomi
+E 1
+N 0
+H 29675b26a3b68e452db0d2c46fc71a8afc280a932f9d9327eaea7c9b34da8a88
+S -- main.nomi 255 --
+S enum Color
+S   Red
+S   Blue
+S end
+S
+S enum Mood
+S   Blue
+S   Calm
+S end
+S
+S enum Shape
+S   Dot(Int)
+S   Rect {w: Int}
+S end
+S
+S struct Point
+S   x: Int
+S end
+S
+S typealias Label String
+S
+S typealias Tint Color
+S
+S fn main()
+S   c = Color.Red
+S   _ = case c
+S     String.Blue -> 1
+S     _ -> 0
+S   end
+S end
+S
+S
+T --- stderr ---
+T error: pattern `String.Blue` is qualified by type String, but the value matched is a Color
+T   --> main.nomi:27:5
+T    |
+T 27 |     String.Blue -> 1
+T    |     ^^^^^^
+T    = help: write `Color.Blue`, or `.Blue`
+T
+C TestPatternQualifier_UnknownOrForeignIsRejected@5003187f
+A check main.nomi
+E 1
+N 0
+H 7b639d735e946084d38197b887df52f4b628d25b0cf5c213eb2cea0fff16b9ff
+S -- main.nomi 272 --
+S enum Color
+S   Red
+S   Blue
+S end
+S
+S enum Mood
+S   Blue
+S   Calm
+S end
+S
+S enum Shape
+S   Dot(Int)
+S   Rect {w: Int}
+S end
+S
+S struct Point
+S   x: Int
+S end
+S
+S typealias Label String
+S
+S typealias Tint Color
+S
+S fn main()
+S   m = Some(Shape.Dot(1))
+S   _ = case m
+S     Some(String.Dot(n)) -> n
+S     _ -> 0
+S   end
+S end
+S
+S
+T --- stderr ---
+T error: pattern `String.Dot` is qualified by type String, but the value matched is a Shape
+T   --> main.nomi:27:10
+T    |
+T 27 |     Some(String.Dot(n)) -> n
+T    |          ^^^^^^
+T    = help: write `Shape.Dot`, or `.Dot`
+T
+C TestPatternQualifier_UnknownOrForeignIsRejected@69cc1203
+A check main.nomi
+E 1
+N 0
+H 403e138d91faf65b560dfaf4533870ad4903887cf3b87522e6abf5849fa4dc48
+S -- main.nomi 248 --
+S enum Color
+S   Red
+S   Blue
+S end
+S
+S enum Mood
+S   Blue
+S   Calm
+S end
+S
+S enum Shape
+S   Dot(Int)
+S   Rect {w: Int}
+S end
+S
+S struct Point
+S   x: Int
+S end
+S
+S typealias Label String
+S
+S typealias Tint Color
+S
+S fn main()
+S   s = Shape.Dot(1)
+S   _ = if String.Dot(n) = s then n else 0
+S end
+S
+S
+T --- stderr ---
+T error: pattern `String.Dot` is qualified by type String, but the value matched is a Shape
+T   --> main.nomi:26:10
+T    |
+T 26 |   _ = if String.Dot(n) = s then n else 0
+T    |          ^^^^^^
+T    = help: write `Shape.Dot`, or `.Dot`
+T
+C TestPatternQualifier_UnknownOrForeignIsRejected@8a7d49f1
+A check main.nomi
+E 1
+N 0
+H 19503f9714e80a9881b826737845ec7a158fc0870fb393682f33c5f53697aa30
+S -- main.nomi 258 --
+S enum Color
+S   Red
+S   Blue
+S end
+S
+S enum Mood
+S   Blue
+S   Calm
+S end
+S
+S enum Shape
+S   Dot(Int)
+S   Rect {w: Int}
+S end
+S
+S struct Point
+S   x: Int
+S end
+S
+S typealias Label String
+S
+S typealias Tint Color
+S
+S fn main()
+S   s = Shape.Dot(1)
+S   _ = case s
+S     Shap.Dot(n) -> n
+S     _ -> 0
+S   end
+S end
+S
+S
+T --- stderr ---
+T error: unknown type "Shap"
+T   --> main.nomi:27:5
+T    |
+T 27 |     Shap.Dot(n) -> n
+T    |     ^^^^
+T    = help: did you mean 'Shape'?
+T
+C TestPatternQualifier_UnknownOrForeignIsRejected@8d7db87b
+A check main.nomi
+E 1
+N 0
+H c724e13abe8599b1e1b86714a708bbcf4b6cb1dad103280a0c38f7d86f6f1602
+S -- main.nomi 260 --
+S enum Color
+S   Red
+S   Blue
+S end
+S
+S enum Mood
+S   Blue
+S   Calm
+S end
+S
+S enum Shape
+S   Dot(Int)
+S   Rect {w: Int}
+S end
+S
+S struct Point
+S   x: Int
+S end
+S
+S typealias Label String
+S
+S typealias Tint Color
+S
+S fn main()
+S   s = Shape.Dot(1)
+S   _ = case s
+S     Shpe.Rect{w:} -> w
+S     _ -> 0
+S   end
+S end
+S
+S
+T --- stderr ---
+T error: unknown type "Shpe"
+T   --> main.nomi:27:5
+T    |
+T 27 |     Shpe.Rect{w:} -> w
+T    |     ^^^^
+T    = help: did you mean 'Shape'?
+T
+C TestPatternQualifier_UnknownOrForeignIsRejected@8fedf010
+A check main.nomi
+E 1
+N 0
+H 00fa63cffb4368b02b9a6696461367fb4b2506aec4ac893df13f4ef6d23c8764
+S -- main.nomi 257 --
+S enum Color
+S   Red
+S   Blue
+S end
+S
+S enum Mood
+S   Blue
+S   Calm
+S end
+S
+S enum Shape
+S   Dot(Int)
+S   Rect {w: Int}
+S end
+S
+S struct Point
+S   x: Int
+S end
+S
+S typealias Label String
+S
+S typealias Tint Color
+S
+S fn main()
+S   s = Shape.Dot(1)
+S   _ = case s
+S     ror.Dot(n) -> n
+S     _ -> 0
+S   end
+S end
+S
+S
+T --- stderr ---
+T error: unknown type "ror"
+T   --> main.nomi:27:5
+T    |
+T 27 |     ror.Dot(n) -> n
+T    |     ^^^
+T
+C TestPatternQualifier_UnknownOrForeignIsRejected@94803dd6
+A check main.nomi
+E 1
+N 0
+H a2c22ef009aab72660f202d03b80089d4f1337d82e24b45105fab5344234f236
+S -- main.nomi 253 --
+S enum Color
+S   Red
+S   Blue
+S end
+S
+S enum Mood
+S   Blue
+S   Calm
+S end
+S
+S enum Shape
+S   Dot(Int)
+S   Rect {w: Int}
+S end
+S
+S struct Point
+S   x: Int
+S end
+S
+S typealias Label String
+S
+S typealias Tint Color
+S
+S fn main()
+S   c = Color.Red
+S   _ = case c
+S     Mood.Blue -> 1
+S     _ -> 0
+S   end
+S end
+S
+S
+T --- stderr ---
+T error: pattern `Mood.Blue` is qualified by enum Mood, but the value matched is a Color
+T   --> main.nomi:27:5
+T    |
+T 27 |     Mood.Blue -> 1
+T    |     ^^^^
+T    = help: write `Color.Blue`, or `.Blue`
+T
+C TestPatternQualifier_UnknownOrForeignIsRejected@96f432b2
+A check main.nomi
+E 1
+N 0
+H d3136f514366d90a5599880a940939f49125b87354c60101fa827d56b1d4176a
+S -- main.nomi 259 --
+S enum Color
+S   Red
+S   Blue
+S end
+S
+S enum Mood
+S   Blue
+S   Calm
+S end
+S
+S enum Shape
+S   Dot(Int)
+S   Rect {w: Int}
+S end
+S
+S struct Point
+S   x: Int
+S end
+S
+S typealias Label String
+S
+S typealias Tint Color
+S
+S fn main()
+S   s = Shape.Dot(1)
+S   _ = case s
+S     Int  .Dot(n) -> n
+S     _ -> 0
+S   end
+S end
+S
+S
+T --- stderr ---
+T error: pattern `Int.Dot` is qualified by type Int, but the value matched is a Shape
+T   --> main.nomi:27:5
+T    |
+T 27 |     Int  .Dot(n) -> n
+T    |     ^^^
+T    = help: write `Shape.Dot`, or `.Dot`
+T
+C TestPatternQualifier_UnknownOrForeignIsRejected@a9e37dbc
+A check main.nomi
+E 1
+N 0
+H b80a8fced5832e7be57a4a75fb55004ad8842d6f414dc81aa3733c9ea2c0034d
+S -- main.nomi 256 --
+S enum Color
+S   Red
+S   Blue
+S end
+S
+S enum Mood
+S   Blue
+S   Calm
+S end
+S
+S enum Shape
+S   Dot(Int)
+S   Rect {w: Int}
+S end
+S
+S struct Point
+S   x: Int
+S end
+S
+S typealias Label String
+S
+S typealias Tint Color
+S
+S fn main()
+S   m = Some(1)
+S   _ = case m
+S     Optoin.Some(n) -> n
+S     _ -> 0
+S   end
+S end
+S
+S
+T --- stderr ---
+T error: unknown type "Optoin"
+T   --> main.nomi:27:5
+T    |
+T 27 |     Optoin.Some(n) -> n
+T    |     ^^^^^^
+T    = help: did you mean 'Option'?
+T
+C TestPatternQualifier_UnknownOrForeignIsRejected@aaf9c7e3
+A check main.nomi
+E 1
+N 0
+H 2e7a2e4214b7990817a1fa765ac007da2b2a87bb2e08a033f20513add506f2bc
+S -- main.nomi 286 --
+S enum Color
+S   Red
+S   Blue
+S end
+S
+S enum Mood
+S   Blue
+S   Calm
+S end
+S
+S enum Shape
+S   Dot(Int)
+S   Rect {w: Int}
+S end
+S
+S struct Point
+S   x: Int
+S end
+S
+S typealias Label String
+S
+S typealias Tint Color
+S
+S fn main()
+S   enum Hue
+S     Warm
+S     Cool
+S   end
+S   h = Hue.Warm
+S   _ = case h
+S     Hu3.Cool -> 1
+S     _ -> 0
+S   end
+S end
+S
+S
+T --- stderr ---
+T error: unknown type "Hu3"
+T   --> main.nomi:31:5
+T    |
+T 31 |     Hu3.Cool -> 1
+T    |     ^^^
+T    = help: did you mean 'Hue'?
+T
+C TestPatternQualifier_UnknownOrForeignIsRejected@aea864b7
+A check main.nomi
+E 1
+N 0
+H bb8db8dfc36bafedf60082119997526be0c7d4506595406c68ab06db539b58fa
+S -- main.nomi 254 --
+S enum Color
+S   Red
+S   Blue
+S end
+S
+S enum Mood
+S   Blue
+S   Calm
+S end
+S
+S enum Shape
+S   Dot(Int)
+S   Rect {w: Int}
+S end
+S
+S struct Point
+S   x: Int
+S end
+S
+S typealias Label String
+S
+S typealias Tint Color
+S
+S fn main()
+S   c = Color.Red
+S   _ = case c
+S     Point.Blue -> 1
+S     _ -> 0
+S   end
+S end
+S
+S
+T --- stderr ---
+T error: pattern `Point.Blue` is qualified by struct Point, but the value matched is a Color
+T   --> main.nomi:27:5
+T    |
+T 27 |     Point.Blue -> 1
+T    |     ^^^^^
+T    = help: write `Color.Blue`, or `.Blue`
+T
+C TestPatternQualifier_UnknownOrForeignIsRejected@b665b5ba
+A check main.nomi
+E 1
+N 0
+H adc344132c3c03766911209bcfce6ea9c86759e2c0b5ceac0a2e26047f112141
+S -- main.nomi 259 --
+S enum Color
+S   Red
+S   Blue
+S end
+S
+S enum Mood
+S   Blue
+S   Calm
+S end
+S
+S enum Shape
+S   Dot(Int)
+S   Rect {w: Int}
+S end
+S
+S struct Point
+S   x: Int
+S end
+S
+S typealias Label String
+S
+S typealias Tint Color
+S
+S fn main()
+S   s = Shape.Dot(1)
+S   _ = case s
+S     Color.Dot(n) -> n
+S     _ -> 0
+S   end
+S end
+S
+S
+T --- stderr ---
+T error: pattern `Color.Dot` is qualified by enum Color, but the value matched is a Shape
+T   --> main.nomi:27:5
+T    |
+T 27 |     Color.Dot(n) -> n
+T    |     ^^^^^
+T    = help: write `Shape.Dot`, or `.Dot`
+T
+C TestPatternQualifier_UnknownOrForeignIsRejected@d3c02bb6
+A check main.nomi
+E 1
+N 0
+H ad926df13e546243bb3efa4d817e4aec0c45f895f1b1124dec0e9bf3dbadb886
+S -- main.nomi 253 --
+S enum Color
+S   Red
+S   Blue
+S end
+S
+S enum Mood
+S   Blue
+S   Calm
+S end
+S
+S enum Shape
+S   Dot(Int)
+S   Rect {w: Int}
+S end
+S
+S struct Point
+S   x: Int
+S end
+S
+S typealias Label String
+S
+S typealias Tint Color
+S
+S fn main()
+S   c = Color.Red
+S   _ = case c
+S     Mood.Calm -> 1
+S     _ -> 0
+S   end
+S end
+S
+S
+T --- stderr ---
+T error: pattern `Mood.Calm` is qualified by enum Mood, but the value matched is a Color
+T   --> main.nomi:27:5
+T    |
+T 27 |     Mood.Calm -> 1
+T    |     ^^^^
+T
+C TestPatternQualifier_UnknownOrForeignIsRejected@f29c4b5a
+A check main.nomi
+E 1
+N 0
+H 48302f1bd9a319825fd4743b8ee809b99e93bd9dd97abedd8ebab0a81d1085ba
+S -- main.nomi 254 --
+S enum Color
+S   Red
+S   Blue
+S end
+S
+S enum Mood
+S   Blue
+S   Calm
+S end
+S
+S enum Shape
+S   Dot(Int)
+S   Rect {w: Int}
+S end
+S
+S struct Point
+S   x: Int
+S end
+S
+S typealias Label String
+S
+S typealias Tint Color
+S
+S fn main()
+S   c = Color.Red
+S   _ = case c
+S     Label.Blue -> 1
+S     _ -> 0
+S   end
+S end
+S
+S
+T --- stderr ---
+T error: pattern `Label.Blue` is qualified by type Label, but the value matched is a Color
+T   --> main.nomi:27:5
+T    |
+T 27 |     Label.Blue -> 1
+T    |     ^^^^^
+T    = help: write `Color.Blue`, or `.Blue`
+T
+C TestPatternQualifier_UnknownOrForeignIsRejected@f39ec049
+A check main.nomi
+E 1
+N 0
+H be5c11e55ae3f4d8ae5074c148cac6cb49bc95afdb70e7857fe5918f72c62954
+S -- main.nomi 259 --
+S enum Color
+S   Red
+S   Blue
+S end
+S
+S enum Mood
+S   Blue
+S   Calm
+S end
+S
+S enum Shape
+S   Dot(Int)
+S   Rect {w: Int}
+S end
+S
+S struct Point
+S   x: Int
+S end
+S
+S typealias Label String
+S
+S typealias Tint Color
+S
+S fn main()
+S   s = Shape.Dot(1)
+S   _ = case s
+S     ror.Rect{w:} -> w
+S     _ -> 0
+S   end
+S end
+S
+S
+T --- stderr ---
+T error: unknown type "ror"
+T   --> main.nomi:27:5
+T    |
+T 27 |     ror.Rect{w:} -> w
+T    |     ^^^
+T
+C TestPatternQualifier_UnknownOrForeignIsRejected@f518d16b
+A check main.nomi
+E 1
+N 0
+H 9580f83e724f818b0b76a79cc7ace1fd698d8fefecd1288dc58e9fd0c4cc1b5e
+S -- main.nomi 254 --
+S enum Color
+S   Red
+S   Blue
+S end
+S
+S enum Mood
+S   Blue
+S   Calm
+S end
+S
+S enum Shape
+S   Dot(Int)
+S   Rect {w: Int}
+S end
+S
+S struct Point
+S   x: Int
+S end
+S
+S typealias Label String
+S
+S typealias Tint Color
+S
+S fn main()
+S   c = Color.Red
+S   _ = case c
+S     C6lor.Blue -> 1
+S     _ -> 0
+S   end
+S end
+S
+S
+T --- stderr ---
+T error: unknown type "C6lor"
+T   --> main.nomi:27:5
+T    |
+T 27 |     C6lor.Blue -> 1
+T    |     ^^^^^
+T    = help: did you mean 'Color'?
+T
+C TestPatternQualifier_UnknownOrForeignIsRejected@fe6b29a2
+A check main.nomi
+E 1
+N 0
+H 59ec87d8a55be9a62ffdddf989ed321ec7ff2d47db81a7c9c12facdd7eed1579
+S -- main.nomi 259 --
+S enum Color
+S   Red
+S   Blue
+S end
+S
+S enum Mood
+S   Blue
+S   Calm
+S end
+S
+S enum Shape
+S   Dot(Int)
+S   Rect {w: Int}
+S end
+S
+S struct Point
+S   x: Int
+S end
+S
+S typealias Label String
+S
+S typealias Tint Color
+S
+S fn main()
+S   s = Shape.Dot(1)
+S   String.Dot(n) = s else
+S       return
+S   end
+S   _ = n
+S end
+S
+S
+T --- stderr ---
+T error: pattern `String.Dot` is qualified by type String, but the value matched is a Shape
+T   --> main.nomi:26:3
+T    |
+T 26 |   String.Dot(n) = s else
+T    |   ^^^^^^
+T    = help: write `Shape.Dot`, or `.Dot`
+T

@@ -310,7 +310,7 @@ may not block, such as a page: `src/drive/tests.rs` takes a program through it
 with a few steps at a time and a clock the test moves.
 
 An image holds no locale data when its program is in every locale. The test
-then reads the full data in `internal/cldrfull`. `TestIRImage_Export` puts
+then reads the full data in `rust/nomi-locale/data`. `TestIRImage_Export` puts
 into an image the data of the locales its program's manifest lists.
 
 The records come from a Go test binary, whose hash seed is fixed, so the test
@@ -870,13 +870,29 @@ checked. A change to `internal/stdlocale`, `internal/stdformat`,
 `internal/stdplural` or `internal/collation` is made in the crate too. The test
 reads the committed cases, or those its variable names. A committed case names
 its program's locales, and the test takes their data from
-`internal/cldrfull` (`rust/nomi-locale/tests/programs/mod.rs`). Every path is
-absolute:
+`rust/nomi-locale/data` (`rust/nomi-locale/tests/programs/mod.rs`). Every path
+is absolute:
 
 ```sh
 NOMI_LOCALE_TABLES=<checkout>/rust/nomi-locale/src/tables.rs go test ./internal/stdlocale -run '^TestLocaleTables$' -count=1
 NOMI_LOCALE_EXPORT=<file> go test ./internal/stdlocale -run '^TestLocaleExport$' -count=1 -v
 NOMI_LOCALE_CASES=<that file> cargo test --release --manifest-path rust/Cargo.toml -p nomi-locale -- --nocapture
+```
+
+The crate `nomi-cldr` writes that data from CLDR's files, which are in
+`rust/nomi-cldr/data`. Its crate doc has the command that writes the data and
+the steps for a new release. `the_data_is_what_the_sources_give`
+(`rust/nomi-cldr/tests/data.rs`) fails while the data is not what the files
+give. The other tests there hold the data to them through what reads it: each
+of CLDR's sample numbers selects its plural category, and each locale resolves
+to its own records. `rust/nomi-cldr/tests/collation.rs` runs CLDR's conformance
+tests over the root collation. `rust/nomi-cldr/tests/icu.rs` compares every
+collation type with ICU on macOS in about four minutes, which a new release of
+CLDR needs once:
+
+```sh
+cc -O1 -o <file> rust/nomi-cldr/tests/icuoracle.c -licucore
+NOMI_ICU_ORACLE=<that file> cargo test --release --manifest-path rust/Cargo.toml -p nomi-cldr --test icu -- --nocapture
 ```
 
 ### Regex
@@ -1824,8 +1840,12 @@ from `docs/cheatsheet.md` and written there.
 
 `the_programs_of_the_specification_run`, in the same harness, runs each complete
 program of `docs/spec.md` with `nomi-rs run` and requires that it ends well. It
-has no records, and runs whatever `NOMI_EXPECT` says. `vmhost.TestSpecPrograms`
-does the same in Go.
+requires the same output of the program under a debugger that stops it nowhere,
+and from the image of `nomi-rs build`, unless the build refuses the program for
+a `todo` or a `dbg`. It runs that image itself, since the executable takes the
+engine's binary, which a test of `nomi-cli` does not build. It has no records,
+and runs whatever `NOMI_EXPECT` says. `vmhost/spec_programs_test.go` does the
+same in Go.
 
 ### The harvest
 

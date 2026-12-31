@@ -1,0 +1,116 @@
+# Programs that tests of the Go compiler and engine ran, and what each prints.
+# rust/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 5
+declared-cases 0
+failing 0
+C TestPipeStage_ExpectedTypeStillRejectsALiteralThatDoesNotFit@49dca0d1
+A check main.nomi
+E 1
+N 0
+H e374f46c2bbb415c3ac4ef0b3d129495eae33a304801c6bcca01dfd05b8c4ea4
+S -- main.nomi 91 --
+S struct P
+S     x: Int
+S end
+S
+S fn f() -> Option<P>
+S     Some(1) |> Option.map(fn x -> {y: x})
+S end
+S
+S
+T --- stderr ---
+T error: P has no field 'y'
+T  --> main.nomi:6:36
+T   |
+T 6 |     Some(1) |> Option.map(fn x -> {y: x})
+T   |                                    ^
+T
+T error: missing field 'x' of P
+T  --> main.nomi:6:35
+T   |
+T 6 |     Some(1) |> Option.map(fn x -> {y: x})
+T   |                                   ^
+T
+C TestPipeStage_ExpectedTypeStillRejectsALiteralThatDoesNotFit@74908f05
+A check main.nomi
+E 1
+N 0
+H 8b651fc5b800a4f6b6fdce8dba97aceba3a19215b14cab5e0e15c2dca9fd9521
+S -- main.nomi 89 --
+S struct P
+S     x: Int
+S end
+S
+S fn f() -> Option<P>
+S     Option.map(Some(1), fn x -> {y: x})
+S end
+S
+S
+T --- stderr ---
+T error: P has no field 'y'
+T  --> main.nomi:6:34
+T   |
+T 6 |     Option.map(Some(1), fn x -> {y: x})
+T   |                                  ^
+T
+T error: missing field 'x' of P
+T  --> main.nomi:6:33
+T   |
+T 6 |     Option.map(Some(1), fn x -> {y: x})
+T   |                                 ^
+T
+C TestPipeStage_TakesTheExpectedTypeAsTheDirectCallDoes@22bea39f
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 110 --
+S struct P
+S     x: Int
+S end
+S
+S fn f() -> Option<P>
+S     p: Option<P> = Some(1) |> Option.map(fn x -> {x:})
+S     p
+S end
+S
+S
+T ok main.nomi
+T
+C TestPipeStage_TakesTheExpectedTypeAsTheDirectCallDoes@2c657aed
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 87 --
+S struct P
+S     x: Int
+S end
+S
+S fn f() -> Option<P>
+S     Option.map(Some(1), fn x -> {x:})
+S end
+S
+S
+T ok main.nomi
+T
+C TestPipeStage_TakesTheExpectedTypeAsTheDirectCallDoes@66926b2c
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 89 --
+S struct P
+S     x: Int
+S end
+S
+S fn f() -> Option<P>
+S     Some(1) |> Option.map(fn x -> {x:})
+S end
+S
+S
+T ok main.nomi
+T

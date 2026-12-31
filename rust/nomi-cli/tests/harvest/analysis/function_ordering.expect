@@ -1,0 +1,27 @@
+# Programs that tests of the Go compiler and engine ran, and what each prints.
+# rust/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 1
+declared-cases 0
+failing 0
+C TestFunctionOrdering_IsRejected@4adb5530
+A check main.nomi
+E 1
+N 0
+H d46a7e6d1da1d244a9ac7c07879f0582d9d8bf1b40965af8f2179d94b8e90dea
+S -- main.nomi 65 --
+S fn main()
+S     f = fn n: Int -> n + 1
+S     _ = (f, 1) < (f, 2)
+S end
+S
+S
+T --- stderr ---
+T error: no impl of `Comparable` for `(Int) -> Int`; function types cannot implement `Comparable`
+T  --> main.nomi:3:16
+T   |
+T 3 |     _ = (f, 1) < (f, 2)
+T   |                ^
+T

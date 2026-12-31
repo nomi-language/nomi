@@ -1,0 +1,228 @@
+# Programs that tests of the Go compiler and engine ran, and what each prints.
+# rust/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 12
+declared-cases 0
+failing 0
+C TestPipeTapStage_AnswersThePipedValue@32936c83
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 192 --
+S import std::io
+S
+S fn f(r: Result<Int, String>) -> Result<Int, String>
+S     x =
+S         r
+S         |> try Result.map_err(fn e -> e)
+S         |> tap fn n -> io.print(Int.to_string(n))
+S
+S     Ok(x)
+S end
+S
+S
+T ok main.nomi
+T
+C TestPipeTapStage_AnswersThePipedValue@3e95e542
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 167 --
+S import std::io
+S
+S fn f() -> List<String>
+S     [1, 2]
+S     |> tap fn xs -> io.print(Int.to_string(Iter.count(xs)))
+S     |> Iter.map(Int.to_string)
+S     |> Iter.to_list()
+S end
+S
+S
+T ok main.nomi
+T
+C TestPipeTapStage_AnswersThePipedValue@4569de42
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 69 --
+S fn f() -> Int
+S     3
+S     |> tap fn n ->
+S         _ = n + 1
+S     end
+S end
+S
+S
+T ok main.nomi
+T
+C TestPipeTapStage_AnswersThePipedValue@55872242
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 48 --
+S fn f() -> Int
+S     3
+S     |> tap fn _ -> todo
+S end
+S
+S
+T ok main.nomi
+T
+C TestPipeTapStage_AnswersThePipedValue@9f0998af
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 124 --
+S import std::io
+S
+S fn f() -> Int
+S     3
+S     |> tap fn n ->
+S         io.print("a")
+S         io.print(Int.to_string(n))
+S     end
+S end
+S
+S
+T ok main.nomi
+T
+C TestPipeTapStage_AnswersThePipedValue@ce9fb492
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 86 --
+S import std::io
+S
+S fn f() -> Int
+S     1
+S     |> tap fn n -> io.print(Int.to_string(n))
+S end
+S
+S
+T ok main.nomi
+T
+C TestPipeTapStage_AnswersThePipedValue@e92705b0
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 87 --
+S fn f() -> Int
+S     3
+S     |> tap fn n ->
+S         n |> Int.to_string() |> dbg
+S     end
+S end
+S
+S
+T ok main.nomi
+T
+C TestPipeTapStage_AnswersThePipedValue@f0833c15
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 53 --
+S fn f() -> Int
+S     3
+S     |> tap fn n -> dbg n * 2
+S end
+S
+S
+T ok main.nomi
+T
+C TestPipeTapStage_ArityAndBoundary@5b10a4df
+A check main.nomi
+E 1
+N 0
+H 05dc9ebb695f32e85001fb0542a1d594b62b5ce42a20a7c9b865ea585043f166
+S -- main.nomi 112 --
+S import std::io
+S
+S fn f() -> Int
+S     1
+S     |> tap fn n -> io.print(Int.to_string(n))
+S     |> then fn m -> m + n
+S end
+S
+S
+T --- stderr ---
+T error: 'n' is the parameter of the `tap` stage on line 5, whose body ends at the next `|>`
+T  --> main.nomi:6:25
+T   |
+T 6 |     |> then fn m -> m + n
+T   |                         ^
+T   = help: write the body below `tap fn n ->`, closed by `end`, to keep the pipe inside it
+T
+C TestPipeTapStage_ArityAndBoundary@deaccdd1
+A check main.nomi
+E 1
+N 0
+H e398d5404dff5cbb79e30d3442de19b354100ef78f1a1fca931d1a17026fb8eb
+S -- main.nomi 52 --
+S fn f() -> Int
+S     1
+S     |> tap fn _a, _b -> end
+S end
+S
+S
+T --- stderr ---
+T error: a `tap` lambda takes one parameter, the piped value; this one takes 2
+T  --> main.nomi:3:12
+T   |
+T 3 |     |> tap fn _a, _b -> end
+T   |            ^^
+T
+C TestPipeTapStage_LambdaMustReturnUnit@c99b4d78
+A check main.nomi
+E 1
+N 0
+H 9fe128ba5c1fcb5cffe43a1e3f18f4bc977300df1933e7cb694acfee9b550b8e
+S -- main.nomi 49 --
+S fn f() -> Int
+S     1
+S     |> tap fn n -> n + 1
+S end
+S
+S
+T --- stderr ---
+T error: `tap` passes its input on unchanged, so its lambda must return Unit; got Int
+T  --> main.nomi:3:20
+T   |
+T 3 |     |> tap fn n -> n + 1
+T   |                    ^^^^^
+T   = help: use `then` to replace the value with the lambda's result
+T
+C TestPipeTapStage_LambdaMustReturnUnit@d90edd92
+A check main.nomi
+E 1
+N 0
+H 4e9bac5f62e666de51e5514f9156e54a8ba2488e69587f72fdefc8fb894ee2e3
+S -- main.nomi 114 --
+S import std::io
+S
+S fn f() -> Int
+S     1
+S     |> tap fn n ->
+S         io.print("x")
+S         Int.to_string(n)
+S     end
+S end
+S
+S
+T --- stderr ---
+T error: `tap` passes its input on unchanged, so its lambda must return Unit; got String
+T  --> main.nomi:7:9
+T   |
+T 7 |         Int.to_string(n)
+T   |         ^^^^^^^^^^^^^^^^
+T   = help: use `then` to replace the value with the lambda's result
+T

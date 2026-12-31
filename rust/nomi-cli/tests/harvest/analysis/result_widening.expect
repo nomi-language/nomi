@@ -1,0 +1,219 @@
+# Programs that tests of the Go compiler and engine ran, and what each prints.
+# rust/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 5
+declared-cases 0
+failing 0
+C TestResultWidening_OwnTypeParametersStayRigid@042858b2
+A check main.nomi
+E 1
+N 0
+H 271a428c54d98e3b5328e48a44acd5a6c7eaff3b493f06d870cdef9700a51afc
+S -- main.nomi 193 --
+S interface Named
+S     fn name(value: self) -> String
+S end
+S
+S struct Pt
+S     x: Int
+S end
+S
+S impl Named for Pt
+S     fn name(p: Pt) -> String
+S         "pt"
+S     end
+S end
+S
+S fn f<T>(x: T) -> Int
+S     return x
+S end
+S
+S
+T --- stderr ---
+T error: parameter 'p' is never read
+T   --> main.nomi:10:13
+T    |
+T 10 |     fn name(p: Pt) -> String
+T    |             ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: return type mismatch: expected Int, got T
+T   --> main.nomi:16:12
+T    |
+T 16 |     return x
+T    |            ^
+T
+C TestResultWidening_OwnTypeParametersStayRigid@3c055a90
+A check main.nomi
+E 1
+N 0
+H 5143a2620b5480c1afe0ae1ce86de4d34891d410989a325f1cbff89c6bac1ab3
+S -- main.nomi 200 --
+S interface Named
+S     fn name(value: self) -> String
+S end
+S
+S struct Pt
+S     x: Int
+S end
+S
+S impl Named for Pt
+S     fn name(p: Pt) -> String
+S         "pt"
+S     end
+S end
+S
+S fn wrap<T>(x: T) -> List<T>
+S     return x
+S end
+S
+S
+T --- stderr ---
+T error: parameter 'p' is never read
+T   --> main.nomi:10:13
+T    |
+T 10 |     fn name(p: Pt) -> String
+T    |             ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: return type mismatch: expected List<T>, got T
+T   --> main.nomi:16:12
+T    |
+T 16 |     return x
+T    |            ^
+T
+C TestResultWidening_OwnTypeParametersStayRigid@50246fc1
+A check main.nomi
+E 1
+N 0
+H e8e9e6829dc529f1b6644989ff4d8f0288af9383254c06cb3d953eafba5951a8
+S -- main.nomi 206 --
+S interface Named
+S     fn name(value: self) -> String
+S end
+S
+S struct Pt
+S     x: Int
+S end
+S
+S impl Named for Pt
+S     fn name(p: Pt) -> String
+S         "pt"
+S     end
+S end
+S
+S fn pair<A, B>(a: A, b: B) -> (A, B)
+S     (b, a)
+S end
+S
+S
+T --- stderr ---
+T error: parameter 'p' is never read
+T   --> main.nomi:10:13
+T    |
+T 10 |     fn name(p: Pt) -> String
+T    |             ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: return type mismatch: expected (A, B), got (B, A)
+T   --> main.nomi:16:5
+T    |
+T 16 |     (b, a)
+T    |     ^^^^^^
+T    = note: the return type is declared here: main.nomi:15:30
+T
+C TestResultWidening_OwnTypeParametersStayRigid@cc2b8760
+A check main.nomi
+E 1
+N 0
+H ac2147b42a6ff61b700481ed02fc740b076492d2ab23e9fb1982be0e3de24fba
+S -- main.nomi 193 --
+S interface Named
+S     fn name(value: self) -> String
+S end
+S
+S struct Pt
+S     x: Int
+S end
+S
+S impl Named for Pt
+S     fn name(p: Pt) -> String
+S         "pt"
+S     end
+S end
+S
+S fn wrap<T>(x: T) -> List<T>
+S     x
+S end
+S
+S
+T --- stderr ---
+T error: parameter 'p' is never read
+T   --> main.nomi:10:13
+T    |
+T 10 |     fn name(p: Pt) -> String
+T    |             ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: return type mismatch: expected List<T>, got T
+T   --> main.nomi:16:5
+T    |
+T 16 |     x
+T    |     ^
+T    = note: the return type is declared here: main.nomi:15:21
+T
+C TestResultWidening_TailWidensAsABindingDoes@898007cf
+A check main.nomi
+E 1
+N 0
+H 52433af3d9bf70e642639eac8bd9bd16243449084d181f3914259c41ed2b79ad
+S -- main.nomi 496 --
+S interface Named
+S     fn name(value: self) -> String
+S end
+S
+S struct Pt
+S     x: Int
+S end
+S
+S impl Named for Pt
+S     fn name(p: Pt) -> String
+S         "pt"
+S     end
+S end
+S
+S fn pair() -> (Int, Named)
+S     (1, Pt{x: 5})
+S end
+S
+S fn early(n: Int) -> (Int, Named)
+S     if n > 0 then
+S         return (n, Pt{x: n})
+S     end
+S     (0, Pt{x: 0})
+S end
+S
+S fn gen<A>(a: A) -> (A, Named)
+S     (a, Pt{x: 5})
+S end
+S
+S fn bound(t: (Int, Named)) -> (Int, Named)
+S     t
+S end
+S
+S fn binding() -> (Int, Named)
+S     t: (Int, Named) = (1, Pt{x: 5})
+S     t
+S end
+S
+S
+T --- stderr ---
+T error: parameter 'p' is never read
+T   --> main.nomi:10:13
+T    |
+T 10 |     fn name(p: Pt) -> String
+T    |             ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T

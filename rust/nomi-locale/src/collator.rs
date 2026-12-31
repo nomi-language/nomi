@@ -7,10 +7,11 @@ use std::cmp::Ordering;
 use std::collections::HashMap;
 use std::sync::{Arc, Mutex, OnceLock, PoisonError};
 
-use nomi_text::normalize::{class, normalize, Form};
+use nomi_text::normalize::{normalize, Form};
 
 use crate::collation::{
-    digit_value, element, CaseFirst, Element, Entry, Root, Settings, Span, Tailoring, IDENTICAL,
+    type_named, CaseFirst, Element, Root, Settings, Tailoring, CASE_BITS, IDENTICAL,
+    QUATERNARY_BITS, SEPARATOR, TERTIARY_BITS,
 };
 use crate::data::{Data, Records};
 use crate::locale::{chain, extension, Inheritance};
@@ -121,11 +122,7 @@ fn tailoring(data: &Data, locale: &str) -> Option<Tailoring> {
     let named = extension(locale, "co");
     let named = match named.as_str() {
         "" | "default" => own,
-        "phonebk" => "phonebook",
-        "trad" => "traditional",
-        "dict" => "dictionary",
-        "gb2312" => "gb2312han",
-        named => named,
+        named => type_named(named),
     };
     let bytes = records.tailoring(named).or_else(|| records.tailoring(own));
     Tailoring::decode(bytes?)
@@ -142,7 +139,7 @@ fn moves(root: &Root, order: &[String]) -> Vec<(u32, u32)> {
     let find = |name: &str| {
         root.groups
             .iter()
-            .rposition(|g| g.names.iter().any(|n| n == name))
+            .rposition(|g| g.names.iter().any(|n| n.eq_ignore_ascii_case(name)))
     };
     let special = ["space", "punct", "symbol", "currency", "digit"].map(find);
     let is_others = |name: &str| matches!(name, "others" | "zzzz" | "zyyy");
@@ -172,14 +169,6 @@ fn moves(root: &Root, order: &[String]) -> Vec<(u32, u32)> {
     }
     moves
 }
-
-/// The primary weight of U+FFFE, which orders before all others and is not
-/// punctuation.
-const SEPARATOR: u32 = 0x0200_0000;
-
-const CASE_BITS: u32 = 0xc000;
-const TERTIARY_BITS: u32 = 0x3f3f;
-const QUATERNARY_BITS: u32 = 0xc0;
 
 impl Collator {
     /// The collator of a text [`collator_new_raw`] wrote.
@@ -221,41 +210,8 @@ impl Collator {
 
     /// The elements of a text in NFD.
     fn elements(&self, text: &[char]) -> Vec<Element> {
-        let mut out = Vec::with_capacity(text.len());
-        // The marks that a contraction before them has taken.
-        let mut taken = vec![false; text.len()];
-        let mut at = 0;
-        while let Some(&c) = text.get(at) {
-            if taken[at] {
-                at += 1;
-                continue;
-            }
-            if self.settings.numeric && digit_value(c).is_some() {
-                at = number(&mut out, text, at, &taken);
-                continue;
-            }
-            let tailored = self
-                .tailoring
-                .table
-                .get(c)
-                .map(|e| (&self.tailoring.table, e));
-            let entry = tailored.or_else(|| Some((&self.root.table, self.root.table.get(c)?)));
-            let Some((table, entry)) = entry else {
-                out.push(self.root.implicit(c));
-                at += 1;
-                continue;
-            };
-            let mut after = entry.after.iter();
-            let after = after.find(|(before, _)| text[..at].ends_with(before));
-            let entry = after.map_or(entry, |(_, entry)| entry);
-            let (span, next) = longest(entry, text, at, &mut taken);
-            match span {
-                Some(span) => out.extend_from_slice(table.elements(span)),
-                None => out.push(self.root.implicit(c)),
-            }
-            at = next;
-        }
-        out
+        let numeric = self.settings.numeric;
+        self.root.elements(&self.tailoring.table, numeric, text)
     }
 
     /// The weights of elements at a level, without those the level skips.
@@ -378,77 +334,6 @@ impl Collator {
 /// The code points of a text's NFD, which is what it is compared by.
 fn nfd(text: &str) -> Vec<char> {
     normalize(text, Form::Nfd).chars().collect()
-}
-
-/// The elements of the longest mapping of an entry that the text has at `at`,
-/// and the place after it. The marks after it that no other mark keeps apart
-/// from it may make it longer, and are then marked as taken (UTS #10, S2.1).
-fn longest(entry: &Entry, text: &[char], at: usize, taken: &mut [bool]) -> (Option<Span>, usize) {
-    let mut span = entry.alone;
-    let mut next = at + 1;
-    let Some(longer) = &entry.longer else {
-        return (span, next);
-    };
-    let mut matched: String = text[at..next].iter().collect();
-    let mut tried = matched.clone();
-    for (i, &c) in text.iter().enumerate().skip(next) {
-        if taken[i] {
-            continue;
-        }
-        tried.push(c);
-        if let Some(found) = longer.spans.get(&tried) {
-            (span, next) = (Some(*found), i + 1);
-            matched.clone_from(&tried);
-        } else if !longer.starts.contains(&tried) {
-            break;
-        }
-    }
-    let mut blocking = 0;
-    for (i, &c) in text.iter().enumerate().skip(next) {
-        let own = class(c);
-        if own == 0 {
-            break;
-        }
-        if taken[i] || blocking >= own {
-            continue;
-        }
-        matched.push(c);
-        if let Some(found) = longer.spans.get(&matched) {
-            span = Some(*found);
-            taken[i] = true;
-        } else {
-            matched.pop();
-            blocking = own;
-        }
-    }
-    (span, next)
-}
-
-/// Adds the elements of the run of digits at `at`, which order it by its
-/// value: how many digits it has without its leading zeros, and then the
-/// digits, two to a byte. Answers the place after it.
-fn number(out: &mut Vec<Element>, text: &[char], at: usize, taken: &[bool]) -> usize {
-    let run = text[at..].iter().zip(&taken[at..]);
-    let run = run.map_while(|(c, taken)| digit_value(*c).filter(|_| !taken));
-    let digits: Vec<u8> = run.collect();
-    let next = at + digits.len();
-    let zeros = digits.iter().take_while(|digit| **digit == 0).count();
-    let digits = &digits[zeros.min(digits.len().saturating_sub(1))..];
-    for part in digits.chunks(254) {
-        let mut bytes = vec![part.len() as u8 + 1];
-        let pair = |pair: &[u8]| pair[0] * 10 + pair.get(1).unwrap_or(&0) + 2;
-        bytes.extend(part.chunks(2).map(pair));
-        for bytes in bytes.chunks(3) {
-            let byte = |i| bytes.get(i).copied().unwrap_or(0);
-            out.push(element(u32::from_be_bytes([
-                0x10,
-                byte(0),
-                byte(1),
-                byte(2),
-            ])));
-        }
-    }
-    next
 }
 
 /// `Collator.new`: the text a `Collator` is, which the functions below take.
