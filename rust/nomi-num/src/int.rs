@@ -158,7 +158,10 @@ impl Int {
 
     /// `self / b` truncated toward zero, Nomi's `/`.
     pub fn quo(&self, b: &Int) -> Result<Int, Fault> {
-        Ok(self.quo_rem(b)?.0)
+        match self.word_quotient(b) {
+            Some(q) => Ok(q),
+            None => Ok(self.quo_rem(b)?.0),
+        }
     }
 
     /// `Int.remainder`: what [`quo`](Int::quo) leaves, with `self`'s sign.
@@ -177,9 +180,35 @@ impl Int {
                 return Ok((Int::from(q), Int::from(x % y)));
             }
         }
+        if let Some(q) = self.word_quotient(b) {
+            let r = self - &(&q * b);
+            return Ok((q, r));
+        }
         let (q, r) = self.view().div_rem(&b.view());
         // num-integer's div_rem truncates toward zero.
         Ok((Int::from(q), Int::from(r)))
+    }
+
+    /// The quotient of two big integers of about the same length, when their
+    /// first digits settle it. The rest of the digits are not looked at.
+    fn word_quotient(&self, b: &Int) -> Option<Int> {
+        let (Big(x), Big(y)) = (&self.0, &b.0) else {
+            return None;
+        };
+        // How many bits of each number come after the first 64 of `y`.
+        let below = y.bits().checked_sub(64)?;
+        if x.bits().checked_sub(below)? > 127 {
+            return None;
+        }
+        let (x_high, y_high) = (bits_from(x, below), bits_from(y, below));
+        // The quotient is at most `x_high / y_high` and at least
+        // `x_high / (y_high + 1)`, whatever the bits below are.
+        let q = x_high / y_high;
+        if q != x_high / (y_high + 1) {
+            return None;
+        }
+        let q = i64::try_from(q).ok()?;
+        Some(Int::from(if x.sign() == y.sign() { q } else { -q }))
     }
 
     /// The absolute value.
@@ -403,6 +432,18 @@ impl Int {
             Small(n) => *n as f64,
             Big(_) => crate::float::ratio(self, &Int::ONE),
         }
+    }
+}
+
+/// The bits of the magnitude from bit `from` on, of which there are at most
+/// 128.
+fn bits_from(z: &BigInt, from: u64) -> u128 {
+    let mut digits = z.iter_u64_digits().skip((from / 64) as usize);
+    let mut next = || u128::from(digits.next().unwrap_or(0));
+    let (low, middle, high) = (next(), next(), next());
+    match from % 64 {
+        0 => low | middle << 64,
+        by => low >> by | middle << (64 - by) | high << (128 - by),
     }
 }
 
