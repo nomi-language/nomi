@@ -2,3 +2,4 @@
 a boot declared again: a boot that fails stays in force in Go (rust/go-defects.md)
 a generic impl is written again for an earlier caller: the earlier caller goes on with neither impl in Go (rust/go-defects.md)
 an impl for an instance of a generic type: the earlier caller goes on with neither impl in Go (rust/go-defects.md)
+tasks of a scope and in a map: an `Iter` shows the fields of an opaque source in Go (rust/go-defects.md)

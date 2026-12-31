@@ -997,6 +997,16 @@ No crate has a place for the rest yet:
   (`typeInstSizeCap`) holds for a program's own types and for no List or Map.
   It should refuse the program, as it does when both are structs of the
   program. (`nomi-build` limits every type, and refuses it.)
+- **An `Iter` shows the fields that its source's `Debug` hides.** With
+  `opaque struct Walk` in `lib.nomi`, `impl Iter for Walk` and
+  `fn walk(n: Int) -> Iter<Int>` that answers a `Walk`, `dbg lib.walk(3)` of
+  another file prints `Walk{n: 3}`, and an `impl Debug for Walk` is not called.
+  `dbg Task.map([1], f)` prints the fields of std's opaque `Spawned`. The
+  builder looks for the `Debug` of a source among the impls of the file it
+  lowers, and the machine shows a source without one by its shape. An `Iter`
+  that holds a source inspects as the source does (spec §12 *Display and
+  Debug*), which for an opaque type is `<opaque Walk>`. (`nomi-build` finds the
+  impl of each source, in `part_impls`.)
 - **A `break` or a `continue` outside a loop is an internal compiler error when
   it is the last statement of its function.** `fn stop() -> Int` with the body
   `break 0`, which nothing calls, is refused with `lowerNode reached with
