@@ -16,6 +16,10 @@
 //! [`number_format`], [`PluralRules`], [`grammar`], [`listed`],
 //! [`likely_language`] and [`likely_script`].
 //!
+//! `nomi-cldr`, which writes the locale data, calls [`collation`],
+//! [`check_number_pattern`], [`Records`] and [`locale_fallbacks`]. The data of
+//! every locale is in `data`, beside the sources of this crate.
+//!
 //! What depends on the program comes from the CLDR bundle its image carries
 //! ([`Data`]): the locales it lists, the parent locales, the currencies, and
 //! each locale's records. No table here repeats them. A record is the first
@@ -30,7 +34,7 @@
 //! order.
 
 mod calendar;
-mod collation;
+pub mod collation;
 mod collator;
 mod currency;
 mod data;
@@ -56,7 +60,7 @@ pub use collator::{
     collator_compare_raw, collator_inspect_raw, collator_new_raw, collator_sort_key_raw,
 };
 pub use currency::{currency_check, currency_digits_of, custom_currency_problem};
-pub use data::Data;
+pub use data::{Data, Records, FORMAT_VERSION};
 pub use dateparse::{date_parse_style, time_parse_style};
 pub use list::{duration_format_raw, join_list_raw, relative_format_raw};
 pub use locale::{
@@ -69,6 +73,7 @@ pub use number::{
     decimal_format, decimal_format_percent, float_format, float_format_percent, int_format,
     number_format, Grouping, NumberStyle,
 };
+pub use pattern::check_number_pattern;
 pub use plural::{
     plural_cardinal_tag, plural_cardinal_tags, plural_ordinal_tag, plural_ordinal_tags, PluralRules,
 };

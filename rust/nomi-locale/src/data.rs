@@ -1,5 +1,58 @@
 //! A program's CLDR data: what its bundle holds, and how a record is looked
 //! up for a locale.
+//!
+//! # The format of a bundle
+//!
+//! A bundle is lines of fields with a tab between them, one record to a line.
+//! The files of `rust/nomi-locale/data` are bundles that `nomi-cldr` writes, and
+//! [`Data::select`] writes the one that an image carries, from them. The first
+//! line is `nomi-cldr` and [`FORMAT_VERSION`]. The records of no locale are:
+//!
+//! ```text
+//! cldr release
+//! parent, plural-parent, collation-parent    tag, parent
+//! nonlikely-script-parent    the parent of a language in a script not its own
+//! cardinal, ordinal          tags with "," between them, then a "category rule"
+//!                            for each category but `other`
+//! digits                     numbering system, its ten digits
+//! currencies                 every ISO 4217 code
+//! currency-digits            n, the codes whose minor digits are n and not 2
+//! collation-root             the length of the table that follows the line
+//! available                  the locales a program lists
+//! remote                     those whose records are in files of a browser build
+//! source                     the program's own locale
+//! build                      the build that a locale's file is of
+//! ```
+//!
+//! `locale` and a tag start a locale's section, whose records follow it. `und`
+//! is root, whose section has a record of every key. In a list of six forms,
+//! they are those of zero, one, two, few, many and other, "" for a form that
+//! CLDR does not have.
+//!
+//! ```text
+//! numbering                  the default system and the native one
+//! min-grouping               n
+//! symbols                    system; decimal, group, percent, plus, minus,
+//!                            infinity, nan
+//! decimal, percent           system, pattern
+//! list                       type (`or-short`); start, middle, end, two
+//! genders, cases             the values that nouns take
+//! currency-symbol, currency-narrow    code, symbol
+//! currency-names             code, six forms
+//! currency-pattern           system; standard, accounting, each followed by the
+//!                            one for a symbol that ends in a letter
+//! currency-unit              six forms of an amount with its currency's name
+//! months, days, day-periods  context and width (`format-wide`), the names
+//! eras                       width, before, after
+//! date-format, time-format, datetime-format    style, pattern
+//! skeleton                   skeleton, pattern
+//! gmt                        format, the one of zero, hour format
+//! relative                   unit, the words for -2, -1, 0, 1 and 2 of it
+//! relative-future, relative-past    unit, six forms
+//! duration-unit              unit and width (`hour-long`), six forms
+//! collation-default          the type a tag that names none takes
+//! collation                  type, the length of the table after the line
+//! ```
 
 use std::collections::{BTreeMap, HashMap};
 use std::sync::Arc;
@@ -14,11 +67,10 @@ pub(crate) const DEFAULT_CURRENCY_DIGITS: i64 = 2;
 /// The locale every lookup ends at.
 pub(crate) const ROOT: &str = "und";
 
-/// The version of the format.
-pub(crate) const VERSION: &str = "7";
+/// The version of the bundle's format.
+pub const FORMAT_VERSION: &str = "7";
 
-/// A decoded CLDR bundle. The bundle is the one an image carries, which
-/// internal/cldrdata writes and whose package doc gives the format.
+/// A decoded CLDR bundle, such as the one an image carries.
 #[derive(Debug, Default)]
 pub struct Data {
     /// The release of CLDR.
@@ -92,8 +144,8 @@ impl Data {
     /// Adds what a bundle holds to the data.
     pub fn read(&mut self, bundle: &[u8]) -> Result<(), String> {
         let (header, mut rest) = cut(bundle, b'\n');
-        if header != format!("nomi-cldr\t{VERSION}").as_bytes() {
-            return Err(format!("not a version {VERSION} CLDR blob"));
+        if header != format!("nomi-cldr\t{FORMAT_VERSION}").as_bytes() {
+            return Err(format!("not a version {FORMAT_VERSION} CLDR blob"));
         }
         let mut released = false;
         // The locale the records are of.
@@ -262,7 +314,7 @@ impl Section {
 /// A locale the program does not carry has the program's own locale's before
 /// root's.
 #[derive(Clone)]
-pub(crate) struct Records<'a> {
+pub struct Records<'a> {
     sections: Vec<&'a Section>,
 }
 
@@ -271,7 +323,7 @@ impl<'a> Records<'a> {
         Records::along(data, &chain(data, locale, Inheritance::Main))
     }
 
-    pub fn along(data: &'a Data, chain: &[String]) -> Records<'a> {
+    pub(crate) fn along(data: &'a Data, chain: &[String]) -> Records<'a> {
         let tags = chain.iter().map(String::as_str);
         let tags = tags.chain(data.source_of(chain)).chain([ROOT]);
         Records {

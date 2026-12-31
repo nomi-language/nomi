@@ -28,8 +28,8 @@ pub fn shared() -> &'static Sources {
 
 /// CLDR's data that every locale's needs, and each locale's.
 const LOCALES: [&[u8]; 2] = [
-    include_bytes!("../../../internal/cldrfull/root.cldr"),
-    include_bytes!("../../../internal/cldrfull/locales.cldr"),
+    include_bytes!("../../nomi-locale/data/root.cldr"),
+    include_bytes!("../../nomi-locale/data/locales.cldr"),
 ];
 
 /// Every locale's data, as an image carries it.
@@ -43,7 +43,7 @@ fn every_locale() -> Vec<u8> {
 
 /// The large collation tables, of Chinese and Korean, which only a program
 /// that lists those locales carries.
-const COLLATION: &[u8] = include_bytes!("../../../internal/cldrfull/collation-cjk.cldr");
+const COLLATION: &[u8] = include_bytes!("../../nomi-locale/data/collation-cjk.cldr");
 
 /// The data that the image of a program with this manifest carries: what the
 /// locales that it lists reach, or every locale's when it lists none.

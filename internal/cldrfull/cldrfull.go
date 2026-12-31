@@ -1,12 +1,12 @@
 package cldrfull
 
 import (
-	_ "embed"
 	"strings"
 	"sync"
 
 	"github.com/nomi-language/nomi/internal/cldrdata"
 	"github.com/nomi-language/nomi/internal/stdlocale"
+	"github.com/nomi-language/nomi/rust/nomi-locale/data"
 )
 
 // Resolver is the date-time pattern generator a bundle with skeletons
@@ -16,15 +16,6 @@ var Resolver func(d *cldrdata.Data, tag, skeleton string) string
 
 //go:generate go run ../cldrgen/gen
 
-//go:embed root.cldr
-var rootBlob []byte
-
-//go:embed locales.cldr
-var localesBlob []byte
-
-//go:embed collation-cjk.cldr
-var cjkBlob []byte
-
 func init() { cldrdata.SetDefault(Full) }
 
 // Full is every locale's data, decoded once: what a program that lists no
@@ -32,7 +23,7 @@ func init() { cldrdata.SetDefault(Full) }
 // tailorings, which a program carries only when it lists those locales, so
 // such a program sorts Chinese and Korean in the root order.
 var Full = sync.OnceValue(func() *cldrdata.Data {
-	d, err := cldrdata.Decode(rootBlob, localesBlob)
+	d, err := cldrdata.Decode(data.Root, data.Locales)
 	if err != nil {
 		panic("cldrfull: the compiled-in CLDR data does not decode: " + err.Error())
 	}
@@ -42,7 +33,7 @@ var Full = sync.OnceValue(func() *cldrdata.Data {
 // fullWithCJK is Full with the large collation tailorings, which bundles
 // for listed locales are cut from.
 var fullWithCJK = sync.OnceValue(func() *cldrdata.Data {
-	d, err := cldrdata.Decode(rootBlob, localesBlob, cjkBlob)
+	d, err := cldrdata.Decode(data.Root, data.Locales, data.CollationCJK)
 	if err != nil {
 		panic("cldrfull: the compiled-in CLDR data does not decode: " + err.Error())
 	}
@@ -51,7 +42,9 @@ var fullWithCJK = sync.OnceValue(func() *cldrdata.Data {
 
 // Sizes are the compiled-in blobs' sizes in bytes: the root, the locales
 // and the large collation tailorings.
-func Sizes() (root, locales, cjk int) { return len(rootBlob), len(localesBlob), len(cjkBlob) }
+func Sizes() (root, locales, cjk int) {
+	return len(data.Root), len(data.Locales), len(data.CollationCJK)
+}
 
 // Bundle is the data a program carries: locales (canonical tags; nil for
 // every locale) cut to parts, as cldrdata.Data.Select writes it. skeletons,

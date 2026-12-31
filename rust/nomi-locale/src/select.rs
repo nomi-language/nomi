@@ -3,7 +3,7 @@
 
 use std::collections::{BTreeMap, BTreeSet, HashSet};
 
-use crate::data::{Data, Records, DEFAULT_CURRENCY_DIGITS, ROOT, VERSION};
+use crate::data::{Data, Records, DEFAULT_CURRENCY_DIGITS, FORMAT_VERSION, ROOT};
 use crate::locale::{chain, Inheritance};
 
 /// The value of a record: its fields after its key, or the bytes of a table.
@@ -24,7 +24,7 @@ impl Data {
             out.extend(fields.join("\t").as_bytes());
             out.push(b'\n');
         };
-        line(&["nomi-cldr", VERSION]);
+        line(&["nomi-cldr", FORMAT_VERSION]);
         line(&["cldr", self.release()]);
         if locales.iter().any(|x| x == source) {
             line(&["source", source]);

@@ -9,11 +9,11 @@ import (
 	"github.com/nomi-language/nomi/internal/cldrdata"
 )
 
-// full is the root data internal/cldrfull compiles in, read from its file:
+// full is the root data cldrfull compiles in, read from its file:
 // cldrfull imports this package, so its test cannot import cldrfull.
 func full(t *testing.T) *cldrdata.Data {
 	t.Helper()
-	blob, err := os.ReadFile("../cldrfull/root.cldr")
+	blob, err := os.ReadFile("../../rust/nomi-locale/data/root.cldr")
 	if err != nil {
 		t.Fatal(err)
 	}
