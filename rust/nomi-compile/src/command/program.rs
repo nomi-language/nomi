@@ -256,7 +256,9 @@ pub(crate) fn missing_of(
             }),
             line => Pos::new(line as u32, x.pos.col as u32),
         };
-        let message = format!("the body of {what} is not supported yet, so {what} cannot run");
+        let whole = || format!("the body of {what}");
+        let part = x.part.clone().unwrap_or_else(whole);
+        let message = format!("{part} is not supported yet, so {what} cannot run");
         let mut error = Report::new(&path, text, pos, message);
         error
             .hints

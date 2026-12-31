@@ -816,6 +816,14 @@ No crate has a place for the rest yet:
   implementation, or say that the effects are not determined. (`nomi-build`
   copies it, in `dispatched`.)
 
+- **`nomi check` does not end on impls that grow through a List and a Map.**
+  With `impl Up for List<T>`, whose function calls `Up.up({"a" => b}, n - 1)`,
+  and `impl Up for Map<K, T>`, whose function calls `Up.up([w], n - 1)`, each
+  asks for the other at a larger type. The limit on how large a type may be
+  (`typeInstSizeCap`) holds for a program's own types and for no List or Map.
+  It should refuse the program, as it does when both are structs of the
+  program. (`nomi-build` limits every type, and refuses it.)
+
 ## The debug adapter (`nomi-dap`)
 
 - **A relative `cwd` of a launch is applied twice** when `program` is relative

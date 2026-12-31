@@ -586,12 +586,27 @@ impl Builder<'_> {
         }
     }
 
+    /// What a message calls the function `of`: `Up.up for Box<Int>`, when it is
+    /// an impl's.
+    fn said(&self, of: &Instance) -> String {
+        let decl = self.tables.func(of.func);
+        if let Home::Impl(id) = decl.home {
+            let imp = self.tables.implementation(id);
+            if let Some(interface) = &imp.interface {
+                let ty = self.plain(self.tables.substitute(imp.receiver, &of.args));
+                let ty = spelled(self.tables, ty, true);
+                return format!("{interface}.{} for {ty}", decl.name);
+            }
+        }
+        decl.path.to_string()
+    }
+
     /// What says that `item` is not in the image.
     pub(crate) fn missing(&mut self, item: &Item, why: Gap) -> Missing {
-        let (what, pos) = match item {
+        let (what, mut pos) = match item {
             Item::Function(of) | Item::Default(of, _) | Item::Held(of) => {
                 let decl = self.tables.func(of.func);
-                (format!("`fn {}`", decl.path), decl.pos)
+                (format!("`fn {}`", self.said(of)), decl.pos)
             }
             Item::Ended(func) => {
                 let decl = self.tables.func(*func);
@@ -609,9 +624,14 @@ impl Builder<'_> {
             }
             _ => (format!("`{}`", self.named(item).0), Point::default()),
         };
+        let part = self.refused.take().map(|(at, part)| {
+            pos = at;
+            part
+        });
         Missing {
             name: self.name(item),
             what,
+            part,
             module: self.home(item),
             pos,
             why,
@@ -625,6 +645,7 @@ impl Builder<'_> {
         self.vals.clear();
         self.args.clear();
         self.body = None;
+        self.refused = None;
         self.generics.clear();
         self.instancing.clear();
         self.testing = matches!(item, Item::Test(_));
@@ -633,6 +654,9 @@ impl Builder<'_> {
         self.asker = asker.unwrap_or_else(|| self.checker.entry().into());
         let mut func = match item {
             Item::Function(of) => {
+                for &(_, ty) in &of.args {
+                    self.bounded(ty)?;
+                }
                 let body = self.enter_code(&Code::Function(of.func), &of.args)?;
                 let decl = self.tables.func(of.func);
                 let returns = self.plain(decl.result);

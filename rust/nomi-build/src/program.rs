@@ -70,9 +70,13 @@ pub struct Missing {
     pub name: String,
     /// The declaration that asks for it, as a message says it.
     pub what: String,
+    /// What of it cannot be lowered, `this struct literal`, when that is less
+    /// than the whole.
+    pub part: Option<String>,
     /// The module of that declaration.
     pub module: Str,
-    /// Where it is there. A test has no place here: its name is its own.
+    /// Where it is there, or where that part of it is. A test has no place
+    /// here: its name is its own.
     pub pos: Point,
     pub why: Gap,
 }

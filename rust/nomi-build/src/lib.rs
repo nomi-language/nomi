@@ -132,7 +132,9 @@
 //!
 //! What the builder cannot lower is an [`input::Gap`] with its reason, for
 //! the whole function. An image is still made, and a run that calls the
-//! function stops there. The locales a program lists are for the driver to
+//! function stops there. An impl that calls another at a larger type than its
+//! own, which calls it back at a larger one, asks for functions without end, so
+//! a type made of too many types is such a reason. The locales a program lists are for the driver to
 //! add, as are the contents of the files it embeds ([`program::Made::files`]).
 //!
 //! # What holds it
