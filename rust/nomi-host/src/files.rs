@@ -8,9 +8,9 @@
 //!
 //! A call that waits for the disk holds its thread until the disk answers.
 
-#[cfg(unix)]
+#[cfg(any(unix, target_os = "wasi"))]
 mod beneath;
-#[cfg(unix)]
+#[cfg(any(unix, target_os = "wasi"))]
 mod disk;
 mod memory;
 #[cfg(target_os = "macos")]
@@ -188,12 +188,12 @@ impl FileSystem {
 
     /// The operating system's. A relative path is under `cwd`, or under the
     /// process's working directory.
-    #[cfg(unix)]
+    #[cfg(any(unix, target_os = "wasi"))]
     pub fn disk(cwd: Option<String>) -> Shared<FileSystem> {
         FileSystem::of(Some(Box::new(disk::Disk::Whole(cwd))), false)
     }
 
-    #[cfg(not(unix))]
+    #[cfg(not(any(unix, target_os = "wasi")))]
     pub fn disk(_: Option<String>) -> Shared<FileSystem> {
         FileSystem::of(None, false)
     }

@@ -112,7 +112,7 @@ impl IoError {
     pub(crate) fn of(operation: &'static str, path: &str, error: &Error) -> IoError {
         let at = |kind| IoError::at(kind, path);
         // These two have no kind of their own.
-        if let Some(23 | 24) = error.raw_os_error() {
+        if error.raw_os_error().is_some_and(|x| TOO_MANY.contains(&x)) {
             return IoError::Bare(Bare::TooManyOpen);
         }
         match error.kind() {
@@ -213,9 +213,15 @@ pub(crate) fn reply<T: Answer>(did: Did<T>) -> Result<Reply, Halt> {
     settle(did).map(Reply::Value)
 }
 
+/// The codes of a process, and of a system, with as many open files as it may
+/// have.
+const TOO_MANY: [i32; 2] = if WASI { [33, 41] } else { [24, 23] };
+
 /// The names of the codes that are no other variant. Linux numbers four of
-/// them otherwise than macOS and the BSDs do.
-const CODES: &[(i32, &str)] = &[
+/// them otherwise than macOS and the BSDs do, and WASI each.
+const CODES: &[(i32, &str)] = if WASI { &OF_WASI } else { &OF_UNIX };
+
+const OF_UNIX: [(i32, &str); 14] = [
     (3, "ESRCH"),
     (4, "EINTR"),
     (5, "EIO"),
@@ -232,6 +238,24 @@ const CODES: &[(i32, &str)] = &[
     (if LINUX { 95 } else { 45 }, "ENOTSUP"),
 ];
 
+const OF_WASI: [(i32, &str); 14] = [
+    (71, "ESRCH"),
+    (27, "EINTR"),
+    (29, "EIO"),
+    (60, "ENXIO"),
+    (8, "EBADF"),
+    (6, "EAGAIN"),
+    (10, "EBUSY"),
+    (75, "EXDEV"),
+    (28, "EINVAL"),
+    (22, "EFBIG"),
+    (34, "EMLINK"),
+    (37, "ENAMETOOLONG"),
+    (32, "ELOOP"),
+    (58, "ENOTSUP"),
+];
+
+const WASI: bool = cfg!(target_os = "wasi");
 const LINUX: bool = cfg!(target_os = "linux");
 
 fn code_name(error: &Error) -> String {

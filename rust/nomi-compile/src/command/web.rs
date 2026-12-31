@@ -11,23 +11,25 @@
 
 use std::path::{Path, PathBuf};
 
-use nomi_effects::{class_uses, unsupported, Class};
+use nomi_effects::{class_uses, Class};
 use nomi_project::{files as projects, manifest};
+use nomi_vm::section_length;
 
-use super::build::{found, image_of, write_whole};
+use super::build::{beyond, bytes_of, image_of, write_whole};
 use super::files::{refusal, shown, whole};
 use super::program::Unmade;
+use super::wasi::Module;
 use super::{refused, say, Ended, Standard};
 
 pub(super) mod serve;
 
-/// Names the module of the engine.
-const ENGINE: &str = "NOMI_ENGINE_WEB";
-
-const MODULE: &str = "nomi-engine-web.wasm";
-
-/// How the module is built, for one who has none.
-const BUILDS_IT: &str = "build it in a checkout of Nomi with `cargo build --release --manifest-path rust/Cargo.toml --target wasm32-wasip1 -p nomi-page`, which needs `rustup target add wasm32-wasip1`, and put it beside nomi";
+/// The engine for a page.
+const ENGINE: Module = Module {
+    variable: "NOMI_ENGINE_WEB",
+    file: "nomi-engine-web.wasm",
+    package: "nomi-page",
+    what: "--web",
+};
 
 /// The section of `app.wasm` that has the program's image
 /// (`vmrunner.WasmSectionName`).
@@ -149,20 +151,16 @@ fn files_of(entry: &Path, allowed: &[String]) -> Result<Vec<(String, Vec<u8>)>, 
         let what = "--web for a program that uses std::compiler";
         return Err(refused("nomi build", what).into());
     }
-    let lacks = LACKS.into_iter();
-    let lacks: Vec<_> = lacks
-        .filter(|x| allowed.iter().all(|y| y != x.name()))
-        .collect();
-    let uses = class_uses(&image.image, true, &lacks);
-    if let Some(why) = unsupported("nomi build --web", "js/wasm", &shown(entry), &uses) {
+    let on = ("nomi build --web", "js/wasm", &LACKS[..]);
+    if let Some(why) = beyond(on, &image, entry, allowed) {
         return Err(why.into());
     }
     let reaches = |class| !class_uses(&image.image, true, &[class]).is_empty();
     if reaches(Class::Files) {
         say(Standard::Error, FILES_NOTE);
     }
-    let mut app = engine().map_err(own)?;
-    add_section(&mut app, &image.bytes().map_err(own)?);
+    let mut app = ENGINE.read().map_err(own)?;
+    add_section(&mut app, &bytes_of(&image)?);
     let title = title(entry);
     let mut files = vec![
         ("app.wasm".to_string(), app),
@@ -183,33 +181,11 @@ fn title(entry: &Path) -> String {
     name.strip_suffix(".nomi").unwrap_or(&name).to_string()
 }
 
-/// The octets of the engine's module.
-fn engine() -> Result<Vec<u8>, String> {
-    let path = found(ENGINE, MODULE, Path::is_file)?;
-    let path = path.ok_or_else(|| {
-        format!("no {MODULE} beside nomi-rs or on PATH, which --web needs; {ENGINE} can name it, or {BUILDS_IT}")
-    })?;
-    let module = std::fs::read(&path).map_err(|e| refusal("open", &path, &e))?;
-    match module.starts_with(b"\0asm") {
-        true => Ok(module),
-        false => Err(format!("{} is not a WebAssembly module", path.display())),
-    }
-}
-
 /// Adds a custom section that holds `image` to a module.
 fn add_section(module: &mut Vec<u8>, image: &[u8]) {
-    let sized = |mut n: usize| {
-        let mut out = Vec::new();
-        while n > 0x7f {
-            out.push(n as u8 | 0x80);
-            n >>= 7;
-        }
-        out.push(n as u8);
-        out
-    };
-    let name = [&sized(SECTION.len()), SECTION.as_bytes()].concat();
+    let name = [&section_length(SECTION.len()), SECTION.as_bytes()].concat();
     module.push(0);
-    module.extend(sized(name.len() + image.len()));
+    module.extend(section_length(name.len() + image.len()));
     module.extend(name);
     module.extend(image);
 }

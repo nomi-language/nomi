@@ -1764,6 +1764,13 @@ module.
 $ node nomi-node.mjs hello.wasm [args...]
 ```
 
+The `nomi` built from `rust/` builds `wasip1/wasm` alone of the two, over the
+Rust engine. A module holds a program of any size that its memory of 1 GiB
+has room for. A program that uses `std::compiler` is refused. It takes the
+engine from `nomi-engine.wasm`, beside `nomi` or on `PATH`, or from the file
+that `NOMI_ENGINE_WASI` names. `make build-cli` installs it when Rust has the
+target `wasm32-wasip1`.
+
 ### Effect classes
 
 A std host function that acts outside the program in a way some target

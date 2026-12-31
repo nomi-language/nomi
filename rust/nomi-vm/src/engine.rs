@@ -18,7 +18,9 @@
 //! (this crate's documentation, "The debugger's protocol").
 //!
 //! An engine that `nomi build` attached a program to runs that program as `run`
-//! does, and every argument is the program's. `NOMI_PROFILE` profiles it.
+//! does, and every argument is the program's. `NOMI_PROFILE` profiles it. Built
+//! for WebAssembly the engine is `nomi-engine.wasm`, a command of a WASI runtime,
+//! which has the program in its memory.
 //!
 //! `nomi-engine-compiler` is the same command in a binary that has the
 //! compiler, which it registers first ([`nomi_host::compile_with`]).
@@ -34,9 +36,11 @@ use std::sync::Arc;
 
 use crate::debug::base;
 use crate::{
-    attached_image, debug_over, run_listed_tests, run_on, write_standard, Clock, Host, Outcome,
-    Pace, Program, Ran, Record, Standard, Wires,
+    attached_image, attached_to_module, run_listed_tests, run_on, write_standard, Clock, Host,
+    Outcome, Pace, Program, Ran, Record, Standard,
 };
+#[cfg(unix)]
+use crate::{debug_over, Wires};
 
 const USAGE: &str = "usage: nomi-engine run <image> [args]\n       nomi-engine debug <image> [args]\n       nomi-engine test <directory>\n       nomi-engine [--workers <n>] <record directory>";
 
@@ -86,8 +90,11 @@ fn read(image: &OsString) -> Result<Vec<u8>, String> {
 }
 
 /// The program `nomi build` attached to this executable. An executable that
-/// cannot be found or read has none, as on a WASI host.
+/// cannot be found or read has none.
 fn attached() -> Result<Option<Vec<u8>>, String> {
+    if cfg!(target_family = "wasm") {
+        return Ok(attached_to_module().map(<[u8]>::to_vec));
+    }
     let exe = std::env::current_exe().and_then(File::open);
     exe.map_or(Ok(None), |mut exe| attached_image(&mut exe))
 }

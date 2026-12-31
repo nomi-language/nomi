@@ -2,9 +2,14 @@
 //! the executable's own bytes come the image and a trailer of 24 bytes: where
 //! the image starts, its length, each a `u64` with its low byte first, and
 //! [`MAGIC`]. It is the trailer of an executable with the Go VM
-//! (`vmrunner.Trailer`).
+//! (`vmrunner.Trailer`). A module of WebAssembly has the image in its memory
+//! ([`attach_to_module`]).
 
 use std::io::{self, Read, Seek, SeekFrom};
+
+pub use module::{attach_to_module, attached_to_module, number as section_length};
+
+mod module;
 
 const MAGIC: [u8; 8] = *b"NOMIEXE\x01";
 const TRAILER: u64 = 24;

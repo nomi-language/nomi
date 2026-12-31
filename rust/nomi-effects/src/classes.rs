@@ -177,9 +177,14 @@ pub fn unsupported(command: &str, target: &str, entry: &str, uses: &[ClassUse]) 
     }
     if !allow.is_empty() {
         let allow = allow.join(" ");
-        out += &format!(
-            "hint: pass {allow} to build anyway; the calls then answer Err(.Unsupported{{...}})\n"
-        );
+        let (pass, then) = match command.contains("--web") {
+            true => ("pass", " "),
+            false => (
+                "build for your platform without --target, or pass",
+                "\n      ",
+            ),
+        };
+        out += &format!("hint: {pass} {allow}{then}to build anyway; the calls then answer Err(.Unsupported{{...}})\n");
     }
     out.pop();
     Some(out)

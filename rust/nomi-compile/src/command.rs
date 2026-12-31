@@ -25,6 +25,7 @@ pub use program::programs_checked;
 pub(crate) use program::{missing, Needs};
 pub mod run;
 pub mod test;
+mod wasi;
 pub mod watch;
 mod web;
 

@@ -21,6 +21,11 @@ use std::time::{Duration, Instant};
 
 use serde_json::{json, Value};
 
+use support::{has_node, module, Dir};
+
+#[path = "../support/mod.rs"]
+mod support;
+
 const HELLO: &str = r#"import std::io
 
 fn main()
@@ -201,110 +206,12 @@ end
 
 /// The engine's module, or None when it cannot be built here.
 fn engine() -> Option<&'static Path> {
-    static ENGINE: LazyLock<Option<PathBuf>> = LazyLock::new(|| {
-        if let Some(engine) = std::env::var_os("NOMI_ENGINE_WEB") {
-            return Some(engine.into());
-        }
-        let root = Command::new("rustc").args(["--print", "sysroot"]).output();
-        let root = String::from_utf8(root.ok()?.stdout).ok()?;
-        if !Path::new(root.trim())
-            .join("lib/rustlib/wasm32-wasip1")
-            .is_dir()
-        {
-            return None;
-        }
-        let made = Path::new(env!("CARGO_BIN_EXE_nomi-rs"));
-        let target = made.ancestors().nth(2).expect("a target directory");
-        let mut cargo = Command::new(env!("CARGO"));
-        cargo
-            .args(["build", "--quiet", "--manifest-path"])
-            .arg(concat!(env!("CARGO_MANIFEST_DIR"), "/../Cargo.toml"))
-            .args(["-p", "nomi-page", "--target", "wasm32-wasip1"])
-            .arg("--target-dir")
-            .arg(target);
-        let mut profile = "debug";
-        if cfg!(debug_assertions) {
-            // With none of it, a program's frames are too many for the stack.
-            cargo.env("CARGO_PROFILE_DEV_OPT_LEVEL", "1");
-        } else {
-            cargo.arg("--release");
-            profile = "release";
-        }
-        assert!(cargo.status().expect("cargo runs").success());
-        let dir = target.join("wasm32-wasip1").join(profile);
-        Some(dir.join("nomi-engine-web.wasm"))
-    });
-    let engine = ENGINE.as_deref();
-    if engine.is_none() {
-        println!("no wasm32-wasip1 to build the engine for, so this checks nothing");
-    }
-    engine
+    static ENGINE: LazyLock<Option<PathBuf>> =
+        LazyLock::new(|| module(ENGINE_WEB, "nomi-page", "nomi-engine-web.wasm"));
+    ENGINE.as_deref()
 }
 
-/// A directory of a test's own, which is removed after it.
-struct Dir(PathBuf);
-
-impl Dir {
-    fn new(name: &str) -> Dir {
-        let dir = Path::new(env!("CARGO_TARGET_TMPDIR")).join(format!("web-{name}"));
-        let _ = std::fs::remove_dir_all(&dir);
-        std::fs::create_dir_all(&dir).unwrap();
-        Dir(dir.canonicalize().unwrap())
-    }
-
-    fn write(&self, name: &str, text: &str) {
-        let path = self.0.join(name);
-        std::fs::create_dir_all(path.parent().unwrap()).unwrap();
-        std::fs::write(path, text).unwrap();
-    }
-
-    fn read(&self, name: &str) -> String {
-        std::fs::read_to_string(self.0.join(name)).unwrap_or_else(|why| panic!("{name}: {why}"))
-    }
-
-    fn nomi(&self, engine: &Path, args: &[&str]) -> Command {
-        let mut command = Command::new(env!("CARGO_BIN_EXE_nomi-rs"));
-        for name in ["HOME", "XDG_CONFIG_HOME", "XDG_DATA_HOME", "XDG_CACHE_HOME"] {
-            command.env(name, self.0.join(".home"));
-        }
-        command.env("NOMI_ENGINE_WEB", engine);
-        command.env("NOMI_ARTIFACT_CACHE", "off");
-        command.env("NOMI_BROWSER", "none");
-        command.env_remove("NAME").args(args).current_dir(&self.0);
-        command
-    }
-
-    /// What a command prints to standard error, and its status.
-    fn does(&self, engine: &Path, args: &[&str]) -> (i32, String) {
-        let Output { status, stderr, .. } = self.nomi(engine, args).output().unwrap();
-        let said = String::from_utf8(stderr).unwrap();
-        (status.code().unwrap(), said)
-    }
-
-    /// The path of every file below `name`.
-    fn files(&self, name: &str) -> BTreeSet<String> {
-        let root = self.0.join(name);
-        let (mut out, mut dirs) = (BTreeSet::new(), vec![root.clone()]);
-        while let Some(dir) = dirs.pop() {
-            for entry in std::fs::read_dir(dir).unwrap() {
-                let path = entry.unwrap().path();
-                if path.is_dir() {
-                    dirs.push(path);
-                } else {
-                    let name = path.strip_prefix(&root).unwrap().to_str().unwrap();
-                    out.insert(name.replace('\\', "/"));
-                }
-            }
-        }
-        out
-    }
-}
-
-impl Drop for Dir {
-    fn drop(&mut self) {
-        let _ = std::fs::remove_dir_all(&self.0);
-    }
-}
+const ENGINE_WEB: &str = "NOMI_ENGINE_WEB";
 
 /// What a build writes.
 const WRITTEN: [&str; 11] = [
@@ -324,7 +231,7 @@ const WRITTEN: [&str; 11] = [
 #[test]
 fn a_build_writes_a_folder_that_is_whole() {
     let Some(engine) = engine() else { return };
-    let dir = Dir::new("folder");
+    let dir = Dir::new(ENGINE_WEB, "folder");
     dir.write("hello.nomi", HELLO);
     dir.write("draw.nomi", DRAW);
     dir.write("web/img/logo.svg", "<svg/>");
@@ -372,7 +279,7 @@ fn a_build_writes_a_folder_that_is_whole() {
 #[test]
 fn a_build_refuses_what_a_page_cannot_have() {
     let Some(engine) = engine() else { return };
-    let dir = Dir::new("refusals");
+    let dir = Dir::new(ENGINE_WEB, "refusals");
     for (name, text) in [
         ("hello.nomi", HELLO),
         ("serves.nomi", SERVES),
@@ -417,16 +324,6 @@ hint: pass --allow-unsupported connect to build anyway; the calls then answer Er
     assert_eq!(dir.files(""), had);
 }
 
-/// Whether there is a Node to run a folder.
-fn has_node() -> bool {
-    let node = Command::new("node").arg("--version").output();
-    let has = node.is_ok_and(|x| x.status.success());
-    if !has {
-        println!("no node on PATH, so this checks nothing");
-    }
-    has
-}
-
 /// What `harness`, a script that takes one argument of JSON, answers.
 fn harnessed(harness: &str, asked: Value) -> Value {
     let dir = concat!(env!("CARGO_MANIFEST_DIR"), "/../../cmd/nomi/testdata/web");
@@ -445,7 +342,7 @@ fn harnessed(harness: &str, asked: Value) -> Value {
 #[test]
 fn a_page_calls_exported_functions() {
     let Some(engine) = engine() else { return };
-    let dir = Dir::new("calls");
+    let dir = Dir::new(ENGINE_WEB, "calls");
     for (name, text) in [("game", GAME), ("both", BOTH), ("fails", FAILS)] {
         let file = format!("{name}.nomi");
         dir.write(&file, text);
@@ -527,7 +424,7 @@ fn a_program_runs_from_its_folder() {
     if !has_node() {
         return;
     }
-    let dir = Dir::new("node");
+    let dir = Dir::new(ENGINE_WEB, "node");
     for (name, text) in [
         ("hello", HELLO),
         ("startup", STARTUP),
@@ -727,7 +624,7 @@ static SERVES_ONE: Mutex<()> = Mutex::new(());
 fn a_program_is_served_and_built_again() {
     let _one = SERVES_ONE.lock().unwrap_or_else(PoisonError::into_inner);
     let Some(engine) = engine() else { return };
-    let dir = Dir::new("serve");
+    let dir = Dir::new(ENGINE_WEB, "serve");
     let program = |text: &str| {
         format!("import\n    std::io\n    words\nend\n\nfn main()\n    io.print(\"{text}\")\n    io.print(words.word())\nend\n")
     };
@@ -819,7 +716,7 @@ fn a_program_is_served_and_built_again() {
 fn a_program_that_draws_is_served() {
     let _one = SERVES_ONE.lock().unwrap_or_else(PoisonError::into_inner);
     let Some(engine) = engine() else { return };
-    let dir = Dir::new("draws");
+    let dir = Dir::new(ENGINE_WEB, "draws");
     dir.write("draw.nomi", DRAW);
     let why = "this program draws on a screen, which a";
     for args in [&["run", "draw.nomi", "more"][..], &["build", "draw.nomi"]] {
@@ -844,7 +741,7 @@ fn a_program_that_draws_is_served() {
 fn a_program_that_is_broken_at_first_is_served_once_it_is_not() {
     let _one = SERVES_ONE.lock().unwrap_or_else(PoisonError::into_inner);
     let Some(engine) = engine() else { return };
-    let dir = Dir::new("broken");
+    let dir = Dir::new(ENGINE_WEB, "broken");
     dir.write("broken.nomi", "fn main()\n    undefined_name()\nend\n");
     let server = Server::start(dir.nomi(engine, &["run", "--web", "--port=0", "broken.nomi"]));
     let mut state = server.states();

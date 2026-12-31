@@ -124,6 +124,9 @@ Add an entry whenever a port copies behavior that looks like a defect.
   directory with another.
 - `fs.list` names an entry that is not UTF-8 with one U+FFFD for a run of bad
   bytes, where its doc comment says one for each bad sequence.
+- `fs.list` of a file answers `Other` with the code `EBADF` in a WASI module
+  under wasmtime, where another system's answers `NotADirectory`. The host is
+  what says it, and the file should be looked at first.
 - `fs.set_times` keeps the low 64 bits of a time's nanoseconds, so one after
   the year 2262 becomes another time. It should be refused.
 - A sandbox takes `b.txt/../new` when `b.txt` is a file or is missing, and

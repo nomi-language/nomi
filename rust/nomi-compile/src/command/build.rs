@@ -13,7 +13,8 @@ use nomi_vm::attached_trailer;
 
 use super::files::{self, shown};
 use super::program::{self, Checked, For, Unmade};
-use super::{is_flag, refused, say, takes_all_calls, unknown_flag, web, Ended, Standard, Words};
+use super::{is_flag, refused, say, takes_all_calls, unknown_flag, wasi, web};
+use super::{Ended, Standard, Words};
 use crate::typescript::for_page;
 use crate::Compiled;
 
@@ -32,13 +33,22 @@ const ENGINE: &str = "NOMI_ENGINE_BIN";
 struct Options {
     path: String,
     out: Option<String>,
-    /// Whether it is built for a page, with the folder that `--static` names.
-    web: Option<Option<String>>,
+    form: Form,
     /// What `--allow-unsupported` names.
     allowed: Vec<String>,
-    /// Whether only the image is written, which is what a check of the
-    /// compiler reads. The Go command has no such flag.
-    is_image: bool,
+}
+
+/// What a build writes.
+enum Form {
+    /// An executable of this machine.
+    Executable,
+    /// A module that a WASI runtime runs.
+    Wasi,
+    /// A folder for a page, with the folder that `--static` names.
+    Web(Option<String>),
+    /// The image alone, which is what a check of the compiler reads. The Go
+    /// command has no flag for it.
+    Image,
 }
 
 fn options(args: &[String]) -> Result<Options, String> {
@@ -92,15 +102,22 @@ fn options(args: &[String]) -> Result<Options, String> {
         (_, true, _, Some(x)) if x != "js/wasm" => {
             format!("nomi build: --web builds for js/wasm, so it cannot take --target {x}")
         }
-        (_, false, _, Some(x)) if *x != host => refused("nomi build", &format!("--target {x}")),
+        (_, false, _, Some(x)) if *x != host && x != wasi::TARGET => {
+            refused("nomi build", &format!("--target {x}"))
+        }
         _ => {
+            let form = match &target {
+                _ if web => Form::Web(folder),
+                _ if is_image => Form::Image,
+                Some(x) if x == wasi::TARGET => Form::Wasi,
+                _ => Form::Executable,
+            };
             return Ok(Options {
                 path: path.unwrap_or_else(files::here),
                 out,
-                web: web.then_some(folder),
+                form,
                 allowed,
-                is_image,
-            })
+            });
         }
     };
     Err(wrong)
@@ -128,53 +145,64 @@ pub fn build(args: &[String]) -> Ended {
     let Options {
         path,
         out,
-        web,
+        form,
         allowed,
-        is_image,
     } = options(args)?;
-    if let Some(folder) = web {
-        let out = out.unwrap_or_else(|| format!("{}-web", name_of(&path)));
-        let entry = files::program("build", USAGE, &path)?;
-        return web::build(&entry, folder.as_deref(), Path::new(&out), &allowed);
-    }
-    let out = PathBuf::from(out.unwrap_or_else(|| match is_image {
-        true => format!("{}.image", name_of(&path)),
-        false => format!("{}{}", name_of(&path), std::env::consts::EXE_SUFFIX),
-    }));
+    let suffix = match form {
+        Form::Executable => std::env::consts::EXE_SUFFIX,
+        Form::Wasi => ".wasm",
+        Form::Web(_) => "-web",
+        Form::Image => ".image",
+    };
+    let out = PathBuf::from(out.unwrap_or_else(|| name_of(&path) + suffix));
     let entry = files::program("build", USAGE, &path)?;
+    if let Form::Web(folder) = form {
+        return web::build(&entry, folder.as_deref(), &out, &allowed);
+    }
     if out.is_dir() {
         let out = out.display();
         return Err(format!("nomi build: {out} is a directory, so the program cannot be written there; name the file to write with -o"));
     }
-    let image = match image_of(&entry, false) {
-        Ok((image, _)) => image,
+    let made = match form {
+        Form::Wasi => wasi::module_of(&entry, &allowed),
+        Form::Image => image_of(&entry, false).and_then(|x| Ok(vec![bytes_of(&x.0)?])),
+        _ => executable_of(&entry),
+    };
+    let parts = match made {
+        Ok(parts) => parts,
         Err(why) => {
             say(Standard::Error, &why.text());
             return Ok(why.status());
         }
     };
+    let parts: Vec<&[u8]> = parts.iter().map(Vec::as_slice).collect();
+    let wrote = write_whole(&out, &parts, !matches!(form, Form::Image));
+    wrote.map_err(|e| format!("nomi build: {}", files::refusal("open", &out, &e)))?;
+    Ok(0)
+}
+
+/// The octets of an image that a build writes.
+pub(super) fn bytes_of(image: &Compiled) -> Result<Vec<u8>, Unmade> {
+    let octets = image.bytes();
+    octets.map_err(|why| Unmade::Other(format!("nomi build: {why}")))
+}
+
+/// The parts of the executable of the program in the file at `entry`.
+fn executable_of(entry: &Path) -> Result<Vec<Vec<u8>>, Unmade> {
+    let (image, _) = image_of(entry, false)?;
     let command = format!("nomi build --target {}", host());
-    if let Some(why) = draws(&command, &image, &entry) {
-        return Err(why);
+    if let Some(why) = draws(&command, &image, entry) {
+        return Err(why.into());
     }
     // Only the image of a program that uses std::compiler names a root.
     let compiles = !image.image[image.image.root].is_empty();
-    let image = image.bytes().map_err(|why| format!("nomi build: {why}"))?;
-    let engine = match is_image {
-        true => Vec::new(),
-        false => {
-            let engine = engine(compiles).map_err(|why| format!("nomi build: {why}"))?;
-            let read = std::fs::read(&engine);
-            read.map_err(|e| format!("nomi build: {}", files::refusal("open", &engine, &e)))?
-        }
-    };
-    let trailer = match is_image {
-        true => Vec::new(),
-        false => attached_trailer(engine.len() as u64, image.len() as u64),
-    };
-    let wrote = write_whole(&out, &[&engine, &image, &trailer], !is_image);
-    wrote.map_err(|e| format!("nomi build: {}", files::refusal("open", &out, &e)))?;
-    Ok(0)
+    let own = |why: String| Unmade::Other(format!("nomi build: {why}"));
+    let image = bytes_of(&image)?;
+    let engine = engine(compiles).map_err(own)?;
+    let read = std::fs::read(&engine);
+    let engine = read.map_err(|e| own(files::refusal("open", &engine, &e)))?;
+    let trailer = attached_trailer(engine.len() as u64, image.len() as u64);
+    Ok(vec![engine, image, trailer])
 }
 
 /// The refusal by `command` of the program in the file at `entry` when it
@@ -182,6 +210,22 @@ pub fn build(args: &[String]) -> Ended {
 pub(super) fn draws(command: &str, image: &Compiled, entry: &Path) -> Option<String> {
     let uses = class_uses(&image.image, false, &[Class::Display]);
     unsupported(command, &host(), &shown(entry), &uses)
+}
+
+/// The refusal by `command` of a module for `target` when the program calls
+/// what is of a class that the target `lacks` and that is not `allowed`.
+pub(super) fn beyond(
+    (command, target, lacks): (&str, &str, &[Class]),
+    image: &Compiled,
+    entry: &Path,
+    allowed: &[String],
+) -> Option<String> {
+    let lacks = lacks.iter().copied();
+    let lacks: Vec<_> = lacks
+        .filter(|x| allowed.iter().all(|y| y != x.name()))
+        .collect();
+    let uses = class_uses(&image.image, true, &lacks);
+    unsupported(command, target, &shown(entry), &uses)
 }
 
 /// The image that a build of the program in the file at `entry` writes, for a

@@ -402,7 +402,9 @@ mod types;
 mod within;
 mod world;
 
-pub use attached::{attached_image, attached_trailer};
+pub use attached::{
+    attach_to_module, attached_image, attached_to_module, attached_trailer, section_length,
+};
 pub use capture::{CaptureView, ReplayView};
 pub use debug::{
     debug_over, read_path, Arrival, Breakpoint, Captured, Child, DebugSession, DebugThread,
