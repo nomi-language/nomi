@@ -10,8 +10,8 @@
 # T <transcript line>, verbatim
 population corpus
 what one record per .nomi file under tests/, run as the command that owns it would: `nomi test` when the file declares tests, `nomi run` otherwise. N is its case count, each `subtests` row a case.
-records 766
-declared-cases 4407
+records 767
+declared-cases 4414
 failing 0
 C 01-foundations/block_scoping/block_scoping_test.nomi
 E 0
@@ -4347,6 +4347,19 @@ T ok <root>/tests/16-concurrency/concurrent_runtime_test.nomi :: a timeout cance
 T ok <root>/tests/16-concurrency/concurrent_runtime_test.nomi :: sibling cancellation is observable under a virtual clock / a short-circuit cancels its siblings instead of waiting for them
 T ok <root>/tests/16-concurrency/concurrent_runtime_test.nomi :: sibling cancellation is observable under a virtual clock / cancellation reaches tasks nested inside a canceled sibling
 T test result: ok. 6 passed, 0 failed
+T
+C 16-concurrency/deferred_calls_run_whole_test.nomi
+E 0
+N 7
+H 0140a0e56cc8dc36cd729a6c304d0f9abf6df47861e72c51be7ca7937b3a6aa5
+T ok <root>/tests/16-concurrency/deferred_calls_run_whole_test.nomi :: a deferred call runs whole / when a cancel comes while it runs at the end of a function
+T ok <root>/tests/16-concurrency/deferred_calls_run_whole_test.nomi :: a deferred call runs whole / when a cancel is pending as it starts
+T ok <root>/tests/16-concurrency/deferred_calls_run_whole_test.nomi :: a deferred call runs whole / when a cancel comes while it runs at the end of a block in a function
+T ok <root>/tests/16-concurrency/deferred_calls_run_whole_test.nomi :: a deferred call runs whole / when a cancel comes while it runs at a `return`
+T ok <root>/tests/16-concurrency/deferred_calls_run_whole_test.nomi :: a deferred call runs whole / when a cancel comes while it runs on an error
+T ok <root>/tests/16-concurrency/deferred_calls_run_whole_test.nomi :: a deferred call runs whole / when a time limit runs out while it runs
+T ok <root>/tests/16-concurrency/deferred_calls_run_whole_test.nomi :: the end of a `concurrent` block is no deferred call / a cancel ends its wait for a task that never ends
+T test result: ok. 7 passed, 0 failed
 T
 C 16-concurrency/jobs/app.nomi
 E 0

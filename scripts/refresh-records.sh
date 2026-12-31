@@ -7,7 +7,8 @@
 #   scripts/refresh-records.sh
 #
 #   NOMI_EXPECT="corpus:02-testing/ stdlib:lists"
-#                 the records to write (default all)
+#                 the records to write (default every source but the
+#                 harvest)
 #   LOGS=<dir>    where the run's whole output goes (a new directory under
 #                 the system temp directory unless set)
 #
@@ -20,8 +21,13 @@ LOGS="${LOGS:-$(mktemp -d "${TMPDIR:-/tmp}/nomi-records.XXXXXX")}"
 mkdir -p "$LOGS"
 log="$LOGS/expect.log"
 failed=0
+# Every source but the harvest. Its records listed in differ.txt hold the
+# answer the program should give, which the command does not give yet;
+# writing them would record the defect. Name `harvest:<prefix>` to write one
+# whose answer was fixed.
+SOURCES="corpus stdlib failure tour reference pages"
 start=$(date +%s)
-if NOMI_REGENERATE_EXPECTATIONS=1 NOMI_EXPECT="${NOMI_EXPECT:-all}" cargo test --release \
+if NOMI_REGENERATE_EXPECTATIONS=1 NOMI_EXPECT="${NOMI_EXPECT:-$SOURCES}" cargo test --release \
 	--manifest-path "$ROOT/rust/Cargo.toml" -p nomi-cli --test expect -- \
 	--nocapture programs_print_what_is_recorded >"$log" 2>&1; then
 	echo ">> records ok ($(($(date +%s) - start))s), log: $log"

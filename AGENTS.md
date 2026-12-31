@@ -234,8 +234,9 @@ that a change moves with:
 NOMI_REGENERATE_EXPECTATIONS=1 NOMI_EXPECT='corpus:02-testing/' cargo test --release --manifest-path rust/Cargo.toml -p nomi-cli --test expect -- --nocapture programs_print_what_is_recorded
 ```
 
-`scripts/refresh-records.sh` does so for the parts in `NOMI_EXPECT`, or for all
-of them without it. It keeps the whole output in a log and prints the failing
+`scripts/refresh-records.sh` does so for the parts in `NOMI_EXPECT`, or for every
+source but the harvest without it: a harvest record listed in `differ.txt` holds
+the answer the command should give and does not give yet. It keeps the whole output in a log and prints the failing
 tests and the log's path.
 
 - A changed golden file needs a named reason in the commit message, per moved
