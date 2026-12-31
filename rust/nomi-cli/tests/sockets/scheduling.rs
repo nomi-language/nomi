@@ -105,6 +105,10 @@ fn a_signal_reaches_each_stream_of_it() {
     assert_eq!(program.line(), "second Some(User1)");
     program.signal("WINCH");
     assert_eq!(program.line(), "first Some(WindowChange)");
+    program.signal("HUP");
+    assert_eq!(program.line(), "first Some(Hangup)");
+    program.signal("USR2");
+    assert_eq!(program.line(), "first Some(User2)");
     program.signal("TERM");
     let ran = program.end();
     let said = text(&ran.stdout);
@@ -112,4 +116,42 @@ fn a_signal_reaches_each_stream_of_it() {
     lines.sort();
     assert_eq!(lines, ["first None", "job is over", "late None"], "{ran:?}");
     assert_eq!(ran.status.code(), Some(128 + 15));
+}
+
+/// The report names each task and what it waits for. A wait that has a time is
+/// over at it.
+#[test]
+fn waits_that_nothing_can_end_are_a_deadlock() {
+    let ran = nomi("run", "stuck.nomi", include_str!("programs/stuck.nomi"));
+    assert_eq!(text(&ran.stdout), "Err(TimedOut)\n");
+    assert_eq!(ran.status.code(), Some(1));
+    let said = text(&ran.stderr);
+    let mut lines = said.lines();
+    assert_eq!(
+        lines.next(),
+        Some("line 39: every task is waiting, so none can run again:")
+    );
+    assert_eq!(lines.next(), Some("  main waits for a stream's next value"));
+    for wait in [
+        "waits for a once value another task is computing at ",
+        "waits for an actor to answer a call",
+        "waits for a message to its actor",
+        "waits for room in a stream's buffer",
+        "waits for a stream's next value",
+    ] {
+        assert!(
+            lines.clone().any(|line| line.contains(wait)),
+            "{wait}: {said}"
+        );
+    }
+}
+
+/// A capture holds what its tasks print and read, until its call returns. A
+/// `once` whose task is canceled is computed again, and reads the application
+/// that boot made.
+#[test]
+fn a_capture_and_a_once_hold_in_the_tasks_that_run_in_them() {
+    let want = "inner\n    > i\nOk(Some(\"i\"))\nouter\n    > o\nOk(Some(\"o\"))\n\
+                late\n[]\nslow begins\nCanceled\nslow begins\n7 7\nreplaced booted\n";
+    prints("within.nomi", include_str!("programs/within.nomi"), want);
 }

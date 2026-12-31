@@ -18,13 +18,19 @@ end
 
 fn watch()
     concurrent scope
-        first = must signals.stream(scope, [Signal.User1, Signal.WindowChange])
+        first = must signals.stream(
+            scope,
+            [Signal.User1, Signal.WindowChange, Signal.Hangup, Signal.User2],
+        )
+
         second = must signals.stream(scope, [Signal.User1])
         none = must signals.stream(scope, [])
         io.print("none ${Debug.inspect(Stream.next(none))}")
         io.print("ready")
         io.print("first ${Debug.inspect(Stream.next(first))}")
         io.print("second ${Debug.inspect(Stream.next(second))}")
+        io.print("first ${Debug.inspect(Stream.next(first))}")
+        io.print("first ${Debug.inspect(Stream.next(first))}")
         io.print("first ${Debug.inspect(Stream.next(first))}")
         io.print("first ${Debug.inspect(Stream.next(first))}")
         late = must signals.stream(scope, [Signal.User2])
