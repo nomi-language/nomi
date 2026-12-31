@@ -12,9 +12,9 @@
 # So the tour examples highlight from the exact grammar + queries Zed uses,
 # with the analyzer's semantic tokens overlaid — no separate highlight definition.
 #
-# It needs Rust's wasm32-wasip1 target (rustup target add wasm32-wasip1) and Go,
-# which generates the reference pages. With --module it builds and stages the
-# module alone.
+# It needs Rust's wasm32-wasip1 target (rustup target add wasm32-wasip1), and it
+# builds rust/nomi-docgen for this machine, which generates pages of the site.
+# With --module it builds and stages the module alone.
 set -euo pipefail
 
 ROOT="$(git -C "$(dirname "${BASH_SOURCE[0]}")" rev-parse --show-toplevel)"
@@ -75,44 +75,53 @@ cp "$VENDOR/node_modules/web-tree-sitter/web-tree-sitter.wasm" "$OUT/"
 cp "$VENDOR/node_modules/marked/lib/marked.esm.js" "$OUT/marked.esm.js"
 cp "$VENDOR/node_modules/dompurify/dist/purify.es.mjs" "$OUT/purify.es.mjs"
 
+# docgen ARG...: run rust/nomi-docgen. It is linked without the whole-program
+# optimization of a release, which takes longer than the pages do.
+docgen() {
+  CARGO_PROFILE_RELEASE_LTO=off cargo run --quiet --release \
+    --manifest-path "$ROOT/rust/Cargo.toml" -p nomi-docgen -- "$@"
+}
+
 # Generate the stdlib API reference (tour/src/content/docs/reference/) from
-# the stdlib's /// doc comments — Nomi's godoc. Gitignored; regenerated here.
-echo "==> generate stdlib reference (cmd/nomi-docgen)"
+# the stdlib's /// doc comments. Gitignored; regenerated here.
+echo "==> generate stdlib reference (nomi-docgen)"
 REF_DIR="$ROOT/tour/src/content/docs/reference"
 mkdir -p "$REF_DIR"
 rm -f "$REF_DIR"/*.md
-go run -C "$ROOT" ./cmd/nomi-docgen "$REF_DIR"
+docgen "$REF_DIR"
 
 # The Specification pages (tour/src/content/docs/spec/), one per numbered
 # section of docs/spec.md, which stays the one source. Gitignored; the
 # spec's examples are tested from docs/spec.md itself.
-echo "==> generate specification pages (cmd/nomi-docgen -spec)"
-go run -C "$ROOT" ./cmd/nomi-docgen -spec "$ROOT/docs/spec.md" "$ROOT/tour/src/content/docs/spec"
+echo "==> generate specification pages (nomi-docgen -spec)"
+docgen -spec "$ROOT/docs/spec.md" "$ROOT/tour/src/content/docs/spec"
 
 # The Writing Nomi pages (tour/src/content/docs/writing/), one per topic of
 # docs/style.md, which stays the one source. Gitignored; the guide's
 # examples are tested from docs/style.md itself.
-echo "==> generate Writing Nomi pages (cmd/nomi-docgen -style)"
-go run -C "$ROOT" ./cmd/nomi-docgen -style "$ROOT/docs/style.md" "$ROOT/tour/src/content/docs/writing"
+echo "==> generate Writing Nomi pages (nomi-docgen -style)"
+docgen -style "$ROOT/docs/style.md" "$ROOT/tour/src/content/docs/writing"
 
 # The Tooling pages (tour/src/content/docs/tooling/), one per `##` section of
 # docs/tooling.md, which stays the one source. Gitignored.
-echo "==> generate Tooling pages (cmd/nomi-docgen -tooling)"
-go run -C "$ROOT" ./cmd/nomi-docgen -tooling "$ROOT/docs/tooling.md" "$ROOT/tour/src/content/docs/tooling"
+echo "==> generate Tooling pages (nomi-docgen -tooling)"
+docgen -tooling "$ROOT/docs/tooling.md" "$ROOT/tour/src/content/docs/tooling"
 
 # The Examples pages (tour/src/content/docs/examples/), from the Exercism
 # solutions in tests/exercism. They are committed, since the doctests and
 # tour.expect read them; this keeps a build current with the exercises, and
-# TestExamplePagesAreCurrent fails while the committed pages are stale.
-echo "==> generate examples (cmd/nomi-docgen -examples)"
-go run -C "$ROOT" ./cmd/nomi-docgen -examples "$ROOT/tests/exercism" "$ROOT/tour/src/content/docs/examples"
+# the_examples_are_those_in_the_repository (rust/nomi-docgen/tests/pages.rs)
+# fails while the committed pages are stale.
+echo "==> generate examples (nomi-docgen -examples)"
+docgen -examples "$ROOT/tests/exercism" "$ROOT/tour/src/content/docs/examples"
 
 # The files for models: the cheat sheet's page (tour/src/content/docs/
-# cheat-sheet.md, committed; TestCheatSheetPageIsCurrent fails while it is
-# stale) from docs/cheatsheet.md, its one source, and llms.txt,
-# llms-full.txt and cheatsheet.md at the site root (gitignored).
-echo "==> generate the cheat sheet and llms.txt (cmd/nomi-docgen -llms)"
-go run -C "$ROOT" ./cmd/nomi-docgen -llms "$ROOT" "$ROOT/tour"
+# cheat-sheet.md, committed; the_cheat_sheet_is_the_one_in_the_repository, in
+# the same file, fails while it is stale) from docs/cheatsheet.md, its one
+# source, and llms.txt, llms-full.txt and cheatsheet.md at the site root
+# (gitignored).
+echo "==> generate the cheat sheet and llms.txt (nomi-docgen -llms)"
+docgen -llms "$ROOT" "$ROOT/tour"
 
 # The install scripts behind `curl -fsSL https://nomi-lang.org/install.sh | sh`
 # and `irm https://nomi-lang.org/install.ps1 | iex`, from scripts/install.sh
