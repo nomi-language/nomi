@@ -201,6 +201,17 @@ NOMI_ARTIFACT_CACHE= test --format json some_test.nomi && NOMI_ARTIFACT_CACHE= t
 repository: NOMI_ARTIFACT_CACHE= test --format json std/bitwise.nomi && NOMI_ARTIFACT_CACHE= test --format json std/bitwise.nomi
 NOMI_ARTIFACT_CACHE= test dist/held && NOMI_ARTIFACT_CACHE= test --run adds dist/held && NOMI_ARTIFACT_CACHE= test --run adds dist/held
 NOMI_ARTIFACT_CACHE= test dist/kept && test dist/kept
+NOMI_ARTIFACT_CACHE= test --changed dist/kept && put dist/kept/halves.txt dist/kept/halves.nomi && NOMI_ARTIFACT_CACHE= test --changed dist/kept && NOMI_ARTIFACT_CACHE= test --changed --format json dist/kept
+
+# The programs that are not checked again, since they passed and are the same.
+NOMI_ARTIFACT_CACHE= check dist/kept && NOMI_ARTIFACT_CACHE= check dist/kept && NOMI_ARTIFACT_CACHE= check --format json dist/kept && NOMI_ARTIFACT_CACHE= test dist/kept
+NOMI_ARTIFACT_CACHE= check dist/kept && put dist/kept/halves.txt dist/kept/halves.nomi && NOMI_ARTIFACT_CACHE= check dist/kept && put refused.nomi dist/kept/halves.nomi && NOMI_ARTIFACT_CACHE= check dist/kept && NOMI_ARTIFACT_CACHE= check dist/kept
+NOMI_ARTIFACT_CACHE= check dist/held && NOMI_ARTIFACT_CACHE= check dist/held && NOMI_ARTIFACT_CACHE= check --format short dist/held
+NOMI_ARTIFACT_CACHE= check many && NOMI_ARTIFACT_CACHE= check many && NOMI_ARTIFACT_CACHE= check --format json many
+NOMI_ARTIFACT_CACHE= check warned.nomi && NOMI_ARTIFACT_CACHE= check warned.nomi && NOMI_ARTIFACT_CACHE= check --hints warned.nomi && NOMI_ARTIFACT_CACHE= check --format json --hints warned.nomi
+NOMI_ARTIFACT_CACHE= check refused.nomi && NOMI_ARTIFACT_CACHE= check refused.nomi
+NOMI_ARTIFACT_CACHE= check carrying/main.nomi && NOMI_ARTIFACT_CACHE= check carrying/main.nomi && NOMI_ARTIFACT_CACHE= check --format json carrying/main.nomi
+NOMI_ARTIFACT_CACHE= check phrases && NOMI_ARTIFACT_CACHE= check phrases && put notes.txt phrases/locales/pl/main.toml && NOMI_ARTIFACT_CACHE= check phrases
 
 # The tests that reach a function.
 test --reaching some_test.nomi:3 some_test.nomi
@@ -734,3 +745,14 @@ run --watch some_test.nomi
 run --watch dist/watch/endless/image.nomic
 test --watch missing
 test --watch --nothing
+
+# A `host fn` that no table answers.
+check dist/hosted/main.nomi
+check --format json dist/hosted/main.nomi
+check --format short dist/hosted
+run dist/hosted/main.nomi
+test dist/hosted
+test --format json dist/hosted
+build dist/hosted/main.nomi
+effects dist/hosted/main.nomi
+effects dist/hosted

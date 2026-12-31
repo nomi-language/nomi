@@ -8,15 +8,18 @@
 //! function that the test can run, of the lines that it can be given, and of
 //! what else its result may depend on. A test that failed or was blocked has
 //! none.
+//!
+//! A pass also names the program that it is of ([`super::kept`]). While that is
+//! the same so are the three, and nothing has to be compiled to compare them.
 
 use std::collections::BTreeMap;
 use std::path::Path;
-use std::time::{Duration, UNIX_EPOCH};
+use std::time::Duration;
 
 use nomi_crypto::sha256;
 use nomi_effects::CaseCode;
 use nomi_image::TestCase;
-use nomi_project::artifacts::Record;
+use nomi_project::artifacts::{build, Record};
 use nomi_project::cache::hex;
 
 /// The tests of a file that a run is to run.
@@ -63,6 +66,10 @@ pub struct Pass {
     functions: String,
     lines: String,
     setting: String,
+    /// The sum of the program and of the time limit that it was last found
+    /// to be a pass of, or nothing when that program says something of itself.
+    of: String,
+    pub has_effects: bool,
     /// How many rows of `subtests` it ran.
     pub rows: usize,
 }
@@ -73,6 +80,9 @@ pub struct Passes {
     which: Which,
     /// What the result of each test may depend on beside its code.
     setting: String,
+    limit: Option<Duration>,
+    /// What [`Pass::of`] is of a pass of this run.
+    of: String,
     was: BTreeMap<String, Pass>,
     now: BTreeMap<String, Pass>,
 }
@@ -80,15 +90,7 @@ pub struct Passes {
 /// The directory of the records in the artifact cache.
 const KIND: &str = "passes-rs";
 /// The first line of a record, which says how the rest is written.
-const HEAD: &str = "nomi-rs passes 1";
-
-/// What tells this build of the command from another. Std and the engine are
-/// in it.
-fn build() -> Option<String> {
-    let file = std::env::current_exe().ok()?.metadata().ok()?;
-    let made = file.modified().ok()?.duration_since(UNIX_EPOCH).ok()?;
-    Some(format!("{} {}", file.len(), made.as_nanos()))
-}
+const HEAD: &str = "nomi-rs passes 2";
 
 fn sum(of: &str) -> String {
     hex(&sha256(of.as_bytes()))
@@ -105,9 +107,38 @@ impl Passes {
             record,
             which,
             setting: format!("{limit:?} {locales}"),
+            limit,
+            of: String::new(),
             now: was.clone(),
             was,
         })
+    }
+
+    /// Says that what passes now is of the program with the sum `program`.
+    pub fn are_of(&mut self, program: &str) {
+        self.of = self.of_program(program);
+    }
+
+    fn of_program(&self, program: &str) -> String {
+        sum(&format!("{program} {:?}", self.limit))
+    }
+
+    /// The pass of the test called `name` in the program with the sum
+    /// `program`, when the test does not run. Its code is that of the pass,
+    /// since the pass is of that program.
+    pub fn unchanged(&self, name: &str, program: &str) -> Option<&Pass> {
+        let pass = self.was.get(&sum(name))?;
+        let is_it = pass.of == self.of_program(program);
+        (is_it && self.leaves(!pass.has_effects)).then_some(pass)
+    }
+
+    /// Whether a test with the code of a pass does not run.
+    fn leaves(&self, is_pure: bool) -> bool {
+        match self.which {
+            Which::All => false,
+            Which::ChangedOrEffects => is_pure,
+            Which::Changed => true,
+        }
     }
 
     /// Whether to run the test `case`, called `name`, and what a pass of it is.
@@ -124,11 +155,13 @@ impl Passes {
             functions: hex(&code.functions),
             lines: hex(&code.lines),
             setting: sum(&format!("{clock} {}", self.setting)),
+            of: self.of.clone(),
+            has_effects: !is_pure,
             rows: 0,
         };
         let decided = match self.was.get(&sum(name)) {
             _ if self.which == Which::All => Decided::All,
-            _ if !is_pure && self.which != Which::Changed => Decided::Effects,
+            _ if !self.leaves(is_pure) => Decided::Effects,
             None => Decided::New,
             Some(was) if was.functions != pass.functions => Decided::Changed,
             Some(was) if was.lines != pass.lines => Decided::Moved,
@@ -163,14 +196,17 @@ impl Passes {
 fn written(passes: &BTreeMap<String, Pass>) -> String {
     let mut out = format!("{HEAD}\n");
     for (name, x) in passes {
+        let effects = if x.has_effects { "effects" } else { "pure" };
         let line = [
             name,
-            &x.functions,
-            &x.lines,
-            &x.setting,
+            &*x.functions,
+            &*x.lines,
+            &*x.setting,
+            &*x.of,
+            effects,
             &x.rows.to_string(),
         ];
-        out.push_str(&(line.map(String::as_str).join(" ") + "\n"));
+        out.push_str(&(line.join(" ") + "\n"));
     }
     out
 }
@@ -183,13 +219,15 @@ fn read(record: &[u8]) -> Option<BTreeMap<String, Pass>> {
     }
     let pass = |line: &str| {
         let words: Vec<&str> = line.split(' ').collect();
-        let [name, functions, lines, setting, rows] = words[..] else {
+        let [name, functions, lines, setting, of, effects, rows] = words[..] else {
             return None;
         };
         let pass = Pass {
             functions: functions.to_string(),
             lines: lines.to_string(),
             setting: setting.to_string(),
+            of: of.to_string(),
+            has_effects: effects != "pure",
             rows: rows.parse().ok()?,
         };
         Some((name.to_string(), pass))
@@ -207,6 +245,8 @@ mod tests {
             functions: sum("a"),
             lines: sum("b"),
             setting: sum("c"),
+            of: sum("d"),
+            has_effects: rows > 0,
             rows,
         };
         let all = BTreeMap::from([(sum("adds"), pass(0)), (sum("a b\nc"), pass(9))]);
@@ -214,7 +254,7 @@ mod tests {
         assert_eq!(read(text.as_bytes()), Some(all));
         // A record that is cut short, of another command or none is no record.
         assert_eq!(read(&text.as_bytes()[..text.len() - 12]), None);
-        assert_eq!(read(text.replace("passes 1", "passes 2").as_bytes()), None);
+        assert_eq!(read(text.replace("passes 2", "passes 1").as_bytes()), None);
         assert_eq!(read(b""), None);
         assert_eq!(read(b"\xff"), None);
     }

@@ -70,9 +70,13 @@ pub struct Missing {
     pub name: String,
     /// The declaration that asks for it, as a message says it.
     pub what: String,
+    /// What of it cannot be lowered, `this struct literal`, when that is less
+    /// than the whole.
+    pub part: Option<String>,
     /// The module of that declaration.
     pub module: Str,
-    /// Where it is there. A test has no place here: its name is its own.
+    /// Where it is there, or where that part of it is. A test has no place
+    /// here: its name is its own.
     pub pos: Point,
     pub why: Gap,
 }
@@ -97,30 +101,61 @@ impl Lowered {
     }
 }
 
-/// Lowers `work`, then `last`, and then `open`, which the program does not
-/// call so. What each reaches is before the next. It ends early when the
-/// checker says so, with what there is.
-fn lowered(b: &mut Builder, mut work: Vec<Item>, last: &[Item], open: &[Item]) -> Lowered {
+/// Why something is lowered.
+#[derive(Clone, Copy, PartialEq)]
+enum For {
+    /// A run may call it.
+    Run,
+    /// A load asks what the rule of a generic subtype does, at its bounds. No
+    /// value is of such a type and nothing calls the function, so what cannot
+    /// be lowered there is passed over: `Iter.sort` of a `List<Comparable>`,
+    /// whose elements have no one order.
+    Rule,
+    /// The effect walk reads it ([`Builder::open`]).
+    Walk,
+}
+
+/// Lowers `work`, then `last`, then the checks `rules` of generic subtypes, and
+/// then `open`, which the program does not call so. What each reaches is
+/// before the next. It ends early when the checker says so, with what there
+/// is.
+fn lowered(
+    b: &mut Builder,
+    mut work: Vec<Item>,
+    last: &[Item],
+    rules: &[Item],
+    open: &[Item],
+) -> Lowered {
     let mut out = Lowered::default();
-    let mut later = [(last, false), (open, true)].into_iter();
+    let mut later = [(last, For::Run), (rules, For::Rule), (open, For::Walk)].into_iter();
+    let mut now = For::Run;
+    // What was passed over, which the effect walk may lower.
+    let mut passed = Vec::new();
     let mut seen = HashSet::new();
     work.retain(|x| seen.insert(x.clone()));
     let mut at = 0;
     while !b.checker.is_stopped() {
         let Some(item) = work.get(at).cloned() else {
             // What only these reach is lowered as they are.
-            let Some((items, is_open)) = later.next() else {
+            let Some((items, next)) = later.next() else {
                 break;
             };
-            b.open = is_open;
-            if is_open {
+            for item in passed.drain(..) {
+                seen.remove(&item);
+            }
+            now = next;
+            b.open = now == For::Walk;
+            if b.open {
                 out.own = out.so_far(b);
             }
             work.extend(items.iter().filter(|x| seen.insert((*x).clone())).cloned());
             continue;
         };
         at += 1;
-        match b.has_body(&item).then(|| b.function(&item)) {
+        let func = b.has_body(&item).then(|| b.function(&item));
+        let is_passed = now == For::Rule && matches!(func, Some(Err(_)));
+        match func {
+            _ if is_passed => passed.push(item.clone()),
             Some(Ok(func)) => {
                 let module = out.modules.of(&b.home(&item));
                 out.made.insert(item.clone(), func);
@@ -141,8 +176,10 @@ fn lowered(b: &mut Builder, mut work: Vec<Item>, last: &[Item], open: &[Item]) -
             Some(Err(why)) => out.gaps.push((item.clone(), b.missing(&item, why))),
             None => {}
         }
-        if let Err(why) = out.modules.add_rows(b, &item) {
-            out.gaps.push((item.clone(), b.missing(&item, why)));
+        if !is_passed {
+            if let Err(why) = out.modules.add_rows(b, &item) {
+                out.gaps.push((item.clone(), b.missing(&item, why)));
+            }
         }
         let reached = b.take_reached().into_iter();
         work.extend(reached.filter(|next| seen.insert(next.clone())));
@@ -162,7 +199,7 @@ pub fn checks(checker: &dyn Checker, literals: &[Literal], sites: &[u32]) -> Che
     }
     let mut work = b.take_reached();
     work.extend(sites.iter().map(|&n| Item::Site(n)));
-    let mut of = lowered(&mut b, work, &[], &[]);
+    let mut of = lowered(&mut b, work, &[], &[], &[]);
     let own = of.modules.named(&mut b, checker.entry());
     let made = |item: &Item| of.made.get(item).copied();
     let literals = fixed.iter();
@@ -191,10 +228,11 @@ pub struct Last {
     pub sites: Vec<u32>,
 }
 
-/// [`image`], with what is of `last`, and what only that reaches, after all
-/// else. The functions before are those of the image of the program without
-/// it, by the same ids, so a value that a run of that one made is one of this
-/// image too.
+/// [`image`], with what is of `last`, and what only that reaches, after what a
+/// run calls. The functions before are those of the image of the program
+/// without it, by the same ids, so a value that a run of that one made is one
+/// of this image too. The rules of generic subtypes, which no run calls, come
+/// after it.
 pub fn image_ending_in(checker: &dyn Checker, last: &Last) -> Result<Made> {
     whole(checker, last, &[])
 }
@@ -212,8 +250,15 @@ fn whole(checker: &dyn Checker, last: &Last, open: &[Instance]) -> Result<Made> 
     let mut work = b.roots()?;
     let sites = last.sites.iter().map(|&n| Item::Site(n));
     let functions = last.functions.iter().cloned().map(Item::Function);
-    let last: Vec<_> = sites.chain(functions).collect();
-    work.retain(|x| !last.contains(x));
+    let mut last: Vec<_> = sites.chain(functions).collect();
+    let mut rules = Vec::new();
+    for n in 0..checker.sites() {
+        if checker.site(n).is_ok_and(|x| x.value.is_none()) {
+            rules.push(Item::Site(n));
+        }
+    }
+    last.retain(|x| !rules.contains(x));
+    work.retain(|x| !last.contains(x) && !rules.contains(x));
     let open: Vec<_> = open.iter().cloned().map(Item::Function).collect();
     let Lowered {
         mut modules,
@@ -221,7 +266,7 @@ fn whole(checker: &dyn Checker, last: &Last, open: &[Instance]) -> Result<Made> 
         gaps,
         literals,
         own: program,
-    } = lowered(&mut b, work, &last, &open);
+    } = lowered(&mut b, work, &last, &rules, &open);
     let own = modules.named(&mut b, &entry);
     let (mut boots, mut hosts) = (Vec::new(), Vec::new());
     let mut tests = false;

@@ -2,6 +2,7 @@
 
 use std::collections::BTreeMap;
 use std::path::Path;
+use std::sync::atomic::{AtomicUsize, Ordering};
 
 use nomi_build::input::Gap;
 use nomi_check::arena::FileId;
@@ -19,6 +20,7 @@ use super::{say, Standard};
 use crate::cases::{listed, Place};
 use crate::effects::{names, Held};
 use crate::entries::misplaced;
+use crate::hosts::unmet;
 use crate::load::{self, Loaded, Unread};
 use crate::{check, lines, lower, reports, text, Compiled, Refused, Setting};
 
@@ -113,7 +115,15 @@ pub struct Checked {
     paths: BTreeMap<FileId, String>,
 }
 
+static CHECKED: AtomicUsize = AtomicUsize::new(0);
+
+/// How many programs this process has checked.
+pub fn programs_checked() -> usize {
+    CHECKED.load(Ordering::Relaxed)
+}
+
 pub fn checked(loaded: Loaded) -> Result<Checked, Unmade> {
+    CHECKED.fetch_add(1, Ordering::Relaxed);
     let paths = names(&loaded, &|x| x.display().to_string());
     let entry = loaded.sources.entry.and_then(|x| paths.get(&x));
     let misplaced = entry.map(|x| misplaced(&loaded, x)).unwrap_or_default();
@@ -121,11 +131,14 @@ pub fn checked(loaded: Loaded) -> Result<Checked, Unmade> {
         Err(Refused::Checker(all)) => Err(Unmade::Errors([misplaced, all].concat())),
         Err(why) => Err(why.into()),
         Ok(_) if !misplaced.is_empty() => Err(Unmade::Errors(misplaced)),
-        Ok(program) => Ok(Checked {
-            loaded,
-            program,
-            paths,
-        }),
+        Ok(program) => match unmet(&loaded) {
+            Some(why) => Err(Unmade::Other(why)),
+            None => Ok(Checked {
+                loaded,
+                program,
+                paths,
+            }),
+        },
     }
 }
 
@@ -252,7 +265,9 @@ pub(crate) fn missing_of(
             }),
             line => Pos::new(line as u32, x.pos.col as u32),
         };
-        let message = format!("the body of {what} is not supported yet, so {what} cannot run");
+        let whole = || format!("the body of {what}");
+        let part = x.part.clone().unwrap_or_else(whole);
+        let message = format!("{part} is not supported yet, so {what} cannot run");
         let mut error = Report::new(&path, text, pos, message);
         error
             .hints

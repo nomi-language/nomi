@@ -665,8 +665,9 @@ pub enum FieldRead {
     /// Every variant has it.
     Enum(TypeId, Str),
     Tuple(usize),
-    /// `start`, `stop` or `inclusive` of a range.
-    Range(Str),
+    /// A field of a type of the language that std declares as a struct:
+    /// `start`, `stop` or `inclusive` of a Range, or `items` of a Set.
+    Language(Str),
     /// `.value` of a `type`.
     Inner,
 }

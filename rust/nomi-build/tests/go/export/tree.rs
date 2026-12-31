@@ -1803,7 +1803,7 @@ impl<'w, 'a> Reader<'w, 'a> {
                 Shape::Wrapper { inner: Some(_), .. } if &*field == "value" => FieldRead::Inner,
                 _ => return gap("a field of a type that has none"),
             },
-            Type::Range(_) => FieldRead::Range(field),
+            Type::Range(_) | Type::Set(_) => FieldRead::Language(field),
             _ => return gap("a field of a type that has none"),
         };
         Ok(ExprKind::Field(object, read))

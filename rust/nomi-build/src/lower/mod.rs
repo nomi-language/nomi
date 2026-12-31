@@ -30,6 +30,11 @@ pub use iter::known as is_iter_operation;
 
 pub use crate::input::Instance;
 
+/// The most types that a type of an instance is made of ([`Tables::size`]):
+/// itself, and as many in its arguments as `typeInstSizeCap`
+/// (internal/irbuild/generictype.go) allows.
+const MOST_TYPES: u32 = 257;
+
 /// A value an expression left in a temporary.
 #[derive(Clone, Copy, Debug)]
 pub struct Val {
@@ -182,6 +187,9 @@ pub struct Builder<'c> {
     /// What the function being built stands for.
     args: Vec<(Str, Ty)>,
     body: Option<Rc<Body>>,
+    /// Where in the function being built what cannot be lowered is, and what
+    /// a message calls it, when that is less than the whole.
+    refused: Option<(Point, String)>,
     /// The generic functions of the body, and those being made, at their
     /// types.
     generics: HashMap<LocalId, Rc<Lambda>>,
@@ -221,6 +229,7 @@ impl<'c> Builder<'c> {
             open: false,
             args: Vec::new(),
             body: None,
+            refused: None,
             generics: HashMap::new(),
             last: HashSet::new(),
             unread: None,
@@ -234,6 +243,18 @@ impl<'c> Builder<'c> {
     /// `ty` here: with this instance's types in it, and no subtype.
     fn plain(&self, ty: Ty) -> Ty {
         self.tables.plain(self.tables.substitute(ty, &self.args))
+    }
+
+    /// Refuses to go on at a type of too many types: an impl's body that calls
+    /// another's with a larger type than its own, which calls it back with a
+    /// larger one still, would ask for functions without end.
+    fn bounded(&self, ty: Ty) -> Result<()> {
+        match self.tables.size(self.plain(ty)) <= MOST_TYPES {
+            true => Ok(()),
+            false => gap(format!(
+                "a type made of more than {MOST_TYPES} types; the chain does not terminate"
+            )),
+        }
     }
 
     fn is(&self, ty: Ty, kind: &Type) -> bool {
