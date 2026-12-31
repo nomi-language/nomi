@@ -6,7 +6,8 @@ use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::{Condvar, Mutex, MutexGuard, OnceLock, PoisonError, Weak};
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
-use nomi_host::{Buffer, Display, FileSystem, Standard};
+use nomi_host::{is_colored, Buffer, Display, FileSystem, Standard};
+use nomi_report::{Highlight, Looks};
 use nomi_rt::{Fault, Halt, Handle, Record, Shared, Str, Value};
 
 use crate::debug::Debug;
@@ -39,6 +40,9 @@ pub struct Host {
     /// Whether its standard input, output and error are this process's, any of
     /// which may be a terminal.
     pub standard: bool,
+    /// What colors source in what the run says at a terminal. Without one it
+    /// has no color.
+    pub highlight: Option<Highlight>,
     /// Whether SIGINT and SIGTERM shut the program down once it has booted.
     /// Only the one program that a process is for can have them.
     pub stops_on_signals: bool,
@@ -57,6 +61,7 @@ impl Default for Host {
             env: Vec::new(),
             output: None,
             standard: false,
+            highlight: None,
             stops_on_signals: false,
             stopper: Stopper::default(),
         }
@@ -67,6 +72,7 @@ pub(crate) struct World {
     /// Itself, for what outlives the calls that borrow it.
     this: OnceLock<Weak<World>>,
     pub(crate) standard: bool,
+    highlight: Option<Highlight>,
     pub(crate) stops_on_signals: bool,
     pub(crate) stopping: Mutex<Stopping>,
     pub(crate) stopper: Stopper,
@@ -204,6 +210,7 @@ impl World {
         World {
             this: OnceLock::new(),
             standard: host.standard,
+            highlight: host.highlight,
             stops_on_signals: host.stops_on_signals,
             stopping: Mutex::default(),
             stopper: host.stopper,
@@ -231,6 +238,12 @@ impl World {
         }
     }
 
+    /// How what the run itself says looks where it writes to `on`.
+    pub(crate) fn looks(&self, on: Standard) -> Looks {
+        let looks = Looks::of(self.standard && is_colored(on));
+        self.highlight.map_or(looks, |x| looks.highlighting(x))
+    }
+
     /// A world for the same program to run in again from its start, with what
     /// is left of this one's input, and its output, files, display and date.
     /// This one keeps none of the first two.
@@ -245,6 +258,7 @@ impl World {
             env: self.env.clone(),
             output: Some(output),
             standard: self.standard,
+            highlight: self.highlight,
             stops_on_signals: self.stops_on_signals,
             stopper: self.stopper.clone(),
         };
@@ -283,6 +297,7 @@ impl World {
                 }
             })),
             standard: self.standard,
+            highlight: self.highlight,
             ..Host::default()
         };
         World {

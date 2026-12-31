@@ -25,7 +25,7 @@ import (
 // regression coverage. Add a file to this list once its annotations are
 // settled and it runs clean.
 var signatureCoverageFiles = []string{
-	"testdata/signatures_core.nomi",
+	"../../rust/nomi-lsp/tests/programs/signatures_core.nomi",
 }
 
 func TestSignatures(t *testing.T) {

@@ -99,10 +99,7 @@ fn is_compiled(path: &OsString) -> bool {
 }
 
 fn compiled(path: &OsString, args: &[OsString]) -> Result<Outcome, String> {
-    let program = compiled_program(
-        compiled_image(&path.to_string_lossy(), &read(path)?)?,
-        false,
-    )?;
+    let program = compiled_program(compiled_image(&path.to_string_lossy(), &read(path)?)?, None)?;
     Ok(run_program(program, args))
 }
 

@@ -10,7 +10,7 @@ C TestLoad_APlainHostTypeNeedsOnlyItsFunctions@550739b4
 A check main.nomi
 E 1
 N 0
-H e5cfe759384747f7d9c30b4f9c0a2583864cb9a3a6ee9cd3d4cc16a15a5095d2
+H 852014865940281bcc0a318bdba752935727d963fa332983afe212c11e338c37
 S -- main.nomi 452 --
 S host type Counter end
 S
@@ -41,5 +41,5 @@ T nomi check: nomi: no host table answers 3 `host` declarations:
 T   - counter_bump	(entry:7:9)
 T   - counter_new	(entry:3:9)
 T   - counter_value	(entry:5:9)
-T `nomi` answers only the standard library's `host` declarations; a Go program that embeds Nomi answers its own from a host table passed with vmhost.WithHosts.
+T `nomi` answers only the standard library's `host` declarations; a program with an `export fn` that is built with --no-vm or --target wasip1/wasm has its own answered by the host that loads it.
 T

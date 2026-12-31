@@ -3,12 +3,12 @@
 //!
 //! The files' tests run one file at a time, in order. What a file's run needs
 //! is made ahead of it, on other threads, while the tests of the files before
-//! it run ([`super::ahead`]). So a file, what it imports and what it embeds may
+//! it run (`super::ahead`). So a file, what it imports and what it embeds may
 //! be read before an earlier file's tests have ended: a test that writes any of
 //! these for a later file does not count on that file to see it.
 //!
 //! A file none of whose tests is to run is read and not compiled, when what
-//! was kept says so of the whole program ([`super::kept`], [`super::passes`]).
+//! was kept says so of the whole program (`super::kept`, [`super::passes`]).
 
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};

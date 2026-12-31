@@ -4,12 +4,12 @@
 //! A handle is a name bound from a call that gives a `Task<T>`, or a list of
 //! them. The region that binds it, a block's body, a function's or a test's,
 //! settles it on every path to its end: it awaits it, cancels it, or gives
-//! it to its own caller. [`Settling`] walks a region once, and each part of
+//! it to its own caller. `Settling` walks a region once, and each part of
 //! it answers what it settles on every path through it.
 //!
 //! A `concurrent` block ends its tasks when it ends. So its value, and what
 //! it hands to another task, holds neither its scope nor a task of it, and
-//! no function that names one ([`Tasks::leaving`]).
+//! no function that names one (`Tasks::leaving`).
 //!
 //! Both rules look at one region at a time, and follow no call.
 

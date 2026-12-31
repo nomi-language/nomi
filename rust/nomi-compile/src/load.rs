@@ -10,12 +10,14 @@ use std::sync::{Arc, LazyLock, Mutex, OnceLock, PoisonError};
 
 use nomi_cache::hex;
 use nomi_check::arena::FileId;
+use nomi_check::diagnostic::Fix;
 use nomi_check::render::{self, Report};
 use nomi_check::source::{
     Entry, EntryKind, Folder, Imports, Lacks, Locale, Locales, Need, Package, Sources, Stamp, Why,
 };
 pub use nomi_project::files::shown;
 use nomi_project::manifest::Requirement;
+use nomi_project::workspace::Workspace;
 use nomi_project::{files, Manifest, Origin, Problem, Project, Settings, Target};
 use nomi_syntax::ast::{ImportStmt, Node, NodeKind};
 use nomi_syntax::diagnostic::ParseError;
@@ -23,7 +25,9 @@ use nomi_syntax::lexer::lex;
 use nomi_syntax::parser::{parse_all, parse_resilient, parse_sound};
 use nomi_syntax::shape::{cast, walk, Field};
 use nomi_syntax::token::Pos;
+use nomi_text::quote::quote;
 
+use crate::effects::fix_of;
 use crate::std::locale_data;
 
 /// Puts what the project at a root needs in the package cache.
@@ -526,7 +530,23 @@ fn of_project(entry: &Path, why: &Problem, reading: &Reading) -> Report {
         report.code = "nomi-version";
         report.args = vec![package.clone(), needs.clone(), running.clone()];
     }
+    if let Problem::Unlisted {
+        workspace, entry, ..
+    } = problem
+    {
+        report.fix = listing(workspace, entry, &reading.settings);
+    }
     report
+}
+
+/// The fix that has the file `workspace` list the package at `entry`.
+fn listing(workspace: &Path, entry: &str, settings: &Settings) -> Option<Fix> {
+    let text = settings.text(workspace).ok()?;
+    let with = Workspace::with_member(workspace, &text, entry).ok()?;
+    let entry = quote(entry.as_bytes());
+    let title = format!("Add {entry} to the workspace's members");
+    let fix = nomi_effects::Fix::between(workspace, &title, &text, &with)?;
+    Some(fix_of(&fix))
 }
 
 fn disk(path: &Path, why: io::Error) -> Unread {

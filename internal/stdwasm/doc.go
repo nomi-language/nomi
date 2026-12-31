@@ -159,6 +159,6 @@
 // is mostly its memory, which spare keeps cheap.
 //
 // The modules the tests run are assembled by fixtures_test.go from the
-// text in testdata/<name>.wat, with no WebAssembly toolchain, by the
-// encoders binary.go also assembles the trampolines with.
+// text in rust/nomi-wasm/testdata/<name>.wat, with no WebAssembly
+// toolchain, by the encoders binary.go also assembles the trampolines with.
 package stdwasm

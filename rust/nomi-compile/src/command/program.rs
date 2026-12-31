@@ -119,7 +119,17 @@ pub fn programs_checked() -> usize {
     CHECKED.load(Ordering::Relaxed)
 }
 
+/// `loaded`, whose `host fn`s nothing answers.
 pub fn checked(loaded: Loaded) -> Result<Checked, Unmade> {
+    let checked = checked_for_a_host(loaded)?;
+    match unmet(&checked.loaded) {
+        Some(why) => Err(Unmade::Other(why)),
+        None => Ok(checked),
+    }
+}
+
+/// `loaded`, whose `host fn`s the host that loads it is to answer.
+pub fn checked_for_a_host(loaded: Loaded) -> Result<Checked, Unmade> {
     CHECKED.fetch_add(1, Ordering::Relaxed);
     let paths = names(&loaded, &|x| x.display().to_string());
     let entry = loaded.sources.entry.and_then(|x| paths.get(&x));
@@ -128,14 +138,11 @@ pub fn checked(loaded: Loaded) -> Result<Checked, Unmade> {
         Err(Refused::Checker(all)) => Err(Unmade::Errors([misplaced, all].concat())),
         Err(why) => Err(why.into()),
         Ok(_) if !misplaced.is_empty() => Err(Unmade::Errors(misplaced)),
-        Ok(program) => match unmet(&loaded) {
-            Some(why) => Err(Unmade::Other(why)),
-            None => Ok(Checked {
-                loaded,
-                program,
-                paths,
-            }),
-        },
+        Ok(program) => Ok(Checked {
+            loaded,
+            program,
+            paths,
+        }),
     }
 }
 
@@ -431,9 +438,14 @@ impl Loaded {
         nodes.any(|x| matches!(&x.kind, NodeKind::FuncDef(x) if is(x)))
     }
 
-    /// Whether the program has functions for a host to call and no `fn main`.
+    /// Whether the program has functions for a host to call.
+    pub fn has_exports(&self) -> bool {
+        self.declares(|x| x.export)
+    }
+
+    /// Whether it has those and no `fn main`.
     pub fn is_exports_alone(&self) -> bool {
-        self.declares(|x| x.export) && !self.declares(|x| &*x.name == "main")
+        self.has_exports() && !self.declares(|x| &*x.name == "main")
     }
 
     /// The error of a program with no `fn main`, of which there is none to

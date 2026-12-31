@@ -10,6 +10,7 @@ import (
 	"strings"
 
 	"github.com/nomi-language/nomi/internal/runners"
+	"github.com/nomi-language/nomi/rust/nomi-compile/assets"
 )
 
 // `nomi build-vm`: a copy of nomi-vm for a target with no program, which runs
@@ -23,17 +24,6 @@ import (
 
 const buildVMUsage = "usage: nomi build-vm [--target <os>/<arch>] [--compiler | --no-network] [-o <out>]\n" +
 	"       nomi build-vm --reactor [--compiler | --no-network] [-o <out>]"
-
-// wasiLoaderJS and wasiLoaderDTS are nomi-wasi.js and its types, which
-// `--reactor` writes beside the reactor: the JavaScript that
-// implements the WASI imports the reactor needs and loads, calls and runs
-// .nomic programs in it.
-var (
-	//go:embed wasi/nomi-wasi.js
-	wasiLoaderJS []byte
-	//go:embed wasi/nomi-wasi.d.ts
-	wasiLoaderDTS []byte
-)
 
 type buildVMArgs struct {
 	out    string
@@ -196,9 +186,10 @@ func writeNodeLoader(dir, runner string) error {
 
 // writeWasiLoader writes nomi-wasi.js and nomi-wasi.d.ts into dir, beside a
 // reactor: the one `--reactor` writes, or one `nomi build` embedded a
-// program in.
+// program in. They are the JavaScript that implements the WASI imports the
+// reactor needs and loads, calls and runs .nomic programs in it, and its types.
 func writeWasiLoader(dir string) error {
-	return writeBeside(dir, map[string][]byte{"nomi-wasi.js": wasiLoaderJS, "nomi-wasi.d.ts": wasiLoaderDTS})
+	return writeBeside(dir, map[string][]byte{"nomi-wasi.js": assets.WasiJS, "nomi-wasi.d.ts": assets.WasiDTS})
 }
 
 // writeBeside writes each of files into dir under its name, a loader beside

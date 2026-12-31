@@ -28,7 +28,7 @@ var (
 // CONTRIBUTING.md to the tree: every test or fuzz target each
 // names is declared in a tracked test file, or begins the name of one;
 // every repository path it names exists, is one git ignores (a generated page, a build's output),
-// or lies under a package (a target's `testdata/fuzz`), and a std module
+// or lies under a package (a crate's `tests/cases`), and a std module
 // may be named by its path without `.nomi`; and every NOMI_ variable it
 // names is read or set by tracked code outside Markdown. A guide that
 // names a test, a package or a variable that is gone sends its reader to
@@ -158,8 +158,7 @@ func ignored(root, p string) bool {
 }
 
 // underAPackage reports whether some tracked file lies under p inside a
-// directory of the repository, as `testdata/fuzz` lies inside each fuzz
-// target's package.
+// directory of the repository, as `tests/cases` lies inside many crates.
 func underAPackage(tracked []string, p string) bool {
 	for _, f := range tracked {
 		if strings.Contains(f, "/"+strings.TrimSuffix(p, "/")+"/") {

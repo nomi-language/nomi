@@ -282,7 +282,7 @@ impl Folding {
             constants: self.constants,
             blocks,
             boot: false,
-            stdlib: false,
+            outside: false,
             reads_unwritten: true,
             seen: Vec::new(),
             app: None,

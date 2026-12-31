@@ -16,6 +16,7 @@
 use nomi_cache::version;
 use nomi_image::FORMAT_VERSION;
 
+use crate::answered::HostCalls;
 use crate::instance::NO_MAIN;
 use crate::program::Program;
 use crate::run::Outcome;
@@ -99,14 +100,17 @@ pub fn compiled_image<'a>(name: &str, data: &'a [u8]) -> Result<&'a [u8], String
     Ok(rest)
 }
 
-/// The program of a compiled one's `image`, for a host that calls what it
-/// exports when it `is_called`, and else for its `main`. Or why it is none.
-pub fn compiled_program(image: &[u8], is_called: bool) -> Result<Program, String> {
-    let program = Program::load(image).map_err(|halt| {
+/// The program of a compiled one's `image`, for a `host` that calls what it
+/// exports and answers its `host fn`s, and else for its `main`. Or why it is
+/// none.
+pub fn compiled_program(image: &[u8], host: Option<HostCalls>) -> Result<Program, String> {
+    let mut program = Program::load(image).map_err(|halt| {
         let why = Outcome::from(halt).end().1.unwrap_or_default();
         format!("the compiled program cannot be read: {why}")
     })?;
+    program.answered_by(host)?;
     let image = &program.image;
+    let is_called = host.is_some();
     match (image.has_main, is_called && !image.exports.is_empty()) {
         (false, false) if is_called => Err(NOTHING.to_owned()),
         (false, false) => Err(format!(

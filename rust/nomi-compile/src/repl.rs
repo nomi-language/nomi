@@ -46,11 +46,12 @@ use nomi_check::program::Program;
 use nomi_check::render::Report;
 use nomi_check::source::Sources;
 use nomi_syntax::complete::is_complete;
+use nomi_syntax::highlight;
 use nomi_syntax::token::Pos;
 use nomi_vm::{Host, Input as Given, Inputs, Sink, Standard};
 
 use crate::hosts::unmet_in;
-use crate::{check, load, made, Refused, Setting};
+use crate::{check, embedded, load, made, Refused, Setting};
 use file::{Plan, Source, Store};
 use input::{Decl, Input, Kind};
 
@@ -169,6 +170,7 @@ impl Session {
                 (*to.lock().unwrap_or_else(PoisonError::into_inner))(on, octets)
             })),
             standard: true,
+            highlight: Some(highlight::source),
             ..Host::default()
         };
         Ok(Session {
@@ -330,8 +332,8 @@ impl Session {
         }
         let mut files = Vec::new();
         for x in &built.files {
-            let held = ::std::fs::read(&*x.source);
-            let held = held.map_err(|e| Failed::Ran(format!("{}: {e}", x.source)))?;
+            let mut held = Vec::new();
+            embedded::read(x, &mut held).map_err(|why| Failed::Ran(why + "\n"))?;
             files.push((x.sum.to_string(), held));
         }
         let own = [(number, source.above)];

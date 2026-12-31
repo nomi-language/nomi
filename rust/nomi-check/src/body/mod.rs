@@ -2,15 +2,15 @@
 //! every expression.
 //!
 //! A body is a function's, a test's, a default's, a rule's or a `once`'s
-//! value. Each is checked by itself, with a [`Body`] of its own: the names in
+//! value. Each is checked by itself, with a `Body` of its own: the names in
 //! scope, the variables of its [`Infer`], and what it found. One walk does
 //! all of it, in the order of the text, since a name after `.` is resolved by
 //! the type before it and a lambda's parameter is typed by the call it is
 //! given to. When the walk ends every variable has its type, and the body's
 //! answers go into the program's tables.
 //!
-//! [`Checker::expr`] works out an expression's type, and
-//! [`Checker::expr_as`] does with a type its place asks for. An expectation
+//! `Checker::expr` works out an expression's type, and
+//! `Checker::expr_as` does with a type its place asks for. An expectation
 //! decides how a literal is read and fills in what an expression alone does
 //! not say. It is not a promise: whoever asks compares the answer.
 //!

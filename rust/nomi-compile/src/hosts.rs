@@ -51,8 +51,8 @@ pub fn unmet_in<'a>(
     let plural = if all.len() == 1 { "" } else { "s" };
     Some(format!(
         "nomi: no host table answers {} `host` declaration{plural}:\n{}`nomi` answers only the \
-         standard library's `host` declarations; a Go program that embeds Nomi answers its own \
-         from a host table passed with vmhost.WithHosts.",
+         standard library's `host` declarations; a program with an `export fn` that is built \
+         with --no-vm or --target wasip1/wasm has its own answered by the host that loads it.",
         all.len(),
         all.concat()
     ))

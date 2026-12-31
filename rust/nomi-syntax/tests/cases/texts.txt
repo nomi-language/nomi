@@ -1,4 +1,4 @@
-== fuzz internal/analysis/testdata/fuzz/FuzzCheckFromInterfacesMatchesFull/738cdfea296666fb: line 4
+== fuzz rust/nomi-syntax/tests/fuzz/saved/FuzzCheckFromInterfacesMatchesFull/738cdfea296666fb: line 4
 source ''
 tokens
 |EOF 1:1 ""
@@ -8,7 +8,7 @@ syntax
 |end
 |all
 |
-== fuzz internal/analysis/testdata/fuzz/FuzzCheckFromInterfacesMatchesFull/85e13d01e092804c: line 4
+== fuzz rust/nomi-syntax/tests/fuzz/saved/FuzzCheckFromInterfacesMatchesFull/85e13d01e092804c: line 4
 source
 |import shapes.Box
 |
@@ -111,7 +111,7 @@ syntax
 |  Aliases: 
 |   nil
 |
-== fuzz internal/analysis/testdata/fuzz/FuzzCheckFromInterfacesMatchesFull/bd7b0289b35063dd: line 4
+== fuzz rust/nomi-syntax/tests/fuzz/saved/FuzzCheckFromInterfacesMatchesFull/bd7b0289b35063dd: line 4
 source
 |import shapes.Box
 |
@@ -223,7 +223,7 @@ syntax
 |  Aliases: 
 |   nil
 |
-== fuzz internal/analysis/testdata/fuzz/FuzzIncrementalMatchesFull/ac2975b42078c936: line 4
+== fuzz rust/nomi-syntax/tests/fuzz/saved/FuzzIncrementalMatchesFull/ac2975b42078c936: line 4
 source
 |import settings.Settings
 |
@@ -303,7 +303,7 @@ syntax
 |  Aliases: 
 |   nil
 |
-== fuzz internal/analysis/testdata/fuzz/FuzzOpenFromRecordMatchesFull/77fad1e6652d261f: line 4
+== fuzz rust/nomi-syntax/tests/fuzz/saved/FuzzOpenFromRecordMatchesFull/77fad1e6652d261f: line 4
 source 'import test_helpers'
 tokens
 |IMPORT 1:1 "import"
@@ -320,7 +320,7 @@ syntax
 |end
 |all
 |
-== fuzz vmhost/testdata/fuzz/FuzzFormatKeepsMeaning/091404a424983765: line 2
+== fuzz rust/nomi-syntax/tests/fuzz/saved/FuzzFormatKeepsMeaning/091404a424983765: line 2
 source '(&!(0)) A0'
 tokens
 |LPAREN 1:1 "("
@@ -341,7 +341,7 @@ syntax
 |resilient
 |  error 1:2 "ampersand" "Nomi has no `&` operator: to pass a function, write its name or a lambda such as `fn x -> f(x)`"
 |
-== fuzz vmhost/testdata/fuzz/FuzzFormatKeepsMeaning/126e0de908730eed: line 2
+== fuzz rust/nomi-syntax/tests/fuzz/saved/FuzzFormatKeepsMeaning/126e0de908730eed: line 2
 source
 |test "t" {
 |  x = [ // a1
@@ -385,7 +385,7 @@ syntax
 |    fix "Remove the `{`" "" false
 |      edit 1:9-1:11 ""
 |
-== fuzz vmhost/testdata/fuzz/FuzzFormatKeepsMeaning/12a435194b09e809: line 2
+== fuzz rust/nomi-syntax/tests/fuzz/saved/FuzzFormatKeepsMeaning/12a435194b09e809: line 2
 source 'group'
 tokens
 |IDENT 1:1 "group"
@@ -400,7 +400,7 @@ syntax
 |  error 1:1 "" "a `group` needs a name; name the group for what its tests share, such as `group \"dates\"`"
 |  error 1:1 "" "expected `end` to close the group"
 |
-== fuzz vmhost/testdata/fuzz/FuzzFormatKeepsMeaning/1570891601c89ad7: line 2
+== fuzz rust/nomi-syntax/tests/fuzz/saved/FuzzFormatKeepsMeaning/1570891601c89ad7: line 2
 source
 |{//
 |}*{}
@@ -426,7 +426,7 @@ syntax
 |end
 |all
 |
-== fuzz vmhost/testdata/fuzz/FuzzFormatKeepsMeaning/32f52de0a0dadac3: line 2
+== fuzz rust/nomi-syntax/tests/fuzz/saved/FuzzFormatKeepsMeaning/32f52de0a0dadac3: line 2
 source
 |import
 |end
@@ -441,7 +441,7 @@ syntax
 |end
 |all
 |
-== fuzz vmhost/testdata/fuzz/FuzzFormatKeepsMeaning/3abef86372e805d6: line 2
+== fuzz rust/nomi-syntax/tests/fuzz/saved/FuzzFormatKeepsMeaning/3abef86372e805d6: line 2
 source 'fn A(){0*In..A00000((_)!(0))}'
 tokens
 |FN 1:1 "fn"
@@ -474,7 +474,7 @@ syntax
 |resilient
 |  error 1:7 "" "unexpected `{`: a function's body starts on the line after its header and ends at `end`"
 |
-== fuzz vmhost/testdata/fuzz/FuzzFormatKeepsMeaning/49dee05d66ae7a81: line 2
+== fuzz rust/nomi-syntax/tests/fuzz/saved/FuzzFormatKeepsMeaning/49dee05d66ae7a81: line 2
 source
 |//!0()assert 
 |///
@@ -503,7 +503,7 @@ syntax
 |resilient
 |  error 3:7 "" "unexpected `{`: a function's body starts on the line after its header and ends at `end`"
 |
-== fuzz vmhost/testdata/fuzz/FuzzFormatKeepsMeaning/55e62088b3cb3f4b: line 2
+== fuzz rust/nomi-syntax/tests/fuzz/saved/FuzzFormatKeepsMeaning/55e62088b3cb3f4b: line 2
 source
 |group""{setup{("")
 |
@@ -538,7 +538,7 @@ syntax
 |  error 1:8 "" "unexpected `{`: a group's body starts on the line after its header and ends at `end`"
 |  error 3:8 "" "unexpected `{`: a test's body starts on the line after its header and ends at `end`"
 |
-== fuzz vmhost/testdata/fuzz/FuzzFormatKeepsMeaning/57a889725229fa86: line 2
+== fuzz rust/nomi-syntax/tests/fuzz/saved/FuzzFormatKeepsMeaning/57a889725229fa86: line 2
 source
 |fn A()//
 |
@@ -573,7 +573,7 @@ syntax
 |end
 |all
 |
-== fuzz vmhost/testdata/fuzz/FuzzFormatKeepsMeaning/ac54c6ad992aec42: line 2
+== fuzz rust/nomi-syntax/tests/fuzz/saved/FuzzFormatKeepsMeaning/ac54c6ad992aec42: line 2
 source
 |A{//
 |;}
@@ -597,7 +597,7 @@ syntax
 |end
 |all
 |
-== fuzz vmhost/testdata/fuzz/FuzzFormatKeepsMeaning/and-chain-ending-in-a-long-struct-literal: line 2
+== fuzz rust/nomi-syntax/tests/fuzz/saved/FuzzFormatKeepsMeaning/and-chain-ending-in-a-long-struct-literal: line 2
 source
 |fn A() {
 |    assert aaaaaaaaaaaaaaaaaaaa and bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb == Enqueued{cccccccccccccccccccccccccccccccccccccccc: 1}
@@ -642,7 +642,7 @@ syntax
 |    fix "Remove the `{`" "" false
 |      edit 1:7-1:9 ""
 |
-== fuzz vmhost/testdata/fuzz/FuzzFormatKeepsMeaning/cd9956ec766fad66: line 2
+== fuzz rust/nomi-syntax/tests/fuzz/saved/FuzzFormatKeepsMeaning/cd9956ec766fad66: line 2
 source '{0("""\r\r\n\n""")}'
 tokens
 |LBRACE 1:1 "{"
@@ -661,7 +661,7 @@ syntax
 |resilient
 |  error 1:2 "" "expected field name in struct literal"
 |
-== fuzz vmhost/testdata/fuzz/FuzzFormatKeepsMeaning/comment-after-binding-equals: line 2
+== fuzz rust/nomi-syntax/tests/fuzz/saved/FuzzFormatKeepsMeaning/comment-after-binding-equals: line 2
 source
 |{A((//0
 |0))=0
@@ -692,7 +692,7 @@ syntax
 |resilient
 |  error 1:2 "" "expected field name in struct literal"
 |
-== fuzz vmhost/testdata/fuzz/FuzzFormatKeepsMeaning/dotted-import-path-in-a-block: line 2
+== fuzz rust/nomi-syntax/tests/fuzz/saved/FuzzFormatKeepsMeaning/dotted-import-path-in-a-block: line 2
 source '{{import std.a000000.A0000000000000000000000}}'
 tokens
 |LBRACE 1:1 "{"
@@ -728,7 +728,7 @@ syntax
 |  Aliases: 
 |   nil
 |
-== fuzz vmhost/testdata/fuzz/FuzzFormatKeepsMeaning/empty-import-block-comment: line 2
+== fuzz rust/nomi-syntax/tests/fuzz/saved/FuzzFormatKeepsMeaning/empty-import-block-comment: line 2
 source
 |//0000000000
 |import{}//0
@@ -757,7 +757,7 @@ syntax
 |    Name: "A"
 |  FileSegments: 1
 |
-== fuzz vmhost/testdata/fuzz/FuzzFormatKeepsMeaning/fe8c9881b3f6cfee: line 2
+== fuzz rust/nomi-syntax/tests/fuzz/saved/FuzzFormatKeepsMeaning/fe8c9881b3f6cfee: line 2
 source 'group []'
 tokens
 |IDENT 1:1 "group"
@@ -775,7 +775,7 @@ syntax
 |end
 |all
 |
-== fuzz vmhost/testdata/fuzz/FuzzFormatKeepsMeaning/header_comment_blank_line: line 2
+== fuzz rust/nomi-syntax/tests/fuzz/saved/FuzzFormatKeepsMeaning/header_comment_blank_line: line 2
 source
 |interface Farewell
 |    fn greet(value: self) -> String
@@ -913,7 +913,7 @@ syntax
 |end
 |all
 |
-== fuzz vmhost/testdata/fuzz/FuzzFormatKeepsMeaning/import-block-trailing-comment: line 2
+== fuzz rust/nomi-syntax/tests/fuzz/saved/FuzzFormatKeepsMeaning/import-block-trailing-comment: line 2
 source
 |//00000000000
 |import{A000000000000000000000000}//0
@@ -943,7 +943,7 @@ syntax
 |    Name: "A"
 |  FileSegments: 1
 |
-== fuzz vmhost/testdata/fuzz/FuzzFormatKeepsMeaning/literal-before-a-kept-multiline-literal: line 2
+== fuzz rust/nomi-syntax/tests/fuzz/saved/FuzzFormatKeepsMeaning/literal-before-a-kept-multiline-literal: line 2
 source '{assert #A{a}%.{a:0a}!=0!=assert A(0)=(0)!=assert A0000000000000000(A000000)=A000000000000000000}'
 tokens
 |LBRACE 1:1 "{"
@@ -992,7 +992,7 @@ syntax
 |resilient
 |  error 1:2 "" "`assert` is a keyword (a test's assertion), so it can't name a field; name it something else, such as `check`"
 |
-== fuzz vmhost/testdata/fuzz/FuzzFormatKeepsMeaning/multiline-value-in-a-struct-literal: line 2
+== fuzz rust/nomi-syntax/tests/fuzz/saved/FuzzFormatKeepsMeaning/multiline-value-in-a-struct-literal: line 2
 source
 |fn A() {
 |    u = User{f(
@@ -1036,7 +1036,7 @@ syntax
 |    fix "Remove the `{`" "" false
 |      edit 1:7-1:9 ""
 |
-== fuzz vmhost/testdata/fuzz/FuzzFormatKeepsMeaning/one-line-triple-string-ending-in-cr: line 2
+== fuzz rust/nomi-syntax/tests/fuzz/saved/FuzzFormatKeepsMeaning/one-line-triple-string-ending-in-cr: line 2
 source '{"""0\r"""} '
 tokens
 |LBRACE 1:1 "{"
@@ -1052,7 +1052,7 @@ syntax
 |resilient
 |  error 1:2 "" "expected field name in struct literal"
 |
-== fuzz vmhost/testdata/fuzz/FuzzFormatKeepsMeaning/parenthesized-iter-sensitive-callback: line 2
+== fuzz rust/nomi-syntax/tests/fuzz/saved/FuzzFormatKeepsMeaning/parenthesized-iter-sensitive-callback: line 2
 source
 |fn keep_small( // a1
 |x: Int) -> Int {
@@ -1238,7 +1238,7 @@ syntax
 |  error 8:46 "" "unexpected `{`: a function's body starts on the line after its header and ends at `end`"
 |  error 18:11 "" "unexpected `{`: a function's body starts on the line after its header and ends at `end`"
 |
-== fuzz vmhost/testdata/fuzz/FuzzFormatKeepsMeaning/parenthesized-name-in-a-struct-literal: line 2
+== fuzz rust/nomi-syntax/tests/fuzz/saved/FuzzFormatKeepsMeaning/parenthesized-name-in-a-struct-literal: line 2
 source
 |fn A() {
 |    u = User{name, (age)}
@@ -1282,7 +1282,7 @@ syntax
 |    fix "Remove the `{`" "" false
 |      edit 1:7-1:9 ""
 |
-== fuzz vmhost/testdata/fuzz/FuzzFormatKeepsMeaning/pattern-comment-before-pipe-value: line 2
+== fuzz rust/nomi-syntax/tests/fuzz/saved/FuzzFormatKeepsMeaning/pattern-comment-before-pipe-value: line 2
 source
 |{A((//0
 |a))=0|>""}
@@ -1310,7 +1310,7 @@ syntax
 |resilient
 |  error 1:2 "" "expected field name in struct literal"
 |
-== fuzz vmhost/testdata/fuzz/FuzzFormatKeepsMeaning/pattern-comment-below-commented-pipe-stage: line 2
+== fuzz rust/nomi-syntax/tests/fuzz/saved/FuzzFormatKeepsMeaning/pattern-comment-below-commented-pipe-stage: line 2
 source
 |{A((//0
 |a))=0
@@ -1342,7 +1342,7 @@ syntax
 |resilient
 |  error 1:2 "" "expected field name in struct literal"
 |
-== fuzz vmhost/testdata/fuzz/FuzzFormatKeepsMeaning/setup-body-is-an-empty-block: line 2
+== fuzz rust/nomi-syntax/tests/fuzz/saved/FuzzFormatKeepsMeaning/setup-body-is-an-empty-block: line 2
 source 'group "0" { setup{{}}test ""{assert} }'
 tokens
 |IDENT 1:1 "group"
@@ -1370,7 +1370,7 @@ syntax
 |  error 1:11 "" "unexpected `{`: a group's body starts on the line after its header and ends at `end`"
 |  error 1:29 "" "unexpected `{`: a test's body starts on the line after its header and ends at `end`"
 |
-== fuzz vmhost/testdata/fuzz/FuzzFormatKeepsMeaning/trailing-empty-prompt-line: line 2
+== fuzz rust/nomi-syntax/tests/fuzz/saved/FuzzFormatKeepsMeaning/trailing-empty-prompt-line: line 2
 source
 |//!assert
 |//!
@@ -1396,7 +1396,7 @@ syntax
 |resilient
 |  error 3:7 "" "unexpected `{`: a function's body starts on the line after its header and ends at `end`"
 |
-== fuzz vmhost/testdata/fuzz/FuzzFrontEndAcceptsSoItLowers/5e2b10fc3d5e3d1d: line 2
+== fuzz rust/nomi-syntax/tests/fuzz/saved/FuzzFrontEndAcceptsSoItLowers/5e2b10fc3d5e3d1d: line 2
 source 'type A A<Int>'
 tokens
 |TYPE 1:1 "type"
@@ -1422,7 +1422,7 @@ syntax
 |    SimpleType 1:10-1:13 @1:10
 |     Name: "Int"
 |
-== fuzz vmhost/testdata/fuzz/FuzzFrontEndAcceptsSoItLowers/83f056c774503576: line 2
+== fuzz rust/nomi-syntax/tests/fuzz/saved/FuzzFrontEndAcceptsSoItLowers/83f056c774503576: line 2
 source 'fn a00() {   _a= Vector.get(#[],0)! }'
 tokens
 |FN 1:1 "fn"
@@ -1454,7 +1454,7 @@ syntax
 |resilient
 |  error 1:10 "" "unexpected `{`: a function's body starts on the line after its header and ends at `end`"
 |
-== fuzz vmhost/testdata/fuzz/FuzzFrontEndAcceptsSoItLowers/b29e24492498084c: line 2
+== fuzz rust/nomi-syntax/tests/fuzz/saved/FuzzFrontEndAcceptsSoItLowers/b29e24492498084c: line 2
 source
 |fn=main() {
 |  zerd   /.00d
@@ -1498,7 +1498,7 @@ syntax
 |    fix "Remove the `{`" "" false
 |      edit 1:10-1:12 ""
 |
-== fuzz vmhost/testdata/fuzz/FuzzFrontEndAcceptsSoItLowers/break-in-boot: line 2
+== fuzz rust/nomi-syntax/tests/fuzz/saved/FuzzFrontEndAcceptsSoItLowers/break-in-boot: line 2
 source
 |struct App
 |    port: Int
@@ -1683,7 +1683,7 @@ syntax
 |end
 |all
 |
-== fuzz vmhost/testdata/fuzz/FuzzFrontEndAcceptsSoItLowers/break-in-main: line 2
+== fuzz rust/nomi-syntax/tests/fuzz/saved/FuzzFrontEndAcceptsSoItLowers/break-in-main: line 2
 source
 |fn main()
 |    break 0
@@ -1716,7 +1716,7 @@ syntax
 |end
 |all
 |
-== fuzz vmhost/testdata/fuzz/FuzzFrontEndAcceptsSoItLowers/empty-file-tuple-index: line 2
+== fuzz rust/nomi-syntax/tests/fuzz/saved/FuzzFrontEndAcceptsSoItLowers/empty-file-tuple-index: line 2
 source
 |//FILE:a_test.nomi
 |import ffi
@@ -1772,7 +1772,7 @@ syntax
 |    Name: "ffi"
 |  FileSegments: 1
 |
-== fuzz vmhost/testdata/fuzz/FuzzFrontEndAcceptsSoItLowers/lambda-ok-only-display: line 2
+== fuzz rust/nomi-syntax/tests/fuzz/saved/FuzzFrontEndAcceptsSoItLowers/lambda-ok-only-display: line 2
 source
 |fn show(f: (Int) -> Display) -> String {
 |    "${f(1)}"
@@ -1905,7 +1905,7 @@ syntax
 |   End: 7:31
 |   Arrow: 7:22
 |
-== fuzz vmhost/testdata/fuzz/FuzzFrontEndAcceptsSoItLowers/range-piped-into-list-equal: line 2
+== fuzz rust/nomi-syntax/tests/fuzz/saved/FuzzFrontEndAcceptsSoItLowers/range-piped-into-list-equal: line 2
 source 'test"0"{assert 0.. (0)|>List.equal?([])}'
 tokens
 |TEST 1:1 "test"

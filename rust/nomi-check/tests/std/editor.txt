@@ -38,10 +38,6 @@ files/benchmarks__awfy__bounce.nomi names benchmarks/awfy/bounce.nomi:2522 - bal
 files/benchmarks__awfy__bounce.nomi names benchmarks/awfy/bounce.nomi:2522 + ball@2394
 files/benchmarks__game__spectralnorm.nomi names benchmarks/game/spectralnorm.nomi:1603 - v@1553
 files/benchmarks__game__spectralnorm.nomi names benchmarks/game/spectralnorm.nomi:1603 + v@1490
-files/cmd__nomi__testdata__types__shop__api__orders.nomi means cmd/nomi/testdata/types/shop/models.nomi:814 - SymbolType T cmd/nomi/testdata/types/shop/models.nomi:~impl ToJson for Page<T>:ImplBlock.Generics.0
-files/cmd__nomi__testdata__types__shop__api__orders.nomi means cmd/nomi/testdata/types/shop/models.nomi:814 + SymbolType T cmd/nomi/testdata/types/shop/models.nomi:782-788
-files/cmd__nomi__testdata__types__shop__models.nomi means cmd/nomi/testdata/types/shop/models.nomi:814 - SymbolType T cmd/nomi/testdata/types/shop/models.nomi:~impl ToJson for Page<T>:ImplBlock.Generics.0
-files/cmd__nomi__testdata__types__shop__models.nomi means cmd/nomi/testdata/types/shop/models.nomi:814 + SymbolType T cmd/nomi/testdata/types/shop/models.nomi:782-788
 files/internal__analysis__testdata__qualified_alias_app__listing.nomi written internal/analysis/testdata/qualified_alias_app/listing.nomi:318 - items.Item
 files/internal__analysis__testdata__qualified_alias_app__main.nomi written internal/analysis/testdata/qualified_alias_app/listing.nomi:318 - items.Item
 files/internal__irbuild__testdata__appnostage__reader.nomi means internal/irbuild/testdata/appnostage/reader.nomi:270 - SymbolField tag internal/irbuild/testdata/appnostage/settings.nomi:24-27
@@ -111,6 +107,10 @@ files/lib__sql__sqlite__fault_test.nomi means lib/sql/sqlite/fault_test.nomi:825
 files/lib__sql__sqlite__sqlite_test.nomi means lib/sql/sqlite/sqlite_test.nomi:12023 + SymbolModule sql std/sql.nomi
 files/lib__sql__sqlkit__tools__generate.nomi means lib/sql/postgres/pooled.nomi:7940 + SymbolModule actors std/actors.nomi
 files/lib__sql__sqlkit__tools__generate.nomi means lib/sql/postgres/wire.nomi:18967 + SymbolEnumVariant Connection std/sql.nomi:30561-30571
+files/rust__nomi-cli__tests__types__shop__api__orders.nomi means rust/nomi-cli/tests/types/shop/models.nomi:814 - SymbolType T rust/nomi-cli/tests/types/shop/models.nomi:~impl ToJson for Page<T>:ImplBlock.Generics.0
+files/rust__nomi-cli__tests__types__shop__api__orders.nomi means rust/nomi-cli/tests/types/shop/models.nomi:814 + SymbolType T rust/nomi-cli/tests/types/shop/models.nomi:782-788
+files/rust__nomi-cli__tests__types__shop__models.nomi means rust/nomi-cli/tests/types/shop/models.nomi:814 - SymbolType T rust/nomi-cli/tests/types/shop/models.nomi:~impl ToJson for Page<T>:ImplBlock.Generics.0
+files/rust__nomi-cli__tests__types__shop__models.nomi means rust/nomi-cli/tests/types/shop/models.nomi:814 + SymbolType T rust/nomi-cli/tests/types/shop/models.nomi:782-788
 files/tests__01-foundations__standard_streams__streams.nomi means tests/01-foundations/standard_streams/streams.nomi:560 + SymbolEnum Error std/io.nomi:6558-6563
 files/tests__04-scalars-and-text__bits_test.nomi means tests/04-scalars-and-text/bits_test.nomi:1783 + SymbolModule bits std/bits.nomi
 files/tests__05-calendar-and-time__past_an_instant_test.nomi means tests/05-calendar-and-time/past_an_instant_test.nomi:2063 + SymbolEnum Error std/http.nomi:65996-66001

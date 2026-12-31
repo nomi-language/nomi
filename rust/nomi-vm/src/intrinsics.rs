@@ -6,7 +6,7 @@ use std::sync::Arc;
 use nomi_host::Reply;
 use nomi_image::Pos;
 use nomi_num::Int;
-use nomi_report::format_assertion_failure;
+use nomi_report::{dbg_text, format_assertion_failure};
 use nomi_rt::{
     hash_key, members, tuple, Body, Elements, Fault, Halt, Handle, Hashing, List, Map, Prelude,
     Record, SeqKind, Step, Value, Values, Vector, OPTION, RESULT,
@@ -95,6 +95,12 @@ pub(crate) fn finds(name: &str) -> Option<Finds> {
     })
 }
 
+/// Whether something answers the calls of std's `host fn` that the image names
+/// `name`.
+pub fn is_answered(name: &str) -> bool {
+    find(name).is_ok()
+}
+
 pub(crate) fn find(name: &str) -> Result<Intrinsic, Halt> {
     if let Some(finds) = finds(name) {
         return Ok(Arc::new(move |cx, _, mut args| {
@@ -121,7 +127,7 @@ pub(crate) fn find(name: &str) -> Result<Intrinsic, Halt> {
         },
         "dbg" => |cx, pos, args| match &args[..] {
             [Value::String(source), Value::String(rendered)] => {
-                cx.note(&dbg_text(pos.line, source, rendered));
+                cx.note(|looks| dbg_text(pos.line, source, rendered, looks));
                 unit()
             }
             _ => Err(refused(&args)),
@@ -620,29 +626,6 @@ fn shown(source: &str) -> String {
     }
 }
 
-/// `DbgText` in rt/dbg.go, without color.
-fn dbg_text(line: i32, source: &str, rendered: &str) -> String {
-    let source = source.trim();
-    if source.is_empty() {
-        return format!("dbg line {line}: = {rendered}\n");
-    }
-    if !source.contains('\n') {
-        return format!("dbg line {line}: {source} = {rendered}\n");
-    }
-    let mut out = format!("dbg line {line}:\n");
-    for part in source.split('\n') {
-        if !part.trim().is_empty() {
-            out.push_str("  ");
-            out.push_str(part);
-        }
-        out.push('\n');
-    }
-    out.push_str("  = ");
-    out.push_str(rendered);
-    out.push('\n');
-    out
-}
-
 #[cfg(test)]
 mod tests {
     use nomi_image::{MakeKind, ProjKind, Temp, ValShape};
@@ -773,16 +756,6 @@ mod tests {
             }
         });
         assert_eq!(out, "True\nFalse\nOk(bad)\nErr(bad!)\n");
-    }
-
-    #[test]
-    fn dbg_has_three_layouts() {
-        assert_eq!(dbg_text(3, " ", "1"), "dbg line 3: = 1\n");
-        assert_eq!(dbg_text(3, "a + b ", "1"), "dbg line 3: a + b = 1\n");
-        assert_eq!(
-            dbg_text(3, "f(\n  1,\n\n)", "2"),
-            "dbg line 3:\n  f(\n    1,\n\n  )\n  = 2\n"
-        );
     }
 
     #[test]

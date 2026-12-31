@@ -8,7 +8,7 @@ use nomi_effects::Class;
 use nomi_image::Symbol;
 use nomi_vm::attach_to_module;
 
-use super::build::{beyond, bytes_of, image_of, write_whole};
+use super::build::{beyond, bytes_of, image_of, write_whole, Caller};
 use super::engine::{Engine, WASM};
 use super::files::refusal;
 use super::program::Unmade;
@@ -25,13 +25,10 @@ const LACKS: [Class; 5] = [
 
 /// What runs a reactor from JavaScript, and its types, by their names.
 const LOADER: [(&str, &str); 2] = [
-    (
-        "nomi-wasi.js",
-        include_str!("../../../../cmd/nomi/wasi/nomi-wasi.js"),
-    ),
+    ("nomi-wasi.js", include_str!("../../assets/nomi-wasi.js")),
     (
         "nomi-wasi.d.ts",
-        include_str!("../../../../cmd/nomi/wasi/nomi-wasi.d.ts"),
+        include_str!("../../assets/nomi-wasi.d.ts"),
     ),
 ];
 
@@ -49,7 +46,7 @@ pub(super) fn write_loader(out: &Path) -> Result<(), String> {
 /// reactor, which one that exports a function is.
 pub(super) fn module_of(entry: &Path, allowed: &[String]) -> Result<(Vec<u8>, bool), Unmade> {
     let own = |why: &str| Unmade::Other(format!("nomi build: {why}"));
-    let (image, _) = image_of(entry, true)?;
+    let (image, _) = image_of(entry, Caller::Host)?;
     let on = ("nomi build --target wasip1/wasm", WASM, &LACKS[..]);
     if let Some(why) = beyond(on, &image, entry, allowed) {
         return Err(why.into());

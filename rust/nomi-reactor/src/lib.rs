@@ -19,8 +19,10 @@
 //! the module starts with the first of these that asks something of it, and a
 //! program that did not start says why each time.
 //!
-//! `options.rs` reads the options of the two that take them. The module imports
-//! nothing but WASI, so it answers no `host fn` of a program's own.
+//! `options.rs` reads the options of the two that take them. `crossing.rs` has
+//! what the module imports beside WASI, by which its host answers the program's
+//! own `host fn`s while a call runs. The host has to end that call before the
+//! next.
 
 use std::cell::RefCell;
 use std::sync::Arc;
@@ -28,14 +30,15 @@ use std::time::Duration;
 
 use nomi_effects::{held_by_host, HostList};
 use nomi_vm::{
-    attached_to_module, compiled_image, compiled_program, write_standard, Answer, Host, Instance,
-    Outcome, Standard,
+    attached_to_module, compiled_image, compiled_program, write_standard, Answer, Host, HostCalls,
+    Instance, Outcome, Standard,
 };
 use serde_json::json;
 
 use memory::{hold, packed, read};
 use options::{Options, HOST, HOST_CALLS, STD, TIMEOUT};
 
+mod crossing;
 mod memory;
 mod options;
 
@@ -44,6 +47,8 @@ const NOT_BUILT_IN: &str =
     "this reactor has no program built in: pass it a compiled program (.nomic)";
 const LOADED: &str = "this reactor already loaded a program, and a reactor runs one program for its life. To run another, instantiate the module again";
 const BUILT_IN: &str = "this reactor carries the program `nomi build` embedded in it, so it loads no other. Load programs into a reactor `nomi build-vm --reactor` writes, which carries none";
+const BUSY: &str =
+    "this reactor is answering another call: a host function that it calls cannot call it back";
 const BOOTED: &str = "this reactor's program was booted by an earlier call, so nomi_load_with's options cannot hold it: pass them in the first call, an empty nomi_load_with";
 
 /// The one program of this instance of the module.
@@ -57,6 +62,11 @@ struct Reactor {
 
 thread_local! {
     static REACTOR: RefCell<Reactor> = RefCell::default();
+}
+
+/// What `does` answers, unless the reactor is doing something already.
+fn with_reactor<T>(does: impl FnOnce(&mut Reactor) -> T) -> Result<T, String> {
+    REACTOR.with(|x| Ok(does(&mut *x.try_borrow_mut().map_err(|_| BUSY)?)))
 }
 
 impl Reactor {
@@ -123,20 +133,17 @@ impl Reactor {
 /// Starts the program of `image`, held to what `options` say. `what` is what a
 /// host calls that.
 fn start(image: &[u8], options: &Options, what: &str) -> Result<Instance, String> {
-    if options
-        .host
-        .iter()
-        .chain(&options.host_calls)
-        .any(|x| !x.is_empty())
-    {
-        return Err(format!("nomi_load_with's \"{HOST}\" and \"{HOST_CALLS}\" name host functions, and this reactor has none: it answers what std needs and imports nothing but WASI"));
-    }
-    let program = compiled_program(image, true)?;
+    let names = [STD, HOST, HOST_CALLS].map(|x| format!("nomi_load_with's \"{x}\""));
+    let calls = HostCalls {
+        name: &names[2],
+        keys: options.host_calls.as_deref().unwrap_or_default(),
+        call: crossing::call,
+    };
+    let program = compiled_program(image, Some(calls))?;
     let image = program.image();
-    let names = [STD, HOST].map(|x| format!("nomi_load_with's \"{x}\""));
-    let [std, host] = [&options.std, &options.host].map(|x| x.as_deref());
+    let std = options.std.as_deref();
     // Whoever says what the program may have of std gives it nothing else.
-    let host = host.or(std.map(|_| &[][..]));
+    let host = options.host.as_deref().or(std.map(|_| &[][..]));
     if std.is_some() || host.is_some() {
         let list = |allowed, name| HostList { name, allowed };
         held_by_host(
@@ -187,7 +194,7 @@ fn load(data: Part, options: Part) -> u64 {
         let options = handed("nomi_load", options.0, options.1)?;
         let takes = [STD, HOST, HOST_CALLS, TIMEOUT];
         let options = Options::read("nomi_load_with", &options, &takes)?;
-        REACTOR.with_borrow_mut(|x| x.load(&data, &options))
+        with_reactor(|x| x.load(&data, &options))?
     };
     packed(match load() {
         Ok(exports) => json!({ "ok": exports }).to_string(),
@@ -200,7 +207,7 @@ fn call(name: Part, args: Part, options: Part) -> u64 {
         let [name, args, options] = [name, args, options].map(|x| handed("nomi_call", x.0, x.1));
         let [name, args] = [name?, args?].map(|x| String::from_utf8_lossy(&x).into_owned());
         let options = Options::read("nomi_call_with", &options?, &[TIMEOUT])?;
-        REACTOR.with_borrow_mut(|x| x.call(&name, &args, options.timeout))
+        with_reactor(|x| x.call(&name, &args, options.timeout))?
     };
     packed(match call() {
         // The text of a value in JSON.
@@ -257,7 +264,8 @@ pub extern "C" fn nomi_call_with(
 
 #[no_mangle]
 pub extern "C" fn nomi_main() -> i32 {
-    let Err((status, why)) = REACTOR.with_borrow_mut(Reactor::main) else {
+    let ran = with_reactor(Reactor::main).unwrap_or_else(|why| Err((1, why)));
+    let Err((status, why)) = ran else {
         return 0;
     };
     if !why.is_empty() {

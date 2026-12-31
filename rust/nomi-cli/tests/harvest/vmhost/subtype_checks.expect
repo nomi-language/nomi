@@ -1433,7 +1433,7 @@ C TestSubtype_ARuleThatCannotBeEvaluated@2b9dc6e7
 A run main.nomi
 E 1
 N 0
-H c978f57e2f602c53f7c763fd8cd921b1331cc21a72f5ba76debceb1939d1653d
+H 67f9807e8325c5120f7613bb48827671e1d8f18211534c917cbdc915bdbfab33
 S -- main.nomi 447 --
 S import std::io
 S
@@ -1480,7 +1480,7 @@ T 22 |     when fn s -> String.length(String.repeat(s, 2)) < 10
 T    |     ^^^^
 T    = help: a rule runs when the program is compiled, on each literal checked as the type; it may read an effect-free `once` and call pure functions that read no hash and whose cost its value's size bounds, and nothing else
 T
-T error: 1 cannot be checked as a Slow when the program is compiled: its rule `spin?` did not finish within 1000000 steps
+T error: 1 cannot be checked as a Slow when the program is compiled: its rule `spin?` did not finish within 50000000 steps
 T   --> main.nomi:26:15
 T    |
 T 26 |     s: Slow = 1

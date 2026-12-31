@@ -108,6 +108,24 @@ fn a_workspace_that_stops_its_members() {
     }
 }
 
+/// `text` with the one edit of `edits`, which is of whole lines, made.
+fn applied(text: &str, edits: &serde_json::Value) -> String {
+    let [edit] = &edits.as_array().unwrap()[..] else {
+        panic!("{edits}");
+    };
+    let (start, end) = (&edit["range"]["start"], &edit["range"]["end"]);
+    assert_eq!([&start["character"], &end["character"]], [0, 0], "{edit}");
+    let line = |x: &serde_json::Value| x["line"].as_u64().unwrap() as usize;
+    let lines: Vec<&str> = text.split_inclusive('\n').collect();
+    let with = edit["newText"].as_str().unwrap();
+    [
+        &lines[..line(start)].concat(),
+        with,
+        &lines[line(end)..].concat(),
+    ]
+    .concat()
+}
+
 /// A workspace that is written on the disk is read again. A package that it does
 /// not list then has an error, in its manifest and in its open files, until it
 /// is listed again.
@@ -139,11 +157,23 @@ fn a_workspace_that_loses_a_member() {
         matches!(&in_manifest[..], [(0, x)] if x.starts_with("this package is under the workspace")),
         "{in_manifest:?}"
     );
-    // The edit of the workspace that lists it is not offered yet. This fails
-    // once it is, and then holds the edit.
+    // Each offers the edit of the workspace that lists the package.
+    let read = |x: &str| std::fs::read_to_string(folder.0.join(x)).unwrap();
     session.shown = session.last[&at_main].clone();
-    assert_eq!(fixes(&mut session, &at_main, 0), [json!(null); 0]);
-    folder.write("nomi-workspace.toml", LISTED);
+    let of_main = fixes(&mut session, &at_main, 0);
+    session.shown = session.last[&at_manifest].clone();
+    open_manifest(&mut session, &at_manifest, &read("app/nomi.toml"));
+    let of_manifest = fixes(&mut session, &at_manifest, 0);
+    let mut listed = String::new();
+    for found in [of_main, of_manifest] {
+        let [one] = &found[..] else {
+            panic!("{found:?}");
+        };
+        assert_eq!(one["title"], "Add \"app\" to the workspace's members");
+        listed = applied(&read("nomi-workspace.toml"), &one["edit"]["changes"][&uri]);
+        assert_eq!(listed, "members = [\"libs/*\", \"app\"]\n");
+    }
+    folder.write("nomi-workspace.toml", &listed);
     session.on_disk(&[(&uri, 2)]);
     session.rest();
     assert_eq!(session.last(&at_main), []);

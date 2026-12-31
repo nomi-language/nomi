@@ -917,7 +917,7 @@ func TestTourWasmRunsTestsUnderAVirtualClock(t *testing.T) {
 		}
 		t.Skip("node is not on PATH")
 	}
-	twice, err := os.ReadFile(filepath.Join("..", "internal", "stdwasm", "testdata", "twice.wasm"))
+	twice, err := os.ReadFile(filepath.Join("..", "rust", "nomi-wasm", "testdata", "twice.wasm"))
 	if err != nil {
 		t.Fatal(err)
 	}

@@ -14,6 +14,7 @@ use nomi_rt::{Bytes, Halt, Prelude, Record, RecordKind, Shared, Str, TypeDesc, V
 
 use crate::debug::Marks;
 use crate::inputs::Kept;
+use crate::intrinsics::Intrinsic;
 use crate::link::Code;
 use crate::phrases;
 use crate::profile::Profile;
@@ -77,8 +78,11 @@ pub struct Program {
     marks: Option<Marks>,
     /// What its run's time goes to, when it is profiled.
     pub(crate) profile: Option<Profile>,
-    /// What answers the program's own `host fn`s, when something does.
+    /// What answers the `host fn`s of a program that grows, when it is one.
     pub(crate) kept: Option<Kept>,
+    /// What answers the program's own `host fn`s for its host, by the names
+    /// that calls of them have.
+    pub(crate) answers: HashMap<String, Intrinsic>,
     /// Whether a subtype's rule that fails fails its caller too. In a run it
     /// says that the value does not hold it.
     pub(crate) rules_fail: bool,
@@ -150,6 +154,7 @@ impl Program {
             locales: OnceLock::new(),
             read_locales: Box::new(Program::carried_locales),
             kept: None,
+            answers: HashMap::new(),
             rules_fail: false,
             copies: false,
             phrases: OnceLock::new(),

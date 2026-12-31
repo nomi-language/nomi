@@ -10,14 +10,14 @@ import (
 
 // typesFixture is a module whose models.nomi and api/ declare types that
 // cross as JSON, from the repository root, where TestMain runs the tests.
-var typesFixture = filepath.Join("cmd", "nomi", "testdata", "types", "shop")
+var typesFixture = filepath.Join("rust", "nomi-cli", "tests", "types", "shop")
 
 // typesGolden is what `nomi types models.nomi api` writes in typesFixture:
 // structs, enums with and without payloads, a generic type, Option, lists,
 // sets, vectors, maps, a distinct type, a type alias, std types, a
 // reference across files, two Users of different files, and a hand-written
 // ToJson. NOMI_REGENERATE_EXPECTATIONS=1 writes it.
-var typesGolden = filepath.Join("cmd", "nomi", "testdata", "types", "shop.d.ts.golden")
+var typesGolden = filepath.Join("rust", "nomi-cli", "tests", "types", "shop.d.ts.golden")
 
 // requestsGolden is what `nomi types requests.nomi` writes in typesFixture:
 // types that derive FromJson and have no ToJson, whose Option fields and
@@ -25,7 +25,7 @@ var typesGolden = filepath.Join("cmd", "nomi", "testdata", "types", "shop.d.ts.g
 // kind of type, a Presence outside a field, and generic types whose field
 // of a type parameter some instantiation, directly or through another
 // type's parameter, puts a Presence at.
-var requestsGolden = filepath.Join("cmd", "nomi", "testdata", "types", "requests.d.ts.golden")
+var requestsGolden = filepath.Join("rust", "nomi-cli", "tests", "types", "requests.d.ts.golden")
 
 func TestTypesCommand_WritesTheFixturesDeclarations(t *testing.T) {
 	checkTypesGolden(t, typesGolden, "models.nomi", "api")

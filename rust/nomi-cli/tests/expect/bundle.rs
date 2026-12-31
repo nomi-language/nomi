@@ -561,7 +561,7 @@ fn the_bundle_runs_tests_on_a_clock_of_their_own() -> Result<(), String> {
     let group = |imports: &str, body: &str| {
         format!("import\n{imports}    std::testing.Clock\nend\n\ngroup \"virtual\"\n    clock Clock.Virtual\n\n    test \"one\"\n{body}    end\nend\n")
     };
-    let module = repository()?.join("internal/stdwasm/testdata/twice.wasm");
+    let module = repository()?.join("rust/nomi-wasm/testdata/twice.wasm");
     let module = fs::read(module).map_err(|why| why.to_string())?;
     let module: String = module.iter().map(|x| format!("{x:02x}")).collect();
     let zone = group(

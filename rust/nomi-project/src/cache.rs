@@ -253,7 +253,7 @@ pub(crate) fn prune(cache: &Path) {
     }
 }
 
-/// [`prune`], whenever it was last done.
+/// `prune`, whenever it was last done.
 pub fn prune_now(cache: &Path) -> Pruned {
     let mut out = Pruned::default();
     if mark_pruned(cache) {

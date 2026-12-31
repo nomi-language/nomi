@@ -1083,6 +1083,10 @@ No crate has a place for the rest yet:
   `` `adds` → `sum` ``, since the walk has the test's own name and `chainStep`
   looks for `test body: ` before it. It should say `test "adds"`. (`nomi-rs`
   copies it.)
+- **The failed assertion that ends `nomi run` is colored when standard output is
+  a terminal,** though it is written to standard error (`Dim` and `nomiSource`
+  in `rt`). `nomi run x.nomi 2> log` writes escapes to the file. Not copied:
+  Rust asks of standard error.
 
 ## The REPL (`nomi-compile`)
 

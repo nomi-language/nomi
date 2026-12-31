@@ -151,7 +151,7 @@ func TestBuildWeb_Locales(t *testing.T) {
 			map[string]any{"folder": folder},
 			map[string]any{"folder": folder, "worker": false},
 		}})
-		harness := filepath.Join(repoRoot(t), "cmd", "nomi", "testdata", "web", "harness.mjs")
+		harness := filepath.Join(repoRoot(t), "rust", "nomi-cli", "tests", "web", "harness.mjs")
 		got := runNode(t, env, src, "", node, harness, string(spec))
 		if got.exit != 0 {
 			t.Fatalf("the harness: exit %d\n%s", got.exit, got.transcript())

@@ -1,7 +1,7 @@
 //! What a checked body means beyond its text: which impl a call reaches,
 //! which argument is for which parameter, how a value is shown.
 //!
-//! Each record is a [`Step`] that the body stage notes where it decides it,
+//! Each record is a `Step` that the body stage notes where it decides it,
 //! by the node it is about. A step names declarations, impls and types by id,
 //! and says nothing of how a machine holds a value. What lowers a body reads
 //! these tables and the types beside them, and works none of it out again.

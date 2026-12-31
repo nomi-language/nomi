@@ -21,6 +21,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/nomi-language/nomi/rust/nomi-compile/assets"
 	"github.com/nomi-language/nomi/vmhost"
 	"github.com/nomi-language/nomi/vmrunner"
 )
@@ -281,12 +282,12 @@ func TestRunWeb(t *testing.T) {
 		t.Fatalf("/app.wasm: %d bytes of %s", len(first), typ)
 	}
 	if glue, typ := s.get("nomi.js"); typ != "text/javascript; charset=utf-8" ||
-		!bytes.HasPrefix(glue, []byte(webGlueHead)) || !bytes.HasSuffix(glue, webLoaderJS) {
+		!bytes.HasPrefix(glue, []byte(webGlueHead)) || !bytes.HasSuffix(glue, assets.PageJS) {
 		t.Fatalf("/nomi.js: %s, wraps wasm_exec.js: %v, ends with the embedded loader: %v",
-			typ, bytes.HasPrefix(glue, []byte(webGlueHead)), bytes.HasSuffix(glue, webLoaderJS))
+			typ, bytes.HasPrefix(glue, []byte(webGlueHead)), bytes.HasSuffix(glue, assets.PageJS))
 	}
-	if dev, _ := s.get("__nomi/dev.js"); !bytes.Equal(dev, webDevJS) {
-		t.Fatal("/__nomi/dev.js is not web/nomi-dev.js")
+	if dev, _ := s.get("__nomi/dev.js"); !bytes.Equal(dev, assets.DevJS) {
+		t.Fatal("/__nomi/dev.js is not assets.DevJS")
 	}
 
 	// An edit rebuilds, and the page is told to reload.

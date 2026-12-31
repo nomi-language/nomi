@@ -15,7 +15,7 @@ use nomi_syntax::ast::{Call, NodeId, NodeKind, StructDef, TypeDef};
 use nomi_syntax::token::Pos;
 use nomi_vm::held;
 
-use super::{Barred, By, Pass, Unvalued, SAID_STEPS};
+use super::{Barred, By, Pass, Unvalued, STEPS};
 use crate::sites::{node, Held};
 use crate::syntax::{place, At};
 use crate::texts::ungrouped;
@@ -384,7 +384,7 @@ impl<'a> Pass<'_, 'a> {
                 }
                 let why = match why {
                     Unvalued::Failed(why) => why,
-                    _ => format!("it did not finish within {SAID_STEPS}"),
+                    _ => format!("it did not finish within {STEPS} steps"),
                 };
                 let message = format!(
                     "internal: the check for this {ty} literal could not be built: making its \
@@ -417,7 +417,7 @@ impl<'a> Pass<'_, 'a> {
                     (BREAKS, message, None)
                 }
                 Err(Unvalued::OverSteps) => {
-                    let message = format!("{not_run} did not finish within {SAID_STEPS}");
+                    let message = format!("{not_run} did not finish within {STEPS} steps");
                     (BREAKS, message, None)
                 }
                 Err(Unvalued::Lacks(why)) => return unable(why),

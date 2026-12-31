@@ -14,7 +14,7 @@ package main
 // too, and a change there reloads the page without a rebuild.
 //
 // Every .html page served gets one more script, /__nomi/dev.js
-// (web/nomi-dev.js), which listens to /__nomi/events: a server-sent event
+// (assets.DevJS), which listens to /__nomi/events: a server-sent event
 // stream of the server's state, {"build": n, "static": m, "error": "..."}.
 // n counts the builds that succeeded and m the changes to the static files;
 // the page reloads when either differs from its own, and shows the error
@@ -27,7 +27,6 @@ package main
 import (
 	"bytes"
 	"context"
-	_ "embed"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -50,11 +49,9 @@ import (
 	"time"
 
 	"github.com/nomi-language/nomi/rt"
+	"github.com/nomi-language/nomi/rust/nomi-compile/assets"
 	"github.com/nomi-language/nomi/vmhost"
 )
-
-//go:embed web/nomi-dev.js
-var webDevJS []byte
 
 const runUsage = "usage: nomi run [--profile[=<file>]] [file|dir] [args]\n       nomi run --watch [file|dir] [args]\n       nomi run --web [--port N] [--open] [--static <dir>] [file|dir]\n\n" +
 	"With no file or directory, it runs the package the current directory is\nin: the one entry point its nomi.toml lists. The program's arguments follow a\nfile or directory, as in nomi run . a b."
@@ -388,7 +385,7 @@ func (d *webDev) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		return
 	case name == "__nomi/dev.js":
 		w.Header().Set("Content-Type", "text/javascript; charset=utf-8")
-		_, _ = w.Write(webDevJS)
+		_, _ = w.Write(assets.DevJS)
 		return
 	case webHidden(name) || strings.HasPrefix(name, "__nomi/"):
 		http.NotFound(w, r)
