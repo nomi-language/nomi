@@ -283,7 +283,10 @@ impl<'a> Rules<'_, 'a> {
                     .program
                     .by_node
                     .get(&(self.file, node.head.id));
-                x.visibility == Visibility::Private && decl.is_some_and(|x| !used.contains(x))
+                // Another file may pass one that it can name to an iteration,
+                // which gives each callback a value.
+                let is_local = x.visibility == Visibility::Private || x.params.is_empty();
+                is_local && decl.is_some_and(|x| !used.contains(x))
             };
             if let Some(pos) = Signals::of_function(x).first().filter(|_| run || unused()) {
                 found.push((pos.into(), Misplaced::Uncaught(x.name.clone())));

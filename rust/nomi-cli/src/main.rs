@@ -1,16 +1,35 @@
-//! The `nomi` command with no Go: what `cmd/nomi` does for the same words
-//! (docs/tooling.md), with the same output and the same status. It is for
-//! checking the Rust code against the Go code, and is not a user's command.
+//! The `nomi` command (docs/tooling.md).
 //!
-//! [`COMMANDS`] is the one table of what it does. What loads a program is in
-//! `nomi_compile::command`, the servers are `nomi-lsp`, `nomi-dap` and
-//! `nomi-mcp`, and `packages` runs those of `nomi_project::packages`, and
-//! fetches what a program needs before it is loaded. The others are each in the
-//! module of their name, but for `new` and `init`, which are in `start`.
+//! [`COMMANDS`] is the one table of what it does: each command's name, its
+//! usage, what `nomi` itself takes from its words and what runs it. What loads
+//! a program is in `nomi_compile::command`, the servers are `nomi-lsp`,
+//! `nomi-dap` and `nomi-mcp`, and `packages` runs those of
+//! `nomi_project::packages`, and fetches what a program needs before it is
+//! loaded. The others are each in the module of their name, but for `new` and
+//! `init`, which are in `start`.
 //!
-//! What a command refuses is status 1, as the Go command has it. Where the
-//! Rust compiler or the engine lacks something, the status is 3, and 2 when
-//! the engine could not go on.
+//! # Words
+//!
+//! `--help` among a command's own words prints its usage and does nothing else.
+//! After the path of a program every word is the program's, so `run` and `tool`
+//! read flags only before it. With no path, `run` and `build` take the package
+//! that the working directory is in, and `check` and `test` that directory.
+//!
+//! A workspace's root is no package. There `check`, `test`, `fmt` and `effects`
+//! act on every member, and a command that is about one package is refused with
+//! the members' names.
+//!
+//! # What a command loads
+//!
+//! The packages that a project needs are fetched before a command loads it, and
+//! only then, so nothing that is loaded waits for the network. A build fetches
+//! the engine of another platform once the program is compiled. `--offline`
+//! refuses what would have to be fetched.
+//!
+//! # Status
+//!
+//! What a command refuses is status 1. Where the compiler or the engine lacks
+//! something, the status is 3, and 2 when the engine could not go on.
 
 use std::process::ExitCode;
 

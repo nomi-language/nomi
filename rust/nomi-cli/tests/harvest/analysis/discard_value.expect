@@ -98,7 +98,7 @@ C TestDiscard_AnArgumentsHelpWritesALambda@4ebe7f84
 A check main.nomi
 E 1
 N 0
-H f7f47bf50a32bdb3703a0c3e89b35fdd5eb0f7c586d98ae1f840c0b822cb3298
+H 7af88c38e45e72f28dce87d775a74b1564425fc39ac5d53711f5bb639405bf1d
 S -- main.nomi 234 --
 S struct Point
 S     x: Int
@@ -131,7 +131,6 @@ T 20 |     Some(_)
 T    |          ^
 T    = help: for a function of the missing arguments, write a lambda: `fn x -> Some(x)`
 T    = help: as a hole, it stands for a value of type `T`
-T    = help: in scope with that type: `add`, `connect`, `f`, `A`, `B`
 T
 T error: return type mismatch: expected (Int) -> Option<Int>, got Option<_>
 T   --> main.nomi:20:5

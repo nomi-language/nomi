@@ -2,10 +2,13 @@
 //! say `import …` and "did you mean".
 
 use nomi_syntax::ast::{ImportStmt, Visibility};
+use nomi_syntax::token::Pos;
 use nomi_text::suggest::closest;
 
-use crate::arena::{FileId, ScopeId};
+use crate::arena::{DeclId, FileId, ScopeId};
+use crate::declare::annotation::Env;
 use crate::diagnostic::{article_for, Missing};
+use crate::names::Name;
 use crate::program::{DeclKind, Meaning, Program, Shape, Target};
 use crate::scope::name_of;
 use crate::source::{Listing, Sources};
@@ -185,14 +188,81 @@ impl Program {
 
     /// What the type `name` in an annotation, which nothing is called, was
     /// meant to be.
-    pub(crate) fn type_help(&self, scope: ScopeId, name: &str) -> Option<String> {
+    pub(crate) fn type_help(&self, env: &Env, name: &str) -> Option<String> {
+        let scope = env.scope;
         let types = |x: Option<DeclKind>| x.is_some_and(DeclKind::is_type);
+        let dotted = self.types_in_modules(env);
         if name.contains('.') {
-            return None;
+            return did_you_mean(name, dotted.iter().map(|x| &**x));
+        }
+        let mut whole = dotted.iter().filter_map(|x| {
+            let module = x.strip_suffix(name)?.strip_suffix('.')?;
+            Some((x, module))
+        });
+        if let Some((whole, module)) = whole.next() {
+            return Some(format!(
+                "did you mean \"{whole}\"? That is one name, not \"{name}\" inside \"{module}\""
+            ));
         }
         self.type_import(name)
             .or_else(|| self.variant_help(scope, name))
             .or_else(|| did_you_mean(name, self.names_seen(scope, types)))
+    }
+
+    /// The types of the other modules that `env` sees, in the order of their
+    /// names, as it writes them: `shapes.Shape`.
+    fn types_in_modules(&self, env: &Env) -> Vec<String> {
+        let mut out = Vec::new();
+        let mut at = Some(env.scope);
+        while let Some(scope) = at {
+            let scope = &self.scopes[scope];
+            for (&module, binding) in &scope.names {
+                let home = match binding.target {
+                    Target::Module(home) if home != env.file => home,
+                    _ => continue,
+                };
+                for (&name, held) in &self.module_scope(home).names {
+                    let decl = held.target.decl().map(|x| &self.decls[x]);
+                    if decl.is_some_and(|x| x.kind.is_type() && x.file == home) {
+                        out.push(format!("{}.{}", self.text(module), self.text(name)));
+                    }
+                }
+            }
+            at = scope.parent;
+        }
+        out.sort_unstable();
+        out
+    }
+
+    /// What to write for the type `owner.name`, where `owner` has none.
+    pub(crate) fn member_type_help(
+        &self,
+        scope: ScopeId,
+        owner: &str,
+        name: &str,
+    ) -> Option<String> {
+        let decl = self.find_type(scope, None, owner)?;
+        self.variant_help_of(decl, owner, name)
+    }
+
+    /// The enums that `env` sees with a variant `name`, those of its file first.
+    pub(crate) fn enums_with(&self, env: &Env, name: Name) -> Vec<String> {
+        let (scope, file) = (env.scope, env.file);
+        let mut found: Vec<(bool, &str, Pos, &str)> = Vec::new();
+        for owner in self.names_seen(scope, |x| x == Some(DeclKind::Enum)) {
+            let Some(decl) = self.find_type(scope, None, owner) else {
+                continue;
+            };
+            let member = self.members.get(&(decl, name));
+            if member.is_some_and(|&x| self.decls[x].kind == DeclKind::Variant) {
+                let of = &self.decls[decl];
+                let module = &*self.files[of.file].module;
+                found.push((of.file != file, module, of.pos, self.text(of.name)));
+            }
+        }
+        found.sort_unstable();
+        found.dedup();
+        found.into_iter().map(|x| x.3.to_string()).collect()
     }
 
     /// What to write for the variant `name` of an enum in scope, which is no
@@ -203,27 +273,30 @@ impl Program {
         owners.sort_unstable();
         owners.into_iter().find_map(|owner| {
             let decl = self.find_type(scope, None, owner)?;
-            let Shape::Enum { variants } = &self.type_decl(decl)?.shape else {
-                return None;
-            };
-            let mut variants = variants.iter();
-            let variant = variants.find(|&&x| self.text(self.decls[x].name) == name)?;
-            if let Meaning::Variant(of) = self.meaning(*variant) {
-                if let Some(ty) = of.embedded {
-                    let ty = self.display(ty);
-                    return Some(format!("write `{ty}`, the embedded variant's own type"));
-                }
+            self.variant_help_of(decl, owner, name)
+        })
+    }
+
+    fn variant_help_of(&self, decl: DeclId, owner: &str, name: &str) -> Option<String> {
+        let Shape::Enum { variants } = &self.type_decl(decl)?.shape else {
+            return None;
+        };
+        let mut variants = variants.iter();
+        let variant = variants.find(|&&x| self.text(self.decls[x].name) == name)?;
+        if let Meaning::Variant(of) = self.meaning(*variant) {
+            if let Some(ty) = of.embedded {
+                let ty = self.display(ty);
+                return Some(format!("write `{ty}`, the embedded variant's own type"));
             }
-            let a = article_for(owner);
-            let take =
-                format!("`{name}` is a variant of `{owner}`, not a type: take {a} `{owner}`");
-            let of_std = self.files[self.decls[decl].file].module.starts_with("std/");
-            Some(match of_std {
-                true => take,
-                false => format!(
-                    "{take}, or declare `{name}` on its own and write `embeds {name}` in `{owner}`"
-                ),
-            })
+        }
+        let a = article_for(owner);
+        let take = format!("`{name}` is a variant of `{owner}`, not a type: take {a} `{owner}`");
+        let of_std = self.files[self.decls[decl].file].module.starts_with("std/");
+        Some(match of_std {
+            true => take,
+            false => format!(
+                "{take}, or declare `{name}` on its own and write `embeds {name}` in `{owner}`"
+            ),
         })
     }
 
@@ -271,8 +344,11 @@ impl Program {
             Missing::Root => {
                 if let [first, ..] = &import.names[..] {
                     let first = name_of(first);
+                    // The program has not loaded a file that nothing imports.
+                    let listed = sources.listing(from, path).files;
                     let file = [path, &[first]].concat();
-                    if sources.import(from, &file).is_some() {
+                    if listed.iter().any(|x| **x == *first) || sources.import(from, &file).is_some()
+                    {
                         let alias = match &import.aliases[..] {
                             [Some(alias)] if !import.braced => {
                                 format!(" as {}", name_of(alias))

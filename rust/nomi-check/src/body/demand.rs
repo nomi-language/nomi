@@ -173,6 +173,24 @@ impl<'a> Checker<'_, 'a> {
         self.asks_implementor(at, (ty, interface, function), site.pos, op)
     }
 
+    /// Notes that something asks `interface` of `ty`, so that an import of an
+    /// impl of it is used. A file needs none for an impl of its own.
+    fn demanded(&mut self, ty: TypeId, interface: DeclId) {
+        let Some((decl, _)) = self.named(ty) else {
+            return;
+        };
+        let file = self.file();
+        let program = self.program();
+        let mut impls = program
+            .answers
+            .get(&(decl, interface))
+            .into_iter()
+            .flatten();
+        if impls.any(|&x| program.impls[x].file != file) {
+            program.demanded.insert((decl, interface));
+        }
+    }
+
     /// Reports `ty` when it does not implement `interface`, which the use at
     /// `at` asks of it.
     fn answered(
@@ -198,6 +216,7 @@ impl<'a> Checker<'_, 'a> {
             }
             return;
         }
+        self.demanded(ty, interface);
         let found = self.lacking(ty, interface, false);
         if found.is_empty() {
             return;
@@ -219,6 +238,7 @@ impl<'a> Checker<'_, 'a> {
                 self.lack(site.pos, Lack::Collection { ty, interface });
                 continue;
             }
+            let mut pos = site.pos;
             let lack = match &asks {
                 Asks::Call(by) if whole && !self.is_unwritten(of) => {
                     match self.made_base(of, format!("`{by}`")) {
@@ -230,9 +250,13 @@ impl<'a> Checker<'_, 'a> {
                         },
                     }
                 }
-                asks => self.lack_of(of, asks, whole),
+                asks => {
+                    // As in Go, a stage that lacks this is marked at its `|>`.
+                    pos = self.stage_of(at).unwrap_or(pos);
+                    self.lack_of(of, asks, whole)
+                }
             };
-            self.lack(site.pos, lack);
+            self.lack(pos, lack);
         }
     }
 
@@ -432,6 +456,7 @@ impl<'a> Checker<'_, 'a> {
         let Some((interface, _)) = self.program().as_interface(asked) else {
             return true;
         };
+        self.demanded(ty, interface);
         if self.meets(ty, asked) {
             return true;
         }
@@ -466,11 +491,20 @@ impl<'a> Checker<'_, 'a> {
             let by = format!("`where {}: {}`", program.text(name), program.display(bound));
             self.made_base(x, by)
         });
+        let mut has = Vec::new();
+        for of in match is_empty {
+            true => self.distinct_answers(interface, ty),
+            false => Vec::new(),
+        } {
+            let args: Option<Vec<TypeId>> = of.args.into_iter().collect();
+            has.extend(args.map(|x| self.program().types.named(interface, &x)));
+        }
         let lack = made.unwrap_or(Lack::Bound {
             ty,
             param: name,
             bound,
             asked,
+            has,
         });
         // As in Go, the whole of the function's name is marked for the one
         // and its first word for the other.
@@ -878,6 +912,7 @@ impl<'a> Checker<'_, 'a> {
                     param: self.intern("T"),
                     bound,
                     asked: bound,
+                    has: Vec::new(),
                 }
             }
         };
@@ -1068,6 +1103,20 @@ impl<'a> Checker<'_, 'a> {
         walk(sources[self.file()].tree.view(), &mut |head, shape| {
             if let Some(head) = head.filter(|x| x.id == at) {
                 found = Some((head, shape));
+            }
+            found.is_none()
+        });
+        found
+    }
+
+    /// The `|>` before the call `at`.
+    fn stage_of(&self, at: NodeId) -> Option<Pos> {
+        let mut found = None;
+        let sources = self.declared.sources;
+        walk(sources[self.file()].tree.view(), &mut |head, shape| {
+            let pipe = cast::<ast::Binary>(shape).filter(|x| x.op.0 == "|>");
+            if pipe.is_some_and(|x| x.right.head.id == at) {
+                found = head.map(|x| x.pos);
             }
             found.is_none()
         });

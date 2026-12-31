@@ -19,8 +19,8 @@
 //! `nomi.lock` that `lock` reads, and finds each package on the disk or in the
 //! package cache (`cache`).
 //!
-//! Every problem is a [`Problem`], in the words of the `nomi` command
-//! (internal/pkgcache, internal/analysis).
+//! Every problem is a [`Problem`], in the words of the `nomi` command, and
+//! names the command that helps when one does.
 //!
 //! # What is not done
 //!
@@ -28,8 +28,61 @@
 //! [`Project::missing`], or a problem when [`Settings::is_strict`] is set.
 //! [`packages::fetch_locked`] puts it there before a load.
 //!
-//! The `toml` crate parses, and not a port of the Go decoder, so a text that
-//! is no TOML is refused at the same line in other words.
+//! # Which version
+//!
+//! One tag versions a whole repository, so a build takes each repository at one
+//! version, and every package of it with it. It is the highest that any package
+//! reached asks for, and no lower than the one in `nomi.lock`. Every
+//! requirement on a repository is in one line of versions: a major version from
+//! v1 on, a minor one from v0.1 on, and below v0.1 one release. `nomi update`
+//! stays in the same line, so what is selected and what is updated agree on
+//! what may break. A requirement can name a commit instead, and then every
+//! other on that repository names the same one.
+//!
+//! What `nomi update` raises in a repository that only a dependency names is in
+//! `nomi.lock` alone. So each command starts from the lock's versions, and
+//! `nomi fetch --update` alone from none.
+//!
+//! The first-party packages under `lib/` are in the compiler's own repository,
+//! and are written for the std of the same release. So a released `nomi` takes
+//! that repository at its own version, whatever tag a manifest or a lock names.
+//! One that is built from its source has no release: it takes what is named,
+//! and refuses no package for its `[package].nomi`.
+//!
+//! # Which name
+//!
+//! A name is a package's own matter. The key of an entry of `[dependencies]` is
+//! what that package's files import the dependency by ([`Package::names`]), and
+//! no other package sees it. The program calls each package by one key
+//! ([`Package::key`]): the project's name for it, or else that of the first
+//! package that leads to it, with `~2` after it when the project has something
+//! of that name.
+//!
+//! # Packages in directories
+//!
+//! An entry with a `dir` takes the package from the disk, and from the
+//! directory of the manifest that writes it. It stands for the package's
+//! repository in the whole build when it names that too, and the project's own
+//! entry comes before a dependency's. A fetched package names a neighbor in its
+//! own repository by a `dir` as well, which is at the same version, and cannot
+//! name what is outside the repository.
+//!
+//! # A workspace
+//!
+//! The nearest `nomi-workspace.toml` at or above a package says whether the
+//! package is in it, and one further up is not asked. A package that the file
+//! neither lists nor excludes does not load. The members share one `nomi.lock`,
+//! at the workspace's root, so what they ask for has to fit in one build. In
+//! all else a member is a project of its own: its names, its entry points and
+//! its effects.
+//!
+//! # A problem in another package
+//!
+//! The manifest of every package that is reached is held to the whole schema,
+//! as the project's own is. A problem there is a [`Problem::Reached`], which
+//! leads from the project's entry to the package. Only the commands that edit
+//! `[dependencies]` read less of the project's own, so that an error elsewhere
+//! in the file is not in the way of an edit.
 
 pub mod cache;
 pub mod files;

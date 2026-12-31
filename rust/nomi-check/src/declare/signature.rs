@@ -4,10 +4,12 @@ use nomi_syntax::ast::{
     Node, NodeKind, Param as WrittenParam, TypeExpr, TypeKind as Written, TypeParam,
     WhereConstraint,
 };
+use nomi_syntax::token::Pos;
 
 use crate::arena::{DeclId, FileId, ParamId, TypeId};
-use crate::diagnostic::{Case, Problem};
+use crate::diagnostic::{Case, Diagnostic, Problem};
 use crate::known::Item;
+use crate::mispattern::Mispattern;
 use crate::misshapen::Misshapen;
 use crate::names::is_pascal_case;
 use crate::program::{DeclKind, Function, Meaning, Untyped};
@@ -257,22 +259,63 @@ impl Declaring<'_> {
         params
     }
 
-    /// Reports a parameter written as a variant alone, `fn f(None)`.
-    fn variant_param(&mut self, env: &Env, param: &WrittenParam, ty: &TypeExpr) -> bool {
-        let Written::SimpleType(x) = &ty.kind else {
+    /// The type a parameter writes. One written as a variant alone, `fn
+    /// f(None)`, is an error, also where a type has the name.
+    pub(crate) fn param_type(
+        &mut self,
+        env: &Env,
+        param: &WrittenParam,
+        ty: &TypeExpr,
+    ) -> Option<TypeId> {
+        match &ty.kind {
+            Written::SimpleType(x) if param.type_only => {
+                if self.variant_param(env, ty.head.pos, &x.name) {
+                    return None;
+                }
+            }
+            _ => {}
+        }
+        self.resolve(env, ty, Bare::Filled)
+    }
+
+    fn variant_param(&mut self, env: &Env, pos: Pos, text: &str) -> bool {
+        let Some(name) = self.program.names.find(text) else {
             return false;
         };
-        let name = self.program.names.find(&x.name).filter(|_| param.type_only);
-        let found = name.and_then(|name| self.program.lookup(env.scope, name));
+        let found = self.program.lookup(env.scope, name);
         let found = found.and_then(|x| x.target.decl());
-        let is = found.is_some_and(|x| self.program.decls[x].kind == DeclKind::Variant);
-        if is {
-            let what = Misshapen::ParamIsVariant {
-                name: x.name.clone(),
-            };
-            self.report(env.file, ty.head.pos, 0, Problem::Misshapen(what));
+        let of = found.map(|x| &self.program.decls[x]);
+        // One that an import names, or that every file has, may stand alone.
+        let alone = of.is_some_and(|x| x.kind == DeclKind::Variant && x.file != env.file);
+        let owners = match alone {
+            true => Vec::new(),
+            false => self.program.enums_with(env, name),
+        };
+        let owner = owners.into_iter().next();
+        if owner.is_none() && !alone {
+            return false;
         }
-        is
+        let is_type = self.type_named(env, None, text).is_some();
+        let (problem, help) = match owner {
+            Some(owner) if !is_type => {
+                let help =
+                    format!("to take the value, write `_: {owner}`, or `name: {owner}` to use it");
+                let owner = self.program.names.intern(&owner);
+                let what = Mispattern::BareVariant { name, owner };
+                (Problem::Pattern(what), Some(help))
+            }
+            owner => {
+                let what = Misshapen::ParamIsVariant {
+                    name: text.into(),
+                    owner: owner.map(Into::into),
+                    is_type,
+                };
+                (Problem::Misshapen(what), None)
+            }
+        };
+        let found = Diagnostic::new(env.file, pos, problem).helped(help, None);
+        self.program.diagnostics.push(found);
+        true
     }
 
     pub(super) fn param_types(
@@ -289,10 +332,7 @@ impl Declaring<'_> {
                     None => self.pattern_type(env, pattern),
                 }
             } else if let Some(ty) = &param.type_annotation {
-                match self.variant_param(env, param, ty) {
-                    true => None,
-                    false => self.resolve(env, ty, Bare::Filled),
-                }
+                self.param_type(env, param, ty)
             } else if param.default.is_some() {
                 self.program.untyped.push(Untyped { decl, slot });
                 None
@@ -327,6 +367,16 @@ impl Declaring<'_> {
             if let Some(owner) = self.type_named(env, None, &x.module) {
                 self.program.diagnostics.truncate(before);
                 ty = Some(self.program.types.named(owner, &[]));
+            } else {
+                // The error is of what stands before the last name.
+                self.program.diagnostics.truncate(before);
+                let (name, width) = (x.module.clone(), x.module.len());
+                self.report(
+                    env.file,
+                    head.head.pos,
+                    width,
+                    Problem::UnknownType { name },
+                );
             }
         }
         let ty = ty?;

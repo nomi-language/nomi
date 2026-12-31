@@ -306,9 +306,9 @@ impl Declaring<'_> {
                 true => 0,
                 false => name.len(),
             };
-            let help = match head.module {
-                None => self.program.type_help(env.scope, &head.name),
-                Some(_) => None,
+            let help = match name.rsplit_once('.') {
+                None => self.program.type_help(env, &name),
+                Some((owner, name)) => self.program.member_type_help(env.scope, owner, name),
             };
             let mut at = Extent::from(head.pos);
             if width > 0 {

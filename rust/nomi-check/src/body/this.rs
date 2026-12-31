@@ -41,6 +41,7 @@ impl<'a> Checker<'_, 'a> {
         if inner.is_some() {
             return inner;
         }
+        let mut help = None;
         let what = match self.body.member {
             Some(member) => {
                 let name = self.name_of(member);
@@ -54,7 +55,13 @@ impl<'a> Checker<'_, 'a> {
                     .function
                     .and_then(|x| self.program().decls[x].holder);
                 let owner = holder.and_then(|x| self.program().impls[x].receiver);
-                let owner = owner.or(self.body.ruled).map(|x| self.name_of(x));
+                let owner = owner.or(self.body.ruled);
+                help = owner.and_then(|x| {
+                    let ty = self.program().types.named(x, &[]);
+                    self.opaque_help(ty)
+                });
+                let owner = owner.filter(|_| help.is_none());
+                let owner = owner.map(|x| self.name_of(x));
                 let owner = owner.map(|x| self.text(x).into());
                 Misshapen::SelfOutsideDefault { owner }
             }
@@ -63,7 +70,7 @@ impl<'a> Checker<'_, 'a> {
         let mut told = self.program().diagnostics.iter();
         let same = |x: &Problem| matches!(x, Problem::Misshapen(x) if *x == what);
         if !told.any(|x| x.file == file && x.pos == pos && same(&x.problem)) {
-            self.misshapen(pos, what);
+            self.problem_helped(pos, Problem::Misshapen(what), help, None);
         }
         None
     }

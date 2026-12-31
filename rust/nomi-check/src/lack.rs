@@ -65,6 +65,16 @@ pub enum Lack {
         /// The interface as the bound writes it, and about `ty`.
         bound: TypeId,
         asked: TypeId,
+        /// The interface as each of its impls for `ty` has it, where none has
+        /// it as this is asked for.
+        has: Vec<TypeId>,
+    },
+    /// As [`Lack::Bound`], of an argument of `alias`.
+    Alias {
+        ty: TypeId,
+        param: Name,
+        bound: TypeId,
+        alias: DeclId,
     },
     /// As [`Lack::Bound`], of a type with an impl that asks something of an
     /// argument of `ty` which nothing says.
@@ -284,11 +294,29 @@ impl Lack {
                 param,
                 bound,
                 asked,
+                ..
             } => {
                 let shown = |bound| program.display_bound(*ty, bound);
-                let ((ty, asked), (_, bound)) = (shown(*asked), shown(*bound));
+                let ((ty, mut asked), (_, mut bound)) = (shown(*asked), shown(*bound));
+                if let [of_asked, of_bound, ..] = &program.beside_impls(self)[..] {
+                    (asked, bound) = (of_asked.clone(), of_bound.clone());
+                }
                 let param = program.text(*param);
                 format!("{ty} does not implement {asked} (required by `where {param}: {bound}`)")
+            }
+            Lack::Alias {
+                ty,
+                param,
+                bound,
+                alias,
+            } => {
+                let (ty, bound) = program.display_bound(*ty, *bound);
+                let (param, alias) = (program.text(*param), program.decls[*alias].name);
+                format!(
+                    "{ty} does not implement {bound} (required by `where {param}: {bound}` on \
+                     typealias {})",
+                    program.text(alias)
+                )
             }
             Lack::Open {
                 ty,

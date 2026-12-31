@@ -544,7 +544,7 @@ C TestPatternQualifier_ImportedNamesThatAreNotTypesAreRejected@2f36257b
 A check main.nomi
 E 1
 N 0
-H 18ef008bb65dcfc2571c14e6e1f5526c67846da3b23560ea130ca2352c465ffd
+H 96fab3f18884feb079c80eef4575337443a13ac7597b0a6f7872bacd8a6df34b
 S -- main.nomi 161 --
 S import shapes
 S import shapes.Holder.{Of}
@@ -575,6 +575,12 @@ T  --> main.nomi:2:23
 T   |
 T 2 | import shapes.Holder.{Of}
 T   |                       ^^
+T
+T error: imported name 'Ring' is unused — remove it from the import
+T  --> main.nomi:3:22
+T   |
+T 3 | import shapes.Shape.{Ring}
+T   |                      ^^^^
 T
 T error: `shapes` is a module, not a type
 T  --> main.nomi:8:5
@@ -630,7 +636,7 @@ C TestPatternQualifier_ImportedNamesThatAreNotTypesAreRejected@ca6e63a9
 A check main.nomi
 E 1
 N 0
-H 80b348d2e0cf776477ded962a47afe49d47506694dce2bfcb7871a21b1c8d7ab
+H 311cad9a78c0ee9e7be98cee11601ff3567ee411f4d41337256c03fe963b654a
 S -- main.nomi 157 --
 S import shapes
 S import shapes.Holder.{Of}
@@ -656,6 +662,12 @@ S end
 S
 S
 T --- stderr ---
+T error: imported name 'Ring' is unused — remove it from the import
+T  --> main.nomi:3:22
+T   |
+T 3 | import shapes.Shape.{Ring}
+T   |                      ^^^^
+T
 T error: `Of` is a variant of Holder, not a type
 T  --> main.nomi:8:5
 T   |

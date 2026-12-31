@@ -17,6 +17,29 @@
 //!
 //! The Go front end (`internal/lexer`, `internal/parser`) is the
 //! specification: `tests/differential.rs` compares the two.
+//!
+//! # What the parser settles
+//!
+//! A few forms cannot be read a token at a time:
+//!
+//! - **Shift.** `>>>` is three `>` tokens, and the parser joins them only where
+//!   an operator can stand. So `List<Option<Box<Int>>>` closes one `>` at a
+//!   time.
+//! - **Parentheses.** One item in them is that item. A comma makes a tuple. In
+//!   a type, a `->` after them makes their items the parameters of a function.
+//! - **A lambda's parameter.** The `->` after `fn f: (Int) -> ...` may be the
+//!   type's or the lambda's own. It is read as the type's first, and when what
+//!   follows cannot stand after a parameter, again as the lambda's.
+//! - **A call.** The `(` of a call is on the line that its callee ends on. One
+//!   on the next line starts a statement.
+//! - **Paths.** `db::posts` is one token wherever a file's short name can
+//!   stand, so every place that takes the one takes the other. Each import then
+//!   has the paths that its file writes below its name. The parser does not
+//!   know a file from a directory, which is for whoever has the files to say.
+//! - **Declarations with a word.** A word that is no keyword opens a
+//!   declaration when a name follows it. `phrase`, `noun` and `embed` are the
+//!   ones there are, and any other is an error. What one stands for is for
+//!   `nomi-check` to say.
 
 pub mod ast;
 pub mod complete;

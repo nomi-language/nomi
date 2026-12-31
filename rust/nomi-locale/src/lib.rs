@@ -7,8 +7,8 @@
 //! tag is a `&str`. [`pieces`] is not one: it reads a date's pattern, for
 //! `nomi-host`'s fixed patterns too. An `Err` that is a `String` is a fault's text. Tags follow
 //! golang.org/x/text/language, which the Go functions call
-//! (internal/stdlocale). [`scan`] and [`tag`] port its parser and its
-//! canonical form, [`likely`] its likely subtags and [`matcher`] its language
+//! (internal/stdlocale). `scan` and `tag` port its parser and its
+//! canonical form, `likely` its likely subtags and `matcher` its language
 //! matching. They keep its order of steps and its numbering, since the answer
 //! for an unusual tag depends on both. `tables` is generated from its source.
 //!
@@ -32,6 +32,13 @@
 //! extensions by their first letter, with a sort that does not keep the order
 //! of equals when there are more than 12. Here equals always keep their
 //! order.
+//!
+//! # A locale that the program does not carry
+//!
+//! An image has the records of the locales that its package lists, and root's.
+//! A locale none of whose parents is among them is written as the program's own
+//! locale is, when the package lists that. Its records come before root's in
+//! that case alone (`Data::source_of`).
 
 mod calendar;
 pub mod collation;
