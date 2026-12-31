@@ -531,7 +531,7 @@ use diagnostic::{Diagnostic, Problem};
 use mispattern::Mispattern;
 use rules::repeats::Miswritten;
 use rules::visibility::Unseen;
-use table::HashMap;
+use table::{HashMap, HashSet};
 use unreached::Unreached;
 
 /// Runs every stage over `sources`.
@@ -590,6 +590,7 @@ fn of_program(
     leaves: bool,
 ) -> program::Program {
     let std: Vec<_> = sources.ids().filter(|&x| sources.is_std(x)).collect();
+    let mut beyond = HashSet::default();
     if sources.takes_part_of_std {
         let reached = scope::std_reached(sources);
         let part: Vec<_> = std
@@ -597,21 +598,29 @@ fn of_program(
             .copied()
             .filter(|x| reached.contains(x))
             .collect();
-        let program = stages(sources, &part, sources.checked(&part), &whole, leaves);
+        let known = sources.checked(&part);
+        let program = stages(sources, (&part, HashSet::default()), known, &whole, leaves);
         let is_said = !program.diagnostics.is_empty() || !program.warnings.is_empty();
         if !is_said || sources.is_stopped() {
             return program;
         }
+        beyond.extend(std.iter().copied().filter(|x| !reached.contains(x)));
     }
     sources.parse(&std);
-    stages(sources, &std, sources.checked(&std), whole, leaves)
+    stages(
+        sources,
+        (&std, beyond),
+        sources.checked(&std),
+        whole,
+        leaves,
+    )
 }
 
 /// Runs the stages over `sources`, of whose files of std the program has only
 /// `std`. They go on from `checked`, what a check of those alone found.
 fn stages(
     sources: &source::Sources,
-    std: &[arena::FileId],
+    (std, beyond): (&[arena::FileId], HashSet<arena::FileId>),
     checked: Option<std::sync::Arc<program::Program>>,
     whole: impl FnOnce(&program::Program) -> Vec<arena::FileId>,
     leaves: bool,
@@ -620,6 +629,7 @@ fn stages(
         .map(std::sync::Arc::unwrap_or_clone)
         .unwrap_or_default();
     program.leave_out(sources, std);
+    program.beyond = beyond;
     program.go_on();
     let inside = scope::run(sources, &mut program);
     let scoped = program.diagnostics.len();

@@ -6,8 +6,8 @@
 //! name anything.
 
 use nomi_syntax::ast::{
-    FieldAccess, GenericType, Node, NodeKind, Param, QualifiedType, SimpleType, StructField,
-    Syntax, TypeExpr, Visibility,
+    FieldAccess, GenericType, ImplBlock, Node, NodeKind, Param, QualifiedType, SimpleType,
+    StructField, Syntax, TypeExpr, Visibility,
 };
 use nomi_syntax::shape::{cast, walk, Field};
 use nomi_syntax::token::Pos;
@@ -185,7 +185,11 @@ impl<'a> Rules<'_, 'a> {
                     qualified(x.field.head.pos);
                 }
             } else if let Some(x) = at.cast::<QualifiedType>() {
-                qualified(x.member.head.pos);
+                // `other.Color.Red`: a variant is as visible as its enum.
+                let of = x.module.rsplit_once('.').zip(at.head);
+                let of = of.map(|((path, _), head)| head.pos.right(path.len() + 1));
+                let of = of.filter(|&x| matches!(self.means(x), Some(Means::Decl(_))));
+                qualified(of.unwrap_or(x.member.head.pos));
             }
         });
         let sources = self.declared.sources;
@@ -217,6 +221,28 @@ impl<'a> Rules<'_, 'a> {
     pub(super) fn exposures(&mut self) {
         for node in self.tree() {
             self.exposed(node, None);
+            if let NodeKind::ImplBlock(x) = &node.kind {
+                self.own_functions(node, x);
+            }
+        }
+    }
+
+    /// Those of a type in a block of its own, and of no interface.
+    fn own_functions(&mut self, node: &'a Node, x: &'a ImplBlock) {
+        if x.interface.is_some() {
+            return;
+        }
+        let program = self.program();
+        let mut blocks = program.impls_of(self.file);
+        let block = blocks.find(|of| of.1.node == node.head.id);
+        let owner = block.and_then(|of| of.1.receiver);
+        drop(blocks);
+        let Some(owner) = owner else {
+            return;
+        };
+        for item in &x.items {
+            self.member_level(item, owner);
+            self.exposed(item, Some(owner));
         }
     }
 
@@ -319,12 +345,12 @@ impl<'a> Rules<'_, 'a> {
             _ => {}
         }
         for item in items {
-            self.member_level(item, decl, node);
+            self.member_level(item, decl);
             self.exposed(item, Some(decl));
         }
     }
 
-    fn member_level(&mut self, item: &'a Node, owner: DeclId, declared: &Node) {
+    fn member_level(&mut self, item: &'a Node, owner: DeclId) {
         let keyword = match &item.kind {
             NodeKind::FuncDef(_) => "fn",
             NodeKind::ExternFunc(_) => "host fn",
@@ -340,6 +366,7 @@ impl<'a> Rules<'_, 'a> {
             return;
         };
         let program = self.program();
+        let shape = program.type_decl(owner).map(|x| &x.shape);
         let (of, owner) = (&program.decls[decl], &program.decls[owner]);
         if rank(of.visibility) <= rank(owner.visibility) {
             return;
@@ -348,11 +375,11 @@ impl<'a> Rules<'_, 'a> {
             true => "opaque ",
             false => "",
         };
-        let kind = match &declared.kind {
-            NodeKind::StructDef(_) => "struct",
-            NodeKind::EnumDef(_) => "enum",
-            NodeKind::TypeDef(x) if x.subtype => "subtype",
-            NodeKind::ExternType(_) => "host type",
+        let kind = match owner.kind {
+            DeclKind::Struct => "struct",
+            DeclKind::Enum => "enum",
+            DeclKind::HostType => "host type",
+            _ if matches!(shape, Some(Shape::Subtype { .. })) => "subtype",
             _ => "type",
         };
         let unseen = Unseen::Member {

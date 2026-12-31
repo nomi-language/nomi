@@ -29,6 +29,9 @@ pub struct Program {
     /// The files of std that the program does not reach, when it has only those
     /// that it does. The tables have nothing of them.
     pub(crate) absent: HashSet<FileId>,
+    /// Those that it does not reach and has all the same, so that a message can
+    /// name one. The program itself has no type and no impl of them.
+    pub(crate) beyond: HashSet<FileId>,
     pub names: Names,
 
     // The scope stage.

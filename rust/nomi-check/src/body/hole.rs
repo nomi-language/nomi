@@ -38,10 +38,7 @@ impl<'a> Checker<'_, 'a> {
             }
             help.push(self.as_lambda(call, stage, &holes));
         }
-        // As in Go, an argument of a function without type parameters is not
-        // told what is asked of it.
-        let told = holder.is_none_or(|x| self.is_generic(&x.0.func));
-        if let Some(want) = want.filter(|_| told) {
+        if let Some(want) = want {
             let want = self.resolved(want);
             if !self.open(want) {
                 let shown = self.program().display(want);
@@ -77,16 +74,6 @@ impl<'a> Checker<'_, 'a> {
             found.is_none()
         });
         found
-    }
-
-    fn is_generic(&mut self, func: &Node) -> bool {
-        match self.named_value(func) {
-            Some(Found::Decl(decl)) => match self.program().meaning(decl) {
-                Meaning::Function(x) => !x.params.is_empty(),
-                _ => true,
-            },
-            _ => true,
-        }
     }
 
     /// `call` as a lambda of the arguments it leaves out.

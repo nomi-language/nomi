@@ -31,20 +31,25 @@ pub enum Why {
 
 impl Unchosen {
     pub(crate) fn message(&self, program: &Program) -> String {
-        let shown = |x: &TypeId| program.display(*x);
+        let taken = match &self.why {
+            Why::NoneTakes(args) => &args[..],
+            _ => &[],
+        };
+        let types: Vec<TypeId> = self.at.iter().flatten().chain(taken).copied().collect();
+        let mut shown = program.display_distinct(&types, &[]).into_iter();
         let at = self.at.iter().map(|x| {
-            let args: Vec<String> = x.iter().map(shown).collect();
+            let args: Vec<String> = shown.by_ref().take(x.len()).collect();
             format!("`{}`", args.join(", "))
         });
         let at = joined(&at.collect::<Vec<_>>());
-        let (used, receiver) = (&self.used, shown(&self.receiver));
+        let (used, receiver) = (&self.used, program.display(self.receiver));
         let head = format!("{used} for `{receiver}` has impls at {at}");
         match &self.why {
             Why::NoneTakes(args) if args.is_empty() => {
                 format!("{head}, and none takes these arguments")
             }
-            Why::NoneTakes(args) => {
-                let args: Vec<String> = args.iter().map(|x| format!("`{}`", shown(x))).collect();
+            Why::NoneTakes(_) => {
+                let args: Vec<String> = shown.map(|x| format!("`{x}`")).collect();
                 format!("{head}, and none takes {}", joined(&args))
             }
             Why::ByArgument => {

@@ -968,6 +968,11 @@ impl<'a> Checker<'_, 'a> {
                 self.shows(inner, ty);
                 ty
             }
+            // The right of the pipe has another error without its parentheses.
+            NodeKind::Dbg(_) if !std::ptr::eq(inner, stage) => {
+                self.misshapen(stage, Misshapen::GroupedDbg);
+                None
+            }
             NodeKind::TryOp(x) if x.expr.is_none() => self.tried(inner, ty),
             NodeKind::If(x) if x.cond.is_none() => self.pipe_if(inner, x, left, ty, want),
             NodeKind::Case(x) if x.value.is_none() => {
@@ -1215,10 +1220,12 @@ impl<'a> Checker<'_, 'a> {
             return self.misshapen(at, Misshapen::TapsFunctionOf { name, takes });
         };
         if !self.fits(want, given) {
-            let have = self.resolved(given);
+            let (want, have) = (self.resolved(want), self.resolved(given));
+            let help = self.stage_before(ungrouped(left), want, have).0;
             let problem = Problem::Misshapen(Misshapen::TapTakes { name, want, have });
             let found = Diagnostic::new(self.file(), at, problem);
             let found = found.beside(self.file(), piped(left), Beside::Piped(have));
+            let found = found.helped(help, None);
             return self.program().diagnostics.push(found);
         }
         if self.is_value(of.ret) {

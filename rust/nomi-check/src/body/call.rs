@@ -262,6 +262,8 @@ impl<'a> Checker<'_, 'a> {
         if let NodeKind::DotVariant(x) = &func.kind {
             let ty = self.dot_variant(func.head.pos, &x.name, true);
             self.record(func, ty);
+            // One that this file may not build, or that is no variant.
+            ty?;
             let whole = self.body.expected.map(|x| self.base(x))?;
             let variant = self.variant_named(whole, &x.name)?;
             let mut callee = self.callee_of(variant, None)?;
@@ -695,6 +697,8 @@ impl<'a> Checker<'_, 'a> {
         let slots = self.place(&callee, args);
         self.labels(&callee, args, &slots);
         self.count(at, &callee, args, &slots);
+        // Whether it is the call form of a type that does not take its argument.
+        let mut unbuilt = false;
         let mut opening = self.opening(&callee.params);
         let params = callee.ty.params.iter();
         let params: Vec<TypeId> = params.map(|&x| self.open_type(&opening, x)).collect();
@@ -779,8 +783,10 @@ impl<'a> Checker<'_, 'a> {
                 have = self.proven_by_seed(&opening, arg.node, param, have, &seed.proof);
             }
             let fits = self.meet(&mut opening, param, have, arg.node);
+            let before = self.program().diagnostics.len();
             let said = self.already_built(&callee, &arg, ret, have)
                 || self.call_form(&callee, &arg, ret, (param, have, fits));
+            unbuilt |= self.program().diagnostics.len() > before;
             if !said && !fits {
                 self.refuse(&mut opening, &callee, i, &arg, param, have);
             }
@@ -822,7 +828,7 @@ impl<'a> Checker<'_, 'a> {
         let ret = self.close(&opening, ret);
         self.embedded_path(&callee, args);
         Applied {
-            ty: self.if_known(ret),
+            ty: self.if_known(ret).filter(|_| !unbuilt),
             call: Some(call),
         }
     }
@@ -849,20 +855,22 @@ impl<'a> Checker<'_, 'a> {
         let want = self.asked(opening, param);
         let node = argument(arg.node);
         let at = node;
-        if let Some(what) = self.builds(callee, i) {
+        if let Some(what) = self.builds(callee, i, arg.piped) {
             if let Misfit::Record { constructor } = &what {
-                if self.take_record(opening, callee, node, param, have, constructor) {
+                if self.take_record(opening, callee, arg, param, have, constructor) {
                     return;
                 }
             }
-            if let (Misfit::Wrapped { .. }, TypeKind::Tuple(_)) = (&what, self.kind(have).clone()) {
+            if let (Misfit::Wrapped { piped: false, .. }, TypeKind::Tuple(_)) =
+                (&what, self.kind(have).clone())
+            {
                 if let Some((want, have)) = self.apart(want, have) {
                     return self.mismatch(Misfit::Apart, at, want, have);
                 }
             }
             return self.mismatch(what, at, want, have);
         }
-        if let Some(problem) = self.lost_result(want, have) {
+        if let Some(problem) = self.lost_result(param, have) {
             let last = match &node.kind {
                 NodeKind::Lambda(x) => x.body.kind.stmts.last(),
                 _ => None,
@@ -878,6 +886,7 @@ impl<'a> Checker<'_, 'a> {
             });
             return self.problem_helped(at, problem, None, fix);
         }
+        let of = param;
         let interface = self.program().as_interface(param).map(|x| x.0);
         if let Some(place) = callee.writes {
             return self.unshown(node, place, (want, interface), have);
@@ -921,6 +930,11 @@ impl<'a> Checker<'_, 'a> {
             return self.program().diagnostics.push(found);
         }
         if !callee.params.is_empty() && self.takes_a_part(callee, node, &label, want, have) {
+            // What the function gives is what the call has from it.
+            let (of, given) = (self.func_of(Some(of)), self.func_of(Some(have)));
+            if let Some((of, given)) = of.zip(given) {
+                self.attempt(Mode::Same, of.ret, given.ret);
+            }
             return;
         }
         let before = self.program().diagnostics.len();
@@ -1066,6 +1080,25 @@ impl<'a> Checker<'_, 'a> {
         have: TypeId,
     ) -> (Vec<String>, Option<Fix>) {
         let mut help = self.unfit(what, Some(value), want, have);
+        let (before, shows) = self.stage_before(value, want, have);
+        help.extend(before);
+        let fix = shows.then(|| {
+            let at = starts_at(stage);
+            let edit = Edit::new(at, at, "Display.to_string() |> ".to_string());
+            let title = "Add `|> Display.to_string()` before this stage".to_string();
+            Fix::new(title, vec![edit])
+        });
+        (help, fix)
+    }
+
+    /// The stage to add before one that takes a `want`, and whether it is one
+    /// that shows the `have`.
+    pub(super) fn stage_before(
+        &mut self,
+        value: &Node,
+        want: TypeId,
+        have: TypeId,
+    ) -> (Option<String>, bool) {
         let inner = self.inner_of(have).map(|x| self.resolved(x));
         let display = self.known(Item::Display);
         let shows = self.is(Some(want), Item::String)
@@ -1074,17 +1107,13 @@ impl<'a> Checker<'_, 'a> {
             && self.named(have).is_some()
             && display.is_some_and(|x| self.implements(have, x));
         if shows {
-            help.push(format!(
+            let help = format!(
                 "{} implements Display; add `|> Display.to_string()` before this stage",
                 self.program().display(have)
-            ));
-            let at = starts_at(stage);
-            let edit = Edit::new(at, at, "Display.to_string() |> ".to_string());
-            let title = "Add `|> Display.to_string()` before this stage".to_string();
-            return (help, Some(Fix::new(title, vec![edit])));
+            );
+            return (Some(help), true);
         }
-        help.extend(self.first_convert(value, want, have));
-        (help, None)
+        (self.first_convert(value, want, have), false)
     }
 
     /// The step that makes a `want` of the `have` a pipe passes.
@@ -1122,7 +1151,7 @@ impl<'a> Checker<'_, 'a> {
 
     /// What is said of the argument `i` of a call that makes a value of a
     /// type or of a variant over one.
-    fn builds(&mut self, callee: &Callee<'a>, i: usize) -> Option<Misfit> {
+    fn builds(&mut self, callee: &Callee<'a>, i: usize, piped: bool) -> Option<Misfit> {
         let decl = callee.decl.filter(|_| callee.builds)?;
         let mut of = decl;
         let mut constructor = match callee.func.map(|x| &x.kind) {
@@ -1149,7 +1178,11 @@ impl<'a> Checker<'_, 'a> {
             Some(Shape::Struct { .. }) => Some(Misfit::Record { constructor }),
             Some(Shape::Distinct { .. } | Shape::Subtype { .. }) => {
                 Some(match callee.ty.params.len() {
-                    1 => Misfit::Wrapped { constructor, whole },
+                    1 => Misfit::Wrapped {
+                        constructor,
+                        whole,
+                        piped,
+                    },
                     _ => Misfit::Element {
                         at: i + 1,
                         owner: whole,
