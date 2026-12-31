@@ -305,3 +305,67 @@ fn a_canceled_wait_for_a_socket_leaves_it_to_the_next() {
     assert_eq!(String::from_utf8_lossy(&ran.stdout), want, "{ran:?}");
     assert!(ran.status.success(), "{ran:?}");
 }
+
+/// A task's read is canceled and another reads at once, which may be before the
+/// first has ended. Then two read at the same time, and one closes the reader
+/// while another reads.
+const TURNS: &str = r#"import
+    std::duration.Duration
+    std::io.{self, Reader, Writer}
+    std::net.{self, Connection}
+    std::tasks.Task
+    std::timer
+end
+
+fn main()
+    listener = must net.listen("127.0.0.1:0")
+    conn = must net.dial(net.Listener.address(listener))
+    other = must net.Listener.accept(listener)
+    reader = Connection.reader(conn)
+    writer = Connection.writer(other)
+    short = Duration.milliseconds(1)
+
+    came = Iter.all_match?(1..200, fn _ ->
+        concurrent scope
+            canceled = Task.spawn(scope, fn -> Reader.read_line(reader))
+            timer.sleep(short)
+            Task.cancel(canceled)
+            next = Task.spawn(scope, fn -> Reader.read_line(reader))
+            timer.sleep(short)
+            must Writer.write_text(writer, "line\n")
+            Task.await(next) == Ok(Some("line"))
+        end
+    end)
+
+    io.print("after a cancel ${came}")
+
+    concurrent scope
+        first = Task.spawn(scope, fn -> Reader.read_line(reader))
+        second = Task.spawn(scope, fn -> Reader.read_line(reader))
+        timer.sleep(Duration.milliseconds(50))
+        must Writer.write_text(writer, "line\nline\n")
+        both = [Task.await(first), Task.await(second)]
+        io.print("two at once ${both == [Ok(Some("line")), Ok(Some("line"))]}")
+    end
+
+    concurrent scope
+        read = Task.spawn(scope, fn -> Reader.read_line(reader))
+        timer.sleep(Duration.milliseconds(50))
+        close = Task.spawn(scope, fn -> Reader.close(reader))
+        timer.sleep(Duration.milliseconds(50))
+        must Writer.write_text(writer, "last\n")
+        io.print("read ${Task.await(read) == Ok(Some("last"))}")
+        io.print("then closed ${Result.ok?(Task.await(close))}")
+        io.print("read closed ${Reader.read_line(reader) == Err(io.Error.Closed)}")
+    end
+end
+"#;
+
+#[test]
+fn a_read_waits_for_the_read_before_it() {
+    let ran = nomi("run", "turns.nomi", TURNS);
+    let want = "after a cancel True\ntwo at once True\nread True\nthen closed True\n\
+                read closed True\n";
+    assert_eq!(String::from_utf8_lossy(&ran.stdout), want, "{ran:?}");
+    assert!(ran.status.success(), "{ran:?}");
+}

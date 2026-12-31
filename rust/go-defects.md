@@ -798,6 +798,11 @@ No crate has a place for the rest yet:
   keeps a failure of its as the exit's message, but the goroutine of
   `InstallShutdownSignals` exits before that is printed. The message should be
   printed, with the signal's status.
+- **A virtual clock stands still while a read waits for another task's read** of
+  the same `Reader`. When the first read is of a function that sleeps, the sleep
+  never ends, and a test runs into its time limit. The clock should go on, since
+  what the second read waits for is in the program. (`nomi-host` does the same,
+  in `streams.rs`.)
 
 ## Lowering
 

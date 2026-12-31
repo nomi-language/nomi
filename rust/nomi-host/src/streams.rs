@@ -2,8 +2,10 @@
 //! makes as it is read (rt/streams.go, rt/input.go, rt/pullreader.go).
 //!
 //! A read takes the reader's [`Buffer`] while it goes on and puts it back at
-//! its end. A read that needs bytes the program makes stops there
-//! (`ask.rs`), so no read runs Nomi code itself.
+//! its end. One that finds it taken waits until it is back, as a read waits for
+//! the lock of a Go reader, whatever the read before it waits for. A read that
+//! needs bytes the program makes stops there (`ask.rs`), so no read runs Nomi
+//! code itself.
 //!
 //! Text here is UTF-8, so what a program writes to a standard stream has to
 //! be, and octets that are not are refused as unsupported.
@@ -15,8 +17,8 @@ use std::time::Duration;
 use nomi_num::Int;
 use nomi_rt::{Bytes, Halt, Opaque, Shared, Str, Value};
 
-use crate::ask::{begin, Operation, Turn, Wants};
-use crate::io_error::{answered, reply, settle, text, Did, IoError, CLOSED};
+use crate::ask::{begin, Operation, Turn, Waiting, Wants};
+use crate::io_error::{answered, settle, text, Did, IoError, CLOSED};
 use crate::value::Answer;
 use crate::writers::{write, Then, Writer, Writing};
 use crate::{argument, fault, Acting, Context, Reply};
@@ -291,8 +293,8 @@ pub struct Reader(Option<Mutex<Open>>);
 
 enum Open {
     Yes(Buffer),
-    /// A read has the buffer.
-    Reading,
+    /// A read has the buffer, and others wait for it.
+    Reading(Option<Shared<Waiting>>),
     No,
 }
 
@@ -348,7 +350,7 @@ pub(crate) enum Much {
 /// A read in progress, or several of one reader that no other comes between.
 pub(crate) struct Reading {
     reader: Shared<Reader>,
-    /// `None` when the reader is standard input.
+    /// `None` when the reader is standard input, and while another read has it.
     buffer: Option<Buffer>,
     /// It ends the reader.
     closes: bool,
@@ -359,37 +361,51 @@ impl Drop for Reading {
         if let (Some(state), Some(mut buffer)) = (&self.reader.0, self.buffer.take()) {
             // A line that a fault cut short is not read again.
             buffer.line.clear();
-            *locked(state) = match self.closes {
+            let open = match self.closes {
                 true => Open::No,
                 false => Open::Yes(buffer),
             };
+            let had = std::mem::replace(&mut *locked(state), open);
+            if let Open::Reading(Some(waiting)) = had {
+                waiting.wake_all();
+            }
         }
     }
 }
 
 impl Reading {
-    pub(crate) fn start(reader: Shared<Reader>) -> Result<Did<Reading>, Halt> {
-        let buffer = match &reader.0 {
-            None => None,
-            Some(state) => {
-                let mut state = locked(state);
-                match std::mem::replace(&mut *state, Open::Reading) {
-                    Open::Yes(buffer) => Some(buffer),
-                    Open::Reading => {
-                        return Err(Halt::unsupported("a read of a stream in the middle of one"))
-                    }
-                    Open::No => {
-                        *state = Open::No;
-                        return Ok(Err(CLOSED));
-                    }
-                }
-            }
-        };
-        Ok(Ok(Reading {
+    /// A read of `reader`, whose turn comes with its first step.
+    pub(crate) fn of(reader: Shared<Reader>) -> Reading {
+        Reading {
             reader,
-            buffer,
+            buffer: None,
             closes: false,
-        }))
+        }
+    }
+
+    /// Takes the buffer, or waits for the read that has it.
+    fn take(&mut self, cx: &mut dyn Context) -> Turn<Did<()>> {
+        let state = match &self.reader.0 {
+            Some(state) if self.buffer.is_none() => state,
+            _ => return Turn::Done(Ok(())),
+        };
+        let mut state = locked(state);
+        match std::mem::replace(&mut *state, Open::Reading(None)) {
+            Open::Yes(buffer) => {
+                self.buffer = Some(buffer);
+                Turn::Done(Ok(()))
+            }
+            Open::Reading(waiting) => {
+                let waiting = waiting.unwrap_or_default();
+                let wait = waiting.list(&cx.waker());
+                *state = Open::Reading(Some(waiting));
+                Turn::Wait(Wants::Outside(wait))
+            }
+            Open::No => {
+                *state = Open::No;
+                Turn::Done(Err(CLOSED))
+            }
+        }
     }
 
     fn name(&self) -> &str {
@@ -404,6 +420,15 @@ impl Reading {
         much: Much,
         mut answer: Option<&Value>,
     ) -> Result<Turn<Did<Option<Vec<u8>>>>, Halt> {
+        if self.buffer.is_none() && self.reader.0.is_some() {
+            // Whatever came was the turn.
+            answer = None;
+            match self.take(cx) {
+                Turn::Wait(wants) => return Ok(Turn::Wait(wants)),
+                Turn::Done(Err(error)) => return Ok(Turn::Done(Err(error))),
+                Turn::Done(Ok(())) => {}
+            }
+        }
         let given = answer.filter(|_| self.source().is_some());
         if let (Some(answer), Some(buffer)) = (given, &mut self.buffer) {
             let wrong = || Halt::malformed(format!("a reader's source answered {answer:?}"));
@@ -493,10 +518,7 @@ impl Chunks {
     ) -> Result<Turn<Did<Option<Vec<u8>>>>, Halt> {
         let mut reading = match self.reading.take() {
             Some(reading) => reading,
-            None => match Reading::start(self.from.clone())? {
-                Ok(reading) => reading,
-                Err(error) => return Ok(Turn::Done(Err(error))),
-            },
+            None => Reading::of(self.from.clone()),
         };
         let turn = reading.next(cx, Much::UpTo(max), answer)?;
         if let Turn::Wait(_) = turn {
@@ -527,17 +549,15 @@ pub(crate) struct ReadOp {
 
 impl ReadOp {
     /// `Reader.read_all`.
-    pub(crate) fn all(reader: Shared<Reader>) -> Result<Did<ReadOp>, Halt> {
-        let asks = Asks::All(Vec::new());
-        Ok(Reading::start(reader)?.map(|reading| ReadOp { reading, asks }))
+    pub(crate) fn all(reader: Shared<Reader>) -> ReadOp {
+        let (reading, asks) = (Reading::of(reader), Asks::All(Vec::new()));
+        ReadOp { reading, asks }
     }
 }
 
 fn read(cx: &mut dyn Context, reader: Shared<Reader>, asks: Asks) -> Result<Reply, Halt> {
-    match Reading::start(reader)? {
-        Ok(reading) => begin(cx, ReadOp { reading, asks }),
-        Err(error) => reply(Err::<(), _>(error)),
-    }
+    let reading = Reading::of(reader);
+    begin(cx, ReadOp { reading, asks })
 }
 
 impl Operation for ReadOp {
@@ -580,7 +600,19 @@ impl Operation for ReadOp {
 struct Close(Reading);
 
 impl Operation for Close {
-    fn go(&mut self, _: &mut dyn Context, answer: Option<&Value>) -> Result<Turn<Value>, Halt> {
+    fn go(
+        &mut self,
+        cx: &mut dyn Context,
+        mut answer: Option<&Value>,
+    ) -> Result<Turn<Value>, Halt> {
+        if self.0.buffer.is_none() {
+            answer = None;
+            match self.0.take(cx) {
+                Turn::Wait(wants) => return Ok(Turn::Wait(wants)),
+                Turn::Done(Err(error)) => return Ok(Turn::Done(settle(Err::<(), _>(error))?)),
+                Turn::Done(Ok(())) => {}
+            }
+        }
         let Some(buffer) = &mut self.0.buffer else {
             return Ok(Turn::Done(settle(Ok(()))?));
         };
@@ -670,12 +702,10 @@ pub(crate) fn acting(name: &str) -> Option<Acting> {
             };
             begin(cx, copy)
         },
-        "io.Reader.close" => |cx, a| match Reading::start(argument(a, 0)?)? {
-            Ok(mut reading) => {
-                reading.closes = true;
-                begin(cx, Close(reading))
-            }
-            Err(error) => reply(Err::<(), _>(error)),
+        "io.Reader.close" => |cx, a| {
+            let mut reading = Reading::of(argument(a, 0)?);
+            reading.closes = true;
+            begin(cx, Close(reading))
         },
         "io.Writer.write" => |cx, a| write(cx, argument(a, 0)?, argument(a, 1)?, Then::Nothing),
         "io.Writer.write_text" => |cx, a| {
@@ -759,6 +789,66 @@ mod tests {
         assert_eq!(lengths, [50_000, CHUNK - 50_000, 100_000 - CHUNK]);
         let mut input = Buffer::new("<bytes>", &[7; 100_000], Source::Held);
         assert_eq!(octets(input.chunk(MOST)).map(|c| c.len()), Some(100_000));
+    }
+
+    fn waits(reply: &Reply) -> bool {
+        matches!(reply, Reply::Ask(ask) if matches!(ask.wants(), Wants::Outside(_)))
+    }
+
+    /// What a function of the program answers for the next chunk.
+    fn chunk(caller: &mut Caller, reply: Reply, text: &str) -> Reply {
+        match reply {
+            Reply::Ask(ask) if matches!(ask.wants(), Wants::Chunk(_)) => {
+                let next = Ok::<_, IoError>(Some(Bytes::from(text.as_bytes())).answer());
+                ask.answer(caller, &settle(next).unwrap()).unwrap()
+            }
+            _ => panic!("it asks for no chunk"),
+        }
+    }
+
+    /// The bytes of a stream are one read's at a time, and a close waits too.
+    #[test]
+    fn a_read_waits_for_the_one_before_it() {
+        let mut caller = Caller::default();
+        let from = [Reader::pulled("<fn>", Value::Unit).answer()];
+        let first = caller.begin("io.Reader.read_line", &from);
+        let second = caller.begin("io.Reader.read_line", &from);
+        let third = caller.begin("io.Reader.close", &from);
+        assert!(waits(&second) && waits(&third));
+        let first = chunk(&mut caller, first, "one\ntw");
+        assert!(matches!(first, Reply::Value(line) if shown(&line).contains("one")));
+
+        // It has its turn, and goes on with what the first left.
+        let Reply::Ask(second) = second else {
+            panic!("it waits")
+        };
+        let second = second.answer(&mut caller, &Value::Unit).unwrap();
+        let second = chunk(&mut caller, second, "o\n");
+        assert!(matches!(second, Reply::Value(line) if shown(&line).contains("two")));
+        let closed = caller.finish(third);
+        assert!(matches!(answered(&closed), Ok(Ok(_))), "{closed:?}");
+        let late = caller.call("io.Reader.read_line", &from);
+        assert!(shown(&late).contains("Closed"), "{late:?}");
+    }
+
+    /// One that is canceled leaves the stream to the next, and nobody listed.
+    #[test]
+    fn a_read_that_is_given_up_lets_the_next_go_on() {
+        let mut caller = Caller::default();
+        let reader = Reader::pulled("<fn>", Value::Unit);
+        let from = [reader.answer()];
+        let first = caller.begin("io.Reader.read_line", &from);
+        let second = caller.begin("io.Reader.read_line", &from);
+        let third = caller.begin("io.Reader.read_line", &from);
+        assert!(waits(&second) && waits(&third));
+        drop(second);
+        drop(first);
+        let Reply::Ask(third) = third else {
+            panic!("it waits")
+        };
+        let third = third.answer(&mut caller, &Value::Unit).unwrap();
+        let third = chunk(&mut caller, third, "one\n");
+        assert!(matches!(third, Reply::Value(line) if shown(&line).contains("one")));
     }
 
     /// An empty chunk is an end, which each read answers once.

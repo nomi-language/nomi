@@ -399,10 +399,7 @@ impl Feed {
                     Some(Err(_)) => return Ok(Turn::Done(Fed::End)),
                     Some(Ok(())) => {}
                 }
-                match Reading::start(self.from.clone())? {
-                    Ok(reading) => self.reading.insert(reading),
-                    Err(_) => return Ok(Turn::Done(Fed::End)),
-                }
+                self.reading.insert(Reading::of(self.from.clone()))
             }
         };
         let octets = match reading.next(cx, Much::UpTo(CHUNK / 2), answer)? {
@@ -944,11 +941,7 @@ fn start(cx: &mut dyn Context, a: &[Value]) -> Result<Reply, Halt> {
         Ok(ran) => ran,
         Err(error) => return reply(Err::<(), _>(error)),
     };
-    let input = match start.reader().map(ReadOp::all).transpose()? {
-        Some(Err(error)) => return reply(Err::<(), _>(error)),
-        Some(Ok(input)) => Some(input),
-        None => None,
-    };
+    let input = start.reader().map(ReadOp::all);
     let pretending = Pretending {
         fake,
         call,
