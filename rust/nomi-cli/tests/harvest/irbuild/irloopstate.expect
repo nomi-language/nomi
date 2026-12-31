@@ -1,0 +1,109 @@
+# Programs that tests of the Go compiler and engine ran, and what each prints.
+# rust/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 2
+declared-cases 0
+failing 0
+C TestIRLoopElseFallsBackWithUnit_Runs@8f9e7620
+A run entry.nomi
+E 0
+N 0
+H 3bd66bf786a1936818bd81f5e4f23f8bf9c611806bf9644acb37b633a180fb1a
+S -- entry.nomi 585 --
+S import std::io
+S
+S fn main()
+S     r: Result<Unit, String> = Err("x")
+S     n = Iter.loop(0, fn i ->
+S         if i > 1 then
+S             break i
+S         end
+S         Ok(v) = r else
+S             io.print("fallback")
+S             Unit
+S         end
+S         io.inspect(v)
+S         i + 1
+S     end)
+S     io.inspect(n)
+S     m = Iter.loop(0, fn i ->
+S         if i > 0 then
+S             break i
+S         end
+S         Ok(v) = r else
+S             if i > 5 then
+S                 break 9
+S             else
+S                 Unit
+S             end
+S         end
+S         io.inspect(v)
+S         i + 1
+S     end)
+S     io.inspect(m)
+S end
+S
+S
+T fallback
+T Unit
+T fallback
+T Unit
+T 2
+T Unit
+T 1
+T
+C TestIRLoopExitEntersTheState_Runs@32fff0bf
+A run entry.nomi
+E 0
+N 0
+H ae0b9a271d7f10f8cef398cf755227b113943176f53feca6a000abb7ebcc8169
+S -- entry.nomi 787 --
+S import std::io
+S
+S fn main()
+S     d: Display = 1
+S     a = Iter.loop(d, fn x ->
+S         if Display.to_string(x) == "2" then
+S             break "two"
+S         end
+S         if Display.to_string(x) == "1" then
+S             return 2
+S         end
+S         3
+S     end)
+S     io.print(Display.to_string(a))
+S     n = Iter.loop(0, fn i ->
+S         if i > 3 then
+S             break i
+S         end
+S         i + 1
+S     end)
+S     Iter.loop(Unit, fn _ ->
+S         if n > 5 then
+S             return
+S         end
+S         io.print("guard")
+S         break
+S     end)
+S     m: Option<Int> = Some(n)
+S     Iter.loop(Unit, fn _ ->
+S         Some(v) = m else
+S             return
+S         end
+S         k = case v
+S             4 -> break
+S             5 -> return
+S             _ -> 1
+S         end
+S         io.inspect(k)
+S     end)
+S     io.print("done")
+S end
+S
+S
+T two
+T guard
+T done
+T

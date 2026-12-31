@@ -1,0 +1,37 @@
+# Programs that tests of the Go compiler and engine ran, and what each prints.
+# rust/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 1
+declared-cases 0
+failing 0
+C TestGenericDefault_LowersAtTheInstance@abc979a6
+A run main.nomi
+E 0
+N 0
+H 4bd7eea988391ed36e99e21e42d389129e17b824008170085db4fcf8054d7238
+S -- main.nomi 273 --
+S import std::io
+S
+S fn apply<T>(x: T, f: (T) -> T = fn y -> y) -> T
+S     f(x)
+S end
+S
+S fn wrap<T>(x: T, empty: List<T> = []) -> List<T>
+S     [x, ..empty]
+S end
+S
+S fn main()
+S     io.print(apply(3))
+S     io.print(apply("s"))
+S     io.print(apply(3, fn y -> y + 1))
+S     io.inspect(wrap(1))
+S end
+S
+S
+T 3
+T s
+T 4
+T [1]
+T

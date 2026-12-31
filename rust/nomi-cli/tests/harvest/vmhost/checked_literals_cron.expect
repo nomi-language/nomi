@@ -1,0 +1,158 @@
+# Programs that tests of the Go compiler and engine ran, and what each prints.
+# rust/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 6
+declared-cases 0
+failing 0
+C TestCheckedLiteral_CronRefusesBadExpressionsAndSlots@0b9be127
+A run main.nomi
+E 1
+N 0
+H 095955b9fbb646b374ca3b1ca4ba65f783de028b522aa37bce41c8539b95ac61
+S -- main.nomi 112 --
+S import
+S     std::io
+S     std::jobs.Cron
+S end
+S
+S fn main()
+S     v = "3"
+S     io.print(v)
+S     _ = Cron"0 0 31 4,6 *"
+S end
+S
+S
+T --- stderr ---
+T error: typed literal Cron"0 0 31 4,6 *" is invalid: no month chosen has the days of the month chosen
+T  --> main.nomi:9:18
+T   |
+T 9 |     _ = Cron"0 0 31 4,6 *"
+T   |                  ^
+T
+C TestCheckedLiteral_CronRefusesBadExpressionsAndSlots@342f8ee6
+A run main.nomi
+E 1
+N 0
+H c29f0246c03f40020a54e74d5e5a2552141a15bb81dfae42ef84865116de7ca1
+S -- main.nomi 112 --
+S import
+S     std::io
+S     std::jobs.Cron
+S end
+S
+S fn main()
+S     v = "3"
+S     io.print(v)
+S     _ = Cron"0 ${v} * * *"
+S end
+S
+S
+T --- stderr ---
+T error: typed literal Cron"0 ${v} * * *" is invalid: a cron expression takes no slots
+T  --> main.nomi:9:16
+T   |
+T 9 |     _ = Cron"0 ${v} * * *"
+T   |                ^
+T
+C TestCheckedLiteral_CronRefusesBadExpressionsAndSlots@675c07a4
+A run main.nomi
+E 1
+N 0
+H e8a89f56b4abb1d26d630238e8d9d9acefe7eee5e52515a4a14ffbce598dc484
+S -- main.nomi 107 --
+S import
+S     std::io
+S     std::jobs.Cron
+S end
+S
+S fn main()
+S     v = "3"
+S     io.print(v)
+S     _ = Cron"0 3 * *"
+S end
+S
+S
+T --- stderr ---
+T error: typed literal Cron"0 3 * *" is invalid: a cron expression has five fields (minute, hour, day of month, month, day of week), not 4
+T  --> main.nomi:9:9
+T   |
+T 9 |     _ = Cron"0 3 * *"
+T   |         ^
+T
+C TestCheckedLiteral_CronRefusesBadExpressionsAndSlots@80e11ebe
+A run main.nomi
+E 1
+N 0
+H c9e2e7571544f02ad89ede8dfc5e3c46b15b1239043c4d0ca9a06450925f645c
+S -- main.nomi 111 --
+S import
+S     std::io
+S     std::jobs.Cron
+S end
+S
+S fn main()
+S     v = "3"
+S     io.print(v)
+S     _ = Cron"*/0 * * * *"
+S end
+S
+S
+T --- stderr ---
+T error: typed literal Cron"*/0 * * * *" is invalid: a step is a whole number from 1, not 0
+T  --> main.nomi:9:16
+T   |
+T 9 |     _ = Cron"*/0 * * * *"
+T   |                ^
+T
+C TestCheckedLiteral_CronRefusesBadExpressionsAndSlots@e466af96
+A run main.nomi
+E 1
+N 0
+H ff2857e9705dcfd295fd9cd06874a693c4b1eb71c269bae57f2826049b1ab8de
+S -- main.nomi 114 --
+S import
+S     std::io
+S     std::jobs.Cron
+S end
+S
+S fn main()
+S     v = "3"
+S     io.print(v)
+S     _ = Cron"0 9 * * MONDAY"
+S end
+S
+S
+T --- stderr ---
+T error: typed literal Cron"0 9 * * MONDAY" is invalid: MONDAY is not a day of week
+T  --> main.nomi:9:22
+T   |
+T 9 |     _ = Cron"0 9 * * MONDAY"
+T   |                      ^
+T
+C TestCheckedLiteral_CronRefusesBadExpressionsAndSlots@f95cbff7
+A run main.nomi
+E 1
+N 0
+H aef08a6574d4e92be720f051c2ca7da2425c246d069c516b7cb812cbef294f34
+S -- main.nomi 110 --
+S import
+S     std::io
+S     std::jobs.Cron
+S end
+S
+S fn main()
+S     v = "3"
+S     io.print(v)
+S     _ = Cron"0 25 * * *"
+S end
+S
+S
+T --- stderr ---
+T error: typed literal Cron"0 25 * * *" is invalid: hour 25 is out of range 0-23
+T  --> main.nomi:9:16
+T   |
+T 9 |     _ = Cron"0 25 * * *"
+T   |                ^
+T

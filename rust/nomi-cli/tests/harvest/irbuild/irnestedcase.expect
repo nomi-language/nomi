@@ -1,0 +1,162 @@
+# Programs that tests of the Go compiler and engine ran, and what each prints.
+# rust/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 4
+declared-cases 0
+failing 0
+C TestIRLambda_NestedCases@656ca6c8
+A run main.nomi
+E 0
+N 0
+H e42ac949a6d64081b17bc89b2d09af3ca95cfdfff0778dc3995d1a801a13c0ab
+S -- main.nomi 292 --
+S import std::io
+S fn main()
+S  emit = fn x: Int, y: Int ->
+S   case x
+S    0 -> case y
+S        0 -> io.print("both")
+S        _ -> io.print("first")
+S    end
+S    _ -> case y
+S        0 -> io.print("second")
+S        _ -> io.print("neither")
+S    end
+S   end
+S  end
+S  emit(0, 0)
+S  emit(0, 1)
+S  emit(1, 0)
+S  emit(1, 1)
+S end
+S
+S
+T both
+T first
+T second
+T neither
+T
+C TestIRLambda_NestedCases@ae332c8f
+A run main.nomi
+E 0
+N 0
+H cb1dc1b0afaf8bd416ee653b2f7aa25e9b1d6dd61e38ec87185baee0d57943e0
+S -- main.nomi 392 --
+S import std::io
+S fn main()
+S  choose = fn x: Int, text: String, flag: Bool ->
+S   case x
+S    0 -> if flag then 1 else 2
+S    _ -> case text
+S     "a" -> if flag then 3 else 4
+S     _ ->
+S         io.print("wild")
+S         5
+S    end
+S   end
+S  end
+S  io.print(choose(0, "a", True))
+S  io.print(choose(0, "a", False))
+S  io.print(choose(1, "a", True))
+S  io.print(choose(1, "a", False))
+S  io.print(choose(1, "z", True))
+S end
+S
+S
+T 1
+T 2
+T 3
+T 4
+T wild
+T 5
+T
+C TestIRLambda_NestedCases@ec94b608
+A run main.nomi
+E 0
+N 0
+H 1cd496db0fcd80eb594d4c0bf90efa1d3c490c175bbea6a281da50af9a431f62
+S -- main.nomi 521 --
+S import std::io
+S fn main()
+S  choose = fn x: Int, y: Int ->
+S   case x
+S    0 -> case y
+S     0 ->
+S         amount = 1
+S         fn n: Int -> n + amount
+S     _ ->
+S         amount = 2
+S         fn n: Int -> n + amount
+S    end
+S    _ -> case y
+S     0 ->
+S         amount = 3
+S         fn n: Int -> n + amount
+S     _ ->
+S         amount = 4
+S         fn n: Int -> n + amount
+S    end
+S   end
+S  end
+S  a = choose(0, 0)
+S  b = choose(0, 1)
+S  c = choose(1, 0)
+S  d = choose(1, 1)
+S  io.print(a(10))
+S  io.print(b(10))
+S  io.print(c(10))
+S  io.print(d(10))
+S  io.print(a(20))
+S end
+S
+S
+T 11
+T 12
+T 13
+T 14
+T 21
+T
+C TestIRLambda_NestedCases@f588cb49
+A run main.nomi
+E 0
+N 0
+H 0115c9d13e4e0f0ead5b96008c379a2f7cbdfe8562fbe2111e9b94f04222b694
+S -- main.nomi 449 --
+S import std::io
+S fn main()
+S  base = 10
+S  choose = fn a: Bool, x: Int ->
+S   if a then
+S    amount = base + 1
+S    case x
+S     0 ->
+S         answer = amount + 1
+S         io.print("zero")
+S         answer
+S     1 -> amount + 2
+S     _ -> amount + 3
+S    end
+S   else
+S    case x
+S        0 -> base
+S        _ -> base + 9
+S    end
+S   end
+S  end
+S  io.print(choose(True, 0))
+S  io.print(choose(True, 1))
+S  io.print(choose(True, 9))
+S  io.print(choose(False, 0))
+S  io.print(choose(False, 9))
+S end
+S
+S
+T zero
+T 12
+T 13
+T 14
+T 10
+T 19
+T

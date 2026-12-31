@@ -1,0 +1,53 @@
+# Programs that tests of the Go compiler and engine ran, and what each prints.
+# rust/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 1
+declared-cases 3
+failing 0
+C TestIRLoop_TestBodyTailShapesAndStateless@6d5c133b
+A test --all --timeout 0 loop_test.nomi
+E 0
+N 3
+H 88a29996c1094db765ad5abc124eae61c9e56fe04fe216bee8f52c2cc3d0ae89
+S -- loop_test.nomi 659 --
+S test "a state tuple advances through an if tail"
+S   (_, steps) = Iter.loop((27, 0), fn state ->
+S     (n, count) = state
+S     if n == 1 then break state
+S     if Int.remainder(n, 2) == 0 then
+S       (n / 2, count + 1)
+S     else
+S       (n * 3 + 1, count + 1)
+S     end
+S   end)
+S
+S   assert steps == 111
+S end
+S
+S test "return is the next state and an if-else tail guards"
+S   a = Iter.loop(1, fn n ->
+S     if Int.remainder(n, 3) == 0 then break n
+S     return n + 1
+S   end)
+S   b = Iter.loop(5, fn n -> if n == 0 then break n else n - 1)
+S
+S   assert a == 3
+S   assert b == 0
+S end
+S
+S test "a stateless loop answers Unit"
+S   answer = Iter.loop(fn ->
+S       break
+S   end)
+S
+S   assert answer == Unit
+S end
+S
+S
+T ok loop_test.nomi :: a state tuple advances through an if tail
+T ok loop_test.nomi :: return is the next state and an if-else tail guards
+T ok loop_test.nomi :: a stateless loop answers Unit
+T test result: ok. 3 passed, 0 failed
+T
