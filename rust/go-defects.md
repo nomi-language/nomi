@@ -749,6 +749,23 @@ No crate has a place for the rest yet:
   `_unread = xs |> Task.map(f, max_running: 2)` has it too. It should name the
   binding that is there. (`nomi-check` copies it.)
 
+- **A type has the functions of the std impls that something has loaded.**
+  `Int.from_missing()` and `Int.to_json(3)` are "type 'Int' has no member" in
+  a program where nothing imports `std::json`, and are taken when any of its
+  files does, or when `nomi check` is given another program that does. The
+  interfaces that a type has should not depend on that. (`nomi-check` knows
+  every impl of std, and takes both.)
+- **A derive says that an impl is missing for a type that is not known.** With
+  `m: Map<Key, Int>` in a struct with `derive ToJson`, where nothing is called
+  `Key`, there is "no impl of `ToJson` for `Map<Key, Int>`" beside "unknown
+  type". The second is enough. (`nomi-check` says only that.)
+- **A refused import under the name `Struct` is still std's `Struct`.** With
+  `shapes.{Patcher as Struct}`, where there is no `shapes`, the patch of
+  `Struct.update(o, {inner: {.., a: 9}})` is read as one of std's function, so
+  nothing is said of its bare `..`. Under any other name it is an error, as in
+  each call of a function that is not known. (`nomi-check` says it under every
+  name.)
+
 ## Tasks (`nomi-vm`)
 
 - **A deadlock's report names the wrong wait.** The first report ends the
