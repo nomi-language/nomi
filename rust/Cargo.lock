@@ -1148,6 +1148,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "nomi-cache"
+version = "0.0.0"
+dependencies = [
+ "nomi-crypto",
+]
+
+[[package]]
 name = "nomi-check"
 version = "0.0.0"
 dependencies = [
@@ -1165,6 +1172,7 @@ name = "nomi-cli"
 version = "0.0.0"
 dependencies = [
  "nomi-build",
+ "nomi-cache",
  "nomi-check",
  "nomi-compile",
  "nomi-dap",
@@ -1184,6 +1192,7 @@ name = "nomi-compile"
 version = "0.0.0"
 dependencies = [
  "nomi-build",
+ "nomi-cache",
  "nomi-check",
  "nomi-crypto",
  "nomi-effects",
@@ -1426,6 +1435,7 @@ dependencies = [
 name = "nomi-project"
 version = "0.0.0"
 dependencies = [
+ "nomi-cache",
  "nomi-crypto",
  "nomi-locale",
  "nomi-syntax",
@@ -1481,6 +1491,7 @@ version = "0.0.0"
 name = "nomi-vm"
 version = "0.0.0"
 dependencies = [
+ "nomi-cache",
  "nomi-crypto",
  "nomi-host",
  "nomi-image",

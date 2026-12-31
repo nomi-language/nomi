@@ -42,9 +42,10 @@
 //! socket carries, and `sockets` dials and listens, over the standard
 //! library's own sockets, whose options `socket2` sets. It takes those that a
 //! service manager opened too, and `resolver` under it asks DNS for records. A
-//! read or a write that cannot go on rests the engine's worker for a fifth of a
-//! millisecond at most and is tried again, so other tasks run between. What only waits by blocking (a name to look up, a
-//! connection to open) runs on a thread of its own.
+//! read or a write that cannot go on parks its task until `poller` says that
+//! the socket is ready, and so does all that is built on one: TLS, HTTP and
+//! WebSockets. What only waits by blocking (a name to look up, a connection to
+//! open) runs on a thread of its own.
 //!
 //! `http1` reads and writes the messages of HTTP/1.1 as Go's `net/http` does,
 //! from octets to octets; `wire` has those a program reads and writes itself.

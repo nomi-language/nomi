@@ -23,7 +23,7 @@ use nomi_vm::{write_standard, Json};
 use super::ahead::ahead;
 use super::files::{self, shown, Checks};
 use super::kept::{Found, Known};
-use super::program::{checked, read, read_std, warn, For, Missing, Unmade};
+use super::program::{checked, read, read_std, unlowered, warn, For, Missing, Unmade};
 use super::{is_flag, say, takes_all_calls, unknown_flag, Ended, Standard, Words, ALL_CALLS};
 use crate::records;
 use crate::{cases, text, DIAGNOSTICS};
@@ -98,9 +98,9 @@ pub fn check(args: &[String]) -> Ended {
         warnings.iter().for_each(|all| warn(all));
         match ended {
             Ok(()) => say(Standard::Output, &format!("ok {}", shown(file))),
-            Err(why) if of.is_file && !matches!(why.said, Unmade::Errors(_)) => {
+            Err(why) if of.is_file && !matches!(why, Unmade::Errors(_)) => {
                 failed.add(file, &why);
-                say(Standard::Error, &format!("nomi check: {}", why.said.text()));
+                say(Standard::Error, &format!("nomi check: {}", why.text()));
             }
             Err(why) => failed.say(file, &why, of.is_file),
         }
@@ -113,20 +113,6 @@ pub fn check(args: &[String]) -> Ended {
     Ok(failed.status())
 }
 
-/// Why a program does not pass.
-pub(super) struct Refusal {
-    pub said: Unmade,
-    /// Nothing is wrong with the program: nomi-rs does not lower all of it.
-    is_gap: bool,
-}
-
-impl From<Unmade> for Refusal {
-    fn from(said: Unmade) -> Refusal {
-        let is_gap = matches!(said, Unmade::Gap(_));
-        Refusal { said, is_gap }
-    }
-}
-
 /// What a program warns of: what a run says too, and then, of one that passes,
 /// the rest.
 type Warnings = Vec<Vec<Report>>;
@@ -135,7 +121,7 @@ type Warnings = Vec<Vec<Report>>;
 fn each(
     of: &Checks,
     hints: bool,
-    mut take: impl FnMut(&Path, Warnings, Result<(), Refusal>),
+    mut take: impl FnMut(&Path, Warnings, Result<(), Unmade>),
 ) -> Result<(), String> {
     let make = |file: &PathBuf| {
         let mut warnings = Warnings::new();
@@ -150,7 +136,7 @@ fn each(
 }
 
 /// Checks the program that starts in `file`, or the module of std that it is.
-fn one(file: &Path, hints: bool, warnings: &mut Warnings) -> Result<(), Refusal> {
+fn one(file: &Path, hints: bool, warnings: &mut Warnings) -> Result<(), Unmade> {
     let std = files::module_at(file);
     let loaded = match &std {
         Some(module) => read_std(module)?,
@@ -193,16 +179,12 @@ fn one(file: &Path, hints: bool, warnings: &mut Warnings) -> Result<(), Refusal>
     Ok(())
 }
 
-/// Refuses a program that nomi-rs does not lower the whole of.
-pub(super) fn refuse(missing: Vec<Missing>) -> Result<(), Refusal> {
-    if missing.is_empty() {
-        return Ok(());
+/// Refuses a program whose whole is not lowered.
+pub(super) fn refuse(missing: Vec<Missing>) -> Result<(), Unmade> {
+    match missing.is_empty() {
+        true => Ok(()),
+        false => Err(unlowered(missing)),
     }
-    let gaps = missing.into_iter().map(|x| x.error).collect();
-    Err(Refusal {
-        said: Unmade::Errors(gaps),
-        is_gap: true,
-    })
 }
 
 /// The programs that did not pass.
@@ -218,18 +200,18 @@ pub(super) struct Failed {
 impl Failed {
     /// Prints why the program in `file` did not pass, and adds it. `is_alone`
     /// when a command names the file, whose errors then say where they are.
-    pub fn say(&mut self, file: &Path, why: &Refusal, is_alone: bool) {
+    pub fn say(&mut self, file: &Path, why: &Unmade, is_alone: bool) {
         self.add(file, why);
-        let text = match &why.said {
-            Unmade::Errors(_) if is_alone => why.said.text(),
-            _ => failure(file, &why.said, &mut self.said),
+        let text = match &why {
+            Unmade::Errors(_) if is_alone => why.text(),
+            _ => failure(file, why, &mut self.said),
         };
         say(Standard::Error, &text);
     }
 
-    fn add(&mut self, file: &Path, why: &Refusal) {
+    fn add(&mut self, file: &Path, why: &Unmade) {
         self.files.insert(file.to_path_buf());
-        self.is_wrong |= !why.is_gap;
+        self.is_wrong |= !matches!(why, Unmade::Gap(_));
     }
 
     /// Each file of `of` that is checked through programs which all pass, and
@@ -298,7 +280,7 @@ fn in_records(path: &str, found: Result<Checks, Unmade>, hints: bool) -> Ended {
         warnings.for_each(|x| records.diagnostic(x));
         let why = ended.err();
         why.iter().for_each(|x| failed.add(file, x));
-        records.file(file, why.as_ref().map(|x| &x.said));
+        records.file(file, why.as_ref());
     })?;
     for (helper, by) in failed.none_of(&of) {
         records.files += 1;

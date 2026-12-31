@@ -8,12 +8,12 @@ use std::io;
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, LazyLock, Mutex, OnceLock, PoisonError};
 
+use nomi_cache::hex;
 use nomi_check::arena::FileId;
 use nomi_check::render::{self, Report};
 use nomi_check::source::{
-    Entry, EntryKind, Folder, Imports, Locale, Locales, Need, Package, Sources, Stamp,
+    Entry, EntryKind, Folder, Imports, Lacks, Locale, Locales, Need, Package, Sources, Stamp, Why,
 };
-use nomi_project::cache::hex;
 pub use nomi_project::files::shown;
 use nomi_project::manifest::Requirement;
 use nomi_project::{files, Manifest, Origin, Problem, Project, Settings, Target};
@@ -198,7 +198,8 @@ pub fn program(std: &Sources, entry: &Path) -> Result<Loaded, Unread> {
         kept: Some(&before),
         ..Reading::of_disk()
     };
-    let loaded = starting_in(std, std::slice::from_ref(&entry), &reading)?;
+    let mut loaded = starting_in(std, std::slice::from_ref(&entry), &reading)?;
+    loaded.sources.takes_part_of_std = true;
     let mut all = read();
     for &file in loaded.paths.keys() {
         let new = &loaded.sources[file];
@@ -603,6 +604,22 @@ impl Imports for Targets {
         let names = path.len().checked_sub(target.path.len())?;
         let is_named = target.is_named;
         is_named.then(|| (&*packages[target.package].key, names))
+    }
+
+    fn lacks(&self, package: &str, name: &str) -> Lacks {
+        let packages = &self.0.packages;
+        let Some(from) = packages.iter().position(|x| x.key == package) else {
+            return Lacks::default();
+        };
+        let found = self.0.lacks(from, name);
+        Lacks {
+            why: found.why.map(|x| Why {
+                text: x.text,
+                help: x.help,
+                is_listed: x.is_listed,
+            }),
+            to_fetch: found.to_fetch,
+        }
     }
 }
 

@@ -267,6 +267,15 @@ pub enum Problem {
     NoSuchModule {
         path: Box<str>,
         missing: Missing,
+        /// What leads there from the file's directory, when that is another.
+        way: Box<str>,
+        /// What the project does not have, when that can be why.
+        lacks: Option<Box<str>>,
+    },
+    /// The import's first name is that of a package that is none.
+    NoPackage {
+        name: Box<str>,
+        why: Box<str>,
     },
     NoExportedName {
         module: Box<str>,
@@ -1864,25 +1873,33 @@ impl Problem {
                 "'{}' is already imported on line {line} from another file; two imports cannot bind one name",
                 text(name)
             ),
-            Problem::NoSuchModule { path, missing } => match missing {
+            Problem::NoPackage { name, why } => format!("no module `{name}`: {why}"),
+            Problem::NoSuchModule {
+                path,
+                missing,
+                way,
+                lacks,
+            } => match missing {
                 Missing::Std => {
                     let file = path.strip_prefix("std::").unwrap_or(path).replace("::", "/");
                     format!("no module `{path}`: the standard library has no {file}.nomi")
                 }
                 Missing::Program | Missing::Own => {
-                    let below = match path.split_once("::") {
-                        Some((_, below)) if *missing == Missing::Own => below,
-                        _ => path,
-                    };
-                    let (dir, leaf) = match below.rsplit_once("::") {
-                        Some((dir, leaf)) => (dir.replace("::", "/") + "/", leaf),
-                        None => ("this file's directory".to_string(), below),
-                    };
-                    match program.in_session {
-                        // What is typed is in no directory.
-                        Some(_) => format!("no module `{path}`: no file {leaf}.nomi"),
-                        None => format!("no module `{path}`: no file {leaf}.nomi in {dir}"),
+                    let leaf = path.rsplit("::").next().unwrap_or(path);
+                    let mut out = format!("no module `{path}`: no file {leaf}.nomi");
+                    // What is typed in a session is in no directory.
+                    if program.in_session.is_none() {
+                        out += match &**way {
+                            "" => " in this file's directory",
+                            _ => " in ",
+                        };
+                        out += way;
                     }
+                    if let Some(lacks) = lacks {
+                        out += ", and ";
+                        out += lacks;
+                    }
+                    out
                 }
                 Missing::Dependency => {
                     let (package, file) = path.split_once("::").unwrap_or((path, path));

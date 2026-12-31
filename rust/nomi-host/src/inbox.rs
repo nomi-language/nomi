@@ -1,15 +1,16 @@
 //! What comes over a connection that carries HTTP/1.1: octets that are not
 //! read yet, and a message's body out of them.
 //!
-//! Nothing here waits. What cannot go on says so, and whoever asked looks
-//! again.
+//! Nothing here waits. What cannot go on says so, and what whoever asked is to
+//! wait for.
 
 use std::io::ErrorKind;
+use std::task::Waker;
 
 use nomi_rt::{Halt, Shared};
 
-use crate::ask::{later, Turn};
-use crate::connection::{Line, Put};
+use crate::ask::{Outside, Turn, Wants};
+use crate::connection::{Line, Put, Way};
 use crate::http1::{flat, Decoder, Piece};
 use crate::io_error::{Did, IoError, CLOSED};
 use crate::streams::CHUNK;
@@ -59,13 +60,18 @@ enum Stands {
 /// The body of a request as it comes, over either version of HTTP.
 pub(crate) trait Arrives: Send {
     /// What it has for a reader of this name: its next octets, or `None` at the
-    /// end.
-    fn chunk(&mut self, name: &str) -> Turn<Did<Option<Vec<u8>>>>;
+    /// end. `waker` is of whoever waits for them.
+    fn chunk(&mut self, name: &str, waker: &Waker) -> Turn<Did<Option<Vec<u8>>>>;
 
     fn trailers(&self) -> Result<Vec<String>, Halt>;
 
     /// Whether the other end is gone, as far as can be told.
     fn is_left(&mut self) -> bool;
+
+    /// A wait for the other end to go, once `is_left` said that it is there. It
+    /// is `None` when `waker` is told of the end of the body instead, or when
+    /// there is nothing to find out.
+    fn wait_left(&mut self, waker: &Waker) -> Option<Outside>;
 
     /// What was read past the body. There is no more of it here.
     fn rest(&mut self) -> Inbox;
@@ -85,6 +91,8 @@ pub(crate) struct Body {
     absent: bool,
     /// What the other end waits for before it sends the body.
     invites: Option<Put>,
+    /// Who is told when no more of it comes.
+    ends: Option<Waker>,
 }
 
 impl Body {
@@ -107,6 +115,23 @@ impl Body {
             framing,
             closed: false,
             invites: invited.map(|text| Put::new(line, text.to_vec())),
+            ends: None,
+        }
+    }
+
+    /// No more of it comes.
+    fn stand(&mut self, stands: Stands) {
+        self.stands = stands;
+        if let Some(waker) = self.ends.take() {
+            waker.wake();
+        }
+    }
+
+    /// What it waits for when it has nothing.
+    pub(crate) fn wait(&self, waker: &Waker) -> Outside {
+        match &self.invites {
+            Some(put) => put.wait(waker),
+            None => self.line.wait(Way::Read, waker),
         }
     }
 
@@ -147,22 +172,22 @@ impl Body {
                 Ok(Piece::Octets(octets)) => {
                     // The end of a body of a known length is there at once.
                     if self.framing.left() == Some(0) {
-                        self.stands = Stands::Read;
+                        self.stand(Stands::Read);
                     }
                     return Ok(octets);
                 }
                 Ok(Piece::End) => {
-                    self.stands = Stands::Read;
+                    self.stand(Stands::Read);
                     return Ok(Vec::new());
                 }
                 Ok(Piece::More) => {}
                 Err(error) => {
                     // One that ends before its length says so once. Reading on
                     // finds its end.
-                    self.stands = match self.framing.left() {
+                    self.stand(match self.framing.left() {
                         Some(_) => Stands::Read,
                         None => Stands::Broken,
-                    };
+                    });
                     return Err(error);
                 }
             }
@@ -170,7 +195,7 @@ impl Body {
                 Ok(true) => {}
                 Ok(false) => return Err(ErrorKind::WouldBlock.into()),
                 Err(error) => {
-                    self.stands = Stands::Broken;
+                    self.stand(Stands::Broken);
                     return Err(error);
                 }
             }
@@ -197,13 +222,15 @@ impl Body {
 }
 
 impl Arrives for Body {
-    fn chunk(&mut self, name: &str) -> Turn<Did<Option<Vec<u8>>>> {
+    fn chunk(&mut self, name: &str, waker: &Waker) -> Turn<Did<Option<Vec<u8>>>> {
         if self.closed && !self.absent {
             return Turn::Done(Err(CLOSED));
         }
         Turn::Done(match self.next(CHUNK) {
             Ok(octets) => Ok((!octets.is_empty()).then_some(octets)),
-            Err(error) if error.kind() == ErrorKind::WouldBlock => return Turn::Wait(later()),
+            Err(error) if error.kind() == ErrorKind::WouldBlock => {
+                return Turn::Wait(Wants::Outside(self.wait(waker)))
+            }
             Err(error) => Err(IoError::of("read", name, &error)),
         })
     }
@@ -223,6 +250,19 @@ impl Arrives for Body {
             Stands::Broken => self.inbox.ended,
             Stands::Read if !self.inbox.held.is_empty() => false,
             Stands::Read => self.inbox.fill(&self.line).is_err() || self.inbox.ended,
+        }
+    }
+
+    fn wait_left(&mut self, waker: &Waker) -> Option<Outside> {
+        match self.stands {
+            Stands::Coming => {
+                self.ends = Some(waker.clone());
+                None
+            }
+            Stands::Read if self.inbox.held.is_empty() && !self.inbox.ended => {
+                Some(self.line.wait(Way::Read, waker))
+            }
+            _ => None,
         }
     }
 

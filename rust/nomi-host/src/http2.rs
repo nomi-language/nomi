@@ -3,15 +3,17 @@
 //! The `h2` crate keeps the protocol: its frames, the headers they compress,
 //! how much of a body may be on its way, and what a peer may not do. It is
 //! written over tokio's traits for a stream, and needs none of tokio's
-//! runtime: whoever waits for something of a connection asks `h2` how far that
-//! is, with a waker that does nothing, and looks again a moment later, as this
-//! crate does with everything that waits. So no thread and no executor is
-//! behind a connection, and one that nobody waits on does not go on. A PING
-//! that comes in between is answered when the connection is next used.
+//! runtime. Whoever waits for something of a connection asks `h2` how far that
+//! is, and is listed with the connection ([`Waiting`]) until something of it
+//! changes. The connection has one waker, which wakes them all, and `h2` and
+//! the line beneath are given no other. So no executor is behind a connection,
+//! and one that nobody waits on does not go on. A PING that comes in between is
+//! answered when the connection is next used.
 //!
 //! One connection carries many requests. Each of them moves the whole
 //! connection along before it looks at its own stream and after it has
-//! written to it.
+//! written to it. It is listed before that, since another may move the
+//! connection along at any time.
 //!
 //! # Where it differs from Go
 //!
@@ -44,7 +46,8 @@ use http::header::{HeaderMap, HeaderName, HeaderValue};
 use nomi_rt::Shared;
 use tokio::io::{AsyncRead, AsyncWrite, ReadBuf};
 
-use crate::connection::Line;
+use crate::ask::Outside;
+use crate::connection::{Line, Way};
 use crate::flight::failure;
 use crate::http::canonical_key;
 use crate::mime::Block;
@@ -124,6 +127,8 @@ impl Limits {
 struct Heard {
     at: Instant,
     broke: Option<(ErrorKind, String)>,
+    /// When it breaks unless it takes an octet before.
+    stuck: Option<Instant>,
 }
 
 impl Heard {
@@ -131,6 +136,7 @@ impl Heard {
         Shared::new(Mutex::new(Heard {
             at: Instant::now(),
             broke: None,
+            stuck: None,
         }))
     }
 }
@@ -141,9 +147,11 @@ struct Io {
     heard: Shared<Mutex<Heard>>,
     /// Whether a write has begun that is not over.
     waits: bool,
-    /// Since when it takes nothing, and how long it may.
-    since: Option<Instant>,
+    /// How long it may take nothing.
     stuck: Option<Duration>,
+    /// What the last read and the last write wait for.
+    reads: Option<Outside>,
+    writes: Option<Outside>,
 }
 
 impl Io {
@@ -152,8 +160,9 @@ impl Io {
             line: line.clone(),
             heard: heard.clone(),
             waits: false,
-            since: None,
             stuck: limits.stuck,
+            reads: None,
+            writes: None,
         }
     }
 
@@ -168,8 +177,8 @@ impl Io {
 
 impl AsyncRead for Io {
     fn poll_read(
-        self: Pin<&mut Self>,
-        _: &mut Context<'_>,
+        mut self: Pin<&mut Self>,
+        cx: &mut Context<'_>,
         into: &mut ReadBuf<'_>,
     ) -> Poll<std::io::Result<()>> {
         let read = self.line.read(into.initialize_unfilled());
@@ -184,7 +193,10 @@ impl AsyncRead for Io {
                 Poll::Ready(Ok(()))
             }
             Err(error) => match error.kind() {
-                ErrorKind::WouldBlock | ErrorKind::Interrupted => Poll::Pending,
+                ErrorKind::WouldBlock | ErrorKind::Interrupted => {
+                    self.reads = Some(self.line.wait(Way::Read, cx.waker()));
+                    Poll::Pending
+                }
                 _ => self.broke("read", error).map_ok(drop),
             },
         }
@@ -194,7 +206,7 @@ impl AsyncRead for Io {
 impl AsyncWrite for Io {
     fn poll_write(
         mut self: Pin<&mut Self>,
-        _: &mut Context<'_>,
+        cx: &mut Context<'_>,
         octets: &[u8],
     ) -> Poll<std::io::Result<usize>> {
         let mut waits = self.waits;
@@ -202,16 +214,23 @@ impl AsyncWrite for Io {
         self.waits = waits;
         match wrote {
             Ok(count) => {
-                self.since = None;
+                locked(&self.heard).stuck = None;
                 Poll::Ready(Ok(count))
             }
             Err(error) => match error.kind() {
                 ErrorKind::WouldBlock | ErrorKind::Interrupted => {
-                    let since = *self.since.get_or_insert_with(Instant::now);
-                    match self.stuck.is_some_and(|most| since.elapsed() >= most) {
-                        true => self.broke("write", ErrorKind::TimedOut.into()),
-                        false => Poll::Pending,
+                    let now = Instant::now();
+                    let until = self.stuck.and_then(|most| {
+                        let stuck = &mut locked(&self.heard).stuck;
+                        stuck.or_else(|| now.checked_add(most)).inspect(|&until| {
+                            *stuck = Some(until);
+                        })
+                    });
+                    if until.is_some_and(|until| now >= until) {
+                        return self.broke("write", ErrorKind::TimedOut.into());
                     }
+                    self.writes = Some(self.line.wait(Way::Write, cx.waker()));
+                    Poll::Pending
                 }
                 _ => self.broke("write", error),
             },
@@ -232,9 +251,9 @@ impl AsyncWrite for Io {
     }
 }
 
-/// Asks how far something is. Whoever asks looks again.
-fn look<T>(poll: impl FnOnce(&mut Context<'_>) -> Poll<T>) -> Poll<T> {
-    poll(&mut Context::from_waker(Waker::noop()))
+/// Asks how far something is, and has `waker` woken when it goes on.
+fn look<T>(waker: &Waker, poll: impl FnOnce(&mut Context<'_>) -> Poll<T>) -> Poll<T> {
+    poll(&mut Context::from_waker(waker))
 }
 
 /// The pings that a quiet connection is sent.
@@ -247,11 +266,11 @@ struct Pulse {
 impl Pulse {
     /// Pings the connection when it is time, and answers whether it still
     /// answers.
-    fn beats(&mut self, limits: &Limits, heard: &Mutex<Heard>) -> bool {
+    fn beats(&mut self, waker: &Waker, limits: &Limits, heard: &Mutex<Heard>) -> bool {
         let (Some(quiet), Some(pings)) = (limits.quiet, &mut self.pings) else {
             return true;
         };
-        if self.sent.is_some() && look(|cx| pings.poll_pong(cx)).is_ready() {
+        if self.sent.is_some() && look(waker, |cx| pings.poll_pong(cx)).is_ready() {
             self.sent = None;
         }
         match self.sent {
@@ -263,6 +282,15 @@ impl Pulse {
                 }
                 true
             }
+        }
+    }
+
+    /// When it is to beat next.
+    fn next(&self, limits: &Limits, heard: &Mutex<Heard>) -> Option<Instant> {
+        let quiet = limits.quiet.filter(|_| self.pings.is_some())?;
+        match self.sent {
+            Some(sent) => sent.checked_add(limits.pong),
+            None => locked(heard).at.checked_add(quiet),
         }
     }
 }
@@ -292,11 +320,11 @@ fn code(reason: Reason) -> String {
 
 /// Gives `to` as much of `held` as the peer takes, and answers whether that is
 /// all of it, or an error when the stream takes no more.
-fn flow(to: &mut SendStream<Bytes>, held: &mut Bytes) -> Poll<Result<(), ()>> {
+fn flow(waker: &Waker, to: &mut SendStream<Bytes>, held: &mut Bytes) -> Poll<Result<(), ()>> {
     while !held.is_empty() {
         to.reserve_capacity(held.len());
         // It is told of once, and there may be some that is not new.
-        if let Poll::Ready(None | Some(Err(_))) = look(|cx| to.poll_capacity(cx)) {
+        if let Poll::Ready(None | Some(Err(_))) = look(waker, |cx| to.poll_capacity(cx)) {
             return Poll::Ready(Err(()));
         }
         let count = to.capacity().min(held.len());

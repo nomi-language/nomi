@@ -343,7 +343,8 @@ options. `getrandom` has the system's random bytes. `rustls`, with `ring`'s ciph
 trusts comes from `security-framework` on macOS and `rustls-native-certs`
 elsewhere. `listenfd` takes the sockets that a service manager opened, on Unix
 systems. `h2` speaks HTTP/2, over the messages of `http`, the octets of `bytes`
-and the traits of `tokio`, whose runtime is not built. `wasmtime`, which
+and the traits of `tokio`, whose `net`, `rt` and `time` say when a socket is
+ready and a WebSocket is to ping (`rust/PARKING.md`). `wasmtime`, which
 compiles with Cranelift, runs the modules of `std::wasm`. Its `cache` feature
 keeps their machine code on the disk, compressed by `zstd`, which is C code.
 Only `getrandom` and `h2` with its three are built for WebAssembly. After a
@@ -1411,8 +1412,12 @@ and says nothing. `the_cache_is_told_of_in_gos_lines`
 
 The machine code of a program's WebAssembly modules is in the artifact cache
 too, under `wasm`, in a directory for each build of the command
-(`nomi_project::artifacts::modules`). wasmtime's own cache keeps it there and
-names it by the module, the settings and the machine.
+(`nomi_cache::artifacts::modules`). wasmtime's own cache keeps it there and
+names it by the module, the settings and the machine. The crate `nomi-cache`
+holds the artifact cache, with nothing of the compiler, so `nomi-engine` and an
+executable that `build` wrote keep theirs there too.
+`a_module_is_compiled_in_one_process` runs `nomi-rs run` and an executable twice
+each.
 
 `nomi_compile::command::program` holds each program to the lists of effects in
 its `nomi.toml` when it makes the image, for `run`, `test`, `check` and

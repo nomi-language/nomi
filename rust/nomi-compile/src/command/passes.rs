@@ -16,11 +16,11 @@ use std::collections::BTreeMap;
 use std::path::Path;
 use std::time::Duration;
 
+use nomi_cache::artifacts::{build, Record};
+use nomi_cache::hex;
 use nomi_crypto::sha256;
 use nomi_effects::CaseCode;
 use nomi_image::TestCase;
-use nomi_project::artifacts::{build, Record};
-use nomi_project::cache::hex;
 
 use super::kept::UNREADABLE;
 

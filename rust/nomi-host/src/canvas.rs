@@ -137,7 +137,7 @@ struct NextInput(Shared<Display>);
 impl Operation for NextInput {
     fn go(&mut self, cx: &mut dyn Context, _: Option<&Value>) -> Result<Turn<Value>, Halt> {
         // It is listed before it looks, so that no tick comes unseen.
-        let listed = self.0.waiting.list(cx, None);
+        let listed = self.0.waiting.list(&cx.waker());
         Ok(match self.0.screen.next_input() {
             Some(input) => Turn::Done(input.answer()),
             None => Turn::Wait(Wants::Outside(listed)),

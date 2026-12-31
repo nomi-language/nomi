@@ -760,3 +760,24 @@ test --format json dist/hosted
 build dist/hosted/main.nomi
 effects dist/hosted/main.nomi
 effects dist/hosted
+
+# A program's own host type, by the name of one of std's that it reaches or not.
+check dist/handles/alone.nomi
+run dist/handles/alone.nomi
+check dist/handles/beside.nomi
+
+# A function that is not lowered, which `main` reaches or one test alone.
+check dist/gaps/main.nomi
+check --format short dist/gaps
+run dist/gaps/main.nomi
+build dist/gaps/main.nomi
+effects dist/gaps/main.nomi
+check --format json dist/gaps/apart.nomi
+run dist/gaps/apart.nomi
+test dist/gaps
+test --format json dist/gaps
+test dist/gaps/apart.nomi:15
+
+# Imports that name no file, where nomi.toml has no such dependency.
+check dist/lacking
+check --format json dist/lacking/main.nomi

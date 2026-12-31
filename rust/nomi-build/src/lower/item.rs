@@ -16,7 +16,7 @@ use crate::input::{
 };
 use crate::made;
 use crate::names::{self, keys};
-use crate::program::Missing;
+use crate::program::{Missing, Root};
 use crate::text::val_type;
 use crate::valtype::{short, spelled};
 
@@ -458,9 +458,8 @@ impl Builder<'_> {
             let decl = self.tables.func(of.func);
             let entry = &*self.tables.file(decl.file).module == self.checker.entry();
             let boots = decl.boot && (entry || startups > 0);
-            let main = entry && &*decl.name == "main" && decl.params.is_empty();
             let ends = self.ends_with(of.func).is_some();
-            if (boots || main) && ends && decl.home == Home::Module {
+            if (boots || self.is_main(&decl)) && ends && decl.home == Home::Module {
                 out.push(Item::Ended(of.func));
             }
             // A host that calls the program answers its `host fn`s in JSON.
@@ -474,6 +473,13 @@ impl Builder<'_> {
             out.push(Item::Function(of));
         }
         Ok(out)
+    }
+
+    /// Whether `decl` is the function that a run calls.
+    pub fn is_main(&self, decl: &FnDecl) -> bool {
+        let is_entry = &*self.tables.file(decl.file).module == self.checker.entry();
+        let is_named = &*decl.name == "main" && decl.params.is_empty();
+        is_entry && is_named && decl.home == Home::Module
     }
 
     /// What turns each argument of the exported `func` from JSON, and then what
@@ -603,9 +609,15 @@ impl Builder<'_> {
 
     /// What says that `item` is not in the image.
     pub(crate) fn missing(&mut self, item: &Item, why: Gap) -> Missing {
+        let mut root = None;
         let (what, mut pos) = match item {
             Item::Function(of) | Item::Default(of, _) | Item::Held(of) => {
                 let decl = self.tables.func(of.func);
+                root = match item {
+                    Item::Function(_) if self.is_main(&decl) => Some(Root::Main),
+                    Item::Function(_) if decl.export => Some(Root::Export),
+                    _ => None,
+                };
                 (format!("`fn {}`", self.said(of)), decl.pos)
             }
             Item::Ended(func) => {
@@ -618,8 +630,9 @@ impl Builder<'_> {
             }
             Item::Test(n) => {
                 let tests = self.checker.tests().unwrap_or_default();
-                let name = tests.get(*n as usize).map(|x| x.name.to_string());
-                let name = crate::text::quote(&name.unwrap_or_default());
+                let test = tests.get(*n as usize).map(|x| x.name.to_string());
+                let name = crate::text::quote(test.as_deref().unwrap_or_default());
+                root = test.map(Root::Test);
                 (format!("test {name}"), Point::default())
             }
             _ => (format!("`{}`", self.named(item).0), Point::default()),
@@ -630,7 +643,9 @@ impl Builder<'_> {
         });
         Missing {
             name: self.name(item),
+            sym: self.known.get(item).copied(),
             what,
+            root,
             part,
             module: self.home(item),
             pos,

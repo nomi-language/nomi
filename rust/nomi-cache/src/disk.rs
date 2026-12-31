@@ -1,4 +1,4 @@
-//! All that the crate writes to a disk. A file is replaced whole, so that no
+//! All that a cache or a project has written to a disk. A file is replaced whole, so that no
 //! reader sees a part of one, and a directory is made beside its place.
 
 use std::fs::{self, OpenOptions};
@@ -8,19 +8,19 @@ use std::sync::atomic::{AtomicU64, Ordering};
 use std::time::{SystemTime, UNIX_EPOCH};
 
 /// What starts the name of an entry that is being written.
-pub(crate) const TEMPORARY: &str = ".tmp-";
+pub const TEMPORARY: &str = ".tmp-";
 
 /// Who may use an entry, as a Unix mode.
 #[derive(Clone, Copy)]
-pub(crate) struct Mode(pub u32);
+pub struct Mode(pub u32);
 
 /// A file of a project.
-pub(crate) const SHARED: Mode = Mode(0o644);
+pub const SHARED: Mode = Mode(0o644);
 /// A file that `nomi` keeps for itself.
-pub(crate) const PRIVATE: Mode = Mode(0o600);
+pub const PRIVATE: Mode = Mode(0o600);
 
 /// A path in `dir` that nothing has, for what will be called `name`.
-pub(crate) fn beside(dir: &Path, name: &str) -> PathBuf {
+pub fn beside(dir: &Path, name: &str) -> PathBuf {
     static COUNT: AtomicU64 = AtomicU64::new(0);
     let count = COUNT.fetch_add(1, Ordering::Relaxed);
     let time = SystemTime::now().duration_since(UNIX_EPOCH);
@@ -35,7 +35,7 @@ fn name_of(path: &Path) -> String {
 }
 
 /// Puts `data` at `path`, in place of what is there.
-pub(crate) fn replace(path: &Path, data: &[u8], mode: Mode) -> Result<()> {
+pub fn replace(path: &Path, data: &[u8], mode: Mode) -> Result<()> {
     let dir = path.parent().unwrap_or(Path::new("."));
     fs::create_dir_all(dir)?;
     let made = beside(dir, &name_of(path));
@@ -72,7 +72,7 @@ fn set_mode(path: &Path, mode: Mode) -> Result<()> {
 
 /// A directory that goes with what is in it when this does, unless it was
 /// renamed.
-pub(crate) struct Temporary(PathBuf);
+pub struct Temporary(PathBuf);
 
 impl Temporary {
     /// An empty one in `dir`, for what will be called `name`.
@@ -109,7 +109,7 @@ fn each(path: &Path, act: &mut dyn FnMut(&Path, bool)) {
 }
 
 /// Takes the right to write from a tree.
-pub(crate) fn seal(path: &Path) {
+pub fn seal(path: &Path) {
     // A tree that keeps it is read all the same.
     each(path, &mut |path, is_dir| {
         let _ = set_mode(path, Mode(if is_dir { 0o555 } else { 0o444 }));
@@ -117,7 +117,7 @@ pub(crate) fn seal(path: &Path) {
 }
 
 /// Removes a tree, and one that is sealed too.
-pub(crate) fn remove_tree(path: &Path) -> Result<()> {
+pub fn remove_tree(path: &Path) -> Result<()> {
     each(path, &mut |path, is_dir| {
         if is_dir || cfg!(windows) {
             let _ = set_mode(path, Mode(0o755));
@@ -128,4 +128,16 @@ pub(crate) fn remove_tree(path: &Path) -> Result<()> {
         Ok(_) => fs::remove_file(path),
         Err(_) => Ok(()),
     }
+}
+
+/// The names in the directory `dir`, in order, each with whether it is a
+/// directory and no link to one. None when `dir` cannot be read.
+pub fn names(dir: &Path) -> Option<Vec<(String, bool)>> {
+    let mut out = Vec::new();
+    for entry in fs::read_dir(dir).ok()?.flatten() {
+        let is_dir = entry.file_type().is_ok_and(|x| x.is_dir());
+        out.push((entry.file_name().to_string_lossy().into_owned(), is_dir));
+    }
+    out.sort();
+    Some(out)
 }

@@ -107,10 +107,15 @@ before working in it; each subsystem in full is in
 From the repository root:
 
 ```sh
-go build -o nomi ./cmd/nomi   # local CLI at ./nomi (gitignored)
-go install ./cmd/nomi         # `nomi` on PATH, and the language server editors launch as `nomi lsp`
-make build                    # all of the above plus tour wasm and editor queries
+make build-cli                # the Rust command as ./nomi and as `nomi` on PATH (with its engines), the Go command as `nomi-go`
+make build-cli-go             # the Go command as ./nomi and `nomi` on PATH again
+go build -o nomi-go ./cmd/nomi   # the Go CLI alone
+make build                    # build-cli plus tour wasm and editor queries
 ```
+
+`nomi` on PATH is what editors launch as `nomi lsp` and `nomi dap`. The Rust
+command is built from `rust/` (`cargo build --release -p nomi-cli`); the
+comparisons under `rust/` build their own Go binary.
 
 The stdlib is embedded with `//go:embed`, so after editing `std/`
 rebuild `nomi`, and restart the running language server

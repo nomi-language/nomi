@@ -7,10 +7,11 @@
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 
+use nomi_cache::disk::{self, SHARED};
+
 use super::fetch::Fetcher;
 use super::remote::{self, Kind, Tags};
 use super::{table, Change, Session};
-use crate::disk::{self, SHARED};
 use crate::graph::{Dependency, Graph};
 use crate::manifest::{self, Needs, Requirement};
 use crate::paths::{self, absolute, from_to, is_same};
@@ -482,7 +483,7 @@ pub fn add_directory(
 }
 
 /// A directory as an entry writes it, which does not read as a repository.
-fn written(dir: &str) -> String {
+pub(crate) fn written(dir: &str) -> String {
     let is_plain = dir != "." && dir != ".." && !dir.starts_with("../") && !dir.starts_with('/');
     match is_plain {
         true => format!("./{dir}"),

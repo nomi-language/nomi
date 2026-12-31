@@ -1,12 +1,13 @@
 //! A program for the unit tests to call host functions from.
 
-use std::sync::Arc;
-use std::task::{Wake, Waker};
-use std::thread::Thread;
+use std::net::TcpStream;
+use std::task::Waker;
+use std::thread::sleep;
 use std::time::{Duration, Instant};
 
 use nomi_rt::{Halt, Handle, Shared, Value};
 
+use crate::ask::this_thread;
 use crate::io_error::answered;
 use crate::{
     find, Context, Display, Embedded, FakeProcesses, FileSystem, Got, Locales, PhraseTables, Reply,
@@ -23,13 +24,17 @@ pub(crate) struct Caller {
     pub(crate) canceled: bool,
 }
 
-/// Lets a thread go on that [`Caller::finish`] stands in.
-struct Unparks(Thread);
-
-impl Wake for Unparks {
-    fn wake(self: Arc<Self>) {
-        self.0.unpark();
-    }
+/// Whether nobody listens at `address`. A test beside this one that starts a
+/// program has a copy of each socket there is until the program runs, so one
+/// that is closed may take connections for a moment more.
+pub(crate) fn is_shut(address: &str) -> bool {
+    (0..1000).any(|_| {
+        let is_shut = TcpStream::connect(address).is_err();
+        if !is_shut {
+            sleep(Duration::from_millis(5));
+        }
+        is_shut
+    })
 }
 
 impl Context for Caller {
@@ -74,7 +79,7 @@ impl Context for Caller {
     }
 
     fn waker(&self) -> Waker {
-        Waker::from(Arc::new(Unparks(std::thread::current())))
+        this_thread()
     }
 
     fn away(&mut self, work: &mut dyn FnMut()) {
@@ -116,13 +121,15 @@ impl Caller {
     /// Goes on with a call that waits for no function of the program.
     pub(crate) fn finish(&mut self, mut reply: Reply) -> Value {
         // A test that never ends is one that fails.
-        for _ in 0..100_000 {
+        for looks in 0..100_000 {
             let ask = match reply {
                 Reply::Value(value) => return value,
                 Reply::Ask(ask) => ask,
             };
             match ask.wants() {
                 Wants::Time(_) => {}
+                // Another may have had the wake that was for this.
+                Wants::Outside(_) if looks == 0 => {}
                 Wants::Outside(wait) => {
                     let most = Duration::from_secs(20);
                     let left = wait

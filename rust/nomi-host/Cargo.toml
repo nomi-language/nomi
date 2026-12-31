@@ -50,8 +50,8 @@ rustix = { version = "1.1", default-features = false, features = ["std", "event"
 nomi-wasm = { path = "../nomi-wasm" }
 rustls = { version = "0.23", default-features = false, features = ["ring", "std", "tls12"] }
 socket2 = { version = "0.6", features = ["all"] }
-# What says when a socket is ready (`poller`), and nothing more of tokio.
-tokio = { version = "1", default-features = false, features = ["net", "rt"] }
+# What says when a socket is ready (`poller`), and a WebSocket when to ping.
+tokio = { version = "1", default-features = false, features = ["net", "rt", "time"] }
 
 # What this machine trusts. macOS answers whether it trusts a certificate, which
 # Go asks it too. Elsewhere it is a list of roots.

@@ -16,7 +16,7 @@ use nomi_vm::write_standard;
 pub use nomi_effects::report::USAGE;
 pub use nomi_effects::Reach;
 
-use super::check::{refuse, Failed, Refusal};
+use super::check::{refuse, Failed};
 use super::files::{self, shown};
 use super::program::{checked, read, warn, For, Unmade};
 use super::{Ended, Standard};
@@ -84,8 +84,8 @@ pub fn updated(root: &Path, entries: &[String], before: Option<&Reach>) -> Strin
 pub fn reach(path: &Path) -> Result<Reach, String> {
     let mut out = Reach::default();
     for file in &programs(path).map_err(|why| format!("nomi effects: {why}"))? {
-        let does_not = |why: Refusal| {
-            let (file, why) = (shown(file), why.said.lines());
+        let does_not = |why: Unmade| {
+            let (file, why) = (shown(file), why.lines());
             format!("{file} does not check: {why}")
         };
         add(file, &mut |_| (), &mut out).map_err(does_not)?;
@@ -122,11 +122,11 @@ fn add(
     file: &Path,
     warn: &mut dyn FnMut(Vec<nomi_check::render::Report>),
     to: &mut Reach,
-) -> Result<(), Refusal> {
+) -> Result<(), Unmade> {
     if files::module_at(file).is_some() {
         let file = file.display();
         let why = format!("{file} is a std module, which no nomi.toml holds");
-        return Err(Unmade::Other(why).into());
+        return Err(Unmade::Other(why));
     }
     let checked = checked(read(file)?)?;
     warn(checked.warnings(nomi_check::diagnostic::Diagnostic::is_of_a_run));

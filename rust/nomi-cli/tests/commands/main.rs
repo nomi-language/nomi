@@ -33,6 +33,7 @@
 mod programs;
 
 use std::collections::{BTreeMap, BTreeSet};
+use std::ffi::OsStr;
 use std::fmt::Write as _;
 use std::fs::Permissions;
 use std::hash::{DefaultHasher, Hash, Hasher};
@@ -229,7 +230,8 @@ fn told(said: &str) -> Vec<String> {
 }
 
 /// The machine code of a module is written once: a second process that compiled
-/// it again would have put another file in the place of the first.
+/// it again would have put another file in the place of the first. The engine
+/// that is in an executable keeps it too.
 #[test]
 fn a_module_is_compiled_in_one_process() -> std::io::Result<()> {
     let root = std::env::temp_dir().canonicalize()?;
@@ -237,22 +239,17 @@ fn a_module_is_compiled_in_one_process() -> std::io::Result<()> {
     std::fs::create_dir_all(&dir)?;
     let program = dir.join("main.nomi");
     std::fs::write(&program, programs::COMPILES_A_MODULE)?;
-    let artifacts = dir.join("artifacts");
-    let run = || -> std::io::Result<()> {
-        let mut nomi = Command::new(env!("CARGO_BIN_EXE_nomi-rs"));
+    let nomi = Path::new(env!("CARGO_BIN_EXE_nomi-rs"));
+    let run = |exe: &Path, args: &[&OsStr], artifacts: &Path| -> std::io::Result<String> {
+        let mut command = Command::new(exe);
         for name in ["HOME", "XDG_CONFIG_HOME", "XDG_DATA_HOME", "XDG_CACHE_HOME"] {
-            nomi.env(name, dir.join("home"));
+            command.env(name, dir.join("home"));
         }
-        let ran = nomi
-            .arg("run")
-            .arg(&program)
-            .env("NOMI_ARTIFACT_CACHE", &artifacts)
-            .output()?;
-        assert_eq!(String::from_utf8_lossy(&ran.stdout), "compiled\n");
-        Ok(())
+        let command = command.args(args).env("NOMI_ARTIFACT_CACHE", artifacts);
+        Ok(String::from_utf8_lossy(&command.output()?.stdout).into_owned())
     };
     // Each file of machine code, but for what is counted of it beside it.
-    let kept = || -> std::io::Result<Vec<(PathBuf, SystemTime)>> {
+    let kept = |artifacts: &Path| -> std::io::Result<Vec<(PathBuf, SystemTime)>> {
         let mut dirs = vec![artifacts.join("wasm")];
         let mut out = Vec::new();
         while let Some(dir) = dirs.pop() {
@@ -268,11 +265,22 @@ fn a_module_is_compiled_in_one_process() -> std::io::Result<()> {
         }
         Ok(out)
     };
-    run()?;
-    let first = kept()?;
-    assert_eq!(first.len(), 1);
-    run()?;
-    assert_eq!(kept()?, first);
+    let twice = |exe: &Path, args: &[&OsStr], artifacts: &Path| -> std::io::Result<()> {
+        assert_eq!(run(exe, args, artifacts)?, "compiled\n");
+        let first = kept(artifacts)?;
+        assert_eq!(first.len(), 1);
+        assert_eq!(run(exe, args, artifacts)?, "compiled\n");
+        assert_eq!(kept(artifacts)?, first);
+        Ok(())
+    };
+    let program = program.as_os_str();
+    twice(nomi, &["run".as_ref(), program], &dir.join("run"))?;
+    if std::env::var_os("NOMI_ENGINE_BIN").is_some() {
+        let app = dir.join("app");
+        let build = ["build".as_ref(), "-o".as_ref(), app.as_os_str(), program];
+        run(nomi, &build, &dir.join("build"))?;
+        twice(&app, &[], &dir.join("built"))?;
+    }
     std::fs::remove_dir_all(&dir)
 }
 
