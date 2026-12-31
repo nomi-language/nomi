@@ -1392,7 +1392,7 @@ var regRows = [...]hostadapt.Row[*bound]{
 	{Key: "system/host.config_dir", Fn: (*bound).fn246Regs, In: []rt.SlotType{}, Out: []rt.SlotType{rt.SlotString}, Whole: spec_d12},
 	{Key: "system/host.data_dir", Fn: (*bound).fn247Regs, In: []rt.SlotType{}, Out: []rt.SlotType{rt.SlotString}, Whole: spec_d12},
 	{Key: "system/host.user", Fn: (*bound).fn248Regs, In: []rt.SlotType{}, Out: []rt.SlotType{rt.SlotRef}, Whole: spec_d25},
-	{Key: "system/host.memory", Fn: (*bound).fn253Regs, In: []rt.SlotType{}, Out: []rt.SlotType{rt.SlotInt, rt.SlotInt}},
+	{Key: "system/host.memory", Fn: (*bound).fn253Regs, In: []rt.SlotType{}, Out: []rt.SlotType{rt.SlotInt}},
 	{Key: "system/host.runtime", Fn: (*bound).fn254Regs, In: []rt.SlotType{}, Out: []rt.SlotType{rt.SlotInt, rt.SlotInt, rt.SlotInt, rt.SlotInt}},
 	{Key: "system/host.nomi_release", Fn: (*bound).fn255Regs, In: []rt.SlotType{}, Out: []rt.SlotType{rt.SlotString}, Whole: spec_d18},
 	{Key: "compress/host.encode", Fn: (*bound).fn257Regs, In: []rt.SlotType{rt.SlotInt, rt.SlotBytes, rt.SlotInt, rt.SlotString, rt.SlotString, rt.SlotInt, rt.SlotInt, rt.SlotRef}, Out: []rt.SlotType{rt.SlotBytes}},
@@ -4872,9 +4872,8 @@ func (b *bound) fn248Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) 
 // fn253Regs is system/host.memory over slots.
 func (b *bound) fn253Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
 	defer hostadapt.Recover("system/host.memory", &err)
-	r0, r1 := stdsystem.Memory()
+	r0 := stdsystem.Memory()
 	s.SetInt64(0, int64(r0))
-	s.SetInt64(1, int64(r1))
 	return true, nil
 }
 

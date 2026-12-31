@@ -42,9 +42,8 @@ host fn data_dir() -> Result<String, List<String>>
 /// The user's name and id.
 host fn user() -> Result<List<String>, List<String>>
 
-/// The bytes the heap's values occupy, and the bytes the runtime obtained
-/// from the operating system.
-host fn memory() -> (NonNegativeInt, NonNegativeInt)
+/// The process's resident memory, in bytes.
+host fn memory() -> NonNegativeInt
 
 /// The release the binary was built as, None for a build from source.
 host fn nomi_release() -> Option<String>
