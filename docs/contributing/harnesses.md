@@ -1525,8 +1525,9 @@ With `NOMI_GO` naming a built Go `nomi`, `a_line_does_the_same_as_in_go` runs ea
 line with both commands and requires the same of them. `differ.txt` lists the
 lines that differ, each with its reason, and the test fails when that list is
 another. `the_summary_is_of_go` holds `src/help.txt` to what `nomi help` prints.
-Both paths are absolute. Go stamps the commit into a binary, and Cargo does not,
-so the Go command is built without it for `nomi version`:
+Both paths are absolute. Both commands have the commit that they were built from
+stamped into them, which may not be the same one, so the Go command is built
+without it, and a case has `unknown` where the Rust command names its own:
 
 ```sh
 go build -buildvcs=false -o <go nomi> ./cmd/nomi

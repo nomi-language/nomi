@@ -22,7 +22,8 @@ use nomi_compile::command::{is_flag, say, unknown_flag, Ended};
 use nomi_text::quote::quote;
 use nomi_vm::Standard;
 
-use crate::version::NAME;
+use crate::version;
+pub use places::is_release;
 use places::{Found, Holds};
 use plan::{Options, Plan, Planned};
 
@@ -140,7 +141,7 @@ fn described(name: &str, found: Result<Found, String>) -> Vec<String> {
         Ok(Holds::Other(what)) => what,
         Ok(Holds::Nothing) if name == "zed" => zed::NOTHING.to_string(),
         Ok(Holds::Nothing) => "not installed".to_string(),
-        Ok(Holds::Version(version)) if version == NAME => {
+        Ok(Holds::Version(version)) if version == version::name() => {
             format!("installed, from {version}")
         }
         Ok(Holds::Version(version)) => format!(
@@ -192,7 +193,7 @@ pub fn from_releases() -> Vec<String> {
         let Holds::Version(version) = holds else {
             return None;
         };
-        places::is_release(&version).then(|| {
+        is_release(&version).then(|| {
             format!("{name}: its Nomi support is from {version}; run `nomi editor install {name}`")
         })
     });

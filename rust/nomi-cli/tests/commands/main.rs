@@ -498,7 +498,11 @@ fn said(nomi: &Path, line: &str, i: usize) -> std::io::Result<String> {
             std::fs::remove_dir_all(dir)?;
         }
     }
-    Ok(out)
+    // The Go command of `NOMI_GO` is built without its commit.
+    Ok(match env!("NOMI_COMMIT") {
+        "" => out,
+        commit => out.replace(commit, "unknown"),
+    })
 }
 
 /// What a command has printed on one of its streams.

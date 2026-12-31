@@ -260,10 +260,7 @@ where
             if progress.step()? {
                 return Ok(Turn::Done(progress.answer()));
             }
-            match Reading::start(self.of.from.clone())? {
-                Ok(reading) => self.reading = Some(reading),
-                Err(error) => progress.fail(error),
-            }
+            self.reading = Some(Reading::of(self.of.from.clone()));
         }
     }
 }
