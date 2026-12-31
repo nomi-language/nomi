@@ -4,7 +4,7 @@
 use std::collections::VecDeque;
 use std::io::{BufReader, Read, Write};
 use std::sync::mpsc::{channel, Receiver, RecvTimeoutError, Sender, TryRecvError};
-use std::sync::{Mutex, PoisonError};
+use std::sync::{Arc, Mutex, PoisonError, Weak};
 use std::time::Duration;
 
 use nomi_lsp::rpc;
@@ -164,7 +164,7 @@ pub fn text<'a>(of: &'a Value, name: &str) -> &'a str {
 /// What the client sends, which another thread reads.
 pub struct Requests {
     came: Receiver<Came>,
-    wakes: Sender<Came>,
+    wakes: Weak<Sender<Came>>,
     /// Those that came before the answer that was waited for.
     held: VecDeque<Came>,
 }
@@ -188,7 +188,10 @@ pub enum Next {
 impl Requests {
     pub fn new(from: impl Read + Send + 'static) -> std::io::Result<Requests> {
         let (sends, came) = channel();
-        let wakes = sends.clone();
+        // The thread that reads alone keeps the channel, which ends with the
+        // client.
+        let sends = Arc::new(sends);
+        let wakes = Arc::downgrade(&sends);
         let mut from = BufReader::new(from);
         std::thread::Builder::new().spawn(move || loop {
             let next = match rpc::read(&mut from) {
@@ -213,7 +216,11 @@ impl Requests {
     pub fn waker(&self) -> impl Fn() + Send + Sync + 'static {
         let wakes = self.wakes.clone();
         // A server that is gone has nothing to wake.
-        move || drop(wakes.send(Came::Wake))
+        move || {
+            if let Some(wakes) = wakes.upgrade() {
+                _ = wakes.send(Came::Wake);
+            }
+        }
     }
 
     /// The next request, once there is one or `wait` has passed. Without a

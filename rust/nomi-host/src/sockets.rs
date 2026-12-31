@@ -1346,6 +1346,19 @@ mod tests {
         cx.must("http/host.dial_with", &args)
     }
 
+    /// Starts an operation that waits, so that `count` says 1. The first event
+    /// of a new socket may wake one for nothing, and then it starts again.
+    fn waits(cx: &mut Caller, key: &str, args: &[Value], count: impl Fn() -> usize) -> Reply {
+        for _ in 0..100 {
+            let reply = cx.begin(key, args);
+            assert!(matches!(&reply, Reply::Ask(ask) if matches!(ask.wants(), Wants::Outside(_))));
+            if count() == 1 {
+                return reply;
+            }
+        }
+        panic!("{key} is woken again and again");
+    }
+
     /// Whoever waits for a socket is listed there until the wait is given up,
     /// as a canceled task's is, and what comes after it is there for the next.
     #[test]
@@ -1354,9 +1367,9 @@ mod tests {
         let listener = listens(&mut cx);
         let one = std::slice::from_ref(&listener);
         let door = argument::<Shared<Listener>>(one, 0).unwrap().door.clone();
-        let accepts = cx.begin("http/host.net_accept", one);
-        assert!(matches!(&accepts, Reply::Ask(ask) if matches!(ask.wants(), Wants::Outside(_))));
-        assert_eq!(door.waiting.count(), 1);
+        let accepts = waits(&mut cx, "http/host.net_accept", one, || {
+            door.waiting.count()
+        });
         drop(accepts);
         assert_eq!(door.waiting.count(), 0);
 
@@ -1366,9 +1379,9 @@ mod tests {
         assert_eq!(door.waiting.count(), 0);
         let line = conn(&here).unwrap().line.clone();
         let reader = [cx.call("http/host.conn_reader", &here)];
-        let reads = cx.begin("io.Reader.read_line", &reader);
-        assert!(matches!(&reads, Reply::Ask(ask) if matches!(ask.wants(), Wants::Outside(_))));
-        assert_eq!(line.waiting(Way::Read), 1);
+        let reads = waits(&mut cx, "io.Reader.read_line", &reader, || {
+            line.waiting(Way::Read)
+        });
         drop(reads);
         assert_eq!(line.waiting(Way::Read), 0);
 

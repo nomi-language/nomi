@@ -15,11 +15,12 @@ each one that is added. "What is left" says what parks them.
 
 ## Measured
 
-Taken on 2026-12-29, and the rows marked "parked" on 2026-12-30, macOS 26, 12 cores, 32 GB, with release builds and
-executables that each engine's `nomi build` wrote. Other work ran on the machine, with a load
-average of 3 to 20, and of 26 to 61 for the rows marked "parked", so a time is
-good to about a factor of two. Each row is one run. `nomi-vm/tests/parking/parking.nomi` is the program and `measure.py` beside
-it runs it.
+Taken on 2026-12-29, and the rows marked "parked" on 2026-12-30, macOS 26, 12
+cores, 32 GB, with release builds and executables that each engine's `nomi build`
+wrote. Other work ran on the machine, with a load average of 3 to 20, and of 26
+to 61 for the rows marked "parked", so a time is good to about a factor of two.
+Each row is one run. `nomi-vm/tests/parking/parking.nomi` is the program and
+`measure.py` beside it runs it.
 
 - Peak is the process's peak resident memory. A program that only sleeps has
   21 MB on both engines.
@@ -48,6 +49,12 @@ it runs it.
 | `Stream.next` | 1,000 | 240 MB | 49 MB | 56 ms | 0 ms | 7 ms | 45 ms |
 | | 10,000 | 2,048 MB | 285 MB | 0.1 s | 0.2 s | 1.0 s | 0.2 s |
 | | 100,000 | 7,211 MB | 2,649 MB | 4.5 s | 2.4 s | 11 s | 1.4 s |
+
+The Rust rows of 1,000 and 10,000 were taken again on 2026-12-30, with sockets
+parked, at a load average of 26 to 64. The peaks were 0% to 16% lower. 10,000
+actors ran twelve times beside twelve on an engine that does not park sockets:
+both ended 0.2 s to 0.6 s late with 0.42 s of CPU, and the peak was 102 MB
+against 92 MB.
 
 Idle CPU is 0.00 s in every row but Go's 100,000 streams, which used 11 s and
 had not settled in the ten seconds it was given. A stream is two tasks, its

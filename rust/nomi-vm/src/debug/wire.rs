@@ -77,7 +77,9 @@ enum Next {
 /// start. `host` has the ends of the program's own input and output.
 pub fn debug_over(program: Program, mut host: Host, wires: Wires) -> Result<Outcome, String> {
     let (sends, came) = channel();
-    let wakes = sends.clone();
+    // The thread that reads alone keeps the channel, which ends with the driver.
+    let sends = Shared::new(sends);
+    let wakes = Shared::downgrade(&sends);
     let requests = BufReader::new(wires.requests);
     on_a_thread(move || {
         for line in requests.lines() {
@@ -98,8 +100,11 @@ pub fn debug_over(program: Program, mut host: Host, wires: Wires) -> Result<Outc
     host.input = Box::new(Input::new(host.input, wire.clone())?);
     host.output = host.output.map(|sink| announced(sink, wire.clone()));
     let debugger = Debugger::new(program);
-    // A driver that is gone is found by the read of its requests.
-    debugger.on_wake(move || drop(wakes.send(None)));
+    debugger.on_wake(move || {
+        if let Some(wakes) = wakes.upgrade() {
+            let _ = wakes.send(None);
+        }
+    });
     let mut driven = Driven {
         debugger,
         host: Some(host),
