@@ -206,7 +206,9 @@ rust() {
   local m="$ROOT/rust/Cargo.toml" images rc=0
   cargo fmt --all --manifest-path "$m" -- --check || rc=1
   cargo clippy --manifest-path "$m" --all-targets -- -D warnings || rc=1
-  cargo test --manifest-path "$m" || rc=1
+  # The bundle's tests fail where the bundle or Node is missing; without the
+  # first variable they pass and run nothing.
+  NOMI_REQUIRE_TOUR_WASM=1 NOMI_TOUR_RUN_BUDGET=1 cargo test --manifest-path "$m" || rc=1
   images="$(mktemp -d "${TMPDIR:-/tmp}/nomi-images.XXXXXX")"
   if NOMI_EXPORT_IMAGES="$images" go -C "$ROOT" test ./internal/vm -run '^TestIRImage_Export$' -count=1 -timeout "$TEST_TIMEOUT"; then
     NOMI_IMAGES="$images" cargo test --release --manifest-path "$m" -p nomi-vm --test records || rc=1
