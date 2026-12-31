@@ -5,13 +5,16 @@ use std::path::Path;
 use std::sync::Arc;
 
 use nomi_check::diagnostic::Diagnostic;
-use nomi_vm::{run_on, write_standard, Clock, Host, Program};
+use nomi_vm::{
+    compiled_image, compiled_program, run_on, write_standard, Clock, Host, Outcome, Program,
+    COMPILED,
+};
 
 use super::build::draws;
 use super::files::{self, shown};
 use super::program::For;
 use super::watch::watch;
-use super::{is_flag, program, refused, say, takes_all_calls, unknown_flag, web, Ended, Standard};
+use super::{is_flag, program, say, takes_all_calls, unknown_flag, web, Ended, Standard};
 
 pub const USAGE: &str = "usage: nomi run [--profile[=<file>]] [file|dir] [args]
        nomi run --watch [file|dir] [args]
@@ -33,9 +36,6 @@ const PROFILED: &str = "NOMI_PROFILE";
 const OF_THE_WEB: &[&str] = &["--web", "--open", "--port", "--static"];
 
 pub(super) const WATCH_WITH_WEB: &str = "nomi run: --watch and --web cannot be combined; --web rebuilds and reloads on every change already";
-
-/// What a program that `nomi build --no-vm` wrote starts with.
-const IMAGE_FILE: &[u8] = b"NOMIC\0\0\0";
 
 pub fn run(args: &[String]) -> Ended {
     let name = |x: &str| x.split('=').next().unwrap_or_default().to_string();
@@ -67,7 +67,7 @@ pub fn run(args: &[String]) -> Ended {
 
 /// `nomi run --watch` (`runWatch` in cmd/nomi/watch_cmd.go).
 fn watched(path: &str, args: &[String]) -> Ended {
-    if files::starts_with(Path::new(path), IMAGE_FILE) {
+    if files::starts_with(Path::new(path), &COMPILED) {
         return Err(format!("nomi run --watch: {path} is a compiled program, with no source to watch; watch the .nomi file it was built from"));
     }
     let entry = files::program("run", USAGE, path)?;
@@ -89,10 +89,6 @@ fn watched(path: &str, args: &[String]) -> Ended {
 
 /// Runs the program that `path` names, with the arguments `args`.
 pub fn program(path: &str, args: &[String]) -> Ended {
-    if files::starts_with(Path::new(path), IMAGE_FILE) {
-        return Err(refused("nomi run", "a compiled program (.nomic)"));
-    }
-    let entry = files::program("run", USAGE, path)?;
     let host = Host {
         input: Box::new(std::io::stdin()),
         args: args.to_vec(),
@@ -101,7 +97,16 @@ pub fn program(path: &str, args: &[String]) -> Ended {
         stops_on_signals: true,
         ..Host::default()
     };
-    run_in(&entry, host)
+    if !files::starts_with(Path::new(path), &COMPILED) {
+        return run_in(&files::program("run", USAGE, path)?, host);
+    }
+    let own = |why| format!("nomi run: {why}");
+    let read = std::fs::read(path);
+    let data = read.map_err(|e| own(files::refusal("open", Path::new(path), &e)))?;
+    let image = compiled_image(path, &data).map_err(own)?;
+    let program = compiled_program(image, false).map_err(|why| format!("nomi: {why}"))?;
+    drop(data);
+    Ok(run_whole(program, host))
 }
 
 /// Runs the program that starts in the file `entry`, with `host` around it.
@@ -130,20 +135,28 @@ fn run_in(entry: &Path, host: Host) -> Ended {
         };
     }
     let region = image.region()?;
-    let outcome = match Program::of(image.image, &region) {
-        Err(halt) => halt.into(),
-        Ok(program) => {
-            drop(region);
-            let profile = std::env::var_os(PROFILED).unwrap_or_default();
-            let program = program.profiled(&profile.to_string_lossy(), below_here);
-            run_on(&Arc::new(program), u64::MAX, Clock::Real, host).outcome
-        }
-    };
+    let program = Program::of(image.image, &region);
+    drop(region);
+    Ok(match program {
+        Ok(program) => run_whole(program, host),
+        Err(halt) => ended(halt.into()),
+    })
+}
+
+/// Runs `program` and answers its status.
+fn run_whole(program: Program, host: Host) -> u8 {
+    let profile = std::env::var_os(PROFILED).unwrap_or_default();
+    let program = program.profiled(&profile.to_string_lossy(), below_here);
+    ended(run_on(&Arc::new(program), u64::MAX, Clock::Real, host).outcome)
+}
+
+/// Says why a program failed, and answers its status.
+fn ended(outcome: Outcome) -> u8 {
     let (status, why) = outcome.end();
     if let Some(why) = why {
         say(Standard::Error, &why);
     }
-    Ok(status as u8)
+    status as u8
 }
 
 /// A file as a profile shows it: from the working directory when it is below

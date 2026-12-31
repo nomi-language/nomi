@@ -1,9 +1,11 @@
-//! `nomi build --target wasip1/wasm`: what a module that a build writes does
-//! under a WASI runtime, which is Node's (`run.mjs`). The `wasmtime` crate has
-//! no WASI host in it.
+//! `nomi build --target wasip1/wasm`, `nomi build --no-vm` and `nomi build-vm`:
+//! what a module that they write does under a WASI runtime, which is Node's
+//! (`run.mjs`), and what a reactor answers its host (`reactor.mjs`, whose lines
+//! are `reactor.txt`). The `wasmtime` crate has no WASI host in it.
 //!
-//! `NOMI_ENGINE_WASI` names the engine's module. Without it the tests build
-//! this workspace's, as the tests of `nomi build --web` do theirs.
+//! `NOMI_ENGINE_WASI` and `NOMI_ENGINE_REACTOR` name the engine's modules.
+//! Without them the tests build this workspace's, as the tests of `nomi build
+//! --web` do theirs.
 
 use std::io::Write;
 use std::path::{Path, PathBuf};
@@ -85,12 +87,86 @@ fn main()
 end
 "#;
 
+const GAME: &str = r#"import
+    std::io
+    std::json.{FromJson, ToJson}
+end
+
+struct App
+    player: String
+end
+
+fn boot(startup: Startup) -> Result<App, String>
+    case Startup.args(startup)
+        [player] ->
+            io.print("booted for ${player}")
+            Ok(App{player: player})
+        _ -> Err("it takes a player")
+    end
+end
+
+struct Score
+    name: String
+    n: Int
+end
+
+derive FromJson for Score
+derive ToJson for Score
+
+export fn add(score: Score) -> Score
+    {..score, name: "${App.player}: ${score.name}", n: score.n * 2}
+end
+
+export fn double(n: Int) -> Int
+    n * 2
+end
+
+export fn nothing()
+    Unit
+end
+
+export fn divide(a: Int, b: Int) -> Int
+    a / must NonZeroInt.option_from(b)
+end
+
+export fn forever() -> Int
+    Iter.loop(0, fn n -> n + 1)
+end
+
+fn main()
+    case io.read_line()
+        Ok(Some(line)) -> io.print("${App.player} said ${line}")
+        _ -> io.print("nothing")
+    end
+end
+"#;
+
+const WORDS: &str = r#"import std::io
+
+export fn shout(text: String) -> String
+    String.uppercase(text)
+end
+
+fn main()
+    io.print("words main ran")
+end
+"#;
+
 /// The engine's module, or None when it cannot be built here.
 fn engine() -> Option<&'static Path> {
     static ENGINE: LazyLock<Option<PathBuf>> =
         LazyLock::new(|| module(ENGINE_WASI, "nomi-vm", "nomi-engine.wasm"));
     ENGINE.as_deref()
 }
+
+/// The engine's module as a reactor.
+fn reactor() -> Option<&'static Path> {
+    static ENGINE: LazyLock<Option<PathBuf>> =
+        LazyLock::new(|| module(REACTOR, "nomi-reactor", "nomi_engine_reactor.wasm"));
+    ENGINE.as_deref()
+}
+
+const REACTOR: &str = "NOMI_ENGINE_REACTOR";
 
 /// The status of a module that is run as `asked`, and what it prints.
 fn ran(asked: Value, stdin: &str) -> (i32, String, String) {
@@ -188,4 +264,100 @@ hint: build for your platform without --target, or pass --allow-unsupported netw
     let (status, why) = dir.does(&none, &allowed);
     let want = "nomi build: NOMI_ENGINE_WASI=";
     assert!(status == 1 && why.starts_with(want), "{why}");
+}
+
+#[test]
+fn a_reactor_is_loaded_and_called_by_its_host() {
+    let Some(engine) = reactor() else { return };
+    let dir = Dir::new(REACTOR, "reactor");
+    dir.write("game.nomi", GAME);
+    dir.write("words.nomi", WORDS);
+    std::fs::create_dir(dir.0.join("app")).unwrap();
+    for args in [
+        "build --target wasip1/wasm game.nomi -o app/game.wasm",
+        "build --no-vm game.nomi",
+        "build --no-vm words.nomi",
+        "build-vm --reactor -o vm/nomi-vm-reactor.wasm",
+    ] {
+        let args: Vec<_> = args.split(' ').collect();
+        assert_eq!(dir.does(engine, &args), (0, String::new()), "{args:?}");
+    }
+    let loader = ["nomi-wasi.d.ts", "nomi-wasi.js"];
+    for (folder, module) in [("app", "game.wasm"), ("vm", "nomi-vm-reactor.wasm")] {
+        let mut all = vec![module, loader[0], loader[1]];
+        all.sort();
+        assert_eq!(dir.files(folder).into_iter().collect::<Vec<_>>(), all);
+    }
+    if !has_node() {
+        return;
+    }
+    let script = concat!(env!("CARGO_MANIFEST_DIR"), "/tests/wasi/reactor.mjs");
+    let ran = Command::new("node")
+        .args(["--no-warnings", script])
+        .arg(&dir.0)
+        .output()
+        .unwrap();
+    let said = String::from_utf8(ran.stdout).unwrap();
+    let failed = String::from_utf8(ran.stderr).unwrap();
+    assert!(ran.status.success(), "{said}{failed}");
+    let want = include_str!("reactor.txt");
+    let lines = said.lines().zip(want.lines());
+    for (is, want) in lines {
+        assert_eq!(is, want);
+    }
+    assert_eq!(said.lines().count(), want.lines().count());
+}
+
+#[test]
+fn a_compiled_program_runs_on_an_engine_that_has_none() {
+    let Some(engine) = engine() else { return };
+    let dir = Dir::new(ENGINE_WASI, "compiled");
+    dir.write("here/hello.nomi", HELLO);
+    dir.write("calls.nomi", "export fn one() -> Int\n    1\nend\n");
+    let does = |args: &str| dir.does(engine, &args.split(' ').collect::<Vec<_>>());
+    let nothing = (0, String::new());
+    assert_eq!(
+        does("build --no-vm here/hello.nomi -o here/hello.nomic"),
+        nothing
+    );
+    assert_eq!(does("build --no-vm calls.nomi"), nothing);
+    assert_eq!(does("build-vm --target wasip1/wasm"), nothing);
+
+    // It is run with no source, by the command and by the module.
+    std::fs::remove_file(dir.0.join("here/hello.nomi")).unwrap();
+    let mut run = dir.nomi(engine, &["run", "here/hello.nomic", "Hi"]);
+    let ran_it = run.stdin(Stdio::null()).output().unwrap();
+    assert_eq!(String::from_utf8(ran_it.stdout).unwrap(), "no name\n");
+    assert_eq!(
+        does("run here/hello.nomic"),
+        (1, "error: it takes a greeting\n".into())
+    );
+    let why = "nomi: this program has no `fn main`; it is called through its exported functions. Load it into the reactor `nomi build-vm --reactor` writes\n";
+    assert_eq!(does("run calls.nomic"), (1, why.into()));
+    if has_node() {
+        let given = json!({
+            "module": dir.0.join("nomi-vm.wasm"),
+            "args": ["/hello.nomic", "Hello"],
+            "preopens": { "/": dir.0.join("here") },
+        });
+        let hello = (0, "Hello, Ada! ✓\n".into(), String::new());
+        assert_eq!(ran(given, "Ada\n"), hello);
+    }
+
+    let whole = std::fs::read(dir.0.join("here/hello.nomic")).unwrap();
+    std::fs::write(dir.0.join("cut.nomic"), &whole[..whole.len() - 1]).unwrap();
+    let (status, why) = does("run cut.nomic");
+    let start = "nomi run: cut.nomic is truncated: its header says ";
+    assert!(status == 1 && why.starts_with(start), "{why}");
+
+    // The one for this machine is the engine's binary as it is.
+    let own = env!("CARGO_BIN_EXE_nomi-rs");
+    let mut build = dir.nomi(engine, &["build-vm", "-o", "vm"]);
+    assert!(build
+        .env("NOMI_ENGINE_BIN", own)
+        .status()
+        .unwrap()
+        .success());
+    let same = std::fs::read(dir.0.join("vm")).unwrap() == std::fs::read(own).unwrap();
+    assert!(same);
 }

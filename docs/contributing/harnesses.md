@@ -1719,6 +1719,24 @@ target `wasm32-wasip1` its tests check nothing and say so, and without Node the
 one that needs it does. No browser is opened, and nothing tests a picture on a
 real canvas.
 
+### Programs under a WASI host
+
+`nomi-rs build --target wasip1/wasm` writes the engine's own command,
+`nomi-vm` built for that target, with the program in its memory
+(`rust/nomi-vm/src/attached/module.rs`). A program with an `export fn` gets the
+crate `nomi-reactor` in its place, whose host calls it. `rust/link-wasm.rs` is
+the build script of every module of the engine. Build the two with:
+
+```sh
+cargo build --release --manifest-path rust/Cargo.toml --target wasm32-wasip1 -p nomi-vm -p nomi-reactor
+```
+
+`rust/nomi-cli/tests/wasi` builds programs with them and runs the modules under
+Node's WASI, and drives a reactor through `cmd/nomi/wasi/nomi-wasi.js`. What
+that prints is `reactor.txt`. `NOMI_ENGINE_WASI` and `NOMI_ENGINE_REACTOR` name
+the modules, which it builds otherwise, and it needs what the tests of a
+browser's programs need.
+
 ### The packages below `lib`
 
 `rust/nomi-cli/tests/lib_packages.rs` runs `nomi-rs test` on each package below

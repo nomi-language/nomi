@@ -1478,6 +1478,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "nomi-reactor"
+version = "0.0.0"
+dependencies = [
+ "nomi-effects",
+ "nomi-text",
+ "nomi-vm",
+ "serde_json",
+]
+
+[[package]]
 name = "nomi-regex"
 version = "0.0.0"
 dependencies = [

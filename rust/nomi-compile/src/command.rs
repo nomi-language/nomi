@@ -1,5 +1,5 @@
 //! The commands of `nomi` that load a program or format one: `run`, `test`,
-//! `check`, `build`, `effects` and `fmt`. Each does what `cmd/nomi` does for the same
+//! `check`, `build`, `build-vm`, `effects` and `fmt`. Each does what `cmd/nomi` does for the same
 //! words (docs/tooling.md), with the same output and the same status. The
 //! binary `nomi-rs` (`nomi-cli`) has the table of every command.
 //!
@@ -14,6 +14,7 @@ use nomi_vm::{write_standard, Standard};
 
 mod ahead;
 pub mod build;
+pub mod build_vm;
 pub mod check;
 pub mod effects;
 pub mod files;

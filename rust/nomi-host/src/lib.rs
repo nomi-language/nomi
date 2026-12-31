@@ -194,7 +194,7 @@ use nomi_zones::DateTime;
 pub use ask::{Ask, Outside, Wants};
 pub use asked::Asked;
 pub use canvas::{Controller, Display, Input, Screen, Shown};
-pub use compiler::{compile_with, Compiler, Diagnostic, Hover, Project, Runs, Texts};
+pub use compiler::{can_compile, compile_with, Compiler, Diagnostic, Hover, Project, Runs, Texts};
 pub use content::content_type;
 pub use files::FileSystem;
 pub use get::{get, Page};

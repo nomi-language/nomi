@@ -39,6 +39,9 @@ pub type Answer = Result<String, Unanswered>;
 
 const NOTHING: &str = "null";
 
+pub(crate) const NO_MAIN: &str =
+    "this program has no `fn main`; it is called through its exported functions";
+
 /// Why there is no answer. The program is as it was.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Unanswered {
@@ -189,8 +192,7 @@ impl Instance {
     /// after it.
     pub fn main(&mut self, limit: Option<Duration>) -> Result<(), Unanswered> {
         if !self.program.image.has_main {
-            let why = "this program has no `fn main`; it is called through its exported functions";
-            return Err(refused(why.to_owned()));
+            return Err(refused(NO_MAIN.to_owned()));
         }
         let line = self.idle()?;
         self.ask(line, limit, |mut line| async move {

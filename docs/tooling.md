@@ -1767,9 +1767,10 @@ $ node nomi-node.mjs hello.wasm [args...]
 The `nomi` built from `rust/` builds `wasip1/wasm` alone of the two, over the
 Rust engine. A module holds a program of any size that its memory of 1 GiB
 has room for. A program that uses `std::compiler` is refused. It takes the
-engine from `nomi-engine.wasm`, beside `nomi` or on `PATH`, or from the file
-that `NOMI_ENGINE_WASI` names. `make build-cli` installs it when Rust has the
-target `wasm32-wasip1`.
+engine from `nomi-engine.wasm`, or for a program with an `export fn` from
+`nomi_engine_reactor.wasm`, beside `nomi` or on `PATH`. `NOMI_ENGINE_WASI`
+and `NOMI_ENGINE_REACTOR` name another file. `make build-cli` installs both
+when Rust has the target `wasm32-wasip1`.
 
 ### Effect classes
 
@@ -1851,6 +1852,13 @@ which `nomi` wrote it.
 
 `--no-network` writes the lean build, and `--compiler` the one that runs
 a program importing `std::compiler`.
+
+The `nomi` built from `rust/` writes the Rust engine under the same names,
+for this machine and for `wasip1/wasm`. That engine has one build, so there
+is no `--no-network`, and only this machine's takes `--compiler`. Its
+`nomi-vm` takes a `.nomic` file by its path, and reads none from standard
+input. A `.nomic` file runs on the engines of both commands, and the one that
+the Rust `nomi` writes holds all of std, about 3 MB.
 
 ### A program in the browser
 
@@ -2105,7 +2113,11 @@ host.
 The reactor imports one function besides WASI's, which the runner must
 supply: `nomi.host_call(key_ptr, key_len, args_ptr, args_len: i32) ->
 i64` ([Host functions](#host-functions-the-runner-answers)). A runner
-with none to answer passes `{ nomi: { host_call: () => 0n } }`.
+with none to answer passes `{ nomi: { host_call: () => 0n } }`. The reactor
+that the `nomi` built from `rust/` writes has the same exports and imports
+nothing but WASI, so it refuses a load whose `"host"` or `"host_calls"`
+names a function. The memory that a runner passes it must come from
+`nomi_alloc`.
 
 A result is UTF-8 JSON: `{"ok": value}`, with `null` for a `Unit`, or
 `{"error": "diagnostic"}`. The module stays usable after an error. The

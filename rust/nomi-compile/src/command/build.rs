@@ -9,7 +9,7 @@ use nomi_check::arena::FileId;
 use nomi_check::rules::leftovers::{leftovers, Leftover};
 use nomi_effects::{class_uses, unsupported, Class};
 use nomi_text::quote::quote;
-use nomi_vm::attached_trailer;
+use nomi_vm::{attached_trailer, compiled_head};
 
 use super::files::{self, shown};
 use super::program::{self, Checked, For, Unmade};
@@ -46,6 +46,8 @@ enum Form {
     Wasi,
     /// A folder for a page, with the folder that `--static` names.
     Web(Option<String>),
+    /// A compiled program, for an engine that has none.
+    Compiled,
     /// The image alone, which is what a check of the compiler reads. The Go
     /// command has no flag for it.
     Image,
@@ -63,7 +65,7 @@ fn options(args: &[String]) -> Result<Options, String> {
             "--web" => web = true,
             "--no-vm" => no_vm = true,
             "--image" => is_image = true,
-            "--target" => target = Some(target_of(words.next().ok_or_else(needs)?)?),
+            "--target" => target = Some(target_of("nomi build", words.next().ok_or_else(needs)?)?),
             _ => {
                 if let Some(to) = words.value(word, "-o") {
                     out = Some(to.ok_or_else(needs)?.to_string());
@@ -97,16 +99,16 @@ fn options(args: &[String]) -> Result<Options, String> {
             format!("nomi build: --no-vm and --web are different outputs; pick one\n{USAGE}")
         }
         (true, .., Some(_)) => format!("nomi build --no-vm: a compiled program runs on every target's nomi-vm, so it takes no --target\n{USAGE}"),
-        (true, ..) => refused("nomi build", "--no-vm"),
-        (_, false, true, _) => format!("nomi build: --static needs --web\n{USAGE}"),
+        (false, false, true, _) => format!("nomi build: --static needs --web\n{USAGE}"),
         (_, true, _, Some(x)) if x != "js/wasm" => {
             format!("nomi build: --web builds for js/wasm, so it cannot take --target {x}")
         }
         (_, false, _, Some(x)) if *x != host && x != wasi::TARGET => {
-            refused("nomi build", &format!("--target {x}"))
+            no_target("nomi build", x)
         }
         _ => {
             let form = match &target {
+                _ if no_vm => Form::Compiled,
                 _ if web => Form::Web(folder),
                 _ if is_image => Form::Image,
                 Some(x) if x == wasi::TARGET => Form::Wasi,
@@ -123,22 +125,31 @@ fn options(args: &[String]) -> Result<Options, String> {
     Err(wrong)
 }
 
-fn target_of(text: &str) -> Result<String, String> {
+pub(super) fn target_of(cmd: &str, text: &str) -> Result<String, String> {
     let named = text.split_once('/');
     match named.filter(|(os, arch)| !os.is_empty() && !arch.is_empty()) {
         Some(_) => Ok(text.to_string()),
         None => {
             let text = quote(text.as_bytes());
             Err(format!(
-                "nomi build: --target takes <os>/<arch>, such as linux/amd64; got {text}"
+                "{cmd}: --target takes <os>/<arch>, such as linux/amd64; got {text}"
             ))
         }
     }
 }
 
 /// This machine, in Go's names.
-fn host() -> String {
+pub(super) fn host() -> String {
     format!("{}/{}", nomi_host::os(), nomi_host::arch())
+}
+
+/// The refusal by `cmd` of a target that nothing is built for.
+pub(super) fn no_target(cmd: &str, target: &str) -> String {
+    let why = match target {
+        "js/wasm" => "a page runs what nomi build --web writes, and Node a wasip1/wasm module",
+        _ => "it has the engine of this machine and of WebAssembly, and no other",
+    };
+    refused(cmd, &format!("--target {target}: {why}"))
 }
 
 pub fn build(args: &[String]) -> Ended {
@@ -151,6 +162,7 @@ pub fn build(args: &[String]) -> Ended {
     let suffix = match form {
         Form::Executable => std::env::consts::EXE_SUFFIX,
         Form::Wasi => ".wasm",
+        Form::Compiled => ".nomic",
         Form::Web(_) => "-web",
         Form::Image => ".image",
     };
@@ -163,8 +175,13 @@ pub fn build(args: &[String]) -> Ended {
         let out = out.display();
         return Err(format!("nomi build: {out} is a directory, so the program cannot be written there; name the file to write with -o"));
     }
+    let mut is_reactor = false;
     let made = match form {
-        Form::Wasi => wasi::module_of(&entry, &allowed),
+        Form::Wasi => wasi::module_of(&entry, &allowed).map(|(module, is)| {
+            is_reactor = is;
+            vec![module]
+        }),
+        Form::Compiled => compiled_of(&entry),
         Form::Image => image_of(&entry, false).and_then(|x| Ok(vec![bytes_of(&x.0)?])),
         _ => executable_of(&entry),
     };
@@ -176,8 +193,11 @@ pub fn build(args: &[String]) -> Ended {
         }
     };
     let parts: Vec<&[u8]> = parts.iter().map(Vec::as_slice).collect();
-    let wrote = write_whole(&out, &parts, !matches!(form, Form::Image));
+    let wrote = write_whole(&out, &parts, !matches!(form, Form::Image | Form::Compiled));
     wrote.map_err(|e| format!("nomi build: {}", files::refusal("open", &out, &e)))?;
+    if is_reactor {
+        wasi::write_loader(&out).map_err(|why| format!("nomi build: {why}"))?;
+    }
     Ok(0)
 }
 
@@ -185,6 +205,15 @@ pub fn build(args: &[String]) -> Ended {
 pub(super) fn bytes_of(image: &Compiled) -> Result<Vec<u8>, Unmade> {
     let octets = image.bytes();
     octets.map_err(|why| Unmade::Other(format!("nomi build: {why}")))
+}
+
+/// The parts of the compiled program in the file at `entry`. What the engine
+/// that runs it cannot do is not known here.
+fn compiled_of(entry: &Path) -> Result<Vec<Vec<u8>>, Unmade> {
+    let (image, _) = image_of(entry, true)?;
+    let compiles = !image.image[image.image.root].is_empty();
+    let image = bytes_of(&image)?;
+    Ok(vec![compiled_head(image.len(), compiles), image])
 }
 
 /// The parts of the executable of the program in the file at `entry`.
@@ -298,7 +327,7 @@ pub(super) fn write_whole(out: &Path, parts: &[&[u8]], runs: bool) -> std::io::R
 }
 
 /// The engine's binary, or the one with the compiler, which is beside it.
-fn engine(compiles: bool) -> Result<PathBuf, String> {
+pub(super) fn engine(compiles: bool) -> Result<PathBuf, String> {
     let engine = plain_engine()?;
     if !compiles {
         return Ok(engine);

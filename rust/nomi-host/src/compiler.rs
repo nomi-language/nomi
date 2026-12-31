@@ -80,6 +80,11 @@ pub fn compile_with(compiler: &'static dyn Compiler) {
     let _ = COMPILER.set(compiler);
 }
 
+/// Whether the programs that this process runs have a compiler.
+pub fn can_compile() -> bool {
+    COMPILER.get().is_some()
+}
+
 impl Answer for Diagnostic {
     fn answer(self) -> Value {
         let [line, col] = [self.line, self.col].map(|n| i64::from(n).answer());

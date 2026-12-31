@@ -110,8 +110,8 @@ build-cli:
 	for b in nomi-engine nomi-engine-compiler; do install -m 755 $(RUST_OUT)/$$b $(GO_BIN)/$$b; done
 	@# The engines that nomi build --web and --target wasip1/wasm write, where Rust can build them.
 	if [ -d "$$(rustc --print sysroot)/lib/rustlib/wasm32-wasip1" ]; then \
-		cargo build --release --manifest-path rust/Cargo.toml --target wasm32-wasip1 -p nomi-page -p nomi-vm && \
-		for m in nomi-engine-web nomi-engine; do install -m 644 rust/target/wasm32-wasip1/release/$$m.wasm $(GO_BIN)/$$m.wasm; done; \
+		cargo build --release --manifest-path rust/Cargo.toml --target wasm32-wasip1 -p nomi-page -p nomi-vm -p nomi-reactor && \
+		for m in nomi-engine-web nomi-engine nomi_engine_reactor; do install -m 644 rust/target/wasm32-wasip1/release/$$m.wasm $(GO_BIN)/$$m.wasm; done; \
 	fi
 	$(LOCAL_LINK_ENV) go build $(LOCAL_LINK_FLAGS) -o $(GO_BIN)/nomi-go ./cmd/nomi
 

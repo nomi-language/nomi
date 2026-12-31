@@ -1061,3 +1061,10 @@ No crate has a place for the rest yet:
   third is `a-1`, which the second has, and `slugger.slug` of
   `cmd/nomi-docgen` tries `a-1` again each time. It should try `a-2`.
   (`nomi-docgen` does.)
+
+## Compiled programs (`nomi-vm`)
+
+- **A `.nomic` file with bytes after its program is called truncated.** `nomi
+  run` and `nomi-vm` say that its header says fewer bytes than follow. Not
+  copied: Rust says what `nomi_load` says of one, `x.nomic has 1 bytes after
+  its program; a .nomic file ends with its program`.
