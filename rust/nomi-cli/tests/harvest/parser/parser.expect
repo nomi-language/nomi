@@ -1065,7 +1065,7 @@ C TestInterfaceMethodWhereClause@7c43934e
 A check main.nomi
 E 1
 N 0
-H 923c09d18f2af3d7c5e9af8548618cbf78ef096679ef20faac6aca8570993af4
+H 32df930f728c58f1e8b9727385d1debeb185381fe1e36e1bf418132f2a2e7a91
 S -- main.nomi 125 --
 S interface Sortable<T>
 S 	fn sort<K>(source: self, _key: (T) -> K) -> List<T> where T: Comparable, K: Hashable
@@ -1075,16 +1075,16 @@ S end
 S
 T --- stderr ---
 T error: return type mismatch: expected List<T>, got Sortable<T>
-T  --> main.nomi:2:5
+T  --> main.nomi:3:3
 T   |
-T 2 | 	fn sort<K>(source: self, _key: (T) -> K) -> List<T> where T: Comparable, K: Hashable
-T   | 	   ^^^^
+T 3 | 		source
+T   | 		^^^^^^
 T
 C TestInterfaceMethodWhereClauseMultiple@54a854da
 A check main.nomi
 E 1
 N 0
-H a950e6b03a966a6d16fce3d98fe291a5dd083bbe42a08a839d49d3eb3bb3fa4c
+H 2e4944bf1f1500dbc674c312eab7f2da4b83804a37a823fd41bbc335ab38e660
 S -- main.nomi 137 --
 S interface Keyed<T>
 S 	fn group<K>(source: self, _key: (T) -> K) -> List<T> where T: Comparable, K: Hashable and Equatable
@@ -1094,10 +1094,10 @@ S end
 S
 T --- stderr ---
 T error: return type mismatch: expected List<T>, got Keyed<T>
-T  --> main.nomi:2:5
+T  --> main.nomi:3:3
 T   |
-T 2 | 	fn group<K>(source: self, _key: (T) -> K) -> List<T> where T: Comparable, K: Hashable and Equatable
-T   | 	   ^^^^^
+T 3 | 		source
+T   | 		^^^^^^
 T
 C TestInterfaceMethodWhereClauseOnRequiredMethod@18dbdaf6
 A check main.nomi

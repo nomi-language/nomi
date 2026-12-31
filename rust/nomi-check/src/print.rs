@@ -196,6 +196,12 @@ impl Program {
     /// module of one is before its name when another of its name is what has
     /// the impl. An input of a session says one name of one type.
     pub(crate) fn display_lacking(&self, ty: TypeId, interface: DeclId) -> (String, String) {
+        self.lacking_as(ty, interface, false)
+    }
+
+    /// As `display_lacking`. A declared type without any impl lacks one
+    /// whatever its arguments, which are said only where the type is `whole`.
+    fn lacking_as(&self, ty: TypeId, interface: DeclId, whole: bool) -> (String, String) {
         let mut qualified = Vec::new();
         if let Some((decl, _)) = self.types.as_named(ty) {
             let of_type = self.answers.keys().filter(|x| x.0 == decl).map(|x| x.1);
@@ -207,10 +213,10 @@ impl Program {
             }
         }
         let mut shown = String::new();
-        // A declared type without any impl lacks one whatever its arguments.
         match self.types.as_named(ty) {
             Some((decl, _))
-                if self.decls[decl].kind != DeclKind::Interface
+                if !whole
+                    && self.decls[decl].kind != DeclKind::Interface
                     && !self.answers.contains_key(&(decl, interface)) =>
             {
                 self.write_module(decl, &qualified, &mut shown);
@@ -234,7 +240,7 @@ impl Program {
         let Some((interface, args)) = self.types.as_named(bound) else {
             return self.display_both(ty, bound);
         };
-        let (shown, mut name) = self.display_lacking(ty, interface);
+        let (shown, mut name) = self.lacking_as(ty, interface, true);
         if !args.is_empty() {
             let args = args.iter().map(|&x| self.display_in_bound(x, ty, bound));
             let args: Vec<String> = args.collect();

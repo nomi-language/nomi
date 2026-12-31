@@ -1259,7 +1259,7 @@ C TestCheckerRejectsOwnerCollectionConversions@ab17e1db
 A check main.nomi
 E 1
 N 0
-H 0fd0cb1703977dbd2138c50b132a475b15de6b1adf9286621d88ce1c0da31e3f
+H a018d05de783000728e7fc9fd3000534eb3b4c6411cff0e967cbdbc870f6670d
 S -- main.nomi 54 --
 S fn f() -> List<Int>
 S     Vector.to_list(Vector[1])
@@ -1272,6 +1272,7 @@ T  --> main.nomi:2:12
 T   |
 T 2 |     Vector.to_list(Vector[1])
 T   |            ^^^^^^^
+T   = help: `to_list` is an `Iter` function, and works on a Vector: write `Iter.to_list(...)`
 T
 C TestCheckerRejectsOwnerCollectionConversions@e57521cb
 A check main.nomi

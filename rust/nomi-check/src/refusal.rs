@@ -160,17 +160,17 @@ impl Refusal {
                 let (whole, by) = (text(whole), text(by));
                 format!(
                     "`{whole}.{by}` constructs the opaque type '{whole}', whose construction is \
-                     private to `{home}` — use an exported constructor function"
+                     private to {home} — use an exported constructor function"
                 )
             }
             Refusal::OpaqueField { field, whole, home } => format!(
-                "cannot update field '{}' of opaque type '{}' outside `{home}` — use an exported \
+                "cannot update field '{}' of opaque type '{}' outside {home} — use an exported \
                  constructor function",
                 text(field),
                 text(whole)
             ),
             Refusal::Opaque { whole, home, .. } => format!(
-                "constructor of opaque type '{}' is private to `{home}` — use an exported \
+                "constructor of opaque type '{}' is private to {home} — use an exported \
                  constructor function",
                 text(whole)
             ),

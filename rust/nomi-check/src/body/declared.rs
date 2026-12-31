@@ -183,7 +183,9 @@ impl<'a> Checker<'_, 'a> {
             }
             seen.push(parent);
             let other = (parent, self.base(parent));
-            if other.1 != first.1 {
+            // One that is a parent of itself is over nothing.
+            let endless = self.is_refused(first.1) || self.is_refused(other.1);
+            if other.1 != first.1 && !endless {
                 self.misdeclared(file, pos, Misdeclared::ParentsApart { name, first, other });
             }
         }

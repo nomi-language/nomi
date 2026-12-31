@@ -66,6 +66,7 @@ use nomi_syntax::ast::{Head, Node, NodeId, NodeKind, Span};
 use nomi_syntax::token::Pos;
 
 pub(crate) use block::{asserting, ungrouped};
+pub(crate) use ruled::of_parts;
 
 use crate::arena::{DeclId, FileId, LocalId, ParamId, ScopeId, TypeId};
 use crate::declare::annotation::Env;
@@ -273,6 +274,15 @@ struct Unwind {
     pos: Pos,
     from: Item,
     error: Ty,
+}
+
+/// What nothing in the body said of a call.
+#[derive(Clone, Copy)]
+enum OpenCall {
+    /// The type whose impl it goes through.
+    Receiver,
+    /// A type parameter beside that, such as what it gives.
+    Beside,
 }
 
 /// The names a pattern binds, whose types the rest of the body may decide.
@@ -593,8 +603,10 @@ impl<'a> Checker<'_, 'a> {
             }
             step.types(&mut |ty| self.closed(ty));
             if self.decide(node, &mut step) {
-                if !open.contains(&node) {
-                    self.owed(node, &step);
+                match (open.get(&node), &step) {
+                    (None, _) => self.owed(node, &step),
+                    (Some(OpenCall::Beside), Step::Call(x)) => self.owed_through(node, x),
+                    _ => {}
                 }
                 self.program().elaboration.note((file, node), step);
             }
@@ -617,20 +629,26 @@ impl<'a> Checker<'_, 'a> {
     /// The calls for a type that nothing said, and the places that ask for
     /// one. An error before one is why, or the type is closed to one its
     /// bounds take.
-    fn open_steps(&mut self) -> (HashSet<NodeId>, HashSet<NodeId>) {
-        let (mut calls, mut places) = (HashSet::default(), HashSet::default());
+    fn open_steps(&mut self) -> (HashMap<NodeId, OpenCall>, HashSet<NodeId>) {
+        let (mut calls, mut places) = (HashMap::default(), HashSet::default());
         for key in self.body.steps.since(Mark::default()) {
-            let (of, out) = match self.body.steps.get(key) {
+            match self.body.steps.get(key) {
                 Some(Step::Call(x)) => {
-                    let of = x.through.iter().map(|x| x.receiver);
-                    let of = of.chain(x.instance.iter().map(|x| x.1));
-                    (of.collect(), &mut calls)
+                    let receiver = x.through.as_ref().map(|x| x.receiver);
+                    let instance: Vec<TypeId> = x.instance.iter().map(|x| x.1).collect();
+                    if receiver.is_some_and(|x| self.open(x)) {
+                        calls.insert(key.0, OpenCall::Receiver);
+                    } else if instance.into_iter().any(|x| self.open(x)) {
+                        calls.insert(key.0, OpenCall::Beside);
+                    }
                 }
-                Some(Step::Place(x)) => (vec![x.ty], &mut places),
-                _ => continue,
-            };
-            if of.into_iter().any(|x| self.open(x)) {
-                out.insert(key.0);
+                Some(Step::Place(x)) => {
+                    let ty = x.ty;
+                    if self.open(ty) {
+                        places.insert(key.0);
+                    }
+                }
+                _ => {}
             }
         }
         (calls, places)

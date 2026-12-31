@@ -333,15 +333,6 @@ impl Problem {
             Problem::NotAStruct { ty, base, .. } => {
                 return of_no_struct(program, *ty, *base).into_iter().collect()
             }
-            Problem::Mismatch {
-                what: Misfit::Error { .. },
-                want,
-                ..
-            } if program.is_item(*want, crate::known::Item::String) => {
-                "write the error as a String that says what failed: `|> try Result.map_err(fn e \
-                 -> \"...: ${e}\")`"
-                    .into()
-            }
             Problem::Coverage(Coverage::Missing { variants, .. }) => match variants {
                 true => "add an arm for each missing variant, or a `_` arm".into(),
                 false => "add an arm for the missing value, or a `_` arm".into(),

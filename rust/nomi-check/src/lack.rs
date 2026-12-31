@@ -110,9 +110,10 @@ pub enum Lack {
     MakesBase {
         ty: TypeId,
         base: TypeId,
-        interface: DeclId,
+        interface: TypeId,
         /// The function that makes it.
         maker: Name,
+        /// What asks for it, or nothing.
         by: Box<str>,
     },
     /// A value whose type says only what it implements, which is not this.
@@ -383,11 +384,16 @@ impl Lack {
                 by,
             } => {
                 let (ty, base) = (program.display(*ty), program.display(*base));
-                let (interface, maker) = (name(interface), program.text(*maker));
+                let (asked, maker) = (program.display(*interface), program.text(*maker));
+                let of = program.types.as_named(*interface);
+                let interface = of.map_or("", |x| name(&x.0));
+                let by = match by.is_empty() {
+                    true => String::new(),
+                    false => format!(" (required by {by})"),
+                };
                 format!(
-                    "{ty} has no impl of {interface} (required by {by}): {ty} is a subtype of \
-                     {base}, and {base}'s `{interface}.{maker}` makes {} {base} that {ty}'s \
-                     rule has not checked",
+                    "{ty} has no impl of {asked}{by}: {ty} is a subtype of {base}, and {base}'s \
+                     `{interface}.{maker}` makes {} {base} that {ty}'s rule has not checked",
                     article(&base)
                 )
             }

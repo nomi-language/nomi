@@ -695,7 +695,7 @@ C TestAnnotationHelp_NoneWithoutOneCommonType@a63ba710
 A check main.nomi
 E 1
 N 0
-H b146eaf2716de3f02d2b3a6c0e92b1532bbc3c29116d0f4f15c3898b13052a4d
+H af7ed676527afa59092d2d9a936e0be121e154d6b0e3158ef8d91f39d4d8beb0
 S -- main.nomi 584 --
 S interface Reply
 S   fn body(r: self) -> String
@@ -759,6 +759,7 @@ T   --> main.nomi:44:27
 T    |
 T 44 |   h = if c then page else note
 T    |                           ^^^^
+T    = help: annotate the binding: `h: Handler = ...`
 T
 C TestAnnotationHelp_NoneWithoutOneCommonType@c4f493f6
 A check main.nomi

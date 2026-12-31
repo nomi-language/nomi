@@ -10,7 +10,7 @@ C TestTaskLifetime_AwaitIsFoundInEveryPosition@2ed08c21
 A check main.nomi
 E 1
 N 0
-H 6913494601d1feb5fd349e5ccaf8778e6fe5393c1e2016e9d2a98d58eb64a4f7
+H 00c84ba80683fbc722b0526ab41eb768560560c03d0dffb82684af4d9771fbed
 S -- main.nomi 174 --
 S import std::tasks.Task
 S
@@ -27,10 +27,10 @@ S end
 S
 T --- stderr ---
 T error: non-final expression has type Bool, but only Unit results can be ignored — write `_ = ...` if intentional, use `dbg ...` to inspect it, or move it to the end to return it
-T  --> main.nomi:7
+T  --> main.nomi:7:3
 T   |
 T 7 |   concurrent scope
-T   | ^
+T   |   ^^^^^^^^^^
 T
 C TestTaskLifetime_AwaitIsFoundInEveryPosition@42a613d9
 A check main.nomi

@@ -134,7 +134,7 @@ C TestTaskLifetime_BindingReferencedInNestedConcurrent_OK@cc3b049d
 A check main.nomi
 E 1
 N 0
-H 0daec7fd0eeac2ec8557afb6a763ba349ccfbed85d9fb4aa62f5d727281fa4fb
+H b495561781a70506b71a55dd300709d41035913ac28188921a6b80bc551a9692
 S -- main.nomi 166 --
 S import std::tasks.Task
 S
@@ -157,10 +157,10 @@ T   |                ^^^^^^^^^^^
 T   = help: prefix it with '_' if the value is intentionally ignored
 T
 T error: non-final expression has type Int, but only Unit results can be ignored — write `_ = ...` if intentional, use `dbg ...` to inspect it, or move it to the end to return it
-T  --> main.nomi:6
+T  --> main.nomi:6:5
 T   |
 T 6 |     concurrent inner_scope
-T   | ^
+T   |     ^^^^^^^^^^
 T
 C TestTaskLifetime_BlockTailIsSpawn_Errors@669225e3
 A check main.nomi

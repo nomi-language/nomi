@@ -222,7 +222,7 @@ impl Declaring<'_> {
                 }
                 Some(self.program.types.intern(TypeKind::Record(fields.into())))
             }
-            Written::ConjunctionType(x) => self.join(env, &x.members, bare),
+            Written::ConjunctionType(x) => self.join(env, &x.members, bare, false),
             Written::DotVariantType(_) => None,
         }
     }
@@ -508,10 +508,19 @@ impl Declaring<'_> {
         self.report(file, head.pos, 0, problem);
     }
 
-    /// `A and B`, of interfaces or of subtypes of one type.
-    pub(crate) fn join(&mut self, env: &Env, members: &[TypeExpr], bare: Bare) -> Option<TypeId> {
+    /// `A and B`, of interfaces or of subtypes of one type. As in Go, `each`
+    /// member that is neither is reported where an alias is of the whole, and
+    /// else the first.
+    pub(crate) fn join(
+        &mut self,
+        env: &Env,
+        members: &[TypeExpr],
+        bare: Bare,
+        each: bool,
+    ) -> Option<TypeId> {
         let mut interfaces = Vec::new();
         let mut subtypes: Vec<(TypeId, TypeId)> = Vec::new();
+        let mut joins = true;
         for member in members {
             let ty = self.resolve(env, member, bare)?;
             self.demand_parents(ty);
@@ -538,9 +547,16 @@ impl Declaring<'_> {
             }
             let Some(all) = self.program.interfaces_of(ty) else {
                 self.report(env.file, member.head.pos, 0, Problem::NotJoinable { ty });
-                return None;
+                if !each {
+                    return None;
+                }
+                joins = false;
+                continue;
             };
             interfaces.extend(all);
+        }
+        if !joins {
+            return None;
         }
         if subtypes.is_empty() {
             return Some(self.program.conjunction(&interfaces));

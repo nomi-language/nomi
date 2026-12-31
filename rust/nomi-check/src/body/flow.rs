@@ -36,6 +36,9 @@ pub(super) struct Above<'a> {
     pub patterns: Vec<&'a Node>,
     /// Whether they are the arms of a binding's `else`.
     pub of_else: bool,
+    /// Whether the value is piped into the `case`, whose arms then prove
+    /// nothing of it.
+    pub piped: bool,
 }
 
 /// Whether an `if` and the `else if`s after it end without an `else`.
@@ -478,7 +481,10 @@ impl<'a> Checker<'_, 'a> {
         let mut result: Ty = None;
         let mut widened = false;
         let mut arms = Vec::new();
-        let mut above = Above::default();
+        let mut above = Above {
+            piped: value.is_some() && x.value.is_none(),
+            ..Above::default()
+        };
         self.has_every_arm(whole, x, value.is_some(), subject);
         for branch in &x.branches {
             let asked = self.after_arms(want, result, &branch.kind.body);
@@ -540,7 +546,9 @@ impl<'a> Checker<'_, 'a> {
     ) -> Ty {
         let within = upto(&arm.head, arm.kind.end);
         let arm = &arm.kind;
+        let piped = above.piped;
         let proves = |c: &mut Self, truth| match value {
+            Some(_) if piped => Vec::new(),
             Some(value) => c.pattern_facts(value, &arm.pattern, truth),
             None => c.condition_facts(&arm.pattern, truth),
         };
@@ -562,7 +570,7 @@ impl<'a> Checker<'_, 'a> {
                 let facts = std::mem::take(&mut above.facts);
                 above.facts = c.facts_where(facts, |c| proves(c, false));
             }
-            if let Some(value) = value {
+            if let Some(value) = value.filter(|_| !piped) {
                 c.narrow_embedded(value, subject, &arm.pattern);
             }
             c.narrow(&facts);

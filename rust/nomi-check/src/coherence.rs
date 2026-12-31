@@ -455,10 +455,17 @@ impl<'a> Coherence<'_, 'a> {
     /// Where an error about an impl is.
     fn pos(&self, block: &Impl) -> Pos {
         let derived = self.node(block).and_then(|node| match &node.kind {
-            NodeKind::ImplConformance(x) => x.interfaces.iter().map(|x| x.head.pos).find(|&pos| {
-                let used = self.program().uses.get(&(block.file, pos));
-                used.is_some_and(|x| block.interface.map(Means::Decl) == Some(x.means))
-            }),
+            NodeKind::ImplConformance(x) => {
+                let mut all = x.interfaces.iter();
+                let of = all.find(|x| {
+                    // Its name comes after its module's, if that is written.
+                    let name = spelled(x);
+                    let at = x.head.pos.right(name.rfind('.').map_or(0, |x| x + 1));
+                    let used = self.program().uses.get(&(block.file, at));
+                    used.is_some_and(|x| block.interface.map(Means::Decl) == Some(x.means))
+                });
+                of.map(|x| x.head.pos)
+            }
             _ => None,
         });
         let named = block
@@ -488,6 +495,7 @@ impl<'a> Coherence<'_, 'a> {
             let program = self.program();
             let module = |decl: DeclId| self.sources()[program.decls[decl].file].module.clone();
             let name = |decl| Box::<str>::from(self.name_of(decl));
+            let receiver = self.stands_for(receiver);
             let of = match program.decls[receiver].kind {
                 DeclKind::HostType => Receiver::Host(name(receiver)),
                 _ => Receiver::Declared(module(receiver), name(receiver)),
@@ -593,6 +601,7 @@ impl<'a> Coherence<'_, 'a> {
     /// A type with the name of its module before it, unless the entry
     /// declares it.
     fn receiver_text(&self, receiver: DeclId) -> Box<str> {
+        let receiver = self.stands_for(receiver);
         let of = &self.program().decls[receiver];
         let name = self.name_of(receiver);
         let plain =
@@ -972,17 +981,18 @@ impl<'a> Coherence<'_, 'a> {
         self.std_named(program.names.find(&crate::scope::head_name(written)?.1)?)
     }
 
-    /// The type of std with the name of the host type `decl`, when it is one
-    /// the language is built on: a declaration of another with that name does
-    /// not count, as in Go. Or `decl`.
+    /// The type of std with the name of the host type `decl`, when the prelude
+    /// has that name: a declaration of another with it does not count, as in
+    /// Go. Or `decl`.
     fn stands_for(&self, decl: DeclId) -> DeclId {
-        let of = &self.program().decls[decl];
-        let is_host = of.kind == DeclKind::HostType;
-        let std = is_host.then(|| self.std_named(of.name)).flatten();
-        let item = std.and_then(|x| self.program().known.item(x));
-        let of_the_language =
-            item.is_some_and(|x| PRIMITIVES.contains(&x) || matches!(x, Item::True | Item::False));
-        std.filter(|_| of_the_language).unwrap_or(decl)
+        let program = self.program();
+        let of = &program.decls[decl];
+        let reserved = program
+            .prelude
+            .is_some_and(|x| program.scopes[x].names.contains_key(&of.name));
+        let taken = of.kind == DeclKind::HostType && reserved;
+        let std = taken.then(|| self.std_named(of.name)).flatten();
+        std.unwrap_or(decl)
     }
 
     fn std_named(&self, name: Name) -> Option<DeclId> {

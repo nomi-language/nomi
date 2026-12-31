@@ -336,7 +336,7 @@ C TestResourceIdentity_AProgramErrVariantIsNoFailure@0ebcbc26
 A check main.nomi
 E 1
 N 0
-H 56d203f88ffacb7420d37d4fef3bad1a10e0020b0988ea36aa0b37c7e2850da7
+H 93ed668e3dc63d37aaafb59ff02d9508908556e5895b827c3e163352600ff844
 S -- main.nomi 286 --
 S import std::fs
 S import std::io.{self, Error, Reader, Writer}
@@ -373,10 +373,10 @@ T 2 | import std::io.{self, Error, Reader, Writer}
 T   |                 ^^^^
 T
 T error: `r` leaks here: this path returns without handing it on or releasing it; call `Reader.close_quietly(r)` before the return
-T   --> main.nomi:11
+T   --> main.nomi:11:22
 T    |
 T 11 |     if not want then return Opened.Err("unwanted")
-T    | ^
+T    |                      ^^^^^^
 T
 C TestResourceIdentity_AProgramReleaseIsNoDiscard@35389680
 A check main.nomi

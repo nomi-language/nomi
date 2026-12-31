@@ -411,6 +411,31 @@ impl<'a> Checker<'_, 'a> {
         ty
     }
 
+    /// Reports the first of `spreads`, in a literal of `whole` under `head`,
+    /// where that names a variant: its call form takes the literal.
+    fn spread_in_variant(
+        &mut self,
+        head: &'a TypeExpr,
+        spreads: &'a [Spread],
+        whole: TypeId,
+        map: bool,
+    ) -> Ty {
+        let first = spreads.first()?;
+        let subject = self.head_subject(head);
+        self.pattern_variant(head, subject)?;
+        let name: Box<str> = spelled(head).into();
+        let form = if map {
+            "{..base, key => value}"
+        } else {
+            "[..base, item]"
+        };
+        let help = format!("write the spread in the literal its call form takes: `{name}({form})`");
+        let problem = Problem::Misshapen(Misshapen::SpreadInVariant { name, map });
+        self.problem_helped(first, problem, Some(help), None);
+        self.each(spreads.iter().map(|x| &*x.head));
+        Some(whole)
+    }
+
     /// Reports the one spread of a literal that changes nothing in it.
     pub(super) fn spread_alone(&mut self, at: impl Into<Extent>, head: &Node, what: &'static str) {
         let what = match head.kind {
@@ -451,13 +476,24 @@ impl<'a> Checker<'_, 'a> {
                 self.each(&x.items);
                 return None;
             };
+            if let Some(whole) = self.spread_in_variant(head, &x.spreads, target.whole, false) {
+                self.each(&x.items);
+                return Some(whole);
+            }
             let owner = self.intern(super::pattern::last_name(head));
             return self.sequence_into(x, kind, &target, owner);
         }
         if let (Some(Item::List), Some(head)) = (std_head, x.type_name.as_deref()) {
             self.named_literal(node, head, "list");
         }
-        let (whole, under) = self.wanted_target(want);
+        // `Vector[1]` is a vector, and no `type` over one.
+        let (whole, under) = match (std_head, want) {
+            (Some(_), Some(want)) => {
+                let (whole, base) = (self.resolved(want), self.base(want));
+                ((whole != base).then_some(whole), Some(base))
+            }
+            _ => self.wanted_target(want),
+        };
         let mut kind = under.and_then(|x| self.sequence_of(x));
         if let Some(head) = std_head {
             let same = kind == Some(head);
@@ -908,6 +944,10 @@ impl<'a> Checker<'_, 'a> {
                 self.each(entries);
                 return None;
             }
+            if let Some(whole) = self.spread_in_variant(head, &x.spreads, target.whole, true) {
+                self.each(entries);
+                return Some(whole);
+            }
             let owner = Some(self.intern(super::pattern::last_name(head)));
             let of = self.takes_apart(target.whole);
             let ty = self.map_of(x, Some(target.under), owner, of)?;
@@ -1081,7 +1121,8 @@ impl<'a> Checker<'_, 'a> {
                         key.zip(value)
                     };
                     if joined.is_none() {
-                        self.mismatch("map spread type mismatch", spread, v, value);
+                        let want = self.std(Item::Map, &[k, v])?;
+                        self.mismatch("map spread type mismatch", spread, want, ty?);
                     }
                     joined.or(Some((k, v)))
                 }

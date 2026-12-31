@@ -329,7 +329,7 @@ impl<'a> Checker<'_, 'a> {
         found
     }
 
-    fn has_error_in(&mut self, span: ast::Span) -> bool {
+    pub(super) fn has_error_in(&mut self, span: ast::Span) -> bool {
         let file = self.file();
         let key = |x: Pos| (x.line, x.col);
         let range = key(span.start)..key(span.end);

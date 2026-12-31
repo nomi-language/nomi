@@ -1,7 +1,7 @@
 //! What to write for a type that lacks an impl: the derive or the impl block
 //! that gives it one, and who may write it.
 
-use crate::arena::{DeclId, ImplId, TypeId};
+use crate::arena::{DeclId, TypeId};
 use crate::infer::Mode;
 use crate::known::Item;
 use crate::lack::{Asks, Lack};
@@ -348,20 +348,13 @@ impl Checker<'_, '_> {
         format!("{who} {has}; {}", self.own_hash(part))
     }
 
-    /// The impl that gives the type `ty` the interface `item`.
-    fn gives(&self, ty: TypeId, item: Item) -> Option<ImplId> {
-        let program = &self.declared.program;
-        let decl = program.types.as_named(ty)?.0;
-        let ids = program.answers.get(&(decl, self.known(item)?))?;
-        ids.first().copied()
-    }
-
     /// What to write for `ty` to have a hash, or who can: it writes an
     /// `Equatable` of its own.
-    pub(super) fn own_hash(&self, ty: TypeId) -> String {
+    pub(super) fn own_hash(&mut self, ty: TypeId) -> String {
+        let equatable = self.known(Item::Equatable);
+        let written = equatable.and_then(|x| self.impls_for(x, ty).first().map(|x| x.0));
         let program = &self.declared.program;
         let decl = program.types.as_named(ty).map(|x| x.0);
-        let written = self.gives(ty, Item::Equatable);
         let receiver = written.and_then(|x| program.head(x)).map(|x| x.receiver);
         let name = program.display(receiver.unwrap_or(ty));
         let sources = self.declared.sources;
