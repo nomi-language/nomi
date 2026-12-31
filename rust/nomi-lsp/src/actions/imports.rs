@@ -194,7 +194,7 @@ impl Doc<'_> {
         let is_in = |scope: ScopeId| program.scopes[scope].names.contains_key(&name);
         // The files of std are outside the prelude, and their doc tests are not.
         let start = self.line_start(self.lines.offset(pos));
-        let is_test = self.text[start..].trim_start().starts_with("//!");
+        let is_test = super::is_example(&&self.text[start..]);
         let prelude = program.prelude.filter(|_| is_test);
         let seen = || names_at(program, self.file, pos).into_iter();
         is_in(program.files[self.file].scope)
