@@ -14,6 +14,7 @@ time goes.
 | `engines/` | The engine benchmarks `TestEngineBench` (vmhost) runs. |
 | `run`, `runner/` | The runner. |
 | `RESULTS.md` | The runner's last results table. |
+| `RESULTS-rust.md` | The same run with `-nomi` naming the Rust command (`nomi-rs`), taken straight after it on the same machine. |
 | `FINDINGS.md` | Where the time goes in the slowest benchmarks, from CPU profiles. |
 
 ## Running
