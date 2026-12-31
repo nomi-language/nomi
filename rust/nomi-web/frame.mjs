@@ -277,6 +277,11 @@ export class InStep {
     return out;
   }
 
+  /** Forgets the frame that waits, for a program that runs again. */
+  restart() {
+    this.waiting = null;
+  }
+
   /** Whether the page was told one, after which there is none. */
   end() {
     this.isOver = true;

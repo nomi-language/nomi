@@ -19,7 +19,7 @@ use nomi_text::quote::quote;
 use nomi_vm::{run_on, run_unit, Cases, Clock, Host, Outcome, Program, Unit};
 use serde_json::{json, Value};
 
-use crate::block::{with_sections, Block, ROOT};
+use crate::block::{sections, with_sections, Block, ROOT};
 use crate::screen::Recorder;
 
 /// The root of the file system that a block's program finds
@@ -76,14 +76,24 @@ pub struct Made {
     pub program: Arc<Program>,
     has_main: bool,
     has_tests: bool,
+    /// Whether what its `main` or its boot fails with says the status.
+    exits: bool,
     /// The host functions of std's `canvas/host` and `compiler` that it calls.
     crossings: BTreeSet<String>,
 }
 
-fn load_entry(path: &Path) -> Result<Loaded, Unmade> {
+fn load_entry(path: &Path, is_alone: bool) -> Result<Loaded, Unmade> {
     let std = shared().map_err(|why| Unmade::Other(format!("{why:?}")))?;
     let loaded = load::starting_in(std, &[path.to_path_buf()], &reading(false));
     loaded.map_err(|why| match why {
+        // A text that is no file is said to be wrong at a line of it, the first.
+        Unread::Refused(_, all) if is_alone => {
+            let first = all.first().map(|x| {
+                let Pos { line, col } = x.pos;
+                format!("line {line}, col {col}: {}", x.message)
+            });
+            Unmade::Other(first.unwrap_or_default())
+        }
         Unread::Refused(_, all) => Unmade::Errors(all),
         Unread::Project(_, of) => Unmade::Errors(vec![*of]),
         Unread::Disk(why) => Unmade::Other(why),
@@ -91,9 +101,12 @@ fn load_entry(path: &Path) -> Result<Loaded, Unmade> {
 }
 
 /// The program that starts in the file at `path`. It is held to the lists of
-/// its `nomi.toml` as `nomi check` holds it.
-fn made(path: &Path) -> Result<Made, String> {
-    load_entry(path).and_then(made_of).map_err(|x| x.lines())
+/// its `nomi.toml` as `nomi check` holds it. `is_alone` is for the text of a
+/// block with no files.
+fn made(path: &Path, is_alone: bool) -> Result<Made, String> {
+    load_entry(path, is_alone)
+        .and_then(made_of)
+        .map_err(|x| x.lines())
 }
 
 fn made_of(loaded: Loaded) -> Result<Made, Unmade> {
@@ -108,6 +121,8 @@ fn made_of(loaded: Loaded) -> Result<Made, Unmade> {
     let is_kept = |x: &&str| x.starts_with("canvas/host.") || x.starts_with("compiler.");
     let crossings = names.filter_map(|x| str::from_utf8(x).ok()).filter(is_kept);
     let crossings = crossings.map(str::to_string).collect();
+    let entry = image.image.entry.map(|x| &image.image[x]);
+    let exits = entry.is_some_and(|x| x.main_exit || x.boot_decl.exit);
     let region = image.region()?;
     let program = Program::of(image.image, &region);
     let program = program.map_err(|halt| Outcome::from(halt).end().1.unwrap_or_default())?;
@@ -115,6 +130,7 @@ fn made_of(loaded: Loaded) -> Result<Made, Unmade> {
         program: Arc::new(program),
         has_main,
         has_tests,
+        exits,
         crossings,
     })
 }
@@ -134,7 +150,8 @@ impl Ready {
         let failed = |why: std::io::Error| format!("the block's files are not written: {why}");
         block.write(Path::new(ROOT)).map_err(failed)?;
         let entries = std::iter::once(&block.entry).chain(&block.tests);
-        let programs = entries.map(|x| made(&Path::new(ROOT).join(x)));
+        let is_alone = sections(source).is_empty();
+        let programs = entries.map(|x| made(&Path::new(ROOT).join(x), is_alone));
         let programs = programs.collect::<Result<_, _>>()?;
         Ok(Ready { block, programs })
     }
@@ -258,24 +275,34 @@ impl Written {
         }
     }
 
-    /// What was written, and why the program failed when it did. The engine
-    /// writes that last, on the standard error.
-    pub fn ended(&self, outcome: &Outcome) -> (Vec<u8>, Option<String>) {
+    /// What was written, and why the program, which was `made`, failed when it
+    /// did. The engine writes that last, on the standard error.
+    pub fn ended(&self, made: &Made, outcome: &Outcome) -> (Vec<u8>, Option<String>) {
         let (mut all, last) = std::mem::take(&mut *self.held());
         let why = match outcome {
             Outcome::Exited(0) => return (all, None),
-            Outcome::Exited(_) => {
+            Outcome::Exited(status) => {
                 let why = all.split_off(last.min(all.len()));
-                String::from_utf8_lossy(&why).into_owned()
+                let why = String::from_utf8_lossy(&why);
+                match made.exits {
+                    // The page has no other way to show the status.
+                    true => format!("{}\nexit status {status}", why.trim_end_matches('\n')),
+                    false => why.into_owned(),
+                }
             }
             other => other.end().1.unwrap_or_default(),
         };
-        (all, Some(why.trim_end_matches('\n').to_string()))
+        (all, Some(why.trim_matches('\n').to_string()))
     }
 
     /// What was written since this was last asked.
     pub fn take(&self) -> Vec<u8> {
-        std::mem::take(&mut self.held().0)
+        std::mem::take(&mut *self.held()).0
+    }
+
+    /// How many bytes were written.
+    pub fn len(&self) -> usize {
+        self.held().0.len()
     }
 }
 
@@ -366,7 +393,7 @@ pub fn tool(source: &str, package: &str, name: &str) -> Value {
         ..written.host(files.clone(), Display::on(Recorder::default()))
     };
     let ran = run_on(&ready.main().program, u64::MAX, Clock::Real, host);
-    let (output, stopped) = written.ended(&ran.outcome);
+    let (output, stopped) = written.ended(ready.main(), &ran.outcome);
     if let Some(why) = stopped {
         return answer(&output, &why, Some(Stage::Run));
     }
@@ -405,7 +432,7 @@ fn tool_of(block: &Block, package: &str, name: &str) -> Result<Made, String> {
             "package {package} has no tool {name}: there is no tools/{name}.nomi"
         ));
     }
-    made(&file)
+    made(&file, false)
 }
 
 /// Runs a block, with its `main` when `runs_main`.
@@ -414,14 +441,14 @@ pub fn run(source: &str, runs_main: bool) -> Value {
         Ok(ready) => ready,
         Err(why) => return refused(&why),
     };
-    let recorder = Recorder::default();
+    let written = Written::default();
+    let recorder = Recorder::of(written.clone());
     let (output, stopped) = match runs_main && ready.has_main() {
         true => {
-            let written = Written::default();
             let host = written.host(ready.files(), Display::on(recorder.clone()));
             let program = &ready.main().program;
             let ran = run_on(program, u64::MAX, Clock::Real, host);
-            written.ended(&ran.outcome)
+            written.ended(ready.main(), &ran.outcome)
         }
         false => (Vec::new(), None),
     };

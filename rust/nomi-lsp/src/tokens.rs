@@ -57,6 +57,7 @@ pub fn type_of(kind: TokenKind) -> &'static str {
         TokenKind::Variant => "enumMember",
         TokenKind::Type => "type",
         TokenKind::Interface => "interface",
+        TokenKind::Module => "module",
         TokenKind::Parameter => "parameter",
         TokenKind::Binding | TokenKind::Once => "variable",
         TokenKind::Old | TokenKind::Keyword => "keyword",
@@ -105,8 +106,10 @@ pub fn semantic_tokens(at: &At, marks: &[Mark]) -> Value {
         }
         (token, modifiers)
     };
-    let all = tokens(program, sources, at.file).into_iter().map(modified);
-    encoded(&lines, all)
+    // The grammar of an editor knows a module by where it stands.
+    let mut all = tokens(program, sources, at.file);
+    all.retain(|x| x.kind != TokenKind::Module);
+    encoded(&lines, all.into_iter().map(modified))
 }
 
 /// [`semantic_tokens`] of a catalog.

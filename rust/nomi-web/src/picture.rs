@@ -5,12 +5,13 @@
 
 use std::cell::RefCell;
 use std::collections::BTreeMap;
+use std::sync::Arc;
 
-use nomi_host::{Controller, Display, Input};
+use nomi_host::{Controller, Display, FileSystem, Input};
 use nomi_vm::{Clock, Outcome, Pumped, Session};
 use serde_json::{json, Value};
 
-use crate::run::{refused, Ready, Written};
+use crate::run::{refused, Ready};
 use crate::screen::Live;
 
 /// How many instructions run before the page's script has a turn.
@@ -21,6 +22,8 @@ const PLAY: &str = "canvas/host.play";
 
 struct Picture {
     ready: Ready,
+    /// The files that its runs have, each as the one before left them.
+    files: Arc<FileSystem>,
     /// The run of it that goes on.
     run: Option<Run>,
 }
@@ -28,17 +31,16 @@ struct Picture {
 struct Run {
     session: Session,
     screen: Live,
-    display: std::sync::Arc<Display>,
-    written: Written,
+    display: Arc<Display>,
 }
 
 thread_local! {
     static PICTURES: RefCell<BTreeMap<u64, Picture>> = const { RefCell::new(BTreeMap::new()) };
 }
 
-/// Compiles a block that the page can draw. One with no `main` is a run of its
-/// tests.
-pub fn build(source: &str) -> Value {
+/// Compiles a block that the page can draw, which the page calls `key` from
+/// then on. One with no `main` is a run of its tests.
+pub fn build(key: u64, source: &str) -> Value {
     let ready = match Ready::of(source) {
         Ok(ready) => ready,
         Err(why) => return refused(&why),
@@ -54,8 +56,9 @@ pub fn build(source: &str) -> Value {
     let sounds = ready.calls(is_sound) && !ready.calls(|x| x.starts_with("canvas/") && x != PLAY);
     let tests = ready.has_tests();
     PICTURES.with_borrow_mut(|all| {
-        let key = all.last_key_value().map_or(1, |x| x.0 + 1);
-        all.insert(key, Picture { ready, run: None });
+        let files = ready.files();
+        let run = None;
+        all.insert(key, Picture { ready, files, run });
         json!({"key": key, "tests": tests, "sound": sounds})
     })
 }
@@ -66,29 +69,31 @@ pub fn start(key: u64) -> Value {
         let Some(picture) = all.get_mut(&key) else {
             return gone();
         };
-        let (screen, written) = (Live::default(), Written::default());
+        let screen = Live::default();
         let display = Display::on(screen.clone());
-        let host = written.host(picture.ready.files(), display.clone());
+        let host = screen.written.host(picture.files.clone(), display.clone());
         let program = picture.ready.main().program.clone();
         picture.run = Some(Run {
             session: Session::start(program, u64::MAX, Clock::Real, host),
             screen,
             display,
-            written,
         });
         json!({})
     })
 }
 
 fn gone() -> Value {
-    json!({"over": true, "error": "the picture is gone"})
+    json!({"over": true, "output": "", "error": "the picture is gone"})
 }
 
 /// Runs a picture's program until it waits, with `input` as what is held at
 /// the tick that it waits for.
 pub fn pump(key: u64, input: &Value) -> Value {
     PICTURES.with_borrow_mut(|all| {
-        let Some(run) = all.get_mut(&key).and_then(|x| x.run.as_mut()) else {
+        let Some(picture) = all.get_mut(&key) else {
+            return gone();
+        };
+        let Some(run) = &mut picture.run else {
             return gone();
         };
         if input.is_object() {
@@ -96,29 +101,27 @@ pub fn pump(key: u64, input: &Value) -> Value {
             run.display.wake();
         }
         let pumped = run.session.pump(QUOTA);
-        let mut out = json!({
-            "shown": run.screen.take(),
-            "waits": run.screen.is_waiting(),
-        });
-        let printed = match pumped {
+        let mut out = json!({"waits": run.screen.is_waiting()});
+        let written = match pumped {
             Pumped::Over => {
                 let outcome = run.session.ran().map(|x| x.outcome);
                 let outcome = outcome.unwrap_or(Outcome::Stopped);
-                let (printed, why) = run.written.ended(&outcome);
+                let (written, why) = run.screen.written.ended(picture.ready.main(), &outcome);
                 out["over"] = true.into();
                 out["error"] = why.unwrap_or_default().into();
-                printed
+                written
             }
             Pumped::Quota => {
                 out["again"] = true.into();
-                run.written.take()
+                run.screen.written.take()
             }
             Pumped::Idle(time) => {
                 out["idle"] = time.map(|x| x.as_secs_f64() * 1e3).into();
-                run.written.take()
+                run.screen.written.take()
             }
         };
-        out["printed"] = String::from_utf8_lossy(&printed).into();
+        run.screen.tell(written);
+        out["shown"] = json!(run.screen.take());
         out
     })
 }

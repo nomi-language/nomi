@@ -7,6 +7,7 @@
 //! with what was worked out of it, since a page asks several things of a text.
 
 use std::collections::BTreeMap;
+use std::ops::RangeInclusive;
 use std::path::Path;
 use std::sync::{Arc, LazyLock, Mutex, PoisonError};
 
@@ -19,7 +20,8 @@ use nomi_lsp::library::Library;
 use nomi_lsp::position::{Lines, Position};
 use nomi_lsp::view::View;
 use nomi_lsp::{hover, tokens};
-use nomi_syntax::ast::NodeKind;
+use nomi_query::{Token, TokenKind};
+use nomi_syntax::ast::{Node, NodeKind};
 use nomi_syntax::lexer::lex;
 use nomi_syntax::parser::parse_all;
 use nomi_syntax::token::Pos;
@@ -63,7 +65,7 @@ impl Read {
     fn of(file: &str) -> Option<Arc<Read>> {
         let path = Path::new(ROOT).join(file);
         let reading = reading(true);
-        let view = View::check(library()?, &[path.clone()], &reading, None, &never());
+        let view = View::check(library()?, std::slice::from_ref(&path), &reading, None, &never());
         let view = match view {
             Ok(view) => view,
             Err(_) => View::alone(library()?, &path, &reading)?,
@@ -127,7 +129,18 @@ fn file_of<'n>(source: &str, name: &'n str) -> &'n str {
     }
 }
 
-/// The names of a file with what an editor paints each as.
+/// The lines of a statement at the top of a file, when it imports.
+fn import_lines(node: &Node) -> Option<RangeInclusive<u32>> {
+    let is_import = matches!(
+        node.kind,
+        NodeKind::ImportStmt(_) | NodeKind::ImportBlock(_)
+    );
+    let span = node.head.span;
+    is_import.then_some(span.start.line..=span.end.line)
+}
+
+/// The names of a file with what an editor paints each as. The page's own
+/// grammar paints the path of an import.
 fn tokens_of(source: &str, name: &str) -> Vec<Value> {
     let of = |read: &Read, file: FileId| {
         let marks = read.marks_in(name);
@@ -135,7 +148,13 @@ fn tokens_of(source: &str, name: &str) -> Vec<Value> {
         let view = &read.view;
         let lines = Lines::new(view.text(file));
         let all = nomi_query::tokens(&view.program, &view.sources, file);
-        let told = all.into_iter().map(|token| {
+        let tree = view.sources[file].tree.iter();
+        let imports: Vec<_> = tree.filter_map(import_lines).collect();
+        let is_path = |x: &Token| {
+            let is_in = |lines: &RangeInclusive<u32>| lines.contains(&x.pos.line);
+            x.kind == TokenKind::Module && imports.iter().any(is_in)
+        };
+        let told = all.into_iter().filter(|x| !is_path(x)).map(|token| {
             let range = lines.range(token.pos, token.pos.right(token.len));
             let (start, end) = (range.start, range.end);
             let mut out = json!({
@@ -161,18 +180,16 @@ fn frame_lines(text: &str) -> Option<Vec<u32>> {
     let mut lines = Vec::new();
     let mut has_main = false;
     for node in &nodes {
-        let span = node.head.span;
-        let (first, last) = (span.start.line, span.end.line);
-        match &node.kind {
-            NodeKind::ImportStmt(_) | NodeKind::ImportBlock(_) => lines.extend(first..=last),
-            NodeKind::FuncDef(x) if &*x.name == "main" && !has_main => {
+        lines.extend(import_lines(node).into_iter().flatten());
+        if let NodeKind::FuncDef(x) = &node.kind {
+            if &*x.name == "main" && !has_main {
                 has_main = true;
-                lines.push(first);
-                if last != first {
-                    lines.push(last);
+                let span = node.head.span;
+                lines.push(span.start.line);
+                if span.end.line != span.start.line {
+                    lines.push(span.end.line);
                 }
             }
-            _ => {}
         }
     }
     lines.sort_unstable();

@@ -58,7 +58,11 @@ fn answer(asked: &Value) -> Value {
         }
         "hover" => editor::hover(source, file, line, col).into(),
         "complete" => editor::completions(source, file, line, col),
-        "picture" => picture::build(source),
+        "warm" => {
+            let _ = nomi_compile::std::shared();
+            Value::Null
+        }
+        "picture" => picture::build(number("key"), source),
         "picture-start" => picture::start(number("key")),
         "picture-pump" => picture::pump(number("key"), &asked["input"]),
         "picture-end" => picture::end(number("key"), text("output"), asked["stopped"].as_str()),
@@ -73,6 +77,7 @@ fn main() {
     // What is said of a file names it from here.
     let _ = std::fs::create_dir_all(block::ROOT);
     let _ = std::env::set_current_dir(block::ROOT);
+    nomi_compile::compiler::register();
     let said = answer(&asked.unwrap_or_default());
     let _ = std::io::stdout().write_all(said.to_string().as_bytes());
 }

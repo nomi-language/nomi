@@ -11,6 +11,7 @@ use nomi_host::{Input, Screen, Shown};
 use nomi_rt::Value;
 use serde_json::json;
 
+use crate::run::Written;
 use crate::text;
 
 /// How many ticks a recorded run sees before its display closes.
@@ -21,6 +22,8 @@ const TICKS: u64 = 30;
 pub struct Seen {
     /// Each time that the program asked for a tick.
     asked: u64,
+    /// How many bytes it had written when it first did.
+    written: usize,
     first: Option<String>,
     shown: Option<String>,
     /// The frame that was there when it asked for the tick after the last.
@@ -32,7 +35,11 @@ pub struct Seen {
 }
 
 #[derive(Clone, Default)]
-pub struct Recorder(Arc<Mutex<Seen>>);
+pub struct Recorder {
+    seen: Arc<Mutex<Seen>>,
+    /// What its program writes.
+    written: Written,
+}
 
 fn locked<T>(of: &Mutex<T>) -> MutexGuard<'_, T> {
     of.lock().unwrap_or_else(PoisonError::into_inner)
@@ -57,7 +64,7 @@ fn told(what: &Shown) -> (&'static str, String) {
 
 impl Screen for Recorder {
     fn show(&self, what: Shown) {
-        let mut seen = locked(&self.0);
+        let mut seen = locked(&self.seen);
         let (kind, text) = told(&what);
         match kind {
             "frame" => {
@@ -73,7 +80,10 @@ impl Screen for Recorder {
     }
 
     fn next_input(&self) -> Option<Input> {
-        let mut seen = locked(&self.0);
+        let mut seen = locked(&self.seen);
+        if seen.asked == 0 {
+            seen.written = self.written.len();
+        }
         seen.asked += 1;
         if seen.asked == TICKS + 1 {
             seen.later = seen.shown.clone();
@@ -86,15 +96,24 @@ impl Screen for Recorder {
 }
 
 impl Recorder {
+    /// For a program that writes to `written`.
+    pub fn of(written: Written) -> Recorder {
+        Recorder {
+            written,
+            ..Recorder::default()
+        }
+    }
+
     /// What it kept, as the page's script reads it.
     pub fn json(&self) -> serde_json::Value {
-        let seen = locked(&self.0);
+        let seen = locked(&self.seen);
         json!({
             "frame": seen.first,
             "later": seen.later,
             "sounding": seen.sounding,
             "sound": seen.played,
             "asked": seen.asked > 0,
+            "written": seen.written,
         })
     }
 }
@@ -102,7 +121,7 @@ impl Recorder {
 /// What the page and a picture's program hand each other.
 #[derive(Default)]
 pub struct Stage {
-    /// What was shown since the page last looked, in order.
+    /// What was written and shown since the page last looked, in order.
     shown: Vec<(&'static str, String)>,
     /// The input of the next tick, when it has come.
     input: Option<Input>,
@@ -111,15 +130,20 @@ pub struct Stage {
 }
 
 #[derive(Clone, Default)]
-pub struct Live(Arc<Mutex<Stage>>);
+pub struct Live {
+    stage: Arc<Mutex<Stage>>,
+    /// What its program writes.
+    pub written: Written,
+}
 
 impl Screen for Live {
     fn show(&self, what: Shown) {
-        locked(&self.0).shown.push(told(&what));
+        self.tell(self.written.take());
+        locked(&self.stage).shown.push(told(&what));
     }
 
     fn next_input(&self) -> Option<Input> {
-        let mut stage = locked(&self.0);
+        let mut stage = locked(&self.stage);
         let input = stage.input.take();
         stage.is_waiting = input.is_none();
         input
@@ -128,15 +152,23 @@ impl Screen for Live {
 
 impl Live {
     pub fn give(&self, input: Input) {
-        locked(&self.0).input = Some(input);
+        locked(&self.stage).input = Some(input);
     }
 
-    /// What was shown since this was last asked.
+    /// Tells the page that `written` was, before what is shown next.
+    pub fn tell(&self, written: Vec<u8>) {
+        if !written.is_empty() {
+            let text = String::from_utf8_lossy(&written).into_owned();
+            locked(&self.stage).shown.push(("written", text));
+        }
+    }
+
+    /// What was written and shown since this was last asked.
     pub fn take(&self) -> Vec<(&'static str, String)> {
-        std::mem::take(&mut locked(&self.0).shown)
+        std::mem::take(&mut locked(&self.stage).shown)
     }
 
     pub fn is_waiting(&self) -> bool {
-        locked(&self.0).is_waiting
+        locked(&self.stage).is_waiting
     }
 }
