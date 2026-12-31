@@ -6,7 +6,7 @@ use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 use std::fs;
 use std::io;
 use std::path::{Path, PathBuf};
-use std::sync::{Arc, Mutex, OnceLock, PoisonError};
+use std::sync::{Arc, LazyLock, Mutex, OnceLock, PoisonError};
 
 use nomi_check::arena::FileId;
 use nomi_check::render::{self, Report};
@@ -170,10 +170,29 @@ pub fn std_module(std: &Sources, module: &str) -> Loaded {
 
 /// Reads the program that starts in the file at `entry`, and adds it to `std`.
 /// What is wrong with the project is an error in the manifest that says it.
+///
+/// The programs of a run share their files, so one that this process has read
+/// before is not parsed again while its text is the same.
 pub fn program(std: &Sources, entry: &Path) -> Result<Loaded, Unread> {
+    static READ: LazyLock<Mutex<Sources>> = LazyLock::new(Mutex::default);
+    let read = || READ.lock().unwrap_or_else(PoisonError::into_inner);
     let entry = files::whole(entry);
-    let reading = Reading::of_disk();
-    starting_in(std, std::slice::from_ref(&entry), &reading)
+    let before = read().clone();
+    let reading = Reading {
+        kept: Some(&before),
+        ..Reading::of_disk()
+    };
+    let loaded = starting_in(std, std::slice::from_ref(&entry), &reading)?;
+    let mut all = read();
+    for &file in loaded.paths.keys() {
+        let new = &loaded.sources[file];
+        let old = all.find(&new.module).map(|x| &all[x]);
+        if old.is_none_or(|x| x.package != new.package || x.text != new.text) {
+            all.add_kept(&loaded.sources, &new.package, &new.module, &new.text);
+        }
+    }
+    drop(all);
+    Ok(loaded)
 }
 
 /// Reads the program that starts in the files `entries` of one package, each a
