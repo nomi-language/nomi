@@ -18,9 +18,11 @@ use nomi_docgen::{of_std, reference};
 use nomi_host::{Display, FileSystem};
 use nomi_vm::{run_unit, Clock, Unit};
 use nomi_web::reference::{loaded, TEST};
+use nomi_web::run::Made;
+use nomi_web::screen::TICKS;
 
 use crate::records::Record;
-use crate::tour::{ended, Loaded, TICKS};
+use crate::tour::{ended, lowered};
 use crate::{Source, Sources};
 
 /// The editors of the page of a module.
@@ -34,6 +36,14 @@ struct Editor {
     body: String,
     /// What the browser lacks for it, or "" for one that the page runs.
     lacks: String,
+}
+
+impl Page {
+    /// The label and the text of each editor that the page runs.
+    pub fn live(&self) -> impl Iterator<Item = (&str, &str)> {
+        let live = self.editors.iter().filter(|x| x.lacks.is_empty());
+        live.map(|x| (&x.label[..], &x.body[..]))
+    }
 }
 
 /// Each page of the reference that has an editor, by its module's name.
@@ -138,9 +148,11 @@ pub fn run(page: &Page) -> Result<Record, String> {
 }
 
 fn run_editor(module: &str, body: &str) -> Result<(), String> {
-    let made = loaded(module, body, "").and_then(|x| Loaded::made(x, "".as_ref()));
+    let made = loaded(module, body, "").and_then(|x| Made::of(x, "".as_ref()));
+    let made = made.map_err(|why| why.lines())?;
+    lowered(&made)?;
     let unit = Unit {
-        program: made.map_err(|why| why.lines())?.program,
+        program: made.program,
         main: false,
         label: String::new(),
         files: FileSystem::disk(None),

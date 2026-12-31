@@ -1183,6 +1183,7 @@ dependencies = [
  "nomi-mcp",
  "nomi-phrase",
  "nomi-project",
+ "nomi-regex",
  "nomi-report",
  "nomi-syntax",
  "nomi-text",
