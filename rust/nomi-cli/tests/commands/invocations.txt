@@ -777,3 +777,7 @@ run dist/gaps/apart.nomi
 test dist/gaps
 test --format json dist/gaps
 test dist/gaps/apart.nomi:15
+
+# Imports that name no file, where nomi.toml has no such dependency.
+check dist/lacking
+check --format json dist/lacking/main.nomi

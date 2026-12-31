@@ -126,6 +126,11 @@ pub const FILES: &[(&str, &str)] = &[
     ("dist/gaps/up.nomi", NOT_LOWERED),
     ("dist/gaps/main.nomi", REACHES_IT),
     ("dist/gaps/apart.nomi", TEST_REACHES_IT),
+    ("dist/lacking/nomi.toml", LACKING),
+    ("dist/lacking/main.nomi", LACKS),
+    ("dist/lacking/sub/part.nomi", "import gone::part\n\npub fn x() -> Int\n    1\nend\n"),
+    ("dist/lacking/lib/near/nomi.toml", "[package]\nname = \"near\"\n"),
+    ("dist/empty/README", "No nomi.toml is here.\n"),
     ("ported_test.nomi", PORTED),
     ("coined/nomi.toml", COINED),
     ("coined/main.nomi", COINED_MAIN),
@@ -697,6 +702,28 @@ end
 
 fn main()
     io.print("reaches none of it")
+end
+"#;
+
+const LACKING: &str = r#"[package]
+name = "lacking"
+entry_points = ["main"]
+
+[dependencies]
+empty = { dir = "../empty" }
+"#;
+
+/// Each import but that of `sub` names no file, for another reason.
+const LACKS: &str = r#"import
+    empty::x
+    gone
+    near::x
+    sub::none
+    sub::part
+end
+
+fn main()
+    dbg part.x()
 end
 "#;
 

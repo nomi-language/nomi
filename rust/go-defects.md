@@ -878,6 +878,11 @@ No crate has a place for the rest yet:
   prints `<package> v1.0.0 (added: an updated package requires it)` for a
   package that `nomi.toml` names, since the lock did not have it. Only one that
   a dependency brought should have the note. (`Command::update`)
+- **An import of the package's own name that names no file says that nomi.toml
+  has no dependency of that name,** as `import app::missing` does in the package
+  `app`, and offers `nomi add`. It should say no more than that there is no such
+  file. (`nomi-project` copies it, in `lacks.rs`. For `import app` alone it says
+  that `app` is a directory.)
 
 ## Literals (`nomi-compile`)
 
@@ -951,15 +956,15 @@ No crate has a place for the rest yet:
 - **The Delete key on an empty line ends the REPL.** The library reads it as
   Ctrl-D. It should do nothing there. (`nomi-cli` copies it, in
   `repl/keys.rs`.)
+- **The REPL places a `host fn` that nothing answers in the file it makes of the
+  input,** `(entry:2:9)` where a line of what the session holds is above it. It
+  should count the input's own lines, as its other errors do. (`nomi-rs` copies
+  it.)
 
 ## Starting a project and TypeScript types (`nomi-cli`)
 
 - **A new member mixes the line ends of a workspace's file.** `nomi new` and
   `nomi init` add the package to `members` in lines that end with a line feed
-- **The REPL places a `host fn` that nothing answers in the file it makes of the
-  input,** `(entry:2:9)` where a line of what the session holds is above it. It
-  should count the input's own lines, as its other errors do. (`nomi-rs` copies
-  it.)
   alone, also where every line of `nomi-workspace.toml` ends with a carriage
   return and a line feed. They should end as the others do.
 - **`nomi types` writes a subtype as `unknown`**, with a comment that its

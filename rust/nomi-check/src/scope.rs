@@ -18,7 +18,7 @@ use nomi_syntax::token::Pos;
 
 use crate::arena::{DeclId, FileId, ImplId, ScopeId};
 use crate::body::syntax::names_among;
-use crate::diagnostic::{Diagnostic, Problem};
+use crate::diagnostic::{Diagnostic, Missing, Problem};
 use crate::known::{Item, ITEMS};
 use crate::names::{is_discard, Name};
 use crate::print::spelled;
@@ -28,7 +28,7 @@ use crate::program::{
 };
 use crate::related::Beside;
 use crate::rules::decls;
-use crate::source::{Extent, Reached, Sources};
+use crate::source::{Extent, Lacks, Reached, Sources};
 use crate::suggest::did_you_mean;
 use crate::table::{HashMap, HashSet};
 
@@ -1158,11 +1158,45 @@ impl<'a> Scoping<'a> {
             end: last.head.pos.right(name_of(last).len()),
         };
         let stmt = import.stmt;
-        let help = self
+        let mut help = self
             .program
             .module_help(self.sources, file, stmt, path, missing);
-        let path = path.join("::").into();
-        let problem = Problem::NoSuchModule { path, missing };
+        let mut problem = Problem::NoSuchModule {
+            path: path.join("::").into(),
+            missing,
+            way: self.sources.way_to(file, path).into(),
+            lacks: None,
+        };
+        if matches!(missing, Missing::Program | Missing::Own) {
+            let Lacks { why, to_fetch } = self.sources.lacks(file, path[0]);
+            // The first name below the package's root, when it is there, is
+            // what the import means.
+            let named = path.len() - self.sources.below_root(file, path).len();
+            let is_there = || {
+                let above = path.get(..named).unwrap_or_default();
+                let below = self.sources.listing(file, above).files;
+                let first = path.get(..=named).unwrap_or(path);
+                below.iter().any(|x| first.last() == Some(&&**x))
+                    || self.sources.reach(file, first) != Reached::Nothing(missing)
+            };
+            match why {
+                Some(why) if why.is_listed => {
+                    problem = Problem::NoPackage {
+                        name: path[0].into(),
+                        why: why.text.into(),
+                    };
+                    help = Some(why.help);
+                }
+                Some(why) if help.is_none() && !is_there() => {
+                    if let Problem::NoSuchModule { lacks, .. } = &mut problem {
+                        *lacks = Some(why.text.into());
+                    }
+                    help = Some(why.help);
+                }
+                _ => {}
+            }
+            help = to_fetch.or(help);
+        }
         let found = Diagnostic::new(file, at, problem).helped(help, None);
         self.program.diagnostics.push(found);
     }

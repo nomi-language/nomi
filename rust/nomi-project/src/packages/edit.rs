@@ -483,7 +483,7 @@ pub fn add_directory(
 }
 
 /// A directory as an entry writes it, which does not read as a repository.
-fn written(dir: &str) -> String {
+pub(crate) fn written(dir: &str) -> String {
     let is_plain = dir != "." && dir != ".." && !dir.starts_with("../") && !dir.starts_with('/');
     match is_plain {
         true => format!("./{dir}"),

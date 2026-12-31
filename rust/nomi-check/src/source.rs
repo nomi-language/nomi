@@ -184,6 +184,27 @@ pub trait Imports: Send + Sync {
     ///
     /// Paths of std, and those in its files, are not asked for.
     fn target(&self, package: &str, path: &[&str]) -> Option<(&str, usize)>;
+
+    /// What the project does not have for an import in a file of `package`
+    /// whose first name is `name`, and that names no file.
+    fn lacks(&self, package: &str, name: &str) -> Lacks;
+}
+
+/// What a project does not have for an import that names no file.
+#[derive(Default)]
+pub struct Lacks {
+    /// Why, and what to do about it. With `is_listed` the project's manifest
+    /// names the package, and else the import can mean a file as well.
+    pub why: Option<Why>,
+    /// What to do about the packages that are to be downloaded, one of which the
+    /// import can mean.
+    pub to_fetch: Option<String>,
+}
+
+pub struct Why {
+    pub text: String,
+    pub help: String,
+    pub is_listed: bool,
 }
 
 /// What the caller knows of a package.
@@ -678,6 +699,28 @@ impl Sources {
     pub fn package_named<'p>(&'p self, from: FileId, path: &'p [&'p str]) -> Option<&'p str> {
         let led = self.led(from, path);
         led.is_named.then_some(led.package)
+    }
+
+    /// [`Imports::lacks`], for an import in `from`.
+    pub(crate) fn lacks(&self, from: FileId, name: &str) -> Lacks {
+        let imports = self.imports.as_ref();
+        let found = imports.map(|x| x.lacks(&self[from].package, name));
+        found.unwrap_or_default()
+    }
+
+    /// What leads from the directory of `from` to the one that `path`, of an
+    /// import there, names a file of: `../views/`, or nothing for the same one.
+    pub(crate) fn way_to(&self, from: FileId, path: &[&str]) -> String {
+        let of = &self[from];
+        let below = of.module.strip_prefix(&*of.package).unwrap_or(&of.module);
+        let mut here: Vec<&str> = below.split('/').filter(|x| !x.is_empty()).collect();
+        here.pop();
+        let there = self.below_root(from, path);
+        let there = &there[..there.len().saturating_sub(1)];
+        let both = here.iter().zip(there).take_while(|(x, y)| x == y).count();
+        let up = here[both..].iter().map(|_| "..");
+        let names = up.chain(there[both..].iter().copied());
+        names.map(|x| format!("{x}/")).collect()
     }
 
     /// What follows the name of a package in `path`, of an import in `from`.
