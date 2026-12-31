@@ -230,6 +230,12 @@ Add an entry whenever a port copies behavior that looks like a defect.
   subtests failed" and none of the inner rows.
 - A test that fails an assertion, and whose boot cleanup also traps, prints
   only the assertion. (In the Go runner; check the Rust runner when fixing.)
+- **`stdlib.expect` leaves out what a module's tests print to standard error**,
+  such as the trap that the example of `Actor.send` causes on purpose. The Go
+  harness gives the runner a writer for it, and `openTests` in
+  `internal/vmcmd` drops that for a module of std, so the text goes to the
+  test binary's own standard error. The Rust harness
+  (`rust/nomi-cli/tests/expect`) leaves it out too. The records should have it.
 
 ## Programs that run programs (`nomi-compile`)
 
