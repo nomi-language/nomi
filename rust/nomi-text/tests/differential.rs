@@ -1,8 +1,8 @@
 //! Every function of the crate answers what the Go runtime does.
 //!
-//! `NOMI_TEXT_CASES` names a file `TestTextExport` (rt/textexport_test.go)
-//! wrote: one JSON object to a line, a call's arguments and what the Go code
-//! answered. Without the variable the test checks nothing and says so.
+//! `TestTextExport` (rt/textexport_test.go) writes one JSON object to a line, a
+//! call's arguments and what the Go code answered. `cases/texts.txt` holds a
+//! sample of them, and NOMI_TEXT_CASES names another file to read instead.
 
 use std::collections::BTreeMap;
 
@@ -13,12 +13,7 @@ use json::Json;
 
 #[test]
 fn every_exported_case_agrees() {
-    let Some(path) = std::env::var_os("NOMI_TEXT_CASES") else {
-        println!("skipped: NOMI_TEXT_CASES names no file of cases");
-        return;
-    };
-    let file = std::fs::read_to_string(&path)
-        .unwrap_or_else(|e| panic!("{}: {e}", path.to_string_lossy()));
+    let file = json::cases("NOMI_TEXT_CASES", "texts.txt");
     let mut counts: BTreeMap<&str, usize> = BTreeMap::new();
     let mut unanswered = 0;
     let mut failures = Vec::new();
