@@ -337,3 +337,46 @@ end
 "#;
     assert_eq!(ran(text), "True\nTrue False\nTrue\nTrue\n");
 }
+
+#[test]
+fn a_once_that_reads_itself_is_named_as_it_is_written() {
+    let of_file = r#"import std::io
+
+fn read_seed() -> Int
+    seed
+end
+
+fn apply(f: () -> Int) -> Int
+    f()
+end
+
+once seed: Int = apply(read_seed) + 1
+
+fn main()
+    io.print("seed ${seed}")
+end
+"#;
+    let said = "line 4: cyclic 'once' binding: 'seed' depends on itself\n";
+    assert_eq!(ran(of_file), said);
+    let of_type = r#"import std::io
+
+type Seed(Int)
+
+    once first: Int = apply(grow)
+end
+
+fn grow() -> Int
+    Seed.first + 1
+end
+
+fn apply(f: () -> Int) -> Int
+    f()
+end
+
+fn main()
+    io.print("${Seed.first}")
+end
+"#;
+    let said = "line 9: cyclic 'once' binding: 'Seed.first' depends on itself\n";
+    assert_eq!(ran(of_type), said);
+}
