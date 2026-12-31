@@ -1818,6 +1818,22 @@ cargo test --manifest-path rust/Cargo.toml -p nomi-repo
 cargo test --manifest-path rust/Cargo.toml -p nomi-syntax --test outside
 ```
 
+`rust/nomi-repo/tests/release/main.rs` lists what holds a release:
+`scripts/install.sh` run against a server on this machine, in a home and with a
+PATH of the test's own, the Homebrew formula, and the names that
+`scripts/release.sh`, the release workflow and `nomi build` each have for the
+archives. One test installs and uses a whole release, and checks nothing unless
+`NOMI_RELEASE_DIST` names the directory that `scripts/release.sh` wrote:
+
+```sh
+export NOMI_RELEASE_DIST="$(mktemp -d)"
+scripts/release.sh v0.0.0-dryrun
+cargo test --manifest-path rust/Cargo.toml -p nomi-repo --test release
+```
+
+`TestInstallPowerShellScript` (`cmd/nomi`) runs `scripts/install.ps1` the same
+way where there is a PowerShell, which CI's Windows and Linux runners have.
+
 `internal/docscheck` holds the same in Go, and what only Go code has: the `go`
 line of each go.mod, the Go packages that scripts name, citations of a package's
 `doc.go`, and Go code that reads the text of a diagnostic.
