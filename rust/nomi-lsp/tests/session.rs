@@ -1082,7 +1082,7 @@ fn what_an_edit_costs() {
         return;
     };
     let project = Path::new(&project);
-    let library = Library::load().map_err(|x| x.to_string()).unwrap();
+    let library = Library::load();
     let check = |path: &Path| {
         let at = Instant::now();
         let read = load::program(&library.sources, path);

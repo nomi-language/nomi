@@ -6,25 +6,24 @@ use std::sync::{Arc, LazyLock};
 use nomi_check::source::Sources;
 use nomi_locale::Data;
 use nomi_project::Manifest;
-use nomi_syntax::diagnostic::Failure;
 
 /// Each module of std, with its text.
 const MODULES: &[(&str, &str)] = &include!(concat!(env!("OUT_DIR"), "/modules.rs"));
 
-/// Std's files, parsed, with what a check finds of their declarations. A
-/// program's own are added to them.
-pub fn sources() -> Result<Sources, Failure> {
+/// Std's files. One is parsed, and its declarations are checked, when a
+/// program first reaches it. A program's own files are added to them.
+pub fn sources() -> Sources {
     let mut sources = Sources::default();
-    sources.add_all("std", MODULES)?;
+    sources.add_std(MODULES);
     sources.set_locale_data(locale_data);
     sources.keep_checked();
-    Ok(sources)
+    sources
 }
 
 /// [`sources`], made once for the process.
-pub fn shared() -> Result<&'static Sources, &'static Failure> {
-    static STD: LazyLock<Result<Sources, Failure>> = LazyLock::new(sources);
-    STD.as_ref()
+pub fn shared() -> &'static Sources {
+    static STD: LazyLock<Sources> = LazyLock::new(sources);
+    &STD
 }
 
 /// CLDR's data that every locale's needs, and each locale's.
@@ -77,4 +76,35 @@ fn static_locale_data() -> &'static Arc<Data> {
     static ALL: LazyLock<Arc<Data>> =
         LazyLock::new(|| Arc::new(Data::decode(&every_locale()).unwrap_or_default()));
     &ALL
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn every_module_parses() {
+        let std = sources();
+        assert_eq!(std.ids().count(), MODULES.len());
+        // One that does not has the test panic, and names itself.
+        assert!(std.ids().all(|x| !std[x].tree.is_empty()));
+    }
+
+    #[test]
+    fn what_is_said_of_a_program_does_not_depend_on_the_part_it_has_of_std() {
+        let text = "fn main()\n    x = Uuid.new()\n    y = uuid.parse(\"x\")\nend\n";
+        let said = |takes_part_of_std| {
+            let mut sources = sources();
+            sources.add("", "main", text).expect("it parses");
+            sources.takes_part_of_std = takes_part_of_std;
+            let program = nomi_check::check(&sources);
+            let said = program.diagnostics.iter();
+            let said = said.map(|x| (x.problem.message(&program), x.help.clone()));
+            said.collect::<Vec<_>>()
+        };
+        let part = said(true);
+        assert_eq!(part, said(false));
+        let help: Vec<_> = part.iter().flat_map(|x| &x.1).collect();
+        assert_eq!(help, ["import `std::uuid.Uuid`", "import `std::uuid`"]);
+    }
 }

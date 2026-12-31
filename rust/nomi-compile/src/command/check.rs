@@ -139,7 +139,7 @@ fn each(
 fn one(file: &Path, hints: bool, warnings: &mut Warnings) -> Result<(), Unmade> {
     let std = files::module_at(file);
     let loaded = match &std {
-        Some(module) => read_std(module)?,
+        Some(module) => read_std(module),
         None => read(file)?,
     };
     let known = match &std {

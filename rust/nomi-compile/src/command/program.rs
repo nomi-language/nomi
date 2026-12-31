@@ -12,7 +12,6 @@ use nomi_check::render::Report;
 use nomi_check::source::Sources;
 use nomi_effects::{main_roots, Cases, Edge, Reach, Roots, Walk};
 use nomi_image::{FuncId, Image, SymbolId};
-use nomi_syntax::diagnostic::Failure;
 use nomi_syntax::token::Pos;
 
 use super::files::shown;
@@ -85,14 +84,9 @@ impl From<Refused> for Unmade {
     }
 }
 
-fn std_sources() -> Result<&'static Sources, Unmade> {
-    let of_std = |why: &Failure| why.clone().at(Pos::default()).to_string();
-    crate::std::shared().map_err(|why| Unmade::Other(of_std(why)))
-}
-
 /// Reads the program that starts in the file at `entry`.
 pub fn read(entry: &Path) -> Result<Loaded, Unmade> {
-    load::program(std_sources()?, entry).map_err(|why| match why {
+    load::program(crate::std::shared(), entry).map_err(|why| match why {
         Unread::Refused(_, all) => Unmade::Errors(all),
         Unread::Project(_, of) => Unmade::Errors(vec![*of]),
         Unread::Disk(why) => Unmade::Other(why),
@@ -100,8 +94,8 @@ pub fn read(entry: &Path) -> Result<Loaded, Unmade> {
 }
 
 /// The module of std that is `module`, whose tests are run.
-pub fn read_std(module: &str) -> Result<Loaded, Unmade> {
-    Ok(load::std_module(std_sources()?, module))
+pub fn read_std(module: &str) -> Loaded {
+    load::std_module(crate::std::shared(), module)
 }
 
 /// What the image calls each file, from the path it was read from.

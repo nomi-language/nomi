@@ -14,7 +14,7 @@ pub const TEST: &str = "reference";
 pub fn loaded(module: &str, body: &str, context: &str) -> Result<Loaded, Unmade> {
     let module = module.strip_prefix("std/").unwrap_or(module);
     let module = module.strip_suffix(".nomi").unwrap_or(module);
-    let mut loaded = read_std(&format!("std/{module}"))?;
+    let mut loaded = read_std(&format!("std/{module}"));
     let sources = &mut loaded.sources;
     let Some(entry) = sources.entry else {
         let name = quote(module.as_bytes());

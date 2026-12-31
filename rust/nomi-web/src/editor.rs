@@ -50,10 +50,9 @@ struct Open {
 
 static OPEN: Mutex<Option<Open>> = Mutex::new(None);
 
-fn library() -> Option<&'static Arc<Library>> {
-    static LIBRARY: LazyLock<Option<Arc<Library>>> =
-        LazyLock::new(|| Library::load().ok().map(Arc::new));
-    LIBRARY.as_ref()
+fn library() -> &'static Arc<Library> {
+    static LIBRARY: LazyLock<Arc<Library>> = LazyLock::new(|| Arc::new(Library::load()));
+    &LIBRARY
 }
 
 fn never() -> Stop {
@@ -66,7 +65,7 @@ impl Read {
         let path = Path::new(ROOT).join(file);
         let reading = reading(true);
         let view = View::check(
-            library()?,
+            library(),
             std::slice::from_ref(&path),
             &reading,
             None,
@@ -74,7 +73,7 @@ impl Read {
         );
         let view = match view {
             Ok(view) => view,
-            Err(_) => View::alone(library()?, &path, &reading)?,
+            Err(_) => View::alone(library(), &path, &reading)?,
         };
         let entry = view.file(&path)?;
         let loaded = view.starting_in(entry, never());

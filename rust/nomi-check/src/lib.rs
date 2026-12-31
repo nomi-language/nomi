@@ -245,29 +245,31 @@
 //! declaration and the body stage know beside its tables, so that the stages go
 //! on where they were. [`check`] leaves none, and the tests hold std to it.
 //!
-//! What a check finds of std's declarations is the same for every program, so
-//! it is found once for a process. [`source::Sources::keep_checked`] keeps the
-//! `Program` of a check of std alone, and the check of a clone of those
-//! `Sources` starts from a copy of it. Std's files come first, so what is
-//! new in each table comes after what was there, and `Program::new_files`,
-//! `new_decls` and `new_impls` are what a stage goes over. Without a kept
-//! `Program` everything is new, and the stages are the same.
+//! A module of std is parsed when something first asks for its tree
+//! ([`source::Tree`]), once for every clone and thread. A program that takes a
+//! part of std (`Sources::takes_part_of_std`) has the modules that its imports
+//! lead to and those every program has, which `scope::std_reached` finds: it
+//! asks for the tree of each module that it comes to, on every core. The other
+//! modules keep their ids and are absent from the `Program`. A message can name
+//! what a program does not reach, as a hint that says which module to import
+//! does, so a program that has an error or a warning is checked again with the
+//! whole of std, and what is said of it does not depend on the part.
 //!
-//! The time of `nomi-rs run` in milliseconds, for a program that prints one
-//! line, and of one call of `compiler.run` for a program as small. Each is the
-//! least of 20 or more, on a busy machine (a load of 25 on its 12 cores):
+//! What reads the whole of std has every module: a language server, the
+//! reference, `compiler.check` and `compiler.run`, and a check or the tests of
+//! std itself.
 //!
-//! | Part | The command | A call |
-//! |---|---|---|
-//! | Parsing std, on every core | 18 | |
-//! | Std's scopes and declarations | 34 | |
-//! | The program's check, from a copy of std's | 3 | 3 |
-//! | The builder's tables, and the image | 11 | 11 |
-//! | Linking the image | 1 | 1 |
+//! What a check finds of the declarations of some modules of std is the same
+//! for every program that has just those, so it is found once for a process.
+//! [`source::Sources::keep_checked`] has the first check of a program with a set
+//! of modules keep the `Program` of a check of those alone, and the check of
+//! each program with that set starts from a copy of it. Std's files come first,
+//! so what is new in each table comes after what was there, and
+//! `Program::new_files`, `new_decls` and `new_impls` are what a stage goes over.
+//! Without a kept `Program` everything is new, and the stages are the same.
 //!
-//! All of the command takes 69, of a later run at a load of 10.
-//!
-//! Checking std's bodies and rules as well takes 300 more.
+//! The "Start-up" section of rust/SPEED.md has what each part of a run takes.
+//! Checking std's bodies and rules as well takes 300 ms more.
 
 pub mod advice;
 pub mod arena;
@@ -332,7 +334,7 @@ pub fn check_bodies_of(
     wanted: impl Fn(arena::FileId) -> bool,
 ) -> program::Program {
     let files = |_: &program::Program| sources.ids().filter(|&x| wanted(x)).collect();
-    stages(sources, files, false)
+    of_program(sources, files, false)
 }
 
 /// [`check_bodies_of`] the files that `whole` picks, in the order of their ids,
@@ -341,9 +343,9 @@ pub fn check_bodies_of(
 /// the application.
 pub fn check_to_lower(
     sources: &source::Sources,
-    whole: impl FnOnce(&program::Program) -> Vec<arena::FileId>,
+    whole: impl Fn(&program::Program) -> Vec<arena::FileId>,
 ) -> program::Program {
-    stages(sources, whole, true)
+    of_program(sources, whole, true)
 }
 
 /// The bodies that [`check_to_lower`] left, each checked when it is first
@@ -366,13 +368,46 @@ impl<'a> Bodies<'a> {
     }
 }
 
+/// Runs the stages over the files that the program has: its own, with those of
+/// std that it reaches or with all of them. What is said of a program can name
+/// what it does not reach, such as the module that has a type it lacks, so one
+/// that something is said of is checked again with the whole of std.
+fn of_program(
+    sources: &source::Sources,
+    whole: impl Fn(&program::Program) -> Vec<arena::FileId>,
+    leaves: bool,
+) -> program::Program {
+    let std: Vec<_> = sources.ids().filter(|&x| sources.is_std(x)).collect();
+    if sources.takes_part_of_std {
+        let reached = scope::std_reached(sources);
+        let part: Vec<_> = std
+            .iter()
+            .copied()
+            .filter(|x| reached.contains(x))
+            .collect();
+        let program = stages(sources, &part, sources.checked(&part), &whole, leaves);
+        let is_said = !program.diagnostics.is_empty() || !program.warnings.is_empty();
+        if !is_said || sources.is_stopped() {
+            return program;
+        }
+    }
+    sources.parse(&std);
+    stages(sources, &std, sources.checked(&std), whole, leaves)
+}
+
+/// Runs the stages over `sources`, of whose files of std the program has only
+/// `std`. They go on from `checked`, what a check of those alone found.
 fn stages(
     sources: &source::Sources,
+    std: &[arena::FileId],
+    checked: Option<std::sync::Arc<program::Program>>,
     whole: impl FnOnce(&program::Program) -> Vec<arena::FileId>,
     leaves: bool,
 ) -> program::Program {
-    let checked = sources.checked.as_deref().cloned();
-    let mut program = checked.unwrap_or_default();
+    let mut program = checked
+        .map(std::sync::Arc::unwrap_or_clone)
+        .unwrap_or_default();
+    program.leave_out(sources, std);
     program.go_on();
     let inside = scope::run(sources, &mut program);
     let scoped = program.diagnostics.len();
@@ -381,7 +416,8 @@ fn stages(
     coherence::run(&mut declared);
     made::run(&mut declared);
     rules::derives::derives(&mut declared);
-    let files = whole(&declared.program);
+    let mut files = whole(&declared.program);
+    files.retain(|&x| declared.program.has(x));
     let bodies = declared.program.diagnostics.len();
     rules::apps::apps(&mut declared);
     let ran = body::run(&mut declared, &files);
@@ -389,7 +425,8 @@ fn stages(
         return declared.leave();
     }
     if leaves {
-        let others = sources.ids().filter(|x| !files.contains(x));
+        let mut others = declared.program.files_of(sources);
+        others.retain(|x| !files.contains(x));
         body::leave(&mut declared, others);
     }
     let mut found = Found {

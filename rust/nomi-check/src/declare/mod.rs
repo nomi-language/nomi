@@ -539,7 +539,7 @@ impl<'a> Declaring<'a> {
             Demand::Default(decl, _) => Some(*decl),
             Demand::Over(_) => None,
         });
-        let files = dependencies_first(self.sources);
+        let files = dependencies_first(self.sources, &self.program);
         let last = decls.max_by_key(|&x| {
             let file = self.program.decls[x].file;
             (files.iter().position(|&y| y == file), x)

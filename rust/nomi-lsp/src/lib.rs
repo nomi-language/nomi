@@ -184,7 +184,7 @@ use server::{Next, Server};
 /// Serves the client on the process's standard streams until it leaves, and
 /// answers the status to end with.
 pub fn serve() -> Result<u8, String> {
-    let library = Library::load().map_err(|why| format!("std does not parse: {why}"))?;
+    let library = Library::load();
     let (out, messages) = channel::<Value>();
     let writer = thread::spawn(move || {
         let mut to = BufWriter::new(io::stdout());

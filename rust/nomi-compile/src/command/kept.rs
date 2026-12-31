@@ -243,7 +243,7 @@ mod tests {
 
     #[test]
     fn another_build_of_the_command_has_its_own_records() -> Result<(), String> {
-        let std = crate::std::shared().map_err(|_| "std does not parse")?;
+        let std = crate::std::shared();
         let file = Path::new(env!("CARGO_MANIFEST_DIR"));
         let file = file.join("../../tests/exercism/leap/leap_test.nomi");
         let read = || program(std, &file).map_err(|x| x.lines());

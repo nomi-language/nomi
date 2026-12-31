@@ -93,7 +93,7 @@ fn answers_are_those_of_the_go_server() -> Result<(), Failed> {
         _ => find(export, &mut programs)?,
     }
     let programs = sessions(programs)?;
-    let library = Arc::new(Library::load().map_err(|x| x.to_string())?);
+    let library = Arc::new(Library::load());
     let temp = std::env::temp_dir().join(format!("nomi-lsp-export-{}", std::process::id()));
     let next = AtomicUsize::new(0);
     let found = Mutex::new(Vec::new());

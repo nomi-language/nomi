@@ -6,7 +6,6 @@ use std::path::Path;
 use std::sync::Arc;
 
 use nomi_lsp::library::Library;
-use nomi_syntax::token::Pos;
 use serde_json::{json, Value};
 
 use crate::client::{Answer, Client, Next, Request, Requests};
@@ -28,7 +27,7 @@ impl Server {
         from: impl Read + Send + 'static,
         to: impl Write + Send + 'static,
     ) -> Result<Server, String> {
-        let std = Library::load().map_err(|why| why.at(Pos::default()).to_string())?;
+        let std = Library::load();
         Ok(Server {
             client: Arc::new(Client::new(Box::new(to))),
             requests: Requests::new(from).map_err(|why| why.to_string())?,
