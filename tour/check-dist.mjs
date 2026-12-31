@@ -5,11 +5,11 @@
 //
 // Pages rejects any single file over 25 MiB, and it does so only at the end of
 // `wrangler pages deploy`, after the whole build has run. The Nomi wasm is
-// about 77 MiB uncompressed, so scripts/build-tour-wasm.sh stages it as
-// nomi.wasm.gz and run-worker.js decompresses it in the browser. This check
+// about 24 MiB uncompressed, so scripts/build-tour-wasm.sh stages it as
+// nomi-web.wasm.gz and run-worker.js decompresses it in the browser. This check
 // fails on:
 //   1. any file in dist/ over 25 MiB, naming each one and its size;
-//   2. an uncompressed nomi.wasm anywhere in dist/, which means something
+//   2. an uncompressed nomi-web.wasm anywhere in dist/, which means something
 //      staged the raw module again, even if it has not yet crossed the limit.
 import { readdirSync, statSync } from "node:fs";
 import { join, relative, basename } from "node:path";
@@ -34,9 +34,9 @@ for (const [p, size] of walk(dist)) {
   if (size > LIMIT) {
     problems.push(`${relative(dist, p)} is ${mib(size)}; Cloudflare Pages refuses files over 25 MiB`);
   }
-  if (basename(p) === "nomi.wasm") {
+  if (basename(p) === "nomi-web.wasm") {
     problems.push(
-      `${relative(dist, p)} is the uncompressed Nomi wasm; the site serves nomi.wasm.gz (see scripts/build-tour-wasm.sh)`,
+      `${relative(dist, p)} is the uncompressed Nomi wasm; the site serves nomi-web.wasm.gz (see scripts/build-tour-wasm.sh)`,
     );
   }
 }

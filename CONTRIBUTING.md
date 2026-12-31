@@ -20,7 +20,8 @@ and coding agents alike. This file is the short version.
 
 - Go (the version on the `go` line of `go.mod`; with `GOTOOLCHAIN=auto` an
   older Go downloads it).
-- For the tour site: Node 22 or newer.
+- For the tour site: Node 22 or newer, and Rust with the `wasm32-wasip1`
+  target.
 - For grammar work: Node (for the tree-sitter CLI via `npx`); for the Zed
   extension build, Rust with the `wasm32-wasip2` target.
 

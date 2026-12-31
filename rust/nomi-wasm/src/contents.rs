@@ -66,6 +66,7 @@ impl Type {
     }
 
     /// As wazero names it in a trace, where it knows fewer.
+    #[cfg(not(target_family = "wasm"))]
     fn traced(self) -> &'static str {
         match self {
             Type::EXTERNREF => "externref",
@@ -92,7 +93,9 @@ impl Signature {
         format!("{}_{}", names(&self.params), names(&self.results))
     }
 
-    /// As wazero writes it after a function's name in a trace.
+    /// As wazero writes it after a function's name in a trace. A page's engine
+    /// gives none.
+    #[cfg(not(target_family = "wasm"))]
     pub(crate) fn traced(&self) -> String {
         let names = |types: &[Type]| {
             let names: Vec<_> = types.iter().map(|t| t.traced()).collect();
@@ -114,8 +117,10 @@ pub struct Import {
     pub signature: Signature,
 }
 
-/// What a module holds.
+/// What a module holds. A page's engine names what failed by itself, and so
+/// reads less of it.
 #[derive(Default)]
+#[cfg_attr(target_family = "wasm", expect(dead_code))]
 pub struct Contents {
     /// The functions it imports, in order.
     pub imports: Vec<Import>,
@@ -466,6 +471,33 @@ impl Contents {
         whole.extend_from_slice(data.get(to..)?);
         Some(whole)
     }
+}
+
+/// The module with a memory that has at most so many pages, or `None` when it
+/// has that already. The engine of a page takes no other limit.
+#[cfg_attr(not(target_family = "wasm"), allow(dead_code))]
+pub(crate) fn limited(contents: &Contents, data: &[u8], pages: u32) -> Option<Vec<u8>> {
+    const MEMORIES: u8 = 5;
+    const HAS_MOST: u8 = 1;
+    let &(_, begins, at, to) = contents.sections.iter().find(|x| x.0 == MEMORIES)?;
+    let mut r = Reader { data, at };
+    let (_, flags, least) = (r.u32().ok()?, r.byte().ok()?, r.u32().ok()?);
+    let most = match flags & HAS_MOST {
+        0 => MOST_PAGES,
+        _ => r.u32().ok()?,
+    };
+    if most <= pages {
+        return None;
+    }
+    let mut body = vec![1, flags | HAS_MOST];
+    body.extend(unsigned(least));
+    body.extend(unsigned(pages.max(least)));
+    let mut whole = data.get(..begins)?.to_vec();
+    whole.push(MEMORIES);
+    whole.extend(unsigned(u32::try_from(body.len()).ok()?));
+    whole.extend(body);
+    whole.extend_from_slice(data.get(to..)?);
+    Some(whole)
 }
 
 /// A number as the binary format writes it.

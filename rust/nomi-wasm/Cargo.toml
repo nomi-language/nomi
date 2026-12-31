@@ -7,6 +7,9 @@ publish.workspace = true
 
 [dependencies]
 sha2 = "0.11"
+
+# A page has an engine of its own.
+[target.'cfg(not(target_family = "wasm"))'.dependencies]
 # Compiles a module to machine code and runs it. `async` lets a call stop at an
 # import, and `gc` is what a module with an `externref` takes, though a program
 # can only leave one null, so nothing is ever collected. `cache` reads machine

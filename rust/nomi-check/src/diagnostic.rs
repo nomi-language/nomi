@@ -268,7 +268,7 @@ pub enum Problem {
         path: Box<str>,
         missing: Missing,
         /// What leads there from the file's directory, when that is another.
-        way: Box<str>,
+        way: Option<Box<str>>,
         /// What the project does not have, when that can be why.
         lacks: Option<Box<str>>,
     },
@@ -1887,13 +1887,10 @@ impl Problem {
                 Missing::Program | Missing::Own => {
                     let leaf = path.rsplit("::").next().unwrap_or(path);
                     let mut out = format!("no module `{path}`: no file {leaf}.nomi");
-                    // What is typed in a session is in no directory.
-                    if program.in_session.is_none() {
-                        out += match &**way {
-                            "" => " in this file's directory",
-                            _ => " in ",
-                        };
-                        out += way;
+                    match way.as_deref() {
+                        None => {}
+                        Some("") => out += " in this file's directory",
+                        Some(way) => out += &format!(" in {way}"),
                     }
                     if let Some(lacks) = lacks {
                         out += ", and ";

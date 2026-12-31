@@ -323,6 +323,8 @@ pub struct Sources {
     /// impl in another is not one of its impls. What reads the whole of std, as
     /// an editor does, has every one.
     pub takes_part_of_std: bool,
+    /// Whether the program is a text that is in no directory.
+    pub is_loose: bool,
 }
 
 impl Sources {
@@ -710,7 +712,11 @@ impl Sources {
 
     /// What leads from the directory of `from` to the one that `path`, of an
     /// import there, names a file of: `../views/`, or nothing for the same one.
-    pub(crate) fn way_to(&self, from: FileId, path: &[&str]) -> String {
+    /// None when `from` is in no directory, as what is typed in a session is.
+    pub(crate) fn way_to(&self, from: FileId, path: &[&str]) -> Option<String> {
+        if self.is_loose || self.session.is_some() {
+            return None;
+        }
         let of = &self[from];
         let below = of.module.strip_prefix(&*of.package).unwrap_or(&of.module);
         let mut here: Vec<&str> = below.split('/').filter(|x| !x.is_empty()).collect();
@@ -720,7 +726,7 @@ impl Sources {
         let both = here.iter().zip(there).take_while(|(x, y)| x == y).count();
         let up = here[both..].iter().map(|_| "..");
         let names = up.chain(there[both..].iter().copied());
-        names.map(|x| format!("{x}/")).collect()
+        Some(names.map(|x| format!("{x}/")).collect())
     }
 
     /// What follows the name of a package in `path`, of an import in `from`.

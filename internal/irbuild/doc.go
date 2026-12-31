@@ -1476,7 +1476,7 @@
 // and facts (std/shared.go) and the base modules' state (std/state.go)
 // beside it. No bundle file is in the source
 // tree, and the tag without the overlay does not compile.
-// scripts/build-tour-wasm.sh and scripts/release.sh build that way. Any
+// scripts/release.sh builds that way. Any
 // other binary uses the artifact cache (internal/artifactcache:
 // os.UserCacheDir()/nomi/artifacts/std/, or $NOMI_ARTIFACT_CACHE) under a
 // name from its Go build ID. Writes go through a temporary file renamed

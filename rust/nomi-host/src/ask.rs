@@ -251,6 +251,12 @@ impl<T: Send + 'static> Away<T> {
         let (send, came) = channel();
         let waiting = Shared::<Waiting>::default();
         let leaves = Leaves(waiting.clone());
+        if cfg!(target_family = "wasm") {
+            // There are no threads, and nothing to wait for that would not be
+            // refused at once.
+            let _ = send.send(work());
+            return Ok(Away { came, waiting });
+        }
         let thread = std::thread::Builder::new().spawn(move || {
             // The other end is dropped before this is.
             let _leaves = leaves;

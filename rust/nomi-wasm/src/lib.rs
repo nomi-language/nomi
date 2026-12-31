@@ -19,6 +19,16 @@
 //! with ends when that is dropped. The instance moves into the call and comes
 //! back with its results, and a call that fails leaves none.
 //!
+//! # On a page
+//!
+//! wasmtime does not build for WebAssembly. An engine that is itself a module
+//! there has the page's own `WebAssembly` run these (`run/page.rs`), when the
+//! page's script says it does. That runs a call to its end on one stack, so a
+//! call that has begun is no [`Now::Called`] yet but a [`Now::Waits`]. Whoever
+//! drives the program finds it with [`pending`] when no part of the program is
+//! in the middle of anything, and an import that it comes to is answered while
+//! it stands on the stack, by the program going on below it.
+//!
 //! # Machine code
 //!
 //! A [`Compiler`] compiles the same bytes once. When it is given a directory,
@@ -32,9 +42,11 @@
 //! one runs.
 
 mod contents;
+#[cfg_attr(target_family = "wasm", path = "run/page.rs")]
 mod run;
 mod trap;
 
 pub use contents::{Contents, Import, Kind, Signature, Type, PAGE};
-pub use run::{Called, Compiler, Failed, Live, Module, Now};
+pub use run::{answer_import, is_on_page, pending, Pending, Waits};
+pub use run::{Called, Compiler, Failed, Live, Memory, Module, Now};
 pub use trap::Trap;
