@@ -29,8 +29,11 @@ class Nomi < Formula
     end
   end
 
+  # The archive holds nomi and the engines that nomi looks for beside itself.
+  # Only nomi is linked to where PATH finds it.
   def install
-    bin.install "nomi"
+    libexec.install Dir["*"]
+    bin.install_symlink libexec/"nomi"
   end
 
   test do
@@ -43,5 +46,7 @@ class Nomi < Formula
       end
     NOMI
     assert_equal "Hello, Nomi!\n", shell_output("#{bin}/nomi run #{testpath}/hello.nomi")
+    system bin/"nomi", "build", testpath/"hello.nomi", "-o", testpath/"hello"
+    assert_equal "Hello, Nomi!\n", shell_output(testpath/"hello")
   end
 end
