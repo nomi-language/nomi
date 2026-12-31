@@ -850,13 +850,6 @@ b214717a0bf309b5 948cf7f192bc5fc7 bf9a767c48403498 std/variants.nomi
 c98e014976dbe1d8 ab7e3fb1f63b1fea c89df0cce87f19c3 std/wasm.nomi
 81d568a4a52a6eea 77da7846d85d1046 5be4b2125c0e75fa std/wasm/host.nomi
 4608e815c2b89f11 c812db340ff96e3b e6a43eee665f10da std/xml/host.nomi
-fc67a7d2cd124d67 f6c9ee02c3538bad 5ccdc1b8a5f54f52 testdata/tools/cafe/enums.nomi
-440d84571d8fa29f 17a41bbe52ff24b7 daea6bb9b760d1d6 testdata/tools/cafe/main.nomi
-a2f4f40d8317c250 5d89a49249bbeccd 529cae40c14cb6b4 testdata/tools/csvdata/csvdata.nomi
-1997ff8cc31cd843 411a656111e3c3f1 400e72668c4734f1 testdata/tools/csvdata/tools/rows.nomi
-a2555019ccaaf770 eb824b21df450dc2 27d33593f8a4ac33 testdata/tools/rates/main.nomi
-ed78755263f5a7db ec34e634f2085b12 5c15d15cd953a6bb testdata/tools/rates/tables.nomi
-17cf171e3303563d c5cdbb3b95f13e1f af4dcf76bba40485 testdata/tools/rates/tables_test.nomi
 69daa51202664275 e64c46fc0b56df7c 753271125a3d8bba tests/01-foundations/block_scoping/block_scoping_test.nomi
 4bbdc9a63bca0a78 257dcfb3f0fad22c bbf4125e9b113245 tests/01-foundations/block_scoping/test_helpers.nomi
 8efc8954699a56ef 148d5375de4ef746 f12f2df8d9477f51 tests/01-foundations/comment_positions_test.nomi
