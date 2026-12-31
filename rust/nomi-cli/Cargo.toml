@@ -25,4 +25,7 @@ nomi-text = { path = "../nomi-text" }
 nomi-vm = { path = "../nomi-vm" }
 
 [dev-dependencies]
+nomi-crypto = { path = "../nomi-crypto" }
+nomi-report = { path = "../nomi-report" }
+nomi-web = { path = "../nomi-web" }
 serde_json = "1"

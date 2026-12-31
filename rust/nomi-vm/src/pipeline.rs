@@ -16,8 +16,8 @@ use std::collections::VecDeque;
 
 use nomi_num::Int;
 use nomi_rt::{
-    graphemes, members, tuple, Bytes, Elements, Equality, Halt, List, Map, Seq, SeqKind, Shared,
-    Stack, Step, Str, Value,
+    graphemes, members, tuple, Bytes, Elements, Equality, Halt, List, Map, Record, Seq, SeqKind,
+    Shared, Stack, Step, Str, Value,
 };
 
 use crate::control::{decided, Outcome};
@@ -28,7 +28,7 @@ use crate::iter::VIEW;
 use crate::known::pipeline;
 use crate::native::Cx;
 use crate::range::{Along, Range, Steps, Walk};
-use crate::scope::{Callee, Runs};
+use crate::scope::Runs;
 use crate::task::Request;
 
 /// What a run comes to when it is asked for an element.
@@ -36,8 +36,8 @@ pub(crate) enum Out {
     Item(Value),
     /// There are no more. False says that a source stopped before its end.
     End(bool),
-    /// This runs first.
-    Call(Callee, Vec<Value>),
+    /// The call that [`Cx::asked`] answers runs first.
+    Call,
 }
 
 pub(crate) struct Pipeline {
@@ -192,8 +192,8 @@ enum Turn {
     Item(usize, Value),
     /// The node is over.
     End(usize, bool),
-    /// The node waits for an answer.
-    Call(usize, Callee, Vec<Value>),
+    /// The node waits for the answer of what it asked for ([`Cx::asks`]).
+    Call(usize),
 }
 
 fn list(items: impl IntoIterator<Item = Value, IntoIter: DoubleEndedIterator>) -> Value {
@@ -556,7 +556,8 @@ impl Pipeline {
                 Some(halt) if !pulled => (Runs::Failed(Box::new((walk, halt.clone()))), Vec::new()),
                 _ => (Runs::Paused(walk), vec![Value::Bool(false)]),
             };
-            return Ok(Settled::Out(Out::Call(runs.into(), args)));
+            cx.asks(runs.into(), args);
+            return Ok(Settled::Out(Out::Call));
         }
         if let Some(halt) = self.failing.take() {
             return Err(halt);
@@ -586,7 +587,8 @@ impl Pipeline {
             if self.turns >= REST {
                 self.resting = Some(turn);
                 let rest = Request::Rest(std::mem::take(&mut self.turns));
-                return Ok(Out::Call(Runs::Ask(Box::new(rest)).into(), Vec::new()));
+                cx.asks(Runs::Ask(Box::new(rest)).into(), Vec::new());
+                return Ok(Out::Call);
             }
             turn = match turn {
                 Turn::Ask(at) => self.asked(cx, at)?,
@@ -594,10 +596,10 @@ impl Pipeline {
                     Some(place) => self.item(cx, place, item)?,
                     None => return Ok(Out::Item(item)),
                 },
-                Turn::Call(at, callee, args) => {
+                Turn::Call(at) => {
                     self.turns = 0;
                     self.waiting = Some(at);
-                    return Ok(Out::Call(callee, args));
+                    return Ok(Out::Call);
                 }
                 Turn::End(at, done) => {
                     let to = self.close(at);
@@ -678,17 +680,22 @@ impl Pipeline {
                     0xD7FF => 0xE000,
                     _ => code + 1,
                 };
-                let record = next.as_record().ok_or_else(|| wrong("of no Codepoint"))?;
-                let after = record.clone().with([(0, Value::Int(after.into()))]);
-                Some(std::mem::replace(next, Value::Record(after)))
+                let given = next.clone();
+                let Value::Record(record) = next else {
+                    return Err(wrong("of no Codepoint"));
+                };
+                if let [codepoint] = Record::to_change(record).1 {
+                    *codepoint = Value::Int(after.into());
+                }
+                Some(given)
             }
             Stage::Range(walk) => {
                 let along = walk.step(None)?;
-                return self.along(at, along);
+                return self.along(cx, at, along);
             }
             Stage::StepBy(steps) => {
                 let along = steps.step(None)?;
-                return self.along(at, along);
+                return self.along(cx, at, along);
             }
             Stage::User {
                 source,
@@ -696,8 +703,9 @@ impl Pipeline {
                 walk,
             } => {
                 if let Some(paused) = walk.take() {
-                    let more = vec![Value::Bool(true)];
-                    return Ok(Turn::Call(at, Runs::Paused(paused).into(), more));
+                    let more = cx.args([Value::Bool(true)]);
+                    cx.asks(Runs::Paused(paused).into(), more);
+                    return Ok(Turn::Call(at));
                 }
                 let id = cx.world.walk();
                 let yields = function::yields(id);
@@ -705,10 +713,12 @@ impl Pipeline {
                     return Err(wrong("walked by no function"));
                 };
                 let runs = Runs::Walk(each_while.clone(), id);
-                return Ok(Turn::Call(at, runs.into(), vec![source.clone(), yields]));
+                let args = cx.args([source.clone(), yields]);
+                cx.asks(runs.into(), args);
+                return Ok(Turn::Call(at));
             }
             Stage::Repeat(value) => Some(value.clone()),
-            Stage::Iterate { state, step } => return call(at, step, vec![state.clone()]),
+            Stage::Iterate { state, step } => return call(cx, at, step, [state.clone()]),
             Stage::Concat { second } => {
                 let which = usize::from(*second);
                 return self.input(at, which);
@@ -726,9 +736,12 @@ impl Pipeline {
     }
 
     /// Goes on with what the walk along a range came to.
-    fn along(&mut self, at: usize, along: Along) -> Result<Turn, Halt> {
+    fn along(&mut self, cx: &mut Cx<'_>, at: usize, along: Along) -> Result<Turn, Halt> {
         Ok(match along {
-            Along::Ask(function, args) => call(at, &function, args)?,
+            Along::Ask(function, args) => {
+                cx.asks(function::runs(&function)?.into(), args);
+                Turn::Call(at)
+            }
             Along::Element(item) => Turn::Item(at, item),
             Along::Last(item) => {
                 self.node(at)?.finished = true;
@@ -742,12 +755,12 @@ impl Pipeline {
     fn item(&mut self, cx: &mut Cx<'_>, (at, which): Place, item: Value) -> Result<Turn, Halt> {
         let node = self.node(at)?;
         Ok(match &mut node.stage {
-            Stage::Map(function) => call(at, function, cx.args([item]))?,
+            Stage::Map(function) => call(cx, at, function, [item])?,
             Stage::Filter { function, held }
             | Stage::TakeWhile { function, held }
             | Stage::ChunkBy { function, held, .. } => {
                 *held = item.clone();
-                call(at, function, cx.args([item]))?
+                call(cx, at, function, [item])?
             }
             Stage::DropWhile {
                 function,
@@ -758,11 +771,11 @@ impl Pipeline {
                     return Ok(Turn::Item(at, item));
                 }
                 *held = item.clone();
-                call(at, function, cx.args([item]))?
+                call(cx, at, function, [item])?
             }
             Stage::FlatMap { .. } if which == 1 => Turn::Item(at, item),
-            Stage::FlatMap { function, .. } => call(at, function, cx.args([item]))?,
-            Stage::Scan { function, state } => call(at, function, cx.args([state.clone(), item]))?,
+            Stage::FlatMap { function, .. } => call(cx, at, function, [item])?,
+            Stage::Scan { function, state } => call(cx, at, function, [state.clone(), item])?,
             Stage::Take(left) => {
                 *left -= 1;
                 node.finished = *left == 0;
@@ -839,11 +852,11 @@ impl Pipeline {
         match &mut node.stage {
             Stage::Range(walk) => {
                 let along = walk.step(Some(answer))?;
-                return self.along(at, along);
+                return self.along(cx, at, along);
             }
             Stage::StepBy(steps) => {
                 let along = steps.step(Some(answer))?;
-                return self.along(at, along);
+                return self.along(cx, at, along);
             }
             // The walk is over.
             Stage::User { .. } => return Ok(Turn::End(at, decided(&answer)?)),
@@ -871,7 +884,8 @@ impl Pipeline {
                     Step::Call(func, args) => {
                         *held = item;
                         *comparing = Some(Box::new((new, walk)));
-                        Turn::Call(at, func.into(), args)
+                        cx.asks(func.into(), args);
+                        Turn::Call(at)
                     }
                     Step::Done(true) => {
                         run.push(item);
@@ -940,6 +954,12 @@ enum Settled {
     Turn(Turn),
 }
 
-fn call(at: usize, function: &Value, args: Vec<Value>) -> Result<Turn, Halt> {
-    Ok(Turn::Call(at, function::runs(function)?.into(), args))
+fn call<const N: usize>(
+    cx: &mut Cx<'_>,
+    at: usize,
+    function: &Value,
+    args: [Value; N],
+) -> Result<Turn, Halt> {
+    cx.asks_of(function, args)?;
+    Ok(Turn::Call(at))
 }

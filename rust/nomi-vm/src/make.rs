@@ -3,7 +3,7 @@
 use nomi_image::{Func, Make, MakeKind, SymbolId, Temp};
 use nomi_rt::{
     short_type_name, Halt, Layout, List, Map, Record, RecordKind, Shared, Str, TypeDesc, Value,
-    VariantDesc, VariantShape,
+    Values, VariantDesc, VariantShape,
 };
 
 use crate::collections::Puts;
@@ -37,7 +37,15 @@ pub(crate) enum Plan {
     /// not end.
     Range(Option<Temp>, Option<Temp>, bool),
     /// A copy of a record with these fields replaced.
-    Update(Temp, Vec<(Str, Temp)>),
+    Update(Temp, Vec<Change>),
+}
+
+/// A field that an update replaces.
+pub(crate) struct Change {
+    pub(crate) name: Str,
+    /// Where the static type keeps the field.
+    near: usize,
+    pub(crate) value: Temp,
 }
 
 impl Plan {
@@ -98,9 +106,14 @@ impl Plan {
                 if make.ops.len() != build.names.len() + 1 || repeats(&build.names) {
                     return Err(build.malformed());
                 }
-                let changes = make.ops.iter().skip(1).copied();
-                let changes = build.names.into_iter().zip(changes).collect();
-                Ok(Plan::Update(make.ops[0], changes))
+                let desc = build.dst.and_then(|ty| program.desc(ty));
+                let change = |(name, &value): (Str, &Temp)| Change {
+                    near: desc.and_then(|d| d.layout.index_of(&name)).unwrap_or(0),
+                    name,
+                    value,
+                };
+                let changes = build.names.into_iter().zip(&make.ops[1..]);
+                Ok(Plan::Update(make.ops[0], changes.map(change).collect()))
             }
             MakeKind::Vector => Ok(Plan::Vector(make.ops.to_vec())),
             MakeKind::Set => Ok(Plan::Set(make.ops.to_vec())),
@@ -129,7 +142,7 @@ impl Plan {
             }
             Plan::Range(start, stop, _) => start.iter_mut().chain(stop).for_each(see),
             Plan::Update(base, changes) => {
-                changes.iter_mut().for_each(|(_, change)| see(change));
+                changes.iter_mut().for_each(|change| see(&mut change.value));
                 see(base);
             }
         }
@@ -177,9 +190,8 @@ impl Plan {
                 cx.program.prelude.range(start, read(*stop)?, *inclusive)
             }
             Plan::Update(base, changes) => {
-                let given = changes.iter().map(|(_, change)| temps.take(*change));
-                let given = given.collect::<Result<Vec<_>, Halt>>()?;
-                let record = match temps.take(*base)? {
+                let values = Values::build(changes.len(), |at| temps.take(changes[at].value))?;
+                let mut record = match temps.take(*base)? {
                     Value::Record(r)
                         if matches!(r.desc().kind, RecordKind::Struct | RecordKind::Anon) =>
                     {
@@ -187,14 +199,15 @@ impl Plan {
                     }
                     other => return Err(Halt::malformed(format!("an update of {other:?}"))),
                 };
-                let change = |((name, _), value): (&(Str, Temp), Value)| {
-                    let index = record.layout().index_of(name);
-                    let missing = || no_field(name, &Value::Record(record.clone()));
-                    Ok((index.ok_or_else(missing)?, value))
-                };
-                let changes = changes.iter().zip(given).map(change);
-                let changes = changes.collect::<Result<Vec<_>, Halt>>()?;
-                Value::Record(record.with(changes))
+                let (layout, fields) = Record::to_change(&mut record);
+                for (change, value) in changes.iter().zip(values) {
+                    let at = layout.find(&change.name, change.near);
+                    match at.and_then(|at| fields.get_mut(at)) {
+                        Some(field) => *field = value,
+                        None => return Err(no_field(&change.name, &Value::Record(record))),
+                    }
+                }
+                Value::Record(record)
             }
         };
         Ok(Answer::Value(value))

@@ -320,6 +320,21 @@
 06-collections/in_test.nomi:noisy	ran
 06-collections/in_test.nomi:noisy	ran
 06-collections/lists_test.nomi:sum	ran
+06-collections/literal_evaluation_order_test.nomi:`must` failure Error	ran
+06-collections/literal_evaluation_order_test.nomi:leaves_a_list	ran
+06-collections/literal_evaluation_order_test.nomi:leaves_a_map	ran
+06-collections/literal_evaluation_order_test.nomi:marked	ran
+06-collections/literal_evaluation_order_test.nomi:marked	ran
+06-collections/literal_evaluation_order_test.nomi:marked	ran
+06-collections/literal_evaluation_order_test.nomi:marked	ran
+06-collections/literal_evaluation_order_test.nomi:marked	ran
+06-collections/literal_evaluation_order_test.nomi:marked	ran
+06-collections/literal_evaluation_order_test.nomi:marked	ran
+06-collections/literal_evaluation_order_test.nomi:marked	ran
+06-collections/literal_evaluation_order_test.nomi:marked	ran
+06-collections/literal_evaluation_order_test.nomi:marked	ran
+06-collections/literal_evaluation_order_test.nomi:marked	ran
+06-collections/literal_evaluation_order_test.nomi:stopped_by	ran
 06-collections/named_literals_test.nomi:depth_of	ran
 06-collections/nonempty_collections_test.nomi:Named.name for Cat	ran
 06-collections/nonempty_collections_test.nomi:names	ran
@@ -1373,6 +1388,7 @@
 12-derives-and-standard-interfaces/derives_test.nomi:use_off	ran
 12-derives-and-standard-interfaces/display_debug_test.nomi:Display.to_string for Greeter	ran
 12-derives-and-standard-interfaces/equality_bounds_test.nomi:Equatable.equal? for Tag	ran
+12-derives-and-standard-interfaces/equality_bounds_test.nomi:Hashable.hash for Tag	ran
 12-derives-and-standard-interfaces/equality_bounds_test.nomi:boxed?	ran
 12-derives-and-standard-interfaces/equality_bounds_test.nomi:digest	ran
 12-derives-and-standard-interfaces/equality_bounds_test.nomi:digest	ran
@@ -1455,6 +1471,17 @@
 13-iterators-and-pipes/element_ranges_test.nomi:prime?	ran
 13-iterators-and-pipes/infinite_test.nomi:Iter.each_while? for Countdown	ran
 13-iterators-and-pipes/iter_equality_test.nomi:reports?	ran
+13-iterators-and-pipes/iter_stops_test.nomi:Iter.each_while? for Countdown	ran
+13-iterators-and-pipes/iter_stops_test.nomi:Iter.each_while? for Pair<String>	ran
+13-iterators-and-pipes/iter_stops_test.nomi:Iter.each_while? for Three	ran
+13-iterators-and-pipes/iter_stops_test.nomi:Iter.each_while? for Tree	ran
+13-iterators-and-pipes/iter_stops_test.nomi:`must` failure Error	ran
+13-iterators-and-pipes/iter_stops_test.nomi:count_on?	ran
+13-iterators-and-pipes/iter_stops_test.nomi:first_two	ran
+13-iterators-and-pipes/iter_stops_test.nomi:node	ran
+13-iterators-and-pipes/iter_stops_test.nomi:seen_until_two	ran
+13-iterators-and-pipes/iter_stops_test.nomi:tree	ran
+13-iterators-and-pipes/iter_stops_test.nomi:walk_bound?	ran
 13-iterators-and-pipes/iter_test.nomi:Iter.each_while? for Tree	ran
 13-iterators-and-pipes/iter_test.nomi:leaf_node	ran
 13-iterators-and-pipes/iter_values_test.nomi:Equatable.equal? for Feed	ran
@@ -3700,6 +3727,13 @@ std/actors.nomi:Actor<Fake>.send_after	ran
 std/actors.nomi:Actor<Fake>.send_or_drop	ran
 std/actors.nomi:Actor<Fake>.stop	ran
 std/actors.nomi:Actor<Fake>.update	ran
+std/actors.nomi:Actor<Ids>.as_scope	ran
+std/actors.nomi:Actor<Ids>.new	ran
+std/actors.nomi:Actor<Ids>.send	ran
+std/actors.nomi:Actor<Ids>.send_after	ran
+std/actors.nomi:Actor<Ids>.send_or_drop	ran
+std/actors.nomi:Actor<Ids>.stop	ran
+std/actors.nomi:Actor<Ids>.update	ran
 std/actors.nomi:Actor<Int>.as_scope	ran
 std/actors.nomi:Actor<Int>.get	ran
 std/actors.nomi:Actor<Int>.get	ran
@@ -3715,6 +3749,13 @@ std/actors.nomi:Actor<Int>.stop	ran
 std/actors.nomi:Actor<Int>.update	ran
 std/actors.nomi:Actor<Int>.wait	ran
 std/actors.nomi:Actor<Int>.wait default 2	ran
+std/actors.nomi:Actor<Kvs>.as_scope	ran
+std/actors.nomi:Actor<Kvs>.new	ran
+std/actors.nomi:Actor<Kvs>.send	ran
+std/actors.nomi:Actor<Kvs>.send_after	ran
+std/actors.nomi:Actor<Kvs>.send_or_drop	ran
+std/actors.nomi:Actor<Kvs>.stop	ran
+std/actors.nomi:Actor<Kvs>.update	ran
 std/actors.nomi:Actor<Link>.as_scope	ran
 std/actors.nomi:Actor<Link>.get	ran
 std/actors.nomi:Actor<Link>.new	ran
@@ -3766,6 +3807,13 @@ std/actors.nomi:Actor<List<Int>>.send_after	ran
 std/actors.nomi:Actor<List<Int>>.send_or_drop	ran
 std/actors.nomi:Actor<List<Int>>.stop	ran
 std/actors.nomi:Actor<List<Int>>.update	ran
+std/actors.nomi:Actor<List<List<Int>>>.as_scope	ran
+std/actors.nomi:Actor<List<List<Int>>>.new	ran
+std/actors.nomi:Actor<List<List<Int>>>.send	ran
+std/actors.nomi:Actor<List<List<Int>>>.send_after	ran
+std/actors.nomi:Actor<List<List<Int>>>.send_or_drop	ran
+std/actors.nomi:Actor<List<List<Int>>>.stop	ran
+std/actors.nomi:Actor<List<List<Int>>>.update	ran
 std/actors.nomi:Actor<List<Received>>.as_scope	ran
 std/actors.nomi:Actor<List<Received>>.get	ran
 std/actors.nomi:Actor<List<Received>>.new	ran
@@ -3802,6 +3850,20 @@ std/actors.nomi:Actor<List<String>>.wait default 2	ran
 std/actors.nomi:Actor<List<String>>.wait default 2	ran
 std/actors.nomi:Actor<List<String>>.wait default 2	ran
 std/actors.nomi:Actor<List<String>>.wait default 2	ran
+std/actors.nomi:Actor<Map<Int, Int>>.as_scope	ran
+std/actors.nomi:Actor<Map<Int, Int>>.new	ran
+std/actors.nomi:Actor<Map<Int, Int>>.send	ran
+std/actors.nomi:Actor<Map<Int, Int>>.send_after	ran
+std/actors.nomi:Actor<Map<Int, Int>>.send_or_drop	ran
+std/actors.nomi:Actor<Map<Int, Int>>.stop	ran
+std/actors.nomi:Actor<Map<Int, Int>>.update	ran
+std/actors.nomi:Actor<Map<Int, List<Int>>>.as_scope	ran
+std/actors.nomi:Actor<Map<Int, List<Int>>>.new	ran
+std/actors.nomi:Actor<Map<Int, List<Int>>>.send	ran
+std/actors.nomi:Actor<Map<Int, List<Int>>>.send_after	ran
+std/actors.nomi:Actor<Map<Int, List<Int>>>.send_or_drop	ran
+std/actors.nomi:Actor<Map<Int, List<Int>>>.stop	ran
+std/actors.nomi:Actor<Map<Int, List<Int>>>.update	ran
 std/actors.nomi:Actor<Map<Int, WebSocket>>.as_scope	ran
 std/actors.nomi:Actor<Map<Int, WebSocket>>.new	ran
 std/actors.nomi:Actor<Map<Int, WebSocket>>.new default 3	ran
@@ -3864,6 +3926,13 @@ std/actors.nomi:Actor<Option<Result<Unit, Error>>>.send_after	ran
 std/actors.nomi:Actor<Option<Result<Unit, Error>>>.send_or_drop	ran
 std/actors.nomi:Actor<Option<Result<Unit, Error>>>.stop	ran
 std/actors.nomi:Actor<Option<Result<Unit, Error>>>.update	ran
+std/actors.nomi:Actor<Row>.as_scope	ran
+std/actors.nomi:Actor<Row>.new	ran
+std/actors.nomi:Actor<Row>.send	ran
+std/actors.nomi:Actor<Row>.send_after	ran
+std/actors.nomi:Actor<Row>.send_or_drop	ran
+std/actors.nomi:Actor<Row>.stop	ran
+std/actors.nomi:Actor<Row>.update	ran
 std/actors.nomi:Actor<Running>.as_scope	ran
 std/actors.nomi:Actor<Running>.get	ran
 std/actors.nomi:Actor<Running>.new	ran
@@ -3883,6 +3952,13 @@ std/actors.nomi:Actor<Scheduling>.send_after	ran
 std/actors.nomi:Actor<Scheduling>.send_or_drop	ran
 std/actors.nomi:Actor<Scheduling>.stop	ran
 std/actors.nomi:Actor<Scheduling>.update	ran
+std/actors.nomi:Actor<Set<Int>>.as_scope	ran
+std/actors.nomi:Actor<Set<Int>>.new	ran
+std/actors.nomi:Actor<Set<Int>>.send	ran
+std/actors.nomi:Actor<Set<Int>>.send_after	ran
+std/actors.nomi:Actor<Set<Int>>.send_or_drop	ran
+std/actors.nomi:Actor<Set<Int>>.stop	ran
+std/actors.nomi:Actor<Set<Int>>.update	ran
 std/actors.nomi:Actor<State>.as_scope	ran
 std/actors.nomi:Actor<State>.get	ran
 std/actors.nomi:Actor<State>.get	ran
@@ -3922,6 +3998,13 @@ std/actors.nomi:Actor<String>.send_after	ran
 std/actors.nomi:Actor<String>.send_or_drop	ran
 std/actors.nomi:Actor<String>.stop	ran
 std/actors.nomi:Actor<String>.update	ran
+std/actors.nomi:Actor<Team>.as_scope	ran
+std/actors.nomi:Actor<Team>.new	ran
+std/actors.nomi:Actor<Team>.send	ran
+std/actors.nomi:Actor<Team>.send_after	ran
+std/actors.nomi:Actor<Team>.send_or_drop	ran
+std/actors.nomi:Actor<Team>.stop	ran
+std/actors.nomi:Actor<Team>.update	ran
 std/actors.nomi:Actor<Unit>.as_scope	ran
 std/actors.nomi:Actor<Unit>.new	ran
 std/actors.nomi:Actor<Unit>.new default 3	ran
@@ -3931,30 +4014,46 @@ std/actors.nomi:Actor<Unit>.send_after	ran
 std/actors.nomi:Actor<Unit>.send_or_drop	ran
 std/actors.nomi:Actor<Unit>.stop	ran
 std/actors.nomi:Actor<Unit>.update	ran
+std/actors.nomi:Actor<Vector<Int>>.as_scope	ran
+std/actors.nomi:Actor<Vector<Int>>.new	ran
+std/actors.nomi:Actor<Vector<Int>>.send	ran
+std/actors.nomi:Actor<Vector<Int>>.send_after	ran
+std/actors.nomi:Actor<Vector<Int>>.send_or_drop	ran
+std/actors.nomi:Actor<Vector<Int>>.stop	ran
+std/actors.nomi:Actor<Vector<Int>>.update	ran
 std/actors.nomi:Debug.inspect for Actor<(Int, Int)>	ran
 std/actors.nomi:Debug.inspect for Actor<Bool>	ran
 std/actors.nomi:Debug.inspect for Actor<Claiming>	ran
 std/actors.nomi:Debug.inspect for Actor<Fake>	ran
+std/actors.nomi:Debug.inspect for Actor<Ids>	ran
 std/actors.nomi:Debug.inspect for Actor<Int>	ran
+std/actors.nomi:Debug.inspect for Actor<Kvs>	ran
 std/actors.nomi:Debug.inspect for Actor<Link>	ran
 std/actors.nomi:Debug.inspect for Actor<List<Conn>>	ran
 std/actors.nomi:Debug.inspect for Actor<List<Duration>>	ran
 std/actors.nomi:Debug.inspect for Actor<List<Fake>>	ran
 std/actors.nomi:Debug.inspect for Actor<List<Int>>	ran
+std/actors.nomi:Debug.inspect for Actor<List<List<Int>>>	ran
 std/actors.nomi:Debug.inspect for Actor<List<Received>>	ran
 std/actors.nomi:Debug.inspect for Actor<List<Statement>>	ran
 std/actors.nomi:Debug.inspect for Actor<List<String>>	ran
+std/actors.nomi:Debug.inspect for Actor<Map<Int, Int>>	ran
+std/actors.nomi:Debug.inspect for Actor<Map<Int, List<Int>>>	ran
 std/actors.nomi:Debug.inspect for Actor<Map<Int, WebSocket>>	ran
 std/actors.nomi:Debug.inspect for Actor<Node>	ran
 std/actors.nomi:Debug.inspect for Actor<Option<Actor>>	ran
 std/actors.nomi:Debug.inspect for Actor<Option<Int>>	ran
 std/actors.nomi:Debug.inspect for Actor<Option<Result<Int, Error>>>	ran
 std/actors.nomi:Debug.inspect for Actor<Option<Result<Unit, Error>>>	ran
+std/actors.nomi:Debug.inspect for Actor<Row>	ran
 std/actors.nomi:Debug.inspect for Actor<Running>	ran
 std/actors.nomi:Debug.inspect for Actor<Scheduling>	ran
+std/actors.nomi:Debug.inspect for Actor<Set<Int>>	ran
 std/actors.nomi:Debug.inspect for Actor<State>	ran
 std/actors.nomi:Debug.inspect for Actor<String>	ran
+std/actors.nomi:Debug.inspect for Actor<Team>	ran
 std/actors.nomi:Debug.inspect for Actor<Unit>	ran
+std/actors.nomi:Debug.inspect for Actor<Vector<Int>>	ran
 std/actors.nomi:Display.to_string for Error	ran
 std/actors.nomi:answer	ran
 std/actors.nomi:answer	ran
@@ -4004,6 +4103,33 @@ std/actors.nomi:answer	ran
 std/actors.nomi:answer	ran
 std/actors.nomi:answer	ran
 std/actors.nomi:answer	ran
+std/actors.nomi:answer	ran
+std/actors.nomi:answer	ran
+std/actors.nomi:answer	ran
+std/actors.nomi:answer	ran
+std/actors.nomi:answer	ran
+std/actors.nomi:answer	ran
+std/actors.nomi:answer	ran
+std/actors.nomi:answer	ran
+std/actors.nomi:answer	ran
+std/actors.nomi:answer	ran
+std/actors.nomi:answer	ran
+std/actors.nomi:answer	ran
+std/actors.nomi:answer	ran
+std/actors.nomi:answer	ran
+std/actors.nomi:answer	ran
+std/actors.nomi:answer	ran
+std/actors.nomi:answer	ran
+std/actors.nomi:answer	ran
+std/actors.nomi:answered	ran
+std/actors.nomi:answered	ran
+std/actors.nomi:answered	ran
+std/actors.nomi:answered	ran
+std/actors.nomi:answered	ran
+std/actors.nomi:answered	ran
+std/actors.nomi:answered	ran
+std/actors.nomi:answered	ran
+std/actors.nomi:answered	ran
 std/actors.nomi:answered	ran
 std/actors.nomi:answered	ran
 std/actors.nomi:answered	ran
@@ -4085,6 +4211,24 @@ std/actors.nomi:arrived	ran
 std/actors.nomi:arrived	ran
 std/actors.nomi:arrived	ran
 std/actors.nomi:arrived	ran
+std/actors.nomi:arrived	ran
+std/actors.nomi:arrived	ran
+std/actors.nomi:arrived	ran
+std/actors.nomi:arrived	ran
+std/actors.nomi:arrived	ran
+std/actors.nomi:arrived	ran
+std/actors.nomi:arrived	ran
+std/actors.nomi:arrived	ran
+std/actors.nomi:arrived	ran
+std/actors.nomi:attempted	ran
+std/actors.nomi:attempted	ran
+std/actors.nomi:attempted	ran
+std/actors.nomi:attempted	ran
+std/actors.nomi:attempted	ran
+std/actors.nomi:attempted	ran
+std/actors.nomi:attempted	ran
+std/actors.nomi:attempted	ran
+std/actors.nomi:attempted	ran
 std/actors.nomi:attempted	ran
 std/actors.nomi:attempted	ran
 std/actors.nomi:attempted	ran
@@ -4176,6 +4320,15 @@ std/actors.nomi:attempted default 2	ran
 std/actors.nomi:attempted default 2	ran
 std/actors.nomi:attempted default 2	ran
 std/actors.nomi:attempted default 2	ran
+std/actors.nomi:call	ran
+std/actors.nomi:call	ran
+std/actors.nomi:call	ran
+std/actors.nomi:call	ran
+std/actors.nomi:call	ran
+std/actors.nomi:call	ran
+std/actors.nomi:call	ran
+std/actors.nomi:call	ran
+std/actors.nomi:call	ran
 std/actors.nomi:call	ran
 std/actors.nomi:call	ran
 std/actors.nomi:call	ran
@@ -4338,6 +4491,33 @@ std/actors.nomi:hold	ran
 std/actors.nomi:hold	ran
 std/actors.nomi:hold	ran
 std/actors.nomi:hold	ran
+std/actors.nomi:hold	ran
+std/actors.nomi:hold	ran
+std/actors.nomi:hold	ran
+std/actors.nomi:hold	ran
+std/actors.nomi:hold	ran
+std/actors.nomi:hold	ran
+std/actors.nomi:hold	ran
+std/actors.nomi:hold	ran
+std/actors.nomi:hold	ran
+std/actors.nomi:kept_on_trap	ran
+std/actors.nomi:kept_on_trap	ran
+std/actors.nomi:kept_on_trap	ran
+std/actors.nomi:kept_on_trap	ran
+std/actors.nomi:kept_on_trap	ran
+std/actors.nomi:kept_on_trap	ran
+std/actors.nomi:kept_on_trap	ran
+std/actors.nomi:kept_on_trap	ran
+std/actors.nomi:kept_on_trap	ran
+std/actors.nomi:kept_on_trap	ran
+std/actors.nomi:kept_on_trap	ran
+std/actors.nomi:kept_on_trap	ran
+std/actors.nomi:kept_on_trap	ran
+std/actors.nomi:kept_on_trap	ran
+std/actors.nomi:kept_on_trap	ran
+std/actors.nomi:kept_on_trap	ran
+std/actors.nomi:kept_on_trap	ran
+std/actors.nomi:kept_on_trap	ran
 std/actors.nomi:kept_on_trap	ran
 std/actors.nomi:kept_on_trap	ran
 std/actors.nomi:kept_on_trap	ran
@@ -4412,6 +4592,24 @@ std/actors.nomi:queued	ran
 std/actors.nomi:queued	ran
 std/actors.nomi:queued	ran
 std/actors.nomi:queued	ran
+std/actors.nomi:queued	ran
+std/actors.nomi:queued	ran
+std/actors.nomi:queued	ran
+std/actors.nomi:queued	ran
+std/actors.nomi:queued	ran
+std/actors.nomi:queued	ran
+std/actors.nomi:queued	ran
+std/actors.nomi:queued	ran
+std/actors.nomi:queued	ran
+std/actors.nomi:refuse_waiting	ran
+std/actors.nomi:refuse_waiting	ran
+std/actors.nomi:refuse_waiting	ran
+std/actors.nomi:refuse_waiting	ran
+std/actors.nomi:refuse_waiting	ran
+std/actors.nomi:refuse_waiting	ran
+std/actors.nomi:refuse_waiting	ran
+std/actors.nomi:refuse_waiting	ran
+std/actors.nomi:refuse_waiting	ran
 std/actors.nomi:refuse_waiting	ran
 std/actors.nomi:refuse_waiting	ran
 std/actors.nomi:refuse_waiting	ran
@@ -4460,6 +4658,24 @@ std/actors.nomi:sent	ran
 std/actors.nomi:sent	ran
 std/actors.nomi:sent	ran
 std/actors.nomi:sent	ran
+std/actors.nomi:sent	ran
+std/actors.nomi:sent	ran
+std/actors.nomi:sent	ran
+std/actors.nomi:sent	ran
+std/actors.nomi:sent	ran
+std/actors.nomi:sent	ran
+std/actors.nomi:sent	ran
+std/actors.nomi:sent	ran
+std/actors.nomi:sent	ran
+std/actors.nomi:settled	ran
+std/actors.nomi:settled	ran
+std/actors.nomi:settled	ran
+std/actors.nomi:settled	ran
+std/actors.nomi:settled	ran
+std/actors.nomi:settled	ran
+std/actors.nomi:settled	ran
+std/actors.nomi:settled	ran
+std/actors.nomi:settled	ran
 std/actors.nomi:settled	ran
 std/actors.nomi:settled	ran
 std/actors.nomi:settled	ran
@@ -4508,6 +4724,24 @@ std/actors.nomi:shut	ran
 std/actors.nomi:shut	ran
 std/actors.nomi:shut	ran
 std/actors.nomi:shut	ran
+std/actors.nomi:shut	ran
+std/actors.nomi:shut	ran
+std/actors.nomi:shut	ran
+std/actors.nomi:shut	ran
+std/actors.nomi:shut	ran
+std/actors.nomi:shut	ran
+std/actors.nomi:shut	ran
+std/actors.nomi:shut	ran
+std/actors.nomi:shut	ran
+std/actors.nomi:still_waiting?	ran
+std/actors.nomi:still_waiting?	ran
+std/actors.nomi:still_waiting?	ran
+std/actors.nomi:still_waiting?	ran
+std/actors.nomi:still_waiting?	ran
+std/actors.nomi:still_waiting?	ran
+std/actors.nomi:still_waiting?	ran
+std/actors.nomi:still_waiting?	ran
+std/actors.nomi:still_waiting?	ran
 std/actors.nomi:still_waiting?	ran
 std/actors.nomi:still_waiting?	ran
 std/actors.nomi:still_waiting?	ran
@@ -4556,6 +4790,24 @@ std/actors.nomi:tried	ran
 std/actors.nomi:tried	ran
 std/actors.nomi:tried	ran
 std/actors.nomi:tried	ran
+std/actors.nomi:tried	ran
+std/actors.nomi:tried	ran
+std/actors.nomi:tried	ran
+std/actors.nomi:tried	ran
+std/actors.nomi:tried	ran
+std/actors.nomi:tried	ran
+std/actors.nomi:tried	ran
+std/actors.nomi:tried	ran
+std/actors.nomi:tried	ran
+std/actors.nomi:unasked	ran
+std/actors.nomi:unasked	ran
+std/actors.nomi:unasked	ran
+std/actors.nomi:unasked	ran
+std/actors.nomi:unasked	ran
+std/actors.nomi:unasked	ran
+std/actors.nomi:unasked	ran
+std/actors.nomi:unasked	ran
+std/actors.nomi:unasked	ran
 std/actors.nomi:unasked	ran
 std/actors.nomi:unasked	ran
 std/actors.nomi:unasked	ran
@@ -4615,6 +4867,15 @@ std/actors.nomi:without	LINKING: a declaration this module did not retain
 std/actors.nomi:without	LINKING: a declaration this module did not retain
 std/actors.nomi:without	LINKING: a declaration this module did not retain
 std/actors.nomi:without	LINKING: a declaration this module did not retain
+std/actors.nomi:without	ran
+std/actors.nomi:without	ran
+std/actors.nomi:without	ran
+std/actors.nomi:without	ran
+std/actors.nomi:without	ran
+std/actors.nomi:without	ran
+std/actors.nomi:without	ran
+std/actors.nomi:without	ran
+std/actors.nomi:without	ran
 std/actors.nomi:without	ran
 std/actors.nomi:without	ran
 std/actors.nomi:without	ran
@@ -4636,6 +4897,7 @@ std/cipher.nomi:Debug.inspect for Key	ran
 std/cipher.nomi:Display.to_string for Algorithm	ran
 std/cipher.nomi:Display.to_string for Error	ran
 std/cipher.nomi:Equatable.equal? for Key	ran
+std/cipher.nomi:Hashable.hash for Key	ran
 std/cipher.nomi:Key.algorithm	ran
 std/cipher.nomi:Key.expose	ran
 std/cipher.nomi:Key.from_bytes	ran
@@ -5883,6 +6145,8 @@ std/phrase.nomi:Debug.inspect for Noun	ran
 std/phrase.nomi:Debug.inspect for Phrase	ran
 std/phrase.nomi:Equatable.equal? for Argument	ran
 std/phrase.nomi:Equatable.equal? for Noun	ran
+std/phrase.nomi:Hashable.hash for Argument	ran
+std/phrase.nomi:Hashable.hash for Noun	ran
 std/phrase.nomi:Localize.localize for Noun	ran
 std/phrase.nomi:Localize.localize for Phrase	ran
 std/phrase.nomi:Phrase.format	ran

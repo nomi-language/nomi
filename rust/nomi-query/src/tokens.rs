@@ -32,6 +32,8 @@ pub enum TokenKind {
     /// A `type`, a `subtype`, an alias, a type of the host or a type parameter.
     Type,
     Interface,
+    /// A module, or a directory of them.
+    Module,
     Parameter,
     Binding,
     Once,
@@ -49,9 +51,8 @@ pub enum TokenKind {
 }
 
 /// The names of `file`, in the order of the text. The grammar of an editor
-/// knows a field and a module by where they stand, so those are left out, and
-/// `self`, a local that starts with `_`, and the word `in`, which stands for
-/// `Contains`.
+/// knows a field by where it stands, so those are left out, and `self`, a local
+/// that starts with `_`, and the word `in`, which stands for `Contains`.
 pub fn tokens(program: &Program, sources: &Sources, file: FileId) -> Vec<Token> {
     let mut found: BTreeMap<Pos, TokenKind> = BTreeMap::new();
     let mut add = |pos: Pos, kind: Option<TokenKind>| {
@@ -177,7 +178,8 @@ fn kind_of(program: &Program, means: Means) -> Option<TokenKind> {
         Means::Local(local) => Some(kind_of_local(program.locals[local].kind)),
         Means::Param(_) => Some(TokenKind::Type),
         Means::Old => Some(TokenKind::Old),
-        Means::Module(_) | Means::Directory(_) | Means::Field { .. } | Means::Wildcard => None,
+        Means::Module(_) | Means::Directory(_) => Some(TokenKind::Module),
+        Means::Field { .. } | Means::Wildcard => None,
     }
 }
 

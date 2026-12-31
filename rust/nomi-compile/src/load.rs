@@ -53,6 +53,22 @@ pub fn project(root: &Path, settings: &Settings) -> Result<Project, Problem> {
     Project::load(root, settings)
 }
 
+/// The root of the package that the one at `root` calls `name`.
+pub fn package_root(
+    root: &Path,
+    name: &str,
+    settings: &Settings,
+) -> Result<Option<PathBuf>, String> {
+    let own = Manifest::load(root, settings);
+    if own.is_ok_and(|x| x.is_some_and(|x| x.name == name)) {
+        return Ok(Some(root.to_path_buf()));
+    }
+    let project = project(root, settings).map_err(|why| why.to_string())?;
+    let key = project.own().names.get(name).filter(|x| !x.is_empty());
+    let found = key.and_then(|x| project.packages.iter().find(|y| y.key == *x));
+    Ok(found.map(|x| x.root.clone()))
+}
+
 /// Why a program's files are not read.
 pub enum Unread {
     /// What is wrong with the text of a file, the first of them at the path.

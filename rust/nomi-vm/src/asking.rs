@@ -112,9 +112,9 @@ impl Asking {
     }
 
     /// What a sequence came to, as the answer of a function.
-    fn came(cx: &Cx<'_>, out: Out) -> Came {
+    fn came(cx: &mut Cx<'_>, out: Out) -> Came {
         let chunk = match out {
-            Out::Call(callee, args) => return Came::Later(Step::Call(callee, args)),
+            Out::Call => return cx.asked().map_or_else(Came::Failed, Came::Later),
             Out::Item(chunk) => Some(chunk),
             Out::End(_) => None,
         };

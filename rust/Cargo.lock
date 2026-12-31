@@ -1175,15 +1175,18 @@ dependencies = [
  "nomi-cache",
  "nomi-check",
  "nomi-compile",
+ "nomi-crypto",
  "nomi-dap",
  "nomi-host",
  "nomi-lsp",
  "nomi-mcp",
  "nomi-phrase",
  "nomi-project",
+ "nomi-report",
  "nomi-syntax",
  "nomi-text",
  "nomi-vm",
+ "nomi-web",
  "serde_json",
 ]
 
@@ -1507,6 +1510,30 @@ version = "0.0.0"
 dependencies = [
  "sha2 0.11.3",
  "wasmtime",
+]
+
+[[package]]
+name = "nomi-web"
+version = "0.0.0"
+dependencies = [
+ "nomi-check",
+ "nomi-compile",
+ "nomi-complete",
+ "nomi-crypto",
+ "nomi-effects",
+ "nomi-format",
+ "nomi-host",
+ "nomi-hover",
+ "nomi-lsp",
+ "nomi-num",
+ "nomi-project",
+ "nomi-query",
+ "nomi-report",
+ "nomi-rt",
+ "nomi-syntax",
+ "nomi-text",
+ "nomi-vm",
+ "serde_json",
 ]
 
 [[package]]

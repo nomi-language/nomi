@@ -1,0 +1,26 @@
+[package]
+name = "nomi-web"
+version = "0.0.0"
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+nomi-check = { path = "../nomi-check" }
+nomi-compile = { path = "../nomi-compile" }
+nomi-complete = { path = "../nomi-complete" }
+nomi-crypto = { path = "../nomi-crypto" }
+nomi-effects = { path = "../nomi-effects" }
+nomi-format = { path = "../nomi-format" }
+nomi-host = { path = "../nomi-host" }
+nomi-hover = { path = "../nomi-hover" }
+nomi-lsp = { path = "../nomi-lsp" }
+nomi-num = { path = "../nomi-num" }
+nomi-project = { path = "../nomi-project" }
+nomi-query = { path = "../nomi-query" }
+nomi-report = { path = "../nomi-report" }
+nomi-rt = { path = "../nomi-rt" }
+nomi-syntax = { path = "../nomi-syntax" }
+nomi-text = { path = "../nomi-text" }
+nomi-vm = { path = "../nomi-vm" }
+serde_json = "1"

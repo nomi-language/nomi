@@ -206,7 +206,17 @@ NOMI_REGENERATE_EXPECTATIONS=1 go test ./cmd/nomi-docgen -run TestReferenceInter
 NOMI_REGENERATE_EXPECTATIONS=1 go test ./internal/vm -run TestIRImage_DecodedProgramsMatchTheCommittedRecords -count=1
 ```
 
-`scripts/refresh-records.sh` runs the four in that order, keeps each run's
+The Rust compiler and engine check the four files of the first command too, and
+write them with `NOMI_REGENERATE_EXPECTATIONS=1`. `NOMI_EXPECT` says which
+records: `all`, or parts such as `corpus:02-testing/ stdlib:lists tour:40`
+([harnesses](docs/contributing/harnesses.md#golden-files)):
+
+```sh
+NOMI_EXPECT=all cargo test --release --manifest-path rust/Cargo.toml -p nomi-cli --test expect -- --nocapture
+```
+
+`scripts/refresh-records.sh` runs the four in that order, with the Rust
+write after the first, keeps each run's
 whole output in a log and prints a failed run's failing tests and its
 log's path. Run the last after the `internal/expectation` command, since it reads
 `corpus.expect`.

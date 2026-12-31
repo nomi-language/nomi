@@ -1525,6 +1525,22 @@ prompts and the editing of a line are not compared. The Rust REPL's own tests
 (`rust/nomi-cli/src/repl/editor/tests.rs`) type keys at its editor and check the
 line, the history file and what a terminal shows.
 
+### The site's bundle
+
+The crate `nomi-web` is the compiler, the engine and the editors' help as one
+WebAssembly module for the pages of the site, with the script that loads it. The
+site does not use it: `tour/public` holds what `scripts/build-tour-wasm.sh`
+builds from Go. This builds the module and its script into
+`tour/.wasm-build-rs`, and needs the target `wasm32-wasip1`:
+
+```sh
+scripts/build-tour-wasm-rs.sh
+```
+
+`page.mjs` there gives a worker the functions of `cmd/nomi-wasm` and
+`cmd/nomi-draw`, with their names and answers. Its crate doc says how a request
+reaches the module. `std::wasm`, and so `sqlite`, does not run in it.
+
 ## Golden files
 
 `testdata/expectations/*.expect` hold the
@@ -1535,6 +1551,32 @@ reference editor (a `//!` prompt as its reference page renders and runs it)
 with its outcome. The VM's output must match them byte for byte. The commands
 that regenerate them, and the rules for a changed record, are in `AGENTS.md`
 ("Golden files").
+
+Two harnesses own `corpus.expect`, `stdlib.expect`, `failure.expect` and
+`tour.expect`: `internal/expectation` in Go, and `rust/nomi-cli/tests/expect`,
+which compiles and runs the same programs with the Rust compiler and engine and
+writes the same bytes. `nomi_web::block` reads the files of a tour block, for it
+and for the site's module. The Rust harness runs what `NOMI_EXPECT` names, and
+without it only checks that each file is well formed. From the repository root,
+all four files whole:
+
+```sh
+NOMI_EXPECT=all cargo test --release --manifest-path rust/Cargo.toml -p nomi-cli --test expect -- --nocapture
+```
+
+A part is a file, a file and the start of its records' names, or a file and how
+many of its records to take from the whole of it. Several have spaces between:
+
+```sh
+NOMI_EXPECT='corpus:02-testing/ stdlib:lists failure tour:40' cargo test --release --manifest-path rust/Cargo.toml -p nomi-cli --test expect -- --nocapture
+```
+
+With `NOMI_REGENERATE_EXPECTATIONS=1` it writes the records that `NOMI_EXPECT`
+names and leaves the others of the file as they are. `NOMI_EXPECT_DIR` names a
+directory with copies of the files to use in their place. A program that the
+compiler or the engine cannot run fails the check, and a file that would hold it
+is not written. The failing fixtures are listed only by their records, so a new
+one is added by its name: `NOMI_EXPECT=failure:<file>.nomi`, written.
 
 The other golden files are described where their tests
 are: `vm-corpus-programs.txt` and `vm-corpus-reports.txt`
