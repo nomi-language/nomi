@@ -1200,6 +1200,7 @@ dependencies = [
  "nomi-vm",
  "nomi-web",
  "serde_json",
+ "sha1",
 ]
 
 [[package]]

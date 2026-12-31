@@ -1,0 +1,75 @@
+import
+    std::duration.Duration
+    std::http.{self, Body, Client, Listener, Request, Response, Server, Status}
+    std::http::testing
+    std::io.{self, Writer}
+    std::tasks.Task
+    std::timer
+    std::url.Url
+    std::websocket.{self, Message, WebSocket}
+end
+
+struct App
+    web: ConcurrentScope
+end
+
+fn boot(startup: Startup) -> Result<App, String>
+    Ok(App{web: Startup.scope(startup)})
+end
+
+fn handle(request: Request) -> Response
+    case request.url.path
+        "/slow" ->
+            timer.sleep(Duration.seconds(30))
+            Response{body: Body.Text("late")}
+
+        "/long" ->
+            Response{
+                body: Body.Produce(fn w ->
+                    try Writer.print(w, "first ")
+                    try Writer.flush(w)
+                    timer.sleep(Duration.milliseconds(300))
+                    Writer.print(w, "last")
+                end),
+            }
+
+        "/socket" ->
+            websocket.accept(request, fn ws ->
+                timer.sleep(Duration.milliseconds(300))
+                _ = WebSocket.send_text(ws, "still here")
+            end)
+
+        _ ->
+            Response{body: Body.Text("fast")}
+    end
+end
+
+// show is a response on one line, each newline of its body a "|".
+fn show(path: String, response: Response) -> String
+    "${path} ${Status.code(response.status)} ${String.replace(must Response.text(response), "\n", "|")}"
+end
+
+fn main()
+    limited = Server{request_timeout: Some(Duration.milliseconds(100))}
+    listener = must http.listen({..limited, address: "127.0.0.1:0"})
+    _ = Task.spawn(App.web, fn -> http.serve(listener, handle, App.web))
+    base = "http://${Listener.address(listener)}"
+
+    Iter.each(["/slow", "/fast", "/long"], fn path ->
+        io.print("serve ${show(path, must http.get(must Url.parse("${base}${path}")))}")
+    end)
+
+    Listener.shutdown(listener)
+
+    testing.with_server(handle, server: limited, fn server ->
+        Iter.each(["/slow", "/fast", "/long"], fn path ->
+            url = must Url.resolve_text(server.url, path)
+            io.print("with_server ${show(path, must Client.get(server.client, url))}")
+        end)
+
+        ws = must websocket.connect(must Url.parse("ws://${server.url.host}/socket"))
+        reply = WebSocket.receive(ws)
+        _ = WebSocket.close(ws)
+        io.print("socket ${reply == Ok(Some(Message.Text("still here")))}")
+    end)
+end

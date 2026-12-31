@@ -1,0 +1,104 @@
+// A server of WebSockets whose frames a test writes and reads. It says how each
+// connection ended.
+import
+    std::duration.Duration
+    std::http.{self, Headers, Listener, Request, Response, Server}
+    std::io
+    std::tasks.Task
+    std::websocket.{self, AcceptOptions, Error, WebSocket}
+end
+
+struct App
+    web: ConcurrentScope
+end
+
+fn boot(startup: Startup) -> Result<App, String>
+    Ok(App{web: Startup.scope(startup)})
+end
+
+fn said(result: Result<Unit, Error>) -> String
+    case result
+        Ok(_)  -> "ok"
+        Err(e) -> "${e}"
+    end
+end
+
+fn echo(ws: WebSocket) -> Unit
+    ended = WebSocket.each(ws, fn message -> _ = WebSocket.send(ws, message))
+    io.print("ended ${said(ended)}")
+end
+
+fn handle(request: Request) -> Response
+    case request.url.path
+        "/small" ->
+            websocket.accept(request, AcceptOptions{max_message_size: 10}, echo)
+
+        "/packed" ->
+            websocket.accept(request, AcceptOptions{compress: True}, echo)
+
+        "/packed-mega" ->
+            websocket.accept(
+                request,
+                AcceptOptions{compress: True, max_message_size: 1_048_576},
+                echo,
+            )
+
+        "/idle" ->
+            websocket.accept(
+                request,
+                AcceptOptions{idle_timeout: Some(Duration.milliseconds(30))},
+                echo,
+            )
+
+        "/pings" ->
+            options = AcceptOptions{
+                ping_interval: Some(Duration.milliseconds(10)),
+                idle_timeout:  Some(Duration.milliseconds(500)),
+            }
+
+            websocket.accept(request, options, echo)
+
+        "/chat" ->
+            options = AcceptOptions{protocols: ["v2", "v1"], headers: Headers[("X-A", "1")]}
+            websocket.accept(request, options, echo)
+
+        "/leaves" ->
+            websocket.accept(request, fn ws ->
+                io.print("closed ${said(WebSocket.close(ws, 4000, "done"))}")
+            end)
+
+        // One task receives while another closes.
+        "/two" ->
+            websocket.accept(request, fn ws ->
+                concurrent scope
+                    receives = Task.spawn(scope, fn -> Debug.inspect(WebSocket.receive(ws)))
+                    _ = WebSocket.ping(ws)
+                    closed = said(WebSocket.close(ws, 1001, "leaving"))
+                    io.print("closed ${closed}, received ${Task.await(receives)}")
+                end
+            end)
+
+        // Eight tasks send at once.
+        "/burst" ->
+            websocket.accept(request, fn ws ->
+                Task.map(0..8, max_running: 8, fn sender ->
+                    Iter.each(0..50, fn n ->
+                        _ = WebSocket.send_text(
+                            ws,
+                            "${sender}-${n}-${String.repeat("x", 200 + n * 37)}",
+                        )
+                    end)
+                end)
+                |> Iter.run()
+            end)
+
+        _ ->
+            websocket.accept(request, echo)
+    end
+end
+
+fn main()
+    listener = must http.listen(Server{address: "127.0.0.1:0"})
+    io.print(Listener.address(listener))
+    http.serve(listener, handle, App.web)
+end

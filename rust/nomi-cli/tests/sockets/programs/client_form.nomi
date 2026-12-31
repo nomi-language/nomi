@@ -1,0 +1,21 @@
+import
+    std::http.{self, Body, FormPart, Response}
+    std::io
+    std::url.Url
+end
+
+fn main() -> Result<Unit, http.Error>
+    parts = [
+        FormPart.Field{name: "name", value: "ann"},
+        FormPart.File{
+            field:        "doc",
+            filename:     "a.txt",
+            content_type: "text/plain",
+            content:      String.to_bytes("hello"),
+        },
+    ]
+
+    r = try http.post(Url.join_path(must Url.parse("BASE"), ["multipart"]), Body.Multipart(parts))
+    io.print(try Response.text(r))
+    Ok(Unit)
+end

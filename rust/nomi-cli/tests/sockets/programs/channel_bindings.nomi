@@ -1,0 +1,69 @@
+import
+    std::hex
+    std::io.{self, Reader, Writer}
+    std::net.{self, Connection}
+    std::tasks.Task
+    std::tls.{self, Certificate, ChannelBinding, ClientConfig, Roots, ServerConfig, Version}
+end
+
+struct App
+    web: ConcurrentScope
+end
+
+fn boot(startup: Startup) -> Result<App, String>
+    Ok(App{web: Startup.scope(startup)})
+end
+
+fn shown(result: Result<Bytes, String>) -> String
+    case result
+        Ok(data)    -> hex.encode(data)
+        Err(reason) -> "error: ${reason}"
+    end
+end
+
+fn bindings(conn: Connection) -> String
+    end_point = shown(tls.channel_binding(conn, ChannelBinding.ServerEndPoint))
+    exporter = shown(tls.channel_binding(conn, ChannelBinding.Exporter))
+    plain = shown(tls.export_keying_material(conn, "EXPERIMENTAL-nomi", None, 16))
+
+    empty = shown(
+        tls.export_keying_material(conn, "EXPERIMENTAL-nomi", Some(Bytes.from_list([])), 16)
+    )
+
+    "${end_point}|${exporter}|${plain}|${empty}"
+end
+
+fn answer(conn: Connection) -> Unit
+    _ = must Reader.read_line(Connection.reader(conn))
+    _ = Writer.write_text(Connection.writer(conn), "${bindings(conn)}\n")
+end
+
+fn over(version: Version, certificate: Certificate, trusted: ClientConfig) -> Unit
+    server = ServerConfig{certificates: [certificate], max_version: Some(version)}
+    secure = must tls.listen("127.0.0.1:0", server)
+    _ = Task.spawn(App.web, fn -> net.serve(secure, answer, App.web))
+    conn = must tls.dial(net.Listener.address(secure), trusted)
+    _ = Writer.write_text(Connection.writer(conn), "go\n")
+
+    io.print(
+        "${version}|server|${must Reader.read_line(Connection.reader(conn)) |> Option.with_default("-")}"
+    )
+
+    io.print("${version}|client|${bindings(conn)}")
+    Connection.close(conn)
+    net.Listener.close(secure)
+end
+
+fn main()
+    certificate = must Certificate.load("own.pem", "own.pem")
+    trusted = ClientConfig{roots: Roots.Files(["own.pem"])}
+    over(Version.Tls13, certificate, trusted)
+    over(Version.Tls12, certificate, trusted)
+
+    plain = must net.listen("127.0.0.1:0")
+    conn = must net.dial(net.Listener.address(plain))
+    io.print("plain ${shown(tls.channel_binding(conn, ChannelBinding.ServerEndPoint))}")
+    io.print("plain ${shown(tls.export_keying_material(conn, "EXPERIMENTAL-nomi", None, 16))}")
+    Connection.close(conn)
+    net.Listener.close(plain)
+end

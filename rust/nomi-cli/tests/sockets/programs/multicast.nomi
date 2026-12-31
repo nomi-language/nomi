@@ -1,0 +1,57 @@
+import
+    std::duration.Duration
+    std::instant.Instant
+    std::io
+    std::net.Error
+    std::udp.{self, Address, BindOptions, Socket}
+end
+
+fn done(r: Result<Unit, Error>) -> String
+    case r
+        Ok(_)  -> "ok"
+        Err(e) -> "${e}"
+    end
+end
+
+fn main()
+    receiver = must udp.bind("0.0.0.0:0", BindOptions{reuse_address: True})
+
+    port =
+        case Socket.local_address(receiver)
+            .Ip{host: _, port:} -> port
+            .Unix{path: _}      -> 0
+        end
+
+    case Socket.join_group(receiver, "239.255.42.99")
+        Err(e) ->
+            io.print("no group: ${e}")
+
+        Ok(_) ->
+            sender = must udp.bind("0.0.0.0:0")
+            _ = Socket.set_multicast_loopback(sender, True)
+
+            sent = Socket.send_to(
+                sender,
+                String.to_bytes("hello group"),
+                Address.Ip{host: "239.255.42.99", port:},
+            )
+
+            Socket.set_read_deadline(receiver, Some(Instant.now() + Duration.seconds(5)))
+
+            got =
+                Socket.receive(receiver) |> Result.map(fn (data, _) -> Bytes.to_string_lossy(data))
+
+            io.print("multicast ${done(sent)} ${got}")
+            io.print("left ${done(Socket.leave_group(receiver, "239.255.42.99"))}")
+    end
+
+    io.print("not a group ${done(Socket.join_group(receiver, "10.0.0.1"))}")
+
+    io.print(
+        "interface ${done(Socket.set_multicast_interface(receiver, Some("IFACE")))} ${done(Socket.set_multicast_interface(receiver, None))}"
+    )
+
+    io.print(
+        "no interface ${Socket.set_multicast_interface(receiver, Some("no-such-interface")) |> Result.err?()}"
+    )
+end

@@ -1,0 +1,40 @@
+// Work that never ends by itself. The tasks have five seconds after main, and
+// the actors five more between them.
+import
+    std::actors.Actor
+    std::duration.Duration
+    std::io
+    std::tasks.Task
+    std::timer
+end
+
+struct App
+    work: ConcurrentScope
+end
+
+fn boot(startup: Startup) -> Result<App, String>
+    Ok(App{work: Startup.scope(startup)})
+end
+
+fn main()
+    _ = Actor.new(App.work, Unit, on_stop: fn _ -> io.print("never"))
+
+    _ = Actor.new(
+        App.work,
+        Unit,
+        on_stop: fn _ ->
+            defer io.print("stuck is canceled")
+            timer.sleep(Duration.hours(1))
+            io.print("never")
+        end,
+    )
+
+    _ = Actor.new(App.work, Unit, on_stop: fn _ -> io.print("late"))
+
+    _ = Task.spawn(App.work, fn ->
+        defer io.print("the task is canceled")
+        timer.sleep(Duration.hours(1))
+    end)
+
+    io.print("main")
+end

@@ -1,0 +1,49 @@
+// What a client makes of answers that are odd or wrong. BASE is a server of the
+// test, which answers each path with octets of its own.
+import
+    std::http.{Client, ClientOptions, Request, Response, StreamedResponse, Transport}
+    std::io.{self, Reader}
+    std::url.Url
+end
+
+fn shown(client: Client, path: String) -> String
+    case Client.get(client, Url.join_path(must Url.parse("BASE"), [path]))
+        Ok(r)  -> "${r.status} ${r.protocol} ${Response.text(r)} ${Debug.inspect(r.trailers)}"
+        Err(e) -> "Err ${Debug.inspect(e)}"
+    end
+end
+
+fn streamed(client: Client, path: String) -> Result<String, io.Error>
+    cut = must Client.stream(client, Request{url: Url.join_path(must Url.parse("BASE"), [path])})
+    defer StreamedResponse.close(cut)
+    Reader.read_all_text(cut.body)
+end
+
+fn main()
+    client = Client.new(
+        ClientOptions{transport: {..Transport.default, max_response_header_bytes: Some(2000)}}
+    )
+
+    Iter.each([
+        "hints",
+        "old",
+        "chunks",
+        "trailers",
+        "zero",
+        "nocontent",
+        "reason",
+        "folded",
+        "bad-chunk",
+        "cut-chunk",
+        "lengths",
+        "negative",
+        "status",
+        "junk",
+        "head",
+        "empty",
+    ], fn path ->
+        io.print("${path}: ${shown(client, path)}")
+    end)
+
+    io.print("a stream that is cut ${streamed(client, "cut-chunk")}")
+end

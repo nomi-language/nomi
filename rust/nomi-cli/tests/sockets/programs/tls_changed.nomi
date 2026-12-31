@@ -1,0 +1,32 @@
+// A connection of TLS whose octets a test changes on their way. MIDDLE passes
+// them on between the two ends, and changes them once GATE was asked.
+import
+    std::io.{self, Reader, Writer}
+    std::net.{self, Connection}
+    std::tasks.Task
+    std::tls.{self, Certificate, ClientConfig, Roots, ServerConfig}
+end
+
+fn main()
+    certificate = must Certificate.load("own.pem", "own.pem")
+    listener = must tls.listen("127.0.0.1:0", ServerConfig{certificates: [certificate]})
+    io.print(net.Listener.address(listener))
+
+    concurrent scope
+        accepts = Task.spawn(scope, fn ->
+            conn = must net.Listener.accept(listener)
+            must Writer.write_text(Connection.writer(conn), "one\n")
+            conn
+        end)
+
+        trusted = ClientConfig{roots: Roots.Files(["own.pem"]), server_name: Some("localhost")}
+        near = must tls.dial("MIDDLE", trusted)
+        io.print("${Reader.read_line(Connection.reader(near))}")
+        far = Task.await(accepts)
+        asked = must net.dial("GATE")
+        _ = Reader.read_line(Connection.reader(asked))
+        must Writer.write_text(Connection.writer(near), "two\n")
+        io.print("${Reader.read_line(Connection.reader(far))}")
+        io.print("${Reader.read_line(Connection.reader(near))}")
+    end
+end

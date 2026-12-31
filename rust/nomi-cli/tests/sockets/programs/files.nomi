@@ -1,0 +1,38 @@
+import
+    std::fs::testing as fs_testing
+    std::fs::testing.Sandbox
+    std::http.{self, Headers, Method, Response, Status}
+    std::http::testing as http_testing
+    std::io
+end
+
+fn show(r: Response) -> String
+    "${Status.code(r.status)} ${Headers.get(r.headers, "Content-Type") |> Option.with_default("-")} ${Headers.get(r.headers, "Location") |> Option.with_default("-")} ${Response.text(r) |> Result.with_default("?")}"
+end
+
+fn main()
+    files = {
+        "site/a.txt"           => "hello",
+        "site/docs/index.html" => "<p>docs</p>",
+        "site/pics/x.png"      => "png",
+        "site/pics/y z.txt"    => "y",
+    }
+
+    ran = fs_testing.run(Sandbox{files:}, fn ->
+        serve = http.file_server("site")
+        get = fn target: String -> show(serve(http_testing.request(Method.Get, target)))
+        ranged = http_testing.request(Method.Get, "/a.txt")
+
+        [
+            get("/a.txt"),
+            show(serve({..ranged, headers: Headers.set(ranged.headers, "Range", "bytes=1-3")})),
+            get("/docs"),
+            get("/docs/"),
+            get("/docs/index.html"),
+            get("/pics/"),
+            get("/missing.txt"),
+        ]
+    end)
+
+    Iter.each(ran.value, fn line -> io.print(line))
+end

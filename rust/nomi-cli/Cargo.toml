@@ -31,3 +31,5 @@ nomi-regex = { path = "../nomi-regex" }
 nomi-report = { path = "../nomi-report" }
 nomi-web = { path = "../nomi-web" }
 serde_json = "1"
+# The answer to the key of a WebSocket's handshake, whose peer is a test.
+sha1 = "0.11"

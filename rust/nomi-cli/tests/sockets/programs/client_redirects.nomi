@@ -1,0 +1,45 @@
+import
+    std::http.{self, Body, Client, ClientOptions, Redirect, Redirects, Request, Response, Status}
+    std::io
+    std::url.Url
+end
+
+fn log_and_follow(next: Request, via: List<Request>) -> Redirect
+    io.print("to ${next.method} ${next.url.path} after ${Iter.count(via)}")
+    Redirect.Follow
+end
+
+fn main() -> Result<Unit, http.Error>
+    base = must Url.parse("BASE")
+    following = Client.new(ClientOptions{redirects: Redirects.Decide(log_and_follow)})
+    r = try Client.get(following, Url.join_path(base, ["moved"]))
+    io.print(try Response.text(r))
+    p = try Client.post(following, Url.join_path(base, ["post-moved"]), Body.Text("x"))
+    io.print(try Response.text(p))
+    k = try Client.post(following, Url.join_path(base, ["post-kept"]), Body.Text("x"))
+    io.print(try Response.text(k))
+    stopping = Client.new(ClientOptions{redirects: Redirects.Decide(fn _, _ -> Redirect.Stop)})
+    stopped = try Client.get(stopping, Url.join_path(base, ["moved"]))
+    io.print("${Status.code(stopped.status)}")
+
+    refusing = Client.new(
+        ClientOptions{
+            redirects: Redirects.Decide(fn _, via ->
+                if Iter.count(via) < 3 then
+                    Redirect.Follow
+                else
+                    Redirect.Refuse("too deep")
+                end
+            end),
+        }
+    )
+
+    refused =
+        case Client.get(refusing, Url.join_path(base, ["loop"]))
+            Ok(_)  -> "followed"
+            Err(e) -> "${e}"
+        end
+
+    io.print(refused)
+    Ok(Unit)
+end

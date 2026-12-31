@@ -1,0 +1,55 @@
+// Requests that are given up. BASE is a server of the test, which tells when a
+// connection was closed.
+import
+    std::duration.Duration
+    std::http.{self, Client, ClientOptions, Request, StreamedResponse, Transport}
+    std::io.{self, Reader}
+    std::tasks.Task
+    std::url.Url
+end
+
+fn at(path: String) -> Url
+    Url.join_path(must Url.parse("BASE"), [path])
+end
+
+fn main()
+    client = Client.new()
+
+    // Canceled while it waits for the answer.
+    concurrent scope
+        asks = Task.spawn(scope, fn -> Client.get(client, at("silent")))
+        _ = http.get(at("wait-for-silent"))
+        Task.cancel(asks)
+    end
+
+    io.print("canceled")
+
+    // Canceled in the middle of the body.
+    concurrent scope
+        reads = Task.spawn(scope, fn ->
+            r = must Client.stream(client, Request{url: at("half")})
+            defer StreamedResponse.close(r)
+            Reader.read_all(r.body)
+        end)
+
+        _ = http.get(at("wait-for-half"))
+        Task.cancel(reads)
+    end
+
+    io.print("canceled")
+    limited = Task.with_timeout(Duration.milliseconds(50), fn -> Client.get(client, at("silent")))
+    io.print("limited ${Result.err?(limited)}")
+
+    late = Client.new(
+        ClientOptions{
+            transport: {
+                ..Transport.default,
+                response_header_timeout: Some(Duration.milliseconds(50)),
+            },
+        }
+    )
+
+    io.print(
+        "late ${Result.map_err(Client.get(late, at("silent")), http.Error.timeout?) |> Result.map(fn _ -> "answered")}"
+    )
+end

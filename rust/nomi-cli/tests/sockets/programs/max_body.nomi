@@ -1,0 +1,39 @@
+import
+    std::http.{Body, Client, Request, Response, Server, Status}
+    std::http::testing
+    std::io
+    std::url.{Query, Url}
+end
+
+fn echo(request: Request) -> Response
+    limited = if request.url.path == "/small" then Request.limit_body(request, 3) else request
+
+    case Request.form(limited)
+        Ok(form) ->
+            Response{
+                body: Body.Text(
+                    Query.get(form, "a")
+                    |> Option.with_default("")
+                ),
+            }
+
+        Err(e) ->
+            Response.error(Status.request_entity_too_large, "${e}")
+    end
+end
+
+fn main()
+    testing.with_server(echo, server: Server{max_body: Some(5)}, fn server ->
+        post =
+            fn path: String, a: String ->
+                url = must Url.resolve_text(server.url, path)
+                r = must Client.post_form(server.client, url, Query[("a", a)])
+                io.print("${path} ${a}: ${Status.code(r.status)} ${must Response.text(r)}")
+            end
+
+        post("/", "123")
+        post("/", "1234")
+        post("/small", "1")
+        post("/small", "12")
+    end)
+end

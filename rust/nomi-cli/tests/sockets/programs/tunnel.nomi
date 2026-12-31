@@ -1,0 +1,50 @@
+// An HTTPS server, and a client that goes to it through PROXY.
+import
+    std::http.{self, Body, Client, ClientOptions, Listener, Proxy, Response, Server, Transport}
+    std::io
+    std::tasks.Task
+    std::tls.{Certificate, ClientConfig, Roots, ServerConfig}
+    std::url.Url
+end
+
+struct App
+    web: ConcurrentScope
+end
+
+fn boot(startup: Startup) -> Result<App, String>
+    Ok(App{web: Startup.scope(startup)})
+end
+
+fn main()
+    certificate = must Certificate.load("own.pem", "own.pem")
+
+    listener = must http.listen(Server{
+        address: "127.0.0.1:0",
+        tls:     Some(ServerConfig{certificates: [certificate]}),
+    })
+
+    _ = Task.spawn(App.web, fn ->
+        http.serve(
+            listener,
+            fn r -> Response{body: Body.Text("${r.protocol} ${r.url.path}")},
+            App.web,
+        )
+    end)
+
+    proxy = Proxy.Fixed(must Url.parse("http://ann:pw@PROXY"))
+
+    client =
+        Client.new(ClientOptions{transport: {..Transport.default, proxy:}})
+        |> must Client.with_tls(ClientConfig{roots: Roots.Files(["own.pem"])})
+
+    Iter.each(["/a", "/b"], fn path ->
+        io.print(
+            must Response.text(
+                must Client.get(
+                    client,
+                    must Url.parse("https://${Listener.address(listener)}${path}"),
+                )
+            )
+        )
+    end)
+end
