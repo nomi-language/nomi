@@ -524,8 +524,9 @@ variable.
 `rust/nomi-num` gives Int, Decimal and Float the arithmetic and text `rt`
 gives them. `TestNumExport` (`rt/numexport_test.go`) writes `rt`'s answers,
 one case a line from a fixed seed. `rust/nomi-num/tests/cases.rs` requires
-each to agree and prints how many did. Without its variable each test is
-skipped. After changing a number rule in `rt` or in the crate, run both:
+each to agree and prints how many did. It reads the crate's committed cases
+("Committed cases" below), or the file its variable names. After changing a
+number rule in `rt` or in the crate, run both:
 
 ```sh
 NOMI_NUM_EXPORT=/tmp/numcases.jsonl go test ./rt -run '^TestNumExport$' -count=1
@@ -534,6 +535,36 @@ NOMI_NUM_CASES=/tmp/numcases.jsonl cargo test --manifest-path rust/Cargo.toml -p
 
 A new operation needs a case in the Go test and an arm in `cases.rs`, which
 fails on an operation it does not know.
+
+### Committed cases
+
+`tests/cases/` of a crate holds a sample of what a Go test exports, so that
+`cargo test -p <crate>` checks the crate's answers with no Go and no variable
+set. The sections below name the export, and the variable that hands a test a
+whole fresh one instead of the sample. The crates are `nomi-num`, `nomi-text`,
+`nomi-regex`, `nomi-locale`, `nomi-phrase`, `nomi-zones`, `nomi-crypto`,
+`nomi-report`, `nomi-syntax` and `nomi-format`.
+
+A sample has cases of every function and kind of answer. When it was taken it
+reached every region of its crate's own code that the whole export reaches, by
+LLVM's coverage. The cases that show a defect
+[`rust/go-defects.md`](../../rust/go-defects.md) lists were left out, as far as
+their text tells: the test of such an answer is written with its fix.
+
+A case is a line of JSON as the export has it, but a text is written as it is
+where the export has base64 or hexadecimal: `'zażółć\n'`, in single quotes, with
+the escapes `\n`, `\r`, `\t`, `\'`, `\\`, `\u{41}`, and `\xff` for a byte that is
+no part of UTF-8 (`rust/nomi-text/tests/json/mod.rs` reads it). To add a case,
+write its line. A test that fails prints the case, what the crate answered and
+what the file has. The answers over locale data come from CLDR and those over
+time zones from their database, so a new version of either changes some.
+
+The lexer's, the parser's and the formatter's cases are texts with their
+answers, in `texts.txt` (`rust/nomi-syntax/tests/sources/mod.rs` describes it).
+Beside it, `files.txt` holds digests of a text and of its answers, for the
+repository's own files and Markdown blocks, with no copy of the text. A text
+that was edited since has another digest, and is counted and left out. Nothing
+writes that table again, so what holds a crate for good is `texts.txt`.
 
 ### Text
 
@@ -546,8 +577,8 @@ a new version of either module. `TestHostExport` ("Host functions" below) holds
 the normal forms to Go's. Its differential test
 (`rust/nomi-text/tests/differential.rs`) requires the answers `TestTextExport`
 recorded from the Go functions, and prints how many cases it checked. A change
-to one of those functions is made in the crate too. Without its variable each
-of these tests checks nothing and says so. Every path is absolute:
+to one of those functions is made in the crate too. It reads the committed
+cases, or those its variable names. Every path is absolute:
 
 ```sh
 NOMI_TEXT_TABLES=<checkout>/rust/nomi-text/src/tables.rs go test ./rt -run '^TestTextTables$' -count=1
@@ -671,7 +702,7 @@ from a fixed seed, and writes each run with what the reporter printed, with
 color off and on. `rust/nomi-report/tests/differential.rs` requires the same
 bytes, and prints how many cases it checked. A change to the text report, or
 to the rules in `rt/assertion.go` and `rt/assertable.go`, is made in the crate
-too. Without its variable each of these tests checks nothing and says so. Both
+too. The test reads the committed cases, or those its variable names. Both
 paths are absolute:
 
 ```sh
@@ -693,8 +724,9 @@ The cases of "Host functions" above hold the functions of `DateTime` to Go's.
 `TestZoneExport` writes what no host function answers: every name of the
 database, and a zone's abbreviation, offset and daylight saving flag on both
 sides of each of its changes. `rust/nomi-zones/tests/cases.rs` requires every
-answer to agree, and prints how many cases it checked. Without its variable
-each of these tests checks nothing and says so. Every path is absolute:
+answer to agree, and prints how many cases it checked. It reads the committed
+cases, which name every zone, or those its variable names. Every path is
+absolute:
 
 ```sh
 NOMI_ZONE_TABLES=<checkout>/rust/nomi-zones/src/zones.bin go test ./internal/stdlibadapters -run '^TestZoneTables$' -count=1
@@ -724,8 +756,10 @@ of the full data and in programs that carry less (`formatexport_test.go`). It
 fails when one of the functions has no case. `rust/nomi-locale/tests/cases.rs`
 requires every answer to agree, and prints how many cases of each function it
 checked. A change to `internal/stdlocale`, `internal/stdformat`,
-`internal/stdplural` or `internal/collation` is made in the crate too. Without
-its variable each of these tests checks nothing and says so. Every path is
+`internal/stdplural` or `internal/collation` is made in the crate too. The test
+reads the committed cases, or those its variable names. A committed case names
+its program's locales, and the test takes their data from
+`internal/cldrfull` (`rust/nomi-locale/tests/programs/mod.rs`). Every path is
 absolute:
 
 ```sh
@@ -748,9 +782,10 @@ class and pair of cases, and for patterns made at random from a fixed seed.
 error's text to agree, but for the differences its `KNOWN` lists, and prints how
 many cases of each function it checked. It fails when a listed difference no
 longer occurs. A difference goes on the list only when closing it would mean
-matching without the `regex` crate, or copying a crash. Without its variable
-each of these tests checks nothing and says so. A text that is not UTF-8 has no
-case, since no String of the Rust engine holds one.
+matching without the `regex` crate, or copying a crash. The test reads the
+committed cases, which have none of the listed differences, or those its
+variable names. A text that is not UTF-8 has no case, since no String of the
+Rust engine holds one.
 
 The classes and the case orbits (`rust/nomi-regex/src/tables.rs`) are written
 by `TestRegexTables` from Go's `unicode` package. Write them again after a new
@@ -784,7 +819,7 @@ repository's sources, tests and documents; and for numbers, dates, nouns and
 plural variants over a spread of locales, with the plural rules, genders and
 cases of every locale. `rust/nomi-phrase/tests/cases.rs` requires every answer
 and every reason's text to agree, and prints how many cases of each function it
-checked. Without its variable each of these tests checks nothing and says so.
+checked. It reads the committed cases, or those its variable names.
 
 The languages' English names (`rust/nomi-phrase/src/names.rs`) are written by
 `TestLanguageNamesTable` from `internal/catalogcheck/langnames.go`. Write them
@@ -833,9 +868,10 @@ errors, with hints and fixes. It also holds the crate's node types to the
 structs `internal/ast` declares, field by field. A field only a later stage
 fills in is listed there in `LEFT_OUT`, and such a type in `NOT_HERE`. It
 prints how many inputs it compared, and the first difference of each of the
-first ten that differ. Without its variable each of these tests checks nothing
-and says so. A change to the lexer, the parser or a node type is made in the
-crate too. Both paths are absolute:
+first ten that differ. It reads the committed cases, or the directory its
+variable names. Only that directory holds the structs of `internal/ast`, so
+without it the node types are compared with nothing. A change to the lexer, the
+parser or a node type is made in the crate too. Both paths are absolute:
 
 ```sh
 NOMI_SYNTAX_EXPORT=<empty dir> go test ./internal/parser -run '^TestSyntaxExport$' -count=1 -v
@@ -856,8 +892,10 @@ changes the text again, that text is written too.
 
 `rust/nomi-format/tests/differential.rs` requires the same bytes from the first
 and the second format. It prints how many inputs of each kind it compared, and
-the first line that differs for each of the first forty that do. Without its
-variable each of these tests checks nothing and says so. A change to the
+the first line that differs for each of the first forty that do. It reads the
+committed cases, or the directory its variable names. A formatted file has no
+case: `a_tracked_file_is_formatted` requires every tracked `.nomi` file to stay
+as it is, but for those the test's `UNFORMATTED` lists. A change to the
 formatter is made in the crate too. Both paths are absolute:
 
 ```sh
@@ -1148,8 +1186,9 @@ answer to compare. The export makes them with Go, and the Rust functions must
 read them. The other way, the Rust test writes its own to the file
 `NOMI_CRYPTO_ANSWERS` names, with streams written and flushed in pieces, and
 `TestCryptoAnswers` requires Go's functions to read each. The crate's docs list
-which functions are exact and which are held only so. Without its variable each
-of these tests checks nothing and says so. Every path is absolute:
+which functions are exact and which are held only so. The first test reads the
+committed cases, or those its variable names. The second always requires the
+crate to read what it makes itself. Every path is absolute:
 
 ```sh
 NOMI_CRYPTO_EXPORT=<file> go test ./internal/stdlibadapters -run '^TestCryptoExport$' -count=1 -v
