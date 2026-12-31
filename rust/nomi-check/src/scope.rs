@@ -1164,7 +1164,7 @@ impl<'a> Scoping<'a> {
         let mut problem = Problem::NoSuchModule {
             path: path.join("::").into(),
             missing,
-            way: self.sources.way_to(file, path).into(),
+            way: self.sources.way_to(file, path).map(Into::into),
             lacks: None,
         };
         if matches!(missing, Missing::Program | Missing::Own) {

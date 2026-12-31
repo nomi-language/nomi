@@ -85,7 +85,8 @@
 //! `wasm` has the functions of `wasm/host` over `nomi-wasm`, which compiles
 //! and runs a module. The process's binary says where machine code is kept, with
 //! [`keep_modules_in`]. An engine that is itself a module in WebAssembly has
-//! none, and says so.
+//! none but on a page, where who drives the program runs the calls that are
+//! [`pending_wasm`].
 //!
 //! # Handles
 //!
@@ -173,7 +174,6 @@ mod toml;
 mod trace;
 mod url;
 mod value;
-#[cfg_attr(target_family = "wasm", path = "wasm/none.rs")]
 mod wasm;
 mod websocket;
 mod width;
@@ -199,6 +199,7 @@ pub use files::FileSystem;
 pub use get::{get, Page};
 pub use nomi_locale::Data as Locales;
 pub use nomi_phrase::Tables as PhraseTables;
+pub use nomi_wasm::{answer_import, pending as pending_wasm};
 pub use processes::Fake as FakeProcesses;
 pub use server::stop_with;
 pub use streams::{Buffer, Got, Reader};

@@ -14,7 +14,7 @@ use nomi_syntax::token::Pos;
 
 use crate::arena::DeclId;
 use crate::body::syntax::starts_at;
-use crate::diagnostic::Problem;
+use crate::diagnostic::{Diagnostic, Problem};
 use crate::known::Item;
 use crate::print::spelled;
 
@@ -187,6 +187,8 @@ pub enum Misplaced {
         signals: Signals,
         called: bool,
         example: Option<Box<str>>,
+        /// Whether it is in the callback of an iteration.
+        within: bool,
     },
     /// Nothing passes the function as a callback, or the language calls it.
     Uncaught(Box<str>),
@@ -208,6 +210,7 @@ impl Misplaced {
                 signals,
                 called,
                 example,
+                ..
             } => {
                 let rule = match called {
                     true => "so it cannot be called: pass it",
@@ -230,6 +233,25 @@ impl Misplaced {
                 .into(),
             Misplaced::StateOfNone => "a stateless `Iter.loop` takes no starting state".to_string(),
         }
+    }
+}
+
+impl Misplaced {
+    pub(crate) fn help(&self) -> Option<String> {
+        let Misplaced::Use {
+            name,
+            signals,
+            within: true,
+            ..
+        } = self
+        else {
+            return None;
+        };
+        let words = signals.words();
+        Some(format!(
+            "to decide in this callback instead, return an `Option` or an enum from `{name}` and \
+             write {words} here"
+        ))
     }
 }
 
@@ -273,7 +295,10 @@ impl<'a> Rules<'_, 'a> {
             }
         }
         for (pos, what) in found {
-            self.report(pos, Problem::Misplaced(what));
+            let help = what.help();
+            let found = Diagnostic::new(self.file, pos, Problem::Misplaced(what));
+            let found = found.helped(help, None);
+            self.declared.program.diagnostics.push(found);
         }
     }
 
@@ -366,6 +391,7 @@ impl<'a> Rules<'_, 'a> {
             signals: Signals::of_function(x),
             called,
             example,
+            within: within.is_some(),
         };
         out.found.extend(at.head.map(|x| (x.pos, what)));
     }

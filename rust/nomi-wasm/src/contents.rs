@@ -468,6 +468,33 @@ impl Contents {
     }
 }
 
+/// The module with a memory that has at most so many pages, or `None` when it
+/// has that already. The engine of a page takes no other limit.
+#[cfg_attr(not(target_family = "wasm"), allow(dead_code))]
+pub(crate) fn limited(contents: &Contents, data: &[u8], pages: u32) -> Option<Vec<u8>> {
+    const MEMORIES: u8 = 5;
+    const HAS_MOST: u8 = 1;
+    let &(_, begins, at, to) = contents.sections.iter().find(|x| x.0 == MEMORIES)?;
+    let mut r = Reader { data, at };
+    let (_, flags, least) = (r.u32().ok()?, r.byte().ok()?, r.u32().ok()?);
+    let most = match flags & HAS_MOST {
+        0 => MOST_PAGES,
+        _ => r.u32().ok()?,
+    };
+    if most <= pages {
+        return None;
+    }
+    let mut body = vec![1, flags | HAS_MOST];
+    body.extend(unsigned(least));
+    body.extend(unsigned(pages.max(least)));
+    let mut whole = data.get(..begins)?.to_vec();
+    whole.push(MEMORIES);
+    whole.extend(unsigned(u32::try_from(body.len()).ok()?));
+    whole.extend(body);
+    whole.extend_from_slice(data.get(to..)?);
+    Some(whole)
+}
+
 /// A number as the binary format writes it.
 fn unsigned(mut n: u32) -> Vec<u8> {
     let mut out = Vec::new();

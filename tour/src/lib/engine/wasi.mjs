@@ -30,8 +30,13 @@ function pause(ms) {
 }
 
 export class Wasi {
-  constructor() {
+  /** Of a device's name in `/dev`, what answers the bytes that a program writes
+   * to it at once with the bytes that it then reads. */
+  constructor(devices = {}) {
     this.root = directory();
+    const all = directory();
+    for (const [name, ask] of Object.entries(devices)) all.entries.set(name, { ...file(), ask });
+    this.root.entries.set("dev", all);
     this.input = new Uint8Array(0);
     this.output = [];
     this.errors = [];
@@ -93,13 +98,25 @@ export class Wasi {
     return OK;
   }
 
+  /** The one variable: the zone that the browser shows its clocks in. */
+  get variable() {
+    return encoder.encode(`TZ=${Intl.DateTimeFormat().resolvedOptions().timeZone}\0`);
+  }
   environ_sizes_get(count, size) {
+    this.view.setUint32(count, 1, true);
+    this.view.setUint32(size, this.variable.length, true);
+    return OK;
+  }
+  environ_get(list, at) {
+    this.view.setUint32(list, at, true);
+    this.bytes(at, this.variable.length).set(this.variable);
+    return OK;
+  }
+  args_sizes_get(count, size) {
     this.view.setUint32(count, 0, true);
     this.view.setUint32(size, 0, true);
     return OK;
   }
-  environ_get() { return OK; }
-  args_sizes_get(count, size) { return this.environ_sizes_get(count, size); }
   args_get() { return OK; }
   sched_yield() { return OK; }
   proc_exit(status) { throw new Exit(status); }
@@ -179,6 +196,7 @@ export class Wasi {
     if (fd === 0) from = this.input;
     else if (!open) return BADF;
     else if (open.node.entries) return ISDIR;
+    else if (open.node.ask) from = open.said;
     else from = open.node.data.subarray(Math.min(open.at, open.node.size), open.node.size);
     for (const into of this.vectors(at, count)) {
       const part = from.subarray(read, read + into.length);
@@ -186,6 +204,7 @@ export class Wasi {
       read += part.length;
     }
     if (fd === 0) this.input = from.subarray(read);
+    else if (open.node.ask) open.said = from.subarray(read);
     else open.at += read;
     this.view.setUint32(said, read, true);
     return OK;
@@ -195,6 +214,12 @@ export class Wasi {
     let wrote = 0;
     const open = this.open.get(fd);
     if (!open && fd !== 1 && fd !== 2) return BADF;
+    if (open?.node.ask) {
+      const asked = joined([...this.vectors(at, count)]);
+      open.said = open.node.ask(asked);
+      this.view.setUint32(said, asked.length, true);
+      return OK;
+    }
     for (const part of this.vectors(at, count)) {
       wrote += part.length;
       if (!open) {
@@ -259,7 +284,7 @@ export class Wasi {
       dir.entries.set(name, (node = file()));
     }
     if (truncates) node.size = 0;
-    this.open.set(this.next, { node, at: 0, appends: (flags & 1) !== 0 });
+    this.open.set(this.next, { node, at: 0, said: new Uint8Array(0), appends: (flags & 1) !== 0 });
     this.view.setUint32(said, this.next++, true);
     return OK;
   }
@@ -300,6 +325,17 @@ export class Wasi {
     const { error, node } = this.find(fd, at, len);
     return error || (node ? INVAL : NOENT);
   }
+}
+
+/** One array of the bytes of all of these. */
+export function joined(parts) {
+  const out = new Uint8Array(parts.reduce((n, x) => n + x.length, 0));
+  let at = 0;
+  for (const part of parts) {
+    out.set(part, at);
+    at += part.length;
+  }
+  return out;
 }
 
 /** Has room in `node` for `size` bytes, at least twice what it had. */

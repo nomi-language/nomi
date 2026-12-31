@@ -24,6 +24,9 @@ use crate::{Acting, Pure, Reply};
 /// The operating system, as Go names it.
 pub fn os() -> &'static str {
     match std::env::consts::OS {
+        _ if cfg!(target_family = "wasm") => platform()
+            .and_then(|on| on.split_once('/'))
+            .map_or("", |(os, _)| os),
         "macos" => "darwin",
         os => os,
     }
@@ -37,7 +40,19 @@ pub fn arch() -> &'static str {
         "x86" => "386",
         "loongarch64" => "loong64",
         "powerpc64" => "ppc64",
+        "wasm32" => "wasm",
         arch => arch,
+    }
+}
+
+/// What a module in WebAssembly runs on, as Go names it, or `None` for a
+/// program of an operating system. What only such a system has is `Unsupported`
+/// there.
+pub(crate) fn platform() -> Option<&'static str> {
+    match cfg!(target_family = "wasm") {
+        true if nomi_wasm::is_on_page() => Some("js/wasm"),
+        true => Some("wasip1/wasm"),
+        false => None,
     }
 }
 
@@ -126,6 +141,10 @@ fn place(of: &Kind, os: &str, variable: Variables) -> Place {
 
 /// A fact, or an error as std's `failure` reads one.
 fn fact<T: Answer>(operation: &str, found: Told<T>) -> Result<Value, Halt> {
+    if let Some(target) = platform() {
+        let parts = ["Unsupported", operation, target].map(str::to_owned);
+        return Ok(Tried::<(), _>(Err(parts.to_vec())).answer());
+    }
     if !cfg!(unix) {
         let what = format!("{operation} on this operating system");
         return Err(Halt::unsupported(what));
@@ -204,15 +223,17 @@ pub(crate) fn local_time() -> Offset {
 }
 
 /// `calendar.local_zone_raw`: the database's name of the zone the machine is
-/// set to.
+/// set to. A page tells the module its zone as `TZ`.
 fn local_zone() -> Result<Result<String, String>, Halt> {
-    if !cfg!(unix) {
-        let what = "the zone the machine is set to on this operating system";
-        return Err(Halt::unsupported(what));
-    }
     match std::env::var("TZ") {
         Ok(tz) => zone_of(&tz, read_link),
-        Err(std::env::VarError::NotPresent) => zone_file("/etc/localtime", true, read_link),
+        Err(std::env::VarError::NotPresent) if cfg!(unix) => {
+            zone_file("/etc/localtime", true, read_link)
+        }
+        Err(std::env::VarError::NotPresent) => {
+            let what = "the zone the machine is set to on this operating system";
+            Err(Halt::unsupported(what))
+        }
         Err(_) => Err(Halt::unsupported("a variable that is not UTF-8")),
     }
 }
@@ -305,9 +326,11 @@ fn no_signals() -> Option<String> {
 }
 
 /// The number of this process. A WebAssembly program is given none, and asking
-/// the standard library for it traps. Go has 3 there (`os.Getpid`).
+/// the standard library for it traps. Go has 3 there (`os.Getpid`), and 1 on a
+/// page.
 pub(crate) fn process_id() -> u32 {
     match cfg!(target_family = "wasm") {
+        true if nomi_wasm::is_on_page() => 1,
         true => 3,
         false => std::process::id(),
     }

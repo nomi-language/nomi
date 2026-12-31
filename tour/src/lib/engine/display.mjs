@@ -1,6 +1,6 @@
 // The displays of a block's pictures, each a program that the module steps and
 // a 2D context that it draws on: its input, its ticks and its frames
-// (internal/stdcanvas/browser_js.go and clock_js.go, and cmd/nomi-draw).
+// (internal/stdcanvas/browser_js.go and clock_js.go, and cmd/nomi-draw, in Go).
 
 import { frameOf, goalOf, InStep, judge, read, Sounds, TICKS, voicesOf } from "./frame.mjs";
 import { Pads } from "./pads.mjs";
@@ -370,7 +370,7 @@ class Picture {
     try {
       this.nomi.ask({ op: "picture-start", key: this.image.key });
     } catch (error) {
-      return this.over(`the program stopped the Nomi runtime: ${error.message}`);
+      return this.broke(error);
     }
     this.step(null);
   }
@@ -382,8 +382,14 @@ class Picture {
       do input = this.pump(input);
       while (input);
     } catch (error) {
-      this.over(`the program stopped the Nomi runtime: ${error.message}`);
+      this.broke(error);
     }
+  }
+
+  /** The module stopped, and holds no program any more. */
+  broke(error) {
+    this.isGone = true;
+    this.over(`the program stopped the Nomi runtime: ${error.message}`);
   }
 
   /** The input for the next step, when there is one now. */
@@ -427,7 +433,7 @@ class Picture {
     if (!error) this.compare(true);
     this.judge?.beside.end();
     // The page ends a picture that has tests, with what they say.
-    if (!this.image.tests) this.nomi.ask({ op: "picture-end", key: this.image.key });
+    if (!this.image.tests && !this.isGone) this.nomi.ask({ op: "picture-end", key: this.image.key });
     this.page.done({ output: this.output, error });
     this.done();
   }
@@ -455,8 +461,7 @@ class Picture {
 
   sound(text) {
     if (this.isStopped || this.lead || !this.page.sound) return;
-    const [seconds, ...voices] = text.trimEnd().split("\n");
-    this.page.sound({ voices: voicesOf(voices.map(read)), seconds: read(seconds.slice("seconds: ".length)) });
+    this.page.sound(soundOf(text));
   }
 
   showUndrawn() {
@@ -499,6 +504,12 @@ class Picture {
     this.isCompared = true;
     this.page.compared(judge(this.goal, yours));
   }
+}
+
+/** The one sound that a program hands over, from the text the module gives. */
+export function soundOf(text) {
+  const [seconds, ...voices] = text.trimEnd().split("\n");
+  return { voices: voicesOf(voices.map(read)), seconds: read(seconds.slice("seconds: ".length)) };
 }
 
 /** The pictures that run, one block's at a time, and when they are over. */

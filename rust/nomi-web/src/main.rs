@@ -18,6 +18,10 @@
 //!   and the answers of cmd/nomi-wasm and cmd/nomi-draw.
 //! - `module.mjs` asks the module, and `wasi.mjs` has the calls of WASI, with
 //!   files in memory.
+//! - `webassembly.mjs` runs the modules of `std::wasm` on the page's own engine.
+//!   `nomi-wasm` asks it over a file (its `run/page.rs`), and an import that a
+//!   module calls is a request with nothing in it, which this answers while the
+//!   request that runs the program waits.
 //! - `display.mjs` steps the pictures of a block: their input, their ticks and
 //!   what they draw. `pads.mjs` reads the controllers.
 //! - `frame.mjs` reads the text of a frame ([`text`]) and compares two.
@@ -30,8 +34,7 @@
 //!
 //! # What there is not
 //!
-//! `std::wasm` runs no module, and so `sqlite` opens no database. There are no
-//! sockets, no processes and no threads: a wait of the program's holds up the
+//! There are no sockets, no processes and no threads: a wait of the program's holds up the
 //! worker that the module is in, but for a picture's, which the page's script
 //! steps ([`picture`]).
 mod block;
@@ -82,6 +85,10 @@ fn answer(asked: &Value) -> Value {
 fn main() {
     let mut asked = Vec::new();
     let read = std::io::stdin().read_to_end(&mut asked);
+    // A module that a program runs has called an import (`webassembly.mjs`).
+    if read.is_ok() && asked.is_empty() {
+        return nomi_host::answer_import();
+    }
     let asked = read.ok().and_then(|_| serde_json::from_slice(&asked).ok());
     // What is said of a file names it from here.
     let _ = std::fs::create_dir_all(block::ROOT);

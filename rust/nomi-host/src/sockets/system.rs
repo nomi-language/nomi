@@ -14,7 +14,9 @@ use super::{Before, Probes};
 use crate::connection::Wire;
 
 /// Why there are none here, on a system that has none.
-pub(super) const NONE: Option<&str> = None;
+pub(super) fn none_here() -> Option<&'static str> {
+    None
+}
 
 /// How many connections wait to be accepted.
 const BACKLOG: i32 = 128;
