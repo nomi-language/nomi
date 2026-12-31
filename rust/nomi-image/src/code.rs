@@ -26,14 +26,28 @@ impl Numbers {
     }
 
     /// The next entry that was named and whose content is not written.
-    fn next(&mut self) -> Option<u32> {
+    pub fn next(&mut self) -> Option<u32> {
         let id = self.order.get(self.taken).copied();
         self.taken += usize::from(id.is_some());
         id
     }
+
+    /// Each entry that was named.
+    pub fn all(&self) -> &[u32] {
+        &self.order
+    }
+
+    pub fn has(&self, id: u32) -> bool {
+        self.of.contains_key(&id)
+    }
+
+    /// Has [`Numbers::all`] in the order of the list.
+    pub fn sort(&mut self) {
+        self.order.sort_unstable();
+    }
 }
 
-/// The entries that a function's code names, for each list of the image.
+/// The entries that are named, for each list of the image.
 #[derive(Default)]
 pub(crate) struct Named {
     pub strings: Numbers,
@@ -44,6 +58,8 @@ pub(crate) struct Named {
     pub funcs: Numbers,
     /// Nothing that [`bare`] keeps names one.
     pub instrs: Numbers,
+    /// Whether a position names its file.
+    pub files: bool,
 }
 
 /// The code of `func`, for a comparison: its instructions with the name and

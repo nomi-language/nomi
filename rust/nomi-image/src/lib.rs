@@ -13,6 +13,9 @@
 //!
 //! [`Image::extend`] adds one image to another that runs, whose ids stay.
 //!
+//! [`Image::pruned`] is an image without what nothing in it runs, which is what
+//! a build writes.
+//!
 //! [`code_of`] is a function without its positions, for a comparison with the
 //! same function of another image.
 //!
@@ -57,6 +60,7 @@ mod code;
 mod extend;
 mod image;
 mod model;
+mod prune;
 mod wire;
 
 pub use code::code_of;

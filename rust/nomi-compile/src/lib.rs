@@ -66,6 +66,16 @@
 //!
 //! An image has the locale data of the locales that its package lists, and all
 //! of it when the package lists none ([`locales_of`](crate::std::locales_of)).
+//!
+//! # What a build writes
+//!
+//! `nomi build` lowers a program as `nomi run` does, so that it refuses the same
+//! ones, and then writes the part of the image that `main` reaches, and that the
+//! exports do when a host is to call them. `nomi-effects` says what that is
+//! ([`built`](nomi_effects::built)) and `nomi-image` makes an image of it
+//! ([`pruned`](nomi_image::Image::pruned)). A build fails when the code that is
+//! left names a function that is not. `nomi run` and `nomi test`
+//! keep the whole image, which they write nowhere.
 
 pub mod cases;
 pub mod command;

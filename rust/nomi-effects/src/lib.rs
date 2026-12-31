@@ -8,6 +8,7 @@
 //! it can run. [`Calls`] names each call among them that has an effect, by the
 //! module of std that the code outside std called. [`Program::walk`] does both
 //! and says which package each call is charged to.
+//! [`built`] is the walk that says what a build writes.
 //!
 //! # What an effect is
 //!
@@ -172,5 +173,5 @@ pub use program::{Charged, Declared, From, Home, Program, Syntax, Walked};
 pub use reach::{EntryReach, Reach, Why};
 pub use refusal::{refused, Refused, Undetermined, ALL_CALLS};
 pub use unused::{nothing_has, Unused};
-pub use walk::{host_roots, lacks, main_roots, test_roots, Roots, Walk};
+pub use walk::{built, host_roots, lacks, main_roots, test_roots, Roots, Walk};
 pub use write::written;
