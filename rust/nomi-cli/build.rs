@@ -1,8 +1,9 @@
 //! Lists the files that `nomi editor` writes for `src/editor/files.rs`, each
-//! with what is in it.
+//! with what is in it, and tells `src/version.rs` which commit this is.
 
 use std::fmt::Write;
 use std::path::{Path, PathBuf};
+use std::process::Command;
 
 /// Each table, with the directory of the repository that its paths are from
 /// and what it has of it: what the `embed.go` there gives the Go command.
@@ -50,6 +51,64 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         writeln!(out, "];")?;
     }
     std::fs::write(var("OUT_DIR")?.join("editors.rs"), out)?;
+    stamp(&repository)
+}
+
+/// Sets what Go stamps a binary with: `NOMI_COMMIT`, the commit and whether
+/// anything was changed since, and `NOMI_TAGS`, the tags of a commit that
+/// nothing was changed since, the latest version first. Both are empty outside
+/// a checkout.
+///
+/// It is found again when the commit or a tag is another and when Rust code or
+/// std changes, which each make the binary another. A change to anything else
+/// is seen by the next build after one of those.
+fn stamp(repository: &Path) -> Result<(), Box<dyn std::error::Error>> {
+    let git = |args: &[&str]| {
+        let mut git = Command::new("git");
+        // A hook that builds has these, and they are for its own directory.
+        for name in ["GIT_DIR", "GIT_WORK_TREE", "GIT_INDEX_FILE"] {
+            git.env_remove(name);
+        }
+        // Looking at what changed writes nothing.
+        git.args(["--no-optional-locks", "-c", "versionsort.suffix=-"]);
+        let ran = git.args(args).current_dir(repository).output().ok()?;
+        let said = ran.status.success().then_some(ran.stdout)?;
+        Some(String::from_utf8(said).ok()?.trim().to_string())
+    };
+    let (mut commit, mut tags) = (String::new(), String::new());
+    if let Some(whole) = git(&["rev-parse", "HEAD"]) {
+        let is_same = git(&["status", "--porcelain"]).is_some_and(|x| x.is_empty());
+        commit = whole.chars().take(12).collect();
+        if is_same {
+            let of_it = ["tag", "--points-at", "HEAD", "--sort=-version:refname"];
+            tags = git(&of_it).unwrap_or_default().replace('\n', " ");
+        } else {
+            commit.push_str("-dirty");
+        }
+        // In a worktree `.git` is a file, and git knows where each of these is.
+        let branch = git(&["symbolic-ref", "-q", "HEAD"]).unwrap_or_default();
+        for of_git in ["HEAD", "logs/HEAD", "packed-refs", "refs/tags", &branch] {
+            let path = git(&["rev-parse", "--git-path", of_git]).filter(|_| !of_git.is_empty());
+            let path = path.map(|x| repository.join(x)).filter(|x| x.exists());
+            if let Some(path) = path {
+                println!("cargo::rerun-if-changed={}", path.display());
+            }
+        }
+        for entry in std::fs::read_dir(repository.join("rust"))? {
+            let of_crate = entry?.path().join("src");
+            if of_crate.exists() {
+                println!("cargo::rerun-if-changed={}", of_crate.display());
+            }
+        }
+        for path in ["std", "rust/Cargo.lock"] {
+            println!(
+                "cargo::rerun-if-changed={}",
+                repository.join(path).display()
+            );
+        }
+    }
+    println!("cargo::rustc-env=NOMI_COMMIT={commit}");
+    println!("cargo::rustc-env=NOMI_TAGS={tags}");
     Ok(())
 }
 

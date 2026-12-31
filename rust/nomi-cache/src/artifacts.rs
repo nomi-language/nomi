@@ -10,6 +10,7 @@
 use std::fs;
 use std::io::{ErrorKind, Write};
 use std::path::{Path, PathBuf};
+use std::sync::OnceLock;
 use std::time::{Duration, UNIX_EPOCH};
 
 use crate::disk::{self, PRIVATE};
@@ -38,12 +39,24 @@ pub fn root() -> Option<PathBuf> {
     }
 }
 
+/// The commit that this command was built from ([`built_from`]).
+static COMMIT: OnceLock<String> = OnceLock::new();
+
+/// Has [`build`] name `commit`, which a command that knows its own says when it
+/// starts.
+pub fn built_from(commit: String) {
+    let _ = COMMIT.set(commit);
+}
+
 /// What tells this build of the command from another. Std and the engine are
-/// in it, so a record that names it need not name them.
+/// in it, so a record that names it need not name them. The commit tells two
+/// releases apart whose files an installer gave one time, and the length and the
+/// time tell two builds of one commit.
 pub fn build() -> Option<String> {
     let file = std::env::current_exe().ok()?.metadata().ok()?;
     let made = file.modified().ok()?.duration_since(UNIX_EPOCH).ok()?;
-    Some(format!("{} {}", file.len(), made.as_nanos()))
+    let commit = COMMIT.get().map_or("unknown", String::as_str);
+    Some(format!("{commit} {} {}", file.len(), made.as_nanos()))
 }
 
 /// The place of one record.

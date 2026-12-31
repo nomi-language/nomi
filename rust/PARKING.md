@@ -10,8 +10,9 @@ read, a write or an accept, a TLS handshake or record, a connection of
 nothing more of tokio is used but the timer that a WebSocket's pings have. 10,000
 idle connections of any kind use no CPU and slow nothing down.
 
-A task that waits for a child process is not parked. A worker sleeps 200 µs, looks
-and queues the task again. "What is left" says what parks it.
+A task that waits for a child process is parked too. A thread for each of its
+pipes and one for its end wake the task. Two tasks that wait for a program that
+sleeps use 0.00 s of CPU in 2.5 seconds.
 
 ## Measured
 
@@ -163,18 +164,8 @@ starts when a worker goes away into the operating system (`World::away`,
 | HTTP/2, either end | Parked. All that wait for a connection are listed with it, and `h2` and the socket have one waker, which wakes them all (`http2.rs`). Each looks at its own stream. |
 | A WebSocket | Parked on the socket, or on the socket's turn when another task reads or writes (`Socket::wait`, `websocket.rs`). Its pings are a timer on the poller's thread (`poller::every`). |
 | A dial or a lookup of a name | A thread of its own for each (`Away::start`, `ask.rs`), whose end wakes the task, which is parked. |
-| A child process's output, input and end | A thread for each pipe (`Flow`, `Pipe`, `processes.rs`), and a worker for 200 µs at a time: `later()` (`ask.rs`) calls `thread::sleep` and then asks for a wait of no time. |
+| A child process's output, input and end | Parked. A thread for each pipe moves what goes through it (`Flow`, `Pipe`, `processes.rs`), and one waits for the end (`watch`). Each wakes the program's one list of those who wait (`Tells`, `ask.rs`). |
 | Standard input, a WebAssembly module that runs | A worker, counted as away, so another takes its place. |
-
-`later()` has four callers in two files: two in `processes.rs`, and two in
-`streams.rs`, for a source that says nothing of what it waits for. Only the
-output of a child process is one.
-
-With N tasks that look again and again, each has its turn after N/12 sleeps of
-about 260 µs, and all other tasks take their turns in the same queue. That was
-22 ms at 1,000 sockets and 217 ms at 10,000 before they were parked, and a
-computation took 100 times as long. A program that waits for many child processes
-still has that.
 
 ### Go
 
@@ -218,20 +209,26 @@ nothing more.
 - tokio's `net` does not build for WebAssembly, so it goes where `socket2` is in
   `nomi-host/Cargo.toml`, and `poller/none.rs` stands in its place.
 
+## Child processes
+
+The threads stay because a program has few child processes, and because they work
+wherever threads do. Polling the pipes on the poller's thread
+(`tokio::net::unix::pipe`) would take the pipes' threads away, and would leave
+the end of a process, which needs `SIGCHLD` and would share it with the program's
+own signals.
+
+`watch` waits with `waitid` and leaves the process to be waited for, so its
+number is its own for as long as a signal may be sent to it. On macOS `waitid`
+may answer for a process that is stopped (golang/go#19314), which `watch` looks
+at again every 10 ms.
+
+A wait that is given up kills the process and waits until it is gone. The tests
+are in `nomi-host/src/processes.rs`, which count how often each wait looks, and
+in `nomi-cli/tests/processes.rs`.
+
 ## What is left
 
-Child processes. `later()` goes when they say what they wait for, and there are
-two ways:
-
-- **Keep the threads, about 40 lines.** `Flow` and `Pipe` hold a `Waiting` each,
-  which their threads wake after a chunk, as `Away` does. The end of a process
-  needs a wake too: a thread that blocks in `wait`, one for each process. This
-  works on every system.
-- **Poll the pipes, about 150 lines.** `tokio::net::unix::pipe` has a pipe's
-  reading and writing ends on the poller's thread, with the `net` feature there is
-  now, so the threads go. The end of a process needs `SIGCHLD`, which tokio's
-  `process` feature has and which would share the signals with the program's own.
-  Windows keeps the threads.
-
-The first is the one to take. A program has few child processes, so the threads
-cost little, and the wait on a worker is what slows other tasks down.
+- Standard input has a worker for as long as a read of it waits, and the
+  functions of std::terminal that wait for a key look every 2 ms.
+- `Child.kill` has a worker for up to a second when another process holds the
+  pipes of the one it killed.

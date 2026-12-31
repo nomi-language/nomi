@@ -57,10 +57,9 @@ those that say they were measured.
   a field read and the arithmetic that takes it. It would take away up to
   a third of n-body's steps. It needs an `Operand` of its own, which the
   liveness pass and the debugger must know.
-- **Another allocator.** One that keeps a free list for each size on each
-  thread would take most of the 10% to 20%. It is a crate (`mimalloc` or
-  the like), and no safe Rust in the engine can do it, since `Arc` owns its
-  memory.
+- **Another allocator.** `mimalloc` takes 11% of the time away, and
+  binary-trees then needs 26% more memory or 59%, by the version ("Tried, and
+  not kept"). No safe Rust in the engine can do it, since `Arc` owns its memory.
 - **From the builder: a lambda's body in the loop that calls it.** A
   `reduce`, `map` or `each` over a Range, List or Vector with a lambda
   written in place could be blocks of the function around it. That takes
@@ -81,8 +80,40 @@ Each was measured on the programs it was meant for.
   Mandelbrot, and no less time.
 - `Temps::field` compiled into the step loop: as many instructions, and 4%
   more time over six programs.
+- `mimalloc` as the allocator of `nomi-engine`: 11% less time over eight
+  programs, and a peak of memory in binary-trees that is over the quarter more
+  that was allowed. The table is below.
 - A cheaper hash for a Map's keys was not tried: hashing is 0.6% of
   k-nucleotide.
+
+### mimalloc
+
+The crate `mimalloc` 0.1.52 has versions 2.3.2 (its feature `v2`) and 3.3.2 of
+the allocator. Each was the `#[global_allocator]` of `nomi-engine`, with the
+programs as built executables at the sizes of `benchmarks/RESULTS-rust.md`. Time
+is the least of five runs in CPU seconds, on a machine with other work, and memory
+is the peak footprint that `/usr/bin/time -l` gives, in MB. The system's
+allocator was timed again beside each version, and its time here is from the runs
+beside 2.3.2; each ratio is to the runs beside its own.
+
+| Program | System, s | 2.3.2, s | 3.3.2, s | System, MB | 2.3.2, MB | 3.3.2, MB |
+|---|--:|--:|--:|--:|--:|--:|
+| Permute | 1.49 | 1.29 (0.87) | 1.31 (0.84) | 9.6 | 10.2 | 9.7 |
+| Queens | 0.54 | 0.47 (0.87) | 0.49 (0.88) | 9.9 | 10.3 | 9.8 |
+| n-body | 2.27 | 1.99 (0.88) | 2.06 (0.89) | 20.0 | 20.1 | 17.5 |
+| spectral-norm | 1.71 | 1.67 (0.98) | 1.72 (0.98) | 19.9 | 20.0 | 17.6 |
+| k-nucleotide | 1.11 | 0.92 (0.83) | 0.91 (0.83) | 59.6 | 51.4 | 52.4 |
+| binary-trees | 4.68 | 4.40 (0.94) | 4.36 (0.89) | 60.1 | 75.8 | 95.7 |
+| Havlak | 3.32 | 2.95 (0.89) | 3.10 (0.89) | 28.5 | 28.3 | 24.7 |
+| Storage | 1.00 | 0.86 (0.86) | 0.95 (0.92) | 11.6 | 12.0 | 10.2 |
+| Geometric mean | | 0.89 | 0.89 | | | |
+
+Instructions fall by 17% with 2.3.2 and by 15% with 3.3.2. A program had to need
+no more than a quarter more memory, and binary-trees needs 26% more with 2.3.2 and
+59% more with 3.3.2. Its resident memory grows by 24% and 60%. With 2.3.2 the
+footprint grows by less in larger trees: 15% at size 17 (111 MB) and nothing at
+18 (212 MB). The crate is C code, which adds 3 s of CPU time to a clean build
+(3.3.2), and 0.2 MB to the engine.
 
 ## Start-up
 
