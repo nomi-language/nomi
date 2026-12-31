@@ -85,9 +85,11 @@ pub enum Mispattern {
         owner: Box<str>,
     },
     /// Fields it leaves out without a `..`.
+    /// `bare` is whether it is a variant's with no field named.
     LeavesOut {
         head: Box<str>,
         fields: Vec<Name>,
+        bare: bool,
     },
     /// A type taken apart where its declaration does not let it be.
     Opaque {
@@ -200,7 +202,7 @@ impl Mispattern {
             Mispattern::NoField { name, owner } => {
                 format!("field {} not found in type {owner}", text(name))
             }
-            Mispattern::LeavesOut { head, fields } => {
+            Mispattern::LeavesOut { head, fields, .. } => {
                 let s = if fields.len() > 1 { "s" } else { "" };
                 let quoted = fields.iter().map(|x| format!("'{}'", text(x)));
                 let quoted: Vec<String> = quoted.take(MOST_NAMED).collect();

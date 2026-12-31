@@ -904,7 +904,11 @@ impl<'a> Checker<'_, 'a> {
             let holds = of.kind != VariantKind::Bare && !nothing && !refused;
             if holds {
                 let fields = of.fields.iter().map(|x| x.name).collect();
-                self.mispattern(pos, Mispattern::NeedsPayload { name, fields });
+                let at = Extent {
+                    start: pos,
+                    end: node.head.span.end,
+                };
+                self.mispattern(at, Mispattern::NeedsPayload { name, fields });
             }
         } else if of.kind == VariantKind::Bare && (x.payload.is_some() || binds) {
             self.mispattern(pos, Mispattern::NoData { name });
@@ -1205,7 +1209,8 @@ impl<'a> Checker<'_, 'a> {
         if all_known && !x.rest && !left.is_empty() {
             let head = head.map_or("struct".into(), spelled);
             let (head, fields) = (head.into(), left);
-            let what = Mispattern::LeavesOut { head, fields };
+            let bare = variant.is_some() && x.fields.is_empty();
+            let what = Mispattern::LeavesOut { head, fields, bare };
             let (at, text) = match x.fields.last() {
                 None => (before(node.head.span.end, 1), ".."),
                 Some(last) => (field_end(last), ", .."),

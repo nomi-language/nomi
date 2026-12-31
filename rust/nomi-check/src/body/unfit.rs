@@ -556,7 +556,8 @@ impl<'a> Checker<'_, 'a> {
             let name = program.text(program.decls[decl].name);
             let param = of.and_then(|x| x.params.get(i));
             let param = param.map_or("T", |x| program.text(program.types.params[*x].name));
-            let distinct = matches!(of.map(|x| &x.shape), Some(Shape::Distinct { .. }));
+            let shape = of.map(|x| &x.shape);
+            let distinct = matches!(shape, Some(Shape::Distinct { .. } | Shape::Subtype { .. }));
             let varies = program.variance(decl, i);
             if varies == Variance::BOTH {
                 let known = program.variances.contains_key(&decl);

@@ -1469,3 +1469,44 @@ fn a_derive_writes_only_stds_interface_of_its_name() {
         ]
     );
 }
+
+#[test]
+fn a_type_over_a_collection_spreads_only_in_a_literal_of_its_own() {
+    let program = |body: &str| {
+        said(&[(
+            "main",
+            &format!(
+                "type Ids List<Int> end\n\ntype Scores Map<String, Int> end\n\n\
+                 fn f(ids: Ids, sc: Scores)\n    _ = (ids, sc)\n    _a = {body}\nend\n\n\
+                 fn main()\n    f(Ids[1], Scores{{\"a\" => 1}})\nend\n"
+            ),
+        )])
+    };
+    assert_eq!(program("Ids[..ids, 3]"), [""; 0]);
+    assert_eq!(program("Scores{..sc, \"c\" => 3}"), [""; 0]);
+    assert_eq!(
+        program("[..ids, 3]"),
+        [
+            "main.nomi:7:11: list spread `..` requires an Iter of the list's elements, got Ids",
+            "help: an Ids spreads only in a literal of Ids, `Ids[..ids, item]`; to spread its \
+             list here, take it out first: `Ids(list) = ids`"
+        ]
+    );
+    assert_eq!(
+        program("{..sc, \"c\" => 3}")[0],
+        "main.nomi:7:11: map spread `..` requires a map, got Scores"
+    );
+}
+
+#[test]
+fn a_range_starts_where_its_first_value_does() {
+    let text = said(&[(
+        "main",
+        "fn first(xs: List<Int>) -> Option<Int>\n    List.first(xs)\nend\n\n\
+         fn main()\n    dbg first(0..3)\nend\n",
+    )]);
+    assert!(
+        text[0].starts_with("main.nomi:6:15: argument 1: expected List<Int>"),
+        "{text:?}"
+    );
+}

@@ -483,13 +483,12 @@ fn of_unused(what: &Unused) -> Vec<String> {
 }
 
 fn of_pattern(program: &Program, what: &Mispattern) -> Vec<String> {
-    let Mispattern::LeavesOut { head, fields } = what else {
+    let Mispattern::LeavesOut { head, fields, bare } = what else {
         return Vec::new();
     };
     let first = fields.first().map_or("", |x| program.text(*x));
-    let whole = head.starts_with('.') || head.contains('.');
-    let whole = whole
-        .then(|| format!("write `{head}{{..}}` to match the variant whatever its fields hold"));
+    let whole =
+        bare.then(|| format!("write `{head}{{..}}` to match the variant whatever its fields hold"));
     let each = format!(
         "name each field it leaves out (`{first}: _` matches one without binding it), or end the \
          pattern with `..` to leave the rest unmatched"

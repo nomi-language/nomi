@@ -10,7 +10,7 @@ use crate::elaborate::{self, Display, Place, Step, Tagged};
 use crate::infer::Mode;
 use crate::known::Item;
 use crate::lack::{Asks, Lack};
-use crate::misfit::Misfit;
+use crate::misfit::{article, Misfit};
 use crate::misshapen::{Headed, Misshapen};
 use crate::names::Name;
 use crate::print::spelled;
@@ -460,12 +460,13 @@ impl<'a> Checker<'_, 'a> {
         if let Some(head) = std_head {
             let same = kind == Some(head);
             if !same {
-                return self.sequence(x, head, want);
+                return self.sequence(x, head, want, None);
             }
             kind = Some(head);
         }
         if let (Some(whole), Some(under), Some(kind)) = (whole, under, kind) {
-            let ty = self.sequence(x, kind, Some(under))?;
+            let of = self.takes_apart(whole);
+            let ty = self.sequence(x, kind, Some(under), of)?;
             return Some(self.built(whole, under, ty));
         }
         let kind = match kind {
@@ -473,7 +474,7 @@ impl<'a> Checker<'_, 'a> {
             None if !x.spreads.is_empty() && !self.is_iter(want) => self.spread_kind(x),
             None => Item::List,
         };
-        self.sequence(x, kind, want)
+        self.sequence(x, kind, want, None)
     }
 
     /// Checks what is in a literal whose head has an error, each by itself.
@@ -522,7 +523,8 @@ impl<'a> Checker<'_, 'a> {
     /// The items of a literal under a head, each for the head's element.
     fn sequence_into(&mut self, x: &'a ListLit, kind: Item, target: &Target, owner: Name) -> Ty {
         if !x.spreads.is_empty() {
-            let ty = self.sequence(x, kind, Some(target.under))?;
+            let of = self.takes_apart(target.whole);
+            let ty = self.sequence(x, kind, Some(target.under), of)?;
             self.attempt(Mode::Assign, target.under, ty);
             return Some(self.resolved(target.whole));
         }
@@ -540,7 +542,15 @@ impl<'a> Checker<'_, 'a> {
         Some(self.resolved(target.whole))
     }
 
-    fn sequence(&mut self, x: &'a ListLit, kind: Item, want: Ty) -> Ty {
+    /// The type whose own values a literal of `whole` may spread.
+    fn takes_apart(&mut self, whole: TypeId) -> Option<DeclId> {
+        let base = self.base(whole);
+        self.named(base).map(|x| x.0)
+    }
+
+    /// The items and the spreads of a literal that builds an `of`, when that
+    /// is a `type` over the `kind`.
+    fn sequence(&mut self, x: &'a ListLit, kind: Item, want: Ty, of: Option<DeclId>) -> Ty {
         let args = want.and_then(|ty| {
             let ty = self.resolved(ty);
             let args = self
@@ -555,9 +565,9 @@ impl<'a> Checker<'_, 'a> {
                 None => self.joined_items(&x.items, part_misfits(kind).0, Some(x)),
             }
         } else if let Some(item) = item.filter(|&x| !self.unsolved(Some(x))) {
-            self.spread_as(x, kind, item)
+            self.spread_as(x, kind, item, of)
         } else {
-            self.spread(x, kind)
+            self.spread(x, kind, of)
         }?;
         self.std(kind, &[item])
     }
@@ -699,7 +709,7 @@ impl<'a> Checker<'_, 'a> {
 
     /// `[..base, item]` where the element is known: the items first, then
     /// what is spread.
-    fn spread_as(&mut self, x: &'a ListLit, kind: Item, item: TypeId) -> Ty {
+    fn spread_as(&mut self, x: &'a ListLit, kind: Item, item: TypeId, of: Option<DeclId>) -> Ty {
         for node in &x.items {
             if let Some(ty) = self.expr_as(node, item) {
                 self.must_fit(part_misfits(kind).0, node, item, ty);
@@ -710,7 +720,7 @@ impl<'a> Checker<'_, 'a> {
             let Some(ty) = self.expr_as(&spread.head, want) else {
                 continue;
             };
-            let Some(given) = self.spread_item(spread, kind, ty) else {
+            let Some(given) = self.spread_item(spread, kind, ty, of) else {
                 self.not_spreadable(spread, kind, ty);
                 return None;
             };
@@ -728,10 +738,20 @@ impl<'a> Checker<'_, 'a> {
     }
 
     /// What a value of `ty` gives that is spread into a `kind`: any `Iter`
-    /// gives its elements, and the old value, a bare `..`, must be a `kind`.
-    fn spread_item(&mut self, spread: &'a Spread, kind: Item, ty: TypeId) -> Ty {
+    /// gives its elements, and so does an `of`, which the literal builds. The
+    /// old value, a bare `..`, must be a `kind`.
+    fn spread_item(
+        &mut self,
+        spread: &'a Spread,
+        kind: Item,
+        ty: TypeId,
+        of: Option<DeclId>,
+    ) -> Ty {
         let base = self.base(ty);
-        let inner = self.inner_of(base).map(|x| self.base(x));
+        let inner = match of.is_some() && self.takes_apart(ty) == of {
+            true => self.inner_of(base).map(|x| self.base(x)),
+            false => None,
+        };
         let own = inner.filter(|&x| self.sequence_of(x).is_some());
         let bare = matches!(spread.head.kind, NodeKind::CurrentValue(_));
         if bare && self.sequence_of(own.unwrap_or(base)) != Some(kind) {
@@ -751,12 +771,47 @@ impl<'a> Checker<'_, 'a> {
         let ty = self.resolved(ty);
         let into = kind_name(kind);
         let bare = matches!(spread.head.kind, NodeKind::CurrentValue(_));
-        self.problem(spread, Problem::NotSpreadable { into, ty, bare });
+        let help = self.own_spread(spread, ty);
+        self.problem_helped(
+            spread,
+            Problem::NotSpreadable { into, ty, bare },
+            help,
+            None,
+        );
+    }
+
+    /// Where a value of `ty`, a `type` over a collection, can be spread, and
+    /// how to take the collection out of it.
+    fn own_spread(&mut self, spread: &Spread, ty: TypeId) -> Option<String> {
+        let base = self.base(ty);
+        let decl = self.takes_apart(base)?;
+        let inner = self.inner_of(base)?;
+        let inner = self.base(inner);
+        if self.opaque_outside(decl).is_some() {
+            return None;
+        }
+        let value = match &spread.head.kind {
+            NodeKind::Ident(x) => &*x.name,
+            _ => "value",
+        };
+        let (literal, part) = match self.sequence_of(inner) {
+            Some(kind) => (format!("[..{value}, item]"), kind_name(kind)),
+            None if self.is(Some(inner), Item::Map) => {
+                (format!("{{..{value}, key => value}}"), "map")
+            }
+            None => return None,
+        };
+        let name = self.text(self.name_of(decl));
+        Some(format!(
+            "{} {name} spreads only in a literal of {name}, `{name}{literal}`; to spread its \
+             {part} here, take it out first: `{name}({part}) = {value}`",
+            article(name)
+        ))
     }
 
     /// `[..base, item]` where nothing says what the element is: what is
     /// spread first, then the items.
-    fn spread(&mut self, x: &'a ListLit, kind: Item) -> Ty {
+    fn spread(&mut self, x: &'a ListLit, kind: Item, of: Option<DeclId>) -> Ty {
         let mut joined: Ty = None;
         for spread in &x.spreads {
             self.spreads_old(&spread.head);
@@ -767,7 +822,7 @@ impl<'a> Checker<'_, 'a> {
                 }
                 None => self.expr(&spread.head),
             };
-            let given = ty.and_then(|ty| self.spread_item(spread, kind, ty));
+            let given = ty.and_then(|ty| self.spread_item(spread, kind, ty, of));
             let Some(given) = given else {
                 if let Some(ty) = ty {
                     self.not_spreadable(spread, kind, ty);
@@ -845,7 +900,8 @@ impl<'a> Checker<'_, 'a> {
                 return None;
             }
             let owner = Some(self.intern(super::pattern::last_name(head)));
-            let ty = self.map_of(x, Some(target.under), owner)?;
+            let of = self.takes_apart(target.whole);
+            let ty = self.map_of(x, Some(target.under), owner, of)?;
             self.attempt(Mode::Assign, target.under, ty);
             return Some(self.resolved(target.whole));
         }
@@ -855,15 +911,17 @@ impl<'a> Checker<'_, 'a> {
         let (whole, under) = self.wanted_target(want);
         if let (Some(whole), Some(under)) = (whole, under) {
             if self.is(Some(under), Item::Map) {
-                let ty = self.map_of(x, Some(under), None)?;
+                let of = self.takes_apart(whole);
+                let ty = self.map_of(x, Some(under), None, of)?;
                 return Some(self.built(whole, under, ty));
             }
         }
-        self.map_of(x, want, None)
+        self.map_of(x, want, None, None)
     }
 
-    /// The entries of a map literal, under `owner`'s name when it has one.
-    fn map_of(&mut self, x: &'a MapLit, want: Ty, owner: Option<Name>) -> Ty {
+    /// The entries of a map literal, under `owner`'s name when it has one, that
+    /// builds an `of` when that is a `type` over a map.
+    fn map_of(&mut self, x: &'a MapLit, want: Ty, owner: Option<Name>, of: Option<DeclId>) -> Ty {
         let misfit = |part: &'static str, what: &'static str| match owner {
             Some(owner) => Misfit::Entry { owner, part },
             None => Misfit::At(what),
@@ -879,7 +937,7 @@ impl<'a> Checker<'_, 'a> {
             _ => None,
         };
         if !x.spreads.is_empty() {
-            return self.map_update(x, asked);
+            return self.map_update(x, asked, of);
         }
         if let Some((key, value)) = asked {
             if !self.unsolved(Some(key)) && !self.unsolved(Some(value)) {
@@ -952,7 +1010,12 @@ impl<'a> Checker<'_, 'a> {
     }
 
     /// `{..base, key => value}`, whose values may read `old`.
-    fn map_update(&mut self, x: &'a MapLit, asked: Option<(TypeId, TypeId)>) -> Ty {
+    fn map_update(
+        &mut self,
+        x: &'a MapLit,
+        asked: Option<(TypeId, TypeId)>,
+        of: Option<DeclId>,
+    ) -> Ty {
         let asked = asked.filter(|x| !self.unsolved(Some(x.0)) && !self.unsolved(Some(x.1)));
         let mut have = asked;
         // What stands before every spread has no old value.
@@ -966,7 +1029,13 @@ impl<'a> Checker<'_, 'a> {
                 _ => None,
             };
             let ty = self.expr_wanting(&spread.head, want);
-            let under = ty.and_then(|ty| self.under(ty));
+            let under = ty.and_then(|ty| {
+                let base = self.base(ty);
+                match of.is_some() && self.takes_apart(ty) == of {
+                    true => self.under(ty),
+                    false => Some(base),
+                }
+            });
             let args = under.and_then(|ty| self.args_of(ty, Item::Map).map(<[TypeId]>::to_vec));
             let Some(&[key, value]) = args.as_deref() else {
                 if let Some(ty) = ty {
