@@ -4,12 +4,20 @@
 //! None of them runs Nomi code. An [`Operation`] stops where it has to wait
 //! and says what for, and whoever called the host function goes on with
 //! [`Ask::answer`] when that is there.
+//!
+//! What waits for something outside the program is listed with it
+//! ([`Waiting`]) by the waker of its task ([`Context::waker`]), and is parked
+//! until that wakes it. What nothing can wake looks again a moment later
+//! ([`later`]).
 
 use std::sync::mpsc::{channel, Receiver, TryRecvError};
-use std::time::Duration;
+use std::sync::Mutex;
+use std::task::{Wake, Waker};
+use std::time::{Duration, Instant};
 
-use nomi_rt::{Halt, Value};
+use nomi_rt::{Halt, Shared, Value};
 
+use crate::streams::locked;
 use crate::{Context, Reply};
 
 /// What an operation waits for.
@@ -23,9 +31,77 @@ pub enum Wants {
     Call(Value, Vec<Value>),
     /// That this many nanoseconds have passed. Its answer says nothing.
     Time(u64),
+    /// That something outside the program wakes the task, which may be for
+    /// nothing. Its answer says nothing.
+    Outside(Outside),
     /// This [`Wants::Call`] or [`Wants::Time`], which a cancel of the task does
     /// not end.
     Whole(Box<Wants>),
+}
+
+/// A wait for something outside the program. The task is listed there for as
+/// long as this is kept.
+pub struct Outside {
+    /// When the wait is over by the machine's clock, whatever clock the
+    /// program has.
+    pub until: Option<Instant>,
+    _listed: Listed,
+}
+
+/// Those who wait for one thing outside the program. A wake of it wakes them
+/// all, and each looks for itself.
+#[derive(Default)]
+pub(crate) struct Waiting(Mutex<List>);
+
+#[derive(Default)]
+struct List {
+    last: u64,
+    wakers: Vec<(u64, Waker)>,
+}
+
+/// A place among those who wait, which is given up when this is dropped.
+struct Listed {
+    on: Shared<Waiting>,
+    id: u64,
+}
+
+impl Waiting {
+    /// Lists the task of `cx`, which is to look at what it waits for after
+    /// this, so that nothing comes unseen.
+    pub(crate) fn list(self: &Shared<Self>, cx: &dyn Context, until: Option<Instant>) -> Outside {
+        let mut list = locked(&self.0);
+        list.last += 1;
+        let id = list.last;
+        list.wakers.push((id, cx.waker()));
+        drop(list);
+        let on = self.clone();
+        let _listed = Listed { on, id };
+        Outside { until, _listed }
+    }
+
+    pub(crate) fn wake_all(&self) {
+        let wakers = std::mem::take(&mut locked(&self.0).wakers);
+        for (_, waker) in wakers {
+            waker.wake();
+        }
+    }
+
+    #[cfg(test)]
+    pub(crate) fn count(&self) -> usize {
+        locked(&self.0).wakers.len()
+    }
+}
+
+impl Wake for Waiting {
+    fn wake(self: Shared<Self>) {
+        self.wake_all();
+    }
+}
+
+impl Drop for Listed {
+    fn drop(&mut self) {
+        locked(&self.on.0).wakers.retain(|(id, _)| *id != self.id);
+    }
 }
 
 /// What an operation waits for that has to look again whether something
@@ -73,51 +149,88 @@ pub(crate) fn begin(cx: &mut dyn Context, mut op: impl Operation + 'static) -> R
     })
 }
 
-/// An operation that looks for its answer again and again.
-struct Watch<F>(F);
+/// An operation that does the same after each wait.
+struct Repeat<F>(F);
 
-impl<F> Operation for Watch<F>
+impl<F> Operation for Repeat<F>
 where
-    F: FnMut(&mut dyn Context) -> Result<Option<Value>, Halt> + Send,
+    F: FnMut(&mut dyn Context) -> Result<Turn<Value>, Halt> + Send,
 {
     fn go(&mut self, cx: &mut dyn Context, _: Option<&Value>) -> Result<Turn<Value>, Halt> {
-        Ok(match self.0(cx)? {
-            Some(value) => Turn::Done(value),
-            None => Turn::Wait(later()),
-        })
+        self.0(cx)
     }
 }
 
-/// Starts an operation that is over when `look` answers something.
+/// Starts an operation that calls `turn` until that is done.
+pub(crate) fn repeat(
+    cx: &mut dyn Context,
+    turn: impl FnMut(&mut dyn Context) -> Result<Turn<Value>, Halt> + Send + 'static,
+) -> Result<Reply, Halt> {
+    begin(cx, Repeat(turn))
+}
+
+/// Starts an operation that looks again and again, and is over when `look`
+/// answers something.
 pub(crate) fn watch(
     cx: &mut dyn Context,
-    look: impl FnMut(&mut dyn Context) -> Result<Option<Value>, Halt> + Send + 'static,
+    mut look: impl FnMut(&mut dyn Context) -> Result<Option<Value>, Halt> + Send + 'static,
 ) -> Result<Reply, Halt> {
-    begin(cx, Watch(look))
+    repeat(cx, move |cx| {
+        Ok(match look(cx)? {
+            Some(value) => Turn::Done(value),
+            None => Turn::Wait(later()),
+        })
+    })
 }
 
 /// Work that waits for the operating system where nothing else can: a thread
 /// of its own does it.
-pub(crate) struct Away<T>(Receiver<T>);
+pub(crate) struct Away<T> {
+    came: Receiver<T>,
+    waiting: Shared<Waiting>,
+}
+
+/// Wakes who waits when the thread is gone, whatever ended it.
+struct Leaves(Shared<Waiting>);
+
+impl Drop for Leaves {
+    fn drop(&mut self) {
+        self.0.wake_all();
+    }
+}
 
 impl<T: Send + 'static> Away<T> {
     pub(crate) fn start(work: impl FnOnce() -> T + Send + 'static) -> Result<Away<T>, Halt> {
         let (send, came) = channel();
+        let waiting = Shared::<Waiting>::default();
+        let leaves = Leaves(waiting.clone());
         let thread = std::thread::Builder::new().spawn(move || {
+            // The other end is dropped before this is.
+            let _leaves = leaves;
+            let send = send;
             // Nobody waits for the work of a task that is stopped.
             let _ = send.send(work());
         });
         let failed = |error| Halt::unsupported(format!("no thread to wait on: {error}"));
-        thread.map(|_| Away(came)).map_err(failed)
+        thread.map(|_| Away { came, waiting }).map_err(failed)
     }
 
     /// What it came to, or `None` when it goes on.
     pub(crate) fn came(&self) -> Result<Option<T>, Halt> {
-        match self.0.try_recv() {
+        match self.came.try_recv() {
             Ok(value) => Ok(Some(value)),
             Err(TryRecvError::Empty) => Ok(None),
             Err(TryRecvError::Disconnected) => Err(Halt::malformed("a thread that is gone")),
         }
+    }
+
+    /// What it came to, or a wait for that.
+    pub(crate) fn turn(&self, cx: &dyn Context) -> Result<Turn<T>, Halt> {
+        let wait = self.waiting.list(cx, None);
+        Ok(match self.came()? {
+            Some(value) => Turn::Done(value),
+            None => Turn::Wait(Wants::Outside(wait)),
+        })
     }
 }
 

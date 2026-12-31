@@ -7,6 +7,7 @@
 use std::collections::{BTreeMap, VecDeque};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Mutex, OnceLock, Weak};
+use std::time::Instant;
 
 use nomi_image::Pos;
 use nomi_rt::{Halt, Opaque, Shared, Value};
@@ -16,6 +17,7 @@ use crate::capture::Captures;
 use crate::debug::Thread;
 use crate::frame::{Ready, Stack};
 use crate::native::Next;
+use crate::outside::Signal;
 use crate::profile::{Crossing, Standing};
 use crate::queue::Queue;
 use crate::served::{ConcurrentScope, Member};
@@ -61,6 +63,8 @@ pub(crate) struct Own {
     pub(crate) thread: Option<Box<Thread>>,
     /// Where it waits, for a profile.
     pub(crate) waits: Option<Box<Standing>>,
+    /// What wakes it from outside the program, once it has waited for that.
+    signal: OnceLock<Shared<Signal>>,
 }
 
 impl Own {
@@ -74,7 +78,12 @@ impl Own {
             replaced: self.replaced.clone(),
             thread: None,
             waits: None,
+            signal: OnceLock::new(),
         }
+    }
+
+    pub(crate) fn signal(&self, world: &World) -> Shared<Signal> {
+        self.signal.get_or_init(|| Signal::of(world)).clone()
     }
 }
 
@@ -330,6 +339,9 @@ pub(crate) struct Wait {
     pub(crate) on: Option<Shared<dyn Source>>,
     /// So does this time of the program's clock.
     pub(crate) until: Option<u64>,
+    /// So does this time of the machine's clock, whatever clock the program
+    /// has.
+    pub(crate) by: Option<Instant>,
     /// Its cancel ends the wait before it is over.
     pub(crate) stop: Option<Shared<Token>>,
     pub(crate) what: What,
@@ -348,6 +360,7 @@ impl Wait {
         Wait {
             on: Some(on),
             until: None,
+            by: None,
             stop: None,
             what,
             at,
@@ -380,6 +393,9 @@ pub(crate) enum What {
     Reply,
     Message,
     InboxRoom,
+    /// Something outside the program, so no report ever says it. A clock that
+    /// is not the machine's stands still meanwhile.
+    Outside,
     /// Only a time, so no report ever says it.
     Time,
 }
@@ -396,6 +412,7 @@ impl What {
             What::Reply => "waits for an actor to answer a call",
             What::Message => "waits for a message to its actor",
             What::InboxRoom => "waits for room in an actor's inbox",
+            What::Outside => "waits for something outside the program",
             What::Time => "waits for a time",
         }
     }

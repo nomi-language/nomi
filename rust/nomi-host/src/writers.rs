@@ -36,6 +36,11 @@ pub(crate) trait Sink: Send {
         Some(Ok(()))
     }
 
+    /// What it waits for while that is on its way.
+    fn wait(&self, _: &mut dyn Context) -> Wants {
+        later()
+    }
+
     /// Ends it, and keeps what was written.
     fn commit(&mut self) -> Did<()>;
 
@@ -379,7 +384,7 @@ impl Writing {
             let taken = match &mut sunk.to {
                 To::Sink(sink) => match sink.written() {
                     Some(taken) => taken,
-                    None => return Ok(Turn::Wait(later())),
+                    None => return Ok(Turn::Wait(sink.wait(cx))),
                 },
                 To::Encoded(encoded) => match encoded.go(cx, Some(answer))? {
                     Turn::Done(taken) => taken,
@@ -428,7 +433,7 @@ impl Writing {
                 }
                 To::Sink(sink) => match sink.write(cx.now(), chunk).map(|()| sink.written()) {
                     Ok(Some(taken)) => taken,
-                    Ok(None) => return Ok(Turn::Wait(later())),
+                    Ok(None) => return Ok(Turn::Wait(sink.wait(cx))),
                     Err(error) => Err(error),
                 },
                 // No write of nothing is made.

@@ -36,6 +36,11 @@ pub(crate) trait Input: Read + Send {
         false
     }
 
+    /// What a read that failed with `WouldBlock` waits for.
+    fn wait(&self, _: &mut dyn Context) -> Wants {
+        later()
+    }
+
     fn close(&mut self) -> Did<()> {
         Ok(())
     }
@@ -439,7 +444,10 @@ impl Reading {
             Got::Octets(octets) => Turn::Done(Ok(Some(octets))),
             Got::End => Turn::Done(Ok(None)),
             Got::Failed(error) => Turn::Done(Err(IoError::Made(error))),
-            Got::Later => Turn::Wait(later()),
+            Got::Later => Turn::Wait(match self.buffer.as_ref().map(|b| &b.source) {
+                Some(Source::Machine(input)) => input.wait(cx),
+                _ => later(),
+            }),
             Got::Ask => Turn::Wait(match self.source() {
                 Some(function @ Value::Function(_)) => Wants::Call(function.clone(), Vec::new()),
                 Some(handle) => Wants::Chunk(handle.clone()),

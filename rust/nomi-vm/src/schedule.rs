@@ -13,16 +13,21 @@
 //!
 //! A timer can also put a value on a queue, which no run waits for as such.
 //!
+//! A run may wait for something outside the program, such as a socket
+//! (`outside.rs`). A thread that is no worker ends that wait and calls one. Its
+//! deadline is by the machine's clock, whatever clock the program has.
+//!
 //! When nothing is queued, a virtual clock goes to the next timer, and by
-//! another the worker is told how long that is. With no timer either, and no
-//! worker busy, every task waits for another, and the main line is told so
-//! (rt/deadlock.go).
+//! another the worker is told how long that is. While a run waits for something
+//! outside the program a virtual clock stands still. With no timer either, no
+//! worker busy and no wait of that kind, every task waits for another, and the
+//! main line is told so (rt/deadlock.go).
 //!
 //! A test that ends gives up the runs it leaves, one of which another worker
 //! may be in the middle of. Each run is of an era, and one of an era that is
 //! over is freed when its worker brings it back.
 
-use std::collections::{BTreeMap, VecDeque};
+use std::collections::{BTreeMap, BTreeSet, VecDeque};
 use std::sync::Arc;
 use std::task::Poll;
 use std::time::{Duration, Instant};
@@ -106,6 +111,10 @@ pub(crate) struct Scheduler {
     /// What happens at a time. Two at one time happen in the order they were
     /// set.
     timers: BTreeMap<(u64, WaitId), Alarm>,
+    /// How many of those that are parked wait for something outside the
+    /// program, and when such waits are over by the machine's clock.
+    outside: usize,
+    deadlines: BTreeSet<(Instant, WaitId)>,
     /// The last number given to a wait or a timer.
     waits: WaitId,
     tasks: u64,
@@ -178,6 +187,8 @@ impl Scheduler {
             ready: VecDeque::new(),
             parked: BTreeMap::new(),
             timers: BTreeMap::new(),
+            outside: 0,
+            deadlines: BTreeSet::new(),
             waits: 0,
             tasks: 0,
             time: Time::start(pace.clock),
@@ -342,7 +353,9 @@ impl Scheduler {
                 self.steps_left -= quota;
                 Pick::Run(run, quota)
             }
-            None if self.busy > 0 || !self.timers.is_empty() => Pick::Later(self.until_next()),
+            None if self.busy > 0 || self.outside > 0 || !self.timers.is_empty() => {
+                Pick::Later(self.until_next())
+            }
             None => Pick::Stuck,
         }
     }
@@ -359,7 +372,9 @@ impl Scheduler {
         let Some((main, wait)) = self.runs().find(|(run, _)| run.task.is_main()) else {
             return stack;
         };
-        if let (Some(_), Some(run)) = (wait.and_then(|wait| wait.on.as_ref()), self.ready.front()) {
+        let on = wait.filter(|wait| !matches!(wait.what, What::Outside));
+        let on = on.and_then(|wait| wait.on.as_ref());
+        if let (Some(_), Some(run)) = (on, self.ready.front()) {
             stack = limit::called(program, &run.stack);
         }
         stack.extend(limit::called(program, &main.stack));
@@ -395,6 +410,8 @@ impl Scheduler {
         if let Some(until) = wait.until {
             self.timers.insert((until, self.waits), Alarm::Wake);
         }
+        self.deadlines.extend(wait.by.map(|by| (by, self.waits)));
+        self.outside += usize::from(matches!(wait.what, What::Outside));
         self.parked.insert(self.waits, (run, wait));
         Ok(self.waits)
     }
@@ -416,6 +433,10 @@ impl Scheduler {
         if let Some(until) = wait.until {
             self.timers.remove(&(until, id));
         }
+        if let Some(by) = wait.by {
+            self.deadlines.remove(&(by, id));
+        }
+        self.outside -= usize::from(matches!(wait.what, What::Outside));
         run.due = Due::Woken(with);
         // What is parked is of this era.
         self.queue(run);
@@ -427,6 +448,8 @@ impl Scheduler {
     pub(crate) fn clear(&mut self) -> impl Sized {
         self.era += 1;
         self.busy = 1;
+        self.outside = 0;
+        self.deadlines.clear();
         (
             std::mem::take(&mut self.timers),
             std::mem::take(&mut self.ready),
@@ -448,10 +471,17 @@ impl Scheduler {
     }
 
     /// The next timer whose time has come. Virtual time passes when nothing
-    /// is queued.
+    /// is queued and nothing is to come from outside.
     fn due(&mut self) -> Option<(WaitId, Alarm)> {
+        if let Some(&(by, id)) = self.deadlines.first() {
+            if by <= Instant::now() {
+                self.deadlines.pop_first();
+                return Some((id, Alarm::Wake));
+            }
+        }
+        let passes = self.ready.is_empty() && self.outside == 0;
         let (&(until, _), _) = self.timers.first_key_value()?;
-        if let (Time::Virtual(now), true) = (&mut self.time, self.ready.is_empty()) {
+        if let (Time::Virtual(now), true) = (&mut self.time, passes) {
             *now = until.max(*now);
         }
         if until > self.now() {
@@ -461,27 +491,36 @@ impl Scheduler {
         Some((id, alarm))
     }
 
-    /// How long until something can run, when nothing is queued.
+    /// How long until something can run, when nothing is queued. A virtual
+    /// clock that stands still has no such time.
     fn until_next(&self) -> Option<Duration> {
-        let (&(until, _), _) = self.timers.first_key_value()?;
-        Some(Duration::from_nanos(until.saturating_sub(self.now())))
-    }
-
-    /// The next time of the machine's at which something is to be done. By
-    /// another clock none is waited for.
-    pub(crate) fn next_time(&self) -> Option<Instant> {
-        let Time::Real(start) = self.time else {
-            return None;
-        };
         let timer = self.timers.first_key_value();
-        let timer = timer.and_then(|(&(at, _), _)| start.checked_add(Duration::from_nanos(at)));
-        [timer, self.deadline].into_iter().flatten().min()
+        let timer = timer.filter(|_| !matches!(self.time, Time::Virtual(_)));
+        let timer = timer.map(|(&(at, _), _)| Duration::from_nanos(at.saturating_sub(self.now())));
+        let by = self.deadlines.first();
+        let by = by.map(|(by, _)| by.saturating_duration_since(Instant::now()));
+        [timer, by].into_iter().flatten().min()
     }
 
-    /// Whether the other workers can do anything. By a clock that is not the
-    /// machine's one of them does it all.
+    /// The next time of the machine's at which something is to be done. No
+    /// timer of another clock has one.
+    pub(crate) fn next_time(&self) -> Option<Instant> {
+        let timer = match self.time {
+            Time::Real(start) => {
+                let timer = self.timers.first_key_value();
+                timer.and_then(|(&(at, _), _)| start.checked_add(Duration::from_nanos(at)))
+            }
+            Time::Virtual(_) | Time::Moved(_) => None,
+        };
+        let by = self.deadlines.first().map(|&(by, _)| by);
+        [timer, by, self.deadline].into_iter().flatten().min()
+    }
+
+    /// Whether an idle worker can do anything. By a clock that is not the
+    /// machine's one of them does it all, and none does while a run waits for
+    /// something outside the program.
     fn is_shared(&self) -> bool {
-        matches!(self.time, Time::Real(_)) && !self.over
+        !self.over && !self.one_at_a_time()
     }
 
     /// Whether an idle worker is to be called: for a run that is queued, or
@@ -506,8 +545,9 @@ impl Scheduler {
     }
 
     /// What the program's tasks wait for, when its end could still come from
-    /// outside. A virtual clock has no outside, and a test that nothing in it
-    /// can end has failed.
+    /// outside. It is asked for when none waits for a socket or the like
+    /// (`What::Outside`), which alone keeps a program going. A virtual clock
+    /// has no other outside, and a test that nothing in it can end has failed.
     pub(crate) fn may_end_from_outside(&self) -> Vec<Wait> {
         let mut parked = self.parked.values();
         let on = match self.time {

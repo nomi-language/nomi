@@ -519,7 +519,7 @@ impl Flight {
             let came = match &mut self.rest {
                 None => Ok(None),
                 Some(from) => match from.next(cx, CHUNK, answer.take())? {
-                    Turn::Wait(Wants::Time(_)) => return Ok(None),
+                    Turn::Wait(Wants::Time(_) | Wants::Outside(_)) => return Ok(None),
                     Turn::Wait(wants) => {
                         self.asks = true;
                         return Ok(Some(wants));

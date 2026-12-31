@@ -3,7 +3,8 @@
 //! (internal/stdhttp/sockopt.go, and what Go's `net` sets itself).
 
 use std::io::Error;
-use std::net::{IpAddr, Ipv4Addr, Ipv6Addr, SocketAddr, TcpListener, TcpStream, UdpSocket};
+use std::net::{IpAddr, Ipv4Addr, Ipv6Addr, Shutdown, SocketAddr};
+use std::net::{TcpListener, TcpStream, UdpSocket};
 use std::time::Duration;
 
 use nomi_rt::Halt;
@@ -155,6 +156,16 @@ fn socket_of(wire: &Wire) -> Option<SockRef<'_>> {
         #[cfg(unix)]
         Wire::Datagrams(socket) => SockRef::from(socket),
     })
+}
+
+/// Ends one half of a stream. What carries no stream has none.
+pub(super) fn shut(wire: &Wire, how: Shutdown) -> std::io::Result<()> {
+    match wire {
+        Wire::Udp(_) => Ok(()),
+        #[cfg(unix)]
+        Wire::Datagrams(_) => Ok(()),
+        wire => socket_of(wire).map_or(Ok(()), |socket| socket.shutdown(how)),
+    }
 }
 
 /// Sets an option, or reads it: `None` for a wire that has none.

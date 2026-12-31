@@ -113,7 +113,14 @@ impl Server {
         let launched = launched.map_err(|why| why.trim_end_matches('\n').to_string())?;
         let streams = self.streams(&config, &launched.path);
         let client = self.client.clone();
-        let session = Session::new(client, self.std.clone(), config, launched, streams);
+        let session = Session::new(
+            client,
+            self.std.clone(),
+            config,
+            launched,
+            streams,
+            self.requests.waker(),
+        );
         self.session = Some(session.map_err(|why| why.to_string())?);
         Ok(Value::Null)
     }

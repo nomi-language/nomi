@@ -1,6 +1,7 @@
 //! A GET for a caller that is no Nomi program, over the client that programs
 //! have (`client`).
 
+use std::task::Waker;
 use std::time::Duration;
 
 use nomi_rt::{Halt, Handle, Shared};
@@ -83,6 +84,11 @@ impl Context for Nobody {
 
     fn is_canceled(&self) -> bool {
         false
+    }
+
+    /// It looks again and again.
+    fn waker(&self) -> Waker {
+        Waker::noop().clone()
     }
 
     fn away(&mut self, work: &mut dyn FnMut()) {

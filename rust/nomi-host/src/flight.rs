@@ -222,7 +222,7 @@ impl Flight {
                 Rest::Stream(mut from, shape) => match from.next(cx, CHUNK, answer.take())? {
                     Turn::Wait(wants) => {
                         self.rest = Rest::Stream(from, shape);
-                        if let Wants::Time(_) = wants {
+                        if let Wants::Time(_) | Wants::Outside(_) = wants {
                             return Ok(None);
                         }
                         self.asks = true;

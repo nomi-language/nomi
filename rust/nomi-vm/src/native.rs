@@ -11,6 +11,7 @@
 //! element with its own frames ([`Native::element`]).
 
 use std::sync::Mutex;
+use std::task::Waker;
 use std::time::Duration;
 
 use nomi_host::{
@@ -132,6 +133,10 @@ impl Context for Cx<'_> {
 
     fn is_canceled(&self) -> bool {
         self.own.token.is_canceled()
+    }
+
+    fn waker(&self) -> Waker {
+        Waker::from(self.own.signal(self.world))
     }
 
     fn away(&mut self, work: &mut dyn FnMut()) {

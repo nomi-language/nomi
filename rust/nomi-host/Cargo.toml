@@ -13,7 +13,7 @@ crc32fast = "1.5"
 # The operating system's random bytes, `random_get` on a WASI host.
 getrandom = { version = "0.4", features = ["std", "sys_rng"] }
 # HTTP/2, whose messages are `http`'s and whose octets are `bytes`'s. It reads and
-# writes over tokio's traits, which is all of tokio that is here.
+# writes over tokio's traits.
 h2 = "0.4"
 hmac = "0.13"
 http = "1"
@@ -49,6 +49,8 @@ rustix = { version = "1.1", default-features = false, features = ["std", "event"
 nomi-wasm = { path = "../nomi-wasm" }
 rustls = { version = "0.23", default-features = false, features = ["ring", "std", "tls12"] }
 socket2 = { version = "0.6", features = ["all"] }
+# What says when a socket is ready (`poller`), and nothing more of tokio.
+tokio = { version = "1", default-features = false, features = ["net", "rt"] }
 
 # What this machine trusts. macOS answers whether it trusts a certificate, which
 # Go asks it too. Elsewhere it is a list of roots.
