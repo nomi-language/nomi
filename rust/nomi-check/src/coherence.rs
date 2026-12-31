@@ -18,7 +18,7 @@ use crate::print::spelled;
 use crate::program::{DeclKind, Impl, ImplHead, ImplOrigin, Means, Program, Shape};
 use crate::related::Beside;
 use crate::scope::{dependencies_first, std_reached};
-use crate::source::Sources;
+use crate::source::{Package, Sources};
 use crate::types::{each_part, TypeKind, Types};
 
 #[derive(Clone, Debug)]
@@ -425,13 +425,15 @@ impl<'a> Coherence<'_, 'a> {
     }
 
     fn package(&self, file: FileId) -> Box<str> {
-        let described = self.sources().package(file).map(|x| x.name.clone());
-        if let Some(name) = described.filter(|x| !x.is_empty()) {
-            return name;
-        }
-        match &*self.sources()[file].package {
-            "" => ".".into(),
-            package => package.into(),
+        let described = self.sources().package(file);
+        let of = |x: &'_ Package| match &*x.name {
+            "" => x.root.clone(),
+            _ => x.name.clone(),
+        };
+        match (described.map(of), &*self.sources()[file].package) {
+            (Some(name), _) if !name.is_empty() => name,
+            (_, "") => "<program>".into(),
+            (_, package) => package.into(),
         }
     }
 

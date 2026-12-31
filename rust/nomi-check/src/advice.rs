@@ -323,7 +323,8 @@ impl Problem {
                      need one"
                 )
             }
-            Problem::NotAStruct { ty, base } => {
+            Problem::NotAStruct { opaque: true, .. } => return Vec::new(),
+            Problem::NotAStruct { ty, base, .. } => {
                 return of_no_struct(program, *ty, *base).into_iter().collect()
             }
             Problem::Mismatch {

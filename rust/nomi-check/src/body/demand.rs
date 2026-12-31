@@ -124,6 +124,13 @@ impl<'a> Checker<'_, 'a> {
                         if let Some(last) = self.program().diagnostics.last_mut() {
                             last.fix = fix;
                         }
+                    } else if let Some(site) = self.site(at) {
+                        self.unmet_clauses(site.pos, (x.receiver, x.interface), &Asks::Bound);
+                    }
+                }
+                Some(Item::Debug) => {
+                    if let Some(site) = self.site(at) {
+                        self.unmet_clauses(site.pos, (x.receiver, x.interface), &Asks::Dbg);
                     }
                 }
                 _ => {}
@@ -212,6 +219,18 @@ impl<'a> Checker<'_, 'a> {
                 asks => self.lack_of(of, asks, whole),
             };
             self.lack(site.pos, lack);
+        }
+    }
+
+    /// Reports what the `where` clauses of the impls of `interface` that a use
+    /// of `ty` at `pos` reaches ask and nothing answers. The use itself asks no
+    /// impl: every type has `Debug`, and one is equal by its parts.
+    fn unmet_clauses(&mut self, pos: Pos, (ty, interface): (TypeId, DeclId), asks: &Asks) {
+        for of in self.lacking(ty, interface, false) {
+            if of.within.is_some() {
+                let lack = self.lack_of(of, asks, false);
+                self.lack(pos, lack);
+            }
         }
     }
 
@@ -574,7 +593,7 @@ impl<'a> Checker<'_, 'a> {
         };
         let item = self.program().known.item(interface);
         let seen = of.trying.iter().chain(&of.found).any(|x| x.is(&this));
-        if seen || item == Some(Item::Debug) {
+        if seen {
             return;
         }
         of.trying.push(this);
@@ -591,7 +610,9 @@ impl<'a> Checker<'_, 'a> {
             TypeKind::Param(_) | TypeKind::Conjunction(_) | TypeKind::Named(..) => {
                 let is_param = matches!(self.kind(ty), TypeKind::Param(_));
                 if is_param || self.program().interfaces_of(ty).is_some() {
-                    if self.guaranteed(ty, interface, of.bounds) == Some(false) {
+                    if item != Some(Item::Debug)
+                        && self.guaranteed(ty, interface, of.bounds) == Some(false)
+                    {
                         of.found.push(this);
                     }
                     return;
@@ -619,18 +640,30 @@ impl<'a> Checker<'_, 'a> {
                         self.lacks(part, need, of);
                     }
                 }
+                None if item == Some(Item::Debug) => {}
                 None => of.found.push(this),
             }
             return;
         };
+        let shared = matches!(
+            item,
+            Some(Item::Debug | Item::Equatable | Item::Hashable | Item::Comparable | Item::Display)
+        );
         if !self.program().answers.contains_key(&(decl, interface)) {
             let met = match item {
                 Some(Item::Equatable) => self.program().without_equality(ty, true).is_none(),
                 Some(Item::Hashable) => self.program().without_hash(ty, true).is_none(),
+                Some(Item::Debug) => true,
                 _ => false,
             };
             if !met {
                 of.found.push(this);
+            }
+            // With no impl to say otherwise, a type answers by its parts.
+            if shared {
+                for part in args {
+                    self.lacks(part, interface, of);
+                }
             }
             return;
         }
@@ -677,10 +710,6 @@ impl<'a> Checker<'_, 'a> {
             self.program().known.item(decl),
             Some(Item::Regex | Item::Route)
         );
-        let shared = matches!(
-            item,
-            Some(Item::Equatable | Item::Hashable | Item::Comparable | Item::Display)
-        );
         if by_parts && shared && !phantom {
             asked.extend(args.into_iter().map(|x| (x, interface, of.bounds, None)));
         }
@@ -721,6 +750,15 @@ impl<'a> Checker<'_, 'a> {
             return;
         }
         let Some(lack) = self.program().unkeyable(ty) else {
+            let key = match headed || matches!(&node.kind, NodeKind::MapLit(_)) {
+                true => self.named(of).and_then(|x| x.1.first().copied()),
+                false => None,
+            };
+            for item in [Item::Equatable, Item::Hashable] {
+                if let (Some(key), Some(interface)) = (key, self.known(item)) {
+                    self.unmet_clauses(node.head.pos, (key, interface), &Asks::Bound);
+                }
+            }
             return;
         };
         let (file, function) = (self.file(), self.body.function);

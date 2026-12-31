@@ -6,6 +6,7 @@ use std::rc::Rc;
 use nomi_build::body::{Block, Check, Site};
 use nomi_build::input::*;
 use nomi_check::arena::{self, DeclId, FileId, Id};
+use nomi_check::elaborate::Rule;
 use nomi_syntax::ast::*;
 use nomi_syntax::shape::{cast, Field};
 use nomi_syntax::token::Pos;
@@ -39,8 +40,9 @@ pub struct Held {
     pub ty: arena::TypeId,
     /// What only makes the value. A plain literal has none.
     pub made: Option<u32>,
-    /// The types whose rules they are, each after those it is over.
-    pub rules: Vec<(arena::TypeId, u32)>,
+    /// The rules, each after those of the types that its own is over, and the
+    /// site that tries it.
+    pub rules: Vec<(Rule, u32)>,
 }
 
 /// What a load of the program tries.
@@ -89,7 +91,7 @@ pub fn of(world: &World<'_>) -> Sites {
     for (&(file, at), ruled) in ruled {
         let own = world.checked(world.ty(&p, ruled.ty)).ok();
         let own = own.map(|x| world.tables().plain(x));
-        let rules = ruled.of.iter().map(|&x| world.ty(&p, x));
+        let rules = ruled.of.iter().map(|x| world.ty(&p, x.ty));
         let rules: Vec<(Ty, bool)> = rules.map(|x| (x, apart(world, x, own))).collect();
         let node = world.node((file, at));
         let plain = node.is_some_and(|x| plain_literal(x));

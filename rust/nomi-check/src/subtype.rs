@@ -232,6 +232,19 @@ impl Program {
         of.is_some_and(|x| x.shape.rule().is_some())
     }
 
+    /// Whether the call form of `ty` takes a literal alone: `ty` is a subtype,
+    /// has a rule of its own, or is over a subtype.
+    pub(crate) fn takes_literals(&mut self, ty: TypeId) -> bool {
+        let over = |x: &Program| {
+            let decl = x.types.as_named(ty)?.0;
+            match x.type_decl(decl)?.shape {
+                Shape::Distinct { inner, .. } => inner,
+                _ => None,
+            }
+        };
+        self.is_subtype(ty) || self.is_ruled(ty) || over(self).is_some_and(|x| self.is_subtype(x))
+    }
+
     /// The type whose values those of `a` and `b` both are, when they differ
     /// only in subtypes and in what is not known yet.
     pub(crate) fn join_subtypes(&mut self, a: TypeId, b: TypeId) -> Option<TypeId> {

@@ -377,8 +377,11 @@ impl Checker<'_, '_> {
             TypeKind::Record(_) if known == Some(Item::Comparable) => return None,
             TypeKind::Record(fields) => {
                 if known == Some(Item::ParseFields) {
-                    if let Some(help) = self.unread_field(&name, &fields) {
-                        return Some(help);
+                    if let Some(unread) = self.unread_field(&fields) {
+                        return Some(format!(
+                            "`{name}` is read from text and written as text field by field, so \
+                             {unread}"
+                        ));
                     }
                 }
                 (
@@ -421,19 +424,20 @@ impl Checker<'_, '_> {
         None
     }
 
-    /// The first of `fields`, those of the record `name`, that no text can
-    /// say.
-    fn unread_field(&mut self, name: &str, fields: &[(Name, TypeId)]) -> Option<String> {
+    /// The first of `fields`, those of a record, that no text can say.
+    pub(super) fn unread_field(&mut self, fields: &[(Name, TypeId)]) -> Option<String> {
         let needs = [Item::Parse, Item::Display];
         for &(field, ty) in fields {
             for need in needs {
                 let interface = self.known(need)?;
-                if !self.implements(ty, interface) {
+                // A route reads a subtype as its base, and checks its rule.
+                let bases = self.program().ancestors(ty);
+                let mut read = bases.into_iter().chain([ty]);
+                if !read.any(|x| self.implements(x, interface)) {
                     let program = &self.declared.program;
                     return Some(format!(
-                        "`{name}` is read from text and written as text field by field, so each \
-                         field's type implements `Parse` and `Display`, and `{}`, the type of \
-                         `{}`, does not implement `{}`",
+                        "each field's type implements `Parse` and `Display`, and `{}`, the type \
+                         of `{}`, does not implement `{}`",
                         program.display(ty),
                         program.text(field),
                         program.text(program.decls[interface].name)

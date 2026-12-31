@@ -6,7 +6,8 @@ use nomi_syntax::ast::{Node, NodeKind, StructLit};
 
 use crate::arena::{DeclId, TypeId};
 use crate::diagnostic::Problem;
-use crate::elaborate::{Ruled, Step};
+use crate::elaborate::{Ruled, Step, StepKind};
+use crate::infer::Mode;
 use crate::misfit::Misfit;
 use crate::program::{Meaning, Shape};
 use crate::unproven::Unproven;
@@ -163,6 +164,29 @@ impl<'a> Checker<'_, 'a> {
         self.part_computed(node, bad, ty);
     }
 
+    /// The type with a rule that the parts of `node` make, where that is
+    /// written as a variant of `whole` that embeds the type.
+    pub(super) fn ruled_payload(&mut self, node: &'a Node, whole: TypeId) -> Option<TypeId> {
+        let variant = match &node.kind {
+            NodeKind::StructLit(x) => {
+                let head = x.type_name.as_deref()?;
+                self.pattern_variant(head, Some(whole))?
+            }
+            NodeKind::Call(x) if x.args.len() > 1 => {
+                match self.body.steps.get((node.head.id, StepKind::Call)) {
+                    Some(Step::Call(x)) => x.decl?,
+                    _ => return None,
+                }
+            }
+            _ => return None,
+        };
+        let embedded = self.variant(variant)?.embedded?;
+        let whole = self.base(whole);
+        let payload = self.for_type(embedded, whole);
+        let ruled = !self.program().rules_of(payload).is_empty();
+        ruled.then_some(payload)
+    }
+
     fn part_computed(&mut self, node: &'a Node, bad: &'a Node, whole: TypeId) {
         let (parts, part) = match &ungrouped(node).kind {
             NodeKind::RangeLit(_) => ("endpoints", self.written(bad)),
@@ -211,6 +235,79 @@ impl<'a> Checker<'_, 'a> {
         }
     }
 
+    /// Reports `have`, given by `arg` to the call form of a struct, or of a
+    /// variant that embeds a type, when it is a value of that type already.
+    pub(super) fn already_built(
+        &mut self,
+        callee: &Callee<'a>,
+        arg: &Arg<'a>,
+        ret: TypeId,
+        have: TypeId,
+    ) -> bool {
+        let node = argument(arg.node);
+        let record =
+            matches!(&ungrouped(node).kind, NodeKind::StructLit(x) if x.type_name.is_none());
+        let Some(decl) = callee.decl.filter(|_| callee.builds && !record) else {
+            return false;
+        };
+        let variant = self.variant(decl);
+        let whole = match &variant {
+            Some(variant) => variant.embedded,
+            None => Some(ret),
+        };
+        let have = self.resolved(have);
+        let (Some((of, _)), Some((is, _))) = (whole.and_then(|x| self.named(x)), self.named(have))
+        else {
+            return false;
+        };
+        let shape = self.program().type_decl(of).map(|x| x.shape.clone());
+        let is_struct = matches!(shape, Some(Shape::Struct { .. }));
+        if of != is || !is_struct && (variant.is_none() || self.program().is_subtype(have)) {
+            return false;
+        }
+        let what = match variant {
+            Some(_) => {
+                let owner = self.program().decls[decl].parent.unwrap_or(decl);
+                let (owner, name) = (self.name_of(owner), self.name_of(decl));
+                let label = format!("{}.{}", self.text(owner), self.text(name)).into();
+                let inner = self.program().made_of(have).filter(|_| !is_struct);
+                Unproven::Built {
+                    label,
+                    owner,
+                    have,
+                    inner,
+                }
+            }
+            None => {
+                let label = callee.func.map_or("".into(), |x| self.written(x));
+                if !self.program().is_ruled(have) {
+                    let constructor = label;
+                    self.mismatch(Misfit::Record { constructor }, node, have, have);
+                    return true;
+                }
+                Unproven::Needless {
+                    label,
+                    call: if arg.piped { "()" } else { "(...)" },
+                    value: self.written(node),
+                    have,
+                }
+            }
+        };
+        self.unproven(node, what);
+        true
+    }
+
+    /// Whether `node` is a literal of the language that is none of `ty`, a
+    /// subtype, whatever its rule.
+    pub(super) fn refuses_literal(&mut self, node: &'a Node, ty: TypeId) -> bool {
+        if !is_literal(node) || !self.program().is_subtype(ty) {
+            return false;
+        }
+        let base = self.base(ty);
+        let have = self.peek(node, Some(base));
+        have.is_some_and(|x| !self.would(Mode::Same, base, x))
+    }
+
     /// Holds the value of the call form of a type with a rule, or over one
     /// that has: `have`, given by `arg` where the type is made of a `param`,
     /// which it `fits` or not. Answers whether it said all there is to say.
@@ -252,26 +349,39 @@ impl<'a> Checker<'_, 'a> {
         }
         let bad = self.computed_part(node);
         let Some(bad) = bad else {
+            // A subtype's literal is its base's, so one that names a subtype
+            // is of another type.
+            if subtype && fits && self.program().is_subtype(have) && !is_literal(node) {
+                self.other_literal(node, (label, whole), param, have);
+                return true;
+            }
             if fits {
-                // A variant takes the literal as a value of what it embeds.
-                if callee.decl.is_some_and(|x| self.variant(x).is_some()) {
-                    self.asks(node, whole);
+                // A variant takes the literal as a value of what it embeds,
+                // and a pipe has it where no call is around it.
+                let of_variant = callee.decl.is_some_and(|x| self.variant(x).is_some());
+                if arg.piped || of_variant {
+                    let own = self.body.steps.get((node.head.id, StepKind::Ruled));
+                    let named = match own {
+                        Some(Step::Ruled(x)) => Some(x.ty),
+                        _ => None,
+                    };
+                    if of_variant {
+                        self.asks(node, whole);
+                    }
                     let of = Vec::new();
-                    self.note(node.head.id, Step::Ruled(Ruled { ty: whole, of }));
+                    let ruled = Ruled {
+                        ty: whole,
+                        named,
+                        of,
+                    };
+                    self.note(node.head.id, Step::Ruled(ruled));
                 }
                 return true;
             }
             if is_literal(node) || of_parts(node) {
                 self.mismatch(Misfit::At("type mismatch"), node, whole, have);
             } else {
-                let need = self.resolved(param);
-                let what = Unproven::LiteralOf {
-                    label,
-                    need,
-                    value,
-                    have,
-                };
-                self.unproven(node, what);
+                self.other_literal(node, (label, whole), param, have);
             }
             return true;
         };
@@ -318,8 +428,29 @@ impl<'a> Checker<'_, 'a> {
             have,
             value,
         };
-        self.unproven(node, what);
+        self.no_literal(bad, node, what);
         true
+    }
+
+    /// Reports a literal of `have` in the call form `label` of `whole`, which
+    /// takes one of the base of `param`.
+    fn other_literal(
+        &mut self,
+        node: &'a Node,
+        (label, whole): (Box<str>, TypeId),
+        param: TypeId,
+        have: TypeId,
+    ) {
+        let need = self.base(param);
+        let value = self.written(node);
+        let help = self.unlike_rule(whole, have);
+        let what = Unproven::LiteralOf {
+            label,
+            need,
+            value,
+            have,
+        };
+        self.problem_helped(node, Problem::Unproven(what), help, None);
     }
 
     /// The type with a rule, or over one, that a call of `callee` makes, and the callee as written.

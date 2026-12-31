@@ -1219,17 +1219,20 @@ impl Builder<'_> {
                 }
                 return acc.map_or_else(|| gap("an empty tuple"), Ok);
             }
+            // Each of what `Bool` embeds has one value too.
+            Type::Named(decl, _)
+                if self.is_marker(lhs.ty) || &*self.tables.decl(*decl).module == "std/bool" =>
+            {
+                return Ok(self.bool_const(at, op == body::CompareOp::Eq))
+            }
             Type::Named(decl, _) => match &self.tables.decl(*decl).shape {
-                Shape::Wrapper { inner: None, .. } => {
-                    return Ok(self.bool_const(at, op == body::CompareOp::Eq))
-                }
                 Shape::Wrapper { inner: Some(_), .. } => {
                     let Some((_, inner)) = self.inner_type(lhs.ty) else {
                         return gap("a type that wraps none");
                     };
                     let l = self.inner(at, lhs, inner);
                     let r = self.inner(at, rhs, inner);
-                    return self.equal(at, op, l, r);
+                    return self.equal_parts(at, l, r);
                 }
                 _ => match self.shape(lhs.ty) {
                     ValShape::Unknown => ValShape::Container,
@@ -1763,6 +1766,13 @@ impl Builder<'_> {
                 seen.push(ty);
                 held = true;
                 self.holders(ty)
+            }
+            Type::Seq(item) if kind == RenderKind::Debug => {
+                seen.push(ty);
+                held = true;
+                let mut all = self.holders(ty);
+                all.push(*item);
+                all
             }
             Type::Seq(item) => vec![*item],
             Type::Named(..) | Type::Range(_) => {

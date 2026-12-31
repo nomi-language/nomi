@@ -2179,7 +2179,7 @@ C TestInfiniteIterCheckAgreesWithTheRuntime@81b31870
 A run main.nomi
 E 1
 N 0
-H 3871e62f0b59ab808f18f48b9776c36f579aff4ac07d09ff880e1b8b4c82133b
+H 05b8fd33d814ec345f04593224e6c182755f4ef2d9f625a8f3b5791852cd40cd
 S -- main.nomi 217 --
 S fn hide<T>(xs: Iter<T>) -> Iter<T>
 S     xs
@@ -2199,7 +2199,7 @@ T  --> main.nomi:9:72
 T   |
 T 9 |     _ = Range.from(-9_223_372_036_854_775_000) |> Range.step_by(-1) |> Iter.count()
 T   |                                                                        ^^^^^^^^^^
-T   = note: `Range.step_by` never ends: main.nomi:9:9
+T   = note: `Range.step_by` never ends: main.nomi:9:51
 T
 C TestInfiniteIterCheckAgreesWithTheRuntime@82082e71
 A run main.nomi
@@ -2561,7 +2561,7 @@ C TestInfiniteIterCheckAgreesWithTheRuntime@9b5454f8
 A run main.nomi
 E 1
 N 0
-H f2aa35ca33700a97e2a4b3ea36d745f2f69f6bf743721e4fd214b3a9453e3b1a
+H a0ccabdded87312cfb27b79a23a8c2fdc769307e1e0f0ea6e19d086902b60958
 S -- main.nomi 197 --
 S fn hide<T>(xs: Iter<T>) -> Iter<T>
 S     xs
@@ -2581,7 +2581,7 @@ T  --> main.nomi:9:50
 T   |
 T 9 |     _ = Range.naturals() |> Range.step_by(-3) |> Iter.to_list()
 T   |                                                  ^^^^^^^^^^^^
-T   = note: `Range.step_by` never ends: main.nomi:9:9
+T   = note: `Range.step_by` never ends: main.nomi:9:29
 T
 C TestInfiniteIterCheckAgreesWithTheRuntime@9c8b2240
 A run main.nomi
@@ -2855,7 +2855,7 @@ C TestInfiniteIterCheckAgreesWithTheRuntime@a86f78f3
 A run main.nomi
 E 1
 N 0
-H 808ab12a4ae17c5bed3e5e39f8b8ada4980517abc06aac0ab6570cc4ca99fb1a
+H 33c141e0584db2be611771d199722b8143efe601456337dcca2d770110ce8e35
 S -- main.nomi 194 --
 S fn hide<T>(xs: Iter<T>) -> Iter<T>
 S     xs
@@ -2875,7 +2875,7 @@ T  --> main.nomi:9:47
 T   |
 T 9 |     _ = Range.from(-5) |> Range.step_by(2) |> Iter.to_list()
 T   |                                               ^^^^^^^^^^^^
-T   = note: `Range.step_by` never ends: main.nomi:9:9
+T   = note: `Range.step_by` never ends: main.nomi:9:27
 T
 C TestInfiniteIterCheckAgreesWithTheRuntime@a8dcef4f
 A run main.nomi
@@ -4037,7 +4037,7 @@ C TestInfiniteIterCheckAgreesWithTheRuntime@e1e6aace
 A run main.nomi
 E 1
 N 0
-H 7884860d839a5ef1d20ad2e76c0eec4b97c71a72db866a0a2b756751bcb71b98
+H 92801ed1913eb8b1639d149f6596eb77414ace6b13b906da6e08cd4b01778957
 S -- main.nomi 195 --
 S fn hide<T>(xs: Iter<T>) -> Iter<T>
 S     xs
@@ -4057,7 +4057,7 @@ T  --> main.nomi:9:48
 T   |
 T 9 |     _ = Range.from(-5) |> Range.step_by(-2) |> Iter.to_list()
 T   |                                                ^^^^^^^^^^^^
-T   = note: `Range.step_by` never ends: main.nomi:9:9
+T   = note: `Range.step_by` never ends: main.nomi:9:27
 T
 C TestInfiniteIterCheckAgreesWithTheRuntime@e2636578
 A run main.nomi
@@ -4258,7 +4258,7 @@ C TestInfiniteIterCheckAgreesWithTheRuntime@f1cc04b6
 A run main.nomi
 E 1
 N 0
-H d9c362f8987958f98accc35859788b78f2e329128f0c0c8abeeddda2159e9293
+H 4582b99c1eac4499bbebf8cd21692d3f02053b393206537acc8f5298dee15e80
 S -- main.nomi 193 --
 S fn hide<T>(xs: Iter<T>) -> Iter<T>
 S     xs
@@ -4278,7 +4278,7 @@ T  --> main.nomi:9:46
 T   |
 T 9 |     _ = Range.from(1) |> Range.step_by(2) |> Iter.to_list()
 T   |                                              ^^^^^^^^^^^^
-T   = note: `Range.step_by` never ends: main.nomi:9:9
+T   = note: `Range.step_by` never ends: main.nomi:9:26
 T
 C TestInfiniteIterCheckAgreesWithTheRuntime@f2002bc5
 A run main.nomi

@@ -443,7 +443,7 @@ C TestWrittenImplBound_StillAsksItsWhereClause@f95659c9
 A run main.nomi
 E 1
 N 0
-H 50c18bab4c83f6e0613e6670224f658e7fe2eb01ff87a7ec847787454c7255da
+H c6b76f22682ad9406b6b35b20f5ed71dbc4ab46c44b6752712eb92613fe03bfd
 S -- main.nomi 522 --
 S import std::io
 S
@@ -494,5 +494,4 @@ T    |
 T 39 |     io.print("${Box{value: Feet{n: 0}}}")
 T    |                 ^^^
 T    = help: add `derive Display` to `Feet` or write an `impl Display for Feet` block
-T    = note: also required here to interpolate it: main.nomi:39:17
 T

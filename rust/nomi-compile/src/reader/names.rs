@@ -36,6 +36,18 @@ fn spelled(node: &Node) -> String {
     }
 }
 
+/// `testing.check` of `value`, which a report shows as `text`.
+pub(super) fn checked(pos: Point, text: Str, value: Expr) -> ExprKind {
+    ExprKind::Assert(Box::new(Assertion {
+        keyword: Keyword::Check,
+        pos,
+        text,
+        value,
+        defined: None,
+        stages: Vec::new(),
+    }))
+}
+
 impl<'a> Reader<'_, 'a> {
     pub(super) fn key(&self, node: &Node) -> (arena::FileId, NodeId) {
         (self.file, node.head.id)
@@ -61,11 +73,13 @@ impl<'a> Reader<'_, 'a> {
     pub(super) fn is_check(&self, node: NodeId) -> bool {
         let call = self.p.elaboration.calls.get(&(self.file, node));
         let decl = call.and_then(|x| x.decl);
-        decl.is_some_and(|x| {
-            let of = &self.p.decls[x];
-            let module = &*self.p.files[of.file].module;
-            module == "std/testing" && of.holder.is_none() && self.decl_text(x) == "check"
-        })
+        decl.is_some_and(|x| self.declares_check(x))
+    }
+
+    fn declares_check(&self, decl: DeclId) -> bool {
+        let of = &self.p.decls[decl];
+        let module = &*self.p.files[of.file].module;
+        module == "std/testing" && of.holder.is_none() && self.decl_text(decl) == "check"
     }
 
     // --- locals ------------------------------------------------------------
@@ -179,6 +193,16 @@ impl<'a> Reader<'_, 'a> {
         };
         if let Some(kind) = self.inner(decl, call) {
             return Ok(kind);
+        }
+        if self.declares_check(decl) {
+            let pos = point(name.pos).unwrap_or(Point::MADE);
+            return self.forward(whole, name, ty, |_, values| {
+                let mut values = values.into_iter();
+                let (Some(value), None) = (values.next(), values.next()) else {
+                    return gap("a `check` of no one value");
+                };
+                Ok(checked(pos, "value".into(), value))
+            });
         }
         let func = self.world.function(decl)?;
         let callee = self.callee(decl, call)?;

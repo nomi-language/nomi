@@ -7,6 +7,7 @@ use super::exits;
 use super::{Builder, Instance, Signal, Val};
 use crate::body::{self, Arg, Expr, ExprKind};
 use crate::input::{gap, Code, Home, Point, Result, Ty, Type};
+use crate::names;
 
 /// Each function, what it is, and whether its callback can stop it.
 const OPS: &[(&str, IterOp, bool)] = &[
@@ -72,7 +73,7 @@ fn signals(e: &Expr) -> Option<&std::rc::Rc<body::Lambda>> {
 
 impl Builder<'_> {
     /// Whether `e` names a function of which that is so.
-    fn named_signals(&self, e: &Expr) -> Result<bool> {
+    pub(super) fn named_signals(&self, e: &Expr) -> Result<bool> {
         match &e.kind {
             ExprKind::Func(body::Callee::Fn(of, _)) if !self.tables.func(*of).host => {
                 let body = self.code(&Code::Function(*of))?;
@@ -155,6 +156,7 @@ impl Builder<'_> {
             return gap("a sequence's function with no sequence");
         };
         let over = self.domain(src.ty);
+        let is_range = matches!(&*self.tables.kind(src.ty), Type::Range(_));
         match (op, over) {
             (IterOp::ToList, Some(IterDomain::List))
             | (IterOp::ToVector, Some(IterDomain::Vector)) => return Ok(src),
@@ -172,15 +174,28 @@ impl Builder<'_> {
                 let over = over.unwrap_or(IterDomain::Seq);
                 return Ok(self.iter(at, op, over, vec![src.t], result));
             }
-            (IterOp::KnownCount, Some(IterDomain::IntRange)) if c.args.len() == 1 => {
+            (IterOp::KnownCount, _) if is_range && c.args.len() == 1 => {
                 let own = self.element(src.ty)?;
                 let at = first.pos;
-                let order = self.comparator(at, own)?;
                 let steps = self.wanted("Discrete", &[], "steps_between", own)?;
-                let answer = self.plain(self.tables.func(steps.func).result);
-                let steps_ty = self.tables.ty(Type::Func([own, own].into(), answer));
-                let steps = self.reference(at, steps, steps_ty)?;
-                return Ok(self.host(at, "Range.known_count", vec![src.t, order, steps], result));
+                let decl = self.tables.func(steps.func);
+                // A type of the program's that does not say how far apart two
+                // values are has the interface's answer, and its ranges no
+                // count: the sequence says so.
+                let of_program = matches!(&*self.tables.kind(own), Type::Named(id, _)
+                    if !names::shared(&self.tables.decl(*id).module));
+                if !(of_program && matches!(decl.home, Home::Interface(_))) {
+                    let order = self.comparator(at, own)?;
+                    let answer = self.plain(decl.result);
+                    let steps_ty = self.tables.ty(Type::Func([own, own].into(), answer));
+                    let steps = self.reference(at, steps, steps_ty)?;
+                    return Ok(self.host(
+                        at,
+                        "Range.known_count",
+                        vec![src.t, order, steps],
+                        result,
+                    ));
+                }
             }
             _ => {}
         }
@@ -392,6 +407,8 @@ impl Builder<'_> {
             return Ok(v);
         }
         let ty = self.tables.ty(Type::Seq(elem));
+        // It is shown as what it is a sequence of.
+        self.held_as(v.ty, ty);
         let (over, args) = match (self.domain(v.ty), &*self.tables.kind(v.ty)) {
             (Some(over), _) => (over, vec![v.t]),
             (None, Type::Range(own)) => {
