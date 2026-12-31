@@ -213,9 +213,6 @@ What differs from crate to crate:
   `=== <name>` before it and `--- <path>` before each file. `reports.txt` has what
   `nomi effects` and the other commands say of each, and `walks.txt` which
   functions a program can reach.
-- `nomi-regex`: a difference from the recorded answers that is meant is in the
-  list `KNOWN` of `rust/nomi-regex/tests/differential.rs`, and one that no longer
-  occurs fails.
 
 ### Data that is generated
 
@@ -414,7 +411,7 @@ cargo test --release --manifest-path rust/Cargo.toml -p nomi-cli --test lib_pack
 
 `rust/nomi-lsp/tests/cases/questions.txt` has programs, each with questions and
 what the server says to them, and `the_answers_are_those_of_the_cases`
-(`rust/nomi-lsp/tests/export/cases.rs`) requires those answers. The module's doc
+(`rust/nomi-lsp/tests/answers/cases.rs`) requires those answers. The module's doc
 has the form. `not_yet.txt` beside it has questions that the server does not
 answer as it should, with the right answers, and
 `what_is_not_yet_answered_is_still_not` fails when one gets its answer. A change

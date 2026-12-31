@@ -1,10 +1,7 @@
-//! Every function of the crate answers what the Go one does, but for the
-//! differences [`KNOWN`] lists.
+//! Every function of the crate answers what the committed cases say.
 //!
-//! `TestRegexExport` (internal/stdstrings/regexexport_test.go) writes one JSON
-//! object to a line, a call's arguments and what the Go code answered.
-//! `cases/patterns.txt` holds a sample of them with none of the differences,
-//! and `NOMI_REGEX_CASES` names another file to read instead.
+//! Each line of `cases/patterns.txt` is one JSON object: a call's arguments and
+//! its answer.
 
 use std::collections::BTreeMap;
 
@@ -17,10 +14,10 @@ mod json;
 use json::Json;
 
 #[test]
-fn every_exported_case_agrees() {
-    let file = json::cases("NOMI_REGEX_CASES", "patterns.txt");
-    // A test's thread has 2 MiB of stack, and a pattern nested as deep as Go
-    // allows takes up to 16 in a build that is not optimized.
+fn every_case_agrees() {
+    let file = json::cases("patterns.txt");
+    // A test's thread has 2 MiB of stack, and a pattern nested as deep as is
+    // allowed takes up to 16 in a build that is not optimized.
     let checks = std::thread::Builder::new().stack_size(64 << 20);
     let done = checks.spawn(move || check_all(&file)).expect("a thread");
     if let Err(failure) = done.join() {
@@ -32,7 +29,6 @@ fn check_all(file: &str) {
     let mut counts: BTreeMap<String, (usize, usize)> = BTreeMap::new();
     let mut failures = Vec::new();
     let mut written = BTreeMap::new();
-    let mut known = vec![0; KNOWN.len()];
     // The cases of one pattern follow its compile.
     let mut compiled = (String::new(), Regex::compile(""));
     for (n, line) in file.lines().enumerate() {
@@ -48,12 +44,7 @@ fn check_all(file: &str) {
         let count = counts.entry(op.to_string()).or_default();
         count.0 += 1;
         let answers = answers(op, &case, &compiled.1);
-        let known_as = KNOWN.iter().position(|one| one.is(op, &case, &answers));
         if let Some((why, line)) = json::corrected(line, answers) {
-            if let Some(at) = known_as {
-                known[at] += 1;
-                continue;
-            }
             count.1 += 1;
             failures.push(format!("line {}, {line:.300}\n  {why}", n + 1));
             written.insert(n, line);
@@ -64,18 +55,10 @@ fn check_all(file: &str) {
     }
     let total: usize = counts.values().map(|count| count.0).sum();
     println!("{total} cases checked, {} differ", failures.len());
-    for (one, count) in KNOWN.iter().zip(known) {
-        println!("known difference, {count} cases: {}, {}", one.op, one.class);
-        let is_whole = std::env::var_os("NOMI_REGEX_CASES").is_some();
-        assert!(
-            count > 0 || !is_whole,
-            "no case differs so now: take it off the list"
-        );
-    }
     for op in OPS {
         assert!(counts.contains_key(*op), "the file has no {op} case");
     }
-    if json::write("NOMI_REGEX_CASES", "patterns.txt", file, &written) {
+    if json::write("patterns.txt", file, &written) {
         return;
     }
     assert!(
@@ -86,37 +69,7 @@ fn check_all(file: &str) {
     );
 }
 
-/// A difference from Go that is left as it is.
-struct Known {
-    op: &'static str,
-    /// The calls that differ, and why.
-    class: &'static str,
-    /// How the crate's error begins, and Go's whole one.
-    ours: &'static str,
-    go: &'static str,
-}
-
-impl Known {
-    fn is(&self, op: &str, case: &Json, answers: &Answers) -> bool {
-        let is_ours = |x: &(&str, Option<Json>)| {
-            let given = x.1.as_ref().filter(|_| x.0 == "error");
-            given.is_some_and(|x| text(x).starts_with(self.ours))
-        };
-        let is_go = |x| text(x) == self.go;
-        op == self.op && case.get("error").is_some_and(is_go) && answers.iter().any(is_ours)
-    }
-}
-
-const KNOWN: &[Known] = &[Known {
-    op: "suffix_of",
-    class: "asked again of a regex whose first answer was that Go cannot compile \
-            its pattern with the end of the text after it: Go then reads a nil \
-            pointer, and the crate gives the first answer again",
-    ours: "regexp: Compile(",
-    go: "runtime error: invalid memory address or nil pointer dereference",
-}];
-
-/// What the Go test writes cases of.
+/// What there are cases of.
 const OPS: &[&str] = &[
     "compile",
     "contained_in",

@@ -1,15 +1,15 @@
-//! The answers that the server is held to with no Go.
+//! The answers that the server is held to.
 //!
 //! `tests/cases/questions.txt` has programs in the form of nomi-syntax's
 //! `tests/sources`. The `source` of a program is a line of JSON that says what
-//! the client has open, as the export's `program.json` does, and then its files,
+//! the client has open ([`opened`]), and then its files,
 //! each after a line `// FILE: <path>`, or `// OPEN: <path>` for a document whose
 //! text is not its file's. `, with no line feed at its end` can follow the path.
 //!
 //! Each kind of question is an answer of the program, with a line for each
 //! question: what is asked, ` => ` and what the server says. A question is its
 //! place alone, `document` for the document that the program names, or the
-//! fields of a row of the export. The parts of a long answer are on the lines
+//! fields of a row. The parts of a long answer are on the lines
 //! below it, each after two spaces.
 //!
 //! `tests/cases/not_yet.txt` has questions that the server does not answer as it
@@ -56,7 +56,7 @@ fn the_answers_are_those_of_the_cases() -> Result<(), Failed> {
         }
     }
     println!("{} programs, {counts:?}", programs.len());
-    if sources::correct("NOMI_LSP_CASES", "questions.txt", corrections) {
+    if sources::correct("questions.txt", corrections) {
         return Ok(());
     }
     match wrong {
@@ -169,7 +169,7 @@ fn questions(text: &str) -> impl Iterator<Item = &str> {
     })
 }
 
-/// The row of the export that a question is.
+/// The row that a question is.
 fn row(question: &str) -> Result<Value, Failed> {
     Ok(match question {
         "document" => json!({}),
@@ -236,7 +236,7 @@ fn listed(items: &[Value]) -> String {
 
 const NO_END: &str = ", with no line feed at its end";
 
-/// The program that a `source` writes, as a `program.json` of the export.
+/// The program that a `source` writes, as [`opened`] reads it.
 fn read(source: &str) -> Result<Value, Failed> {
     let (first, rest) = source.split_once('\n').unwrap_or((source, ""));
     let mut out: Value = serde_json::from_str(first)?;

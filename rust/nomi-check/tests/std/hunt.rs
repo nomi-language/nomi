@@ -13,6 +13,7 @@ use std::collections::BTreeSet;
 use std::fs;
 use std::path::Path;
 use std::process::Command;
+use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::Mutex;
 use std::thread;
 
@@ -24,7 +25,6 @@ use nomi_syntax::lexer::lex;
 use nomi_syntax::token::Pos;
 
 use crate::broken::{checked, STACK};
-use crate::programs::each;
 
 /// One file in this many is cut.
 const FILES: usize = 5;
@@ -92,6 +92,20 @@ fn ask(text: &str) {
     for found in &program.diagnostics {
         found.problem.message(&program);
     }
+}
+
+/// Runs `check` on each of `names`, several at a time.
+fn each(names: &[String], check: impl Fn(&str) + Sync) {
+    let next = AtomicUsize::new(0);
+    thread::scope(|scope| {
+        for _ in 0..thread::available_parallelism().map_or(1, usize::from) {
+            scope.spawn(|| {
+                while let Some(name) = names.get(next.fetch_add(1, Ordering::Relaxed)) {
+                    check(name);
+                }
+            });
+        }
+    });
 }
 
 #[test]

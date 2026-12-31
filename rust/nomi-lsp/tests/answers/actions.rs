@@ -1,13 +1,10 @@
-//! The rows of code actions, and what becomes of a text that one is applied
-//! to.
+//! The code actions, and what becomes of a text that one is applied to.
 //!
-//! An answer has several actions, and a row has each reason that one of them
-//! is another than Go's. Beside being Go's, an action has to be right: its
-//! edits must leave a text that parses, and a fix one without the diagnostic
-//! that it is for. That is tried on every action, as the kind
-//! `applied_edits`.
+//! An action has to be right: its edits must leave a text that parses, and a
+//! fix one without the diagnostic that it is for. That is tried on every
+//! action, and an answer says what is `wrong` with one.
 
-use std::collections::{BTreeMap, BTreeSet, HashMap};
+use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
@@ -25,71 +22,7 @@ use nomi_phrase::Catalog;
 use nomi_project::{Manifest, Settings, Workspace};
 use serde_json::{json, Value};
 
-use crate::{Client, Failed, Names, Row};
-
-const KINDS: [&str; 2] = ["code_action", "applied_edits"];
-
-/// Asks the `rows` of the program `id`. The edits are `applied` when that kind
-/// is asked for.
-pub fn ask(
-    client: &mut Client,
-    id: &str,
-    rows: Vec<Value>,
-    applied: bool,
-) -> Result<Vec<Row>, Failed> {
-    let mut counts = BTreeMap::<(&str, String), usize>::new();
-    let mut problems = HashMap::new();
-    for row in rows {
-        let names = &client.names;
-        let at = row["at"].as_str().unwrap_or_default();
-        let of_go = row["answer"].as_array().cloned().unwrap_or_default();
-        let (start, _) = at.rsplit_once('-').ok_or("no range in a row")?;
-        let (path, start) = names.place_of(start);
-        let answer = offered(client, &row)?;
-        let names = &client.names;
-        let own: Vec<Value> = answer.iter().map(|x| names.action(x)).collect();
-        let why = match own == of_go {
-            true => String::new(),
-            false => {
-                if std::env::var_os("NOMI_LSP_SHOW").is_some() {
-                    println!(
-                        "{id} code_action {}\n  own {}\n  go  {}",
-                        row["at"],
-                        json!(own),
-                        json!(of_go)
-                    );
-                }
-                {
-                    let text = names.text(&path);
-                    let line = start.split(':').next().and_then(|x| x.parse().ok());
-                    known(&path, &text, text.line(line.unwrap_or(1)), &own, &of_go)
-                }
-            }
-        };
-        *counts.entry((KINDS[0], why)).or_default() += 1;
-        if applied {
-            let apply = Applied {
-                names,
-                library: &client.library,
-                document: names.path(&path),
-            };
-            for action in &answer {
-                let why = known_wrong(apply.wrong(action, &mut problems));
-                if !why.is_empty() && std::env::var_os("NOMI_LSP_SHOW").is_some() {
-                    println!("{id} applied_edits {} {why}\n  {action}", row["at"]);
-                }
-                *counts.entry((KINDS[1], why)).or_default() += 1;
-            }
-        }
-    }
-    let row = |((kind, why), count): ((&'static str, String), usize)| Row {
-        kind,
-        name: kind.to_string(),
-        why,
-        count,
-    };
-    Ok(counts.into_iter().map(row).collect())
-}
+use crate::{Client, Failed, Names};
 
 /// The actions that the server offers for a `row`.
 fn offered(client: &mut Client, row: &Value) -> Result<Vec<Value>, Failed> {
@@ -168,79 +101,6 @@ fn about(action: &Value) -> String {
     out
 }
 
-/// Why the actions of a row are others than Go's, where that is known.
-fn known(path: &str, text: &str, line: &str, own: &[Value], of_go: &[Value]) -> String {
-    if path.starts_with("_fixtures/") {
-        return "a fixture of std's tests, which this server's std does not have".into();
-    }
-    // What Go makes for a declaration of a keyword is past the end of the text,
-    // where a line is at the byte 0 to it.
-    let makes = ["derive ", "phrase ", "noun "];
-    let makes = text.lines().any(|x| makes.iter().any(|y| x.contains(y)));
-    let writes = |what: &str| {
-        let edits = own.iter().map(|x| x["edits"].to_string());
-        edits.into_iter().any(|x| x.contains(what))
-    };
-    let removes = |x: &Value| {
-        let edits = x["edits"].as_array().into_iter().flatten();
-        x["title"]
-            .as_str()
-            .is_some_and(|x| x.starts_with("Fix all"))
-            && edits.into_iter().all(|x| x[1] == "")
-    };
-    // A line of a doc example, and code that is outside its comment.
-    let is_example = |x: &str| x.trim_start().starts_with("//!");
-    let breaks = |x: &Value| {
-        let edits = x["edits"].as_array().into_iter().flatten();
-        let mut lines = edits.flat_map(|x| x[1].as_str().unwrap_or_default().lines());
-        is_example(line) && lines.any(|x| !is_example(x))
-    };
-    // The `T` of the parameter that the call is the argument for.
-    let is_undeclared = |x: &Value| {
-        let text = x["edits"][0][1].as_str().unwrap_or_default();
-        let result = text.lines().find_map(|x| x.split_once(" -> "));
-        result.is_some_and(|x| x.1.split(|x: char| !x.is_alphanumeric()).any(|x| x == "T"))
-    };
-    let why = reason(own, of_go).into_iter().map(|x| {
-        let (what, title) = x.split_once(": ").unwrap_or(("", &x));
-        let starts = |all: &[&str]| all.iter().any(|y| title.starts_with(y));
-        let of = match what {
-            "Go has no" if makes && starts(&["Fix all", "Organize"]) => {
-                "Go finds a declaration between the imports of a file where it makes one"
-            }
-            "Go has no" if starts(&["Inline"]) && writes("old + ") => {
-                "Go takes `old` for a name of the place it is in"
-            }
-            "Go has no" if starts(&["Inline"]) => "Go sees a name that is bound further down",
-            "another edit" if starts(&["Pattern match"]) => {
-                "Go sees a name that is bound further down"
-            }
-            "only Go has" | "another edit"
-                if starts(&["Generate"]) && of_go.iter().any(is_undeclared) =>
-            {
-                "Go gives a generated function a type parameter that nothing declares"
-            }
-            "only Go has" if starts(&["Fix all", "Organize"]) && of_go.iter().any(removes) => {
-                "Go takes out an import that leads nowhere"
-            }
-            "only Go has" | "another edit" if starts(&["Fix all"]) => {
-                "Go imports a type of std for a name that the file has from elsewhere"
-            }
-            "only Go has" if starts(&["Convert", "Pattern match"]) && of_go.iter().any(breaks) => {
-                "Go writes a change of a doc example outside its comment"
-            }
-            "only Go has" if starts(&["Call "]) => "Go tells a function to call itself",
-            "only Go has" if starts(&["Add missing arms"]) => {
-                "Go takes the first of two types with one name, and this server the last"
-            }
-            _ => return x,
-        };
-        of.to_string()
-    });
-    let why: BTreeSet<String> = why.collect();
-    why.into_iter().collect::<Vec<_>>().join("; ")
-}
-
 /// Why an action leaves a text as it does, where that is known.
 fn known_wrong(why: String) -> String {
     let of = match why.split_once(": ") {
@@ -255,37 +115,8 @@ fn known_wrong(why: String) -> String {
     of.to_string()
 }
 
-/// In what way each of the actions of a row is another than Go's.
-fn reason(own: &[Value], of_go: &[Value]) -> BTreeSet<String> {
-    let mut why = BTreeSet::new();
-    let titles = |x: &[Value]| x.iter().map(|x| x["title"].clone()).collect::<Vec<_>>();
-    let (mine, theirs) = (titles(own), titles(of_go));
-    for x in own {
-        match of_go.iter().find(|y| x["title"] == y["title"]) {
-            Some(y) if x == y => {}
-            Some(y) if x["edits"] == y["edits"] => {
-                _ = why.insert(format!("another field: {}", about(x)))
-            }
-            Some(_) => _ = why.insert(format!("another edit: {}", about(x))),
-            None => _ = why.insert(format!("Go has no: {}", about(x))),
-        }
-    }
-    for x in of_go {
-        if !mine.contains(&x["title"]) {
-            why.insert(format!("only Go has: {}", about(x)));
-        }
-    }
-    if why.is_empty() {
-        why.insert(match mine.len() == theirs.len() {
-            true => "another order".to_string(),
-            false => "another number".to_string(),
-        });
-    }
-    why
-}
-
 impl Names {
-    /// An action as the export writes it.
+    /// An action as a case has it.
     fn action(&self, x: &Value) -> Value {
         let mut edits: Vec<Value> = Vec::new();
         for (uri, of) in changes(x) {

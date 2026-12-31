@@ -1,12 +1,10 @@
-//! Each page is the one that Go's tool writes.
+//! Holds the pages that the generator writes.
 //!
 //! The Examples section and the cheat sheet's page are in the repository. For
 //! the others, `cases/pages.txt` has a small set of documents with the pages
 //! of each, and modules of std with what the reference and the text for models
 //! say of each. A module has the digest of the text it had, and one that was
-//! edited since is no case until the cases are written again. The pages of the whole repository are compared
-//! with those in `NOMI_DOCGEN_PAGES`, a directory that Go's tool wrote them to
-//! (docs/contributing/harnesses.md).
+//! edited since is no case until the cases are written again.
 
 use std::collections::BTreeMap;
 use std::fs;
@@ -23,10 +21,6 @@ mod json;
 mod sources;
 
 use sources::{digest, Corrections, Input};
-
-/// The files that differ from Go's, each with why. One that does not differ
-/// has no place here.
-const DIFFERENT: [(&str, &str); 0] = [];
 
 fn root() -> PathBuf {
     let own = Path::new(env!("CARGO_MANIFEST_DIR"));
@@ -57,35 +51,26 @@ fn read(dir: &Path) -> Files {
     out
 }
 
-/// Says which files of the section `of` are not as Go wrote them.
-fn compare(of: &str, own: &Files, go: &Files, different: &mut BTreeMap<String, String>) {
-    let mut same = 0;
+/// Says which files of `own` are not as `had` has them.
+fn compare(own: &Files, had: &Files) -> BTreeMap<String, String> {
+    let mut different = BTreeMap::new();
     let names = own
         .keys()
-        .chain(go.keys().filter(|x| !own.contains_key(*x)));
+        .chain(had.keys().filter(|x| !own.contains_key(*x)));
     for name in names {
-        let why = match (own.get(name), go.get(name)) {
-            (Some(own), Some(go)) if own == go => {
-                same += 1;
-                continue;
-            }
-            (Some(own), Some(go)) => {
-                let lines = own.split('\n').zip(go.split('\n')).enumerate();
+        let why = match (own.get(name), had.get(name)) {
+            (Some(own), Some(had)) if own == had => continue,
+            (Some(own), Some(had)) => {
+                let lines = own.split('\n').zip(had.split('\n')).enumerate();
                 let first = lines.into_iter().find(|x| x.1 .0 != x.1 .1);
-                format!("line, own and Go's: {first:?}")
+                format!("line, made and committed: {first:?}")
             }
-            (Some(_), None) => "Go has none".to_string(),
-            _ => "only Go has it".to_string(),
+            (Some(_), None) => "is not committed".to_string(),
+            _ => "is not made".to_string(),
         };
-        different.insert(format!("{of}/{name}"), why);
+        different.insert(name.to_string(), why);
     }
-    println!("{of}: {same} of {} files are Go's", go.len());
-}
-
-fn check(different: &BTreeMap<String, String>) {
-    let names: Vec<&str> = different.keys().map(|x| &x[..]).collect();
-    let expected: Vec<&str> = DIFFERENT.iter().map(|x| x.0).collect();
-    assert_eq!(names, expected, "{different:#?}");
+    different
 }
 
 #[test]
@@ -99,11 +84,9 @@ fn the_cheat_sheet_is_the_one_in_the_repository() {
 #[test]
 fn the_examples_are_those_in_the_repository() {
     let own = made(|| examples::files(&root().join("tests/exercism")));
-    let go = read(&root().join("tour/src/content/docs/examples"));
-    let mut different = BTreeMap::new();
-    compare("examples", &own, &go, &mut different);
+    let had = read(&root().join("tour/src/content/docs/examples"));
     assert!(own.len() > 100, "{} files", own.len());
-    assert_eq!(different, BTreeMap::new());
+    assert_eq!(compare(&own, &had), BTreeMap::new());
 }
 
 /// Holds `input` to having `own` for its answers, and no other. The `wrong`
@@ -171,7 +154,7 @@ fn the_pages_of_the_cases_are_theirs() {
         .filter_map(|x| x.split_once('\n').map(|y| (y.0, x)))
         .collect();
     let modules = cases.iter().filter(|x| x.population == "std");
-    let is_writing = json::is_writing("NOMI_DOCGEN_PAGES");
+    let is_writing = json::is_writing();
     let (mut all, mut edited) = (0, 0);
     for x in modules {
         all += 1;
@@ -196,42 +179,8 @@ fn the_pages_of_the_cases_are_theirs() {
     println!("{pages} pages of documents, {all} modules of std, {edited} edited since");
     assert!(edited < all, "each module was edited since");
     let count = wrong.len();
-    if sources::correct("NOMI_DOCGEN_PAGES", "pages.txt", wrong) {
+    if sources::correct("pages.txt", wrong) {
         return;
     }
     assert_eq!(count, 0, "cases that differ");
-}
-
-#[test]
-fn the_other_pages_are_those_that_go_writes() {
-    let Some(go) = std::env::var_os("NOMI_DOCGEN_PAGES").map(PathBuf::from) else {
-        println!("NOMI_DOCGEN_PAGES names no directory of Go's pages");
-        return;
-    };
-    let docs = root().join("docs");
-    let mut different = BTreeMap::new();
-    let sections = [
-        ("spec", spec::pages(&docs.join("spec.md"))),
-        ("writing", guide::writing(&docs.join("style.md"))),
-        ("tooling", guide::tooling(&docs.join("tooling.md"))),
-    ];
-    for (of, made) in sections {
-        let (own, unresolved) = made.unwrap();
-        assert_eq!(unresolved, [""; 0], "{of}");
-        compare(of, &own, &read(&go.join(of)), &mut different);
-    }
-    let (pages, api) = made(|| Ok((of_std(reference::pages)?, of_std(llms::api)?)));
-    compare(
-        "reference",
-        &pages,
-        &read(&go.join("reference")),
-        &mut different,
-    );
-    // The mode reads the tour that it writes to.
-    let tour = go.join("tour");
-    let own = llms::files(&root(), &tour, &api).unwrap();
-    let mut had = read(&tour);
-    had.retain(|name, _| own.contains_key(name));
-    compare("tour", &own, &had, &mut different);
-    check(&different);
 }

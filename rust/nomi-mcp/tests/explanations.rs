@@ -2,10 +2,6 @@
 //! their diagnostics. No list of the codes is there to read, so they are read
 //! from the source: each text in the body of a `fn code`, each given to a field
 //! `code`, and each constant whose name ends in `CODE`.
-//!
-//! It holds the codes to those of the Go sources too. The checker's comparison
-//! with Go sees a code only when some program has it, so a rule that no program
-//! breaks could be missing from this workspace and nothing would say so.
 
 use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
@@ -16,15 +12,12 @@ use nomi_mcp::explain::explain;
 const CRATES: [&str; 3] = ["nomi-check", "nomi-effects", "nomi-syntax"];
 
 /// The codes with no explanation. They are of hints, which `nomi check` says
-/// only with `--hints` and no tool asks for. Go's server explains none of them.
+/// only with `--hints` and no tool asks for.
 const HINTS: [&str; 3] = [
     "plain-counterpart",
     "redundant-ascription",
     "restated-current-value",
 ];
-
-/// Where Go builds diagnostics, from the repository's root.
-const GO: [&str; 3] = ["cmd", "internal", "vmhost"];
 
 fn own_codes() -> BTreeSet<String> {
     let mut codes = BTreeSet::new();
@@ -53,77 +46,14 @@ fn every_code_is_explained() {
     println!("{} codes", codes.len());
 }
 
-/// Every code of Go's is here, and there is no code that Go does not have.
-#[test]
-fn every_code_of_go_is_here() {
-    let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
-    let mut go = BTreeSet::new();
-    for name in GO {
-        read_go(&root.join(name), &mut go);
-    }
-    // One of each way that a code is written.
-    for code in ["undefined-variable", "ampersand", "plain-counterpart"] {
-        assert!(go.contains(code), "{code} is not found in {go:?}");
-    }
-    let own = own_codes();
-    // These crates write a code among other texts, so one is looked for there.
-    let mut others = String::new();
-    for name in ["nomi-compile", "nomi-lsp"] {
-        for path in files(&root.join("rust").join(name).join("src"), "rs") {
-            others += &std::fs::read_to_string(path).unwrap();
-        }
-    }
-    let is_here = |x: &&String| own.contains(*x) || others.contains(&format!("\"{x}\""));
-    let missing: Vec<&String> = go.iter().filter(|x| !is_here(x)).collect();
-    assert!(
-        missing.is_empty(),
-        "the codes of Go that nothing here has: {missing:?}"
-    );
-    let added: Vec<&String> = own.difference(&go).collect();
-    assert!(
-        added.is_empty(),
-        "the codes that Go does not have: {added:?}"
-    );
-    println!("{} codes in Go", go.len());
-}
-
-/// Adds the codes that the Go files below `dir` write.
-fn read_go(dir: &Path, codes: &mut BTreeSet<String>) {
-    for path in files(dir, "go") {
-        if !path.to_string_lossy().ends_with("_test.go") {
-            let text = std::fs::read_to_string(&path).unwrap();
-            for line in text.lines() {
-                codes.extend(go_code(line).map(String::from));
-            }
-        }
-    }
-}
-
-/// The code that a line of Go gives a name: `const OldBindingCode = "old-binding"`,
-/// `Code: "old-binding"`. A code is in small letters, and what an error of the
-/// system has in a field of that name is not.
-fn go_code(line: &str) -> Option<&str> {
-    let (before, rest) = line.split_once('"')?;
-    let (code, _) = rest.split_once('"')?;
-    let small = |x: char| x.is_ascii_lowercase() || x == '-';
-    if code.is_empty() || !code.chars().all(small) || before.ends_with("== ") {
-        return None;
-    }
-    let given = before.trim_end_matches([' ', ':', '=', '(']);
-    let name = given.rsplit(|x: char| !x.is_alphanumeric()).next()?;
-    let is_code = name.ends_with("Code") || matches!(name, "code" | "coded");
-    let is_shown = given.ends_with("IntegerOrString{Value");
-    (is_code || is_shown || name.starts_with("Hint")).then_some(code)
-}
-
-/// The files with the extension `kind` below `dir`.
-fn files(dir: &Path, kind: &str) -> Vec<PathBuf> {
+/// The Rust files below `dir`.
+fn files(dir: &Path) -> Vec<PathBuf> {
     let mut out = Vec::new();
     for entry in std::fs::read_dir(dir).unwrap() {
         let path = entry.unwrap().path();
         if path.is_dir() {
-            out.extend(files(&path, kind));
-        } else if path.extension().is_some_and(|x| x == kind) {
+            out.extend(files(&path));
+        } else if path.extension().is_some_and(|x| x == "rs") {
             out.push(path);
         }
     }
@@ -132,7 +62,7 @@ fn files(dir: &Path, kind: &str) -> Vec<PathBuf> {
 
 /// Adds the codes that the Rust files below `dir` write.
 fn read(dir: &Path, codes: &mut BTreeSet<String>) {
-    for path in files(dir, "rs") {
+    for path in files(dir) {
         let text = std::fs::read_to_string(&path).unwrap();
         let bodies = text.split("fn code(&self) -> &'static str {").skip(1);
         // The brace that ends the function is the first at its own column.

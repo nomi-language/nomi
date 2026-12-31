@@ -1,4 +1,4 @@
-//! A reader of the export's JSON. Strings are borrowed from the text.
+//! A reader of JSON, for the cases. Strings are borrowed from the text.
 
 use std::borrow::Cow;
 

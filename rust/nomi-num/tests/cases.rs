@@ -1,9 +1,8 @@
-//! Holds the crate to results the Go runtime wrote.
+//! Holds the crate to committed results.
 //!
-//! `TestNumExport` (rt/numexport_test.go) writes one JSON object a line, with
-//! an operation, its operands as text, and the result as text or the text of
-//! the trap. `cases/numbers.txt` holds a sample of them. This test requires
-//! every case of it to agree, or of the file NOMI_NUM_CASES names.
+//! Each line of `cases/numbers.txt` is one JSON object, with an operation, its
+//! operands as text, and the result as text or the text of the trap. This test
+//! requires every case to agree.
 
 use std::collections::BTreeMap;
 
@@ -15,8 +14,8 @@ use nomi_num::{float, Decimal, Fault, Int, RoundingMode};
 mod json;
 
 #[test]
-fn every_exported_case_agrees() {
-    let text = json::cases("NOMI_NUM_CASES", "numbers.txt");
+fn every_case_agrees() {
+    let text = json::cases("numbers.txt");
     let mut counts = BTreeMap::new();
     let mut failures = Vec::new();
     let mut written = BTreeMap::new();
@@ -63,7 +62,7 @@ fn every_exported_case_agrees() {
         println!("  {op}: {count}");
     }
     assert!(total > 0, "the file holds no cases");
-    if json::write("NOMI_NUM_CASES", "numbers.txt", &text, &written) {
+    if json::write("numbers.txt", &text, &written) {
         return;
     }
     assert!(

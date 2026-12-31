@@ -5,17 +5,9 @@
 //! line that gets none. The server reads the project as the steps have written
 //! it by then. A text that an answer has again as `structuredContent` is there
 //! once, after the message that holds it ([`written`]).
-//!
-//! `NOMI_MCP_STEPS` names a directory that a Go test wrote
-//! (`internal/mcp/export_test.go`), whose conversation is held in the place of
-//! that. `differs.txt` lists each request that Go's server answers otherwise, with
-//! what this one says, under a `#` line that says why. `NOMI_MCP_BOTH=1` prints
-//! what both say. The uses that `references` answers are compared in the order
-//! of their places, since each server has them in one of its own.
 
-use std::fmt::Write as _;
 use std::io::{BufRead, BufReader, Write};
-use std::path::{Path, PathBuf};
+use std::path::Path;
 use std::process::{Command, Stdio};
 use std::sync::mpsc::channel;
 use std::time::Duration;
@@ -31,9 +23,6 @@ mod sources;
 
 /// How long the server has for each answer.
 const WAITS: Duration = Duration::from_secs(300);
-
-/// How much the list has of what this server says.
-const LONGEST: usize = 160;
 
 enum Step {
     Write(String, String),
@@ -149,103 +138,7 @@ fn a_conversation_has_its_answers() {
     _ = std::fs::remove_dir_all(&dir);
     let count = wrong.len();
     println!("{asked} requests, {count} with another answer");
-    if !sources::correct("NOMI_MCP_STEPS", "mcp.txt", wrong) {
+    if !sources::correct("mcp.txt", wrong) {
         assert_eq!(count, 0, "requests with another answer");
     }
-}
-
-#[test]
-fn a_conversation_is_answered_as_in_go() {
-    let Some(dir) = std::env::var_os("NOMI_MCP_STEPS").map(PathBuf::from) else {
-        return;
-    };
-    let steps = std::fs::read_to_string(dir.join("steps.jsonl")).unwrap();
-    let steps = steps.lines().map(|x| serde_json::from_str(x).unwrap());
-    let all: Vec<Value> = steps.collect();
-    // The answers have the paths of the project that Go's server read.
-    let project = dir.join("project");
-    std::fs::remove_dir_all(&project).unwrap();
-    std::fs::create_dir(&project).unwrap();
-    let cache = dir.join("cache-rs");
-    _ = std::fs::remove_dir_all(&cache);
-    let text = |x: &Value| x.as_str().unwrap().to_string();
-    let steps = all.iter().map(|x| match x["write"].as_str() {
-        Some(path) => Step::Write(path.into(), text(&x["text"])),
-        None => Step::Send(text(&x["send"]), !x["answer"].is_null()),
-    });
-    let steps: Vec<Step> = steps.collect();
-    let answers = held(&steps, &project, &cache);
-
-    let (mut asked, mut differ) = (0, Vec::new());
-    let sent = all.iter().filter(|x| !x["answer"].is_null());
-    for (step, answer) in sent.zip(answers) {
-        asked += 1;
-        let line = step["send"].as_str().unwrap();
-        let is_of_uses = line.contains("\"references\"");
-        let compared = |x: &Value| if is_of_uses { in_order(x) } else { x.clone() };
-        if compared(&answer) == compared(&step["answer"]) {
-            continue;
-        }
-        let shown = |x: &Value| {
-            x.to_string()
-                .replace(&*project.to_string_lossy(), "<project>")
-        };
-        if std::env::var_os("NOMI_MCP_BOTH").is_some() {
-            let (go, rust) = (shown(&step["answer"]), shown(&answer));
-            eprintln!("{line}\n  Go   {go}\n  Rust {rust}");
-        }
-        let text = &answer["result"]["content"][0]["text"];
-        let text = text.as_str().or(answer["error"]["message"].as_str());
-        let text = text.map_or(Value::Null, Value::from);
-        let mut line = format!("{line} => {}", shown(&text));
-        if let Some((end, _)) = line.char_indices().nth(LONGEST) {
-            line.truncate(end);
-            line += "…";
-        }
-        differ.push(line);
-    }
-    println!(
-        "{asked} requests: {} the same, {} different",
-        asked - differ.len(),
-        differ.len()
-    );
-
-    let list = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/mcp/differs.txt");
-    let list = std::fs::read_to_string(list).unwrap();
-    let listed = list
-        .lines()
-        .filter(|x| !x.is_empty() && !x.starts_with('#'));
-    let listed: Vec<&str> = listed.collect();
-    let new = differ.iter().filter(|x| !listed.contains(&&***x));
-    let gone = listed.iter().filter(|x| !differ.iter().any(|d| d == *x));
-    let (new, gone) = (lines(new), lines(gone));
-    assert!(
-        new.is_empty() && gone.is_empty(),
-        "not listed:\n{new}\nlisted, and does not differ:\n{gone}"
-    );
-}
-
-/// The answer with its uses in the order of their places, in the text too.
-fn in_order(answer: &Value) -> Value {
-    let mut answer = answer.clone();
-    let sort = |x: &mut Value| {
-        if let Some(uses) = x["locations"].as_array_mut() {
-            uses.sort_by_key(|x| (x["file"].to_string(), x["line"].as_u64(), x["col"].as_u64()));
-        }
-    };
-    let text = &mut answer["result"]["content"][0]["text"];
-    let read = text.as_str().map(serde_json::from_str::<Value>);
-    if let Some(Ok(mut said)) = read {
-        sort(&mut said);
-        *text = said;
-        sort(&mut answer["result"]["structuredContent"]);
-    }
-    answer
-}
-
-fn lines(of: impl Iterator<Item = impl std::fmt::Display>) -> String {
-    of.fold(String::new(), |mut out, x| {
-        writeln!(out, "{x}").unwrap();
-        out
-    })
 }

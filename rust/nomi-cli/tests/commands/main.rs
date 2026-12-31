@@ -3,13 +3,10 @@
 //! and removes.
 //!
 //! The file `cases/commands.txt` has the lines, each with what it `does`, under
-//! one name for those of a command or of a subject. A line that shows a defect of
-//! `rust/go-defects.md` has its `defect` there instead, and is not run.
+//! one name for those of a command or of a subject. A line whose `defect` is
+//! there instead is not run (`rust/go-defects.md`).
 //!
-//! `NOMI_GO` names a built Go `nomi`, which then runs each line too, and must do
-//! the same. `differ.txt` lists the lines that do not agree, each with the
-//! reason. The test fails when a line that is not there differs, and when one
-//! that is there agrees. `NOMI_BUILD_ONLY` keeps the lines that hold it.
+//! `NOMI_BUILD_ONLY` keeps the lines that hold it.
 //!
 //! `NOMI_ENGINE_BIN` names the engine's binary, which a build attaches a program
 //! to. Without it the test builds this workspace's.
@@ -66,19 +63,15 @@ use std::time::{Duration, Instant, SystemTime};
 use engine::engine;
 use sources::Input;
 
-/// Neither command keeps the tests that passed, but in a line that sets this to
+/// No command keeps the tests that passed, but in a line that sets this to
 /// nothing, which is a cache in the line's own home.
 const ARTIFACTS: (&str, &str) = ("NOMI_ARTIFACT_CACHE", "off");
 
-/// Where both sides look for the packages of `example.com`.
+/// Where the command looks for the packages of `example.com`.
 const HOSTS: (&str, &str) = ("NOMI_TEST_PACKAGE_HOSTS", "example.com=http://127.0.0.1:1");
 
-/// Where both sides look for a release, which no line reaches.
+/// Where the command looks for a release, which no line reaches.
 const RELEASES: (&str, &str) = ("NOMI_RELEASE_BASE_URL", "http://127.0.0.1:1/releases");
-
-/// Go's command builds its own `nomi-vm` with `go`, which has no modules in the
-/// line's home and would download them, and a toolchain too.
-const NO_DOWNLOADS: [(&str, &str); 2] = [("GOPROXY", "off"), ("GOTOOLCHAIN", "local")];
 
 /// How much text a file that was left is compared as. Of a longer one there is
 /// a sum.
@@ -107,7 +100,7 @@ fn each_line_does_what_its_case_has() -> Result<(), String> {
         }
     }
     println!("{} lines, {wrong} do another thing", cases.len());
-    if sources::correct("NOMI_GO", "commands.txt", corrections) {
+    if sources::correct("commands.txt", corrections) {
         return Ok(());
     }
     match wrong {
@@ -115,47 +108,6 @@ fn each_line_does_what_its_case_has() -> Result<(), String> {
         _ => Err(format!(
             "{wrong} lines do another thing than their cases have"
         )),
-    }
-}
-
-#[test]
-fn a_line_does_the_same_as_in_go() -> Result<(), String> {
-    let Some(go) = std::env::var_os("NOMI_GO") else {
-        return Ok(());
-    };
-    let cases = cases()?;
-    let of_go = every(Path::new(&go), &cases);
-    let own = every(Path::new(env!("CARGO_BIN_EXE_nomi-rs")), &cases);
-    let mut differing = BTreeMap::new();
-    for ((case, go), (_, own)) in of_go.iter().zip(&own) {
-        let is_same = |what: &String| seen(what, go) == seen(what, own);
-        if !case.answers.keys().all(is_same) {
-            differing.insert(&*case.name, (go, own));
-        }
-    }
-    println!("{} of {} agree", cases.len() - differing.len(), cases.len());
-    let list = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/commands/differ.txt");
-    let list = std::fs::read_to_string(list).map_err(|x| x.to_string())?;
-    let listed = list
-        .lines()
-        .filter(|x| !x.is_empty() && !x.starts_with('#'));
-    let listed: Vec<(&str, &str)> = listed.filter_map(|x| x.split_once(" :: ")).collect();
-    let mut wrong = String::new();
-    let is_run = |line: &str| cases.iter().any(|x| x.name == line);
-    for (line, _) in &listed {
-        if is_run(line) && !differing.contains_key(line) {
-            let _ = writeln!(wrong, "listed, and agrees: {line}");
-        }
-    }
-    for (line, (go, own)) in &differing {
-        if !listed.iter().any(|x| x.0 == *line) {
-            println!("==== {line}\n---- Go\n{go}\n---- Rust\n{own}");
-            let _ = writeln!(wrong, "differs: {line}");
-        }
-    }
-    match wrong.is_empty() {
-        true => Ok(()),
-        false => Err(format!("differ.txt is not what comes out now:\n{wrong}")),
     }
 }
 
@@ -237,21 +189,20 @@ fn shape(said: &str) -> String {
     out
 }
 
-/// What the last command of a line said of the cache, as far as both say it:
-/// `nomi-rs` has no record of a program's files. A line asks for it with
+/// What the last command of a line said of the cache, with no record of a
+/// program's files and no reason of a miss. A line asks for it with
 /// `NOMI_DEBUG_ARTIFACT_CACHE`.
 fn told(said: &str) -> String {
     let last = said.rsplit("(stderr)\n").next().unwrap_or_default();
     let lines = last.lines().filter(|x| x.starts_with("artifact cache: "));
     let lines = lines.filter(|x| !x.contains(" (files): "));
     let cut = |line: &str| {
-        // Go says which file, effect, function or setting.
         let cuts = [": miss: ", " (passes): found", ": ran: "];
         let mut cuts = cuts.iter().filter(|_| !line.ends_with("no stored pass"));
         let cut = cuts.find_map(|cut| Some(line.split_once(cut)?.0.to_string() + cut));
         cut.unwrap_or_else(|| line.to_string())
     };
-    // Go looks for the passes once it has loaded the file, and `nomi-rs` before.
+    // The cases have the lines in the order of their texts.
     let lines: BTreeSet<String> = lines.map(cut).collect();
     lines.into_iter().map(|x| x + "\n").collect()
 }
@@ -425,10 +376,6 @@ fn said(nomi: &Path, line: &str, i: usize) -> std::io::Result<String> {
             _ => nomi.to_path_buf(),
         };
         if words.first() == Some(&"build") {
-            // Go's command writes neither of these for the Rust engine.
-            if !words.contains(&"--web") && !words.contains(&"--no-vm") {
-                env.push(("NOMI_ENGINE", "rust".to_string()));
-            }
             env.push(("NOMI_ENGINE_BIN", engine().display().to_string()));
         }
         let args = if words.first() == Some(&"$") { 2 } else { 0 };
@@ -443,7 +390,6 @@ fn said(nomi: &Path, line: &str, i: usize) -> std::io::Result<String> {
             .env("NOMI_PACKAGE_CACHE", &cache)
             .env("HOME", &home)
             .env("NOMI_BROWSER", "none")
-            .envs(NO_DOWNLOADS)
             .env_remove("CC")
             // Each comes before the home, and names the user's own directory.
             .env_remove("XDG_CONFIG_HOME")
@@ -489,8 +435,8 @@ fn said(nomi: &Path, line: &str, i: usize) -> std::io::Result<String> {
             std::fs::remove_dir_all(dir)?;
         }
     }
-    // The Go command of `NOMI_GO` is built without its commit, so it is no
-    // release either.
+    // The cases are of a command that knows no commit, so it is no release
+    // either.
     let out = match env!("NOMI_COMMIT") {
         "" => out,
         commit => out.replace(commit, "unknown"),

@@ -1,14 +1,11 @@
-//! What each command says of a project: Go's, in `reports.json`, and this one's
-//! over the same files. `differ.txt` names each row that differs, under why. All
-//! of those are of projects of the repository, which only an export has.
+//! What each command says of the projects in `cases/projects.txt`.
 //!
-//! `cases/reports.txt` has what `reports.json` has, of the projects in
-//! `cases/projects.txt` alone. A line is an object of JSON with its texts in
-//! quotes (`in_json` of nomi-text's `tests/json`): a `project`, or one element
-//! of a list that the project before it has, under the list's name.
+//! `cases/reports.txt` has the answers. A line is an object of JSON with its
+//! texts in quotes (`in_json` of nomi-text's `tests/json`): a `project`, or one
+//! element of a list that the project before it has, under the list's name.
 
 use std::cell::RefCell;
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::Mutex;
@@ -23,23 +20,19 @@ use nomi_project::Settings;
 use nomi_vm::Json;
 
 use crate::programs::Read;
-use crate::{directory, json, read as read_text};
+use crate::{json, read as read_text};
 
-const DIFFER: &str = include_str!("differ.txt");
-
-/// What the two said of one thing.
+/// What the case has of one thing, and what is said of it here.
 struct Row {
     kind: &'static str,
     name: String,
-    go: String,
-    rust: String,
+    want: String,
+    got: String,
     /// Its line in the committed cases, from 0, and what each field of it that
     /// differs is to be for the two to agree.
     line: usize,
     fields: Vec<(String, String)>,
 }
-
-const EXPORT: &str = "NOMI_EFFECTS_EXPORT";
 
 /// The field that says where an element is in the committed cases.
 const LINE: &str = "line";
@@ -60,8 +53,8 @@ fn with_host<T>(manifest: &RefCell<String>, with: impl FnOnce(&report::Host) -> 
     })
 }
 
-/// `text` with no type arguments in the name of a function. Go's builder names
-/// an instance `Rows<Order>.fold`, and `nomi-build` names each `Rows.fold`.
+/// `text` with no type arguments in the name of a function. The cases name an
+/// instance `Rows<Order>.fold`, and `nomi-build` names each `Rows.fold`.
 fn plain(text: &str) -> String {
     let mut out = String::new();
     let (mut depth, mut last) = (0, ' ');
@@ -77,8 +70,7 @@ fn plain(text: &str) -> String {
     out
 }
 
-/// The ways to one call that Go takes any of, one in one run and another in the
-/// next.
+/// The ways to one call, any of which an answer can name.
 struct Ways {
     site: String,
     all: Vec<String>,
@@ -120,7 +112,7 @@ fn way_of(line: &str) -> Option<(&str, String)> {
 ///
 /// The notes of a refusal say where the project's code leads to the function
 /// that holds the call. They are of the instance that the way is of, so they
-/// change with it. Go's are not in the export, and those of such a call are left
+/// change with it. The cases do not have them, and those of such a call are left
 /// out.
 fn settled(text: &str, ways: &[Ways]) -> String {
     // What is between one way and the next names the call.
@@ -151,7 +143,7 @@ fn settled(text: &str, ways: &[Ways]) -> String {
     out
 }
 
-/// A project of the export.
+/// A project of the cases.
 struct Project<'j> {
     json: &'j Json,
     name: &'j str,
@@ -179,11 +171,11 @@ fn quoted(text: &str) -> String {
 }
 
 impl<'j> Project<'j> {
-    fn new(json: &'j Json, export: &Path) -> Project<'j> {
+    fn new(json: &'j Json, trees: &Path) -> Project<'j> {
         Project {
             json,
             name: string(json, "name"),
-            tree: export.join(string(json, "tree")),
+            tree: trees.join(string(json, "tree")),
             ways: ways(json),
             rows: Vec::new(),
         }
@@ -207,12 +199,12 @@ impl<'j> Project<'j> {
     }
 
     /// A row of the whole project's walks.
-    /// `parts` are the fields of `of` that it compares, each as Go has it and
-    /// as this crate does.
+    /// `parts` are the fields of `of` that it compares, each as the case has it
+    /// and as this crate does.
     fn row(&mut self, kind: &'static str, name: String, of: &Json, parts: &[(&str, &str, &str)]) {
-        let parts = parts.iter().map(|(field, go, rust)| {
-            let [go, rust] = [go, rust].map(|x| self.settled(x, &self.ways));
-            (field.to_string(), go, rust)
+        let parts = parts.iter().map(|(field, want, got)| {
+            let [want, got] = [want, got].map(|x| self.settled(x, &self.ways));
+            (field.to_string(), want, got)
         });
         self.row_of(kind, name, of, parts.collect());
     }
@@ -231,8 +223,8 @@ impl<'j> Project<'j> {
         self.rows.push(Row {
             kind,
             name: name.trim_end().to_string(),
-            go: joined(|x| &x.1),
-            rust: joined(|x| &x.2),
+            want: joined(|x| &x.1),
+            got: joined(|x| &x.2),
             line: line_of(of),
             fields: parts
                 .into_iter()
@@ -253,11 +245,11 @@ impl<'j> Project<'j> {
             self.refusals(file, of, &one);
             read.push(one);
         }
-        // Go has no list of programs for one file.
+        // The cases have no list of programs for one file.
         if programs.is_empty() && path.is_file() {
             read.push(crate::programs::read(std, &path));
         }
-        // The first that does not check, as its export has it.
+        // The first that does not check, as its case has it.
         let failed = read.iter().zip(programs);
         let mut failed = failed.filter(|x| x.0.is_err());
         let failed = failed.next().map(|x| {
@@ -286,8 +278,8 @@ impl<'j> Project<'j> {
     /// What `nomi effects` prints.
     fn reports(&mut self, reach: &Reached, is_file: bool) {
         let all = self.json.get("reports").and_then(Json::items);
-        for go in all.unwrap_or_default() {
-            let args = strings(go.get("args"));
+        for case in all.unwrap_or_default() {
+            let args = strings(case.get("args"));
             let manifest = RefCell::new(String::new());
             let args_of = report::Args::parse(&args).unwrap();
             let kind = match args_of.mode {
@@ -299,7 +291,7 @@ impl<'j> Project<'j> {
             };
             let ours = match reach {
                 Ok(reach) => with_host(&manifest, |host| reach.report(&args_of, is_file, host)),
-                Err(why) if programs_of_go(self.json) == 0 => Err(why.clone()),
+                Err(why) if programs_named(self.json) == 0 => Err(why.clone()),
                 Err(_) => Err("nomi check: failed".to_string()),
             };
             let (ours, error) = match ours {
@@ -313,92 +305,84 @@ impl<'j> Project<'j> {
                 x => x.to_string(),
             };
             let parts = [
-                ("out", string(go, "out"), &*ours),
-                ("err", &failed(string(go, "err")), &failed(&error)),
-                ("manifest", string(go, "manifest"), &manifest.borrow()),
+                ("out", string(case, "out"), &*ours),
+                ("err", &failed(string(case, "err")), &failed(&error)),
+                ("manifest", string(case, "manifest"), &manifest.borrow()),
             ];
-            self.row(kind, args.join(" "), go, &parts);
+            self.row(kind, args.join(" "), case, &parts);
         }
     }
 
     /// What `nomi add` prints of each entry.
     fn added(&mut self, reach: &Reached) {
         let all = self.json.get("added").and_then(Json::items);
-        for go in all.unwrap_or_default() {
-            let key = &strings(go.get("args"))[0];
+        for case in all.unwrap_or_default() {
+            let key = &strings(case.get("args"))[0];
             let manifest = RefCell::new(String::new());
             let after = reach.as_ref().map_err(String::as_str);
             let ours = with_host(&manifest, |host| dependency::added(key, after, host));
             let parts = [
-                ("out", string(go, "out"), &*ours),
-                ("manifest", string(go, "manifest"), &manifest.borrow()),
+                ("out", string(case, "out"), &*ours),
+                ("manifest", string(case, "manifest"), &manifest.borrow()),
             ];
-            self.row("add", key.clone(), go, &parts);
+            self.row("add", key.clone(), case, &parts);
         }
     }
 
     /// What `nomi update` prints of the project before and then this one.
     fn updated(&mut self, before: &Reached, after: &Reached) {
-        let go = self.json.get("updated").unwrap();
-        let entries = strings(go.get("args"));
+        let case = self.json.get("updated").unwrap();
+        let entries = strings(case.get("args"));
         let after = after.as_ref().map_err(String::as_str);
         let ours = dependency::updated(&entries, before.as_ref().ok(), after);
         self.row(
             "update",
             String::new(),
-            go,
-            &[("out", string(go, "out"), &ours)],
+            case,
+            &[("out", string(case, "out"), &ours)],
         );
     }
 
     /// What nomi.toml's lists refuse in the program of one file.
-    fn refusals(&mut self, file: &str, go: &Json, ours: &Result<Read, String>) {
-        let failed = string(go, "failed");
+    fn refusals(&mut self, file: &str, case: &Json, ours: &Result<Read, String>) {
+        let failed = string(case, "failed");
         let is_same = failed.is_empty() == ours.is_ok();
         if !is_same || ours.is_err() {
             let why = ours.as_ref().err().map_or("", |x| x);
             let ours = if is_same { failed } else { why };
-            self.row("checks", file.into(), go, &[("failed", failed, ours)]);
+            self.row("checks", file.into(), case, &[("failed", failed, ours)]);
             return;
         }
         let Ok(ours) = ours else { return };
-        let ways = ways(go);
+        let ways = ways(case);
         for (kind, ours) in ours.refusals() {
-            // The short form, which a test's Go prints.
-            let theirs = go.get(kind).map_or("", |x| string(x, "text"));
+            // The short form of each error.
+            let theirs = case.get(kind).map_or("", |x| string(x, "text"));
             let [theirs, ours] = [theirs, &lines(&ours)].map(|x| self.settled(x, &ways));
             let field = format!("{kind}/text");
-            self.row_of(kind, file.into(), go, vec![(field, theirs, ours)]);
+            self.row_of(kind, file.into(), case, vec![(field, theirs, ours)]);
         }
-        let every = strings(go.get("check").and_then(|x| x.get("all")));
+        let every = strings(case.get("check").and_then(|x| x.get("all")));
         let both = [&*every.join("\n"), &lines(&ours.every())];
         let [theirs, ours] = both.map(|x| self.settled(x, &ways));
         let field = "check/all".to_string();
-        self.row_of("all", file.into(), go, vec![(field, theirs, ours)]);
+        self.row_of("all", file.into(), case, vec![(field, theirs, ours)]);
         // It is a list of lines.
         let row = self.rows.last_mut().unwrap();
-        let all = row.rust.lines().map(quoted).collect::<Vec<_>>();
+        let all = row.got.lines().map(quoted).collect::<Vec<_>>();
         if let Some(field) = row.fields.first_mut() {
             field.1 = format!("[{}]", all.join(","));
         }
     }
 }
 
-/// How many programs of a project Go names, which is none for one file.
-fn programs_of_go(project: &Json) -> usize {
+/// How many programs of a project its case names, which is none for one file.
+fn programs_named(project: &Json) -> usize {
     let all = project.get("programs").and_then(Json::items);
     all.unwrap_or_default().len()
 }
 
-/// The rows that `differ.txt` names, each a kind and a name.
-fn listed() -> BTreeSet<&'static str> {
-    let lines = DIFFER.lines().map(str::trim);
-    lines
-        .filter(|x| !x.is_empty() && !x.starts_with('#'))
-        .collect()
-}
-
-/// The committed cases in the form of `reports.json`.
+/// The committed cases as one object, with the elements of each list together.
 fn committed(file: &str) -> Json {
     let push = |of: &mut Vec<(String, Json)>, name: &str, one: Json| {
         if let Some((_, Json::Array(all))) = of.iter_mut().find(|x| x.0 == name) {
@@ -433,8 +417,7 @@ fn committed(file: &str) -> Json {
     Json::Object(whole)
 }
 
-/// Writes the files of `cases/projects.txt`, each project in a tree of its own
-/// as `madeUp` of the Go test has them.
+/// Writes the files of `cases/projects.txt`, each project in a tree of its own.
 fn write_projects(to: &Path) {
     let text = format!("\n{}", read_text(json::committed("projects.txt")));
     for (at, project) in text.split("\n=== ").skip(1).enumerate() {
@@ -450,12 +433,7 @@ fn write_projects(to: &Path) {
 }
 
 #[test]
-fn reports_are_go_s() {
-    if let Some(export) = directory(EXPORT) {
-        let text = read_text(export.join("reports.json"));
-        let json = Json::parse(&text).unwrap();
-        return compare(&export.canonicalize().unwrap(), &json, "");
-    }
+fn the_reports_are_those_of_the_cases() {
     let own = std::env::temp_dir().canonicalize().unwrap();
     let own = own.join(format!("nomi-effects-{}", std::process::id()));
     write_projects(&own);
@@ -467,9 +445,9 @@ fn reports_are_go_s() {
     }
 }
 
-/// Holds the projects under `export` to what `json` says of them. `file` is the
-/// text of the committed cases, or empty.
-fn compare(export: &Path, json: &Json, file: &str) {
+/// Holds the projects under `trees` to what `json` says of them. `file` is the
+/// text of the committed cases.
+fn compare(trees: &Path, json: &Json, file: &str) {
     let only = std::env::var("NOMI_EFFECTS_ONLY").unwrap_or_default();
     let all = json.get("projects").and_then(Json::items).unwrap();
     let all = all.iter().filter(|x| string(x, "name").contains(&only));
@@ -483,7 +461,7 @@ fn compare(export: &Path, json: &Json, file: &str) {
             let work = || loop {
                 let at = next.fetch_add(1, Ordering::Relaxed);
                 let Some(one) = all.get(at) else { return };
-                let mut one = Project::new(one, export);
+                let mut one = Project::new(one, trees);
                 *reached[at].lock().unwrap() = Some(one.compare(&std));
                 rows.lock().unwrap().append(&mut one.rows);
             };
@@ -495,67 +473,56 @@ fn compare(export: &Path, json: &Json, file: &str) {
     let mut rows = rows.into_inner().unwrap();
     for (at, one) in all.iter().enumerate() {
         let is_updated = one.get("updated").is_some_and(|x| *x != Json::Null);
-        // The project before is the one before in the export.
+        // The project before is the one before in the cases.
         if at > 0 && is_updated && only.is_empty() {
-            let mut one = Project::new(one, export);
+            let mut one = Project::new(one, trees);
             let [before, after] = [at - 1, at].map(|x| reached[x].lock().unwrap());
             one.updated(before.as_ref().unwrap(), after.as_ref().unwrap());
             rows.append(&mut one.rows);
         }
     }
     let usage = json.get("usage").and_then(Json::items).unwrap();
-    for go in usage {
-        let args = strings(go.get("args"));
+    for case in usage {
+        let args = strings(case.get("args"));
         let ours = report::Args::parse(&args).err().unwrap_or_default();
         rows.push(Row {
             kind: "usage",
             name: args.join(" "),
-            go: string(go, "err").to_string(),
-            line: line_of(go),
+            want: string(case, "err").to_string(),
+            line: line_of(case),
             fields: vec![("err".to_string(), quoted(&ours))],
-            rust: ours,
+            got: ours,
         });
     }
     rows.sort_by(|a, b| (a.kind, &a.name).cmp(&(b.kind, &b.name)));
     let mut counts: BTreeMap<&str, [usize; 3]> = BTreeMap::new();
-    let is_export = file.is_empty();
-    let listed = if is_export { listed() } else { BTreeSet::new() };
-    let (mut found, mut written) = (BTreeSet::new(), BTreeMap::new());
+    let mut written = BTreeMap::new();
     let mut wrong = String::new();
     for x in &rows {
         let count = counts.entry(x.kind).or_default();
-        let is_same = x.go == x.rust;
+        let is_same = x.want == x.got;
         count[usize::from(!is_same)] += 1;
         // Those that both say nothing of.
-        count[2] += usize::from(is_same && x.go.is_empty());
+        count[2] += usize::from(is_same && x.want.is_empty());
         if !is_same {
-            let name = format!("{} {}", x.kind, x.name);
-            if !listed.contains(&*name) {
-                wrong += &format!("== {name}\n-- go\n{}\n-- rust\n{}\n", x.go, x.rust);
-                let line = file.lines().nth(x.line).unwrap_or_default().to_string();
-                let line: &mut String = written.entry(x.line).or_insert(line);
-                for (field, value) in x.fields.iter().filter(|_| !is_export) {
-                    // The line's one field is the element.
-                    let list = line.split('"').nth(1).unwrap_or_default();
-                    *line = json::with(line, &format!("{list}/{field}"), value);
-                }
+            wrong += &format!(
+                "== {} {}\n-- the case\n{}\n-- here\n{}\n",
+                x.kind, x.name, x.want, x.got
+            );
+            let line = file.lines().nth(x.line).unwrap_or_default().to_string();
+            let line: &mut String = written.entry(x.line).or_insert(line);
+            for (field, value) in &x.fields {
+                // The line's one field is the element.
+                let list = line.split('"').nth(1).unwrap_or_default();
+                *line = json::with(line, &format!("{list}/{field}"), value);
             }
-            found.insert(name);
         }
     }
     for (kind, [same, differ, empty]) in counts {
         println!("{kind}: {same} agree ({empty} with nothing to say), {differ} differ");
     }
-    if only.is_empty() {
-        for x in listed.iter().filter(|x| !found.contains(**x)) {
-            wrong += &format!("== {x}\nis in differ.txt and does not differ\n");
-        }
-    }
-    if !is_export && json::write(EXPORT, "reports.txt", file, &written) {
+    if json::write("reports.txt", file, &written) {
         return;
-    }
-    if let Some(to) = std::env::var_os("NOMI_EFFECTS_DIFFER") {
-        std::fs::write(to, &wrong).unwrap();
     }
     assert!(!rows.is_empty());
     let shown: String = wrong.lines().take(80).map(|x| format!("{x}\n")).collect();

@@ -1,18 +1,14 @@
-//! Holds the lexer and the parser to Go's.
+//! Holds the lexer and the parser to committed answers.
 //!
-//! `TestSyntaxExport` (internal/parser/syntax_export_test.go) writes the
-//! inputs and what the Go front end answers for each. `cases` holds a sample
-//! of them, with a digest of each answer for the repository's own files
-//! (`sources`). These tests require the same answers, or those of the
-//! directory that NOMI_SYNTAX_CASES names.
+//! `cases` holds inputs and what each gives, with a digest of each answer for
+//! the repository's own files (`sources`). These tests require the same
+//! answers.
 
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::BTreeMap;
 use std::fmt::Write;
-use std::fs;
-use std::path::Path;
 use std::time::Instant;
 
-use nomi_syntax::ast::{declared, Head, ItemComments, Trivia, TriviaKind};
+use nomi_syntax::ast::{Head, ItemComments, Trivia, TriviaKind};
 use nomi_syntax::diagnostic::{Failure, ParseError};
 use nomi_syntax::lexer::lex;
 use nomi_syntax::parser::{parse_all, parse_file, parse_resilient};
@@ -25,13 +21,12 @@ mod json;
 mod sources;
 use sources::{Answer, Input};
 
-const EXPORT: &str = "NOMI_SYNTAX_CASES";
 const ANSWERS: [&str; 2] = ["tokens", "syntax"];
 
 fn inputs() -> Vec<Input> {
-    let mut inputs = sources::inputs(EXPORT, &ANSWERS);
-    // A byte that is not UTF-8, which Go keeps in a comment, counts as the
-    // U+FFFD it is here.
+    let mut inputs = sources::inputs(&ANSWERS);
+    // A byte that is not UTF-8, which an answer keeps in a comment, counts as
+    // the U+FFFD it is here.
     for answer in inputs.iter_mut().flat_map(|x| x.answers.values_mut()) {
         if let Answer::Text(text) = answer {
             *text = String::from_utf8_lossy(text).into_owned().into_bytes();
@@ -67,13 +62,13 @@ fn compare(what: &str, inputs: &[Input], answer: impl Fn(&[u8]) -> String) {
 #[test]
 fn tokens_agree() {
     // The answers of both tests are in one file.
-    if json::is_writing(EXPORT) {
+    if json::is_writing() {
         return;
     }
     compare("tokens", &inputs(), |source| dump_tokens(&lex(source)));
 }
 
-/// The dump `dumpTokens` writes.
+/// A line for each token, with all it has.
 fn dump_tokens(tokens: &[Token]) -> String {
     let mut out = String::new();
     for t in tokens {
@@ -112,8 +107,7 @@ fn quoted(s: &str) -> String {
     format!("\"{escaped}\"")
 }
 
-/// Prints how long lexing and parsing the repository's texts takes. With the
-/// Go test's directory they are the files it times.
+/// Prints how long lexing and parsing the repository's texts takes.
 #[test]
 fn time_files() {
     let inputs = inputs();
@@ -148,7 +142,7 @@ fn trees_and_errors_agree() {
             .collect()
     };
     let check = move || {
-        if !sources::write(EXPORT, &ANSWERS, answers) {
+        if !sources::write(&ANSWERS, answers) {
             compare("syntax", &inputs(), |source| dump_syntax(&lex(source)));
         }
     };
@@ -159,7 +153,7 @@ fn trees_and_errors_agree() {
     assert!(compared.join().is_ok(), "syntax differs");
 }
 
-/// The dump `dumpSyntax` writes.
+/// The tree of a file and its errors, as each way of parsing gives them.
 fn dump_syntax(tokens: &[Token]) -> String {
     let mut d = Dump(String::new());
     match parse_file(tokens) {
@@ -196,10 +190,9 @@ fn place(p: Pos) -> String {
     format!("{}:{}", p.line, p.col)
 }
 
-/// The Go name of the field `field`. A position `XLine`
-/// and `XCol` is the one field `X`, and that of a node or a record itself
-/// has no name.
-fn go_name(field: &str) -> String {
+/// The name that a dump has for the field `field`. The position of a node or a
+/// record itself has none.
+fn dumped_name(field: &str) -> String {
     match field {
         "pos" => return String::new(),
         "otherwise" => return "Else".into(),
@@ -213,117 +206,6 @@ fn go_name(field: &str) -> String {
     stem.split('_')
         .map(|word| word[..1].to_uppercase() + &word[1..])
         .collect()
-}
-
-/// The fields of Go's types that these types leave out, those of any type
-/// under "". A stage after the parser fills them in, but for three: an
-/// attached test's kind is always "test", an integer of any size is one
-/// value here, and a qualified type has its module's position as its own.
-const LEFT_OUT: &[(&str, &[&str])] = &[
-    (
-        "",
-        &[
-            "Decorators",
-            "DefinitionFile",
-            "Definition",
-            "DefinitionSpan",
-        ],
-    ),
-    ("", &["Expansion", "ImplIface", "ShapeHead"]),
-    ("Assertion", &["Check"]),
-    ("AttachedTest", &["Kind"]),
-    ("Binary", &["Wrapping"]),
-    ("Call", &["InferredDispatchTarget", "IsTailCall"]),
-    ("FuncDef", &["AutoSynth"]),
-    ("ImplBlock", &["SynthOrigin", "TypeBody", "pending"]),
-    ("IntLit", &["Big"]),
-    ("ListLit", &["Kind", "EmbedsEnum"]),
-    ("ListPattern", &["Kind"]),
-    ("StructLit", &["EmptyMap"]),
-    ("TaggedString", &["expansion", "template"]),
-];
-
-/// The structs of Go's package that are no type of the tree here.
-const NOT_HERE: &[&str] = &[
-    // What later stages add to the tree.
-    "Decorator",
-    "EmbeddedFile",
-    "EmbeddedFiles",
-    "Expansion",
-    "SubtypeBaseType",
-    "SubtypeParentCheck",
-    "SubtypeRule",
-    "UncheckedSubtype",
-    "implPending",
-    // What a node's head holds, and the leaves the dump writes by hand.
-    "DollarRef",
-    "ItemComments",
-    "Span",
-    "SpanCarrier",
-    "Trivia",
-    "TriviaCarrier",
-    // The walks' own.
-    "childField",
-    "field",
-    "inspector",
-    "operandRule",
-    "stepCell",
-];
-
-/// Requires each type to have the fields Go's has, in Go's order. Only the Go
-/// test's directory says what those are: this ends with the Go front end.
-#[test]
-fn types_agree() {
-    let Some(dir) = std::env::var_os("NOMI_SYNTAX_CASES") else {
-        println!("skipped: NOMI_SYNTAX_CASES names no directory of cases");
-        return;
-    };
-    let schema = fs::read_to_string(Path::new(&dir).join("schema.txt")).expect("schema.txt");
-    let here: BTreeMap<&str, Vec<String>> = declared()
-        .map(|(name, fields)| {
-            let fields = fields.iter().map(|f| go_name(f));
-            (*name, fields.filter(|f| !f.is_empty()).collect())
-        })
-        .collect();
-    let mut seen = BTreeSet::new();
-    let mut wrong = Vec::new();
-    for line in schema.lines() {
-        let mut words = line.split(' ');
-        let name = words.next().unwrap_or_default();
-        seen.insert(name);
-        let words: Vec<&str> = words.collect();
-        let mut fields = Vec::new();
-        let mut i = 0;
-        while let Some(word) = words.get(i) {
-            i += 1;
-            let pair = word.strip_suffix("Line").filter(|stem| {
-                words.get(i).and_then(|next| next.strip_suffix("Col")) == Some(stem)
-            });
-            i += usize::from(pair.is_some());
-            let field = pair.unwrap_or(word);
-            if (name, field, pair.is_some()) != ("QualifiedType", "Module", true) {
-                fields.push(field);
-            }
-        }
-        let out: Vec<&str> = LEFT_OUT
-            .iter()
-            .filter(|(kind, _)| kind.is_empty() || *kind == name)
-            .flat_map(|(_, fields)| fields.iter().copied())
-            .collect();
-        fields.retain(|f| !f.is_empty() && !out.contains(f));
-        match here.get(name) {
-            None if NOT_HERE.contains(&name) => {}
-            None => wrong.push(format!("{name} is missing")),
-            Some(ours) if *ours != fields => {
-                wrong.push(format!("{name}\n  Go   {fields:?}\n  Rust {ours:?}"));
-            }
-            Some(_) => {}
-        }
-    }
-    let extra = here.keys().filter(|name| !seen.contains(*name));
-    wrong.extend(extra.map(|name| format!("Go declares no {name}")));
-    println!("types: {} of {} differ", wrong.len(), seen.len());
-    assert!(wrong.is_empty(), "{}", wrong.join("\n"));
 }
 
 struct Dump(String);
@@ -364,7 +246,7 @@ impl Dump {
         }
     }
 
-    /// Writes `view` unless it is Go's zero value.
+    /// Writes `view` unless it is empty or zero.
     fn field(&mut self, name: &str, view: View, depth: usize) {
         let is_zero = match view {
             View::Absent => true,
@@ -431,7 +313,7 @@ impl Dump {
     fn shape(&mut self, head: Option<&Head>, shape: &dyn Shape, depth: usize) {
         let kind = shape.name();
         self.0.push_str(kind);
-        // Go keeps a qualified type's position as that of its module.
+        // A qualified type's position is written as that of its module.
         let is_qualified = kind == "QualifiedType";
         let mut pos = Pos::default();
         if let Some(head) = head {
@@ -459,13 +341,13 @@ impl Dump {
             self.field("ItemComments", c.item.view(), depth + 1);
         }
         shape.fields(&mut |field, view| {
-            let mut name = go_name(field);
+            let mut name = dumped_name(field);
             if name.is_empty() {
                 return;
             }
             let destructured = kind == "Param" && field == "name" && matches!(view, View::Text(""));
             if destructured {
-                // Go gives a parameter that is taken apart a name of its own.
+                // A parameter that is taken apart has a name of its own.
                 let made = format!("__destr_{}_{}", pos.line, pos.col);
                 return self.field(&name, View::Text(&made), depth + 1);
             }

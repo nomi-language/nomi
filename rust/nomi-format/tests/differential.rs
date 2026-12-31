@@ -1,10 +1,8 @@
-//! Holds the formatter to Go's.
+//! Holds the formatter to committed answers.
 //!
-//! `TestFormatExport` (internal/format/format_export_test.go) writes the
-//! inputs and what the Go formatter answers for each. `cases` holds a sample
-//! of them, with a digest of the answer for the blocks of the repository's
-//! pages (`sources` of nomi-syntax). This test requires the same answers, byte
-//! for byte, or those of the directory that NOMI_FORMAT_CASES names. A file
+//! `cases` holds inputs and what the formatter answers for each, with a digest
+//! of the answer for the blocks of the repository's pages (`sources` of
+//! nomi-syntax). This test requires the same answers, byte for byte. A file
 //! that is formatted already has no case: it is to stay as it is.
 
 use std::collections::BTreeMap;
@@ -25,8 +23,7 @@ use sources::{Answer, Input};
 /// Formatting `out` gives the same, or what `again` or `againerr` holds.
 const ANSWERS: [&str; 4] = ["out", "err", "again", "againerr"];
 
-/// The tracked files whose layout a test depends on (`unformattedAllowed` of
-/// internal/format/tracked_files_test.go says how).
+/// The tracked files whose layout a test depends on.
 const UNFORMATTED: [&str; 5] = [
     "rust/nomi-cli/tests/fixtures/lowering/dbg_shapes.nomi",
     "rust/nomi-cli/tests/fixtures/lowering/normalize.nomi",
@@ -38,8 +35,6 @@ const UNFORMATTED: [&str; 5] = [
 fn formatted(source: &[u8]) -> Result<Vec<u8>, Vec<u8>> {
     format(source).map_err(|e| e.to_string().into_bytes())
 }
-
-const EXPORT: &str = "NOMI_FORMAT_CASES";
 
 /// The answers of a text, as [`ANSWERS`] says. A second format that changes
 /// nothing is not written.
@@ -60,13 +55,13 @@ fn answers(source: &[u8]) -> BTreeMap<String, Vec<u8>> {
     answers
 }
 
-/// Requires each input's format, and the format of that, to be Go's.
+/// Requires each input's format, and the format of that, to be the case's.
 #[test]
 fn formats_agree() {
-    if sources::write(EXPORT, &ANSWERS, answers) {
+    if sources::write(&ANSWERS, answers) {
         return;
     }
-    let inputs = sources::inputs(EXPORT, &ANSWERS);
+    let inputs = sources::inputs(&ANSWERS);
     // How many inputs there are, how many of them do not parse, and how many
     // differ.
     let mut counts: BTreeMap<&str, [usize; 3]> = BTreeMap::new();

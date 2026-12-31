@@ -28,8 +28,8 @@ static MADE: AtomicUsize = AtomicUsize::new(0);
 const LOOK: Duration = Duration::from_millis(5);
 
 /// What every recorded run finds in its environment: no colors, the seed that
-/// the tests of the Go engine hash with (`testHashSeed` in `rt/hashkey.go`), and
-/// nothing kept of an earlier run. It finds no other variable of Nomi's.
+/// the records are made with, and nothing kept of an earlier run. It finds no
+/// other variable of Nomi's.
 const SET: [(&str, &str); 3] = [
     ("NOMI_COLOR", "never"),
     ("NOMI_HASH_SEED", "nomi-test"),
@@ -100,8 +100,6 @@ pub struct Commands {
     nomi: PathBuf,
     dir: PathBuf,
     count: AtomicUsize,
-    /// Where one run keeps what it compiled for the next, when they do.
-    kept: Option<PathBuf>,
 }
 
 impl Commands {
@@ -125,22 +123,10 @@ impl Commands {
             nomi,
             dir,
             count: AtomicUsize::new(0),
-            kept: None,
         })
     }
 
-    /// The same, where a run takes what an earlier one compiled. A Go command
-    /// needs that to be done with thousands of programs: it checks the standard
-    /// library in seconds, and reads it in a tenth of one.
-    pub fn keeping(mut self) -> Commands {
-        self.kept = Some(self.dir.join("kept"));
-        self
-    }
-
     pub fn end(&self) -> Result<(), String> {
-        // A Go command's module cache is read-only, and so cannot be removed
-        // as it is.
-        writable(&self.dir);
         fs::remove_dir_all(&self.dir).map_err(|why| format!("{}: {why}", self.dir.display()))
     }
 
@@ -220,9 +206,6 @@ impl Commands {
             command.env(name, &home);
         }
         command.envs(SET).args(words).stdin(Stdio::null());
-        if let Some(kept) = &self.kept {
-            command.env("NOMI_ARTIFACT_CACHE", kept);
-        }
         command
     }
 
@@ -279,29 +262,4 @@ fn cases(report: &str, path: &Path) -> usize {
     let counts = ["passed", "failed", "blocked"];
     let counted = words.windows(2).filter(|x| counts.contains(&x[1]));
     counted.filter_map(|x| x[0].parse::<usize>().ok()).sum()
-}
-
-/// Makes the directory `dir` and all under it writable, where it can.
-fn writable(dir: &Path) {
-    let Ok(entries) = fs::read_dir(dir) else {
-        return;
-    };
-    for entry in entries.flatten() {
-        let path = entry.path();
-        let Ok(data) = fs::symlink_metadata(&path) else {
-            continue;
-        };
-        if data.is_symlink() {
-            continue;
-        }
-        let mut permissions = data.permissions();
-        if permissions.readonly() {
-            #[allow(clippy::permissions_set_readonly_false)]
-            permissions.set_readonly(false);
-            let _ = fs::set_permissions(&path, permissions);
-        }
-        if data.is_dir() {
-            writable(&path);
-        }
-    }
 }

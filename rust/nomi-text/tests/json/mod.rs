@@ -1,12 +1,11 @@
 //! Reads the cases a crate is held to, for the tests of several crates.
 //!
-//! A file of cases is `tests/cases/<name>` of the crate, or the one a
-//! variable names, which a Go test wrote ([`cases`]). A case is a line of as
-//! much of JSON as the Go tests write: strings are ASCII with no escapes, and
-//! numbers are integers. A string holds a text's bytes in base64 or in
-//! hexadecimal, and a committed file can have the text itself, in single
-//! quotes ([`Json::Text`]). Anything else panics. The cases of some crates have
-//! more of JSON, and [`in_json`] gives their lines to a reader of all of it.
+//! A file of cases is `tests/cases/<name>` of the crate ([`cases`]). A case is
+//! a line of a part of JSON: strings are ASCII with no escapes, and numbers are
+//! integers. A string holds a text's bytes in base64 or in hexadecimal, or the
+//! text stands as it is, in single quotes ([`Json::Text`]). Anything else
+//! panics. The cases of some crates have more of JSON, and [`in_json`] gives
+//! their lines to a reader of all of it.
 //!
 //! A run with `NOMI_CASES_WRITE=1` writes the committed answers again, from
 //! what the crate answers ([`write`]).
@@ -186,27 +185,22 @@ pub fn committed(name: &str) -> PathBuf {
         .join(name)
 }
 
-/// The file of cases that `variable` names, or else the crate's own `name`.
-pub fn cases(variable: &str, name: &str) -> String {
-    let path = std::env::var_os(variable).map_or_else(|| committed(name), PathBuf::from);
-    println!("the cases of {}", path.display());
+/// The text of the crate's own file of cases `name`.
+pub fn cases(name: &str) -> String {
+    let path = committed(name);
     std::fs::read_to_string(&path).unwrap_or_else(|e| panic!("{}: {e}", path.display()))
 }
 
-/// Whether the run is to write the answers again. It cannot where `variable`
-/// names other cases.
-pub fn is_writing(variable: &str) -> bool {
-    let is_writing = std::env::var_os(WRITE).is_some_and(|x| x == "1");
-    let is_own = std::env::var_os(variable).is_none();
-    assert!(!is_writing || is_own, "{WRITE} writes the committed cases");
-    is_writing
+/// Whether the run is to write the answers again.
+pub fn is_writing() -> bool {
+    std::env::var_os(WRITE).is_some_and(|x| x == "1")
 }
 
 /// Writes the crate's own cases `name` again, which `file` is the text of,
 /// with each of `lines` in the place of the one of its number, from 0. Answers
 /// whether it did, which is when [`is_writing`] says so.
-pub fn write(variable: &str, name: &str, file: &str, lines: &BTreeMap<usize, String>) -> bool {
-    if !is_writing(variable) {
+pub fn write(name: &str, file: &str, lines: &BTreeMap<usize, String>) -> bool {
+    if !is_writing() {
         return false;
     }
     let all = file.lines().enumerate();
@@ -396,8 +390,7 @@ pub fn in_json(line: &str) -> String {
     out + rest
 }
 
-/// `line` with each `'a text'` of it in hexadecimal, as Go writes the cases
-/// that have their texts so.
+/// `line` with each `'a text'` of it in hexadecimal.
 pub fn in_hexadecimal(line: &str) -> String {
     let mut out = String::new();
     let mut rest = line;
