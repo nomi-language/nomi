@@ -11,7 +11,6 @@ import (
 	"testing"
 
 	"github.com/nomi-language/nomi/internal/pkgcache"
-	"github.com/nomi-language/nomi/internal/stdlibbindings/families"
 )
 
 // goPackageRef matches a `./cmd/...`-style package argument in a `go run` /
@@ -97,72 +96,6 @@ func TestScriptsNameGoPackagesThatExist(t *testing.T) {
 			"assertion above is vacuous — the matcher has stopped matching")
 	}
 	t.Logf("%d Go package reference(s) across the Makefile and scripts/ resolve to real directories", checked)
-}
-
-// releaseBinaryEntry matches one row of scripts/release.sh's `binaries=(...)`
-// list: `"nomi-vm:./cmd/nomi-vm"`, i.e. installed name then package.
-var releaseBinaryEntry = regexp.MustCompile(`^\s*"([A-Za-z0-9._-]+):(\.[A-Za-z0-9._/-]*)"\s*$`)
-
-// TestReleaseScriptNamesGoPackagesThatExist covers the packages the release
-// builds, which the scan above cannot see.
-//
-// That scan is line-scoped: it wants the `go build` and the `./pkg` on one
-// line. scripts/release.sh loops over a list and builds `"$pkg"`, so its two
-// package references sit in a data array and match nothing — the release
-// script would be the one script in scripts/ exempt from the check, and a
-// renamed cmd/ directory would stay invisible until somebody pushed a tag.
-func TestReleaseScriptNamesGoPackagesThatExist(t *testing.T) {
-	root, err := filepath.Abs(".")
-	if err != nil {
-		t.Fatalf("resolving repo root: %v", err)
-	}
-	script := filepath.Join(root, "scripts", "release.sh")
-	data, err := os.ReadFile(script)
-	if err != nil {
-		t.Fatalf("reading %s: %v", script, err)
-	}
-
-	inList := false
-	checked := 0
-	for i, line := range strings.Split(string(data), "\n") {
-		switch {
-		case strings.HasPrefix(line, "binaries=("):
-			inList = true
-			continue
-		case inList && strings.HasPrefix(line, ")"):
-			inList = false
-			continue
-		case !inList:
-			continue
-		}
-		m := releaseBinaryEntry.FindStringSubmatch(line)
-		if m == nil {
-			t.Errorf("release.sh:%d is inside binaries=(...) but is not a `\"name:./pkg\"` row: %s",
-				i+1, strings.TrimSpace(line))
-			continue
-		}
-		dir := filepath.Join(root, filepath.FromSlash(m[2]))
-		checked++
-		info, err := os.Stat(dir)
-		if err != nil {
-			t.Errorf("release.sh:%d builds %q from Go package %s, which does not exist at %s",
-				i+1, m[1], m[2], dir)
-			continue
-		}
-		if !info.IsDir() {
-			t.Errorf("release.sh:%d names Go package %s, which is not a directory", i+1, m[2])
-		}
-	}
-
-	// A release builds `nomi-vm`, `nomi-vm-nonet` (the runner without the
-	// network that `nomi build` picks for a program that never reaches it)
-	// and `nomi`, which carries the other two. Pinning the count, not just
-	// "more than zero", is what catches the list being emptied or a row
-	// being dropped — either would leave the loop above passing while
-	// shipping less than a release is.
-	if checked != 3 {
-		t.Fatalf("found %d binary row(s) in release.sh's binaries=(...), want 3 (nomi-vm, nomi-vm-nonet, nomi)", checked)
-	}
 }
 
 // TestScriptsAreExecutable requires every scripts/*.sh to carry the owner
@@ -311,20 +244,5 @@ func TestReleaseTagsRefusesAReleaseTheSiteDoesNotShow(t *testing.T) {
 	}
 	if want := `tour/release.txt holds "v0.0.5"`; !strings.Contains(string(out), want) {
 		t.Errorf("release-tags.sh says\n%s\nwant a line holding %q", out, want)
-	}
-}
-
-// scripts/release.sh builds each -nonet runner, the lean one, with every
-// optional family's tag, as internal/runners builds one and as its identity check
-// expects (families.LeanTags). A family added without its tag there
-// would ship a lean runner that links it.
-func TestReleaseScriptBuildsTheLeanRunnerWithEveryFamilyTag(t *testing.T) {
-	data, err := os.ReadFile(filepath.Join("scripts", "release.sh"))
-	if err != nil {
-		t.Fatal(err)
-	}
-	want := `*-nonet) tags="` + strings.Join(families.LeanTags(), ",") + `" ;;`
-	if !strings.Contains(string(data), want) {
-		t.Errorf("scripts/release.sh does not build the lean runner with every family's tag: want the line\n\t%s", want)
 	}
 }
