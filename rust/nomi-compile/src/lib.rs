@@ -1,4 +1,4 @@
-//! From a program's sources to its image, with no Go.
+//! From a program's sources to its image.
 //!
 //! [`std::sources`] parses and declares std, which is in the binary. [`load`]
 //! reads a program's files beside it. [`compile`] checks them all (`nomi-check`)
@@ -30,9 +30,42 @@
 //! what a program that runs reaches through `std::compiler`.
 //!
 //! The adapter decides nothing. What neither the syntax nor the checker says
-//! is a [`Gap`](nomi_build::input::Gap) with its name, and the function that
+//! is a [`Gap`] with its name, and the function that
 //! needs it is left out of the image. A command refuses the program when what it
 //! runs reaches one, and blocks a test that does.
+//!
+//! # A command and a check
+//!
+//! Each command makes the image in the same way, and `nomi check` too, so what
+//! a run would refuse is an error of a check. They differ in what has to be
+//! lowered: a run and a build need what `main` reaches, a test what it reaches
+//! itself, and a check all of it. A list of effects is held to the same walk,
+//! from the same places. Only what a check finds nothing wrong with is kept
+//! from one command to the next, so a record says no more than that there is
+//! nothing to say.
+//!
+//! # The files of an `embed`
+//!
+//! The checker finds the files that a pattern names, through the package's
+//! [`Folder`](nomi_check::source::Folder), and has the length and the SHA-256
+//! of each. In the image such a file is a handle with those two, so a program
+//! lists its files without their contents, and an `embed` that nothing reaches
+//! is not in it. The contents are read from the disk once the image is made,
+//! and follow its code ([`Compiled::region`]). The engine finds them there by
+//! their SHA-256, which is also the `ETag` that std's `serve_embedded` answers
+//! with. A directory that a pattern names and that is not there yet is a
+//! warning, and `nomi build` refuses it.
+//!
+//! # Std
+//!
+//! Std is Nomi code in this command's binary, and is compiled as a program's
+//! own files are. A program pays for the modules that it reaches: each is
+//! parsed and checked the first time that one is asked for, and only the
+//! functions that are reached are lowered. What Nomi cannot say is a `host fn`,
+//! which `nomi-host` answers (nomi-host crate doc, "A new host function").
+//!
+//! An image has the locale data of the locales that its package lists, and all
+//! of it when the package lists none ([`locales_of`](crate::std::locales_of)).
 
 pub mod cases;
 pub mod command;
