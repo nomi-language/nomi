@@ -646,8 +646,13 @@ impl<'a> Checker<'_, 'a> {
         let ty = match self.program().meaning(decl).clone() {
             Meaning::Function(x) => Some(x.ty),
             Meaning::Once(_) => self.once_type(decl),
-            Meaning::Variant(_) if self.refuse_opaque_variant(pos, decl) => None,
-            Meaning::Variant(_) if !callee && self.refuse_variant_value(pos, decl) => None,
+            Meaning::Variant(x) if self.refuse_opaque_variant(pos, decl) => {
+                // As a function it builds nothing yet, and its type still
+                // says what the call it is given to gives.
+                let is_function =
+                    !callee && x.fields.is_empty() && self.func_of(Some(x.ty)).is_some();
+                is_function.then_some(x.ty)
+            }
             Meaning::Variant(x) => {
                 let embedded = x.embedded.and_then(|x| self.named(x));
                 if let Some((embedded, _)) = embedded.filter(|_| !callee) {
@@ -1065,6 +1070,9 @@ impl<'a> Checker<'_, 'a> {
             }
             let mut found = self.declaration(pos, member, callee);
             if !callee {
+                if found.ty.is_some() && self.refuse_variant_value(pos, member) {
+                    return Reference::default();
+                }
                 found.ty = self.for_receiver(member, decl).or(found.ty);
             }
             return found;
@@ -1324,11 +1332,19 @@ impl<'a> Checker<'_, 'a> {
             }
         }
         if let TypeKind::Tuple(items) = self.kind(shape).clone() {
-            let index = ORDINALS
-                .iter()
-                .position(|&x| x == text)
-                .unwrap_or(items.len());
-            if let Some(&item) = items.get(index) {
+            let index = ORDINALS.iter().position(|&x| x == text);
+            if let Some(past) = index.filter(|&x| x >= items.len()) {
+                let last = ORDINALS[..past].get(items.len().wrapping_sub(1));
+                let what = Misshapen::PastTheLast {
+                    name,
+                    of: shape,
+                    count: items.len(),
+                    last: last.copied().unwrap_or_default(),
+                };
+                self.misshapen(pos, what);
+                return None;
+            }
+            if let Some((index, &item)) = index.and_then(|x| Some((x, items.get(x)?))) {
                 self.note(at, Step::Item(index));
                 let file = self.file();
                 self.used(pos, Means::Field { file, name, pos }, Some(item));
@@ -1453,7 +1469,25 @@ impl<'a> Checker<'_, 'a> {
                 }
             }
         };
-        let help = (place == Asked::Open).then(|| self.with_its_enum(name));
+        // A function to an enum takes the constructor by its whole name.
+        let owner = match place {
+            Asked::Type(ty) => self.func_of(Some(ty)).and_then(|x| {
+                let ret = self.base(x.ret);
+                let (decl, _) = self.named(ret)?;
+                let variant = self.program().members.get(&(decl, name)).copied()?;
+                self.variant(variant).map(|_| self.name_of(decl))
+            }),
+            _ => None,
+        };
+        let help = match (&place, owner) {
+            (Asked::Open, _) => Some(self.with_its_enum(name)),
+            (_, Some(owner)) => Some(format!(
+                "a constructor as a function value is written qualified, `{}.{}`",
+                self.text(owner),
+                self.text(name)
+            )),
+            _ => None,
+        };
         self.problem_helped(pos, Problem::VariantWithoutEnum { name, place }, help, None);
     }
 
@@ -1575,7 +1609,8 @@ impl<'a> Checker<'_, 'a> {
             let given = given.params.iter().map(|&x| self.resolved(x));
             opening.met = takes.params.iter().copied().zip(given).collect();
         }
-        let interface = self.program().decls[decl].parent;
+        let member = &self.program().decls[decl];
+        let interface = member.parent.filter(|_| member.kind == DeclKind::Member);
         let of = interface.and_then(|x| self.program().type_decl(x));
         // The impl that the use reaches says what an interface's are.
         let said = of.map_or(Vec::new(), |x| x.params.clone());

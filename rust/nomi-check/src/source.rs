@@ -479,7 +479,13 @@ impl Sources {
         if let Some(found) = checks.get(files) {
             return Some(found.clone());
         }
-        let program = crate::stages(&kept.std, files, None, |_| Vec::new(), false);
+        let program = crate::stages(
+            &kept.std,
+            (files, HashSet::default()),
+            None,
+            |_| Vec::new(),
+            false,
+        );
         let program = Arc::new(program);
         if !program.diagnostics.is_empty() {
             return None;
@@ -1029,7 +1035,7 @@ impl From<&Spread> for Extent {
 impl From<&Node> for Extent {
     fn from(node: &Node) -> Extent {
         Extent {
-            start: starts_at(node),
+            start: place_of(first_of(node)),
             end: node.head.span.end,
         }
     }
@@ -1040,32 +1046,48 @@ pub(crate) fn before(pos: Pos, count: u32) -> Pos {
     Pos::new(pos.line, pos.col.saturating_sub(count))
 }
 
-/// Where an expression starts. A node's own place may be further in, as a
-/// binary expression's is at its operator, and a type declaration's is at the
-/// name. A tagged literal's is at its quote.
+/// Where an expression starts, for a problem that has no end of its own. A
+/// node's own place may be further in, as a binary expression's is at its
+/// operator, and a type declaration's is at the name. A tagged literal's is at
+/// its quote, and a range's at its dots.
 pub(crate) fn starts_at(node: &Node) -> Pos {
-    let first = first_of(node);
-    match first.kind {
+    let mut first = node;
+    while let Some(next) = leftmost(first) {
+        first = next;
+    }
+    place_of(first)
+}
+
+fn place_of(node: &Node) -> Pos {
+    match node.kind {
         NodeKind::StructDef(_)
         | NodeKind::EnumDef(_)
         | NodeKind::TypeDef(_)
-        | NodeKind::TypeAlias(_) => first.head.span.start,
-        _ => first.head.pos,
+        | NodeKind::TypeAlias(_) => node.head.span.start,
+        _ => node.head.pos,
     }
 }
 
 /// The part of an expression that its text starts with.
 fn first_of(node: &Node) -> &Node {
-    match &node.kind {
-        NodeKind::Call(x) => first_of(&x.func),
-        NodeKind::Unwrap(x) => first_of(&x.expr),
-        NodeKind::Binary(x) => first_of(&x.left),
-        NodeKind::Is(x) => first_of(&x.value),
-        NodeKind::Ascription(x) => first_of(&x.value),
-        NodeKind::FieldAccess(x) => first_of(&x.object),
-        NodeKind::RangeLit(x) => x.start.as_deref().map_or(node, first_of),
-        _ => node,
-    }
+    let next = match &node.kind {
+        NodeKind::RangeLit(x) => x.start.as_deref(),
+        _ => leftmost(node),
+    };
+    next.map_or(node, first_of)
+}
+
+/// The part that is written first of an expression whose place is after it.
+fn leftmost(node: &Node) -> Option<&Node> {
+    Some(match &node.kind {
+        NodeKind::Call(x) => &x.func,
+        NodeKind::Unwrap(x) => &x.expr,
+        NodeKind::Binary(x) => &x.left,
+        NodeKind::Is(x) => &x.value,
+        NodeKind::Ascription(x) => &x.value,
+        NodeKind::FieldAccess(x) => &x.object,
+        _ => return None,
+    })
 }
 
 /// Where a tagged literal's tag is.

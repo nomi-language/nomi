@@ -1,6 +1,7 @@
 //! What is said of a value whose type its place does not take.
 
 use crate::arena::TypeId;
+use crate::known::Item;
 use crate::names::Name;
 use crate::program::Program;
 use crate::types::TypeKind;
@@ -76,6 +77,8 @@ pub enum Misfit {
     Wrapped {
         constructor: Box<str>,
         whole: Name,
+        /// Whether a pipe passes the value, which is then a tuple whole.
+        piped: bool,
     },
     /// The record a struct or a variant is made of.
     Record {
@@ -129,7 +132,23 @@ impl Misfit {
 
     pub(crate) fn message(&self, program: &Program, want: TypeId, have: TypeId) -> String {
         let of_tuple = matches!(program.types.kind(want), TypeKind::Tuple(_));
-        let (want, have) = program.display_both(want, have);
+        let mut both = program.display_both(want, have);
+        if let Misfit::Error { .. } = self {
+            // Beside the errors that the wanted one is made from already.
+            let from = program.known.get(Item::From).into_iter();
+            let heads = from.flat_map(|x| program.heads_of(x));
+            let of = |x| program.types.as_named(x).map(|x| x.0);
+            let of_want = heads.filter(|x| of(x.receiver).is_some_and(|x| of(want) == Some(x)));
+            let made_from: Vec<_> = of_want.flat_map(|x| x.args.iter().flatten()).collect();
+            let made_from: Vec<TypeId> = made_from.into_iter().copied().collect();
+            let mut shown = program
+                .display_distinct(&[want, have], &made_from)
+                .into_iter();
+            if let (Some(want), Some(have)) = (shown.next(), shown.next()) {
+                both = (want, have);
+            }
+        }
+        let (want, have) = both;
         let expected = |what: &str| format!("{what}: expected {want}, got {have}");
         let text = |name: &Name| program.text(*name);
         match self {
@@ -199,10 +218,16 @@ impl Misfit {
                 article(&have),
                 article(&want)
             ),
-            Misfit::Wrapped { constructor, whole } if of_tuple && **constructor == *text(whole) => {
+            Misfit::Wrapped {
+                constructor,
+                whole,
+                piped: false,
+            } if of_tuple && **constructor == *text(whole) => {
                 format!("{constructor} wraps {want}, got {have}")
             }
-            Misfit::Wrapped { constructor, whole } => {
+            Misfit::Wrapped {
+                constructor, whole, ..
+            } => {
                 let (whole, a) = (text(whole), article(&want));
                 let takes = format!("so {constructor}(...) takes {a} {want}; got {have}");
                 if **constructor == *whole {

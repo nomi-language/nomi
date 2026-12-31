@@ -32,6 +32,8 @@ pub struct Unguaranteed {
     pub holds: bool,
     pub ty: TypeId,
     pub interface: DeclId,
+    /// How the interface is written beside those that `ty` says it has.
+    pub asks: Box<str>,
     pub whose: Whose,
     /// What to write instead.
     pub help: Box<str>,
@@ -107,15 +109,13 @@ impl Unguaranteed {
         let subject = self.subject.text(program);
         let holds = self.holds || matches!(self.subject, Subject::Field { .. });
         let ty = program.display(self.ty);
-        let members = program.members_of(self.ty);
-        let interface = |beside: &[DeclId]| program.display_beside(self.interface, beside);
+        let interface = &self.asks;
         let is = |article: &str| match holds {
             true => "holds values of".to_string(),
             false => format!("is {article}"),
         };
         match &self.whose {
             Whose::Param(owner) => {
-                let interface = interface(&members);
                 format!(
                     "{subject} {} `{ty}`, and {owner} does not require {interface} of `{ty}`",
                     is("a")
@@ -124,11 +124,10 @@ impl Unguaranteed {
             Whose::Implementor(of) => format!(
                 "{subject} is a `self`, and {} does not require {} of its implementors",
                 program.text(program.decls[*of].name),
-                interface(&[*of])
+                program.display_beside(self.interface, &[*of])
             ),
             Whose::Interface => {
-                let interface = interface(&members);
-                let why = match &*interface {
+                let why = match &**interface {
                     "Comparable" => ": values of different types have no order",
                     _ => "",
                 };

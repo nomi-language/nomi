@@ -212,6 +212,7 @@ impl<'a> Checker<'_, 'a> {
             holds,
             ty,
             interface,
+            asks: asks.into(),
             whose,
             help: help.into(),
         };

@@ -342,7 +342,19 @@ impl<'a> Checker<'_, 'a> {
             return false;
         }
         let node = argument(arg.node);
+        if !fits {
+            // One of what the type is over still says the type's arguments.
+            let given = self.base(have);
+            let mut over = Some(param);
+            while let Some(ty) = over.map(|x| self.base(x)) {
+                if self.attempt(Mode::Same, ty, given) {
+                    break;
+                }
+                over = self.inner_of(ty);
+            }
+        }
         let (whole, have) = (self.resolved(whole), self.resolved(have));
+        let over = self.inner_of(whole);
         let call = if arg.piped { "()" } else { "(...)" };
         let subtype = self.program().is_subtype(whole);
         let value = self.written(node);
@@ -406,6 +418,7 @@ impl<'a> Checker<'_, 'a> {
                     label,
                     call,
                     whole,
+                    over,
                     have: Some(have),
                     value,
                 };
@@ -421,6 +434,7 @@ impl<'a> Checker<'_, 'a> {
                     label,
                     call,
                     whole,
+                    over,
                     have: None,
                     value,
                 };
@@ -436,6 +450,7 @@ impl<'a> Checker<'_, 'a> {
             label,
             call,
             whole,
+            over,
             have,
             value,
         };

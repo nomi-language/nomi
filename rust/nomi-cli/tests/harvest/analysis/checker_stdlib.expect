@@ -763,7 +763,7 @@ C TestCheckerBreakAtTopLevel@a91f46f0
 A check main.nomi
 E 1
 N 0
-H 52e4a7e1f332c78ac66d6cf3ce27d4752c5fc3847afee918009db4a519b9a24f
+H 8bec80d10b3417dbf2a518957683776bf9dfbf6d97af62a24e9b2ee6a9e99504
 S -- main.nomi 33 --
 S fn stop() -> Int
 S     break 0
@@ -771,8 +771,11 @@ S end
 S
 S
 T --- stderr ---
-T nomi check: internal compiler error: irbuild: lowerNode reached with *ast.Break, which is no expression (nodeForms)
-T This is a bug in Nomi, not in your program; please report it at https://github.com/nomi-language/nomi/issues
+T error: 'stop' uses break/continue but has no iter-callback call site — break/continue can only be used where an iter-callback (Iter.map/Iter.filter/Iter.loop/etc.) can catch them
+T  --> main.nomi:2:5
+T   |
+T 2 |     break 0
+T   |     ^^^^^
 T
 C TestCheckerBreakAtTopLevel@c54b222f
 A check main.nomi
@@ -861,7 +864,7 @@ C TestCheckerBreakAtTopLevel@f4738a94
 A check main.nomi
 E 1
 N 0
-H 52e4a7e1f332c78ac66d6cf3ce27d4752c5fc3847afee918009db4a519b9a24f
+H 8bec80d10b3417dbf2a518957683776bf9dfbf6d97af62a24e9b2ee6a9e99504
 S -- main.nomi 37 --
 S pub fn stop() -> Int
 S     break 0
@@ -869,8 +872,11 @@ S end
 S
 S
 T --- stderr ---
-T nomi check: internal compiler error: irbuild: lowerNode reached with *ast.Break, which is no expression (nodeForms)
-T This is a bug in Nomi, not in your program; please report it at https://github.com/nomi-language/nomi/issues
+T error: 'stop' uses break/continue but has no iter-callback call site — break/continue can only be used where an iter-callback (Iter.map/Iter.filter/Iter.loop/etc.) can catch them
+T  --> main.nomi:2:5
+T   |
+T 2 |     break 0
+T   |     ^^^^^
 T
 C TestCheckerBreakInHelperCalledFromMap@add590ca
 A check main.nomi

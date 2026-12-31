@@ -10,7 +10,7 @@ use nomi_syntax::ast::{TypeExpr, TypeKind as syntax};
 
 use crate::arena::{DeclId, ParamId, TypeId};
 use crate::known::Item;
-use crate::program::{DeclKind, Program};
+use crate::program::{DeclKind, ImplHead, Program};
 use crate::source::Sources;
 use crate::types::TypeKind;
 
@@ -108,26 +108,77 @@ impl Program {
             beside(a, b).unwrap_or_else(|| self.display(a)),
             beside(b, a).unwrap_or_else(|| self.display(b)),
         );
-        if a == b || shown.0 != shown.1 {
+        if shown.0 != shown.1 {
             return shown;
         }
-        let mut decls: Vec<DeclId> = Vec::new();
-        for ty in [a, b] {
+        let mut shown = self.display_distinct(&[a, b], &[]).into_iter();
+        (
+            shown.next().unwrap_or_default(),
+            shown.next().unwrap_or_default(),
+        )
+    }
+
+    /// `types` as one message shows them. Where one reads as another does, or
+    /// as one of `beside` that the message is read against, each name that the
+    /// two have of two declarations has its module before it in all of them.
+    pub(crate) fn display_distinct(&self, types: &[TypeId], beside: &[TypeId]) -> Vec<String> {
+        let mut shown: Vec<String> = types.iter().map(|&x| self.display(x)).collect();
+        let named = |ty: TypeId| {
+            let mut decls: Vec<DeclId> = Vec::new();
             self.types.walk(ty, &mut |kind| {
                 if let TypeKind::Named(decl, _) = kind {
                     decls.push(*decl);
                 }
             });
-        }
-        let same_name = |x: DeclId, y: DeclId| x != y && self.decls[x].name == self.decls[y].name;
-        let twice = |x: &DeclId| decls.iter().any(|&y| same_name(*x, y));
-        let twice: Vec<DeclId> = decls.iter().copied().filter(twice).collect();
-        let shown = |ty| {
-            let mut out = String::new();
-            self.write_display(ty, &twice, &mut out);
-            out
+            decls
         };
-        (shown(a), shown(b))
+        let mut twice: Vec<DeclId> = Vec::new();
+        for (i, &ty) in types.iter().enumerate() {
+            let later = types.iter().zip(&shown).skip(i + 1);
+            let later = later.filter(|x| *x.1 == shown[i]).map(|x| *x.0);
+            let beside = beside.iter().copied();
+            for other in later.chain(beside.filter(|&x| self.display(x) == shown[i])) {
+                if other == ty {
+                    continue;
+                }
+                let decls = [named(ty), named(other)].concat();
+                let same =
+                    |x: DeclId, y: DeclId| x != y && self.decls[x].name == self.decls[y].name;
+                let of_two = |x: &DeclId| decls.iter().any(|&y| same(*x, y));
+                twice.extend(decls.iter().copied().filter(of_two));
+            }
+        }
+        for (shown, &ty) in shown.iter_mut().zip(types) {
+            if named(ty).iter().any(|x| twice.contains(x)) {
+                shown.clear();
+                self.write_display(ty, &twice, shown);
+            }
+        }
+        shown
+    }
+
+    /// `of` as an error about the bound `bound` of `ty` shows it.
+    pub(crate) fn display_in_bound(&self, of: TypeId, ty: TypeId, bound: TypeId) -> String {
+        let mut beside = Vec::new();
+        if let Some((interface, args)) = self.types.as_named(bound) {
+            beside.extend(args);
+            let name = self.types.as_named(ty).map(|x| self.decls[x.0].name);
+            let heads = self.heads_of(interface).map(|x| x.receiver);
+            beside.extend(heads.filter(|&x| {
+                let of = self.types.as_named(x).map(|x| self.decls[x.0].name);
+                of == name && name.is_some()
+            }));
+        }
+        let mut shown = self.display_distinct(&[of, ty], &beside).into_iter();
+        shown.next().unwrap_or_default()
+    }
+
+    /// The types of the impls of `interface` that the program reaches.
+    pub(crate) fn heads_of(&self, interface: DeclId) -> impl Iterator<Item = &ImplHead> {
+        let impls = self.impls.iter();
+        let of = impls
+            .filter(move |x| x.1.interface == Some(interface) && !self.beyond.contains(&x.1.file));
+        of.filter_map(|x| self.head(x.0))
     }
 
     /// The declarations that share `decl`'s name and that one of `ids` is
@@ -135,7 +186,7 @@ impl Program {
     fn namesakes(&self, decl: DeclId, others: impl Iterator<Item = DeclId>) -> bool {
         let same = |x: DeclId| {
             let (x, decl) = (&self.decls[x], &self.decls[decl]);
-            x.file != decl.file && x.name == decl.name
+            x.file != decl.file && x.name == decl.name && !self.beyond.contains(&x.file)
         };
         let mut others = others;
         others.any(same)
@@ -185,7 +236,8 @@ impl Program {
         };
         let (shown, mut name) = self.display_lacking(ty, interface);
         if !args.is_empty() {
-            let args: Vec<String> = args.iter().map(|&x| self.display(x)).collect();
+            let args = args.iter().map(|&x| self.display_in_bound(x, ty, bound));
+            let args: Vec<String> = args.collect();
             name.push_str(&format!("<{}>", args.join(", ")));
         }
         (shown, name)

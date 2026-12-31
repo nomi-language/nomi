@@ -317,7 +317,7 @@ C TestMissingImpl_ACallFindsOnlyItsInterfacesImpl@456e5a02
 A check main.nomi
 E 1
 N 0
-H e991a0000558c1606a8e1f48ce1ea699fc12ebcd49199ab94162f3396a4b1f3e
+H bb8e1d58dd71c47fda7ceb2bdac9726fb18f4cda1213379f58c1f66d5b1d91dd
 S -- a.nomi 58 --
 S pub interface Show
 S     fn show(value: self) -> String
@@ -361,7 +361,7 @@ T  --> main.nomi:8:17
 T   |
 T 8 |     b.Show.show(x)
 T   |                 ^
-T   = help: require it in the signature: `fn render<T>(x: T) -> String where T: Show and Show`
+T   = help: require it in the signature: `fn render<T>(x: T) -> String where T: Show and b.Show`
 T
 C TestMissingImpl_ACallFindsOnlyItsInterfacesImpl@4e4d9752
 A check main.nomi

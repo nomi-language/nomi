@@ -10,7 +10,7 @@ use crate::diagnostic::{Asked, Diagnostic, Problem};
 use crate::elaborate::{Step, StepKind};
 use crate::known::Item;
 use crate::names::Name;
-use crate::program::{DeclKind, Meaning, Shape};
+use crate::program::{Meaning, Shape};
 
 use super::block::ungrouped;
 use super::names::Found;
@@ -304,30 +304,9 @@ impl<'a> Checker<'_, 'a> {
         ))
     }
 
-    /// The enums in scope with a variant `name`, those of this file first.
-    fn enums_with(&mut self, name: Name) -> Vec<String> {
-        let (scope, file) = (self.body.env.scope, self.file());
-        let program = &self.declared.program;
-        let mut found: Vec<(bool, &str, Pos, &str)> = Vec::new();
-        for owner in program.names_seen(scope, |x| x == Some(DeclKind::Enum)) {
-            let Some(decl) = program.find_type(scope, None, owner) else {
-                continue;
-            };
-            let member = program.members.get(&(decl, name));
-            if member.is_some_and(|&x| program.decls[x].kind == DeclKind::Variant) {
-                let of = &program.decls[decl];
-                let module = &*program.files[of.file].module;
-                found.push((of.file != file, module, of.pos, program.text(of.name)));
-            }
-        }
-        found.sort_unstable();
-        found.dedup();
-        found.into_iter().map(|x| x.3.to_string()).collect()
-    }
-
     /// How to write the variant `name` where nothing says its enum.
     pub(super) fn with_its_enum(&mut self, name: Name) -> String {
-        let mut enums = self.enums_with(name);
+        let mut enums = self.declared.program.enums_with(&self.body.env, name);
         if enums.is_empty() {
             enums.push("Enum".into());
         }
@@ -358,7 +337,7 @@ impl<'a> Checker<'_, 'a> {
                         .into(),
                 );
             } else if place == Asked::Nothing {
-                let written = match &self.enums_with(name)[..] {
+                let written = match &self.declared.program.enums_with(&self.body.env, name)[..] {
                     [one] => format!("`{one}.{}`", self.text(name)),
                     _ => "this variant".into(),
                 };
