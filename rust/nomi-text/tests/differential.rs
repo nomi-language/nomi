@@ -54,9 +54,10 @@ fn every_exported_case_agrees() {
 
 /// The answers of a case, by the names of its fields.
 type Answers = Vec<(&'static str, Option<Json>)>;
+type Answering = fn(&Case) -> Answers;
 
 /// What the crate answers for each kind of case the Go test writes.
-const KINDS: &[(&str, fn(&Case) -> Answers)] = &[
+const KINDS: &[(&str, Answering)] = &[
     ("block", block),
     ("clusters", clusters),
     ("constants", constants),

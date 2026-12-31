@@ -22,6 +22,7 @@ pub struct Input {
     pub source: Vec<u8>,
     pub answers: BTreeMap<String, Answer>,
     /// Which of the inputs of its file it is, from 0.
+    #[allow(dead_code)]
     pub number: usize,
 }
 
