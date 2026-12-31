@@ -195,3 +195,69 @@ end
     assert!(made.gaps.is_empty(), "{}", made.gaps[0].why.0);
     assert_eq!(printed(made), "True False\n");
 }
+
+/// What a run of `text` prints, whose build is without nothing.
+fn ran(text: &str) -> String {
+    let made = compiled(text);
+    assert!(made.gaps.is_empty(), "{}", made.gaps[0].why.0);
+    printed(made)
+}
+
+#[test]
+fn a_call_on_an_interface_value_takes_the_defaults_of_its_impl() {
+    let text = r#"import std::io
+
+interface Shape
+    fn side(value: self) -> Int
+
+    open fn area(value: self, scale: Int = 1, tail: Int = scale + Shape.side(value)) -> Int
+        Shape.side(value) * scale + tail
+    end
+end
+
+struct Circle
+    r: Int
+end
+
+impl Shape for Circle
+    fn side(c: Circle) -> Int
+        c.r
+    end
+
+    fn area(c: Circle, scale: Int = c.r * 10, tail: Int) -> Int
+        c.r * scale + tail
+    end
+end
+
+struct Dot
+    n: Int
+end
+
+impl Shape for Dot
+    fn side(d: Dot) -> Int
+        d.n
+    end
+end
+
+struct Box<T>
+    v: T
+end
+
+impl Shape for Box<T>
+    fn side(_: Box<T>) -> Int
+        1
+    end
+
+    fn area(_: Box<T>, scale: Int = 5, tail: Int = scale * 3) -> Int
+        scale + tail
+    end
+end
+
+fn main()
+    shapes: List<Shape> = [Circle{r: 2}, Dot{n: 3}, Box{v: "a"}]
+    io.print("${shapes |> Iter.map(fn x -> Shape.area(x)) |> Iter.to_list()}")
+    io.print("${shapes |> Iter.map(fn x -> Shape.area(x, 2)) |> Iter.to_list()}")
+end
+"#;
+    assert_eq!(ran(text), "[62, 7, 20]\n[8, 11, 8]\n");
+}

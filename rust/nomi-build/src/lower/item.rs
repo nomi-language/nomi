@@ -290,12 +290,21 @@ impl Builder<'_> {
         let mut of = target.clone();
         let holder = of.args.iter_mut().filter(|(n, _)| &**n == "self");
         holder.for_each(|x| x.1 = ty);
-        if let Some(slot) = slot {
-            self.symbol(Item::Default(of, *slot));
+        let reached = self.checker.reached(target.func, &target.args, ty);
+        if let Some(slot) = *slot {
+            // The impl's own default, or the interface's when it has none.
+            let own = match reached {
+                Ok(Reached::Fn(found)) => {
+                    let params = &self.tables.func(found.func).params;
+                    params.get(slot).is_some_and(|p| p.default).then_some(found)
+                }
+                _ => None,
+            };
+            self.symbol(Item::Default(own.unwrap_or(of), slot));
             return;
         }
         let generic = !self.tables.func(target.func).type_params.is_empty();
-        match self.checker.reached(target.func, &target.args, ty) {
+        match reached {
             Ok(Reached::Fn(found))
                 if generic || !self.std_file(self.tables.func(found.func).file) =>
             {
