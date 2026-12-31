@@ -12,7 +12,7 @@
 //! statement, and puts an [`ErrorNode`] where it was.
 //!
 //! An error that does not stop the parser is recorded with
-//! [`Parser::soft_error`]: the text is rejected, and what follows is read as
+//! `Parser::soft_error`: the text is rejected, and what follows is read as
 //! usual.
 
 mod attached;
