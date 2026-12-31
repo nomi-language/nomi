@@ -6,6 +6,9 @@
 //! it run ([`super::ahead`]). So a file, what it imports and what it embeds may
 //! be read before an earlier file's tests have ended: a test that writes any of
 //! these for a later file does not count on that file to see it.
+//!
+//! A file none of whose tests is to run is read and not compiled, when what
+//! was kept says so of the whole program ([`super::kept`], [`super::passes`]).
 
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
@@ -25,6 +28,7 @@ use nomi_vm::{
 
 use super::ahead::ahead;
 use super::files::{self, shown};
+use super::kept::{Found, Known};
 use super::passes::{Decided, Pass, Passes, Which};
 use super::program::{checked, read, read_std, test_called, warn, For, Missing, Unmade};
 use super::watch::watch;
@@ -421,23 +425,48 @@ impl ToRun {
                 Some(test_directory(file).display().to_string()),
             ),
         };
-        let checked = checked(loaded)?;
-        *warnings = checked.warnings(Diagnostic::is_of_a_run);
-        let sources = &checked.loaded.sources;
+        let sources = &loaded.sources;
         let tree = sources.entry.map(|x| &sources[x].tree[..]);
         let places = of.of(listed(tree.unwrap_or_default()));
+        let manifest = loaded.manifest.as_deref();
+        let locales = manifest.and_then(|x| Some((x.carried_locales()?, x.source_locale.clone())));
+        let (known, mut passes) = match std {
+            // What is of std is in this command, which is what a record is of.
+            Some(_) => (None, None),
+            None => {
+                let locales = format!("{locales:?}");
+                let passes = Passes::of(file, how.which, how.limit, &locales);
+                (Known::of(&loaded), passes)
+            }
+        };
+        let was = known.as_ref().and_then(|x| x.is(Found::Tests));
+        if let (Some(program), None, Some(passes)) = (was, &how.reaching, &passes) {
+            if let Some(plan) = Plan::of_none(&places, passes, &program) {
+                let made = Made {
+                    program: None,
+                    cwd: None,
+                    only: None,
+                    plan,
+                    passes: None,
+                    names: Vec::new(),
+                    missing: Vec::new(),
+                };
+                let made = Some(made);
+                return Ok(ToRun { places, made });
+            }
+        }
+        let checked = checked(loaded)?;
+        *warnings = checked.warnings(Diagnostic::is_of_a_run);
         if places.is_empty() {
             return Ok(ToRun { places, made: None });
         }
-        let manifest = checked.loaded.manifest.as_deref();
-        let locales = manifest.and_then(|x| Some((x.carried_locales()?, x.source_locale.clone())));
         let is_taken = |name: &str| places.iter().any(|x| x.0 == name);
         let (image, missing) = checked.image(&|x| shown(x), For::Tests(&is_taken))?;
-        let passes = match std {
-            // What is of std is in this command, which is what a record is of.
-            Some(_) => None,
-            None => Passes::of(file, how.which, how.limit, &format!("{locales:?}")),
-        };
+        let known = known.filter(|_| warnings.is_empty());
+        let sum = known.and_then(|x| x.keep(Found::Tests));
+        if let (Some(passes), Some(program)) = (&mut passes, sum) {
+            passes.are_of(&program);
+        }
         let plan = Plan::new(&image, &is_taken, passes.as_ref(), how.reaching.as_ref());
         let entry = image.image.entry.map(|x| &image.image[x]);
         let names = entry.iter().flat_map(|x| x.tests.iter());
@@ -488,6 +517,10 @@ impl ToRun {
                 });
                 passes.keep(&test.case.name, pass);
             }
+            // Each is a pass of the program as it is now.
+            for (name, mark) in plan.marks.iter().filter(|x| x.1.is_unchanged()) {
+                passes.keep(name, mark.pass.clone());
+            }
             passes.store(of.names.iter().map(String::as_str));
         }
         let tests = with_unrun(tests, &places, &plan, &of.missing);
@@ -534,6 +567,12 @@ struct Mark {
     pass: Option<Pass>,
 }
 
+impl Mark {
+    fn is_unchanged(&self) -> bool {
+        self.decided == Some(Decided::Unchanged)
+    }
+}
+
 /// Which tests of an image to run, by their names. It has nothing of a test
 /// that is run whatever its code is.
 #[derive(Default)]
@@ -577,9 +616,26 @@ impl Plan {
         out
     }
 
+    /// The plan of the program with the sum `program` when it need not be made,
+    /// since none of `places` is to run. None when one of them may be.
+    fn of_none(places: &[(String, Place)], passes: &Passes, program: &str) -> Option<Plan> {
+        let mark = |(name, _): &(String, Place)| {
+            let pass = passes.unchanged(name, program)?;
+            let mark = Mark {
+                is_skipped: false,
+                has_effects: pass.has_effects,
+                decided: Some(Decided::Unchanged),
+                pass: Some(pass.clone()),
+            };
+            Some((name.clone(), mark))
+        };
+        let marks = places.iter().map(mark).collect::<Option<_>>()?;
+        Some(Plan { marks })
+    }
+
     fn runs(&self, name: &str) -> bool {
         let mark = self.marks.get(name);
-        !mark.is_some_and(|x| x.is_skipped || x.decided == Some(Decided::Unchanged))
+        !mark.is_some_and(|x| x.is_skipped || x.is_unchanged())
     }
 
     /// The tests to run of `places`, which `of` selected, or None for each that
@@ -603,8 +659,7 @@ impl Plan {
     /// The test called `name` as it was when it passed, when it is unchanged.
     fn unchanged(&self, name: &str) -> Option<Tested> {
         let mark = self.marks.get(name)?;
-        let is_it = mark.decided == Some(Decided::Unchanged);
-        let pass = mark.pass.as_ref().filter(|_| is_it)?;
+        let pass = mark.pass.as_ref().filter(|_| mark.is_unchanged())?;
         Some(self.tested(Case {
             name: name.to_string(),
             rows: pass.rows,
