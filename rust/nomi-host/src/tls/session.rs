@@ -11,6 +11,7 @@
 use std::collections::VecDeque;
 use std::io::{Error, ErrorKind, Read, Write};
 use std::sync::{Arc, Mutex};
+use std::task::Waker;
 
 use nomi_crypto::x509::{self, Chain, Usage};
 use nomi_rt::{Halt, Shared, Value};
@@ -24,7 +25,7 @@ use rustls::{
 };
 
 use super::{Broke, Certificate, Facts, Hello, TlsConfig};
-use crate::ask::{later, Turn, Wants};
+use crate::ask::{Outside, Turn, Wants};
 use crate::connection::{Line, Put, Way};
 use crate::http1::BadRecord;
 use crate::streams::locked;
@@ -669,11 +670,18 @@ impl Shaking {
         }
     }
 
+    /// Whether it waits for the program, and not for the line beneath.
+    pub(crate) fn asks(&self) -> bool {
+        self.asked.is_some()
+    }
+
     /// Goes on with it until it has to wait. It comes to a line that TLS
-    /// carries, whose deadlines are those the line beneath had.
+    /// carries, whose deadlines are those the line beneath had. `waker` is of
+    /// whoever waits for the line beneath.
     pub(crate) fn go(
         &mut self,
         cx: &mut dyn Context,
+        waker: &Waker,
         mut answer: Option<&Value>,
     ) -> Result<Turn<Result<Shared<Line>, Broke>>, Halt> {
         loop {
@@ -717,12 +725,13 @@ impl Shaking {
                 }
             }
             let is_done = matches!(&self.at, At::Speaks(session) if !session.is_handshaking());
+            let reads_later = is_done && self.config.asks.is_server && self.is_13();
             if let Some(put) = &mut self.put {
                 match put.go() {
                     // The tickets of TLS 1.3 are read when the client next
                     // reads something.
-                    None if is_done && self.config.asks.is_server && self.is_13() => {}
-                    None => return Ok(Turn::Wait(later())),
+                    None if reads_later => {}
+                    None => return Ok(Turn::Wait(Wants::Outside(put.wait(waker)))),
                     Some(Ok(())) => {
                         self.put = None;
                         continue;
@@ -755,7 +764,10 @@ impl Shaking {
                     Ok(true) => {}
                     Ok(false) => self.at = At::Fails(self.ended()),
                     Err(error) => match error.kind() {
-                        ErrorKind::WouldBlock => return Ok(Turn::Wait(later())),
+                        ErrorKind::WouldBlock => {
+                            let wait = self.under.wait(Way::Read, waker);
+                            return Ok(Turn::Wait(Wants::Outside(wait)));
+                        }
                         ErrorKind::Interrupted => {}
                         _ => self.at = At::Fails(self.lost("read", error)),
                     },
@@ -949,6 +961,29 @@ impl Secure {
         };
         *waits = false;
         sent.map(|()| count)
+    }
+
+    /// What a read or a write that cannot go on waits for: the line beneath,
+    /// which a read waits to write to as well when it has something to tell the
+    /// peer.
+    pub(crate) fn wait(&self, way: Way, waker: &Waker) -> Outside {
+        let inner = &mut *locked(&self.inner);
+        let writes = || self.under.wait(Way::Write, waker);
+        let reads = || self.under.wait(Way::Read, waker);
+        // Another read may have left some of a record.
+        let has_more = |session: &mut Connection| match session.process_new_packets() {
+            Ok(state) => state.plaintext_bytes_to_read() > 0,
+            Err(_) => true,
+        };
+        match way {
+            Way::Write => writes(),
+            Way::Read if inner.ended.is_some() || has_more(&mut inner.session) => {
+                waker.wake_by_ref();
+                Outside::at(None)
+            }
+            Way::Read if inner.put.is_some() => reads().or(writes()),
+            Way::Read => reads(),
+        }
     }
 
     /// Tells the peer that nothing more comes.

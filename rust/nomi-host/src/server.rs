@@ -2,12 +2,18 @@
 //! the answers a program gives (internal/stdhttp/server.go and Go's
 //! net/http/server.go).
 //!
-//! No thread serves a connection. Whoever waits in `next` or `shutdown` looks
-//! at each of them in turn, takes what has come and hands on the requests
-//! that are whole ([`Server::look`]). The answer to a request is written by
-//! the task that gives it. So a client that goes away while its request is
-//! being answered is noticed while some task waits in `next`, which `serve`
-//! does all the time.
+//! No thread serves a connection. Each has a [`Bell`], which is woken when
+//! what the connection waits for may be there: something of its socket, or its
+//! time. Whoever waits in `next` or `shutdown` goes on with those that rang
+//! ([`Server::look`]), and hands on the requests that are whole. The answer to a
+//! request is written by the task that gives it, which goes on with the
+//! connection then. So a client that goes away while its request is being
+//! answered is noticed while some task waits in `next`, which `serve` does all
+//! the time.
+//!
+//! Whoever goes on with a connection holds the lock of that one and of no
+//! other. The locks of [`State`] and of the bells are held for a moment, with
+//! no other taken meanwhile and nothing woken.
 //!
 //! It speaks HTTP/1.0 and HTTP/1.1, over TLS too (`tls`), whose handshake is
 //! a stage of a connection like the others. What a handshake asks the program
@@ -20,19 +26,20 @@
 //! arrives by and is answered through is a trait of each ([`Arrives`],
 //! [`Answers`]), and all that a program does is one path over both.
 
-use std::collections::VecDeque;
-use std::io::Write as _;
+use std::collections::{BTreeMap, BTreeSet, VecDeque};
+use std::io::{ErrorKind, Write as _};
 use std::net::Shutdown;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Mutex, Weak};
+use std::task::{Wake, Waker};
 use std::time::{Duration, Instant};
 
 use nomi_num::Int;
 use nomi_rt::{Halt, Handle, Opaque, Shared, Value};
 use nomi_zones::civil::Naive;
 
-use crate::ask::{begin, later, watch, Away, Operation, Turn, Wants};
-use crate::connection::{answer, wall_clock, Conn, Line, Put, Way};
+use crate::ask::{begin, repeat, Away, Operation, Outside, Turn, Waiting as Listed, Wants};
+use crate::connection::{answer, deadline, wall_clock, Conn, Line, Put, Way};
 use crate::http::{headers_wire, status_text};
 use crate::http1::{flat, is_host, read_request, text, Bad, Decoder, Request};
 use crate::http2::{Hosting, Limits, Stream};
@@ -54,6 +61,9 @@ const LINGERS: Duration = Duration::from_millis(500);
 
 /// How long a connection with no request yet may keep a server from ending.
 const NEW: Duration = Duration::from_secs(5);
+
+/// How long a server that cannot take a connection rests.
+const REST: Duration = Duration::from_millis(5);
 
 /// What Go calls the states of a connection.
 #[derive(Clone, Copy)]
@@ -121,11 +131,58 @@ struct Waiting {
     until: i64,
 }
 
-struct Connection {
+/// The connections whose wait may be over, first come first, and those who
+/// wait in `next` or `shutdown`, whom everything that is new for them wakes.
+#[derive(Default)]
+struct Bells {
+    rung: Mutex<VecDeque<u64>>,
+    waiting: Shared<Listed>,
+}
+
+/// What a connection waits with.
+struct Bell {
+    bells: Shared<Bells>,
     id: u64,
+    /// Whether it rang and nobody has gone on with the connection since.
+    is_rung: AtomicBool,
+}
+
+impl Wake for Bell {
+    fn wake(self: Shared<Self>) {
+        self.wake_by_ref();
+    }
+
+    fn wake_by_ref(self: &Shared<Self>) {
+        if !self.is_rung.swap(true, Ordering::AcqRel) {
+            locked(&self.bells.rung).push_back(self.id);
+            self.bells.waiting.wake_all();
+        }
+    }
+}
+
+struct Connection {
+    bell: Shared<Bell>,
+    held: Mutex<Held>,
+}
+
+struct Held {
     line: Shared<Line>,
     since: Instant,
-    stage: Stage,
+    /// `None` once the server is done with it.
+    stage: Option<Stage>,
+    /// What its bell is listed for.
+    wait: Option<Outside>,
+    /// Its time in [`State::times`].
+    time: Option<Instant>,
+}
+
+/// What came of going on with a connection.
+enum Went {
+    /// It stands here now, and may go on.
+    On(Stage),
+    /// It stands here until this is over, or somebody else goes on with it.
+    Waits(Stage, Option<Outside>),
+    Over,
 }
 
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -138,12 +195,16 @@ enum Stands {
 
 struct State {
     stands: Stands,
-    connections: Vec<Connection>,
+    /// By their numbers, which go up.
+    connections: BTreeMap<u64, Shared<Connection>>,
+    /// The last number of a connection or a request.
     last_id: u64,
+    /// When each connection is to be gone on with though nothing came.
+    times: BTreeSet<(Instant, u64)>,
     /// The requests no task has taken.
     ready: VecDeque<Shared<Incoming>>,
     /// Those that are taken and not finished.
-    taken: Vec<Shared<Incoming>>,
+    taken: BTreeMap<u64, Shared<Incoming>>,
     /// What the program is asked on the task that waits in `next`, and the
     /// connection that waits for the answer, if one does.
     calls: VecDeque<(Wants, Option<u64>)>,
@@ -157,7 +218,7 @@ struct Server {
     hooks: Hooks,
     /// Whether a connection may serve more than one request.
     keeps_alive: Shared<AtomicBool>,
-    /// Whoever locks a request's answer too locks this first.
+    bells: Shared<Bells>,
     state: Mutex<State>,
 }
 
@@ -171,6 +232,7 @@ impl Opaque for Server {
 struct Incoming {
     server: Weak<Server>,
     id: u64,
+    connection: Weak<Connection>,
     line: Shared<Line>,
     request: Request,
     body: Shared<Mutex<dyn Arrives>>,
@@ -185,6 +247,8 @@ struct Answering {
     finished: bool,
     /// Whether the server gave it up.
     gone: bool,
+    /// Whether its client is gone.
+    is_left: bool,
     /// What stops the call that answers it.
     call: Option<Handle>,
 }
@@ -201,7 +265,9 @@ impl Incoming {
         if !locked(&self.body).is_left() {
             return;
         }
-        if let Some(call) = locked(&self.answering).call.take() {
+        let mut answering = locked(&self.answering);
+        answering.is_left = true;
+        if let Some(call) = answering.call.take() {
             cx.stop(&call);
         }
     }
@@ -219,7 +285,7 @@ impl Makes for Reads {
         cx: &mut dyn Context,
         _: Option<&Value>,
     ) -> Result<Turn<Did<Option<Vec<u8>>>>, Halt> {
-        let turn = locked(&self.0.body).chunk(REQUEST);
+        let turn = locked(&self.0.body).chunk(REQUEST, &cx.waker());
         if let Turn::Done(Err(_)) = turn {
             self.0.watch(cx);
         }
@@ -231,7 +297,15 @@ impl Makes for Reads {
 /// client of the request goes away, or no longer when it is `None`.
 pub fn stop_with(incoming: &Value, call: Option<Handle>) -> Result<(), Halt> {
     let incoming: Shared<Incoming> = argument(std::slice::from_ref(incoming), 0)?;
-    locked(&incoming.answering).call = call;
+    let mut answering = locked(&incoming.answering);
+    answering.call = call;
+    if std::mem::take(&mut answering.is_left) {
+        // Whoever goes on with the connection stops it.
+        drop(answering);
+        if let Some(connection) = incoming.connection.upgrade() {
+            connection.bell.wake_by_ref();
+        }
+    }
     Ok(())
 }
 
@@ -240,15 +314,6 @@ fn from_now(time: i64) -> i64 {
     match time {
         ..=0 => 0,
         time => wall_clock().saturating_add(time),
-    }
-}
-
-impl State {
-    fn call(&mut self, function: &Option<Value>, args: Vec<Value>) {
-        if let Some(function) = function {
-            let call = Wants::Call(function.clone(), args);
-            self.calls.push_back((call, None));
-        }
     }
 }
 
@@ -274,19 +339,33 @@ enum Came {
 }
 
 impl Server {
-    fn tell(&self, state: &mut State, line: &Line, turns: Turns) {
-        let turns = (turns as i64).answer();
-        state.call(
-            &self.hooks.on_state,
-            vec![line.remote.text().answer(), turns],
-        );
+    /// Has the program asked this by whoever waits in `next`.
+    fn ask(&self, wants: Wants, connection: Option<u64>) {
+        locked(&self.state).calls.push_back((wants, connection));
+        self.bells.waiting.wake_all();
+    }
+
+    fn call(&self, function: &Option<Value>, args: impl FnOnce() -> Vec<Value>) {
+        if let Some(function) = function {
+            self.ask(Wants::Call(function.clone(), args()), None);
+        }
+    }
+
+    fn tell(&self, line: &Line, turns: Turns) {
+        self.call(&self.hooks.on_state, || {
+            vec![line.remote.text().answer(), (turns as i64).answer()]
+        });
+    }
+
+    fn stands(&self) -> Stands {
+        locked(&self.state).stands
     }
 
     /// Tells the program of errors, or standard error when it does not ask.
-    fn log(&self, state: &mut State, lines: Vec<String>) {
+    fn log(&self, lines: Vec<String>) {
         for line in lines {
             if self.hooks.on_error.is_some() {
-                state.call(&self.hooks.on_error, vec![line.answer()]);
+                self.call(&self.hooks.on_error, || vec![line.answer()]);
                 continue;
             }
             // Go's logger writes the process's own.
@@ -298,26 +377,52 @@ impl Server {
         }
     }
 
-    /// Takes the connections that have come.
-    fn accept(&self, state: &mut State) -> Result<(), Halt> {
-        while state.stands == Stands::Serving {
-            let Ok(wire) = self.door.accept() else {
-                break;
+    /// Takes the connections that have come. Answers when to try again after one
+    /// that could not be taken.
+    fn accept(&self) -> Result<Option<Instant>, Halt> {
+        loop {
+            let wire = match self.door.accept() {
+                Ok(wire) => wire,
+                Err(error) => match error.kind() {
+                    ErrorKind::ConnectionAborted | ErrorKind::Interrupted => continue,
+                    // One that ends has closed its door.
+                    ErrorKind::WouldBlock | ErrorKind::NotConnected => return Ok(None),
+                    // The process may have no more files.
+                    _ => return Ok(Some(Instant::now() + REST)),
+                },
             };
             let line = Line::new(wire, None);
-            self.tell(state, &line, Turns::New);
-            state.last_id += 1;
-            state.connections.push(Connection {
-                id: state.last_id,
-                since: Instant::now(),
-                stage: match &self.tls {
-                    Some(config) => self.shake(&line, config)?,
-                    None => self.first(),
-                },
-                line,
+            self.tell(&line, Turns::New);
+            let stage = match &self.tls {
+                Some(config) => self.shake(&line, config)?,
+                None => self.first(),
+            };
+            let mut state = locked(&self.state);
+            if state.stands == Stands::Over {
+                drop(state);
+                line.close();
+                self.tell(&line, Turns::Closed);
+                continue;
+            }
+            let id = state.number();
+            let connection = Shared::new(Connection {
+                bell: Shared::new(Bell {
+                    bells: self.bells.clone(),
+                    id,
+                    is_rung: AtomicBool::new(false),
+                }),
+                held: Mutex::new(Held {
+                    line,
+                    since: Instant::now(),
+                    stage: Some(stage),
+                    wait: None,
+                    time: None,
+                }),
             });
+            state.connections.insert(id, connection.clone());
+            drop(state);
+            connection.bell.wake_by_ref();
         }
-        Ok(())
     }
 
     /// Serves HTTP/2 on a connection.
@@ -337,15 +442,16 @@ impl Server {
     /// Hands a request to the program.
     fn give(
         self: &Shared<Server>,
-        state: &mut State,
-        (id, line): (u64, &Shared<Line>),
+        connection: &Shared<Connection>,
+        line: &Shared<Line>,
         request: Request,
         body: Shared<Mutex<dyn Arrives>>,
         response: Shared<Mutex<dyn Answers>>,
     ) -> Shared<Incoming> {
         let incoming = Shared::new(Incoming {
             server: Shared::downgrade(self),
-            id,
+            id: locked(&self.state).number(),
+            connection: Shared::downgrade(connection),
             line: line.clone(),
             request,
             body,
@@ -354,10 +460,12 @@ impl Server {
                 wrote: false,
                 finished: false,
                 gone: false,
+                is_left: false,
                 call: None,
             }),
         });
-        state.ready.push_back(incoming.clone());
+        locked(&self.state).ready.push_back(incoming.clone());
+        self.bells.waiting.wake_all();
         incoming
     }
 
@@ -387,7 +495,7 @@ impl Server {
     }
 
     /// Where a connection goes whose handshake failed.
-    fn unshaken(&self, state: &mut State, line: &Shared<Line>, broke: &Broke) -> Option<Stage> {
+    fn unshaken(&self, line: &Shared<Line>, broke: &Broke) -> Went {
         const HTTP: [&[u8; 5]; 5] = [b"GET /", b"HEAD ", b"POST ", b"PUT /", b"OPTIO"];
         let is_http = matches!(broke, Broke::NotTls { starts, .. } if HTTP.contains(&starts));
         let why = match is_http {
@@ -395,15 +503,15 @@ impl Server {
             false => broke.text(),
         };
         let from = line.remote.text();
-        self.log(
-            state,
-            vec![format!("http: TLS handshake error from {from}: {why}")],
-        );
-        is_http.then(|| {
-            let says = "Client sent an HTTP request to an HTTPS server.";
-            let says = format!("HTTP/1.0 400 Bad Request\r\n\r\n{says}\n");
-            Stage::Leaves(Some(Put::new(line, says.into_bytes())))
-        })
+        self.log(vec![format!(
+            "http: TLS handshake error from {from}: {why}"
+        )]);
+        if !is_http {
+            return Went::Over;
+        }
+        let says = "Client sent an HTTP request to an HTTPS server.";
+        let says = format!("HTTP/1.0 400 Bad Request\r\n\r\n{says}\n");
+        Went::On(Stage::Leaves(Some(Put::new(line, says.into_bytes()))))
     }
 
     /// Reads the next request of a connection as far as it has come.
@@ -494,8 +602,8 @@ impl Server {
     /// Where a connection goes from a request that is whole.
     fn take(
         self: &Shared<Server>,
-        state: &mut State,
-        (id, line): (u64, &Shared<Line>),
+        connection: &Shared<Connection>,
+        line: &Shared<Line>,
         waiting: &mut Waiting,
         request: Request,
     ) -> Result<Stage, Halt> {
@@ -546,40 +654,109 @@ impl Server {
             return Ok(Stage::Answers(Box::new(response)));
         }
         let response = Shared::new(Mutex::new(response));
-        let incoming = self.give(state, (id, line), request, body, response);
+        let incoming = self.give(connection, line, request, body, response);
         Ok(Stage::Serves(incoming))
     }
 
-    /// Goes on with one connection, and answers where it stands then, or
-    /// `None` when it is over.
+    /// Goes on with a connection until it has to wait. `answer` is what the
+    /// program answered to it.
+    fn go_on(
+        self: &Shared<Server>,
+        cx: &mut dyn Context,
+        connection: &Shared<Connection>,
+        mut answer: Option<&Value>,
+    ) -> Result<(), Halt> {
+        let mut held = locked(&connection.held);
+        // What comes after this rings again.
+        connection.bell.is_rung.store(false, Ordering::Release);
+        held.wait = None;
+        loop {
+            let Some(stage) = held.stage.take() else {
+                return Ok(());
+            };
+            match self.go(cx, connection, &mut held, stage, answer.take())? {
+                Went::On(stage) => held.stage = Some(stage),
+                Went::Waits(stage, wait) => {
+                    held.stage = Some(stage);
+                    held.wait = wait;
+                    break;
+                }
+                Went::Over => {
+                    self.close(connection, &mut held);
+                    return Ok(());
+                }
+            }
+        }
+        let mut until = held.wait.as_ref().and_then(|wait| wait.until);
+        if self.stands() != Stands::Serving {
+            match held.may_end() {
+                Some(at) if Instant::now() >= at => {
+                    self.close(connection, &mut held);
+                    return Ok(());
+                }
+                Some(at) => until = Some(until.map_or(at, |until| until.min(at))),
+                None => {}
+            }
+        }
+        self.wait_until(connection, &mut held, until);
+        Ok(())
+    }
+
+    /// Has a connection gone on with at this time.
+    fn wait_until(&self, connection: &Connection, held: &mut Held, until: Option<Instant>) {
+        let id = connection.bell.id;
+        let was = std::mem::replace(&mut held.time, until);
+        if was == until {
+            return;
+        }
+        let mut state = locked(&self.state);
+        if let Some(was) = was {
+            state.times.remove(&(was, id));
+        }
+        let Some(until) = until else { return };
+        state.times.insert((until, id));
+        let is_first = state.times.first() == Some(&(until, id));
+        drop(state);
+        if is_first {
+            self.bells.waiting.wake_all();
+        }
+    }
+
+    /// Goes on with one connection by a step.
     fn go(
         self: &Shared<Server>,
         cx: &mut dyn Context,
-        state: &mut State,
-        connection: &mut Connection,
+        connection: &Shared<Connection>,
+        held: &mut Held,
         stage: Stage,
         answer: Option<&Value>,
-    ) -> Result<Option<Stage>, Halt> {
-        let line = connection.line.clone();
+    ) -> Result<Went, Halt> {
+        let line = held.line.clone();
+        let waker = &Waker::from(connection.bell.clone());
         Ok(match stage {
-            Stage::Shakes(shaking, true) if answer.is_none() => Some(Stage::Shakes(shaking, true)),
-            Stage::Shakes(mut shaking, _) => match shaking.go(cx, answer)? {
-                Turn::Wait(Wants::Time(_)) => Some(Stage::Shakes(shaking, false)),
+            Stage::Shakes(shaking, true) if answer.is_none() => {
+                Went::Waits(Stage::Shakes(shaking, true), None)
+            }
+            Stage::Shakes(mut shaking, _) => match shaking.go(cx, waker, answer)? {
+                Turn::Wait(Wants::Outside(wait)) if !shaking.asks() => {
+                    Went::Waits(Stage::Shakes(shaking, false), Some(wait))
+                }
                 Turn::Wait(wants) => {
-                    state.calls.push_back((wants, Some(connection.id)));
-                    Some(Stage::Shakes(shaking, true))
+                    self.ask(wants, Some(connection.bell.id));
+                    Went::Waits(Stage::Shakes(shaking, true), None)
                 }
                 Turn::Done(Ok(line)) => {
                     line.until(Way::Read, 0);
                     line.until(Way::Write, 0);
                     let is_http2 = line.tls.as_ref().is_some_and(|facts| facts.is_http2());
-                    connection.line = line;
+                    held.line = line;
                     match is_http2 {
-                        true => Some(self.host(&connection.line)),
-                        false => self.rules.speaks[0].then(|| self.first()),
+                        true => Went::On(self.host(&held.line)),
+                        false if self.rules.speaks[0] => Went::On(self.first()),
+                        false => Went::Over,
                     }
                 }
-                Turn::Done(Err(broke)) => self.unshaken(state, &line, &broke),
+                Turn::Done(Err(broke)) => self.unshaken(&line, &broke),
             },
             Stage::Waits(mut waiting) => {
                 let came = self.read(&line, &mut waiting);
@@ -587,64 +764,68 @@ impl Server {
                     Came::Request(request) if self.starts_http2(&line, &waiting, request) => {
                         let start = b"PRI * HTTP/2.0\r\n\r\n";
                         line.unread(&[&start[..], &waiting.inbox.held].concat());
-                        return Ok(Some(self.host(&line)));
+                        return Ok(Went::On(self.host(&line)));
                     }
                     Came::Nothing => {}
-                    _ if !self.rules.speaks[0] => return Ok(None),
+                    _ if !self.rules.speaks[0] => return Ok(Went::Over),
                     _ => {}
                 }
                 if !matches!(came, Came::Nothing) && waiting.begun.is_some() {
                     let is_empty = matches!(came, Came::End(None)) && waiting.inbox.held.is_empty();
                     if !is_empty {
-                        self.tell(state, &line, Turns::Active);
+                        self.tell(&line, Turns::Active);
                     }
                 }
-                let ends = state.stands != Stands::Serving;
                 match came {
-                    Came::Nothing => Some(Stage::Waits(waiting)),
-                    Came::End(None) => None,
-                    _ if ends => None,
-                    Came::End(why) => Some(Stage::Leaves(why.map(|why| Put::new(&line, why)))),
+                    Came::Nothing => {
+                        let wait = line.wait(Way::Read, waker).by(deadline(waiting.until));
+                        Went::Waits(Stage::Waits(waiting), Some(wait))
+                    }
+                    Came::End(None) => Went::Over,
+                    _ if self.stands() != Stands::Serving => Went::Over,
+                    Came::End(why) => Went::On(Stage::Leaves(why.map(|why| Put::new(&line, why)))),
                     Came::TooLarge => {
                         let title = status_text(431);
                         let why = refusal(431, title, &format!("431 {title}"));
                         let mut put = Put::new(&line, why);
                         // It is short, and the client may read it only now.
                         let _ = put.go();
-                        Some(Server::linger(&line))
+                        Went::On(Server::linger(&line))
                     }
                     Came::Request(request) => {
-                        Some(self.take(state, (connection.id, &line), &mut waiting, request)?)
+                        Went::On(self.take(connection, &line, &mut waiting, request)?)
                     }
                 }
             }
             Stage::Serves(incoming) => {
                 incoming.watch(cx);
-                Some(Stage::Serves(incoming))
+                let wait = locked(&incoming.body).wait_left(waker);
+                Went::Waits(Stage::Serves(incoming), wait)
             }
-            Stage::Answers(mut response) => match response.send(cx.now(), true) {
-                None => Some(Stage::Answers(response)),
-                Some(_) => match response.finish() {
-                    None => Some(Stage::Answers(response)),
-                    Some(()) => self.after(state, connection, &*response, Inbox::default(), false),
-                },
-            },
+            Stage::Answers(mut response) => {
+                let sent = match response.send(waker, cx.now(), true) {
+                    Turn::Done(_) => response.finish(waker),
+                    Turn::Wait(wants) => Turn::Wait(wants),
+                };
+                match sent {
+                    Turn::Wait(wants) => {
+                        Went::Waits(Stage::Answers(response), wants.outside().ok())
+                    }
+                    Turn::Done(()) => self.after(held, &*response, Inbox::default(), false),
+                }
+            }
             Stage::Shares(hosting, mut requests, mut own) => {
-                let looked = hosting.look(&mut own);
+                let wait = hosting.list(waker);
+                let looked = hosting.look(waker, &mut own);
                 for (request, mut stream) in looked.requests {
                     stream.until(Way::Read, from_now(self.rules.read));
                     stream.until(Way::Write, from_now(self.rules.write));
                     let stream = Shared::new(Mutex::new(stream));
-                    let at = (connection.id, &line);
-                    let incoming = self.give(state, at, request, stream.clone(), stream);
+                    let incoming = self.give(connection, &line, request, stream.clone(), stream);
                     requests.push(Shared::downgrade(&incoming));
                 }
                 for is_busy in looked.turns {
-                    self.tell(
-                        state,
-                        &line,
-                        if is_busy { Turns::Active } else { Turns::Idle },
-                    );
+                    self.tell(&line, if is_busy { Turns::Active } else { Turns::Idle });
                 }
                 requests.retain(|incoming| match incoming.upgrade() {
                     Some(incoming) => {
@@ -653,20 +834,34 @@ impl Server {
                     }
                     None => false,
                 });
-                match looked.is_over {
-                    false => Some(Stage::Shares(hosting, requests, own)),
+                if !looked.is_over {
+                    let wait = wait.by(hosting.time());
+                    return Ok(Went::Waits(
+                        Stage::Shares(hosting, requests, own),
+                        Some(wait),
+                    ));
+                }
+                match looked.log {
                     // Its client was told why.
-                    true => looked.log.map(|why| {
-                        self.log(state, vec![why]);
-                        Server::linger(&line)
-                    }),
+                    Some(why) => {
+                        self.log(vec![why]);
+                        Went::On(Server::linger(&line))
+                    }
+                    None => Went::Over,
                 }
             }
-            Stage::Leaves(mut put) => match put.as_mut().map(|put| put.go().is_none()) {
-                Some(true) => Some(Stage::Leaves(put)),
-                _ => None,
+            Stage::Leaves(None) => Went::Over,
+            Stage::Leaves(Some(mut put)) => match put.go() {
+                Some(_) => Went::Over,
+                None => {
+                    let wait = put.wait(waker);
+                    Went::Waits(Stage::Leaves(Some(put)), Some(wait))
+                }
             },
-            Stage::Lingers(until) => (Instant::now() < until).then_some(Stage::Lingers(until)),
+            Stage::Lingers(until) if Instant::now() >= until => Went::Over,
+            Stage::Lingers(until) => {
+                Went::Waits(Stage::Lingers(until), Some(Outside::at(Some(until))))
+            }
         })
     }
 
@@ -684,172 +879,286 @@ impl Server {
     /// Where a connection goes when a request of it is answered.
     fn after(
         &self,
-        state: &mut State,
-        connection: &mut Connection,
+        held: &mut Held,
         response: &dyn Answers,
         inbox: Inbox,
         after_post: bool,
-    ) -> Option<Stage> {
-        let line = &connection.line;
+    ) -> Went {
+        let line = &held.line;
         line.until(Way::Read, 0);
         line.until(Way::Write, 0);
         if !response.keeps() {
-            return response.lingers().then(|| Server::linger(line));
+            return match response.lingers() {
+                true => Went::On(Server::linger(line)),
+                false => Went::Over,
+            };
         }
-        self.tell(state, line, Turns::Idle);
-        connection.since = Instant::now();
-        let waits = self.keeps_alive.load(Ordering::Relaxed);
-        waits.then(|| {
-            Stage::Waits(Waiting {
-                inbox,
-                is_first: false,
-                begun: None,
-                after_post,
-                until: from_now(self.rules.idle),
-            })
-        })
+        self.tell(line, Turns::Idle);
+        held.since = Instant::now();
+        if !self.keeps_alive.load(Ordering::Relaxed) {
+            return Went::Over;
+        }
+        Went::On(Stage::Waits(Waiting {
+            inbox,
+            is_first: false,
+            begun: None,
+            after_post,
+            until: from_now(self.rules.idle),
+        }))
     }
 
-    /// Looks at every connection once, and goes on with those that can.
-    /// `answered` is what the program answered to one of them.
-    fn look(
-        self: &Shared<Server>,
-        cx: &mut dyn Context,
-        answered: Option<(u64, &Value)>,
-    ) -> Result<(), Halt> {
-        let mut state = locked(&self.state);
-        self.accept(&mut state)?;
-        for mut connection in std::mem::take(&mut state.connections) {
-            let stage = std::mem::replace(&mut connection.stage, Stage::Leaves(None));
-            let answer = answered.filter(|(id, _)| *id == connection.id);
-            let answer = answer.map(|(_, answer)| answer);
-            match self.go(cx, &mut state, &mut connection, stage, answer)? {
-                Some(stage) => {
-                    connection.stage = stage;
-                    state.connections.push(connection);
-                }
-                None => self.close(&mut state, &connection),
-            }
+    /// Goes on with one connection that rang or whose time is over, and answers
+    /// whether there was any.
+    fn look(self: &Shared<Server>, cx: &mut dyn Context) -> Result<bool, Halt> {
+        let rang = locked(&self.bells.rung).pop_front();
+        let connection = {
+            let state = locked(&self.state);
+            let now = Instant::now();
+            let late = || Some(state.times.first().filter(|(at, _)| *at <= now)?.1);
+            let Some(id) = rang.or_else(late) else {
+                return Ok(false);
+            };
+            state.connections.get(&id).cloned()
+        };
+        // One that is over may have rung.
+        if let Some(connection) = connection {
+            self.go_on(cx, &connection, None)?;
         }
-        Ok(())
+        Ok(true)
     }
 
-    fn close(&self, state: &mut State, connection: &Connection) {
-        connection.line.close();
-        self.tell(state, &connection.line, Turns::Closed);
+    /// Whether whoever waits has nothing to do, and until when.
+    fn is_quiet(&self) -> Option<Outside> {
+        let is_silent = locked(&self.bells.rung).is_empty();
+        let state = locked(&self.state);
+        let has_none = state.calls.is_empty() && state.ready.is_empty();
+        let is_quiet = is_silent && has_none && state.stands != Stands::Over;
+        is_quiet.then(|| Outside::at(state.times.first().map(|time| time.0)))
+    }
+
+    /// Is done with a connection.
+    fn close(&self, connection: &Connection, held: &mut Held) {
+        self.release(connection, held);
+        held.line.close();
+        self.tell(&held.line, Turns::Closed);
     }
 
     /// Takes a connection out of the server's hands.
-    fn hand_over(&self, id: u64) {
+    fn hand_over(&self, connection: &Connection) {
+        let mut held = locked(&connection.held);
+        if held.stage.is_some() {
+            self.release(connection, &mut held);
+            self.tell(&held.line, Turns::Hijacked);
+        }
+    }
+
+    /// Has no more to do with a connection.
+    fn release(&self, connection: &Connection, held: &mut Held) {
+        (held.stage, held.wait) = (None, None);
+        self.wait_until(connection, held, None);
         let mut state = locked(&self.state);
-        let at = state.connections.iter().position(|c| c.id == id);
-        if let Some(at) = at {
-            let connection = state.connections.remove(at);
-            self.tell(&mut state, &connection.line, Turns::Hijacked);
+        let last = state.connections.remove(&connection.bell.id);
+        let is_ending = state.stands != Stands::Serving;
+        drop(state);
+        drop(last);
+        if is_ending {
+            self.bells.waiting.wake_all();
         }
     }
 
     /// Goes on with a connection whose request is answered.
-    fn answered(&self, incoming: &Incoming) {
-        let mut state = locked(&self.state);
+    fn answered(
+        self: &Shared<Server>,
+        cx: &mut dyn Context,
+        incoming: &Incoming,
+    ) -> Result<(), Halt> {
         let response = locked(&incoming.answering).response.clone();
         let lines = locked(&response).take_log();
-        self.log(&mut state, lines);
-        let is_it = |other: &Shared<Incoming>| std::ptr::eq(&**other, incoming);
-        state.taken.retain(|other| !is_it(other));
-        let at = state.connections.iter().position(|c| c.id == incoming.id);
-        let Some(at) = at else { return };
-        if let Stage::Shares(..) = &state.connections[at].stage {
-            return;
-        }
-        let mut connection = state.connections.remove(at);
-        let inbox = locked(&incoming.body).rest();
-        let after_post = incoming.request.method == "POST";
-        let response = locked(&response);
-        match self.after(&mut state, &mut connection, &*response, inbox, after_post) {
-            Some(stage) => {
-                connection.stage = stage;
-                state.connections.push(connection);
+        self.log(lines);
+        let taken = locked(&self.state).taken.remove(&incoming.id);
+        drop(taken);
+        if let Some(connection) = incoming.connection.upgrade() {
+            let mut held = locked(&connection.held);
+            if let Some(Stage::Serves(_)) = &held.stage {
+                let inbox = locked(&incoming.body).rest();
+                let after_post = incoming.request.method == "POST";
+                let went = self.after(&mut held, &*locked(&response), inbox, after_post);
+                match went {
+                    Went::On(stage) | Went::Waits(stage, _) => {
+                        held.stage = Some(stage);
+                        drop(held);
+                        self.go_on(cx, &connection, None)?;
+                    }
+                    Went::Over => self.close(&connection, &mut held),
+                }
             }
-            None => self.close(&mut state, &connection),
         }
+        if self.stands() != Stands::Serving {
+            self.bells.waiting.wake_all();
+        }
+        Ok(())
     }
 
-    /// Ends what the server has left, and answers whether it is over.
+    /// The connections there are.
+    fn all(&self) -> Vec<Shared<Connection>> {
+        locked(&self.state).connections.values().cloned().collect()
+    }
+
+    /// Whether the server is over, which it is once it ends and has nothing
+    /// left or its time is over. What it has then is given up.
     fn end(&self) -> bool {
-        let mut state = locked(&self.state);
-        let Stands::Ending(until) = state.stands else {
-            return state.stands == Stands::Over;
-        };
-        let is_late = Instant::now() >= until;
-        for connection in std::mem::take(&mut state.connections) {
-            let is_idle = match &connection.stage {
-                Stage::Waits(waiting) => !waiting.is_first || connection.since.elapsed() > NEW,
-                Stage::Shakes(..) => connection.since.elapsed() > NEW,
-                Stage::Shares(hosting, ..) if hosting.is_new() => connection.since.elapsed() > NEW,
-                Stage::Shares(hosting, ..) => !hosting.serves(),
-                _ => false,
+        {
+            let state = locked(&self.state);
+            let Stands::Ending(until) = state.stands else {
+                return state.stands == Stands::Over;
             };
-            match is_idle || is_late {
-                true => self.close(&mut state, &connection),
-                false => state.connections.push(connection),
+            let is_done = state.connections.is_empty() && state.taken.is_empty();
+            if !is_done && Instant::now() < until {
+                return false;
             }
         }
-        let is_done = state.connections.is_empty() && state.taken.is_empty();
-        if !is_done && !is_late {
-            return false;
+        self.give_up();
+        for connection in self.all() {
+            let mut held = locked(&connection.held);
+            if held.stage.is_some() {
+                self.close(&connection, &mut held);
+            }
         }
-        state.stands = Stands::Over;
-        let state = &mut *state;
-        for incoming in state.taken.drain(..).chain(state.ready.drain(..)) {
-            locked(&incoming.answering).gone = true;
-        }
+        // The last of what the program is told is there by now.
+        locked(&self.state).stands = Stands::Over;
+        self.give_up();
+        self.bells.waiting.wake_all();
         true
     }
 
-    fn shutdown(&self, timeout: i64) {
-        let mut state = locked(&self.state);
-        if state.stands != Stands::Serving {
-            return;
+    /// Has nothing more to do with the requests it has.
+    fn give_up(&self) {
+        let (taken, ready) = {
+            let mut state = locked(&self.state);
+            (
+                std::mem::take(&mut state.taken),
+                std::mem::take(&mut state.ready),
+            )
+        };
+        for incoming in taken.into_values().chain(ready) {
+            locked(&incoming.answering).gone = true;
         }
+    }
+
+    fn shutdown(&self, timeout: i64) {
         let timeout = Duration::from_nanos(timeout.max(0).unsigned_abs());
         let until = Instant::now().checked_add(timeout);
         // A time that far off is never.
         let until = until.unwrap_or_else(|| Instant::now() + Duration::from_secs(1 << 32));
-        state.stands = Stands::Ending(until);
+        {
+            let mut state = locked(&self.state);
+            if state.stands != Stands::Serving {
+                return;
+            }
+            state.stands = Stands::Ending(until);
+        }
         self.keeps_alive.store(false, Ordering::Relaxed);
         self.door.close();
-        for connection in &state.connections {
-            if let Stage::Shares(hosting, ..) = &connection.stage {
+        for connection in self.all() {
+            if let Some(Stage::Shares(hosting, ..)) = &locked(&connection.held).stage {
                 hosting.wind_down();
             }
+            // One with nothing to do ends.
+            connection.bell.wake_by_ref();
         }
-        state.call(&self.hooks.on_shutdown, Vec::new());
+        self.call(&self.hooks.on_shutdown, Vec::new);
+    }
+}
+
+impl State {
+    fn number(&mut self) -> u64 {
+        self.last_id += 1;
+        self.last_id
+    }
+}
+
+impl Held {
+    /// When a server that ends may end it, or `None` while it has a request.
+    fn may_end(&self) -> Option<Instant> {
+        let is_new = match self.stage.as_ref()? {
+            Stage::Waits(waiting) => waiting.is_first,
+            Stage::Shakes(..) => true,
+            Stage::Shares(hosting, ..) if hosting.is_new() => true,
+            Stage::Shares(hosting, ..) if !hosting.serves() => false,
+            _ => return None,
+        };
+        Some(if is_new { self.since + NEW } else { self.since })
     }
 }
 
 /// `next`, and the connection whose question the program is answering.
 struct Next(Shared<Server>, Option<u64>);
 
-impl Operation for Next {
-    fn go(&mut self, cx: &mut dyn Context, answer: Option<&Value>) -> Result<Turn<Value>, Halt> {
-        self.0.look(cx, self.1.take().zip(answer))?;
+impl Next {
+    /// What there is for whoever waits.
+    fn take(&mut self) -> Option<Turn<Value>> {
         let mut state = locked(&self.0.state);
         if let Some((wants, id)) = state.calls.pop_front() {
             self.1 = id;
-            return Ok(Turn::Wait(wants));
+            return Some(Turn::Wait(wants));
         }
         if state.stands == Stands::Over {
-            return Ok(Turn::Done(None::<()>.answer()));
+            return Some(Turn::Done(None::<()>.answer()));
         }
-        Ok(match state.ready.pop_front() {
-            Some(incoming) => {
-                state.taken.push(incoming.clone());
-                Turn::Done(Some(incoming).answer())
-            }
-            None => Turn::Wait(later()),
-        })
+        let incoming = state.ready.pop_front()?;
+        state.taken.insert(incoming.id, incoming.clone());
+        Some(Turn::Done(Some(incoming).answer()))
     }
+}
+
+impl Operation for Next {
+    fn go(&mut self, cx: &mut dyn Context, answer: Option<&Value>) -> Result<Turn<Value>, Halt> {
+        let server = self.0.clone();
+        server.accept()?;
+        if let Some((id, answer)) = self.1.take().zip(answer) {
+            let connection = locked(&server.state).connections.get(&id).cloned();
+            if let Some(connection) = connection {
+                server.go_on(cx, &connection, Some(answer))?;
+            }
+        }
+        loop {
+            if let Some(turn) = self.take() {
+                return Ok(turn);
+            }
+            if server.look(cx)? {
+                continue;
+            }
+            let waker = &cx.waker();
+            let wait = server.bells.waiting.list(waker).or(server.door.list(waker));
+            let again = server.accept()?;
+            if let Some(times) = server.is_quiet() {
+                return Ok(Turn::Wait(Wants::Outside(wait.or(times).by(again))));
+            }
+        }
+    }
+}
+
+/// Ends a server, once what it has is over or `timeout` nanoseconds are.
+fn shutdown(cx: &mut dyn Context, server: Shared<Server>, timeout: i64) -> Result<Reply, Halt> {
+    server.shutdown(timeout);
+    repeat(cx, move |cx| loop {
+        while server.look(cx)? {}
+        let wait = server.bells.waiting.list(&cx.waker());
+        if server.end() {
+            return Ok(Turn::Done(Value::Unit));
+        }
+        let Stands::Ending(until) = server.stands() else {
+            continue;
+        };
+        let (is_silent, first) = {
+            let is_silent = locked(&server.bells.rung).is_empty();
+            let first = locked(&server.state).times.first().map(|time| time.0);
+            (is_silent, first)
+        };
+        if is_silent {
+            return Ok(Turn::Wait(Wants::Outside(wait.by(Some(until)).by(first))));
+        }
+    })
 }
 
 fn numbers(a: &[Value], at: usize) -> Result<Vec<i64>, Halt> {
@@ -912,9 +1221,10 @@ fn listen(cx: &mut dyn Context, a: &[Value]) -> Result<Reply, Halt> {
         Some(given) => Ok(given.door.clone()),
         None => Door::open("tcp", &of).map(Shared::new),
     })?;
-    watch(cx, move |_| {
-        let Some(opened) = away.came()? else {
-            return Ok(None);
+    repeat(cx, move |cx| {
+        let opened = match away.turn(cx)? {
+            Turn::Done(opened) => opened,
+            Turn::Wait(wants) => return Ok(Turn::Wait(wants)),
         };
         let over = || Halt::malformed("a server that is open already");
         let opened = match opened {
@@ -924,26 +1234,29 @@ fn listen(cx: &mut dyn Context, a: &[Value]) -> Result<Reply, Halt> {
                 rules: rules.take().ok_or_else(over)?,
                 hooks: hooks.take().ok_or_else(over)?,
                 keeps_alive: keeps_alive.clone(),
+                bells: Shared::default(),
                 state: Mutex::new(State {
                     stands: Stands::Serving,
-                    connections: Vec::new(),
+                    connections: BTreeMap::new(),
                     last_id: 0,
+                    times: BTreeSet::new(),
                     ready: VecDeque::new(),
-                    taken: Vec::new(),
+                    taken: BTreeMap::new(),
                     calls: VecDeque::new(),
                 }),
             })),
             Err(why) => Err(vec!["Listen".to_owned(), address.clone(), why.text]),
         };
-        Ok(Some(Tried(opened).answer()))
+        Ok(Turn::Done(Tried(opened).answer()))
     })
 }
 
-/// One look at a server's connections, as whoever waits in `next` takes.
+/// Goes on with the connections that can, as whoever waits in `next` does.
 #[cfg(test)]
 pub(crate) fn look_once(cx: &mut dyn Context, server: &Value) {
     let server: Shared<Server> = argument(std::slice::from_ref(server), 0).unwrap();
-    server.look(cx, None).unwrap();
+    server.accept().unwrap();
+    while server.look(cx).unwrap() {}
 }
 
 fn server(a: &[Value]) -> Result<Shared<Server>, Halt> {
@@ -1025,11 +1338,11 @@ impl Operation for Respond {
                 if answering.gone {
                     return Ok(Turn::Done(failure("Protocol", "http: Handler timeout")));
                 }
-                let sent = locked(&answering.response).send(now, false);
+                let sent = locked(&answering.response).send(&cx.waker(), now, false);
                 match sent {
-                    None => return Ok(Turn::Wait(later())),
-                    Some(Err(why)) => return Ok(Turn::Done(failure("Protocol", &why))),
-                    Some(Ok(())) => self.sends = false,
+                    Turn::Wait(wants) => return Ok(Turn::Wait(wants)),
+                    Turn::Done(Err(why)) => return Ok(Turn::Done(failure("Protocol", &why))),
+                    Turn::Done(Ok(())) => self.sends = false,
                 }
                 given = None;
             }
@@ -1150,11 +1463,14 @@ impl Sink for Produces {
         wrote.map(drop).map_err(|_| CLOSED)
     }
 
-    fn written(&mut self) -> Option<Did<()>> {
+    fn written(&mut self, cx: &mut dyn Context) -> Turn<Did<()>> {
         let answering = locked(&self.0.answering);
-        let sent = locked(&answering.response).send(wall_clock(), false)?;
-        // A connection that failed is closed.
-        Some(sent.map_err(|_| CLOSED))
+        let sent = locked(&answering.response).send(&cx.waker(), wall_clock(), false);
+        match sent {
+            // A connection that failed is closed.
+            Turn::Done(sent) => Turn::Done(sent.map_err(|_| CLOSED)),
+            Turn::Wait(wants) => Turn::Wait(wants),
+        }
     }
 
     /// The end of the writer is not the end of the answer.
@@ -1199,23 +1515,25 @@ fn finish(cx: &mut dyn Context, a: &[Value]) -> Result<Reply, Halt> {
     }
     locked(&answering.response).end_with(owned(argument(a, 1)?));
     drop(answering);
-    watch(cx, move |cx| {
+    repeat(cx, move |cx| {
         let answering = locked(&incoming.answering);
         let mut response = locked(&answering.response);
         // One whose connection the program took has nothing to send.
-        let is_over = answering.gone || !response.has_head();
-        if !is_over && response.send(cx.now(), true).is_none() {
-            return Ok(None);
-        }
-        if !is_over && response.finish().is_none() {
-            return Ok(None);
+        if !answering.gone && response.has_head() {
+            let waker = &cx.waker();
+            if let Turn::Wait(wants) = response.send(waker, cx.now(), true) {
+                return Ok(Turn::Wait(wants));
+            }
+            if let Turn::Wait(wants) = response.finish(waker) {
+                return Ok(Turn::Wait(wants));
+            }
         }
         drop(response);
         drop(answering);
         if let Some(server) = incoming.server.upgrade() {
-            server.answered(&incoming);
+            server.answered(cx, &incoming)?;
         }
-        Ok(Some(Value::Unit))
+        Ok(Turn::Done(Value::Unit))
     })
 }
 
@@ -1233,8 +1551,9 @@ fn upgrade(cx: &mut dyn Context, a: &[Value]) -> Result<Reply, Halt> {
     }
     answering.wrote = true;
     drop(answering);
-    if let Some(server) = incoming.server.upgrade() {
-        server.hand_over(incoming.id);
+    let connection = incoming.connection.upgrade();
+    if let Some((server, connection)) = incoming.server.upgrade().zip(connection) {
+        server.hand_over(&connection);
     }
     let line = incoming.line.clone();
     line.until(Way::Read, 0);
@@ -1246,16 +1565,16 @@ fn upgrade(cx: &mut dyn Context, a: &[Value]) -> Result<Reply, Halt> {
         status_text(status)
     );
     let mut put = Put::new(&line, head.into_bytes());
-    watch(cx, move |_| {
+    repeat(cx, move |cx| {
         Ok(match put.go() {
-            None => None,
+            None => Turn::Wait(Wants::Outside(put.wait(&cx.waker()))),
             Some(Ok(())) => {
                 let conn = Conn::over(line.clone());
-                Some(Tried::<_, ()>(Ok(conn)).answer())
+                Turn::Done(Tried::<_, ()>(Ok(conn)).answer())
             }
             Some(Err(error)) => {
                 line.close();
-                Some(failure("Protocol", &line.says("write", &error)))
+                Turn::Done(failure("Protocol", &line.says("write", &error)))
             }
         })
     })
@@ -1267,17 +1586,12 @@ pub(crate) fn acting(name: &str) -> Option<Acting> {
         "http/host.address" => |_, a| answer(server(a)?.door.address.text()),
         "http/host.next" => |cx, a| begin(cx, Next(server(a)?, None)),
         "http/host.shutdown" => |cx, a| {
-            let server = server(a)?;
-            server.shutdown(argument::<&Int>(a, 1)?.saturated());
-            watch(cx, move |cx| {
-                server.look(cx, None)?;
-                Ok(server.end().then_some(Value::Unit))
-            })
+            let timeout = argument::<&Int>(a, 1)?.saturated();
+            shutdown(cx, server(a)?, timeout)
         },
         "http/host.close_connections" => |_, a| {
-            let server = server(a)?;
-            for connection in &locked(&server.state).connections {
-                connection.line.close();
+            for connection in server(a)?.all() {
+                locked(&connection.held).line.close();
             }
             answer(())
         },
@@ -1328,7 +1642,7 @@ mod tests {
     use std::net::TcpStream;
 
     use super::*;
-    use crate::testing::{shown, Caller};
+    use crate::testing::{is_shut, shown, Caller};
 
     const SECOND: i64 = 1_000_000_000;
 
@@ -1364,6 +1678,10 @@ mod tests {
         request.expect("a request").clone()
     }
 
+    fn look_all(caller: &mut Caller, server: &Shared<Server>) {
+        look_once(caller, &server.clone().answer());
+    }
+
     fn respond(caller: &mut Caller, request: &Value, text: &str) -> Value {
         let nothing = Vec::<&str>::new;
         let reader = Reader::held("", &[]).answer();
@@ -1391,7 +1709,7 @@ mod tests {
         client.set_nonblocking(true).unwrap();
         let (mut got, mut chunk) = (Vec::new(), [0; 1024]);
         for _ in 0..100_000 {
-            server.look(caller, None).unwrap();
+            look_all(caller, &server);
             match client.read(&mut chunk) {
                 Ok(0) => return String::from_utf8(got).unwrap(),
                 Ok(count) => got.extend_from_slice(&chunk[..count]),
@@ -1464,18 +1782,58 @@ mod tests {
         let call = Handle::new(Reader::held("", &[]));
         stop_with(&request, Some(call)).unwrap();
         let held: Shared<Server> = argument(std::slice::from_ref(&server), 0).unwrap();
-        held.look(&mut caller, None).unwrap();
+        look_all(&mut caller, &held);
         assert_eq!(caller.stopped, 0);
         drop(client);
         for _ in 0..10_000 {
-            held.look(&mut caller, None).unwrap();
+            look_all(&mut caller, &held);
             if caller.stopped > 0 {
                 break;
             }
             std::thread::sleep(Duration::from_micros(100));
         }
-        held.look(&mut caller, None).unwrap();
+        look_all(&mut caller, &held);
         assert_eq!(caller.stopped, 1);
+    }
+
+    /// What an idle connection costs is counted: nobody goes on with one until
+    /// something comes, and then with that one alone.
+    #[test]
+    fn an_idle_connection_is_left_alone() {
+        let mut caller = Caller::default();
+        let (server, at) = serves(&mut caller, 0);
+        let held: Shared<Server> = argument(std::slice::from_ref(&server), 0).unwrap();
+        let ask = b"GET / HTTP/1.1\r\nHost: x\r\n\r\n";
+        let mut clients = Vec::new();
+        for _ in 0..3 {
+            let mut client = TcpStream::connect(&at).unwrap();
+            client.write_all(ask).unwrap();
+            let request = next(&mut caller, &server);
+            assert_eq!(shown(&respond(&mut caller, &request, "")), "Ok(<Unit>)");
+            clients.push(client);
+        }
+        look_all(&mut caller, &held);
+        for _ in 0..100 {
+            assert!(!held.look(&mut caller).unwrap(), "nothing came");
+        }
+        for connection in held.all() {
+            assert_eq!(locked(&connection.held).line.waiting(Way::Read), 1);
+        }
+        clients[1].write_all(ask).unwrap();
+        let rung = || locked(&held.bells.rung).iter().copied().collect::<Vec<_>>();
+        for _ in 0..10_000 {
+            if !rung().is_empty() {
+                break;
+            }
+            std::thread::sleep(Duration::from_micros(100));
+        }
+        assert_eq!(rung(), [held.all()[1].bell.id]);
+        next(&mut caller, &server);
+        // Whoever waits in `next` is listed for as long as it waits.
+        let waits = caller.begin("http/host.next", std::slice::from_ref(&server));
+        assert_eq!(held.bells.waiting.count(), 1);
+        drop(waits);
+        assert_eq!(held.bells.waiting.count(), 0);
     }
 
     #[test]
@@ -1510,7 +1868,7 @@ mod tests {
             let late = shown(&respond(&mut caller, &request, ""));
             assert_eq!(late.contains("already written"), answers, "{late}");
             assert_eq!(late.contains("Canceled"), !answers, "{late}");
-            assert!(TcpStream::connect(&at).is_err(), "it takes no connection");
+            assert!(is_shut(&at), "it takes no connection");
         }
     }
 }

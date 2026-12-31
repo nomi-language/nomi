@@ -4,7 +4,7 @@
 //!
 //! No read or write of a [`Line`] waits. One that cannot go on fails with
 //! `WouldBlock`, and the operation that made it is woken when it can
-//! ([`Line::wait`]). A read or a write that TLS is over looks again later. A closed
+//! ([`Line::wait`]). One over TLS waits for the line beneath. A closed
 //! line fails with `NotConnected`, which no operating system's error is
 //! without a number.
 
@@ -19,7 +19,7 @@ use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 use nomi_num::Int;
 use nomi_rt::{Halt, Opaque, Shared};
 
-use crate::ask::{later, Waiting, Wants};
+use crate::ask::{Outside, Turn, Waiting, Wants};
 use crate::io_error::{Did, IoError};
 use crate::poller::{TcpStream, UdpSocket};
 #[cfg(unix)]
@@ -269,11 +269,12 @@ impl Wire {
     }
 
     /// Whether a read or a write is to be tried. When it is not, the waker of
-    /// `cx` is woken once it is. `None` is TLS, which nothing wakes.
-    fn poll(&self, way: Way, cx: &mut task::Context<'_>) -> Option<bool> {
+    /// `cx` is woken once it is.
+    fn poll(&self, way: Way, cx: &mut task::Context<'_>) -> bool {
         let polled = match (self, way) {
-            (Wire::Tls(_), _) => return None,
-            (Wire::Pipe(end), _) => return Some(end.poll(way, cx)),
+            // `Line::wait` waits for the line beneath.
+            (Wire::Tls(_), _) => return false,
+            (Wire::Pipe(end), _) => return end.poll(way, cx),
             (Wire::Tcp(socket), Way::Read) => socket.poll_read_ready(cx),
             (Wire::Tcp(socket), Way::Write) => socket.poll_write_ready(cx),
             (Wire::Udp(socket), Way::Read) => socket.poll_recv_ready(cx),
@@ -288,7 +289,7 @@ impl Wire {
             (Wire::Datagrams(socket), Way::Write) => socket.poll_send_ready(cx),
         };
         // The try says what is wrong.
-        Some(polled.is_ready())
+        polled.is_ready()
     }
 
     pub(crate) fn shut(&self, how: Shutdown) {
@@ -485,21 +486,20 @@ impl Line {
 
     /// What a read or a write that failed with `WouldBlock` waits for: that it
     /// is worth another try, that its time is over, or that the line is closed.
-    pub(crate) fn wait(&self, way: Way, cx: &dyn Context) -> Wants {
+    /// `waker` is of whoever waits.
+    pub(crate) fn wait(&self, way: Way, waker: &Waker) -> Outside {
         let waiting = &self.waiting[way as usize];
-        let mut wait = waiting.list(cx, None);
-        wait.until = deadline(self.until_of(way));
-        let waker = Waker::from(waiting.clone());
+        let wait = waiting.list(waker).by(deadline(self.until_of(way)));
+        let all = Waker::from(waiting.clone());
         let can = match &*locked(&self.wire) {
-            Some(wire) => wire.poll(way, &mut task::Context::from_waker(&waker)),
-            None => Some(true),
+            Some(Wire::Tls(secure)) => return wait.or(secure.wait(way, waker)),
+            Some(wire) => wire.poll(way, &mut task::Context::from_waker(&all)),
+            None => true,
         };
-        match can {
-            None => return later(),
-            Some(true) => waker.wake(),
-            Some(false) => {}
+        if can {
+            all.wake();
         }
-        Wants::Outside(wait)
+        wait
     }
 
     #[cfg(test)]
@@ -603,6 +603,11 @@ impl Put {
         }
         Some(Ok(()))
     }
+
+    /// What it waits for when it has not ended.
+    pub(crate) fn wait(&self, waker: &Waker) -> Outside {
+        self.line.wait(Way::Write, waker)
+    }
 }
 
 impl Drop for Put {
@@ -630,7 +635,7 @@ impl Read for Incoming {
 
 impl Input for Incoming {
     fn wait(&self, cx: &mut dyn Context) -> Wants {
-        self.0.wait(Way::Read, cx)
+        Wants::Outside(self.0.wait(Way::Read, &cx.waker()))
     }
 }
 
@@ -646,17 +651,16 @@ impl Sink for Outgoing {
         Ok(())
     }
 
-    fn written(&mut self) -> Option<Did<()>> {
+    fn written(&mut self, cx: &mut dyn Context) -> Turn<Did<()>> {
         let written = match &mut self.put {
-            Some(put) => put.go()?,
+            Some(put) => match put.go() {
+                Some(written) => written,
+                None => return Turn::Wait(Wants::Outside(put.wait(&cx.waker()))),
+            },
             None => Ok(()),
         };
         self.put = None;
-        Some(written.map_err(|error| IoError::of("write", CONNECTION, &error)))
-    }
-
-    fn wait(&self, cx: &mut dyn Context) -> Wants {
-        self.line.wait(Way::Write, cx)
+        Turn::Done(written.map_err(|error| IoError::of("write", CONNECTION, &error)))
     }
 
     /// The end of a writer is not the end of the connection.

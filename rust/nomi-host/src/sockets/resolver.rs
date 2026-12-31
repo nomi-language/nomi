@@ -1057,9 +1057,14 @@ mod tests {
     /// A server on this machine that answers each question with what `say` has
     /// for its name and its kind, over both protocols, for as long as the test.
     fn server(say: fn(&str, u16, bool) -> Said) -> Server {
-        let udp = UdpSocket::bind("127.0.0.1:0").unwrap();
+        // A port that is free for one protocol may be taken for the other.
+        let both = || {
+            let udp = UdpSocket::bind("127.0.0.1:0").ok()?;
+            let tcp = TcpListener::bind(udp.local_addr().ok()?).ok()?;
+            Some((udp, tcp))
+        };
+        let (udp, tcp) = (0..100).find_map(|_| both()).unwrap();
         let at = udp.local_addr().unwrap();
-        let tcp = TcpListener::bind(at).unwrap();
         let answer = move |asked: &[u8], over_tcp| {
             let mut from = Cursor {
                 octets: asked,

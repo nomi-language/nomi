@@ -13,12 +13,13 @@
 //! used.
 
 use std::sync::{Mutex, OnceLock};
+use std::thread::{park, park_timeout};
 use std::time::{Duration, Instant};
 
 use nomi_num::Int;
 use nomi_rt::{Bytes, Halt, Opaque, Shared, Value};
 
-use crate::ask::{begin, later, Away, Operation, Turn, Wants};
+use crate::ask::{begin, Away, Operation, Outside, Turn, Wants};
 use crate::connection::{answer, wall_clock, Line, Way, Wire};
 use crate::cookie;
 use crate::flight::{Arriving, Flight, Flown, Lost, Rest, Shape};
@@ -864,6 +865,7 @@ impl Send {
     }
 
     fn step(&mut self, cx: &mut dyn Context, at: At, answer: Option<&Value>) -> Result<Go, Halt> {
+        let waker = &cx.waker();
         Ok(match at {
             At::Starts => {
                 if let Some(why) = self.hop.is_wrong(&self.own.url)? {
@@ -885,14 +887,18 @@ impl Send {
                 Go::On(At::Finds(None))
             }
             At::Finds(ticket) => {
-                match self.client.transport.pool.find(&self.place()?, ticket) {
+                let pool = &self.client.transport.pool;
+                let wait = pool.wait(waker);
+                match pool.find(&self.place()?, ticket) {
                     Found::Idle(line, idle) => {
                         let idle = idle.as_nanos().to_string();
                         self.trace.event(&["GotConnection", "true", "true", &idle]);
                         return self.over(line, true);
                     }
                     Found::Shared(session) => return self.join(session),
-                    Found::Full(ticket) => return Ok(Go::Wait(At::Finds(Some(ticket)), later())),
+                    Found::Full(ticket) => {
+                        return Ok(Go::Wait(At::Finds(Some(ticket)), Wants::Outside(wait)))
+                    }
                     Found::Room(seat) => self.seat = seat,
                 }
                 let (host, port) = address(self.there())?;
@@ -905,15 +911,15 @@ impl Send {
                     dial(network, &address, &how)
                 })?))
             }
-            At::Dials(away) => match away.came()? {
-                None => Go::Wait(At::Dials(away), later()),
-                Some(Ok(wire)) if is_https(self.there()) => {
+            At::Dials(away) => match away.turn(cx)? {
+                Turn::Wait(wants) => Go::Wait(At::Dials(away), wants),
+                Turn::Done(Ok(wire)) if is_https(self.there()) => {
                     Go::On(self.shake(Line::new(wire, None), true)?)
                 }
-                Some(Ok(wire)) => self.reached(Line::new(wire, None))?,
-                Some(Err(refusal)) => Go::Done(Err(self.failed(refusal)?)),
+                Turn::Done(Ok(wire)) => self.reached(Line::new(wire, None))?,
+                Turn::Done(Err(refusal)) => Go::Done(Err(self.failed(refusal)?)),
             },
-            At::Shakes(mut shaking, first) => match shaking.go(cx, answer)? {
+            At::Shakes(mut shaking, first) => match shaking.go(cx, waker, answer)? {
                 Turn::Wait(wants) => Go::Wait(At::Shakes(shaking, first), wants),
                 Turn::Done(Ok(line)) => {
                     line.until(Way::Read, 0);
@@ -937,7 +943,10 @@ impl Send {
                 }
             },
             At::Tunnels(mut tunnel) => match tunnel.go() {
-                None => Go::Wait(At::Tunnels(tunnel), later()),
+                None => {
+                    let wait = tunnel.wait(waker);
+                    Go::Wait(At::Tunnels(tunnel), Wants::Outside(wait))
+                }
                 Some(Ok(None)) => self.through(tunnel.line)?,
                 Some(Ok(Some(response))) => {
                     let line = tunnel.line;
@@ -1001,13 +1010,17 @@ impl Send {
                     Ok(None) => {}
                 }
                 let time = self.client.transport.options.head_time;
-                let since = flight.sent_at().map(|at| at.elapsed());
-                if time.zip(since).is_some_and(|(time, since)| since >= time) {
+                let until = time.zip(flight.sent_at());
+                let until = until.and_then(|(time, at)| at.checked_add(time));
+                if until.is_some_and(|until| Instant::now() >= until) {
                     return Ok(Go::Done(Err(too_late())));
                 }
-                Go::Wait(At::Flies(flight, is_old), wants.unwrap_or_else(later))
+                let wants = wants.unwrap_or_else(|| Wants::Outside(flight.wait(waker).by(until)));
+                Go::Wait(At::Flies(flight, is_old), wants)
             }
-            At::Rests(until) if Instant::now() < until => Go::Wait(At::Rests(until), later()),
+            At::Rests(until) if Instant::now() < until => {
+                Go::Wait(At::Rests(until), Wants::Outside(Outside::at(Some(until))))
+            }
             At::Rests(_) => Go::On(At::Starts),
             At::Passes(exchange, next, left) => {
                 let more = match left {
@@ -1107,7 +1120,10 @@ impl Send {
                 Go::On(at) => self.stage = at,
                 Go::Wait(at, wants) => {
                     self.stage = at;
-                    return Ok(Turn::Wait(wants));
+                    return Ok(Turn::Wait(match wants {
+                        Wants::Outside(wait) => Wants::Outside(wait.by(self.until)),
+                        wants => wants,
+                    }));
                 }
                 Go::Done(done) => return Ok(Turn::Done(done)),
             }
@@ -1355,8 +1371,13 @@ pub(crate) fn get(
     let mut answer = None;
     loop {
         match send.turn(cx, answer)? {
-            Turn::Wait(Wants::Time(time)) => std::thread::sleep(Duration::from_nanos(time)),
-            Turn::Wait(_) => return Err(Halt::malformed("a request with no program asks for one")),
+            Turn::Wait(wants) => match wants.outside() {
+                Ok(wait) => match wait.until {
+                    Some(at) => park_timeout(at.saturating_duration_since(Instant::now())),
+                    None => park(),
+                },
+                Err(_) => return Err(Halt::malformed("a request with no program asks for one")),
+            },
             Turn::Done(done) => {
                 return Ok(done.map(|exchange| Page {
                     code: u16::try_from(exchange.status).unwrap_or(0),

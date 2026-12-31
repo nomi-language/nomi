@@ -6,9 +6,11 @@
 use std::io::ErrorKind;
 use std::net::IpAddr;
 use std::sync::OnceLock;
+use std::task::Waker;
 
 use nomi_rt::{Halt, Shared};
 
+use crate::ask::Outside;
 use crate::connection::{wall_clock, Line, Put, Way};
 use crate::encoding::base64_encode;
 use crate::flight::failure;
@@ -257,6 +259,14 @@ impl Tunnel {
             line,
             inbox: Inbox::default(),
             asks: Asks::Socks(socks),
+        }
+    }
+
+    /// What it waits for when it has not ended.
+    pub(crate) fn wait(&self, waker: &Waker) -> Outside {
+        match &self.put {
+            Some(put) => put.wait(waker),
+            None => self.line.wait(Way::Read, waker),
         }
     }
 

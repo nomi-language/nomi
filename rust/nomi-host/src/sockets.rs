@@ -634,10 +634,14 @@ impl Door {
     /// Lists a task that is to accept after this, and waits when nothing has
     /// come then: for a connection, for the time an accept fails at, or for
     /// the end of this.
-    fn wait(&self, cx: &dyn Context) -> Outside {
-        let mut wait = self.waiting.list(cx, None);
-        wait.until = deadline(self.until.load(Ordering::Acquire));
-        wait
+    fn wait(&self, waker: &Waker) -> Outside {
+        let wait = self.list(waker);
+        wait.by(deadline(self.until.load(Ordering::Acquire)))
+    }
+
+    /// The same for one that no accept's time matters to.
+    pub(crate) fn list(&self, waker: &Waker) -> Outside {
+        self.waiting.list(waker)
     }
 
     /// Sets when an accept fails, or takes that away with 0.
@@ -698,7 +702,8 @@ impl Operation for Accepts {
         let door = &self.listener.door;
         loop {
             if let Some(shaking) = &mut self.shaking {
-                match shaking.go(cx, answer.take())? {
+                let waker = cx.waker();
+                match shaking.go(cx, &waker, answer.take())? {
                     Turn::Wait(wants) => return Ok(Turn::Wait(wants)),
                     Turn::Done(Ok(line)) => return done(Ok(Conn::over(line))),
                     Turn::Done(Err(_)) => shaking.under().close(),
@@ -706,7 +711,7 @@ impl Operation for Accepts {
                 self.shaking = None;
                 continue;
             }
-            let wait = door.wait(cx);
+            let wait = door.wait(&cx.waker());
             let until = door.until.load(Ordering::Acquire);
             match (door.accept(), &self.listener.tls) {
                 (Ok(wire), None) => return done(Ok(Conn::of(wire))),
@@ -766,7 +771,8 @@ impl Operation for Dials {
                 }
             },
         };
-        match shaking.go(cx, answer)? {
+        let waker = cx.waker();
+        match shaking.go(cx, &waker, answer)? {
             Turn::Wait(wants) => Ok(Turn::Wait(wants)),
             Turn::Done(Ok(line)) => {
                 line.until(Way::Read, 0);
@@ -854,7 +860,8 @@ fn receive(cx: &mut dyn Context, line: Shared<Line>, max: i64) -> Result<Reply, 
                 }
                 Err(error) => match error.kind() {
                     ErrorKind::WouldBlock | ErrorKind::Interrupted => {
-                        return Ok(Turn::Wait(line.wait(Way::Read, cx)))
+                        let wait = line.wait(Way::Read, &cx.waker());
+                        return Ok(Turn::Wait(Wants::Outside(wait)));
                     }
                     _ => failed(parts("receive", &local, &error, || {
                         line.says("read", &error)
@@ -956,7 +963,8 @@ fn send(
             Ok(()) => Ok(()),
             Err(error) => match error.kind() {
                 ErrorKind::WouldBlock | ErrorKind::Interrupted => {
-                    return Ok(Turn::Wait(line.wait(Way::Write, cx)))
+                    let wait = line.wait(Way::Write, &cx.waker());
+                    return Ok(Turn::Wait(Wants::Outside(wait)));
                 }
                 _ => Err(parts("send", &shown, &error, || line.says("write", &error))),
             },
