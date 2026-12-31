@@ -450,6 +450,10 @@ rows of the export that differ for it:
 - **The site marks no effects in a block that names a package of the tour.**
   `blocks.reached` (`cmd/nomi-wasm/blocks.go`) reads the source without the
   package's files, so the block does not load. (`nomi-web` marks them.)
+- **A request from `std::http` stops the site's worker.** `nomiRun` holds the
+  worker until the program ends, so the `fetch` that the request waits for
+  never answers, and Go ends with `all goroutines are asleep - deadlock!`.
+  (`nomi-web` refuses the request and goes on.)
 - **Inline values show `subtype literal`,** the name of the function that the
   compiler makes for a subtype's rule, and a type that a `case` names.
 
