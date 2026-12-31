@@ -651,6 +651,61 @@ end
 }
 
 #[test]
+fn an_iter_is_shown_as_the_debug_of_its_source_says() {
+    let lib = r#"pub opaque struct Walk<T>
+    item: T
+end
+
+impl Iter for Walk<T>
+    fn each_while?(walk: Walk<T>, yield: (T) -> Bool) -> Bool
+        yield(walk.item)
+    end
+end
+
+pub fn walk(n: Int) -> Iter<Int>
+    Walk{item: n}
+end
+
+pub struct Secret
+    n: Int
+end
+
+impl Debug for Secret
+    fn inspect(_secret: Secret) -> String
+        "Secret(<hidden>)"
+    end
+end
+
+impl Iter for Secret
+    fn each_while?(secret: Secret, yield: (Int) -> Bool) -> Bool
+        yield(secret.n)
+    end
+end
+
+pub fn secret(n: Int) -> Iter<Int>
+    Secret{n:}
+end
+"#;
+    let main = r"import
+    lib
+    std::io
+    std::tasks.Task
+end
+
+fn main()
+    io.inspect(lib.walk(1))
+    io.inspect([lib.secret(2)])
+    io.inspect(Task.map([3], fn n -> n))
+end
+";
+    let text = printed(compiled_of(&[("main", main), ("lib", lib)]));
+    assert_eq!(
+        text,
+        "<opaque Walk>\n[Secret(<hidden>)]\n<opaque Spawned>\n"
+    );
+}
+
+#[test]
 fn a_wrapped_type_is_equal_as_its_impl_says() {
     let text = ran(r"import std::io
 

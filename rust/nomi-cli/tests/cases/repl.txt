@@ -2570,7 +2570,7 @@ says
 |1 6
 |1 15
 |1 18
-|1 Spawned{source: [1, 2, 3], f: <function>, ordered: True, max_running: 12}
+|1 <opaque Spawned>
 |2 line 1, col 6: type 'Task' has no member 'sleep'
 |1 Ok(3)
 |
