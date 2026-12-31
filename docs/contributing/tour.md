@@ -316,6 +316,16 @@ from `docs/tooling.md` the same way, one page per `##` section, by `go run
 ./cmd/nomi-docgen -tooling docs/tooling.md tour/src/content/docs/tooling`,
 and `TestToolingReferencesResolve` holds its links.
 
+`rust/nomi-docgen/tests/links.rs` makes the four generated sections and holds
+the links of their documents, of the tour's pages and of the keyword hovers to
+pages and ids that the site has, and the sidebar's list of std modules to the
+reference's pages. `TestTourLinksResolve` (`cmd/nomi-docgen`) and the tests
+beside it do the same in Go:
+
+```sh
+cargo test --release --manifest-path rust/Cargo.toml -p nomi-docgen --test links -- --nocapture
+```
+
 The Examples section (`src/content/docs/examples/`, committed) is generated
 from `tests/exercism/<slug>/` by `go run ./cmd/nomi-docgen -examples
 tests/exercism tour/src/content/docs/examples`, which
