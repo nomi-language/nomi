@@ -2,9 +2,9 @@
 //! section, and an index.
 //!
 //! A section reference in the prose is a link: `§13` to the page, `§38.1` to
-//! the subsection whose heading has that number, and `§10, *Bindings with
-//! `else`*` (`§10 *...*`, `§10's *...*`, and a quoted heading) to that heading
-//! on the page. A link into the document goes to where its heading is, and
+//! the subsection whose heading has that number, and
+//! ``§10, *Bindings with `else`*`` (`§10 *...*`, `§10's *...*`, and a quoted
+//! heading) to that heading on the page. A link into the document goes to where its heading is, and
 //! one to another file under `docs/` to the repository.
 
 use std::collections::{HashMap, HashSet};

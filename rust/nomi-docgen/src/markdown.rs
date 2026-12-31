@@ -62,6 +62,44 @@ pub fn lines(text: &str) -> Vec<Line> {
     text.replace("\r\n", "\n").split('\n').map(line).collect()
 }
 
+/// A block between lines of three backticks, as the site's pages and std's doc
+/// comments have them. A program that a page runs is one.
+pub struct Fence<'t> {
+    /// The words after the backticks that open it: its language, and what else
+    /// is said of it.
+    pub info: Vec<&'t str>,
+    pub text: String,
+    /// The line that opens it, from 1.
+    pub line: usize,
+}
+
+impl<'t> Fence<'t> {
+    /// Its language, or "" for one that has none.
+    pub fn language(&self) -> &'t str {
+        self.info.first().copied().unwrap_or_default()
+    }
+}
+
+/// The fences of `text`, by the rules of the site's client: indented by any
+/// amount, and each up to the next line that is three backticks alone.
+pub fn fences(text: &str) -> Vec<Fence<'_>> {
+    let mut out = Vec::new();
+    let mut lines = text.split('\n').zip(1..);
+    while let Some((opening, line)) = lines.next() {
+        let Some(info) = opening.trim().strip_prefix("```") else {
+            continue;
+        };
+        let body = lines.by_ref().map(|x| x.0);
+        let body: Vec<&str> = body.take_while(|x| x.trim() != "```").collect();
+        out.push(Fence {
+            info: info.split_whitespace().collect(),
+            text: body.join("\n"),
+            line,
+        });
+    }
+    out
+}
+
 /// The level of the heading `line` and its text.
 pub fn heading(line: &str) -> Option<(usize, &str)> {
     let text = line.trim_start_matches('#');
@@ -355,6 +393,20 @@ mod tests {
         let is_code: Vec<bool> = lines(text).iter().map(|x| x.is_code).collect();
         let expect = [0, 1, 1, 1, 1, 0, 0, 1, 1, 1, 1].map(|x| x == 1);
         assert_eq!(is_code, expect);
+    }
+
+    #[test]
+    fn a_fence_has_its_words_and_its_line() {
+        let text = "a\n```nomi-run error\nb\n\nc\n```\n  ```\n  d\n  ```\n```x\ne";
+        let all = fences(text);
+        let all = all.iter().map(|x| (&x.info[..], &x.text[..], x.line));
+        let all: Vec<_> = all.collect();
+        let expect: [(&[&str], &str, usize); 3] = [
+            (&["nomi-run", "error"], "b\n\nc", 2),
+            (&[], "  d", 7),
+            (&["x"], "e", 10),
+        ];
+        assert_eq!(all, expect);
     }
 
     #[test]
