@@ -18,7 +18,6 @@ code_action: a fixture of std's tests, which this server's std does not have
 code_action: only Go has: Generate function …
 code_action: only Go has: Organize imports
 code_action: only Go has: Remove unused import
-code_action: the checker does not say yet which annotation would help
 completion: Go has a name that is bound further down
 completion: Go has a name that the compiler adds
 completion: Go has a type that is not known yet
