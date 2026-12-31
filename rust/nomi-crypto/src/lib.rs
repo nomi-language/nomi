@@ -60,7 +60,7 @@
 
 mod argon2id;
 mod asn1;
-mod base64;
+pub mod base64;
 pub mod cipher;
 pub mod compress;
 mod inflate;
