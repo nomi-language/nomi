@@ -171,10 +171,9 @@ build-vscode:
 	npm --prefix editors/vscode ci
 	npm --prefix editors/vscode run package
 
-# The extensions that are built, not copied, reach `nomi editor install` as
-# a release carries them: an overlay supplies the built file under the build
-# tag that embeds it (internal/editors, vsix_embed.go and zedwasm_embed.go;
-# scripts/release.sh stages both with internal/runners/hostrunnersgen).
+# The extensions that are built, not copied, reach the Go command's `nomi
+# editor install` through an overlay, which supplies the built file under the build
+# tag that embeds it (internal/editors, vsix_embed.go and zedwasm_embed.go).
 # The overlay goes in the temporary directory, outside what vsce packages.
 OVERLAY_DIR := $(or $(TMPDIR),/tmp)
 editor_overlay = printf '{"Replace":{"%s":"%s"}}\n' "$(CURDIR)/internal/editors/$(1)" "$(CURDIR)/$(2)" > "$(OVERLAY_DIR)/nomi-$(1).json"

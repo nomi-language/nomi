@@ -57,8 +57,8 @@ exercised; concurrency, embedding and package management are younger.
 
 ## Getting started
 
-`nomi` is one file: the compiler, the test runner, the formatter, the
-language server (`nomi lsp`) and the debugger (`nomi dap`). On macOS and
+`nomi` is the compiler, the test runner, the formatter, the language server
+(`nomi lsp`) and the debugger (`nomi dap`) in one command. On macOS and
 Linux:
 
 ```sh

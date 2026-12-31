@@ -7,21 +7,22 @@
 # source. scripts/install.sh installs on macOS and Linux and takes the same
 # variables.
 #
-# It downloads the release's zip for Windows on amd64, checks its SHA-256
-# against the checksums file the release publishes, and puts nomi.exe in
-# %USERPROFILE%\.nomi\bin. On arm64 Windows it installs the amd64 build,
+# It downloads the release's archive for Windows on amd64, checks its SHA-256
+# against the checksums file the release publishes, and puts what it holds in
+# %USERPROFILE%\.nomi\bin: nomi.exe, and the engines that it looks for
+# beside itself. On arm64 Windows it installs the amd64 build,
 # which Windows runs under emulation; on 32-bit Windows it refuses. It needs
+# the tar.exe that Windows 10 has since version 1803, and
 # no administrator and no change to the execution policy, and runs in
 # Windows PowerShell 5.1 and PowerShell 7. When the directory is not on
 # PATH, it adds it to the front of the user PATH in the registry (a rerun
 # adds nothing) and to this window's PATH, so `nomi` works in the same
 # window, and writes nothing else outside the directory.
 #
-# Run again, it replaces nomi.exe, a running one too: Windows cannot write
-# over a running executable but can rename it, so the old file becomes
-# nomi.exe.old, which the next nomi to start removes. `nomi upgrade` uses
-# the same name (asideName and removeUpgradeAside in
-# cmd/nomi/upgrade_cmd.go). It prints the new `nomi --version`, which names
+# Run again, it replaces each file, a running nomi.exe too: Windows cannot
+# write over a running executable but can rename it, so the old file becomes
+# nomi.exe.old, which the next run of this script removes. It prints the new
+# `nomi --version`, which names
 # each editor whose Nomi support is from another version. Outside replace
 # mode it rewrites no editor's files.
 #
@@ -36,7 +37,7 @@
 #
 #	NOMI_VERSION           the release to install, such as v0.0.1; the
 #	                       latest release when unset
-#	NOMI_INSTALL_DIR       the directory nomi.exe goes in,
+#	NOMI_INSTALL_DIR       the directory nomi.exe and its engines go in,
 #	                       %USERPROFILE%\.nomi\bin when unset
 #	NOMI_NO_MODIFY_PATH    1 changes no PATH and prints what to add
 #	NOMI_REPLACE           1 is replace mode: it removes each other
@@ -279,6 +280,41 @@ function Install-Nomi {
 		}
 	}
 
+	# Move-IntoPlace moves the file $new into $dir, over one of its name.
+	function Move-IntoPlace([string]$new, [string]$dir) {
+		$name = Split-Path -Leaf $new
+		$place = Join-Path $dir $name
+		$aside = "$place.old"
+		$replacing = Test-Path -LiteralPath $place
+		if ($replacing) {
+			if (Test-Path -LiteralPath $aside) {
+				try {
+					Remove-Item -LiteralPath $aside -Force
+				} catch {
+					Fail "could not remove $aside, an earlier $name that is still running; close it and run this again"
+				}
+			}
+			try {
+				Move-Item -LiteralPath $place -Destination $aside
+			} catch {
+				Fail "could not move the $name in $dir aside"
+			}
+		}
+		try {
+			Move-Item -LiteralPath $new -Destination $place
+		} catch {
+			if ($replacing) {
+				Move-Item -LiteralPath $aside -Destination $place -ErrorAction SilentlyContinue
+			}
+			Fail "could not move $name into $dir"
+		}
+		if ($replacing) {
+			# An executable that is running cannot be removed, and stays
+			# until this runs again.
+			Remove-Item -LiteralPath $aside -Force -ErrorAction SilentlyContinue
+		}
+	}
+
 	$base = $env:NOMI_INSTALL_BASE_URL
 	if (-not $base) {
 		$base = 'https://github.com/nomi-language/nomi/releases'
@@ -351,7 +387,7 @@ function Install-Nomi {
 		Fail "$version is not a release version such as v0.0.1"
 	}
 
-	$archive = "nomi_${version}_windows_amd64.zip"
+	$archive = "nomi_${version}_windows_amd64.tar.gz"
 	$sums = "nomi_${version}_checksums.txt"
 	$exe = Join-Path $dir 'nomi.exe'
 
@@ -396,49 +432,33 @@ function Install-Nomi {
 		}
 
 		$unpack = Join-Path $work 'unpack'
+		New-Item -ItemType Directory -Path $unpack | Out-Null
+		# The tar of Git for Windows, which may be on PATH, takes C: for the
+		# name of a machine.
+		$tar = 'tar'
+		if ($env:SystemRoot) {
+			$tar = Join-Path (Join-Path $env:SystemRoot 'System32') 'tar.exe'
+		}
+		$unpacked = $false
 		try {
-			Add-Type -AssemblyName System.IO.Compression.FileSystem
-			[IO.Compression.ZipFile]::ExtractToDirectory((Join-Path $work $archive), $unpack)
+			& $tar -xzf (Join-Path $work $archive) -C $unpack
+			$unpacked = $LASTEXITCODE -eq 0
 		} catch {
-			Fail "could not unpack $archive"
+		}
+		if (-not $unpacked) {
+			Fail "could not unpack $archive with $tar, which Windows 10 has since version 1803"
 		}
 		$new = Join-Path $unpack 'nomi.exe'
 		if (-not (Test-Path -LiteralPath $new -PathType Leaf)) {
 			Fail "$archive holds no nomi.exe; nothing was installed"
 		}
-
-		# The name `nomi upgrade` moves a running nomi.exe to and the next
-		# nomi to start removes: asideName and removeUpgradeAside in
-		# cmd/nomi/upgrade_cmd.go.
-		$aside = "$exe.old"
-		$replacing = Test-Path -LiteralPath $exe
-		if ($replacing) {
-			if (Test-Path -LiteralPath $aside) {
-				try {
-					Remove-Item -LiteralPath $aside -Force
-				} catch {
-					Fail "could not remove $aside, an earlier nomi.exe that is still running; close it and run this again"
-				}
-			}
-			try {
-				Move-Item -LiteralPath $exe -Destination $aside
-			} catch {
-				Fail "could not move the nomi.exe in $dir aside; nothing was installed"
+		# nomi.exe goes last, so a nomi.exe that is new has its engines.
+		foreach ($file in (Get-ChildItem -LiteralPath $unpack -File)) {
+			if ($file.Name -ne 'nomi.exe') {
+				Move-IntoPlace $file.FullName $dir
 			}
 		}
-		try {
-			Move-Item -LiteralPath $new -Destination $exe
-		} catch {
-			if ($replacing) {
-				Move-Item -LiteralPath $aside -Destination $exe -ErrorAction SilentlyContinue
-			}
-			Fail "could not move nomi.exe into $dir"
-		}
-		if ($replacing) {
-			# A nomi.exe that is running cannot be removed, and stays until
-			# a nomi starts.
-			Remove-Item -LiteralPath $aside -Force -ErrorAction SilentlyContinue
-		}
+		Move-IntoPlace $new $dir
 	} finally {
 		Remove-Item -LiteralPath $work -Recurse -Force -ErrorAction SilentlyContinue
 	}
