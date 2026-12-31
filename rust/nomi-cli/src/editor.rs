@@ -1,11 +1,9 @@
 //! `nomi editor` (cmd/nomi/editor_cmd.go and internal/editors): what each
 //! editor has of Nomi's support, and what writes and removes it.
 //!
-//! Helix and Neovim are installed from the files that this command holds
-//! ([`files`]), as in Go. What Zed and VS Code get is built with cargo and Node
-//! for a release, and there is no release of this command, so it refuses those
-//! two as a Go command that no release was made of does. It runs no `code` that
-//! would take an extension away.
+//! Each is installed from the files that this command holds ([`files`]). A part
+//! of what Zed gets, and all that VS Code does, is built with cargo and Node for
+//! a release, so any other build refuses to install those two.
 //!
 //! An install works out every step before the first is taken ([`plan`]), and
 //! `--dry-run` prints them.
@@ -83,8 +81,7 @@ pub fn editor(args: &[String]) -> Ended {
     for word in words {
         match &**word {
             "--dry-run" => options.is_dry = true,
-            // It replaces a Zed extension, which this command holds none of.
-            "--force" if is_install => {}
+            "--force" if is_install => options.is_forced = true,
             "--installed" if is_install => installed = true,
             word if is_flag(word) => {
                 let command = format!("nomi editor {action}");
@@ -123,7 +120,7 @@ fn status() {
     for editor in &EDITORS {
         let lines = match editor.find {
             Some(find) => described(editor.name, find()),
-            None => vec![vscode::STATUS.to_string()],
+            None => vec![vscode::status()],
         };
         for (at, line) in lines.iter().enumerate() {
             let label = if at == 0 { editor.name } else { "" };
@@ -140,7 +137,9 @@ fn described(name: &str, found: Result<Found, String>) -> Vec<String> {
     let first = match holds {
         Err(why) => why,
         Ok(Holds::Other(what)) => what,
-        Ok(Holds::Nothing) if name == "zed" => zed::NOTHING.to_string(),
+        Ok(Holds::Nothing) if name == "zed" && files::ZED_WASM.is_none() => {
+            zed::NOTHING.to_string()
+        }
         Ok(Holds::Nothing) => "not installed".to_string(),
         Ok(Holds::Version(version)) if version == version::name() => {
             format!("installed, from {version}")
