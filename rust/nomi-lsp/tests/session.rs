@@ -316,6 +316,24 @@ fn an_edited_file_comes_first() {
     assert_eq!(found.iter().filter(|x| unused(x)).count(), 2, "{found:?}");
 }
 
+/// What was published stays, so an edit that comes after it is answered by the
+/// next that is published.
+#[test]
+fn a_file_with_no_error_is_published_once() {
+    let folder = Folder::new("once", &[("shapes.nomi", SHAPES)]);
+    let uri = folder.uri("shapes.nomi");
+    let mut session = Session::new(&folder.0);
+    session.open(&uri, SHAPES);
+    assert_eq!(session.published(&uri), []);
+    // The colors are asked for again when the file is lowered.
+    session.next(|x| x["method"] == "workspace/semanticTokens/refresh");
+    // The checker reads a request after all that it says of that.
+    session
+        .ask_at("textDocument/hover", &uri, (0, 8), json!({}))
+        .unwrap();
+    assert!(session.kept.is_empty(), "{:?}", session.kept);
+}
+
 #[test]
 fn a_file_that_does_not_parse() {
     let main = format!("import std::io\n{MAIN}");
