@@ -1,12 +1,10 @@
-# Go behavior the Rust engine copies and should not keep
+# Go behavior the engine copies and should not keep
 
-The Rust engine is checked against the Go engine's output, so where the Go
-engine or a Go library it uses is wrong, the Rust code is wrong the same way on
-purpose. Each such place is listed here with what the right behavior is. Fix an
-entry in both engines together, or in Rust alone once the Go engine no longer
-records the expected output; then delete the entry.
-
-Add an entry whenever a port copies behavior that looks like a defect.
+The recorded output that holds the engine is that of an engine written in Go.
+Where that one, "the Go engine" below, or a Go library it used was wrong, the
+Rust code is wrong the same way on purpose. Each such place is listed here with
+what the right behavior is. Fix an entry together with the records that it moves,
+then delete it.
 
 ## HTTP (`nomi-host`)
 

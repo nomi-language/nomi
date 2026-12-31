@@ -53,14 +53,13 @@ message.
 ## Environment variables for work on the compiler
 
 These variables change what `nomi` does, for work on the compiler and the
-engine. The ones a user of `nomi` sets are in the tooling reference's
+engine. The ones a user of `nomi` sets, those that explain what a command did
+among them, are in the tooling reference's
 "Environment variables" ([`docs/tooling.md`](docs/tooling.md)).
 
 | Variable | What it does |
 |---|---|
 | `NOMI_STD_PATH` | The directory whose `.nomi` files stand for the standard library's modules when a command is given one, and that the editor opens at a definition in the standard library, in place of `std/` in the checkout that `nomi` was built from. The text that is compiled is the one in the binary. |
-| `NOMI_DEBUG_LOWERING` | Any value but `0` adds the compiler's own reason to an error that says a body is not supported yet. |
-| `NOMI_DEBUG_ARTIFACT_CACHE` | `1` reports on standard error what came of each record of the build cache. |
 | `NOMI_RELEASE_BASE_URL` | For tests. The releases root, in place of `https://github.com/nomi-language/nomi/releases`, that a release `nomi build` downloads the engines it lacks from and `nomi upgrade` finds and downloads a release from. |
 
 The variables that tests read are in

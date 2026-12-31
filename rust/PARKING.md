@@ -1,8 +1,7 @@
 # What a parked task costs
 
 A task that waits for a time, another task, an actor's message or a stream's
-value costs the Rust engine no thread and no CPU. At 10,000 tasks and more the
-process takes 11% to 37% of the memory it takes on the Go engine.
+value costs the engine no thread and no CPU.
 
 A task that waits for a socket is parked as well, whatever is built on it: a
 read, a write or an accept, a TLS handshake or record, a connection of
@@ -21,7 +20,8 @@ cores, 32 GB, with release builds and executables that each engine's `nomi build
 wrote. Other work ran on the machine, with a load average of 3 to 20, and of 26
 to 61 for the rows marked "parked", so a time is good to about a factor of two.
 Each row is one run. `nomi-vm/tests/parking/parking.nomi` is the program and
-`measure.py` beside it runs it.
+`measure.py` beside it runs it. "Rust" is this engine. "Go" is an engine with a
+goroutine for each task, measured beside it for comparison.
 
 - Peak is the process's peak resident memory. A program that only sleeps has
   21 MB on both engines.
@@ -63,8 +63,7 @@ Idle CPU is 0.00 s in every row but Go's 100,000 streams, which used 11 s and
 had not settled in the ten seconds it was given. A stream is two tasks, its
 reader and its producer. The awaits are all of one task that sleeps. The time at
 the end of 100,000 actors is their scope closing them one after another, with a
-walk over all that are left for each (`close_next`, `nomi-vm/src/served.rs`, and
-`closeNext`, `rt/served.go`).
+walk over all that are left for each (`close_next`, `nomi-vm/src/served.rs`).
 
 ### Idle connections
 
@@ -167,15 +166,6 @@ starts when a worker goes away into the operating system (`World::away`,
 | A child process's output, input and end | Parked. A thread for each pipe moves what goes through it (`Flow`, `Pipe`, `processes.rs`), and one waits for the end (`watch`). Each wakes the program's one list of those who wait (`Tells`, `ask.rs`). |
 | Standard input, a WebAssembly module that runs | A worker, counted as away, so another takes its place. |
 
-### Go
-
-Each task is a goroutine, and none of the waits measured here holds a thread. A sleep is a
-timer (`SleepCtx`, `rt/opaque.go`). An await and a queue wait on a channel
-(`parker.sleep`, `rt/wait.go`; `queue.take`, `rt/queue.go`). A socket's read,
-accept and dial wait on the runtime's poller (`internal/stdhttp/netconn.go`), and
-`net/http` has a goroutine for each connection, which hands its requests to
-`Next` (`internal/stdhttp/server.go`). The memory is the goroutines' stacks.
-
 ## The design
 
 The scheduler, the debugger, the deadlock report, cancellation and the host
@@ -189,8 +179,8 @@ it, and Windows, about 200 lines in which a mistake is a wake that is lost. Asyn
 functions through the host layer would change most of 11,000 lines and park
 nothing more.
 
-- **The virtual clock** stands still while a task waits for a socket, as Go's
-  does, and such a wait is no deadlock. `Scheduler` counts those waits
+- **The virtual clock** stands still while a task waits for a socket, and such
+  a wait is no deadlock. `Scheduler` counts those waits
   (`outside`). `nomi-cli/tests/sockets/waits.rs` holds both, over HTTP, TLS and
   WebSockets too.
 - **A wait that is canceled or timed out** drops its operation, which takes the
