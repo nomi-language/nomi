@@ -1,6 +1,7 @@
 //! The locks macOS keeps for an open file description (`F_OFD_SETLK`). `nix`
 //! and `rustix` have the call for other systems alone, so this module makes it.
-//! It is the one place in the workspace with `unsafe` code.
+//! It and `system/task.rs` are the two places in the workspace with `unsafe`
+//! code.
 
 use std::io::{Error, Result};
 use std::os::fd::{AsRawFd, BorrowedFd};
