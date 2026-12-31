@@ -1,0 +1,62 @@
+// The order in which the program's scope ends what runs on it, once main has
+// returned. The pool starts first and owns two links, which start last.
+import
+    std::actors.{Actor, Change, Turn}
+    std::io
+    std::tasks.Task
+end
+
+struct App
+    work: ConcurrentScope
+end
+
+fn boot(startup: Startup) -> Result<App, String>
+    defer io.print("boot's defer")
+    Ok(App{work: Startup.scope(startup)})
+end
+
+fn main()
+    pool = Actor.new(App.work, 0, on_stop: fn n -> io.print("pool ${n}"))
+    under = Actor.as_scope(pool)
+
+    _ = Actor.new(
+        App.work,
+        Unit,
+        on_stop: fn _ ->
+            // The pool stays open while this runs, and may still start a link.
+            answers =
+                1..100 |> Iter.filter(fn _ -> Actor.update(pool, fn n -> n + 1) |> Result.ok?())
+
+            io.print("worker ${Iter.count(answers)}")
+            late = Actor.new(under, 7, on_stop: fn _ -> io.print("late link"))
+            io.print("late link answers ${Actor.get(late, fn n -> n)}")
+            refused = Actor.new(App.work, 7, on_stop: fn _ -> io.print("never"))
+            io.print("late actor answers ${Actor.get(refused, fn n -> n)}")
+        end,
+    )
+
+    _ = Actor.new(under, Unit, on_stop: fn _ -> io.print("link 1"))
+    _ = Actor.new(under, Unit, on_stop: fn _ -> io.print("link 2"))
+    begun = Actor.new(App.work, False)
+
+    // A task that is not over when main returns, and one that fails.
+    _ = Task.spawn(App.work, fn ->
+        _ = Actor.wait(begun, fn b ->
+            if b then Turn.Ready(Change{reply: Unit, new_state: b}) else Turn.Wait
+        end)
+
+        io.print("task ${Actor.get(pool, fn n -> n)}")
+    end)
+
+    _ = Task.spawn(App.work, fn ->
+        _ = Actor.wait(begun, fn b ->
+            if b then Turn.Ready(Change{reply: Unit, new_state: b}) else Turn.Wait
+        end)
+
+        _: Unit = must Err("a task fails")
+        Unit
+    end)
+
+    _ = Actor.send(begun, fn _ -> True)
+    io.print("main")
+end

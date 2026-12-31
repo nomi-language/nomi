@@ -15,7 +15,8 @@ use std::task::Waker;
 use std::time::Duration;
 
 use nomi_host::{
-    Context, Display, Embedded, FakeProcesses, FileSystem, Got, Locales, PhraseTables, Standard,
+    Context, Display, Embedded, Ending, FakeProcesses, FileSystem, Got, Locales, PhraseTables,
+    Standard,
 };
 use nomi_rt::{Halt, Handle, Shared, Step, Value};
 
@@ -105,6 +106,10 @@ impl Context for Cx<'_> {
 
     fn processes(&self) -> Option<Shared<FakeProcesses>> {
         self.own.replaced.processes.clone()
+    }
+
+    fn ending(&self) -> Shared<Ending> {
+        self.world.scope().on.ending()
     }
 
     fn stop(&mut self, call: &Handle) {

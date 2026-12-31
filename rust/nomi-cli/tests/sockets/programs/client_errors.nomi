@@ -1,0 +1,55 @@
+import
+    std::duration.Duration
+    std::http.{self, Client, ClientOptions, Error, Redirects, Request, Response, StreamedResponse}
+    std::io
+    std::url.Url
+end
+
+fn kind(e: Error) -> String
+    case e
+        .TooManyRedirects{count:}       -> "too many ${count}"
+        .Timeout{during: _}             -> "timeout ${Error.timeout?(e)}"
+        .BodyTooLarge{limit:}           -> "too large ${limit}"
+        .Connect{address: _, reason: _} -> "connect"
+        other                           -> "other ${other}"
+    end
+end
+
+fn failure(r: Result<Response, Error>) -> String
+    case r
+        Ok(response) -> "no error: ${response.status}"
+        Err(e)       -> kind(e)
+    end
+end
+
+fn main()
+    base = must Url.parse("BASE")
+    moved = must http.get(Url.join_path(base, ["moved"]))
+
+    io.print(
+        "${moved.status} ${must Response.text(moved)} ${moved.url |> Option.map(fn u -> u.path)}"
+    )
+
+    never = Client.new(ClientOptions{redirects: Redirects.Never})
+    stay = must Client.get(never, Url.join_path(base, ["moved"]))
+    io.print("${stay.status} ${must Response.location(stay) |> Option.map(fn u -> u.path)}")
+
+    io.print(
+        failure(
+            Client.get(
+                Client.new(ClientOptions{redirects: Redirects.Follow{max: 3}}),
+                Url.join_path(base, ["loop"]),
+            )
+        )
+    )
+
+    quick = Client.new(ClientOptions{timeout: Some(Duration.milliseconds(50))})
+    io.print(failure(Client.get(quick, Url.join_path(base, ["slow"]))))
+    small = Client.new(ClientOptions{max_body: Some(10)})
+    io.print(failure(Client.get(small, Url.join_path(base, ["big"]))))
+    io.print(failure(http.get(must Url.parse("CLOSED"))))
+    streamed = must Client.stream(small, Request{url: Url.join_path(base, ["big"])})
+    defer StreamedResponse.close(streamed)
+    io.print("streamed ${io.Reader.read_all(streamed.body) |> Result.map(Bytes.length)}")
+    Client.close_idle(never)
+end

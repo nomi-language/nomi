@@ -1,0 +1,35 @@
+import
+    std::http.{self, Body, Headers, Request, Response, Status}
+    std::io
+    std::json.Json
+    std::url.{Query, Url}
+end
+
+fn main() -> Result<Unit, http.Error>
+    base = must Url.parse("BASE")
+
+    r = try http.fetch(
+        Request{
+            url:     Url.join_path(base, ["hello"]) |> Url.with_query(Query[("name", "ann")]),
+            headers: Headers[("User-Agent", "nomi-test")],
+        }
+    )
+
+    io.print(Status.line(r.status))
+    io.print(try Response.text(r))
+
+    io.print(
+        Headers.get(r.headers, "x-seen-agent")
+        |> Option.with_default("-")
+    )
+
+    io.print(String.join(Headers.values(r.headers, "X-Many"), ","))
+    io.print("${r.protocol}")
+    p = try http.post(Url.join_path(base, ["echo"]), Body.Json(Json.String("hi")))
+    io.print(try Response.text(p))
+    f = try http.post_form(Url.join_path(base, ["echo"]), Query[("a", "1 2")])
+    io.print(try Response.text(f))
+    m = try http.get(Url.join_path(base, ["missing"]))
+    io.print("${m.status} ${Status.client_error?(m.status)}")
+    Ok(Unit)
+end

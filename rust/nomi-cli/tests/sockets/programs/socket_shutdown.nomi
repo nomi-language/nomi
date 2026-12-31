@@ -1,0 +1,33 @@
+import
+    std::duration.Duration
+    std::http.Request
+    std::http::testing
+    std::io
+    std::timer
+    std::url.Url
+    std::websocket.{self, Message, WebSocket}
+end
+
+fn main()
+    echo =
+        fn request: Request ->
+            websocket.accept(request, fn ws ->
+                _ = WebSocket.each(ws, fn message ->
+                    _ = WebSocket.send(ws, message)
+                end)
+
+                timer.sleep(Duration.milliseconds(50))
+                io.print("the handler returns")
+            end)
+        end
+
+    said = testing.with_server(echo, fn server ->
+        ws = must websocket.connect(must Url.parse("ws://${server.url.host}/echo"))
+        _ = WebSocket.send_text(ws, "hi")
+        reply = WebSocket.receive(ws)
+        _ = WebSocket.close(ws)
+        reply
+    end)
+
+    io.print("echoed ${said == Ok(Some(Message.Text("hi")))}")
+end

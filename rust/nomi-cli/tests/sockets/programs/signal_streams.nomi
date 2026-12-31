@@ -1,0 +1,49 @@
+// Two streams of signals, and a job on an interval, which both end when the
+// program begins to stop.
+import
+    std::duration.Duration
+    std::io
+    std::signals.{self, Signal}
+    std::streams.Stream
+    std::tasks.Task
+end
+
+struct App
+    work: ConcurrentScope
+end
+
+fn boot(startup: Startup) -> Result<App, String>
+    Ok(App{work: Startup.scope(startup)})
+end
+
+fn watch()
+    concurrent scope
+        first = must signals.stream(
+            scope,
+            [Signal.User1, Signal.WindowChange, Signal.Hangup, Signal.User2],
+        )
+
+        second = must signals.stream(scope, [Signal.User1])
+        none = must signals.stream(scope, [])
+        io.print("none ${Debug.inspect(Stream.next(none))}")
+        io.print("ready")
+        io.print("first ${Debug.inspect(Stream.next(first))}")
+        io.print("second ${Debug.inspect(Stream.next(second))}")
+        io.print("first ${Debug.inspect(Stream.next(first))}")
+        io.print("first ${Debug.inspect(Stream.next(first))}")
+        io.print("first ${Debug.inspect(Stream.next(first))}")
+        io.print("first ${Debug.inspect(Stream.next(first))}")
+        late = must signals.stream(scope, [Signal.User2])
+        io.print("late ${Debug.inspect(Stream.next(late))}")
+    end
+end
+
+fn main()
+    _ = Task.spawn(App.work, fn ->
+        Task.every(Duration.hours(1), fn -> io.print("job"))
+        io.print("job is over")
+    end)
+
+    // The program ends once the tasks of its scope have, so this is one.
+    Task.await(Task.spawn(App.work, watch))
+end

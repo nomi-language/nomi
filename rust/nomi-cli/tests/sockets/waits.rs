@@ -1,27 +1,10 @@
-//! Programs whose tasks wait for sockets, run by `nomi-rs`: what the scheduler
-//! and the poller must agree on (`rust/PARKING.md`). Everything is on loopback.
+//! What the scheduler and the poller must agree on (`rust/PARKING.md`).
 
 use std::io::Write;
 use std::net::TcpListener;
-use std::path::PathBuf;
-use std::process::{Command, Output};
 use std::time::Duration;
 
-/// A certificate for this machine and its key, which nobody trusts.
-const OWN: &str = include_str!("../../nomi-vm/tests/parking/own.pem");
-
-/// Runs a command on a program, which is written to a file of that name beside
-/// that certificate.
-fn nomi(command: &str, name: &str, program: &str) -> Output {
-    let dir = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join("sockets");
-    std::fs::create_dir_all(&dir).unwrap();
-    let file = dir.join(name);
-    std::fs::write(&file, program).unwrap();
-    std::fs::write(dir.join("own.pem"), OWN).unwrap();
-    let mut run = Command::new(env!("CARGO_BIN_EXE_nomi-rs"));
-    run.arg(command).arg(file).current_dir(dir);
-    run.env("NOMI_ARTIFACT_CACHE", "off").output().unwrap()
-}
+use crate::support::{nomi, prints};
 
 /// Each case waits for a line that comes from outside the program after half a
 /// second. In the first every task waits, which is no deadlock. In the others a
@@ -296,14 +279,12 @@ end
 
 #[test]
 fn a_canceled_wait_for_a_socket_leaves_it_to_the_next() {
-    let ran = nomi("run", "canceled.nomi", CANCELED);
     let want = "accept timed out True\nread timed out True\nthen True\nthen True\n\
                 read ended True\naccept closed True\n\
                 tls True\ntls read timed out True\nthen True\n\
                 http True\nhttp read timed out True\nthen True\n\
                 websocket read timed out True\nthen True\nserver closed True\n";
-    assert_eq!(String::from_utf8_lossy(&ran.stdout), want, "{ran:?}");
-    assert!(ran.status.success(), "{ran:?}");
+    prints("canceled.nomi", CANCELED, want);
 }
 
 /// A task's read is canceled and another reads at once, which may be before the
@@ -363,11 +344,9 @@ end
 
 #[test]
 fn a_read_waits_for_the_read_before_it() {
-    let ran = nomi("run", "turns.nomi", TURNS);
     let want = "after a cancel True\ntwo at once True\nread True\nthen closed True\n\
                 read closed True\n";
-    assert_eq!(String::from_utf8_lossy(&ran.stdout), want, "{ran:?}");
-    assert!(ran.status.success(), "{ran:?}");
+    prints("turns.nomi", TURNS, want);
 }
 
 /// Two tasks write to one writer whose function takes a while. Then a write
@@ -426,10 +405,8 @@ end
 
 #[test]
 fn a_write_waits_for_the_write_before_it() {
-    let ran = nomi("run", "writes.nomi", WRITES);
     let want = "one begins\none ends\ntwo begins\ntwo ends\ntwo at once True\n\
                 three begins\nfour begins\nfour ends\nafter a cancel True\n\
                 five begins\nfive ends\nclosed\nwritten and closed True\nwrite closed True\n";
-    assert_eq!(String::from_utf8_lossy(&ran.stdout), want, "{ran:?}");
-    assert!(ran.status.success(), "{ran:?}");
+    prints("writes.nomi", WRITES, want);
 }

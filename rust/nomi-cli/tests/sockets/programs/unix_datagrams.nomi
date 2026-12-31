@@ -1,0 +1,24 @@
+import
+    std::io
+    std::udp.{self, Address, Socket}
+end
+
+fn main()
+    a = must udp.bind_unix("DIR/a.sock")
+    b = must udp.bind_unix("DIR/b.sock")
+    must Socket.send_to(a, String.to_bytes("ready"), Address.Unix{path: "DIR/b.sock"})
+    (data, from) = must Socket.receive(b)
+    io.print("unixgram ${Bytes.to_string_lossy(data)} ${from}")
+    io.print("in use ${udp.bind_unix("DIR/b.sock") |> Result.map(fn _ -> "bound")}")
+    notify = must udp.dial_unix("DIR/b.sock")
+    must Socket.send(notify, String.to_bytes("READY=1"))
+    (sent, anonymous) = must Socket.receive(b)
+    io.print("notify ${Bytes.to_string_lossy(sent)} ${anonymous == Address.Unix{path: ""}}")
+
+    io.print(
+        "wrong family ${Socket.send_to(a, String.to_bytes("x"), Address.Ip{host: "127.0.0.1", port: 9}) |> Result.err?()}"
+    )
+
+    Socket.close(b)
+    Socket.close(a)
+end
