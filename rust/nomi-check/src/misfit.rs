@@ -118,7 +118,7 @@ impl Misfit {
         }
     }
 
-    fn label(&self, program: &Program) -> String {
+    pub(crate) fn label(&self, program: &Program) -> String {
         match self {
             Misfit::Argument(at) | Misfit::OfOperator(at) => format!("argument {at}"),
             Misfit::NamedArgument(name) => format!("argument '{}'", program.text(*name)),

@@ -920,6 +920,9 @@ impl<'a> Checker<'_, 'a> {
             let found = found.beside(self.file(), piped(node), Beside::Piped(have));
             return self.program().diagnostics.push(found);
         }
+        if !callee.params.is_empty() && self.takes_a_part(callee, node, &label, want, have) {
+            return;
+        }
         let before = self.program().diagnostics.len();
         let route = arg.name().is_none();
         let route = route.then(|| self.other_route(callee, want, have));
@@ -943,6 +946,65 @@ impl<'a> Checker<'_, 'a> {
                 x.help.insert(0, help.into());
             }
         }
+    }
+
+    /// Reports the function `have`, given at `node` to a generic callee that
+    /// calls it with an enum, where it takes a type that the enum embeds.
+    fn takes_a_part(
+        &mut self,
+        callee: &Callee<'a>,
+        node: &'a Node,
+        label: &Misfit,
+        want: TypeId,
+        have: TypeId,
+    ) -> bool {
+        let (want, have) = (self.resolved(want), self.resolved(have));
+        let (TypeKind::Func(asked), TypeKind::Func(given)) =
+            (self.kind(want).clone(), self.kind(have).clone())
+        else {
+            return false;
+        };
+        if asked.params.len() != given.params.len() {
+            return false;
+        }
+        let mut pairs = given.params.iter().zip(asked.params.iter());
+        let found = pairs.find_map(|(&takes, &passed)| {
+            let narrows = match self.unsolved(Some(passed)) {
+                true => None,
+                false => self.narrower(takes, passed),
+            };
+            Some((takes, passed, narrows?))
+        });
+        let Some((takes, passed, (whole, part))) = found else {
+            return false;
+        };
+        let given_by = match &node.kind {
+            NodeKind::Ident(_) | NodeKind::FieldAccess(_) => Some(self.written(node)),
+            _ => None,
+        };
+        let help = match passed == whole && asked.params.len() == 1 {
+            true => self.pass_a_match(whole, part, given_by.as_deref()),
+            false => self.only_a_match(whole, part),
+        };
+        let subject = match (&node.kind, given_by) {
+            (_, Some(name)) => format!("`{name}`"),
+            (NodeKind::Lambda(_), None) => "the lambda".to_string(),
+            _ => "the function".to_string(),
+        };
+        let by = callee.func.map(|x| format!("`{}`", self.written(x)));
+        let problem = Problem::TakesAPart {
+            label: label.clone(),
+            subject: subject.into(),
+            by: by.unwrap_or_else(|| "the call".into()).into(),
+            takes,
+            passed,
+            whole,
+            part,
+        };
+        self.problem_helped(node, problem, Some(help), None);
+        // What the function gives is known all the same.
+        self.attempt(Mode::Same, asked.ret, given.ret);
+        true
     }
 
     /// The function of `Route` that takes the route or the handler `have`,

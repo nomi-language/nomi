@@ -1510,3 +1510,72 @@ fn a_range_starts_where_its_first_value_does() {
         "{text:?}"
     );
 }
+
+#[test]
+fn a_literal_of_a_type_over_a_subtype_is_held_to_both_rules() {
+    let program = |x: &str| {
+        said(&[(
+            "main",
+            &format!(
+                "struct Point\n    x: Int\nend\n\nsubtype Right Point\n    \
+                 when fn p -> p.x >= 0\nend\n\ntype Kept Right end\n\n\
+                 fn main()\n    _a = Kept{{x: {x}}}\nend\n"
+            ),
+        )])
+    };
+    assert_eq!(program("1"), [""; 0]);
+    let text = program("-1");
+    assert!(
+        text[0].starts_with("main.nomi:12:10: this Kept literal breaks the rule of Right"),
+        "{text:?}"
+    );
+}
+
+#[test]
+fn a_map_is_not_updated_with_a_field() {
+    let text = said(&[(
+        "main",
+        "fn main()\n    m = {\"a\" => 1}\n    _a = {..m, b: 2}\nend\n",
+    )]);
+    assert_eq!(
+        text,
+        [
+            "main.nomi:3:11: struct spread `..` requires a struct, got Map<String, Int>",
+            "help: a map update is written `{..base, key => value}`"
+        ]
+    );
+}
+
+#[test]
+fn a_function_over_an_embedded_type_is_not_called_with_the_enum() {
+    let text = said(&[(
+        "main",
+        r#"struct Circle
+    r: Int
+end
+
+enum Shape
+    embeds Circle
+    Dot
+end
+
+fn take(c: Circle) -> Int
+    c.r
+end
+
+fn main()
+    shapes: List<Shape> = [.Dot]
+    dbg Iter.to_list(Iter.map(shapes, take))
+end
+"#,
+    )]);
+    assert_eq!(
+        text,
+        [
+            "main.nomi:16:39: argument 2: `take` takes a Circle, but `Iter.map` calls it with a \
+             Shape, and a Shape may hold a variant other than Circle",
+            "help: pass a function that takes a Shape and matches it first, with `case value` \
+             and the arm `.Circle{..} -> take(value) ...`"
+        ]
+    );
+}

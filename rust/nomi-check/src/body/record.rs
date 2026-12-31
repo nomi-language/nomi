@@ -167,10 +167,12 @@ impl<'a> Checker<'_, 'a> {
     ) -> Ty {
         let base = self.base(whole);
         let under = self.inner_of(base);
+        // The literal of a type over a subtype is held to the subtype's rule
+        // with its own.
         let shape = under.map(|x| self.base(x));
         let decl = self.named(base).map(|x| x.0);
         let owner = owner.or_else(|| Some(self.name_of(decl?)));
-        if let Some(under) = under.filter(|_| shape.is_some_and(|x| self.fields_of(x).is_some())) {
+        if let Some(under) = shape.filter(|&x| self.fields_of(x).is_some()) {
             let ty = self.unnamed_struct(node, x, Some(under), owner)?;
             if !self.attempt(Mode::Assign, under, ty) {
                 self.mismatch("type mismatch", node.head.pos, under, ty);
@@ -585,23 +587,25 @@ impl<'a> Checker<'_, 'a> {
         let Some(fields) = fields else {
             self.updating_all(x);
             let ty = whole.filter(|&x| !self.is_refused(x))?;
-            if self.is(Some(ty), Item::Map) {
-                if x.fields.is_empty() {
-                    let at = Extent {
-                        start: x.spread_pos,
-                        end: base.head.span.end,
-                    };
-                    self.spread_alone(at, base, super::literal::NO_ENTRIES);
-                }
+            let is_map = self.is(Some(ty), Item::Map);
+            if is_map && x.fields.is_empty() {
+                let at = Extent {
+                    start: x.spread_pos,
+                    end: base.head.span.end,
+                };
+                self.spread_alone(at, base, super::literal::NO_ENTRIES);
                 return Some(ty);
             }
             let bare = matches!(base.kind, NodeKind::CurrentValue(_));
             let within = bare && self.is(Some(ty), Item::Option);
-            let help = within.then(|| {
-                "a bare `..` cannot reach inside an Option, which may hold no value; write a \
-                 whole value"
-                    .into()
-            });
+            let help = match within {
+                true => Some(
+                    "a bare `..` cannot reach inside an Option, which may hold no value; write a \
+                     whole value",
+                ),
+                false => is_map.then_some("a map update is written `{..base, key => value}`"),
+            };
+            let help = help.map(String::from);
             let problem = Problem::NotSpreadable {
                 into: "struct",
                 ty,

@@ -723,6 +723,17 @@ pub enum Problem {
     FilledTwice {
         name: Name,
     },
+    /// The function `subject`, which `by` calls with an enum, `whole`, where
+    /// it takes a `part` that the enum embeds.
+    TakesAPart {
+        label: Misfit,
+        subject: Box<str>,
+        by: Box<str>,
+        takes: TypeId,
+        passed: TypeId,
+        whole: TypeId,
+        part: TypeId,
+    },
     /// `[..x]` or `{..x, a: 1}`, where `x` cannot be spread.
     NotSpreadable {
         into: &'static str,
@@ -1156,6 +1167,26 @@ impl Problem {
         let text = |name: &Name| program.text(*name).to_string();
         match self {
             Problem::Mismatch { what, want, have } => what.message(program, *want, *have),
+            Problem::TakesAPart {
+                label,
+                subject,
+                by,
+                takes,
+                passed,
+                whole,
+                part,
+            } => {
+                let one = |ty: &TypeId| with_article(&program.display(*ty));
+                format!(
+                    "{}: {subject} takes {}, but {by} calls it with {}, and {} may hold a variant \
+                     other than {}",
+                    label.label(program),
+                    one(takes),
+                    one(passed),
+                    one(whole),
+                    program.display(*part)
+                )
+            }
             Problem::PipePasses {
                 stage,
                 want,

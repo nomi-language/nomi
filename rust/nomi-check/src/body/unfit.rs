@@ -11,7 +11,7 @@ use crate::diagnostic::{Diagnostic, Problem};
 use crate::elaborate::{Step, StepKind};
 use crate::infer::Mode;
 use crate::known::Item;
-use crate::misfit::{article, Misfit};
+use crate::misfit::{article, with_article, Misfit};
 use crate::misshapen::Misshapen;
 use crate::names::Name;
 use crate::program::{LocalKind, Means, Shape};
@@ -334,18 +334,30 @@ impl<'a> Checker<'_, 'a> {
         pairs.into_iter().find_map(|(x, y)| self.narrower(x, y))
     }
 
-    fn only_a_match(&mut self, whole: TypeId, part: TypeId) -> String {
+    /// How to pass a function that takes a `part` where one that takes the
+    /// enum `whole`, which embeds it, is called: `by` is its name.
+    pub(super) fn pass_a_match(&mut self, whole: TypeId, part: TypeId, by: Option<&str>) -> String {
         let pattern = self.pattern_of(part);
-        let program = &self.declared.program;
-        let name = |ty| {
-            let decl = program.types.as_named(ty).map(|x| x.0);
-            decl.map_or("", |x| program.text(program.decls[x].name))
-        };
+        let whole = with_article(&self.shown_name(whole));
+        let body = by.map_or("...".to_string(), |x| format!("{x}(value) ..."));
         format!(
-            "{} may hold a variant other than {}, and only a match narrows it: `case value` with \
-             the arm `{pattern} -> ...`",
-            name(whole),
-            name(part)
+            "pass a function that takes {whole} and matches it first, with `case value` and the \
+             arm `{pattern} -> {body}`"
+        )
+    }
+
+    /// The name of the declared type `ty`, without its arguments.
+    fn shown_name(&mut self, ty: TypeId) -> String {
+        let decl = self.named(ty).map(|x| x.0);
+        decl.map_or(String::new(), |x| self.text(self.name_of(x)).to_string())
+    }
+
+    pub(super) fn only_a_match(&mut self, whole: TypeId, part: TypeId) -> String {
+        let pattern = self.pattern_of(part);
+        let (whole, part) = (self.shown_name(whole), self.shown_name(part));
+        format!(
+            "{whole} may hold a variant other than {part}, and only a match narrows it: `case \
+             value` with the arm `{pattern} -> ...`"
         )
     }
 
