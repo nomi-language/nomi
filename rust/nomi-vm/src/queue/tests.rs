@@ -517,6 +517,37 @@ fn a_message_sent_for_later_comes_at_its_time_and_past_the_size() {
     assert_eq!(printed(&program), "now\nsoon\nnext\nlate\nclosed\nafter\n");
 }
 
+/// It waits for no room, and is for the actor even once it takes no more.
+#[test]
+fn what_is_handed_back_comes_before_a_message_that_waits_for_room() {
+    let mut b = Build::new();
+    let sender = function(&mut b, "sender", |f, [inbox]| {
+        let message = f.text("waited");
+        f.intrinsic(SEND, &[inbox, message]);
+        f.unit();
+    });
+    let program = block(b, |f, scope| {
+        let inbox = inbox(f, 1);
+        let say = |f: &mut Body<'_>, how: &str, text: &str| {
+            let message = f.text(text);
+            f.intrinsic(how, &[inbox, message]);
+        };
+        let hand_back = "actors/host.Inbox.hand_back";
+        say(f, SEND, "first");
+        let sender = spawn(f, scope, sender, &[inbox]);
+        sleep(f, 1);
+        say(f, hand_back, "back");
+        takes(f, inbox, 3);
+        f.intrinsic("Task.await", &[sender]);
+        say(f, SEND, "last");
+        f.intrinsic("actors/host.Inbox.close", &[inbox]);
+        say(f, hand_back, "back later");
+        takes(f, inbox, 3);
+    });
+    let out = "first\nback\nwaited\nlast\nback later\nclosed\nafter\n";
+    assert_eq!(printed(&program), out);
+}
+
 #[test]
 fn a_call_that_no_actor_answers_is_reported() {
     let mut b = Build::new();

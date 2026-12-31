@@ -1,0 +1,47 @@
+// A client of WebSockets whose peer is a test, which answers each path as its
+// name says. HOST is the test's address.
+import
+    std::http.Headers
+    std::io
+    std::url.Url
+    std::websocket.{self, ConnectOptions, Error, WebSocket}
+end
+
+fn at(path: String) -> Url
+    must Url.parse("ws://HOST${path}")
+end
+
+fn said(result: Result<Unit, Error>) -> String
+    case result
+        Ok(_)  -> "ok"
+        Err(e) -> "${e}"
+    end
+end
+
+fn main()
+    options = ConnectOptions{
+        protocols: ["v2", "chat"],
+        headers:   Headers[("Authorization", "Bearer t"), ("Upgrade", "not this")],
+    }
+
+    ws = must websocket.connect(at("/greets?x=1"), options)
+    io.print("protocol ${WebSocket.protocol(ws)}")
+    io.print("first ${Debug.inspect(WebSocket.receive(ws))}")
+    io.print("sent ${said(WebSocket.send_text(ws, "masked"))}")
+    io.print("ended ${Debug.inspect(WebSocket.receive(ws))}")
+    io.print("again ${Debug.inspect(WebSocket.receive(ws))}")
+    io.print("late ${said(WebSocket.send_text(ws, "late"))}")
+    io.print("closed ${said(WebSocket.close(ws))}")
+
+    packed = must websocket.connect(at("/packs"), ConnectOptions{compress: True})
+    io.print("packed ${said(WebSocket.send_text(packed, String.repeat("again ", 100)))}")
+    io.print("came ${Debug.inspect(WebSocket.receive(packed))}")
+    io.print("not a code ${said(WebSocket.close(packed, 1005))}")
+    io.print("too long ${said(WebSocket.ping(packed, String.to_bytes(String.repeat("x", 126))))}")
+    io.print("closed ${said(WebSocket.close(packed))}")
+
+    Iter.each(["forbidden", "accept", "protocol", "extension", "no-upgrade", "drops"], fn path ->
+        refused = websocket.connect(at("/${path}")) |> Result.map(fn _ -> "connected")
+        io.print("${path}: ${refused}")
+    end)
+end

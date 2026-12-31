@@ -1,0 +1,46 @@
+import
+    std::http.{self, Body, Listener, Request, Response, Server}
+    std::io.{self, Reader, Writer}
+    std::net.{self, Connection}
+    std::tasks.Task
+end
+
+struct App
+    web: ConcurrentScope
+end
+
+fn boot(startup: Startup) -> Result<App, String>
+    Ok(App{web: Startup.scope(startup)})
+end
+
+fn show(request: Request) -> Response
+    Response{
+        body: Body.Text(
+            "host=${request.url.host} path=${request.url.path} query=${request.url.query} fragment=${request.url.fragment}"
+        ),
+    }
+end
+
+// The response's last line: the body show wrote.
+fn ask(address: String, method: String, target: String) -> String
+    conn = must net.dial(address)
+
+    _ = Writer.write_text(
+        Connection.writer(conn),
+        "${method} ${target} HTTP/1.1\r\nHost: served.example\r\nConnection: close\r\n\r\n",
+    )
+
+    text = must Reader.read_all_text(Connection.reader(conn))
+    Connection.close(conn)
+    String.split(text, "\n") |> Iter.last() |> Option.with_default("")
+end
+
+fn main()
+    listener = must http.listen(Server{address: "127.0.0.1:0"})
+    _ = Task.spawn(App.web, fn -> http.serve(listener, show, App.web))
+    address = Listener.address(listener)
+    io.print("hash " + ask(address, "GET", "/x?q=#%zz"))
+    io.print("slashes " + ask(address, "GET", "//elsewhere.example/x"))
+    io.print("connect " + ask(address, "CONNECT", "tunnel.example:443"))
+    Listener.shutdown(listener)
+end

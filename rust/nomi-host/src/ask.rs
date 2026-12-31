@@ -11,6 +11,7 @@
 //! nothing comes unseen. What nothing but a thread can wait for has one, which
 //! wakes them ([`Tells`]).
 
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc::{sync_channel, Receiver, SyncSender, TryRecvError};
 use std::sync::Mutex;
 use std::task::{Wake, Waker};
@@ -136,6 +137,31 @@ impl Waiting {
     #[cfg(test)]
     pub(crate) fn count(&self) -> usize {
         locked(&self.0).wakers.len()
+    }
+}
+
+/// The end of a program, as a host function hears of it that is to end something
+/// of its own by then.
+#[derive(Default)]
+pub struct Ending {
+    has_begun: AtomicBool,
+    waiting: Shared<Waiting>,
+}
+
+impl Ending {
+    /// The program begins to shut down.
+    pub fn begin(&self) {
+        self.has_begun.store(true, Ordering::Release);
+        self.waiting.wake_all();
+    }
+
+    pub(crate) fn has_begun(&self) -> bool {
+        self.has_begun.load(Ordering::Acquire)
+    }
+
+    /// A wait for it, after whose listing the caller is to look.
+    pub(crate) fn list(&self, waker: &Waker) -> Outside {
+        self.waiting.list(waker)
     }
 }
 

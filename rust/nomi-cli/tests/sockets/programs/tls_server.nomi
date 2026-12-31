@@ -1,0 +1,29 @@
+// An HTTPS server whose clients a test plays. It says what it met.
+import
+    std::duration.Duration
+    std::http.{self, Body, Listener, Response, Server}
+    std::io
+    std::tls.{Certificate, ServerConfig}
+end
+
+struct App
+    web: ConcurrentScope
+end
+
+fn boot(startup: Startup) -> Result<App, String>
+    Ok(App{web: Startup.scope(startup)})
+end
+
+fn main()
+    certificate = must Certificate.load("own.pem", "own.pem")
+
+    listener = must http.listen(Server{
+        address:             "127.0.0.1:0",
+        tls:                 Some(ServerConfig{certificates: [certificate]}),
+        read_header_timeout: Some(Duration.milliseconds(300)),
+        on_error:            Some(fn text -> io.print(text)),
+    })
+
+    io.print(Listener.address(listener))
+    http.serve(listener, fn _ -> Response{body: Body.Text("secure")}, App.web)
+end

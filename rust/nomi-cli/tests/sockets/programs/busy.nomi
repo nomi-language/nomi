@@ -1,0 +1,31 @@
+// A server beside tasks that compute and never wait.
+import
+    std::http.{self, Body, Listener, Response, Server}
+    std::io
+    std::tasks.Task
+end
+
+struct App
+    web: ConcurrentScope
+end
+
+fn boot(startup: Startup) -> Result<App, String>
+    Ok(App{web: Startup.scope(startup)})
+end
+
+fn main()
+    listener = must http.listen(Server{address: "127.0.0.1:0"})
+
+    concurrent scope
+        Iter.each(1..64, fn from ->
+            _ = Task.spawn(scope, fn ->
+                _ =
+                    Iter.iterate(from, fn n -> Int.remainder(n * 31 + 7, 1_000_003))
+                    |> Iter.find(fn n -> n < 0)
+            end)
+        end)
+
+        io.print(Listener.address(listener))
+        http.serve(listener, fn _ -> Response{body: Body.Text("answered")}, App.web)
+    end
+end

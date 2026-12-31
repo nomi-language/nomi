@@ -1,0 +1,22 @@
+import
+    std::http.{self, Body, Request, Response, Server}
+    std::net
+end
+
+struct App
+    web: ConcurrentScope
+end
+
+fn boot(startup: Startup) -> Result<App, String>
+    Ok(App{web: Startup.scope(startup)})
+end
+
+fn show(request: Request) -> Response
+    Response{body: Body.Text("inherited ${request.url.path}")}
+end
+
+fn main()
+    inherited = must List.first(must net.inherited_listeners(name: Some("web")))
+    listener = must http.listen(Server{listener: Some(inherited)})
+    http.serve(listener, show, App.web)
+end

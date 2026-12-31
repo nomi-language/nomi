@@ -757,9 +757,7 @@ impl MainLine {
 pub(crate) fn drain_call() -> Ready {
     let drain: crate::intrinsics::Intrinsic = Arc::new(|cx, _, _| {
         let scope = cx.world.scope();
-        if let Some(draining) = scope.on.draining() {
-            draining.happen(cx.world);
-        }
+        scope.on.begin_draining(cx.world);
         signals::drain(cx.world);
         scope.on.close_streams(cx.world);
         cx.start(Drain {

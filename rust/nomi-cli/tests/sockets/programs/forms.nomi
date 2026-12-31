@@ -1,0 +1,38 @@
+import
+    std::http.{Body, Headers, Method, Request}
+    std::http::testing
+    std::io.{self, Reader}
+end
+
+fn posted(body: Reader) -> Request
+    {
+        ..testing.request(Method.Post, "/"),
+        headers: Headers[("Content-Type", "application/x-www-form-urlencoded")],
+        body:    Body.Stream(body),
+    }
+end
+
+fn form(size: Int) -> Request
+    posted(Reader.from_text("a=${String.repeat("x", must NonNegativeInt.option_from(size - 2))}"))
+end
+
+fn main()
+    io.print("at ${Request.post_form(form(10_485_760)) |> Result.ok?()}")
+    io.print("over ${Request.post_form(form(10_485_761))}")
+
+    io.print(
+        "raised ${Request.post_form(Request.limit_body(form(10_485_761), 20_000_000)) |> Result.ok?()}"
+    )
+
+    huge = Reader.from_text("a=${String.repeat("x", 19_999_998)}")
+    io.print("huge ${Request.post_form(posted(huge))}")
+    io.print("left ${Bytes.length(must Reader.read_all(huge))}")
+
+    upload = {
+        ..testing.request(Method.Post, "/upload"),
+        headers: Headers[("Content-Type", "multipart/form-data; boundary=b")],
+        body:    Body.Stream(Reader.from_bytes(String.to_bytes(String.repeat("x", 33_554_433)))),
+    }
+
+    io.print("multipart ${Request.multipart_form(upload) |> Result.map(fn _ -> "read")}")
+end

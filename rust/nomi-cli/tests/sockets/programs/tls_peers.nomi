@@ -1,0 +1,25 @@
+// Handshakes with peers that do not speak TLS, or do not speak at all. A test
+// listens at each name.
+import
+    std::duration.Duration
+    std::http.{Client, ClientOptions, Transport}
+    std::io
+    std::tls.{self, ClientConfig}
+    std::url.Url
+end
+
+fn main()
+    io.print("plain ${tls.dial("PLAIN", ClientConfig{}) |> Result.map(fn _ -> "connected")}")
+    io.print("closes ${tls.dial("CLOSES", ClientConfig{}) |> Result.map(fn _ -> "connected")}")
+
+    quick = Client.new(
+        ClientOptions{
+            transport: {..Transport.default, tls_handshake_timeout: Duration.milliseconds(50)},
+        }
+    )
+
+    late = Client.get(quick, must Url.parse("https://SILENT/"))
+    io.print("silent ${Result.map(late, fn _ -> "answered")}")
+    page = Client.get(quick, must Url.parse("https://PLAIN/"))
+    io.print("https ${Result.map(page, fn _ -> "answered")}")
+end

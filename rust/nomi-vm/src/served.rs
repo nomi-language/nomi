@@ -14,6 +14,7 @@ use std::collections::VecDeque;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Mutex, Weak};
 
+use nomi_host::Ending;
 use nomi_rt::{Opaque, Shared};
 
 use crate::queue::Queue;
@@ -79,6 +80,8 @@ enum Kind {
     Program {
         /// The program has begun to shut down.
         draining: Shared<Event>,
+        /// The same, for the host functions.
+        ending: Shared<Ending>,
     },
 }
 
@@ -162,8 +165,23 @@ impl TaskScope {
     /// Happens when the program begins to shut down. A block has none.
     pub(crate) fn draining(&self) -> Option<&Shared<Event>> {
         match &self.kind {
-            Kind::Program { draining } => Some(draining),
+            Kind::Program { draining, .. } => Some(draining),
             Kind::Block(_) => None,
+        }
+    }
+
+    pub(crate) fn ending(&self) -> Shared<Ending> {
+        match &self.kind {
+            Kind::Program { ending, .. } => ending.clone(),
+            Kind::Block(_) => Shared::default(),
+        }
+    }
+
+    /// The program begins to shut down.
+    pub(crate) fn begin_draining(&self, world: &World) {
+        if let Kind::Program { draining, ending } = &self.kind {
+            draining.happen(world);
+            ending.begin();
         }
     }
 
@@ -327,8 +345,10 @@ impl ConcurrentScope {
     }
 
     pub(crate) fn program() -> ConcurrentScope {
-        let draining = Shared::default();
-        let kind = Kind::Program { draining };
+        let kind = Kind::Program {
+            draining: Shared::default(),
+            ending: Shared::default(),
+        };
         ConcurrentScope::of(TaskScope::new(Shared::default(), kind))
     }
 

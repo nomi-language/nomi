@@ -49,6 +49,31 @@ Add an entry whenever a port copies behavior that looks like a defect.
   that is `nil`, and the program panics. (`nomi-host` answers the first
   error.)
 
+- **A body that fails is sent as if it were whole.** When the function of a
+  `Body.Produce` answers `Err`, `respond` in `std/http.nomi` drops that and
+  ends the response, so the client has the last chunk and takes what came for
+  all of it. The connection should end without it. The mistake is in std, so
+  both engines have it.
+- **The answer to a request can be lost at SIGTERM.** The process exits when the
+  tasks of the program's scope have ended, which is before `net/http` has
+  written what the last of them answered (`InstallShutdownSignals`,
+  `rt/shutdown.go`). The Rust engine sends it (`sockets/server.rs` of
+  `nomi-cli/tests`).
+- **A cancel does not end a read of another task's connection.** Go closes a
+  connection when the task that opened it is canceled (`connWith`,
+  `internal/stdhttp/netconn.go`), so a canceled task that reads a connection
+  its parent opened goes on, and so does the block that waits for it. The Rust
+  engine ends the wait (`sockets/scheduling.rs`).
+- **A client that was not told to go on holds up the server.** After a 417, or an
+  answer to a request with `Expect: 100-continue` whose body no handler read,
+  `net/http` waits for the body before it closes the connection. A client that
+  waits for the end of the connection waits for good. The Rust engine closes it.
+- **A WebSocket's function may end without being told of the client's end.** When
+  the client ends its side of the connection soon after the handshake, the
+  function that `accept` runs stops where it receives, and what comes after that
+  never runs. The Rust engine answers the receive with `Closed` and 1006, as
+  both do half a second later.
+
 ## Text (`nomi-text`, `nomi-host`)
 
 - **Line breaking.** `String.wrap` can break between an emoji with a skin tone

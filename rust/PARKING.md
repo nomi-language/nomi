@@ -159,7 +159,7 @@ starts when a worker goes away into the operating system (`World::away`,
 | Idle actor, `Stream.next` | Parked in the queue's `takes` (`Queue::list`, `queue.rs`). |
 | A read, a write or an accept of a TCP, Unix or datagram socket, or of a pipe in memory | Parked. An operation that gets `WouldBlock` lists the task's waker with the socket (`Line::wait`, `nomi-host/src/connection.rs`; `Door::wait`, `sockets.rs`) and answers `Wants::Outside` (`ask.rs`). The poller's thread (`poller.rs`) wakes those that a socket has listed, which queues their runs (`Signal`, `nomi-vm/src/outside.rs`). |
 | The same over TLS, and a handshake | Parked on the socket beneath (`Secure::wait` and `Shaking::go`, `tls/session.rs`). A read waits to write as well while it has something to tell the peer. |
-| `http.serve` | Parked. Each connection waits on its own socket with its own waker, a `Bell` (`server.rs`), which puts the connection on the server's list and wakes the task in `Next`. That task goes on with the connections on the list and no others. Their times are one ordered map, whose first ends the wait of `Next`. The task that answers a request goes on with its connection itself. |
+| `http.serve` | Parked. Each connection waits on its own socket with its own waker, a `Bell` (`server.rs`), which puts the connection on the server's list and wakes the task in `Next`. That task goes on with the connections on the list and no others. It waits there for the program's shutdown too (`Ending`, `ask.rs`). Their times are one ordered map, whose first ends the wait of `Next`. The task that answers a request goes on with its connection itself. |
 | The HTTP client | Parked: on the socket for a handshake, a head, a body and a proxy (`Flight::wait`, `flight.rs`; `Tunnel::wait`, `proxy.rs`), and on the pool for a connection that another request has (`Pool::wait`, `pool.rs`). |
 | HTTP/2, either end | Parked. All that wait for a connection are listed with it, and `h2` and the socket have one waker, which wakes them all (`http2.rs`). Each looks at its own stream. |
 | A WebSocket | Parked on the socket, or on the socket's turn when another task reads or writes (`Socket::wait`, `websocket.rs`). Its pings are a timer on the poller's thread (`poller::every`). |
@@ -191,11 +191,11 @@ nothing more.
 
 - **The virtual clock** stands still while a task waits for a socket, as Go's
   does, and such a wait is no deadlock. `Scheduler` counts those waits
-  (`outside`). `nomi-cli/tests/sockets.rs` holds both, over HTTP, TLS and
+  (`outside`). `nomi-cli/tests/sockets/waits.rs` holds both, over HTTP, TLS and
   WebSockets too.
 - **A wait that is canceled or timed out** drops its operation, which takes the
   waker off the socket's list. The tests in `nomi-host/src/sockets.rs` hold it,
-  and `nomi-cli/tests/sockets.rs` has a program go on after each.
+  and `nomi-cli/tests/sockets/waits.rs` has a program go on after each.
 - **A look comes after the listing.** A task is listed with what it waits for, and
   then looks once more, so a wake between the two is not lost. A socket does that
   in `Line::wait`.
