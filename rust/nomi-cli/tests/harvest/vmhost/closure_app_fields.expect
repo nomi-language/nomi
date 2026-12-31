@@ -1,0 +1,725 @@
+# Programs that tests of the Go compiler and engine ran, and what each prints.
+# rust/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 16
+declared-cases 1
+failing 0
+C TestClosureAppFields_AFunctionValueKeepsTheFieldsWhereItIsMade@1ce40793
+A run main.nomi
+E 0
+N 0
+H 578158dbfd452302accc4bcdf0241ea546d77b26d027248efdc556f70a6996b9
+S -- main.nomi 702 --
+S import
+S     std::io
+S     std::tasks.Task
+S end
+S
+S struct App
+S     label:   String
+S     workers: ConcurrentScope
+S end
+S
+S fn boot(startup: Startup) -> Result<App, String>
+S     Ok(App{label: "base", workers: Startup.scope(startup)})
+S end
+S
+S fn label() -> String
+S     App.label
+S end
+S
+S fn tagged(prefix: String) -> String
+S     "${prefix} ${App.label}"
+S end
+S
+S fn in_task(body: () -> String) -> String
+S     concurrent scope
+S         Task.await(Task.spawn(scope, body))
+S     end
+S end
+S
+S fn partial() -> (String) -> String
+S     with App.label = "partial"
+S     tagged
+S end
+S
+S fn capture() -> (Int) -> String
+S     with App.label = "capture"
+S     fn x -> "${x} ${label()}"
+S end
+S
+S fn main()
+S     io.print(partial()("p"))
+S     io.print(capture()(7))
+S end
+S
+S
+T p partial
+T 7 capture
+T
+C TestClosureAppFields_AFunctionValueKeepsTheFieldsWhereItIsMade@3dedf28a
+A run main.nomi
+E 0
+N 0
+H 9ccbd3f1b19a1cdfd8d7c6ae48e9e822e2345f5be1a6187b19e41486c6941004
+S -- main.nomi 670 --
+S import
+S     std::io
+S     std::tasks.Task
+S end
+S
+S struct App
+S     label:   String
+S     workers: ConcurrentScope
+S end
+S
+S fn boot(startup: Startup) -> Result<App, String>
+S     Ok(App{label: "base", workers: Startup.scope(startup)})
+S end
+S
+S fn label() -> String
+S     App.label
+S end
+S
+S fn tagged(prefix: String) -> String
+S     "${prefix} ${App.label}"
+S end
+S
+S fn in_task(body: () -> String) -> String
+S     concurrent scope
+S         Task.await(Task.spawn(scope, body))
+S     end
+S end
+S
+S fn made() -> () -> String
+S     with App.label = "made"
+S     fn -> label()
+S end
+S
+S fn call(read: () -> String) -> String
+S     read()
+S end
+S
+S fn main()
+S     read = made()
+S     with App.label = "caller"
+S     io.print(call(read))
+S end
+S
+S
+T made
+T
+C TestClosureAppFields_AFunctionValueKeepsTheFieldsWhereItIsMade@42e264c2
+A run main.nomi
+E 0
+N 0
+H 61c8bb070e1d3e92095f8058d0ac96f5be984b0a8cb0421eb672742c45d51def
+S -- main.nomi 564 --
+S import
+S     std::io
+S     std::tasks.Task
+S end
+S
+S struct App
+S     label:   String
+S     workers: ConcurrentScope
+S end
+S
+S fn boot(startup: Startup) -> Result<App, String>
+S     Ok(App{label: "base", workers: Startup.scope(startup)})
+S end
+S
+S fn label() -> String
+S     App.label
+S end
+S
+S fn tagged(prefix: String) -> String
+S     "${prefix} ${App.label}"
+S end
+S
+S fn in_task(body: () -> String) -> String
+S     concurrent scope
+S         Task.await(Task.spawn(scope, body))
+S     end
+S end
+S
+S fn main()
+S     read = fn -> label()
+S     with App.label = "caller"
+S     io.print(read())
+S     io.print(label())
+S end
+S
+S
+T base
+T caller
+T
+C TestClosureAppFields_AFunctionValueKeepsTheFieldsWhereItIsMade@4b403c2f
+A run main.nomi
+E 0
+N 0
+H ed88bbfac8795e2f0875d383ee00589373760277986a3154ce8daeaea4913fcb
+S -- main.nomi 612 --
+S import
+S     std::io
+S     std::tasks.Task
+S end
+S
+S struct App
+S     label:   String
+S     workers: ConcurrentScope
+S end
+S
+S fn boot(startup: Startup) -> Result<App, String>
+S     Ok(App{label: "base", workers: Startup.scope(startup)})
+S end
+S
+S fn label() -> String
+S     App.label
+S end
+S
+S fn tagged(prefix: String) -> String
+S     "${prefix} ${App.label}"
+S end
+S
+S fn in_task(body: () -> String) -> String
+S     concurrent scope
+S         Task.await(Task.spawn(scope, body))
+S     end
+S end
+S
+S fn greeter() -> () -> String
+S     with App.label = "psst"
+S     io.print(label())
+S     fn -> label()
+S end
+S
+S fn main()
+S     later = greeter()
+S     io.print(later())
+S end
+S
+S
+T psst
+T psst
+T
+C TestClosureAppFields_AFunctionValueKeepsTheFieldsWhereItIsMade@78bf8020
+A run main.nomi
+E 0
+N 0
+H 370a8c04b8a65bb4494275eec227f1b694db04c76da6b0b8ae88ed1ab19790a3
+S -- main.nomi 615 --
+S import
+S     std::io
+S     std::tasks.Task
+S end
+S
+S struct App
+S     label:   String
+S     workers: ConcurrentScope
+S end
+S
+S fn boot(startup: Startup) -> Result<App, String>
+S     Ok(App{label: "base", workers: Startup.scope(startup)})
+S end
+S
+S fn label() -> String
+S     App.label
+S end
+S
+S fn tagged(prefix: String) -> String
+S     "${prefix} ${App.label}"
+S end
+S
+S fn in_task(body: () -> String) -> String
+S     concurrent scope
+S         Task.await(Task.spawn(scope, body))
+S     end
+S end
+S
+S fn nested() -> () -> String
+S     with App.label = "nested"
+S
+S     fn inner() -> String
+S         label()
+S     end
+S
+S     inner
+S end
+S
+S fn main()
+S     io.print(nested()())
+S end
+S
+S
+T nested
+T
+C TestClosureAppFields_AFunctionValueKeepsTheFieldsWhereItIsMade@798e1f2f
+A run main.nomi
+E 0
+N 0
+H def554c73a54b463807f0fe747c8c11e5e31696852f689258aa104dda3dc6cd7
+S -- main.nomi 563 --
+S import
+S     std::io
+S     std::tasks.Task
+S end
+S
+S struct App
+S     label:   String
+S     workers: ConcurrentScope
+S end
+S
+S fn boot(startup: Startup) -> Result<App, String>
+S     Ok(App{label: "base", workers: Startup.scope(startup)})
+S end
+S
+S fn label() -> String
+S     App.label
+S end
+S
+S fn tagged(prefix: String) -> String
+S     "${prefix} ${App.label}"
+S end
+S
+S fn in_task(body: () -> String) -> String
+S     concurrent scope
+S         Task.await(Task.spawn(scope, body))
+S     end
+S end
+S
+S fn main()
+S     task = Task.spawn(App.workers, fn -> io.print("supervised ${label()}"))
+S     Task.await(task)
+S end
+S
+S
+T supervised base
+T
+C TestClosureAppFields_AFunctionValueKeepsTheFieldsWhereItIsMade@7d788821
+A run main.nomi
+E 0
+N 0
+H fcb8bd7aeef0559e13d60b67cd7eab4205013f5fa0b4f33d770c5847ec2b6aba
+S -- main.nomi 707 --
+S import
+S     std::io
+S     std::tasks.Task
+S end
+S
+S struct App
+S     label:   String
+S     workers: ConcurrentScope
+S end
+S
+S fn boot(startup: Startup) -> Result<App, String>
+S     Ok(App{label: "base", workers: Startup.scope(startup)})
+S end
+S
+S fn label() -> String
+S     App.label
+S end
+S
+S fn tagged(prefix: String) -> String
+S     "${prefix} ${App.label}"
+S end
+S
+S fn in_task(body: () -> String) -> String
+S     concurrent scope
+S         Task.await(Task.spawn(scope, body))
+S     end
+S end
+S
+S fn made() -> () -> String
+S     with App.label = "made"
+S     fn -> label()
+S end
+S
+S fn main()
+S     read = made()
+S     begin
+S         with App.label = "deferring"
+S         defer io.print("deferred ${read()} ${label()}")
+S         io.print("body ${read()}")
+S     end
+S end
+S
+S
+T body made
+T deferred made deferring
+T
+C TestClosureAppFields_AFunctionValueKeepsTheFieldsWhereItIsMade@9afbf919
+A run main.nomi
+E 0
+N 0
+H f0bfeeee06c79d5c00f363f0ae5142e5be33bbdfb5d1b0ebb9ec3944a1ef2de2
+S -- main.nomi 574 --
+S import
+S     std::io
+S     std::tasks.Task
+S end
+S
+S struct App
+S     label:   String
+S     workers: ConcurrentScope
+S end
+S
+S fn boot(startup: Startup) -> Result<App, String>
+S     Ok(App{label: "base", workers: Startup.scope(startup)})
+S end
+S
+S fn label() -> String
+S     App.label
+S end
+S
+S fn tagged(prefix: String) -> String
+S     "${prefix} ${App.label}"
+S end
+S
+S fn in_task(body: () -> String) -> String
+S     concurrent scope
+S         Task.await(Task.spawn(scope, body))
+S     end
+S end
+S
+S fn main()
+S     got = begin
+S         with App.label = "spawned"
+S         in_task(fn -> label())
+S     end
+S     io.print(got)
+S end
+S
+S
+T spawned
+T
+C TestClosureAppFields_AFunctionValueKeepsTheFieldsWhereItIsMade@9fe781c6
+A run main.nomi
+E 0
+N 0
+H 70a00c86f02138c2905a0adeaa8e37076a09e94b36bc3f571b9f37e776072ad5
+S -- main.nomi 654 --
+S import
+S     std::io
+S     std::tasks.Task
+S end
+S
+S struct App
+S     label:   String
+S     workers: ConcurrentScope
+S end
+S
+S fn boot(startup: Startup) -> Result<App, String>
+S     Ok(App{label: "base", workers: Startup.scope(startup)})
+S end
+S
+S fn label() -> String
+S     App.label
+S end
+S
+S fn tagged(prefix: String) -> String
+S     "${prefix} ${App.label}"
+S end
+S
+S fn in_task(body: () -> String) -> String
+S     concurrent scope
+S         Task.await(Task.spawn(scope, body))
+S     end
+S end
+S
+S fn made() -> () -> String
+S     with App.label = "made"
+S     fn -> label()
+S end
+S
+S fn main()
+S     read = made()
+S     io.print(read())
+S     with App.label = "later"
+S     io.print(read())
+S     io.print(label())
+S end
+S
+S
+T made
+T made
+T later
+T
+C TestClosureAppFields_AFunctionValueKeepsTheFieldsWhereItIsMade@a37bf63e
+A run main.nomi
+E 0
+N 0
+H 1b47eeb14fafb7fcb70a8bebbbc5ef25c2b81770088b0489486eef9a26b0a710
+S -- main.nomi 561 --
+S import
+S     std::io
+S     std::tasks.Task
+S end
+S
+S struct App
+S     label:   String
+S     workers: ConcurrentScope
+S end
+S
+S fn boot(startup: Startup) -> Result<App, String>
+S     Ok(App{label: "base", workers: Startup.scope(startup)})
+S end
+S
+S fn label() -> String
+S     App.label
+S end
+S
+S fn tagged(prefix: String) -> String
+S     "${prefix} ${App.label}"
+S end
+S
+S fn in_task(body: () -> String) -> String
+S     concurrent scope
+S         Task.await(Task.spawn(scope, body))
+S     end
+S end
+S
+S fn named() -> () -> String
+S     with App.label = "named"
+S     label
+S end
+S
+S fn main()
+S     io.print(named()())
+S end
+S
+S
+T named
+T
+C TestClosureAppFields_AFunctionValueKeepsTheFieldsWhereItIsMade@aa3f7d87
+A run main.nomi
+E 0
+N 0
+H 44efc25672295552a48e1c6375c34f23abcf571b86e207b2418626bc06bc11fc
+S -- main.nomi 621 --
+S import
+S     std::io
+S     std::tasks.Task
+S end
+S
+S struct App
+S     label:   String
+S     workers: ConcurrentScope
+S end
+S
+S fn boot(startup: Startup) -> Result<App, String>
+S     Ok(App{label: "base", workers: Startup.scope(startup)})
+S end
+S
+S fn label() -> String
+S     App.label
+S end
+S
+S fn tagged(prefix: String) -> String
+S     "${prefix} ${App.label}"
+S end
+S
+S fn in_task(body: () -> String) -> String
+S     concurrent scope
+S         Task.await(Task.spawn(scope, body))
+S     end
+S end
+S
+S fn piped() -> Iter<String>
+S     with App.label = "piped"
+S     ["a", "b"] |> Iter.map(fn x -> "${x} ${label()}")
+S end
+S
+S fn main()
+S     io.print(piped() |> Iter.to_list())
+S end
+S
+S
+T [a piped, b piped]
+T
+C TestClosureAppFields_AFunctionValueKeepsTheFieldsWhereItIsMade@b7cf2d7e
+A run main.nomi
+E 0
+N 0
+H 9ccbd3f1b19a1cdfd8d7c6ae48e9e822e2345f5be1a6187b19e41486c6941004
+S -- main.nomi 620 --
+S import
+S     std::io
+S     std::tasks.Task
+S end
+S
+S struct App
+S     label:   String
+S     workers: ConcurrentScope
+S end
+S
+S fn boot(startup: Startup) -> Result<App, String>
+S     Ok(App{label: "base", workers: Startup.scope(startup)})
+S end
+S
+S fn label() -> String
+S     App.label
+S end
+S
+S fn tagged(prefix: String) -> String
+S     "${prefix} ${App.label}"
+S end
+S
+S fn in_task(body: () -> String) -> String
+S     concurrent scope
+S         Task.await(Task.spawn(scope, body))
+S     end
+S end
+S
+S fn made() -> () -> String
+S     with App.label = "made"
+S     fn -> label()
+S end
+S
+S fn main()
+S     body = made()
+S     with App.label = "spawner"
+S     io.print(in_task(body))
+S end
+S
+S
+T made
+T
+C TestClosureAppFields_ASetupClosureKeepsTheSetupsFields@d65d219d
+A test --all --timeout 0 setup_test.nomi
+E 0
+N 1
+H 0cecf835f542b856ff9914e00cb88f93d35a91883eec36ecb36702b8152b3566
+S -- setup_test.nomi 448 --
+S struct App
+S     label: String
+S end
+S
+S fn boot(_startup: Startup) -> Result<App, String>
+S     Ok(App{label: "base"})
+S end
+S
+S fn label() -> String
+S     App.label
+S end
+S
+S fn main()
+S end
+S
+S group "setup closures"
+S     boot boot(Startup.new())
+S
+S     setup begin
+S         fn -> label()
+S     end
+S
+S     test "the test's with does not reach the setup's closure", read
+S         with App.label = "test"
+S         assert label() == "test"
+S         assert read() == "base"
+S     end
+S end
+S
+S
+T ok setup_test.nomi :: setup closures / the test's with does not reach the setup's closure
+T test result: ok. 1 passed, 0 failed
+T
+C TestClosureAppFields_WhatKeepsNothing@2202a67a
+A run main.nomi
+E 0
+N 0
+H b3ce6588487ea66cc7ed9872ecf4dd24b2643e5abc4f7b1d22d423f89bce4be7
+S -- main.nomi 510 --
+S import std::io
+S
+S struct App
+S     label: String
+S end
+S
+S fn boot(_startup: Startup) -> Result<App, String>
+S     Ok(App{label: "base"})
+S end
+S
+S struct Labels
+S     items: List<String>
+S end
+S
+S impl Iter<String> for Labels
+S     fn each_while?(labels: Labels, yield: (String) -> Bool) -> Bool
+S         labels.items |> Iter.each_while?(fn i -> yield("${i} ${App.label}"))
+S     end
+S end
+S
+S fn source() -> Iter<String>
+S     with App.label = "source"
+S     Labels{items: ["a", "b"]}
+S end
+S
+S fn main()
+S     io.print(source() |> Iter.to_list())
+S end
+S
+S
+T [a base, b base]
+T
+C TestClosureAppFields_WhatKeepsNothing@88a6a74e
+A run main.nomi
+E 0
+N 0
+H 4610ed851aa1ff506cac90a37037ca7c43239deede173a275b6957067cf7a798
+S -- main.nomi 286 --
+S import std::io
+S
+S struct App
+S     label: String
+S     read:  () -> String
+S end
+S
+S fn label() -> String
+S     App.label
+S end
+S
+S fn boot(_startup: Startup) -> Result<App, String>
+S     Ok(App{label: "base", read: fn -> label()})
+S end
+S
+S fn main()
+S     with App.label = "caller"
+S     io.print(App.read())
+S end
+S
+S
+T caller
+T
+C TestClosureAppFields_WhatKeepsNothing@ee07e5a4
+A run main.nomi
+E 0
+N 0
+H 4610ed851aa1ff506cac90a37037ca7c43239deede173a275b6957067cf7a798
+S -- main.nomi 264 --
+S import std::io
+S
+S struct App
+S     label: String
+S end
+S
+S fn label() -> String
+S     App.label
+S end
+S
+S fn boot(_startup: Startup) -> Result<App, String>
+S     Ok(App{label: "base"})
+S end
+S
+S once read = fn -> label()
+S
+S fn main()
+S     with App.label = "caller"
+S     io.print(read())
+S end
+S
+S
+T caller
+T

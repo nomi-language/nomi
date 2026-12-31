@@ -1,0 +1,95 @@
+# Programs that tests of the Go compiler and engine ran, and what each prints.
+# rust/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 2
+declared-cases 2
+failing 0
+C TestBlockImport_DoesNotReachOtherBodies@de8e1927
+A run main.nomi
+E 1
+N 0
+H da8cd0161c6159497b6af6fd7531c42e930f252c231ebf69db45b14e747badb7
+S -- main.nomi 212 --
+S fn millis() -> Int
+S   import std::duration.Duration
+S   Duration.seconds(2) |> Duration.as_millis()
+S end
+S
+S fn leaked() -> Int
+S   Duration.seconds(1) |> Duration.as_millis()
+S end
+S
+S fn main()
+S   _ = millis() + leaked()
+S end
+S
+S
+T --- stderr ---
+T error: undefined type or variant 'Duration'
+T  --> main.nomi:7:26
+T   |
+T 7 |   Duration.seconds(1) |> Duration.as_millis()
+T   |                          ^^^^^^^^
+T   = help: import `std::duration.Duration`
+T
+T error: undefined type or variant 'Duration'
+T  --> main.nomi:7:3
+T   |
+T 7 |   Duration.seconds(1) |> Duration.as_millis()
+T   |   ^^^^^^^^
+T   = help: import `std::duration.Duration`
+T
+C TestBlockImport_UserBodiesAndTests@172c6763
+A test --all --timeout 0 main.nomi
+E 0
+N 2
+H 8938c161477aa8128c75d934f0ea1b88a9646db44860099a97d50570c1fc2751
+S -- main.nomi 793 --
+S fn millis() -> Int
+S   import std::duration.Duration
+S   Duration.seconds(2) |> Duration.as_millis()
+S end
+S
+S fn less?() -> Bool
+S   import std::comparable.Ordering.{Less}
+S   Int.compare(1, 2) == Less
+S end
+S
+S fn shout(message: String)
+S   import std::io.print
+S
+S   print(String.uppercase(message))
+S end
+S
+S /// Three.
+S //! import std::duration.Duration
+S //!
+S //! assert Duration.minutes(1) |> Duration.as_seconds() == three() * 20
+S fn three() -> Int
+S   3
+S end
+S
+S fn main()
+S   import std::io
+S   io.print(Int.to_string(millis()))
+S   io.print(Bool.to_string(less?()))
+S   shout("hi")
+S end
+S
+S test "a test block imports"
+S   import std::duration.Duration as D
+S   inner = begin
+S     import std::duration.Duration
+S     Duration.seconds(1) |> Duration.as_millis()
+S   end
+S   assert inner == 1000
+S   assert D.minutes(1) |> D.as_seconds() == 60
+S end
+S
+S
+T ok main.nomi :: three //! test lines 18-20
+T ok main.nomi :: a test block imports
+T test result: ok. 2 passed, 0 failed
+T

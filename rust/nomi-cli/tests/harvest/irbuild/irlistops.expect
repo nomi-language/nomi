@@ -1,0 +1,72 @@
+# Programs that tests of the Go compiler and engine ran, and what each prints.
+# rust/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 2
+declared-cases 0
+failing 0
+C TestIRListOps_EmptyTailAndPersistence@11472f89
+A run main.nomi
+E 0
+N 0
+H a27de85fb1b30220cffafd636ca00fd436ccdc72acb56d2069f4672beaac36dd
+S -- main.nomi 336 --
+S import std::io
+S fn main()
+S   xs = [1, 2]
+S   empty: List<Int> = []
+S   io.inspect(List.first(xs))
+S   io.inspect(List.first(empty))
+S   io.inspect(List.tail(xs))
+S   io.inspect(List.tail([1]))
+S   io.inspect(List.tail(empty))
+S   io.inspect(List.concat(xs, [3]))
+S   io.inspect(List.concat([], xs))
+S   io.inspect(List.concat(xs, []))
+S   io.inspect(xs)
+S end
+S
+S
+T Some(1)
+T None
+T Some([2])
+T Some([])
+T None
+T [1, 2, 3]
+T [1, 2]
+T [1, 2]
+T [1, 2]
+T
+C TestIRListOps_NestedPayloadAndEvaluationOrder@0fcba421
+A run main.nomi
+E 0
+N 0
+H 64f263fd15afcca5c1d4887be687e6ce3b740fd8a682b268f787883912606b95
+S -- main.nomi 432 --
+S import std::io
+S fn source(label: String, value: Int) -> List<Int>
+S   io.print(label)
+S   [value]
+S end
+S fn first_tail(nested: List<List<Int>>) -> Option<List<Int>>
+S   case List.first(nested)
+S     Some(xs) -> List.tail(xs)
+S     None -> None
+S   end
+S end
+S fn main()
+S   io.inspect(List.concat(source("left", 1), source("right", 2)))
+S   nested = [[1, 2], [3]]
+S   io.inspect(first_tail(nested))
+S   read = fn -> List.first(nested)
+S   io.inspect(read())
+S end
+S
+S
+T left
+T right
+T [1, 2]
+T Some([2])
+T Some([1, 2])
+T

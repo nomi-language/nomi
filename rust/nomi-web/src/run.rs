@@ -83,8 +83,7 @@ pub struct Made {
 }
 
 fn load_entry(path: &Path, is_alone: bool) -> Result<Loaded, Unmade> {
-    let std = shared().map_err(|why| Unmade::Other(format!("{why:?}")))?;
-    let loaded = load::starting_in(std, &[path.to_path_buf()], &reading(false));
+    let loaded = load::starting_in(shared(), &[path.to_path_buf()], &reading(false));
     let loaded = loaded.map(|mut loaded| {
         loaded.sources.is_loose = is_alone;
         loaded

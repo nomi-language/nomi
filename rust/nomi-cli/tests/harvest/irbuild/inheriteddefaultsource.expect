@@ -1,0 +1,133 @@
+# Programs that tests of the Go compiler and engine ran, and what each prints.
+# rust/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 3
+declared-cases 0
+failing 0
+C TestInheritedDefault_ReadsTheDeclaringFilesFacts@29ec39ce
+A run main.nomi
+E 0
+N 0
+H dcb75fb7f2e05ad2d6f2378ad05c2d7ddd898d9043bd37d598212e8487adf7ba
+S -- lib.nomi 194 --
+S pub struct Point
+S     x: Int
+S     y: Int
+S end
+S
+S pub interface Powered
+S     fn label(w: self) -> String
+S
+S     fn origin(w: self) -> Point
+S         {x: 7, y: String.length(Powered.label(w))}
+S     end
+S end
+S
+S -- main.nomi 266 --
+S import
+S     std::io
+S     lib.{Powered, Point}
+S end
+S
+S struct Widget
+S     name: String
+S end
+S
+S impl Powered for Widget
+S     fn label(w: Widget) -> String
+S         w.name
+S     end
+S end
+S
+S fn main()
+S     p: Point = Powered.origin(Widget{name: "abc"})
+S     io.print("${p.x},${p.y}")
+S end
+S
+S
+T 7,3
+T
+C TestInheritedDefault_ReadsTheDeclaringFilesFacts@453ee9fe
+A run main.nomi
+E 0
+N 0
+H 1f705eeac6b4ea5568d094ae63c5a9ceb390730a2a12f8b410c3c277c045123f
+S -- lib.nomi 156 --
+S pub interface Powered
+S     fn label(w: self) -> String
+S
+S     fn shout(w: self)
+S         import std::io.print
+S         print(Powered.label(w) + "!")
+S     end
+S end
+S
+S -- main.nomi 193 --
+S import lib.Powered
+S
+S struct Widget
+S     name: String
+S end
+S
+S impl Powered for Widget
+S     fn label(w: Widget) -> String
+S         w.name
+S     end
+S end
+S
+S fn main()
+S     Powered.shout(Widget{name: "w"})
+S end
+S
+S
+T w!
+T
+C TestInheritedDefault_ReadsTheDeclaringFilesFacts@c3bbd2c5
+A run main.nomi
+E 0
+N 0
+H 7db20387d21b638edf55f0088bd3e8ff0163cc8a24e47dfeea3fc7f9d162697e
+S -- lib.nomi 162 --
+S import main.App
+S
+S pub interface Powered
+S     fn label(w: self) -> String
+S
+S     fn greet(w: self) -> String
+S         App.greeting + " " + Powered.label(w)
+S     end
+S end
+S
+S -- main.nomi 350 --
+S import
+S     std::io
+S     lib.Powered
+S end
+S
+S pub struct App
+S     greeting: String
+S end
+S
+S fn boot(_startup: Startup) -> Result<App, String>
+S     Ok(App{greeting: "hello"})
+S end
+S
+S struct Widget
+S     name: String
+S end
+S
+S impl Powered for Widget
+S     fn label(w: Widget) -> String
+S         w.name
+S     end
+S end
+S
+S fn main()
+S     io.print(Powered.greet(Widget{name: "w"}))
+S end
+S
+S
+T hello w
+T

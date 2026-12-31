@@ -1,0 +1,78 @@
+# Programs that tests of the Go compiler and engine ran, and what each prints.
+# rust/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 2
+declared-cases 0
+failing 0
+C TestIRInterfaceCall_BesideAFunctionMapFieldRuns@305ff6ee
+A run main.nomi
+E 0
+N 0
+H 43352745d4166183efa214d56d36aa84ee6ae0998f77ac21f8ed9c73f68e22a3
+S -- main.nomi 376 --
+S import std::io
+S type Token end
+S struct Point
+S     x: Int
+S end
+S struct Outer
+S   p: List<Point>
+S   hooks: Map<String, (Int) -> Int> = {}
+S end
+S interface Named
+S     fn name(value: self) -> String
+S end
+S impl Named for Token
+S     fn name(value: Token) -> String
+S         _ = value
+S         "token"
+S     end
+S end
+S fn main()
+S     io.print(Named.name(Token))
+S     io.inspect(Outer{p: [Point{x: 1}]})
+S end
+S
+S
+T token
+T Outer{p: [Point{x: 1}], hooks: {}}
+T
+C TestIRInterfaceCall_ErasedReceiverDispatches@a89800ed
+A run main.nomi
+E 0
+N 0
+H 24daeab17e0711a8804fcf387991403599a43b47b97877936ecb861da5ae3112
+S -- main.nomi 453 --
+S import std::io
+S type Token end
+S struct Box
+S     n: Int
+S end
+S interface Named
+S     fn name(value: self) -> String
+S end
+S impl Named for Token
+S     fn name(value: Token) -> String
+S         _ = value
+S         "token"
+S     end
+S end
+S impl Named for Box
+S     fn name(value: Box) -> String
+S         "box " + Int.to_string(value.n)
+S     end
+S end
+S fn describe(value: Named) -> String
+S     Named.name(value)
+S end
+S fn main()
+S  io.print(describe(Token))
+S  io.print(describe(Box{n: 2}))
+S end
+S
+S
+T token
+T box 2
+T

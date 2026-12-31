@@ -1,0 +1,217 @@
+# Programs that tests of the Go compiler and engine ran, and what each prints.
+# rust/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 5
+declared-cases 0
+failing 0
+C TestTargetTyped_EqualToTheNamedLiteral@002f0fde
+A run main.nomi
+E 0
+N 0
+H 10c9c66a8789e3fc33fecdf5f6ab10fa3b289aa5707025684ff944edb10b1ee0
+S -- main.nomi 278 --
+S import std::io
+S
+S struct Point
+S   x: Int
+S   y: Int
+S end
+S
+S derive Display for Point
+S
+S fn main()
+S   a: Point = {x: 1, y: 2}
+S   b = Point{x: 1, y: 2}
+S   io.print(a == b)
+S   io.print(a)
+S   io.print(b)
+S   points: Set<Point> = Set[{x: 1, y: 2}, Point{x: 1, y: 2}]
+S   io.print(Set.size(points))
+S end
+S
+S
+T True
+T Point{x: 1, y: 2}
+T Point{x: 1, y: 2}
+T 1
+T
+C TestTargetTyped_EveryPositionBuildsTheNominalStruct@d5b72010
+A run main.nomi
+E 0
+N 0
+H 939ff6b488edddfe908a0b7822212359ad2d4def524672fe272c8d1c31335e07
+S -- main.nomi 1064 --
+S import std::io
+S
+S struct Address
+S   street: String
+S   city: String
+S   zip: String = "00000"
+S end
+S
+S struct Person
+S   name: String
+S   address: Address
+S end
+S
+S once office: Address = {street: "2 Once", city: "Leeds"}
+S
+S fn home() -> Address
+S     {street: "3 Ret", city: "York"}
+S end
+S
+S fn city(a: Address) -> String
+S     a.city
+S end
+S
+S fn pick(n: Int) -> Address
+S   case n
+S     0 -> {street: "a", city: "Zero"}
+S     _ -> {street: "b", city: "Many"}
+S   end
+S end
+S
+S fn main()
+S   a: Address = {street: "1 Main", city: "Bath"}
+S   io.inspect(a)
+S   io.inspect(Person{name: "Ada", address: {street: "1 Main", city: "Bath"}})
+S   p: Person = {name: "Bo", address: a}
+S   io.inspect(p)
+S   people: List<Person> = [{name: "Cy", address: {street: "4 List", city: "Hull"}}]
+S   io.inspect(people)
+S   io.inspect(home())
+S   io.inspect(office)
+S   io.print(city({street: "5 Arg", city: "Ely"}))
+S   io.inspect(pick(0))
+S   io.inspect(pick(1))
+S   by_name: Map<String, Address> = {"x" => {street: "6 Map", city: "Wells"}}
+S   io.inspect(by_name)
+S   some: Option<Address> = Some({street: "7 Some", city: "Ripon"})
+S   io.inspect(some)
+S end
+S
+S
+T Address{street: "1 Main", city: "Bath", zip: "00000"}
+T Person{name: "Ada", address: Address{street: "1 Main", city: "Bath", zip: "00000"}}
+T Person{name: "Bo", address: Address{street: "1 Main", city: "Bath", zip: "00000"}}
+T [Person{name: "Cy", address: Address{street: "4 List", city: "Hull", zip: "00000"}}]
+T Address{street: "3 Ret", city: "York", zip: "00000"}
+T Address{street: "2 Once", city: "Leeds", zip: "00000"}
+T Ely
+T Address{street: "a", city: "Zero", zip: "00000"}
+T Address{street: "b", city: "Many", zip: "00000"}
+T {"x" => Address{street: "6 Map", city: "Wells", zip: "00000"}}
+T Some(Address{street: "7 Some", city: "Ripon", zip: "00000"})
+T
+C TestTargetTyped_GenericStruct@43e9d0a4
+A run main.nomi
+E 0
+N 0
+H fb3490f4e022c01f05c6b42269819bcb489619429513b4411a3993e4db71a003
+S -- main.nomi 265 --
+S import std::io
+S
+S struct Box<T>
+S   item: T
+S end
+S
+S struct Pair
+S   a: Int
+S   b: Int
+S end
+S
+S fn unbox<T>(b: Box<T>) -> T
+S     b.item
+S end
+S
+S fn main()
+S   n: Box<Int> = {item: 3}
+S   io.inspect(n)
+S   io.print(unbox({item: "s"}))
+S   p: Box<Pair> = {item: {a: 1, b: 2}}
+S   io.inspect(p)
+S end
+S
+S
+T Box{item: 3}
+T s
+T Box{item: Pair{a: 1, b: 2}}
+T
+C TestTargetTyped_GenericStructThroughAPayload@8d7726d1
+A run main.nomi
+E 0
+N 0
+H 0c60344511e8c7c1de4a8edef006c9d4b67f79aef8c9a03d33925ac34caaa71c
+S -- main.nomi 606 --
+S import std::io
+S
+S struct P<T>
+S   a: List<T>
+S   b: List<T>
+S end
+S
+S fn pop<T>(xs: List<T>) -> Option<(T, P<T>)>
+S   case xs
+S     [] -> None
+S     [x, ..rest] -> Some((x, {a: rest, b: []}))
+S   end
+S end
+S
+S fn first<T>(xs: List<T>) -> Result<(T, P<Option<T>>), String>
+S   case xs
+S     [] -> Err("empty")
+S     [x, ..] -> Ok((x, {a: [Some(x)], b: [None]}))
+S   end
+S end
+S
+S fn main()
+S   io.inspect(pop([1, 2, 3]))
+S   io.inspect(pop(["s"]))
+S   none: List<Int> = []
+S   io.inspect(pop(none))
+S   io.inspect(first(["a", "b"]))
+S   case pop([4, 5])
+S     Some((x, p)) -> io.print(x + Iter.count(p.a) + Iter.count(p.b))
+S     None -> io.print(0)
+S   end
+S end
+S
+S
+T Some((1, P{a: [2, 3], b: []}))
+T Some(("s", P{a: [], b: []}))
+T None
+T Ok(("a", P{a: [Some("a")], b: [None]}))
+T 5
+T
+C TestTargetTyped_SpreadUpdateStillUpdates@73bc0b8e
+A run main.nomi
+E 0
+N 0
+H dd98f0581427b3479e39c39c40ddddb3d0eed25a182f822f19572391fb694bbb
+S -- main.nomi 370 --
+S import std::io
+S
+S struct Address
+S   street: String
+S   city: String
+S end
+S
+S struct Person
+S   name: String
+S   address: Address
+S end
+S
+S fn main()
+S   ada: Person = {name: "Ada", address: {street: "1 Main", city: "Bath"}}
+S   moved = {..ada, address: {.., city: "NYC"}}
+S   io.inspect(moved)
+S   rebuilt = Person{name: "Bo", address: {street: "2 Main", city: "York"}}
+S   io.inspect(rebuilt)
+S end
+S
+S
+T Person{name: "Ada", address: Address{street: "1 Main", city: "NYC"}}
+T Person{name: "Bo", address: Address{street: "2 Main", city: "York"}}
+T

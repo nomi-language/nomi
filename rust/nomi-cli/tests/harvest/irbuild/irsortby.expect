@@ -1,0 +1,58 @@
+# Programs that tests of the Go compiler and engine ran, and what each prints.
+# rust/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 2
+declared-cases 0
+failing 0
+C TestIRSortBy_KeysStabilityAndNominalKeys@eae1db2b
+A run main.nomi
+E 0
+N 0
+H 57b9b793b009ed43b78d1952eef5dc697fe22df9bd25fd8b7a64c11e214413e8
+S -- main.nomi 497 --
+S import std::io
+S struct Rank
+S   n: Int
+S end
+S derive Comparable for Rank
+S struct Item
+S   label: String
+S   weight: Int
+S end
+S fn main()
+S   items = [Item{label: "b", weight: 2}, Item{label: "a", weight: 1}, Item{label: "c", weight: 2}]
+S   by_weight = items |> Iter.sort_by(fn i -> i.weight)
+S   io.inspect(by_weight |> Iter.map(fn i -> i.label) |> Iter.to_list())
+S   ranks = [Rank{n: 3}, Rank{n: 1}, Rank{n: 2}]
+S   io.inspect(Iter.sort_by(ranks, fn r -> r))
+S   io.inspect([3, 1, 2] |> Iter.sort_by(fn n -> 0 - n))
+S end
+S
+S
+T ["a", "b", "c"]
+T [Rank{n: 1}, Rank{n: 2}, Rank{n: 3}]
+T [3, 2, 1]
+T
+C TestIRSortBy_TourUsersByName@c6a3f424
+A run main.nomi
+E 0
+N 0
+H f1feaa82465a86d0de7d8507de0eae8cb9fe185341895b9cf5254b4a277df66a
+S -- main.nomi 188 --
+S struct User
+S   name: String
+S   age: Int
+S end
+S
+S fn main()
+S   users = [User{name: "Cara", age: 35}, User{name: "Ann", age: 41}]
+S   sorted = users |> Iter.sort_by(fn u -> u.name)
+S
+S   dbg sorted
+S end
+S
+S
+T dbg line 10: sorted = [User{name: "Ann", age: 41}, User{name: "Cara", age: 35}]
+T

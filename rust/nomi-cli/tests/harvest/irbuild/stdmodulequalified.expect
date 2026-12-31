@@ -1,0 +1,291 @@
+# Programs that tests of the Go compiler and engine ran, and what each prints.
+# rust/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 5
+declared-cases 0
+failing 0
+C TestStdModuleQualified_AStdImplBesideALocalInterfaceOfItsName@872290f9
+A run main.nomi
+E 0
+N 0
+H 6e73f6471d65f06b16d2eaae0795b2ca18356fcbc0765e7c6512b16e2b9904bb
+S -- main.nomi 175 --
+S import
+S   std::io
+S   std::json
+S end
+S interface ToJson
+S   fn to_json(value: self) -> String
+S end
+S fn main()
+S   io.print(json.ToJson.to_json(5))
+S   io.print(json.ToJson.to_json("x"))
+S end
+S
+T 5
+T "x"
+T
+C TestStdModuleQualified_InterfaceBesideALocalTypeOfItsName@52799878
+A run main.nomi
+E 0
+N 0
+H ebfa098dfb9522b662ff918ef72cad9fcbe92b47879438269ccd688c7a06a84d
+S -- main.nomi 1530 --
+S import
+S   std::calendar
+S   std::calendar.Date
+S   std::io
+S   std::json
+S   std::json.Json
+S   stamp
+S end
+S struct DateParts
+S   x: Int
+S end
+S impl calendar.DateParts for DateParts
+S   fn year(p: DateParts) -> Int
+S     p.x
+S   end
+S   fn month(p: DateParts) -> Int
+S     p.x
+S   end
+S   fn day(p: DateParts) -> Int
+S     p.x
+S   end
+S end
+S impl json.FromJson for DateParts
+S   fn from_json(json: Json) -> Result<DateParts, Json.ShapeError>
+S     case json
+S       Json.Int(n) -> Result.Ok(DateParts{x: n})
+S       _ -> Result.Ok(DateParts{x: 0})
+S     end
+S   end
+S end
+S struct ToJson
+S   x: Int
+S end
+S struct FromJson
+S   x: Int
+S end
+S fn years<T>(x: T) -> Int where T: calendar.DateParts
+S   calendar.DateParts.year(x)
+S end
+S fn main()
+S   d = Date`2024-03-05`
+S   io.print(Int.to_string(calendar.DateParts.year(d)))
+S   io.print(Int.to_string(calendar.DateParts.year(DateParts{x: 7})))
+S   io.print(Int.to_string(calendar.DateParts.year(stamp.Stamp{y: 1999})))
+S   io.print(Int.to_string(years(d)))
+S   io.print(Int.to_string(years(DateParts{x: 8})))
+S   [DateParts{x: 5}] |> Iter.map(calendar.DateParts.year) |> Iter.map(Int.to_string) |> String.join(",") |> io.print()
+S   [d] |> Iter.map(calendar.DateParts.year) |> Iter.map(Int.to_string) |> String.join(",") |> io.print()
+S   io.print(json.Json.encode(json.ToJson.to_json(stamp.Stamp{y: 3})))
+S   io.print(json.Json.encode(json.ToJson.to_json(4)))
+S   r: Result<DateParts, Json.ShapeError> = json.FromJson.from_json(Json.Int(9))
+S   io.print(Int.to_string(Result.with_default(r, DateParts{x: 0}).x))
+S   io.print(Int.to_string(ToJson{x: 6}.x + FromJson{x: 4}.x))
+S end
+S -- stamp.nomi 261 --
+S import
+S   std::calendar
+S   std::json.ToJson
+S end
+S pub struct Stamp
+S   y: Int
+S end
+S impl calendar.DateParts for Stamp
+S   fn year(s: Stamp) -> Int
+S     s.y
+S   end
+S   fn month(s: Stamp) -> Int
+S     s.y
+S   end
+S   fn day(s: Stamp) -> Int
+S     s.y
+S   end
+S end
+S derive ToJson for Stamp
+S
+S
+T 2024
+T 7
+T 1999
+T 2024
+T 8
+T 5
+T 2024
+T {"y":3}
+T 4
+T 9
+T 10
+T
+C TestStdModuleQualified_InterfaceCalls@778506a3
+A run main.nomi
+E 0
+N 0
+H cf1e8edfbd7299be1f444bd8dee9fc1dfbd3e7dee38e7e4a7e58e82cdaf816c4
+S -- main.nomi 498 --
+S import
+S   std::display
+S   std::io
+S end
+S struct Point
+S   x: Int
+S end
+S impl Display for Point
+S   fn to_string(p: Point) -> String
+S     "P${p.x}"
+S   end
+S end
+S fn show<T>(x: T) -> String where T: Display
+S   display.Display.to_string(x)
+S end
+S fn main()
+S   io.print(display.Display.to_string(3))
+S   io.print(display.Display.to_string(Point{x: 4}))
+S   d: Display = Point{x: 5}
+S   io.print(display.Display.to_string(d))
+S   io.print(show(6))
+S   [1, 2] |> Iter.map(display.Display.to_string) |> String.join(",") |> io.print()
+S end
+S
+T 3
+T P4
+T P5
+T 6
+T 1,2
+T
+C TestStdModuleQualified_LiteralPrefixes@7b45976f
+A run main.nomi
+E 0
+N 0
+H 1b55bbf6bd126d8e744b62f2b877846494a777cd1aaf035e6d795045629f30f8
+S -- main.nomi 257 --
+S import
+S   std::io
+S   std::json
+S end
+S fn main()
+S   e = json.Json.ShapeError{path: ["a"], expected: "Int", got: "missing"}
+S   io.print(e.expected)
+S   j = json.Json.Obj{"n" => json.Json.Int(1), "l" => json.Json.Arr[json.Json.Null]}
+S   io.print(json.Json.encode(j))
+S end
+S
+T Int
+T {"n":1,"l":[null]}
+T
+C TestStdModuleQualified_TypesResolveByDeclaration@7acdf238
+A run std_module_qualified.nomi
+E 0
+N 0
+H 0485e426aa4f5200ecc60cc4c81b290b9da84a06c46f7e9869a443d92e96a517
+S -- std_module_qualified.nomi 2056 --
+S // Std types named only through their module's qualifier, in a file that
+S // declares its own `Task`, `Actor` and `Error`. The qualifier is
+S // the only spelling left for std's, so each must resolve by the
+S // declaration the analyzer bound it to, not by the bare name.
+S import
+S     std::actors
+S     std::io
+S     std::json
+S     std::random
+S     std::tasks
+S end
+S
+S struct Task
+S     name: String
+S
+S     fn label(t: Task) -> String
+S         "task ${t.name}"
+S     end
+S end
+S
+S struct Actor
+S     id: Int
+S end
+S
+S enum Error
+S     Mine
+S end
+S
+S pub struct App
+S     audit: ConcurrentScope
+S end
+S
+S fn boot(startup: Startup) -> Result<App, String>
+S     Ok(App{
+S         audit: Startup.scope(startup),
+S     })
+S end
+S
+S fn twice(n: Int) -> Int
+S     n * 2
+S end
+S
+S fn describe(e: random.Error) -> String
+S     case e
+S         random.Error.OsEntropy{reason:}       -> "entropy: ${reason}"
+S         random.Error.InvalidWeight{weight: w} -> "weight: ${w}"
+S         _                                     -> "other"
+S     end
+S end
+S
+S fn mine(e: Error) -> String
+S     case e
+S         Error.Mine -> "my error"
+S     end
+S end
+S
+S fn main()
+S     io.print(Task.label(Task{name: "mine"}))
+S     io.print(Actor{id: 3}.id)
+S     io.print(mine(Error.Mine))
+S
+S     n =
+S         concurrent scope
+S             t: tasks.Task<Int> = tasks.Task.spawn(scope, fn -> 20 + 1)
+S             twice(tasks.Task.await(t))
+S         end
+S
+S     io.print(n)
+S
+S     greeting =
+S         concurrent scope
+S             a: actors.Actor<String> = actors.Actor.new(scope, "hi")
+S             must actors.Actor.get(a, fn s -> Some(s))
+S         end
+S
+S     io.print(greeting)
+S
+S     audited: tasks.Task<Unit> = tasks.Task.spawn(App.audit, fn ->
+S         io.print("background")
+S     end)
+S
+S     concurrent _scope
+S         _ = tasks.Task.outcome(audited)
+S         Unit
+S     end
+S
+S     io.print(describe(random.Error.OsEntropy{reason: "x"}))
+S     io.print(describe(random.Error.InvalidWeight{weight: 0.5}))
+S     io.print(describe(random.Error.ZeroWeightTotal))
+S     io.print(Display.to_string(random.Error.OsEntropy{reason: "a"}))
+S     io.print(json.Json.encode(json.Json.Arr([json.Json.Int(3), json.Json.Null])))
+S end
+S
+S
+T task mine
+T 3
+T my error
+T 42
+T Some(hi)
+T background
+T entropy: x
+T weight: 0.5
+T other
+T OS entropy unavailable: a
+T [3,null]
+T

@@ -1,0 +1,457 @@
+# Programs that tests of the Go compiler and engine ran, and what each prints.
+# rust/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 15
+declared-cases 0
+failing 0
+C TestBacktickLiteral_InvalidPatternIsACompileError@076c5ae6
+A run main.nomi
+E 1
+N 0
+H d0b6ea1d7f801a6321eca933415cff2c9991ca901c6dd7792865e9b4bc0e2a8b
+S -- main.nomi 57 --
+S import std::regex.Regex
+S
+S fn main()
+S     _ = Regex`a(`
+S end
+S
+S
+T --- stderr ---
+T error: typed literal Regex`a(` is invalid: error parsing regexp: missing closing ): `a(`
+T  --> main.nomi:4:9
+T   |
+T 4 |     _ = Regex`a(`
+T   |         ^^^^^^^^^
+T
+C TestLiteralWithoutSlots_EffectfulHandlerIsACompileError@24e3fa44
+A run main.nomi
+E 1
+N 0
+H 1d1c501ad37e1a350e5f85605ed662fa84f3e7777d539ca8b52a6d01537f862b
+S -- main.nomi 308 --
+S import
+S     std::io
+S     std::literals.{Fragment, Literal}
+S end
+S
+S struct Loud
+S     n: Int
+S end
+S
+S impl Literal for Loud
+S     fn from_fragments(fragments: List<Fragment<String>>) -> Result<Loud, String>
+S         io.print("building")
+S         Ok(Loud{n: Iter.count(fragments)})
+S     end
+S end
+S
+S fn main()
+S     _ = Loud`x`
+S end
+S
+S
+T --- stderr ---
+T error: typed literal Loud`x` cannot be checked at compile time: its handler has effects (Literal.from_fragments for Loud calls io.print)
+T   --> main.nomi:18:9
+T    |
+T 18 |     _ = Loud`x`
+T    |         ^^^^^^^
+T    = help: a typed literal without `${...}` slots is checked at compile time; to build the value when the program runs, call one of `Loud`'s functions instead, such as its `parse`, and handle its result
+T
+C TestLiteralWithoutSlots_EffectfulHandlerIsACompileError@57dd6e37
+A run main.nomi
+E 0
+N 0
+H efa19f8f1d5ded57870b2f1e3c2ce2e76bacfe57bd8b2461802e9b5c07b74e7e
+S -- main.nomi 323 --
+S import
+S     std::io
+S     std::literals.{Fragment, Literal}
+S end
+S
+S struct Loud
+S     n: Int
+S end
+S
+S impl Literal for Loud
+S     fn from_fragments(fragments: List<Fragment<String>>) -> Result<Loud, String>
+S         io.print("building")
+S         Ok(Loud{n: Iter.count(fragments)})
+S     end
+S end
+S
+S fn main()
+S     s = "x"
+S     _ = Loud"${s}"
+S end
+S
+S
+T building
+T
+C TestLiteralWithoutSlots_EffectfulHandlerIsACompileError@fc388815
+A run main.nomi
+E 1
+N 0
+H 0b1d5bdbb1e2e3e452c769295312ca9a1f6a2ee2a66aa461f835fc4ef1573abd
+S -- main.nomi 308 --
+S import
+S     std::io
+S     std::literals.{Fragment, Literal}
+S end
+S
+S struct Loud
+S     n: Int
+S end
+S
+S impl Literal for Loud
+S     fn from_fragments(fragments: List<Fragment<String>>) -> Result<Loud, String>
+S         io.print("building")
+S         Ok(Loud{n: Iter.count(fragments)})
+S     end
+S end
+S
+S fn main()
+S     _ = Loud"x"
+S end
+S
+S
+T --- stderr ---
+T error: typed literal Loud"x" cannot be checked at compile time: its handler has effects (Literal.from_fragments for Loud calls io.print)
+T   --> main.nomi:18:9
+T    |
+T 18 |     _ = Loud"x"
+T    |         ^^^^^^^
+T    = help: a typed literal without `${...}` slots is checked at compile time; to build the value when the program runs, call one of `Loud`'s functions instead, such as its `parse`, and handle its result
+T
+C TestLiteralWithoutSlots_ErrorIsShownThroughDisplay@4ac40519
+A run main.nomi
+E 1
+N 0
+H 6c77d979c3e5582530dd63f519f88c2a2e786df1447c31fcf8f9044df70b19b2
+S -- main.nomi 88 --
+S import std::calendar.Date
+S
+S fn main()
+S     _ = Date"""
+S         2026-13-04
+S         """
+S end
+S
+S
+T --- stderr ---
+T error: typed literal Date"""…""" is invalid: invalid value: month out of range: 13
+T  --> main.nomi:4:9
+T   |
+T 4 |     _ = Date"""
+T   |         ^^^^^^^ (through line 6)
+T
+C TestLiteralWithoutSlots_ErrorIsShownThroughDisplay@8eb305ee
+A run main.nomi
+E 1
+N 0
+H 93788f798ab7558517069a35d6bea113e2082c27fe6eb9d84e654b2be4d86609
+S -- main.nomi 66 --
+S import std::calendar.Date
+S
+S fn main()
+S     _ = Date`2026-13-04`
+S end
+S
+S
+T --- stderr ---
+T error: typed literal Date`2026-13-04` is invalid: invalid value: month out of range: 13
+T  --> main.nomi:4:9
+T   |
+T 4 |     _ = Date`2026-13-04`
+T   |         ^^^^^^^^^^^^^^^^
+T
+C TestLiteralWithoutSlots_ErrorIsShownThroughDisplay@c573704f
+A run main.nomi
+E 1
+N 0
+H 3de65db86fa0534e8daafb52bf88b809b6d7797520dc08ff2c9ff6d76bef17a0
+S -- main.nomi 66 --
+S import std::calendar.Date
+S
+S fn main()
+S     _ = Date"2026-13-04"
+S end
+S
+S
+T --- stderr ---
+T error: typed literal Date"2026-13-04" is invalid: invalid value: month out of range: 13
+T  --> main.nomi:4:9
+T   |
+T 4 |     _ = Date"2026-13-04"
+T   |         ^^^^^^^^^^^^^^^^
+T
+C TestLiteralWithoutSlots_InALoopIsBuiltOnce@be4f5e29
+A run main.nomi
+E 0
+N 0
+H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+S -- main.nomi 652 --
+S import std::literals.{Fragment, Literal}
+S
+S struct Slow
+S     n: Int
+S end
+S
+S impl Literal for Slow
+S     fn from_fragments(fragments: List<Fragment<String>>) -> Result<Slow, String>
+S         n = Iter.reduce(1..=1000, 0, fn acc, i -> acc + i)
+S         Ok(Slow{n: n + Iter.count(fragments)})
+S     end
+S end
+S
+S fn raw() -> Int
+S     Iter.reduce(1..=100, 0, fn acc, _i -> acc + Slow`x`.n)
+S end
+S
+S fn quoted() -> Int
+S     Iter.reduce(1..=100, 0, fn acc, _i -> acc + Slow"x".n)
+S end
+S
+S fn slotted() -> Int
+S     s = "x"
+S     Iter.reduce(1..=100, 0, fn acc, _i -> acc + Result.with_default(Result.map(Slow"${s}", fn v -> v.n), 0))
+S end
+S
+S fn main()
+S     _ = raw() + quoted() + slotted()
+S end
+S
+S
+T
+C TestLiteralWithoutSlots_InfallibleHandlerRunsAtCompileTime@35abacd7
+A run main.nomi
+E 0
+N 0
+H 98ea6e4f216f2fb4b69fff9b3a44842c38686ca685f3f55dc48c5d3fb1107be4
+S -- main.nomi 403 --
+S import
+S     std::io
+S     std::literals.{Fragment, Literal}
+S end
+S
+S struct Word
+S     text: String
+S end
+S
+S impl Literal for Word
+S     fn from_fragments(fragments: List<Fragment<String>>) -> Word
+S         Word{text: Iter.reduce(fragments, "", fn acc, f -> case f
+S             .Static(s) -> acc + s
+S             .Dynamic(s) -> acc + s
+S         end)}
+S     end
+S end
+S
+S fn main()
+S     w: Word = Word"hi"
+S     io.print(w.text)
+S end
+S
+S
+T hi
+T
+C TestLiteralWithoutSlots_InfallibleHandlerRunsAtCompileTime@4c5dde27
+A run main.nomi
+E 1
+N 0
+H 3f743b5df1d1bfd3efb2e567b5fdee13764e0cb628f138a568c58af24454f08d
+S -- main.nomi 300 --
+S import
+S     std::io
+S     std::literals.{Fragment, Literal}
+S end
+S
+S struct Word
+S     text: String
+S end
+S
+S impl Literal for Word
+S     fn from_fragments(fragments: List<Fragment<String>>) -> Word
+S         Word{text: String.repeat("ab", Iter.count(fragments))}
+S     end
+S end
+S
+S fn main()
+S     io.print(Word`x`.text)
+S end
+S
+S
+T --- stderr ---
+T error: typed literal Word`x` cannot be checked at compile time: its handler calls a function whose cost grows with its argument (Literal.from_fragments for Word calls strings.String.repeat)
+T   --> main.nomi:17:14
+T    |
+T 17 |     io.print(Word`x`.text)
+T    |              ^^^^^^^
+T    = help: a typed literal without `${...}` slots is checked at compile time; to build the value when the program runs, call one of `Word`'s functions instead, such as its `parse`, and handle its result
+T
+C TestLiteralWithoutSlots_InfallibleHandlerRunsAtCompileTime@51c0b6a4
+A run main.nomi
+E 1
+N 0
+H f438fd08131a612ba7521a7d7b61a03e140a2e80cd8d9c7abaf12606e33c16f2
+S -- main.nomi 386 --
+S import
+S     std::io
+S     std::literals.{Fragment, Literal}
+S end
+S
+S struct Word
+S     text: String
+S end
+S
+S impl Literal for Word
+S     fn from_fragments(fragments: List<Fragment<String>>) -> Word
+S         zero = Iter.count(fragments) - Iter.count(fragments)
+S         Word{text: Int.to_string(1 / must NonZeroInt.option_from(zero))}
+S     end
+S end
+S
+S fn main()
+S     s = "x"
+S     io.print(Word"${s}".text)
+S end
+S
+S
+T --- stderr ---
+T line 13: `NonZeroInt.option_from(zero)` found nothing
+T
+C TestLiteralWithoutSlots_InfallibleHandlerRunsAtCompileTime@8db5357b
+A run main.nomi
+E 1
+N 0
+H 8fe076c10c6f43c0ed9d63a5c8a9aeb069942449b1f09f1ac3796084cb8b2f97
+S -- main.nomi 371 --
+S import
+S     std::io
+S     std::literals.{Fragment, Literal}
+S end
+S
+S struct Word
+S     text: String
+S end
+S
+S impl Literal for Word
+S     fn from_fragments(fragments: List<Fragment<String>>) -> Word
+S         zero = Iter.count(fragments) - Iter.count(fragments)
+S         Word{text: Int.to_string(1 / must NonZeroInt.option_from(zero))}
+S     end
+S end
+S
+S fn main()
+S     io.print(Word"x".text)
+S end
+S
+S
+T --- stderr ---
+T error: typed literal Word"x" cannot be checked at compile time: its handler failed: line 13: `NonZeroInt.option_from(zero)` found nothing
+T   --> main.nomi:18:14
+T    |
+T 18 |     io.print(Word"x".text)
+T    |              ^^^^^^^
+T    = help: a typed literal without `${...}` slots is checked at compile time; to build the value when the program runs, call one of `Word`'s functions instead, such as its `parse`, and handle its result
+T
+C TestLiteralWithoutSlots_InfallibleHandlerRunsAtCompileTime@ccbe0a13
+A run main.nomi
+E 1
+N 0
+H 84c371a0c0922b3b0f38f89ae84e4d7cef33ef6445882f4090432c3a5f5b1cb7
+S -- main.nomi 323 --
+S import
+S     std::io
+S     std::literals.{Fragment, Literal}
+S end
+S
+S struct Word
+S     text: String
+S end
+S
+S impl Literal for Word
+S     fn from_fragments(fragments: List<Fragment<String>>) -> Word
+S         io.print("building")
+S         Word{text: Int.to_string(Iter.count(fragments))}
+S     end
+S end
+S
+S fn main()
+S     io.print(Word`x`.text)
+S end
+S
+S
+T --- stderr ---
+T error: typed literal Word`x` cannot be checked at compile time: its handler has effects (Literal.from_fragments for Word calls io.print)
+T   --> main.nomi:18:14
+T    |
+T 18 |     io.print(Word`x`.text)
+T    |              ^^^^^^^
+T    = help: a typed literal without `${...}` slots is checked at compile time; to build the value when the program runs, call one of `Word`'s functions instead, such as its `parse`, and handle its result
+T
+C TestLiteralWithoutSlots_IsItsHandlersOkValue@1f7f9419
+A run main.nomi
+E 0
+N 0
+H 3aaf5968186bd0257f6b4af3c8e84f98ad7ae8c1cdc5fdd4922af06bed9dc952
+S -- main.nomi 752 --
+S import
+S     std::io
+S     std::regex.Regex
+S end
+S
+S once letters = Regex`[A-Za-z]+`
+S
+S fn main()
+S     digits: Regex<Unit> = Regex`\d+`
+S     io.print(String.find_all("order 66, aisle 7", digits))
+S     io.print(String.find_all("order 66, aisle 7", letters))
+S     io.print(String.find_all("banana", Regex`a.`))
+S     plain: Regex<Unit> = Regex"\\d"
+S     triple: Regex<Unit> = Regex"""
+S         \w
+S         """
+S     word = "an"
+S     spliced: Result<Regex<List<Option<String>>>, String> = Regex"${word}+"
+S     bad: Result<Regex<List<Option<String>>>, String> = Regex"[${word}"
+S     io.print(Debug.inspect(plain))
+S     io.print(Debug.inspect(triple))
+S     io.print(Debug.inspect(spliced))
+S     io.print(Result.with_default(Result.map(bad, Regex.pattern), "invalid at run time"))
+S end
+S
+S
+T [66, 7]
+T [order, aisle]
+T [an, an]
+T Regex`\d`
+T Regex`\w`
+T Ok(Regex"an+")
+T invalid at run time
+T
+C TestLiteralWithoutSlots_TryIsRejected@98a9c120
+A run main.nomi
+E 1
+N 0
+H 8c0cd0883052a590d5377653e4d78cef314cb16f215ea93f1e619539f89d03c8
+S -- main.nomi 99 --
+S import std::regex.Regex
+S
+S fn main() -> Result<Unit, String>
+S     _ = try Regex`\d+`
+S     Ok(Unit)
+S end
+S
+S
+T --- stderr ---
+T error: `try` requires a Result or Option, got Regex<Unit>
+T  --> main.nomi:4:9
+T   |
+T 4 |     _ = try Regex`\d+`
+T   |         ^^^
+T   = help: a typed literal without slots is checked at compile time, so this one is already a Regex<Unit>: remove the `try`
+T

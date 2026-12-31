@@ -1,0 +1,158 @@
+# Programs that tests of the Go compiler and engine ran, and what each prints.
+# rust/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 7
+declared-cases 0
+failing 0
+C TestIRTupleDebug_CompletePrograms@0bd83ec3
+A run main.nomi
+E 0
+N 0
+H bdc132b895894d98e30081bb238e8c8a6b665f804bb8869f0c893d35602ef829
+S -- main.nomi 122 --
+S import std::io
+S fn pair() -> (Int, String)
+S     io.print("pair")
+S     return (42, "x")
+S end
+S fn main()
+S   io.inspect(pair())
+S end
+S
+T pair
+T (42, "x")
+T
+C TestIRTupleDebug_CompletePrograms@1d176402
+A run main.nomi
+E 0
+N 0
+H 8103e936c1b59e048a49547db7fb2d4eca7111772def30ef820b2fb06f466cc6
+S -- main.nomi 111 --
+S import std::io
+S fn main()
+S   pair = ("Ada", 37)
+S   (name, score) = pair
+S   dbg pair
+S   io.inspect((name, score))
+S end
+S
+T dbg line 5: pair = ("Ada", 37)
+T ("Ada", 37)
+T
+C TestIRTupleDebug_CompletePrograms@2af224fb
+A run main.nomi
+E 0
+N 0
+H 46fc8df8106b4e7f7270c465dc9738afb44850efac5dc47548651bde8f1da06b
+S -- main.nomi 131 --
+S import std::io
+S type Email String end
+S fn main()
+S   io.print("start")
+S   pair = (1, Email("a@b.com"))
+S   dbg pair
+S   io.inspect(pair)
+S end
+S
+T start
+T dbg line 6: pair = (1, Email("a@b.com"))
+T (1, Email("a@b.com"))
+T
+C TestIRTupleDebug_CompletePrograms@5d1d4164
+A run main.nomi
+E 0
+N 0
+H a5f6100a961f6837583d4c900e368f940f2f835834d1f5940d42a111ae08db43
+S -- main.nomi 78 --
+S import std::io
+S fn main()
+S   io.inspect(((1, True), ["a", "b"], (2.5, "c")))
+S end
+S
+T ((1, True), ["a", "b"], (2.5, "c"))
+T
+C TestIRTupleDebug_CompletePrograms@aaa672b4
+A run main.nomi
+E 0
+N 0
+H 9c77125d481cd26c864f7ebc85cb426b7e55aee9b7a16a3e149bbbd4d3dd0a4e
+S -- main.nomi 67 --
+S import std::io
+S fn main()
+S   io.inspect(("a\nb", "a\"b", "a\\b"))
+S end
+S
+T ("a\nb", "a\"b", "a\\b")
+T
+C TestIRTupleDebug_CompletePrograms@ad60e8ab
+A run main.nomi
+E 0
+N 0
+H da94a94c0269116e8ddb14dadb0230a9c0632463fe2e059989661b6e25eef189
+S -- main.nomi 461 --
+S import std::io
+S type Meters Int end
+S type Feet Int end
+S impl Debug for Feet
+S   fn inspect(f: Feet) -> String
+S     case f
+S         Feet(n) -> "${n}ft"
+S     end
+S   end
+S end
+S opaque type Secret String end
+S type Coord (Int, Int) end
+S type Unknown end
+S fn main()
+S   io.inspect((Meters(1), 2))
+S   io.inspect((Feet(3), [Meters(2)]))
+S   io.inspect((Secret("x"), 1))
+S   io.inspect((Coord((1, 2)), Unknown))
+S   io.inspect({a: Meters(4), b: Feet(5)})
+S   dbg (Meters(1), Feet(2))
+S   return
+S end
+S
+T (Meters(1), 2)
+T (3ft, [Meters(2)])
+T (<opaque Secret>, 1)
+T (Coord(1, 2), Unknown)
+T {a: Meters(4), b: 5ft}
+T dbg line 20: (Meters(1), Feet(2)) = (Meters(1), 2ft)
+T
+C TestIRTupleDebug_CompletePrograms@f1428589
+A run main.nomi
+E 0
+N 0
+H 8c9e72b8ecb7f590a32ddc7c8f0ebf5f0ce3415f3083f37625aed1398e26cced
+S -- main.nomi 434 --
+S import std::io
+S struct Box<T>
+S   v: T
+S end
+S enum Opt<T>
+S   Has(T)
+S   Nope
+S end
+S impl Debug for Opt<T> where T: Debug
+S   fn inspect(o: Opt<T>) -> String
+S     case o
+S       .Has(x) -> "has ${T.inspect(x)}"
+S       .Nope -> "nope"
+S     end
+S   end
+S end
+S fn main()
+S   io.inspect((Box{v: 1}, Box{v: "a"}))
+S   io.inspect({a: Box{v: 1}, b: Box{v: "a"}})
+S   io.inspect((Opt.Has(1), Opt.Has("a"), Opt.Nope))
+S   io.inspect([(Some(Box{v: 2}), Some(Box{v: "b"}))])
+S end
+S
+T (Box{v: 1}, Box{v: "a"})
+T {a: Box{v: 1}, b: Box{v: "a"}}
+T (has 1, has "a", nope)
+T [(Some(Box{v: 2}), Some(Box{v: "b"}))]
+T

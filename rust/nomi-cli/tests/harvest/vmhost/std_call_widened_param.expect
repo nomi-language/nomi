@@ -1,0 +1,96 @@
+# Programs that tests of the Go compiler and engine ran, and what each prints.
+# rust/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 1
+declared-cases 0
+failing 0
+C TestRun_StdCallConvertsAnOperandToTheWidenedTypeParameter@1273ab39
+A run main.nomi
+E 0
+N 0
+H a1f78e6cbe30a82a09ba3aa609b1254a1c3ee3c9b157eda7fb43fb1a67ced002
+S -- main.nomi 1673 --
+S import std::io
+S
+S struct Circle
+S     r: Int
+S end
+S
+S struct Square
+S     s: Int
+S end
+S
+S enum Shape
+S     embeds Circle
+S     embeds Square
+S end
+S
+S derive Equatable for Circle
+S derive Hashable for Circle
+S derive Equatable for Square
+S derive Hashable for Square
+S derive Equatable for Shape
+S derive Hashable for Shape
+S
+S fn kind(s: Shape) -> String
+S     case s
+S         .Circle{r:} -> "c${r}"
+S         .Square{s:} -> "s${s}"
+S     end
+S end
+S
+S fn kinds(xs: Iter<Shape>) -> String
+S     xs |> Iter.map(kind) |> String.join(",")
+S end
+S
+S fn main()
+S     circle = Circle{r: 1}
+S     shape: Shape = Square{s: 2}
+S     cs = [circle]
+S     ss = [shape]
+S     io.print(kinds(List.concat(cs, ss)))
+S     io.print(kinds(List.concat(ss, cs)))
+S     io.print(kinds(List.concat([circle], [shape])))
+S     io.print(kinds([circle] |> List.concat([shape])))
+S     cv = Iter.to_vector(cs)
+S     io.print(kinds(Vector.concat(cv, Iter.to_vector(ss))))
+S     io.print(kinds(Vector.push(cv, shape)))
+S     io.print(kinds(Iter.concat(cs, ss)))
+S     cset = Iter.to_set(cs)
+S     io.print(Set.union(cset, Iter.to_set(ss)) |> Set.size())
+S     io.print(Set.insert(cset, shape) |> Set.contains?(shape))
+S     m = {"a" => circle}
+S     io.print(Map.put(m, "b", shape) |> Map.values() |> kinds())
+S     ms: Map<String, Shape> = {"b" => shape}
+S     io.print(Map.merge(m, ms) |> Map.values() |> kinds())
+S     io.print(Map.merge_with(m, ms, fn a, _b -> a) |> Map.values() |> kinds())
+S     io.print(kind(Option.with_default(Some(circle), shape)))
+S     r: Result<Circle, String> = Err("no")
+S     io.print(kind(Result.with_default(r, shape)))
+S     n: NonNegativeInt = 3
+S     i = -4
+S     ns: List<NonNegativeInt> = [n]
+S     io.print(List.concat(ns, [i]))
+S     io.print(List.concat([n], [i]))
+S end
+S
+S
+T c1,s2
+T s2,c1
+T c1,s2
+T c1,s2
+T c1,s2
+T c1,s2
+T c1,s2
+T 2
+T True
+T c1,s2
+T c1,s2
+T c1,s2
+T c1
+T s2
+T [3, -4]
+T [3, -4]
+T

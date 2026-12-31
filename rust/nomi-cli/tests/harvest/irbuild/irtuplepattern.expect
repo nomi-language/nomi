@@ -1,0 +1,128 @@
+# Programs that tests of the Go compiler and engine ran, and what each prints.
+# rust/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 4
+declared-cases 0
+failing 0
+C TestIRTuplePattern_CompletePrograms@0ad4d995
+A run main.nomi
+E 0
+N 0
+H c8211c46e8e6c71fd66ace6c12b6111cd000a28a7b37b5976e6440b3c923399c
+S -- main.nomi 494 --
+S import std::io
+S fn main()
+S   base = 10
+S   choose = fn p: (Int, String), flag: Bool ->
+S     case p
+S       (
+S         1,
+S         "yes"
+S       ) ->
+S         n = base + 1
+S         if flag then n + 1 else n + 2
+S       (_, "yes") -> case p.first
+S           2 -> 20
+S           _ -> 30
+S       end
+S       _ -> 40
+S     end
+S   end
+S   io.print(choose((1, "yes"), True))
+S   io.print(choose((1, "yes"), False))
+S   io.print(choose((2, "yes"), False))
+S   io.print(choose((3, "yes"), False))
+S   io.print(choose((1, "no"), True))
+S end
+S
+T 12
+T 13
+T 20
+T 30
+T 40
+T
+C TestIRTuplePattern_CompletePrograms@a47b73a6
+A run main.nomi
+E 0
+N 0
+H 6ecd8e3811bfee4fe8489b713aa311d219d53eca5fec9c2a581a29d8467ad61f
+S -- main.nomi 215 --
+S import std::io
+S fn subject() -> (Int, Int)
+S     io.print("subject")
+S     return (1, 2)
+S end
+S fn main()
+S   result = case subject()
+S     (0, _) -> 10
+S     (1, 0) -> 20
+S     (1, 2) -> 30
+S     _ -> 40
+S   end
+S   io.print(result)
+S end
+S
+T subject
+T 30
+T
+C TestIRTuplePattern_CompletePrograms@a9a75767
+A run main.nomi
+E 0
+N 0
+H 24841f43f84d169050e080d36de0a75a672db94320b6670da12d0f5b4ad300e4
+S -- main.nomi 367 --
+S import std::io
+S fn classify(p: (String, Int, Int)) -> Int
+S   case p
+S     ("yes", _, 1) ->
+S         n = 10
+S         n + 1
+S     (_, 2, 1) ->
+S         n = 20
+S         n + 2
+S     ("yes", 2, _) -> 33
+S     _ -> 44
+S   end
+S end
+S fn main()
+S   io.print(classify(("yes", 2, 1)))
+S     io.print(classify(("no", 2, 1)))
+S   io.print(classify(("yes", 2, 0)))
+S     io.print(classify(("no", 0, 0)))
+S end
+S
+T 11
+T 22
+T 33
+T 44
+T
+C TestIRTuplePattern_CompletePrograms@b03388b8
+A run main.nomi
+E 0
+N 0
+H 09f556a485864cb28de64d077d1164c62680224037203f3687da6513a7186d47
+S -- main.nomi 291 --
+S import std::io
+S fn classify(p: (Int, Int)) -> String
+S   case p
+S     (0, 0) -> "origin"
+S     (0, _) -> "y-axis"
+S     (_, 0) -> "x-axis"
+S     _ -> "other"
+S   end
+S end
+S
+S fn main()
+S   io.print(classify((0, 0)))
+S     io.print(classify((0, 2)))
+S   io.print(classify((3, 0)))
+S     io.print(classify((3, 2)))
+S end
+S
+T origin
+T y-axis
+T x-axis
+T other
+T

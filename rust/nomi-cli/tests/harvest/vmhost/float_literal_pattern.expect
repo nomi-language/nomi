@@ -1,0 +1,245 @@
+# Programs that tests of the Go compiler and engine ran, and what each prints.
+# rust/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 2
+declared-cases 3
+failing 1
+C TestRun_FloatAndDecimalLiteralPatternsInATestBody@85f0779d
+A test --all --timeout 0 main_test.nomi
+E 1
+N 3
+H c9393b3ecf5e14e30d822875373e0f33598240d675994dc3229e4118ea4fc00e
+S -- main_test.nomi 488 --
+S import std::io
+S
+S test "assert matched"
+S   assert (1.5, n) = (1.5, 2)
+S   assert (1.5d, m) = (1.50d, 3)
+S   assert 0.0 = -0.0
+S   io.print("assert ${n} ${m}")
+S end
+S
+S test "assert missed"
+S   assert (1.5, _) = (1.25, 2)
+S end
+S
+S test "case"
+S   zero = (-0.0, 4)
+S   a = case zero
+S     (0.0, n) -> "zero ${n}"
+S     (_, n) -> "other ${n}"
+S   end
+S   one = (1.0, 5)
+S   b = case one
+S     (0.0, n) -> "zero ${n}"
+S     (_, n) -> "other ${n}"
+S   end
+S   io.print("${a}, ${b}")
+S   assert a == "zero 4"
+S   assert b == "other 5"
+S end
+S
+S
+T ok main_test.nomi :: assert matched
+T   assert 2 3
+T FAIL main_test.nomi :: assert missed
+T   line 11: pattern did not match
+T     assert (1.5, _) = (1.25, 2)
+T     actual: (1.25, 2)
+T ok main_test.nomi :: case
+T   zero 4, other 5
+T test result: FAILED. 2 passed, 1 failed
+T
+C TestRun_FloatAndDecimalLiteralPatternsRunWherePatternsAreTested@f1a4e349
+A run main.nomi
+E 0
+N 0
+H 59fa7871c261c8e527b51d35cdaab8b23e434b8357285dfe6afff3e9f2493157
+S -- main.nomi 2982 --
+S import std::io
+S
+S struct Price
+S   amount: Decimal
+S   weight: Float
+S end
+S
+S fn top(f: Float) -> String
+S   case f
+S     0.0 -> "top zero"
+S     1.5 -> "top 1.5"
+S     _ -> "top miss"
+S   end
+S end
+S
+S fn top_decimal(d: Decimal) -> String
+S   case d
+S     1.5d -> "top 1.5d"
+S     _ -> "top decimal miss"
+S   end
+S end
+S
+S fn tuple(x: (Float, Int)) -> String
+S   case x
+S     (1.5, n) -> "tuple ${n}"
+S     (0.0, n) -> "tuple zero ${n}"
+S     _ -> "tuple miss"
+S   end
+S end
+S
+S fn payload(m: Option<Float>) -> String
+S   case m
+S     Some(-2.5) -> "payload -2.5"
+S     _ -> "payload miss"
+S   end
+S end
+S
+S fn decimal_payload(m: Option<Decimal>) -> String
+S   case m
+S     Some(1.5d) -> "decimal payload"
+S     _ -> "decimal payload miss"
+S   end
+S end
+S
+S fn field(p: Price) -> String
+S   case p
+S     {amount: 1.50d, weight: 2.0} -> "field both"
+S     Price{amount: 1.5d, ..} -> "field amount"
+S     _ -> "field miss"
+S   end
+S end
+S
+S fn list_head(xs: List<Float>) -> String
+S   case xs
+S     [1.5, ..rest] -> "list ${rest}"
+S     _ -> "list miss"
+S   end
+S end
+S
+S fn decimal_list(xs: List<Decimal>) -> String
+S   case xs
+S     [_, 2.0d] -> "decimal list"
+S     _ -> "decimal list miss"
+S   end
+S end
+S
+S fn map_value(m: Map<String, Decimal>) -> String
+S   case m
+S     {"a" => 2.0d} -> "map a"
+S     _ -> "map miss"
+S   end
+S end
+S
+S fn as_whole(x: (Float, Int)) -> String
+S   case x
+S     (2.5 as f, _) -> "as ${f}"
+S     _ -> "as miss"
+S   end
+S end
+S
+S fn pattern_if(x: (Decimal, Int)) -> String
+S   if (1.5d, n) = x then
+S     "if ${n}"
+S   else
+S     "if miss"
+S   end
+S end
+S
+S fn top_if(f: Float) -> String
+S   if 1.5 = f then
+S     "top if"
+S   else
+S     "top if miss"
+S   end
+S end
+S
+S fn else_binding(x: (Float, Int)) -> String
+S   (0.0, n) = x else
+S     return "else miss"
+S   end
+S   "else ${n}"
+S end
+S
+S fn top_else(d: Decimal) -> String
+S   1.5d = d else
+S     return "top else miss"
+S   end
+S   "top else"
+S end
+S
+S fn main()
+S   nan = Float.nan()
+S   io.print(top(-0.0))
+S   io.print(top(1.5))
+S   io.print(top(nan))
+S   io.print(top_decimal(1.500d))
+S   io.print(top_decimal(1.51d))
+S   io.print(tuple((1.5, 2)))
+S   io.print(tuple((-0.0, 3)))
+S   io.print(tuple((1.25, 2)))
+S   io.print(tuple((nan, 2)))
+S   io.print(payload(Some(-2.5)))
+S   io.print(payload(Some(2.5)))
+S   io.print(decimal_payload(Some(1.500d)))
+S   io.print(decimal_payload(Some(1.6d)))
+S   io.print(field(Price{amount: 1.5d, weight: 2.0}))
+S   io.print(field(Price{amount: 1.50d, weight: 3.0}))
+S   io.print(field(Price{amount: 2d, weight: 2.0}))
+S   io.print(list_head([1.5, 2.0, 3.0]))
+S   io.print(list_head([2.0]))
+S   io.print(decimal_list([1d, 2.00d]))
+S   io.print(decimal_list([1d, 2.01d]))
+S   io.print(map_value({"a" => 2.00d}))
+S   io.print(map_value({"a" => 2.01d}))
+S   io.print(as_whole((2.5, 1)))
+S   io.print(as_whole((2.4, 1)))
+S   io.print(pattern_if((1.50d, 7)))
+S   io.print(pattern_if((1.51d, 7)))
+S   io.print(top_if(1.5))
+S   io.print(top_if(1.6))
+S   io.print(else_binding((-0.0, 9)))
+S   io.print(else_binding((0.1, 9)))
+S   io.print(top_else(1.5000d))
+S   io.print(top_else(1.4d))
+S   near = fn x: (Float, Int) -> if (0.5, n) = x then "lambda ${n}" else "lambda miss"
+S   io.print(near((0.5, 4)))
+S   io.print(near((0.25, 4)))
+S end
+S
+S
+T top zero
+T top 1.5
+T top miss
+T top 1.5d
+T top decimal miss
+T tuple 2
+T tuple zero 3
+T tuple miss
+T tuple miss
+T payload -2.5
+T payload miss
+T decimal payload
+T decimal payload miss
+T field both
+T field amount
+T field miss
+T list [2.0, 3.0]
+T list miss
+T decimal list
+T decimal list miss
+T map a
+T map miss
+T as 2.5
+T as miss
+T if 7
+T if miss
+T top if
+T top if miss
+T else 9
+T else miss
+T top else
+T top else miss
+T lambda 4
+T lambda miss
+T

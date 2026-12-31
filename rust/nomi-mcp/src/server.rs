@@ -43,7 +43,7 @@ pub struct Options {
 pub struct Server {
     pub options: Options,
     /// Std, once a tool has read it.
-    library: OnceLock<Result<Arc<Library>, String>>,
+    library: OnceLock<Arc<Library>>,
     /// The functions of std, once a tool has looked for one.
     index: OnceLock<Index>,
     /// The language server, once a tool has asked it.
@@ -121,17 +121,13 @@ fn read(line: &[u8]) -> Result<Option<Request>, String> {
 }
 
 impl Server {
-    pub fn library(&self) -> Result<&Arc<Library>, String> {
-        let load = || Library::load().map(Arc::new).map_err(|x| x.to_string());
-        self.library
-            .get_or_init(load)
-            .as_ref()
-            .map_err(String::clone)
+    pub fn library(&self) -> &Arc<Library> {
+        self.library.get_or_init(|| Arc::new(Library::load()))
     }
 
-    pub fn index(&self) -> Result<&Index, String> {
-        let library = self.library()?;
-        Ok(self.index.get_or_init(|| Index::of(&library.view())))
+    pub fn index(&self) -> &Index {
+        let index = || Index::of(&self.library().view());
+        self.index.get_or_init(index)
     }
 
     fn answer(&self, method: &str, params: &Option<Value>) -> Result<Value, Error> {

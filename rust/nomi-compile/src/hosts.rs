@@ -16,7 +16,7 @@ pub fn unmet(loaded: &Loaded) -> Option<String> {
             true => "",
             false => &*sources[file].module,
         };
-        (module, &*sources[file].tree)
+        (module, &sources[file].tree[..])
     });
     unmet_in(files, |_| false)
 }

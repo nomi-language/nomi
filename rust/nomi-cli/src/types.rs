@@ -14,7 +14,6 @@ use nomi_compile::{text, Refused};
 use nomi_host::words;
 use nomi_project::files::{nomi_files_but, root_of, whole};
 use nomi_project::{manifest, workspace, Settings, Workspace};
-use nomi_syntax::token::Pos;
 use nomi_vm::{write_standard, Standard};
 
 use writer::{Checked, Writer};
@@ -166,9 +165,7 @@ fn programs(files: &BTreeSet<PathBuf>) -> Result<Vec<PathBuf>, String> {
 /// The program that starts in the file at `entry`, or what is said of it when
 /// it has an error.
 fn checked(entry: &Path) -> Result<Checked, String> {
-    let std = nomi_compile::std::shared();
-    let std = std.map_err(|why| why.clone().at(Pos::default()).to_string())?;
-    let loaded = load::program(std, entry).map_err(|why| match why {
+    let loaded = load::program(nomi_compile::std::shared(), entry).map_err(|why| match why {
         Unread::Refused(_, all) => text(&all),
         Unread::Project(_, of) => text(&[*of]),
         Unread::Disk(why) => format!("nomi types: {}: {why}", shown(entry)),

@@ -1,0 +1,162 @@
+# Programs that tests of the Go compiler and engine ran, and what each prints.
+# rust/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 8
+declared-cases 0
+failing 0
+C TestIRMonoCall_BesideAFunctionMapFieldRuns@1798d9b1
+A run main.nomi
+E 0
+N 0
+H 97c5623680934659a476fe08fb27d789bd3c42ab7b1ce05230a7cbff04a496b9
+S -- main.nomi 247 --
+S import std::io
+S struct Point
+S     x: Int
+S end
+S struct Outer
+S   p: List<Point>
+S   hooks: Map<String, (Int) -> Int> = {}
+S end
+S fn pair<T, U>(a: T, b: U) -> (T, U)
+S     (a, b)
+S end
+S fn main()
+S   io.inspect(pair(1, "a"))
+S   io.inspect(Outer{p: [Point{x: 2}]})
+S end
+S
+S
+T (1, "a")
+T Outer{p: [Point{x: 2}], hooks: {}}
+T
+C TestIRMonoCall_CompletePrograms@30c5a1dc
+A run main.nomi
+E 0
+N 0
+H 4658b8290081f7d71d6d78be36303460214bc2c7ff93319cb7575b5f97e06b6d
+S -- main.nomi 115 --
+S import std::io
+S fn wrap<T>(x: T) -> List<T>
+S     [x]
+S end
+S fn main()
+S   io.inspect(wrap(42))
+S   io.inspect(wrap("a"))
+S end
+S
+T [42]
+T ["a"]
+T
+C TestIRMonoCall_CompletePrograms@4c72697a
+A run main.nomi
+E 0
+N 0
+H f8d38ea95ac1eef00abb837f02f6e348a9bc3a26528a10484545ec211f671b88
+S -- main.nomi 175 --
+S import std::io
+S fn pair<T, U>(a: T, b: U) -> (T, U)
+S     (a, b)
+S end
+S fn twice<T>(x: T) -> (T, T)
+S     pair(x, x)
+S end
+S fn main()
+S   io.inspect(twice(21))
+S   io.inspect(twice("x"))
+S end
+S
+T (21, 21)
+T ("x", "x")
+T
+C TestIRMonoCall_CompletePrograms@5c2c5c2f
+A run main.nomi
+E 0
+N 0
+H 5f07189cf42243cccacf4c720fc698845daff67038ada23c8b22bc0d5ac43765
+S -- main.nomi 174 --
+S import std::io
+S fn mark(n: Int) -> Int
+S     io.print(n)
+S     return n
+S end
+S fn pair<T, U>(a: T, b: U) -> (T, U)
+S     (a, b)
+S end
+S fn main()
+S     io.inspect(pair(mark(1), mark(2)))
+S end
+S
+T 1
+T 2
+T (1, 2)
+T
+C TestIRMonoCall_CompletePrograms@6a0b5bcf
+A run main.nomi
+E 0
+N 0
+H 96a3bfaddbf6e191a2b6eb5dfcf1913c7546ff75ce27c87b45e3e26ee65cbfcb
+S -- main.nomi 187 --
+S import std::io
+S fn sum<T>(pair: (T, T)) -> T where T: Add<T, T>
+S     pair.first + pair.second
+S end
+S fn main()
+S   io.print(sum((20, 22)))
+S   io.print(sum(("a", "b")))
+S   io.print(sum((3, 4)))
+S end
+S
+T 42
+T ab
+T 7
+T
+C TestIRMonoCall_CompletePrograms@886805fb
+A run main.nomi
+E 0
+N 0
+H d4aa80797203093c2fde86199c35810ae9987010cf9b2fc317895b2e5320fd12
+S -- main.nomi 106 --
+S fn pair<T, U>(first: T, second: U) -> (T, U)
+S     (first, second)
+S end
+S fn main()
+S     dbg pair("age", 30)
+S end
+S
+T dbg line 5: pair("age", 30) = ("age", 30)
+T
+C TestIRMonoCall_CompletePrograms@ccef1101
+A run main.nomi
+E 0
+N 0
+H a832331a06f3da3bd71f9b8afcac3cad44aa219949fd5740b16c5e9e4339b7b0
+S -- main.nomi 122 --
+S import std::io
+S fn pair<T, U>(a: T, b: U) -> (T, U)
+S     (a, b)
+S end
+S fn main()
+S     io.inspect(pair<Int, String>(42, "x"))
+S end
+S
+T (42, "x")
+T
+C TestIRMonoCall_MissingCheckedSignatureKeepsNativeFallback@e4baef46
+A run main.nomi
+E 0
+N 0
+H a832331a06f3da3bd71f9b8afcac3cad44aa219949fd5740b16c5e9e4339b7b0
+S -- main.nomi 109 --
+S import std::io
+S fn pair<T, U>(a: T, b: U) -> (T, U)
+S     (a, b)
+S end
+S fn main()
+S     io.inspect(pair(42, "x"))
+S end
+S
+T (42, "x")
+T

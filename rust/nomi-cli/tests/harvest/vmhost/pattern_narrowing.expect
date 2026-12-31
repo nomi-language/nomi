@@ -1,0 +1,225 @@
+# Programs that tests of the Go compiler and engine ran, and what each prints.
+# rust/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 3
+declared-cases 0
+failing 0
+C TestNarrowing_AUsersCollectionSubtypeRuns@709ddf32
+A run main.nomi
+E 0
+N 0
+H 7d577c0c2377554abd3d24cf5765f91224841193350a90dd51aacb8475259c18
+S -- main.nomi 756 --
+S import std::io
+S
+S subtype Short List<Int>
+S     when fn xs -> Iter.count(xs) < 4
+S end
+S
+S subtype Lower String
+S     when fn s -> String.lowercase(s) == s
+S end
+S
+S fn total(xs: Short) -> Int
+S     Iter.sum(xs)
+S end
+S
+S fn first_of(xs: NonEmptyList<Int> and Short) -> Int
+S     NonEmptyList.first(xs)
+S end
+S
+S fn head(s: Short) -> Int
+S     if s == [] then return 0
+S     NonEmptyList.first(s) + first_of(s) + total(s)
+S end
+S
+S fn last(s: Short) -> Int
+S     case s
+S         []      -> -1
+S         [_, ..] -> NonEmptyList.last(s)
+S     end
+S end
+S
+S fn initial(low: Lower) -> String
+S     if low is "" then return "?"
+S     String.take(NonEmptyString.first(low), 1)
+S end
+S
+S fn main()
+S     io.print("${head([4, 5])} ${head([])} ${last([7, 8])} ${last([])}")
+S     io.print("${initial("abc")} ${initial("")}")
+S end
+S
+S
+T 17 0 8 -1
+T a ?
+T
+C TestNarrowing_AnIsTestRuns@2b23a630
+A run main.nomi
+E 0
+N 0
+H 866c83b6cc13a1442874e4f71f213b7cbb3595ecaae906b44ea1075c07a0314f
+S -- main.nomi 1266 --
+S import std::io
+S
+S subtype Even Int
+S     when fn n -> Int.remainder(n, 2) == 0
+S end
+S
+S subtype Port Int
+S     when fn port -> port >= 1 and port <= 65535
+S end
+S
+S fn half(n: Even) -> Int
+S     n / 2
+S end
+S
+S fn open(port: Even and Port) -> String
+S     "open ${port}"
+S end
+S
+S fn halve(n: Int) -> Int
+S     if n is Even(_) then half(n) else n
+S end
+S
+S fn serve(n: Int) -> String
+S     if n is Even(_) and n is Port(_) then open(n) else "closed"
+S end
+S
+S fn big?(n: Int) -> Bool
+S     n is Even(_) and half(n) > 2
+S end
+S
+S fn first(xs: List<Int>) -> Int
+S     if xs is [] then 0 else NonEmptyList.first(xs)
+S end
+S
+S fn last(xs: List<Int>) -> Int
+S     if not xs is [_, ..] then return 0
+S     NonEmptyList.last(xs)
+S end
+S
+S fn share(total: Int, n: Int) -> Int
+S     if n is (0 or 1) then return total
+S     total / n
+S end
+S
+S fn kind(n: Int) -> String
+S     case
+S         n is 0       -> "zero"
+S         n is Even(_) -> "half ${half(n)}, ${100 / n}"
+S         _            -> "odd ${100 / n}"
+S     end
+S end
+S
+S fn main()
+S     io.print("${halve(10)} ${halve(7)}")
+S     io.print("${serve(8080)} ${serve(7)} ${serve(0)}")
+S     io.print("${big?(12)} ${big?(4)} ${big?(13)}")
+S     io.print("${first([4, 5])} ${first([])} ${last([4, 5])} ${last([])}")
+S     io.print("${share(12, 4)} ${share(12, 0)}")
+S     io.print("${kind(0)} ${kind(4)} ${kind(5)}")
+S end
+S
+S
+T 5 7
+T open 8080 closed closed
+T True False False
+T 4 0 5 0
+T 3 12
+T zero half 2, 25 odd 20
+T
+C TestNarrowing_PatternsOutsideACaseRun@c471fc27
+A run main.nomi
+E 0
+N 0
+H 2d834667c2bc7a173bf6969fdea8bc1603bfa76083dc10ccbee6d8508175345f
+S -- main.nomi 2053 --
+S import
+S     std::assertions.AssertionFailure
+S     std::io
+S end
+S
+S fn by_if(words: List<String>) -> String
+S     if [_, ..] = words then NonEmptyList.max_by(words, String.length) else ""
+S end
+S
+S fn by_else(words: List<String>) -> String
+S     if [] = words then
+S         ""
+S     else
+S         NonEmptyList.max_by(words, String.length)
+S     end
+S end
+S
+S fn by_else_if(words: List<String>, n: Int) -> String
+S     if [] = words then
+S         ""
+S     else if 0 = n then
+S         NonEmptyList.first(words)
+S     else
+S         "${NonEmptyList.max_by(words, String.length)} ${10 / n}"
+S     end
+S end
+S
+S fn past_if(words: List<String>) -> String
+S     if [] = words then return ""
+S     NonEmptyList.max_by(words, String.length)
+S end
+S
+S fn past_binding(words: List<String>) -> String
+S     [first, ..] = words else return ""
+S     "${first} ${NonEmptyList.max_by(words, String.length)}"
+S end
+S
+S fn in_else(n: Int) -> Int
+S     0 = n else return 100 / n
+S     0
+S end
+S
+S fn in_else_body(words: List<String>) -> String
+S     [] = words else return NonEmptyList.max_by(words, String.length)
+S
+S     ""
+S end
+S
+S fn in_else_arms(words: List<String>) -> String
+S     [_, _] = words else
+S         []    -> return ""
+S         other -> return "${Iter.count(other)} ${NonEmptyList.max_by(words, String.length)}"
+S     end
+S
+S     "two"
+S end
+S
+S fn past_assert(words: List<String>) -> Result<String, AssertionFailure>
+S     assert [first, ..] = words
+S     Ok("${first} ${NonEmptyList.max_by(words, String.length)}")
+S end
+S
+S fn main()
+S     words = String.words("a bcd ef")
+S     io.print("${by_if(words)} ${by_else(words)} ${past_if(words)}")
+S     io.print("${by_else_if(words, 0)} ${by_else_if(words, 5)}")
+S     io.print(past_binding(words))
+S     io.print("${in_else(0)} ${in_else(7)}")
+S     io.print("${in_else_body(words)} ${in_else_arms(words)} ${in_else_arms(["x", "y"])}")
+S     io.print("[${by_if([])}${by_else([])}${by_else_if([], 1)}${past_if([])}${past_binding([])}]")
+S     io.print("[${in_else_body([])}${in_else_arms([])}]")
+S     io.print(Result.with_default(past_assert(words), "failed"))
+S     io.print(Result.with_default(past_assert([]), "failed"))
+S end
+S
+S
+T bcd bcd bcd
+T a bcd 2
+T a bcd
+T 0 14
+T bcd 3 bcd two
+T []
+T []
+T a bcd
+T failed
+T

@@ -1,0 +1,44 @@
+# Programs that tests of the Go compiler and engine ran, and what each prints.
+# rust/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 1
+declared-cases 0
+failing 0
+C TestIRReduceContext_EarlyBareVariant@325fb7ea
+A run main.nomi
+E 0
+N 0
+H 788b3e2e28f27cd61eeaa9187c173bf5b5440027c24e8ab87c33001f1d884df9
+S -- main.nomi 481 --
+S import std::io
+S fn reduce(xs: List<Int>) -> Option<Int>
+S  Iter.reduce(xs, None, fn _acc: Option<Int>, x: Int ->
+S   if x == 0 then return None
+S   Some(x)
+S  end)
+S end
+S fn reverse(xs: List<Int>) -> Option<Int>
+S  Iter.reduce(xs, None, fn _acc: Option<Int>, x: Int ->
+S   if x != 0 then return Some(x)
+S   None
+S  end)
+S end
+S fn main()
+S  io.inspect(reduce([1, 0]))
+S  io.inspect(reduce([0, 2]))
+S  io.inspect(reduce([]))
+S  io.inspect(reverse([1, 0]))
+S  io.inspect(reverse([0, 2]))
+S  io.inspect(reverse([]))
+S end
+S
+S
+T None
+T Some(2)
+T None
+T None
+T Some(2)
+T None
+T

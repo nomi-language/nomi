@@ -109,7 +109,7 @@ impl Reads {
     fn of(declared: &Declaring<'_>) -> Reads {
         let program = &declared.program;
         let mut lines: HashSet<(FileId, Pos)> = HashSet::default();
-        for file in declared.sources.ids() {
+        for file in program.files_of(declared.sources) {
             for import in imports(&declared.sources[file].tree) {
                 walk(View::Node(import.head, import.stmt), &mut |head, _| {
                     lines.extend(head.map(|x| (file, x.pos)));

@@ -46,7 +46,6 @@ use nomi_check::program::Program;
 use nomi_check::render::Report;
 use nomi_check::source::Sources;
 use nomi_syntax::complete::is_complete;
-use nomi_syntax::diagnostic::Failure;
 use nomi_syntax::token::Pos;
 use nomi_vm::{Host, Input as Given, Inputs, Sink, Standard};
 
@@ -161,8 +160,7 @@ impl Session {
     /// One whose programs read `input` and write to `out`, as what the session
     /// says of them does. An `embed` names files of the directory `root`.
     pub fn new(root: PathBuf, input: Box<dyn Read + Send>, out: Sink) -> Result<Session, String> {
-        let of_std = |why: &Failure| why.clone().at(Pos::default()).to_string();
-        let std = crate::std::shared().map_err(of_std)?;
+        let std = crate::std::shared();
         let out = Arc::new(Mutex::new(out));
         let to = out.clone();
         let host = Host {
@@ -253,7 +251,7 @@ impl Session {
         let (sources, names) = self.checked(input, plan, source)?;
         let program = check(&sources, &names)?;
         let entry = sources.entry;
-        let own = entry.map(|x| ("", &*sources[x].tree));
+        let own = entry.map(|x| ("", &sources[x].tree[..]));
         if let Some(why) = unmet_in(own.into_iter(), file::is_answered) {
             return Err(Failed::Ran(why + "\n"));
         }

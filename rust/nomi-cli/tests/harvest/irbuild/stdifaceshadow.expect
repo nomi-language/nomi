@@ -1,0 +1,749 @@
+# Programs that tests of the Go compiler and engine ran, and what each prints.
+# rust/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 14
+declared-cases 0
+failing 0
+C TestIRIfaceIdentity_AModuleQualifiedGenericHeader@834e5faf
+A run main.nomi
+E 0
+N 0
+H 55f95bd315353265e8b25d6aa74569fd730f846b65af737b344229cf58351c16
+S -- main.nomi 436 --
+S import
+S     scale_a
+S     std::io
+S end
+S
+S interface Scale<F>
+S     fn scale(x: self, by: F) -> self
+S end
+S
+S struct Money
+S     cents: Int
+S end
+S
+S impl scale_a.Scale<Int> for Money
+S     fn scale(x: Money, by: Int) -> Money
+S         Money{cents: x.cents * by}
+S     end
+S end
+S
+S fn twice<T>(x: T) -> T where T: scale_a.Scale<Int>
+S     T.scale(x, 2)
+S end
+S
+S fn main()
+S     io.print(twice(Money{cents: 3}).cents)
+S     io.print(Money.scale(Money{cents: 5}, 2).cents)
+S end
+S
+S -- scale_a.nomi 64 --
+S pub interface Scale<F>
+S     fn scale(x: self, by: F) -> self
+S end
+S
+S
+T 6
+T 10
+T
+C TestIRIfaceIdentity_AStdInstanceCallsItsBoundsImpl@8f3c600c
+A run main.nomi
+E 0
+N 0
+H cd1a24cd7eea8ae3770c65f886f848fc8b7f218aebf6b18763535cc349e16f33
+S -- main.nomi 714 --
+S import
+S     std::io
+S     std::json
+S end
+S
+S interface FromJson
+S     fn from_json(text: String) -> Result<self, String>
+S end
+S
+S struct User
+S     name: String
+S end
+S
+S derive json.FromJson for User
+S
+S impl FromJson for User
+S     fn from_json(text: String) -> Result<User, String>
+S         Ok(User{name: text})
+S     end
+S end
+S
+S struct Team
+S     lead: User
+S     members: List<User>
+S end
+S
+S derive json.FromJson for Team
+S
+S fn main()
+S     team: Result<Team, json.Json.Error> = json.Json.decode_as(`{"lead": {"name": "ann"}, "members": [{"name": "bob"}]}`)
+S     io.print(team |> Result.map(fn t -> "${t.lead.name} ${List.length(t.members)}"))
+S     own: Result<User, String> = FromJson.from_json("cy")
+S     io.print(own |> Result.map(fn u -> u.name))
+S end
+S
+S
+T Ok(ann 1)
+T Ok(cy)
+T
+C TestIRIfaceIdentity_ATypeParameterCallNamesItsBound@2fba7573
+A run main.nomi
+E 0
+N 0
+H b7c506ede5eb92c80525d0e2a65004c5435208a88f0626592bcc5acaac0a6f9b
+S -- a.nomi 130 --
+S pub interface Show
+S     fn show(value: self) -> String
+S
+S     fn label(value: self) -> String
+S         "A:${show(value)}"
+S     end
+S end
+S
+S -- b.nomi 130 --
+S pub interface Show
+S     fn show(value: self) -> String
+S
+S     fn label(value: self) -> String
+S         "B:${show(value)}"
+S     end
+S end
+S
+S -- main.nomi 460 --
+S import
+S     a
+S     b
+S     std::io
+S end
+S
+S struct User
+S     name: String
+S end
+S
+S impl a.Show for User
+S     fn show(value: User) -> String
+S         "a ${value.name}"
+S     end
+S end
+S
+S impl b.Show for User
+S     fn show(value: User) -> String
+S         "b ${value.name}"
+S     end
+S end
+S
+S fn ra<T>(x: T) -> String where T: a.Show
+S     T.show(x)
+S end
+S
+S fn rb<T>(x: T) -> String where T: b.Show
+S     T.show(x)
+S end
+S
+S fn main()
+S     u = User{name: "ann"}
+S     io.print(ra(u))
+S     io.print(rb(u))
+S end
+S
+S
+T a ann
+T b ann
+T
+C TestIRIfaceIdentity_BoundsOfTwoInterfacesOfOneName@3a0834bd
+A run main.nomi
+E 0
+N 0
+H 2c2ddeec10f50fbf74ccd288d1f0745b6def18902c702f97b7b0baac30bbc06a
+S -- a.nomi 130 --
+S pub interface Show
+S     fn show(value: self) -> String
+S
+S     fn label(value: self) -> String
+S         "A:${show(value)}"
+S     end
+S end
+S
+S -- b.nomi 130 --
+S pub interface Show
+S     fn show(value: self) -> String
+S
+S     fn label(value: self) -> String
+S         "B:${show(value)}"
+S     end
+S end
+S
+S -- main.nomi 471 --
+S import
+S     a
+S     b
+S     std::io
+S end
+S
+S struct User
+S     name: String
+S end
+S
+S impl a.Show for User
+S     fn show(value: User) -> String
+S         "a ${value.name}"
+S     end
+S end
+S
+S impl b.Show for User
+S     fn show(value: User) -> String
+S         "b ${value.name}"
+S     end
+S end
+S
+S fn ra<T>(x: T) -> String where T: a.Show
+S     a.Show.show(x)
+S end
+S
+S fn rb<T>(x: T) -> String where T: b.Show
+S     b.Show.label(x)
+S end
+S
+S fn main()
+S     u = User{name: "ann"}
+S     io.print(ra(u))
+S     io.print(rb(u))
+S end
+S
+S
+T a ann
+T B:b ann
+T
+C TestIRIfaceIdentity_DefaultsOfTwoInterfacesOfOneName@28428f84
+A run main.nomi
+E 0
+N 0
+H 6f4712d756b60ace317055ced4e30214493bd2efb653b27784bb24a61d8a39fd
+S -- a.nomi 130 --
+S pub interface Show
+S     fn show(value: self) -> String
+S
+S     fn label(value: self) -> String
+S         "A:${show(value)}"
+S     end
+S end
+S
+S -- b.nomi 130 --
+S pub interface Show
+S     fn show(value: self) -> String
+S
+S     fn label(value: self) -> String
+S         "B:${show(value)}"
+S     end
+S end
+S
+S -- main.nomi 360 --
+S import
+S     a
+S     b
+S     std::io
+S end
+S
+S struct User
+S     name: String
+S end
+S
+S impl a.Show for User
+S     fn show(value: User) -> String
+S         "a ${value.name}"
+S     end
+S end
+S
+S impl b.Show for User
+S     fn show(value: User) -> String
+S         "b ${value.name}"
+S     end
+S end
+S
+S fn main()
+S     u = User{name: "ann"}
+S     io.print(a.Show.label(u))
+S     io.print(b.Show.label(u))
+S end
+S
+S
+T A:a ann
+T B:b ann
+T
+C TestIRIfaceIdentity_QualifiedCallsOfTwoInterfacesOfOneName@92e05af6
+A run main.nomi
+E 0
+N 0
+H b7c506ede5eb92c80525d0e2a65004c5435208a88f0626592bcc5acaac0a6f9b
+S -- a.nomi 130 --
+S pub interface Show
+S     fn show(value: self) -> String
+S
+S     fn label(value: self) -> String
+S         "A:${show(value)}"
+S     end
+S end
+S
+S -- b.nomi 130 --
+S pub interface Show
+S     fn show(value: self) -> String
+S
+S     fn label(value: self) -> String
+S         "B:${show(value)}"
+S     end
+S end
+S
+S -- main.nomi 358 --
+S import
+S     a
+S     b
+S     std::io
+S end
+S
+S struct User
+S     name: String
+S end
+S
+S impl a.Show for User
+S     fn show(value: User) -> String
+S         "a ${value.name}"
+S     end
+S end
+S
+S impl b.Show for User
+S     fn show(value: User) -> String
+S         "b ${value.name}"
+S     end
+S end
+S
+S fn main()
+S     u = User{name: "ann"}
+S     io.print(a.Show.show(u))
+S     io.print(b.Show.show(u))
+S end
+S
+S
+T a ann
+T b ann
+T
+C TestIRIfaceIdentity_TwoImplsOfOneInterfaceAreADuplicate@b77c358d
+A run main.nomi
+E 1
+N 0
+H 6f017ac94e5ab559ebd53e2afffdbc16bc7203f417271729e8683c319bc9f221
+S -- a.nomi 130 --
+S pub interface Show
+S     fn show(value: self) -> String
+S
+S     fn label(value: self) -> String
+S         "A:${show(value)}"
+S     end
+S end
+S
+S -- main.nomi 317 --
+S import
+S     a
+S     std::io
+S end
+S
+S struct User
+S     name: String
+S end
+S
+S impl a.Show for User
+S     fn show(value: User) -> String
+S         "one ${value.name}"
+S     end
+S end
+S
+S impl a.Show for User
+S     fn show(value: User) -> String
+S         "two ${value.name}"
+S     end
+S end
+S
+S fn main()
+S     io.print(a.Show.show(User{name: "ann"}))
+S end
+S
+S
+T --- stderr ---
+T error: duplicate impl: `Show` is implemented for `User` twice in this module; a type implements an interface once at each set of type arguments
+T   --> main.nomi:16:1
+T    |
+T 16 | impl a.Show for User
+T    | ^^^^
+T    = note: the other impl is here: main.nomi:10:1
+T
+C TestIRIfaceIdentity_ValuesOfTwoInterfacesOfOneName@58db930d
+A run main.nomi
+E 0
+N 0
+H 587f5b5e499082690530eb0141df57bcca249d474ffed534e740620a9426a441
+S -- a.nomi 130 --
+S pub interface Show
+S     fn show(value: self) -> String
+S
+S     fn label(value: self) -> String
+S         "A:${show(value)}"
+S     end
+S end
+S
+S -- b.nomi 130 --
+S pub interface Show
+S     fn show(value: self) -> String
+S
+S     fn label(value: self) -> String
+S         "B:${show(value)}"
+S     end
+S end
+S
+S -- main.nomi 560 --
+S import
+S     a
+S     b
+S     std::io
+S end
+S
+S struct User
+S     name: String
+S end
+S
+S impl a.Show for User
+S     fn show(value: User) -> String
+S         "a ${value.name}"
+S     end
+S end
+S
+S impl b.Show for User
+S     fn show(value: User) -> String
+S         "b ${value.name}"
+S     end
+S end
+S
+S fn ta(s: a.Show) -> String
+S     a.Show.show(s)
+S end
+S
+S fn tb(s: b.Show) -> String
+S     b.Show.show(s)
+S end
+S
+S fn main()
+S     u = User{name: "ann"}
+S     sa: a.Show = u
+S     sb: b.Show = u
+S     io.print(a.Show.show(sa))
+S     io.print(b.Show.show(sb))
+S     io.print(ta(u as a.Show))
+S     io.print(tb(u as b.Show))
+S end
+S
+S
+T a ann
+T b ann
+T a ann
+T b ann
+T
+C TestIRStdIface_AQualifiedDefaultBesideALocalInterfaceOfItsName@ee3b5496
+A run main.nomi
+E 0
+N 0
+H 54940ab5185866eaeadf86d6dc6a68a8af47d64f673cde813ccdb8100b512162
+S -- main.nomi 174 --
+S import
+S     std::io
+S     std::json
+S end
+S
+S interface ToJson
+S     fn to_json(value: self) -> String
+S end
+S
+S fn main()
+S     f = json.ToJson.to_json_field("ann")
+S     io.print("${f}")
+S end
+S
+S
+T Some("ann")
+T
+C TestIRStdIface_AQualifiedImplBesideALocalInterfaceOfItsName@907e31db
+A run main.nomi
+E 0
+N 0
+H 5679ca45f4b1948fe5c31c7c7ab5b527c2f65ab1640c7378e87d5d2291531948
+S -- main.nomi 503 --
+S import
+S     std::calendar
+S     std::io
+S end
+S
+S interface DateParts
+S     fn year(value: self) -> Int
+S end
+S
+S struct Q
+S     y: Int
+S end
+S
+S impl DateParts for Q
+S     fn year(q: Q) -> Int
+S         q.y + 1000
+S     end
+S end
+S
+S impl calendar.DateParts for Q
+S     fn year(q: Q) -> Int
+S         q.y
+S     end
+S
+S     fn month(q: Q) -> Int
+S         q.y
+S     end
+S
+S     fn day(q: Q) -> Int
+S         q.y
+S     end
+S end
+S
+S fn main()
+S     io.print(Int.to_string(calendar.DateParts.year(Q{y: 7})))
+S     io.print(Int.to_string(DateParts.year(Q{y: 7})))
+S end
+S
+S
+T 7
+T 1007
+T
+C TestIRStdIface_AssertableBesideALocalAssertable@01871597
+A run main.nomi
+E 0
+N 0
+H fc587c8c35051c751e7803f7e6b11df75fb81ddb0799e43f8b9f1d6fcc62a919
+S -- main.nomi 739 --
+S import
+S     std::assertions
+S     std::assertions.AssertionDetails
+S     std::io
+S     std::testing
+S end
+S
+S interface Assertable
+S     fn failure(value: self) -> Option<String>
+S end
+S
+S struct Check
+S     ok: Bool
+S end
+S
+S impl assertions.Assertable for Check
+S     fn failure(c: Check) -> Option<AssertionDetails>
+S         if c.ok then
+S             None
+S         else
+S             Some(AssertionDetails{reason: "std failure"})
+S         end
+S     end
+S end
+S
+S impl Assertable for Check
+S     fn failure(c: Check) -> Option<String>
+S         if c.ok then Some("local failure") else None
+S     end
+S end
+S
+S fn main()
+S     io.print(Result.ok?(testing.check(Check{ok: True})))
+S     io.print(Result.ok?(testing.check(Check{ok: False})))
+S     io.print(Assertable.failure(Check{ok: True}))
+S end
+S
+S
+T True
+T False
+T Some(local failure)
+T
+C TestIRStdIface_DeriveQualifiedBesideALocalToJson@2be54dae
+A run main.nomi
+E 0
+N 0
+H fc4cfe0a8b4ad0bf17401e53742530a86d761eeced1a37f379062662df98ff5e
+S -- main.nomi 1012 --
+S import
+S     std::io
+S     std::json
+S end
+S
+S interface ToJson
+S     fn to_json(value: self) -> String
+S end
+S
+S interface FromJson
+S     fn from_json(text: String) -> self
+S end
+S
+S struct User
+S     name: String
+S     tag_list: List<String>
+S end
+S
+S impl ToJson for User
+S     fn to_json(value: User) -> String
+S         "local ${value.name}"
+S     end
+S end
+S
+S impl FromJson for User
+S     fn from_json(text: String) -> User
+S         User{name: "local ${text}", tag_list: []}
+S     end
+S end
+S
+S derive json.ToJson for User with json.ToJson.Options{rename_all: json.Json.Case.Camel}
+S derive json.FromJson for User
+S
+S struct Box<T>
+S     item: T
+S end
+S
+S derive json.ToJson for Box
+S derive json.FromJson for Box
+S
+S fn main()
+S     u = User{name: "ann", tag_list: ["a"]}
+S     io.print(ToJson.to_json(u))
+S     io.print(json.Json.encode_as(u))
+S     io.print(json.Json.encode_as(Box{item: u}))
+S     case json.Json.decode_as<Box<Int>>(`{"item":7}`)
+S         Ok(b)  -> io.print(b.item)
+S         Err(_) -> io.print("error")
+S     end
+S
+S     io.print(FromJson.from_json<User>("cy").name)
+S end
+S
+S
+T local ann
+T {"name":"ann","tagList":["a"]}
+T {"item":{"name":"ann","tagList":["a"]}}
+T 7
+T local cy
+T
+C TestIRStdIface_RecordFromJsonBesideALocalFromJson@4b576d82
+A run main.nomi
+E 0
+N 0
+H d7beaa87af677da9ca441e117103cc63660934eaff3a8a85d8faaf0c13215f61
+S -- main.nomi 917 --
+S import
+S     std::io
+S     std::json
+S     std::json.Json
+S end
+S
+S interface FromJson
+S     fn from_json(text: String) -> self
+S end
+S
+S struct User
+S     name: String
+S end
+S
+S impl json.FromJson for User
+S     fn from_json(json: Json) -> Result<User, Json.ShapeError>
+S         case json
+S             Json.Obj(fields) ->
+S                 case Map.get(fields, "name")
+S                     Some(Json.String(name)) -> Ok(User{name:})
+S                     _                       -> Ok(User{name: "?"})
+S                 end
+S
+S             _ ->
+S                 Ok(User{name: "??"})
+S         end
+S     end
+S end
+S
+S impl FromJson for User
+S     fn from_json(text: String) -> User
+S         User{name: "local ${text}"}
+S     end
+S end
+S
+S fn main()
+S     case Json.decode_as<{user: User, n: Int}>(`{"user":{"name":"a"},"n":1}`)
+S         Ok(r)  -> io.print("${r.user.name} ${r.n}")
+S         Err(_) -> io.print("error")
+S     end
+S
+S     io.print(FromJson.from_json<User>("b").name)
+S end
+S
+S
+T a 1
+T local b
+T
+C TestIRStdIface_RecordJsonBesideALocalToJson@b840551b
+A run main.nomi
+E 0
+N 0
+H dd10c7e0edfc78c7bf73f6ec16596f4c048d11c14096530f8aec63b047ff9506
+S -- main.nomi 837 --
+S import
+S     std::io
+S     std::json
+S     std::json.Json
+S end
+S
+S interface ToJson
+S     fn to_json(value: self) -> Json
+S end
+S
+S struct User
+S     name: String
+S end
+S
+S impl json.ToJson for User
+S     fn to_json(u: User) -> Json
+S         Json.Obj{"name" => Json.String(u.name)}
+S     end
+S end
+S
+S impl ToJson for User
+S     fn to_json(u: User) -> Json
+S         Json.String("local ${u.name}")
+S     end
+S end
+S
+S impl ToJson for Int
+S     fn to_json(n: Int) -> Json
+S         Json.String("local ${n}")
+S     end
+S end
+S
+S fn main()
+S     io.print(Json.encode_as({user: User{name: "a"}, n: 1}))
+S     io.print(Json.encode_as({n: 2, m: Some(3), user: Some(User{name: "e"})}))
+S     io.print(Json.encode_as(User{name: "d"}))
+S     io.print(Json.encode(json.ToJson.to_json(User{name: "b"})))
+S     io.print(Json.encode(ToJson.to_json(User{name: "c"})))
+S     io.print(Json.encode(ToJson.to_json(4)))
+S end
+S
+S
+T {"n":1,"user":{"name":"a"}}
+T {"m":3,"n":2,"user":{"name":"e"}}
+T {"name":"d"}
+T {"name":"b"}
+T "local c"
+T "local 4"
+T

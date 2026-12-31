@@ -1,0 +1,117 @@
+# Programs that tests of the Go compiler and engine ran, and what each prints.
+# rust/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 1
+declared-cases 5
+failing 1
+C TestStdHostTypeRowsRenderAsDebug@bc7f20d8
+A test --all --timeout 0 entry.nomi
+E 1
+N 5
+H 592034a58d507f084adb40d0d33632fcedc1f7c084bfb522c799bdd18a70c50e
+S -- entry.nomi 892 --
+S import std::json.Json
+S import std::regex.Regex
+S
+S test "Byte"
+S     v: Byte = 200
+S     rows = [(v, Debug.inspect(v))]
+S     subtests rows, (x, text)
+S         assert Debug.inspect(x) == text + "!"
+S     end
+S end
+S
+S test "Bytes"
+S     a: Byte = 97
+S     b: Byte = 98
+S     v = Bytes.from_list([a, b])
+S     rows = [(v, Debug.inspect(v))]
+S     subtests rows, (x, text)
+S         assert Debug.inspect(x) == text + "!"
+S     end
+S end
+S
+S test "Decimal"
+S     v = 1.50d
+S     rows = [(v, Debug.inspect(v))]
+S     subtests rows, (x, text)
+S         assert Debug.inspect(x) == text + "!"
+S     end
+S end
+S
+S test "Dynamic"
+S     v = Json.to_dynamic(Json.String("hello"))
+S     rows = [(v, Debug.inspect(v))]
+S     subtests rows, (x, text)
+S         assert Debug.inspect(x) == text + "!"
+S     end
+S end
+S
+S test "Regex"
+S     v = Regex`\d+`
+S     rows = [(v, Debug.inspect(v))]
+S     subtests rows, (x, text)
+S         assert Debug.inspect(x) == text + "!"
+S     end
+S end
+S
+S
+T FAIL entry.nomi :: Byte
+T   subtest (200, "200"): line 8: assertion failed
+T     assert Debug.inspect(x) == text + "!"
+T     values:
+T       x
+T         = 200
+T       Debug.inspect(x)
+T         = "200"
+T       text + "!"
+T         = "200!"
+T   1 of 1 subtest failed
+T FAIL entry.nomi :: Bytes
+T   subtest (<<97, 98>>, "<<97, 98>>"): line 18: assertion failed
+T     assert Debug.inspect(x) == text + "!"
+T     values:
+T       x
+T         = <<97, 98>>
+T       Debug.inspect(x)
+T         = "<<97, 98>>"
+T       text + "!"
+T         = "<<97, 98>>!"
+T   1 of 1 subtest failed
+T FAIL entry.nomi :: Decimal
+T   subtest (1.50d, "1.50d"): line 26: assertion failed
+T     assert Debug.inspect(x) == text + "!"
+T     values:
+T       x
+T         = 1.50d
+T       Debug.inspect(x)
+T         = "1.50d"
+T       text + "!"
+T         = "1.50d!"
+T   1 of 1 subtest failed
+T FAIL entry.nomi :: Dynamic
+T   subtest ("hello", "\"hello\""): line 34: assertion failed
+T     assert Debug.inspect(x) == text + "!"
+T     values:
+T       x
+T         = "hello"
+T       Debug.inspect(x)
+T         = "\"hello\""
+T       text + "!"
+T         = "\"hello\"!"
+T   1 of 1 subtest failed
+T FAIL entry.nomi :: Regex
+T   subtest (Regex`\d+`, "Regex`\\d+`"): line 42: assertion failed
+T     assert Debug.inspect(x) == text + "!"
+T     values:
+T       x
+T         = Regex`\d+`
+T       Debug.inspect(x)
+T         = "Regex`\\d+`"
+T       text + "!"
+T         = "Regex`\\d+`!"
+T   1 of 1 subtest failed
+T test result: FAILED. 0 passed, 5 failed
+T

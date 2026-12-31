@@ -1,0 +1,63 @@
+# Programs that tests of the Go compiler and engine ran, and what each prints.
+# rust/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 1
+declared-cases 0
+failing 0
+C TestIRSiblingImpl_TourOpaqueTypes@cbc449bf
+A run main.nomi
+E 0
+N 0
+H 8edb29ad3fa5a82585349eec1056eeb77f2a018f84a67fd640ed9def17226968
+S -- ids.nomi 285 --
+S pub opaque type UserId Int
+S   pub fn new(n: Int) -> Result<UserId, String>
+S     if n > 0 then
+S       Ok(UserId(n))
+S     else
+S       Err("user IDs must be positive")
+S     end
+S   end
+S
+S   pub fn value(id: UserId) -> Int
+S     UserId(n) = id // only ids.nomi can destructure UserId
+S     n
+S   end
+S end
+S
+S
+S -- main.nomi 409 --
+S import
+S   std::io
+S   ids.UserId
+S end
+S
+S fn main()
+S   case UserId.new(42)
+S     Ok(id) -> io.print(UserId.value(id))
+S     Err(e) -> io.print("error: ${e}")
+S   end
+S   case UserId.new(-1)
+S     Ok(_) -> io.print("unexpected")
+S     Err(e) -> io.print("error: ${e}")
+S   end
+S
+S   // Uncomment to see the opaque barrier — main.nomi can hold a
+S   // UserId, but can't construct or destructure one directly:
+S   // bad = UserId(7)
+S end
+S
+S
+S -- nomi.toml 54 --
+S [package]
+S
+S name = "ids_demo"
+S
+S entry_points = ["main"]
+S
+S
+T 42
+T error: user IDs must be positive
+T

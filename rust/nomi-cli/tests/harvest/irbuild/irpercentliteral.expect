@@ -1,0 +1,117 @@
+# Programs that tests of the Go compiler and engine ran, and what each prints.
+# rust/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 2
+declared-cases 0
+failing 0
+C TestIRPercentLiterals_AreConstantsOfTheirType@13404d06
+A run main.nomi
+E 0
+N 0
+H f46139c86d75ad19a90d94472a4e8b184643d889d0dcfbc571ffbcc1d6412a99
+S -- main.nomi 84 --
+S import std::io
+S fn main()
+S  x: Float = 10%
+S  d = 10%
+S  io.inspect(x)
+S  io.inspect(d)
+S end
+S
+S
+T 0.1
+T 0.10d
+T
+C TestIRPercentLiterals_RunAsTheirValue@1083cd59
+A run main.nomi
+E 0
+N 0
+H ea61c4462cc991f3b66e062dc528261d87929c3a1259eeac7e2f17aa2f237155
+S -- main.nomi 1060 --
+S import std::io
+S struct Tax
+S  rate: Float
+S  share: Decimal = 15%
+S end
+S fn scale(x: Float, by: Float = 150%) -> Float
+S  x * by
+S end
+S fn rate() -> Float
+S  10%
+S end
+S fn same<T>(a: T) -> T
+S  a
+S end
+S fn label(x: Float) -> String
+S  case x
+S   50% -> "half"
+S   _ -> "other"
+S  end
+S end
+S fn cents(d: Decimal) -> String
+S  case d
+S   -25% -> "minus a quarter"
+S   _ -> "other"
+S  end
+S end
+S fn main()
+S  width: Float = 10.0
+S  price: Decimal = 19.99d
+S  f: Float = 10%
+S  xs: List<Float> = [10%, 20%]
+S  o: Option<Float> = Some(5%)
+S  io.inspect(250%)
+S  io.inspect(12.5%)
+S  io.inspect(1_000%)
+S  io.inspect(-50%)
+S  io.inspect(200%)
+S  io.inspect(f)
+S  io.inspect(xs)
+S  io.inspect(o)
+S  io.inspect(Tax{rate: 20%})
+S  io.inspect(scale(2.0))
+S  io.inspect(rate())
+S  io.inspect(same<Float>(25%))
+S  io.inspect(if width > 100.0 then width else 25%)
+S  io.inspect(label(0.5))
+S  io.inspect(cents(-0.25d))
+S  io.inspect(width * 50%)
+S  io.inspect(50% * width)
+S  io.inspect(price * 15%)
+S  io.inspect(15% * price)
+S  io.inspect(2 * 50%)
+S  io.inspect(2.5 * 50%)
+S  io.inspect(2.5d * 50%)
+S  io.inspect(width == 1000%)
+S  p: PositiveFloat = 50%
+S  io.inspect(p)
+S end
+S
+S
+T 2.50d
+T 0.125d
+T 10.00d
+T -0.50d
+T 2.00d
+T 0.1
+T [0.1, 0.2]
+T Some(0.05)
+T Tax{rate: 0.2, share: 0.15d}
+T 3.0
+T 0.1
+T 0.25
+T 0.25
+T "half"
+T "minus a quarter"
+T 5.0
+T 5.0
+T 2.9985d
+T 2.9985d
+T 1.00d
+T 1.250d
+T 1.250d
+T True
+T 0.5
+T

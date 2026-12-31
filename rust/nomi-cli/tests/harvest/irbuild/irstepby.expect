@@ -1,0 +1,54 @@
+# Programs that tests of the Go compiler and engine ran, and what each prints.
+# rust/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 2
+declared-cases 0
+failing 0
+C TestIRStepBy_BoundsZeroStepAndLaziness@bc48ab50
+A run main.nomi
+E 0
+N 0
+H 78e9c6a596bd3664249d589d628d2d5fb5af95b32e3b3e8abc1a890db063e933
+S -- main.nomi 352 --
+S fn steps(r: Range<Decimal>, by: Decimal) -> List<Decimal>
+S   Range.step_by(r, by) |> Iter.to_list()
+S end
+S fn main()
+S   dbg steps(0.0d..1.0d, 0.25d)
+S   dbg steps(0.0d..=1.0d, 0.25d)
+S   dbg steps(1.0d..=2.0d, 0.0d)
+S   dbg steps(2.0d..=1.0d, 0.5d)
+S   dbg steps(1.50d..=2.5d, 0.5d)
+S   Range.step_by(0.0d..=100.0d, 0.5d) |> Iter.take(3) |> Iter.to_list() |> dbg
+S end
+S
+S
+T dbg line 5: steps(0.0d..1.0d, 0.25d) = [0.0d, 0.25d, 0.50d, 0.75d]
+T dbg line 6: steps(0.0d..=1.0d, 0.25d) = [0.0d, 0.25d, 0.50d, 0.75d, 1.00d]
+T dbg line 7: steps(1.0d..=2.0d, 0.0d) = []
+T dbg line 8: steps(2.0d..=1.0d, 0.5d) = []
+T dbg line 9: steps(1.50d..=2.5d, 0.5d) = [1.50d, 2.00d, 2.50d]
+T dbg line 10: Range.step_by(0.0d..=100.0d, 0.5d) |> Iter.take(3) |> Iter.to_list() = [0.0d, 0.5d, 1.0d]
+T
+C TestIRStepBy_TourDecimalRange@8fdb2d32
+A run main.nomi
+E 0
+N 0
+H 4f0bc3c39691320e70722484e57aa754e382d71d460b84477ce557632ad7943e
+S -- main.nomi 82 --
+S fn main()
+S   1.0d..=1.3d
+S   |> Range.step_by(0.1d)
+S   |> Iter.to_list()
+S   |> dbg
+S end
+S
+S
+T dbg line 5:
+T   1.0d..=1.3d
+T   |> Range.step_by(0.1d)
+T   |> Iter.to_list()
+T   = [1.0d, 1.1d, 1.2d, 1.3d]
+T

@@ -1,0 +1,36 @@
+# Programs that tests of the Go compiler and engine ran, and what each prints.
+# rust/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 1
+declared-cases 0
+failing 0
+C TestTestingCheckRef_Runs@9dc65013
+A run entry.nomi
+E 0
+N 0
+H cc25f4255ee888db5088ba1b3de44316ee210d6ba28cc8dc8fedc3e1fcc30e41
+S -- entry.nomi 444 --
+S import
+S     std::io
+S     std::testing
+S     std::testing.{check as verify}
+S end
+S
+S fn main()
+S     c: (Bool) -> Result<Bool, testing.AssertionFailure> = testing.check
+S     io.print(Result.ok?(c(True)))
+S     io.print(Result.ok?(c(False)))
+S     rs = [Some(1), None] |> Iter.map(testing.check) |> Iter.map(Result.ok?) |> Iter.to_list()
+S     io.inspect(rs)
+S     v: (Bool) -> Result<Bool, testing.AssertionFailure> = verify
+S     io.print(Result.ok?(v(False)))
+S end
+S
+S
+T True
+T False
+T [True, False]
+T False
+T

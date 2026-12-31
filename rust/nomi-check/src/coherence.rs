@@ -644,7 +644,7 @@ impl<'a> Coherence<'_, 'a> {
             });
             own.extend(functions.map(|x| (ty, x)));
         }
-        let files = dependencies_first(self.sources());
+        let files = dependencies_first(self.sources(), program);
         let mut groups: BTreeMap<_, Vec<DeclId>> = BTreeMap::new();
         for &(ty, function) in &own {
             let key = (self.name_of(ty), self.name_of(function), ty);

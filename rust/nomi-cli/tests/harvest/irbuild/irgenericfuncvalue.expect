@@ -1,0 +1,112 @@
+# Programs that tests of the Go compiler and engine ran, and what each prints.
+# rust/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 1
+declared-cases 0
+failing 0
+C TestIRGenericFuncValue_RunsTheInstantiatedInstance@50a4cb04
+A run main.nomi
+E 0
+N 0
+H 3cc1d2c0386c2b7a4cdae3d5239a8a590ea0529c69fceaebc7135f31f83fbd49
+S -- main.nomi 1469 --
+S // Generic functions named as values, each instantiated against the function
+S // type its position expects: a same-file generic, a bounded one, one in
+S // another file (qualified and selectively imported), `io.print` and
+S // `io.inspect`, an annotated binding, and a generic body passing its own
+S // type parameter on.
+S import
+S     std::io
+S     span
+S     span.twice
+S end
+S
+S struct Point
+S     x: Int
+S     y: Int
+S end
+S
+S impl Display for Point
+S     fn to_string(p: Point) -> String
+S         "(${p.x}, ${p.y})"
+S     end
+S end
+S
+S fn ident<T>(x: T) -> T
+S     x
+S end
+S
+S fn show<T>(x: T) -> String where T: Display
+S     "<${Display.to_string(x)}>"
+S end
+S
+S fn pair<A, B>(a: A, b: B) -> (A, B)
+S     (a, b)
+S end
+S
+S fn apply(f: (Int) -> Int, x: Int) -> Int
+S     f(x)
+S end
+S
+S fn all_shown<T>(xs: List<T>) -> List<String> where T: Display
+S     xs |> Iter.map(show) |> Iter.to_list()
+S end
+S
+S fn main()
+S     ["x", "y"] |> Iter.each(io.print)
+S
+S     [1, 2] |> Iter.map(ident) |> Iter.each(io.print)
+S
+S     [Point{x: 1, y: 2}] |> Iter.map(show) |> Iter.each(io.print)
+S
+S     [3, 4] |> Iter.map(span.ident) |> Iter.each(io.print)
+S
+S     ["a"] |> Iter.map(twice) |> Iter.each(io.inspect)
+S
+S     [5] |> Iter.map(span.double) |> Iter.each(io.print)
+S
+S     io.print(
+S         Iter.zip([1, 2], ["p", "q"])
+S         |> Iter.map(ident)
+S         |> Iter.to_list()
+S     )
+S
+S     f: (Int) -> Int = ident
+S     io.print(f(6))
+S     io.print(apply(ident, 7))
+S     g: (String, Int) -> (String, Int) = pair
+S     io.print(g("k", 8))
+S     io.print(all_shown([9, 10]))
+S end
+S
+S -- span.nomi 130 --
+S pub fn ident<T>(x: T) -> T
+S     x
+S end
+S
+S pub fn twice<T>(x: T) -> List<T>
+S     [x, x]
+S end
+S
+S pub fn double(x: Int) -> Int
+S     x * 2
+S end
+S
+S
+T x
+T y
+T 1
+T 2
+T <(1, 2)>
+T 3
+T 4
+T ["a", "a"]
+T 10
+T [(1, p), (2, q)]
+T 6
+T 7
+T (k, 8)
+T [<9>, <10>]
+T

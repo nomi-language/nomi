@@ -1,0 +1,111 @@
+# Programs that tests of the Go compiler and engine ran, and what each prints.
+# rust/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 2
+declared-cases 0
+failing 0
+C TestProjectStd_InferredWithoutTheNameInScope@68c2232c
+A run main.nomi
+E 0
+N 0
+H 7263d1c82c6d3f9569cf17981be8fcabacc46ba4b2e1d79dc66031881be74adb
+S -- fetch.nomi 294 --
+S import
+S     std::duration.Duration
+S     std::random.Error
+S end
+S
+S pub fn fetch(ok: Bool) -> Result<Int, Error>
+S     if ok then
+S         Ok(1)
+S     else
+S         Err(Error.OsEntropy{reason: "refused"})
+S     end
+S end
+S
+S pub fn waits() -> List<Duration>
+S     [Duration.seconds(2), Duration.milliseconds(5)]
+S end
+S
+S -- main.nomi 653 --
+S import
+S     std::calendar.Date
+S     std::io
+S     fetch
+S end
+S
+S // Each lambda parameter below is inferred as a std type this file never
+S // imports: std/random's and std/calendar's `Error` enums and std/duration's
+S // `Duration`.
+S fn main()
+S     io.print(
+S         fetch.fetch(False)
+S         |> Result.map_err(fn e -> "${e}")
+S     )
+S
+S     io.print(
+S         fetch.fetch(True)
+S         |> Result.map_err(fn e -> "${e}")
+S     )
+S
+S     io.print(
+S         Date.parse("2024-13-01")
+S         |> Result.map(fn d -> "${d}")
+S         |> Result.map_err(fn e -> "${e}")
+S     )
+S
+S     io.print(
+S         fetch.waits()
+S         |> Iter.map(fn d -> "${d}")
+S         |> Iter.to_list()
+S     )
+S end
+S
+S
+T Err(OS entropy unavailable: refused)
+T Ok(1)
+T Err(invalid value: month out of range: 13)
+T [2s, 5ms]
+T
+C TestQualifiedStdType_InASignature@61c470d4
+A run std_qualified_type.nomi
+E 0
+N 0
+H dfcf13b6678bc10b1bb2861085ec4959f61527f7b921370a892f20f39e6f1d81
+S -- std_qualified_type.nomi 527 --
+S import
+S     std::duration
+S     std::io
+S     std::random.{self, Error}
+S end
+S
+S // Std types named through their module's qualifier in signatures.
+S fn fetch(ok: Bool) -> Result<Int, random.Error>
+S     if ok then
+S         Ok(1)
+S     else
+S         Err(Error.OsEntropy{reason: "refused"})
+S     end
+S end
+S
+S fn twice(d: duration.Duration) -> duration.Duration
+S     d + d
+S end
+S
+S fn main()
+S     io.print(
+S         fetch(False)
+S         |> Result.map_err(fn e -> "${e}")
+S     )
+S
+S     io.print(fetch(True))
+S     io.print(twice(duration.Duration.seconds(3)))
+S end
+S
+S
+T Err(OS entropy unavailable: refused)
+T Ok(1)
+T 6s
+T

@@ -34,7 +34,7 @@ pub type Files = BTreeMap<String, String>;
 /// What `make` answers of std, for one that has a deep stack
 /// (`nomi_compile::command::on_its_own_stack`).
 pub fn of_std<T>(make: fn(Std) -> Result<T, Refused>) -> Result<T, String> {
-    let sources = nomi_compile::std::shared().map_err(|x| x.to_string())?;
+    let sources = nomi_compile::std::shared();
     let program = nomi_check::check_bodies_of(sources, |_| false);
     let std = Std {
         sources,

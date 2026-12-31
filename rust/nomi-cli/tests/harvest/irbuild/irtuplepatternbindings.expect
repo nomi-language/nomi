@@ -1,0 +1,120 @@
+# Programs that tests of the Go compiler and engine ran, and what each prints.
+# rust/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 4
+declared-cases 0
+failing 0
+C TestIRTuplePatternBindings_CompletePrograms@648030b1
+A run main.nomi
+E 0
+N 0
+H adf1cd7299bfddb0132b6738aa6c8b7fdba8685d69df138a5d83474334449998
+S -- main.nomi 289 --
+S import std::io
+S fn choose(p: (Int, List<Int>, String)) -> List<Int>
+S   case p
+S     (1, xs, _ignored) -> xs
+S     (2, xs, "yes") -> xs
+S     _ -> []
+S   end
+S end
+S fn main()
+S   io.inspect(choose((1, [10, 20], "anything")))
+S   io.inspect(choose((2, [30], "yes")))
+S   io.inspect(choose((2, [40], "no")))
+S end
+S
+T [10, 20]
+T [30]
+T []
+T
+C TestIRTuplePatternBindings_CompletePrograms@79dfdfd0
+A run main.nomi
+E 0
+N 0
+H bf261b114f79312a42e42a70e997aa4e42ff09a14286ac0ce052924800615eb9
+S -- main.nomi 319 --
+S import std::io
+S fn choose(p: (Int, String, Int)) -> Int
+S   case p
+S     (
+S       n,
+S       "yes",
+S       other
+S     ) ->
+S       io.print(n)
+S       if other > 0 then n + other else n - other
+S     _ -> 0
+S   end
+S end
+S fn main()
+S   io.print(choose((10, "yes", 2)))
+S   io.print(choose((20, "yes", -2)))
+S   io.print(choose((30, "no", 2)))
+S end
+S
+T 10
+T 12
+T 20
+T 22
+T 0
+T
+C TestIRTuplePatternBindings_CompletePrograms@bfeaa671
+A run main.nomi
+E 0
+N 0
+H 4aa258b54b45950dca3b1d7a0f6399c558bbc9716170521b9cc3d772ccccb326
+S -- main.nomi 355 --
+S import std::io
+S fn main()
+S   n = 100
+S   choose = fn p: (Int, Int) ->
+S     case p
+S       (n, 1) -> fn x: Int -> n + x
+S       (2, n) -> fn x: Int -> n * x
+S       _ -> fn x: Int -> n - x
+S     end
+S   end
+S   first = choose((3, 1))
+S   second = choose((2, 4))
+S   other = choose((8, 9))
+S   io.print(first(10))
+S     io.print(second(10))
+S     io.print(other(10))
+S   io.print(n)
+S end
+S
+T 13
+T 40
+T 90
+T 100
+T
+C TestIRTuplePatternBindings_CompletePrograms@cda5a903
+A run main.nomi
+E 0
+N 0
+H a19009ce86c61cc7a0007cf3b45288ddb64a2d902198b8bb2c5b5144ecd920a0
+S -- main.nomi 313 --
+S import std::io
+S fn choose(p: (Int, String, Int)) -> Int
+S   case p
+S     (n, "yes", 2) -> n + 10
+S     (n, "no", _) -> n + 20
+S     (0, _, n) -> n + 30
+S     _ -> 40
+S   end
+S end
+S fn main()
+S   io.print(choose((3, "yes", 2)))
+S   io.print(choose((4, "no", 9)))
+S   io.print(choose((0, "yes", 7)))
+S   io.print(choose((8, "yes", 7)))
+S end
+S
+T 13
+T 24
+T 37
+T 40
+T

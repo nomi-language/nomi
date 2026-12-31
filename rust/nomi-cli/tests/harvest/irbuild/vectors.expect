@@ -1,0 +1,33 @@
+# Programs that tests of the Go compiler and engine ran, and what each prints.
+# rust/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 1
+declared-cases 0
+failing 0
+C TestVector_TheOwnerNameIsReserved@f6a75c91
+A run main.nomi
+E 1
+N 0
+H 412dd3dac32acbab04b9d112fc63ce622040aef516eae7280ab4a3841d30681f
+S -- main.nomi 98 --
+S import std::io
+S
+S struct Vector
+S   n: Int
+S end
+S
+S fn main()
+S   v = Vector{n: 1}
+S   io.print("${v.n}")
+S end
+S
+S
+T --- stderr ---
+T error: type name 'Vector' is reserved by the language and cannot be redeclared as a struct; pick a different name (e.g. `struct MyVector`)
+T  --> main.nomi:3:8
+T   |
+T 3 | struct Vector
+T   |        ^^^^^^
+T

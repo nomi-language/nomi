@@ -1,0 +1,36 @@
+# Programs that tests of the Go compiler and engine ran, and what each prints.
+# rust/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 1
+declared-cases 0
+failing 0
+C TestZip_EveryRightSideAnswersTheSamePairs@cdcf572b
+A run main.nomi
+E 0
+N 0
+H 87f6df04d8b20820d1ab47c0da7390d0862bbf167310153d0aa4df22c1a189a6
+S -- main.nomi 507 --
+S import std::io
+S
+S fn main()
+S     xs = [1, 2, 3]
+S     v: Vector<String> = Vector["a", "b", "c", "d"]
+S     io.print("${Iter.zip(xs, v) |> Iter.to_list()}")
+S     io.print("${Iter.zip(xs, [10, 20]) |> Iter.to_list()}")
+S     io.print("${Iter.zip(xs, 5..100) |> Iter.to_list()}")
+S     io.print("${Iter.zip(xs, Iter.map(v, fn s -> "${s}!")) |> Iter.to_list()}")
+S     z = Iter.zip(v, xs)
+S     io.print("${Iter.to_list(z)} ${Iter.count(z)}")
+S     io.print("${Iter.zip(xs, v) |> Iter.reduce(0, fn acc, (n, _) -> acc + n)}")
+S end
+S
+S
+T [(1, a), (2, b), (3, c)]
+T [(1, 10), (2, 20)]
+T [(1, 5), (2, 6), (3, 7)]
+T [(1, a!), (2, b!), (3, c!)]
+T [(a, 1), (b, 2), (c, 3)] 3
+T 6
+T

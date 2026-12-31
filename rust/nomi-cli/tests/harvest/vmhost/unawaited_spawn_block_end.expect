@@ -1,0 +1,152 @@
+# Programs that tests of the Go compiler and engine ran, and what each prints.
+# rust/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 4
+declared-cases 0
+failing 0
+C TestUnawaitedSpawn_ABlockWaitingOnATaskNothingCanWakeIsADeadlock@ab226579
+A run main.nomi
+E 1
+N 0
+H 64a0fe1cda49dec3af18779bf17432b9dd54c1a14006182a4abdb6898e4f2e56
+S -- main.nomi 342 --
+S
+S import std::actors.Actor
+S import std::actors.Change
+S import std::actors.Turn.{self, Wait}
+S import std::tasks.Task
+S
+S fn main() -> Unit
+S   concurrent outer
+S     silent = Actor.new(outer, Unit)
+S     concurrent scope
+S       _ = Task.spawn(scope, fn ->
+S         _ = Actor.wait(silent, fn _ -> Wait as Turn<Change<Int, Unit>>)
+S       end)
+S     end
+S   end
+S end
+S
+S
+T --- stderr ---
+T line 10: every task is waiting, so none can run again:
+T   main waits for the tasks of its concurrent block to end at main.nomi:10
+T   the task spawned at std/concurrency.nomi:133 waits for a message to its actor
+T   the task spawned at main.nomi:11 waits for an actor to answer a call
+T
+C TestUnawaitedSpawn_ABlockWaitsForAHelpersTask@491ac84d
+A run main.nomi
+E 0
+N 0
+H d7b3c5422ba9170e9ff442b55113abe1cb8abb6e45c711ca908456615740f6b3
+S -- main.nomi 376 --
+S
+S import std::duration.Duration
+S import std::io
+S import std::tasks.Task
+S import std::timer
+S
+S fn hand_off(scope: ConcurrentScope)
+S   _ = Task.spawn(scope, fn ->
+S     timer.sleep(Duration.seconds(30))
+S     io.print("task finished")
+S   end)
+S end
+S
+S fn main() -> Unit
+S   n = concurrent scope
+S     hand_off(scope)
+S     io.print("body returns")
+S     1
+S   end
+S   io.print("block ended with ${n}")
+S end
+S
+S
+T body returns
+T task finished
+T block ended with 1
+T
+C TestUnawaitedSpawn_ACanceledHandleIsNotWaitedFor@d90b4bfe
+A run main.nomi
+E 0
+N 0
+H 85b5d2dcf377ea0babec9b66f536066493715abc2e6124015514b979ba94b873
+S -- main.nomi 292 --
+S
+S import std::duration.Duration
+S import std::io
+S import std::tasks.Task
+S import std::timer
+S
+S fn main() -> Unit
+S   concurrent scope
+S     handle = Task.spawn(scope, fn ->
+S       timer.sleep(Duration.hours(1))
+S       io.print("slept")
+S     end)
+S     Task.cancel(handle)
+S   end
+S   io.print("block ended")
+S end
+S
+S
+T block ended
+T
+C TestUnawaitedSpawn_ATrapOrACancelLeavingTheBlockCancelsTheTask@1e76152e
+A run main.nomi
+E 0
+N 0
+H 45059629cc29132e5e6cc2102357d5db1ab5b319fb1b2b0af1e8036849d157ee
+S -- main.nomi 959 --
+S
+S import std::duration.Duration
+S import std::io
+S import std::tasks.{Outcome, Task}
+S import std::timer
+S
+S fn hand_off(scope: ConcurrentScope, name: String)
+S   _ = Task.spawn(scope, fn ->
+S     timer.sleep(Duration.hours(1))
+S     io.print("${name} finished")
+S   end)
+S end
+S
+S fn trapped() -> Int
+S   concurrent scope
+S     hand_off(scope, "trapped")
+S     must Iter.find([1, 2], fn x -> x > 5)
+S   end
+S end
+S
+S fn waiting() -> Int
+S   concurrent scope
+S     hand_off(scope, "waiting")
+S     1
+S   end
+S end
+S
+S fn ending(o: Outcome<Int>) -> String
+S   case o
+S     Outcome.Completed(_) -> "completed"
+S     Outcome.Canceled     -> "canceled"
+S     Outcome.Failed(_)    -> "failed"
+S   end
+S end
+S
+S fn main() -> Unit
+S   (a, b) = concurrent scope
+S     first = Task.spawn(scope, fn -> trapped())
+S     second = Task.spawn(scope, fn -> waiting())
+S     timer.sleep(Duration.seconds(1))
+S     Task.cancel(second)
+S     (Task.outcome(first), Task.outcome(second))
+S   end
+S   io.print("trapped ${ending(a)}, waiting ${ending(b)}")
+S end
+S
+S
+T trapped failed, waiting canceled
+T

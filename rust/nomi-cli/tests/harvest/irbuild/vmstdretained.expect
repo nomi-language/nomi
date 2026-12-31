@@ -1,0 +1,41 @@
+# Programs that tests of the Go compiler and engine ran, and what each prints.
+# rust/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 1
+declared-cases 0
+failing 0
+C TestVMCoverage_TheProbeBoundStopsAWaitAndASpin@c009aec7
+A run main.nomi
+E 0
+N 0
+H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+S -- main.nomi 476 --
+S import std::actors.Actor
+S import std::actors.Change
+S import std::actors.Turn.{self, Wait}
+S
+S // The actor's value never suits the call, so the call waits for an answer
+S // it can never get.
+S fn wait(n: Int) -> Int
+S     concurrent scope
+S         a = Actor.new(scope, n)
+S         must Actor.wait(a, fn _ -> Wait as Turn<Change<Int, Int>>)
+S     end
+S end
+S
+S fn spin(n: Int) -> Int
+S     if n < 0 then n else spin(n + 1)
+S end
+S
+S fn quick(n: Int) -> Int
+S     n + 1
+S end
+S
+S fn main()
+S     _ = quick(1)
+S end
+S
+S
+T

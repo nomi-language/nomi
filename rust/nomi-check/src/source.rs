@@ -4,9 +4,10 @@
 //! fills names syntax by a file and a node's id, and a stage that needs the
 //! syntax itself walks the tree here.
 
+use std::borrow::Cow;
 use std::collections::BTreeMap;
-use std::sync::atomic::{AtomicUsize, Ordering};
-use std::sync::{Arc, OnceLock};
+use std::ops::Deref;
+use std::sync::{Arc, Condvar, Mutex, MutexGuard, OnceLock, PoisonError};
 
 use nomi_locale::Data;
 use nomi_phrase::Catalog;
@@ -16,7 +17,7 @@ use nomi_syntax::lexer::lex;
 use nomi_syntax::parser::{parse_file, parse_resilient, Recovered};
 use nomi_syntax::token::Pos;
 
-use crate::arena::{Arena, FileId};
+use crate::arena::{Arena, FileId, Id};
 use crate::diagnostic::Missing;
 use crate::program::Program;
 use crate::table::{HashMap, HashSet};
@@ -29,15 +30,51 @@ pub struct Source {
     /// The package the module belongs to. The program's own has no name here:
     /// [`Sources::describe`] gives the one its messages say.
     pub package: Box<str>,
-    pub text: Box<str>,
+    pub text: Cow<'static, str>,
     /// What the parser read, without what it passed over at an error.
-    pub tree: Vec<Node>,
+    pub tree: Tree,
     /// What the parser refuses.
     pub errors: Vec<ParseError>,
     /// The declarations that the parser passed over a part of.
     pub damaged: Vec<Span>,
     /// Where each line of the text starts, once one is asked for.
     starts: OnceLock<Vec<usize>>,
+}
+
+/// The declarations of a file. Those of a module of std are parsed when
+/// something first goes over them, once for all the threads and all the clones
+/// of its [`Sources`] that do.
+pub struct Tree {
+    nodes: OnceLock<Vec<Node>>,
+    /// The name and the text of a module of std.
+    unread: Option<(&'static str, &'static str)>,
+}
+
+impl Deref for Tree {
+    type Target = Vec<Node>;
+
+    /// # Panics
+    ///
+    /// On a module of std that does not parse. They are in the binary, and a
+    /// test of nomi-compile holds each to parse.
+    fn deref(&self) -> &Vec<Node> {
+        self.nodes.get_or_init(|| {
+            let (module, text) = self.unread.unwrap_or_default();
+            match whole(text) {
+                Ok(read) => read.nodes,
+                Err(why) => panic!("{module} does not parse: {why}"),
+            }
+        })
+    }
+}
+
+impl<'a> IntoIterator for &'a Tree {
+    type Item = &'a Node;
+    type IntoIter = std::slice::Iter<'a, Node>;
+
+    fn into_iter(self) -> Self::IntoIter {
+        self.iter()
+    }
 }
 
 /// What the parser reads of a text that has no syntax errors.
@@ -54,10 +91,29 @@ impl Source {
         Source {
             module: module.into(),
             package: package.into(),
-            text: text.into(),
-            tree: read.nodes,
+            text: Cow::Owned(text.into()),
+            tree: Tree {
+                nodes: OnceLock::from(read.nodes),
+                unread: None,
+            },
             errors: read.errors,
             damaged: read.damaged,
+            starts: OnceLock::new(),
+        }
+    }
+
+    /// A module of std, which is not parsed yet.
+    fn unread(module: &'static str, text: &'static str) -> Source {
+        Source {
+            module: module.into(),
+            package: "std".into(),
+            text: Cow::Borrowed(text),
+            tree: Tree {
+                nodes: OnceLock::new(),
+                unread: Some((module, text)),
+            },
+            errors: Vec::new(),
+            damaged: Vec::new(),
             starts: OnceLock::new(),
         }
     }
@@ -297,6 +353,68 @@ pub(crate) struct Session {
     boot: Option<Box<str>>,
 }
 
+/// What checks found of the declarations of std's files, for the checks of the
+/// clones of the [`Sources`] that has only those.
+struct Kept {
+    std: Sources,
+    /// What the imports of each file lead to.
+    leads: Vec<OnceLock<Vec<FileId>>>,
+    /// By the files that a program has.
+    checks: Mutex<HashMap<Box<[FileId]>, Arc<Program>>>,
+}
+
+/// The files that [`Sources::follow`] goes over.
+#[derive(Default)]
+struct Work {
+    waiting: Vec<FileId>,
+    seen: HashSet<FileId>,
+    /// How many are gone over now, each of which may lead to more.
+    open: usize,
+}
+
+impl Work {
+    fn add(&mut self, files: impl IntoIterator<Item = FileId>) {
+        let new = files.into_iter().filter(|&x| self.seen.insert(x));
+        self.waiting.extend(new);
+    }
+}
+
+/// [`Work`] that several threads do.
+#[derive(Default)]
+struct Shared {
+    work: Mutex<Work>,
+    changed: Condvar,
+}
+
+impl Shared {
+    fn lock(&self) -> MutexGuard<'_, Work> {
+        self.work.lock().unwrap_or_else(PoisonError::into_inner)
+    }
+
+    /// The next file, or None when there are no more.
+    fn take(&self) -> Option<FileId> {
+        let mut work = self.lock();
+        while work.waiting.is_empty() && work.open > 0 {
+            let changed = self.changed.wait(work);
+            work = changed.unwrap_or_else(PoisonError::into_inner);
+        }
+        let file = work.waiting.pop()?;
+        work.open += 1;
+        Some(file)
+    }
+}
+
+/// Ends a file that a thread took, also when the thread panics: the others
+/// would wait for it.
+struct Ends<'s>(&'s Shared);
+
+impl Drop for Ends<'_> {
+    fn drop(&mut self) {
+        self.0.lock().open -= 1;
+        self.0.changed.notify_all();
+    }
+}
+
 /// Whether nothing wants a check any more.
 pub type Stop = Arc<dyn Fn() -> bool + Send + Sync>;
 
@@ -315,17 +433,17 @@ pub struct Sources {
     held: HashSet<Box<str>>,
     /// What reads what is known of every locale.
     pub(crate) locale_data: Option<fn() -> &'static Data>,
-    /// What a check found of the files, all of them std's, which are the first
-    /// ones of a clone that has more.
-    pub(crate) checked: Option<Arc<Program>>,
+    /// What is kept of the checks of the first files, all of them std's.
+    kept: Option<Arc<Kept>>,
     pub(crate) session: Option<Arc<Session>>,
     /// The file a run starts at.
     pub entry: Option<FileId>,
     /// Asked between the files of a check. Once it says yes the check ends,
     /// and the `Program` that it gives has only a part.
     pub stop: Option<Stop>,
-    /// Whether the program has only the modules of std that it reaches, so an
-    /// impl in another is not one of its impls. What reads the whole of std, as
+    /// Whether the program has only the modules of std that it reaches. The
+    /// others are not parsed, the tables of its check have nothing of them, and
+    /// an impl in one is not one of its impls. What reads the whole of std, as
     /// an editor does, has every one.
     pub takes_part_of_std: bool,
     /// Whether the program is a text that is in no directory.
@@ -333,16 +451,38 @@ pub struct Sources {
 }
 
 impl Sources {
-    /// Checks the files, but for their bodies, so that each check of a clone
-    /// of these goes on from there. Only files of std are kept so, since they
-    /// name no others, and only when nothing is wrong with one: a check says
-    /// all that is wrong. Gives whether they are.
+    /// Has the checks of the clones of these keep what they find of the files'
+    /// declarations, and go on from there. Only files of std are kept so, since
+    /// they name no others. Gives whether they are.
     pub fn keep_checked(&mut self) -> bool {
-        let program = crate::check_bodies_of(self, |_| false);
-        if program.diagnostics.is_empty() && self.ids().all(|x| self.is_std(x)) {
-            self.checked = Some(Arc::new(program));
+        let is_std = self.ids().all(|x| self.is_std(x));
+        self.kept = is_std.then(|| {
+            Arc::new(Kept {
+                std: self.clone(),
+                leads: self.ids().map(|_| OnceLock::new()).collect(),
+                checks: Mutex::default(),
+            })
+        });
+        is_std
+    }
+
+    /// What is kept of a check of the declarations of `files`, which are std's,
+    /// in order. The first program that has just those has them checked. None
+    /// when nothing is kept, or when one of the files is wrong: a check says all
+    /// that is wrong.
+    pub(crate) fn checked(&self, files: &[FileId]) -> Option<Arc<Program>> {
+        let kept = self.kept.as_ref()?;
+        let mut checks = kept.checks.lock().unwrap_or_else(PoisonError::into_inner);
+        if let Some(found) = checks.get(files) {
+            return Some(found.clone());
         }
-        self.checked.is_some()
+        let program = crate::stages(&kept.std, files, None, |_| Vec::new(), false);
+        let program = Arc::new(program);
+        if !program.diagnostics.is_empty() {
+            return None;
+        }
+        checks.insert(files.into(), program.clone());
+        Some(program)
     }
 
     /// What is known of every locale, when something has said how to read it.
@@ -392,54 +532,78 @@ impl Sources {
     pub fn replace(&mut self, file: FileId, text: &str) -> Result<(), Failure> {
         let (package, module) = (self[file].package.clone(), self[file].module.clone());
         if &*package == "std" {
-            self.checked = None;
+            self.kept = None;
         }
         self.files[file] = Arc::new(Source::new(&package, &module, text, whole(text)?));
         Ok(())
     }
 
-    /// [`Sources::add`] of many modules, each with its text. They are parsed
-    /// on as many threads as the machine runs at once.
-    pub fn add_all(&mut self, package: &str, modules: &[(&str, &str)]) -> Result<(), Failure> {
-        let next = AtomicUsize::new(0);
-        let parse = || {
-            let mut out = Vec::new();
-            loop {
-                let at = next.fetch_add(1, Ordering::Relaxed);
-                let Some((_, text)) = modules.get(at) else {
-                    return out;
-                };
-                out.push((at, parse_file(&lex(text.as_bytes()))));
+    /// Adds modules of std, each with its text. One is parsed when something
+    /// first asks for its tree.
+    pub fn add_std(&mut self, modules: &[(&'static str, &'static str)]) {
+        for (module, text) in modules {
+            self.push(Source::unread(module, text));
+        }
+    }
+
+    /// `files` and each file that `next` leads to from them. Those that are not
+    /// parsed yet are asked of on as many threads as the machine runs at once.
+    pub(crate) fn follow(
+        &self,
+        files: impl IntoIterator<Item = FileId>,
+        next: impl Fn(FileId) -> Vec<FileId> + Sync,
+    ) -> HashSet<FileId> {
+        let mut work = Work::default();
+        work.add(files);
+        let mut unread = Vec::new();
+        while let Some(file) = work.waiting.pop() {
+            match self[file].tree.nodes.get() {
+                Some(_) => work.add(next(file)),
+                None => unread.push(file),
+            }
+        }
+        if unread.is_empty() {
+            return work.seen;
+        }
+        work.waiting = unread;
+        let shared = Shared::default();
+        *shared.lock() = work;
+        let go_on = || {
+            while let Some(file) = shared.take() {
+                let ends = Ends(&shared);
+                let found = next(file);
+                shared.lock().add(found);
+                drop(ends);
             }
         };
         let threads = std::thread::available_parallelism().map_or(1, usize::from);
-        let mut parsed = std::thread::scope(|scope| {
-            let others = (1..threads.min(modules.len())).map_while(|_| {
-                // This thread parses what no other one is there for.
+        std::thread::scope(|scope| {
+            for _ in 1..threads {
+                // This thread does what no other one is there for.
                 let thread = std::thread::Builder::new();
-                thread.spawn_scoped(scope, parse).ok()
-            });
-            let others: Vec<_> = others.collect();
-            let mut parsed = parse();
-            for other in others {
-                match other.join() {
-                    Ok(more) => parsed.extend(more),
-                    Err(panic) => std::panic::resume_unwind(panic),
+                if thread.spawn_scoped(scope, go_on).is_err() {
+                    break;
                 }
             }
-            parsed
+            go_on();
         });
-        parsed.sort_unstable_by_key(|x| x.0);
-        for (at, file) in parsed {
-            let (module, text) = modules[at];
-            let read = Recovered {
-                nodes: file?.nodes,
-                errors: Vec::new(),
-                damaged: Vec::new(),
-            };
-            self.put(package, module, text, read);
-        }
-        Ok(())
+        let seen = std::mem::take(&mut shared.lock().seen);
+        seen
+    }
+
+    /// Parses those of `files` that nothing has asked for yet.
+    pub(crate) fn parse(&self, files: &[FileId]) {
+        self.follow(files.iter().copied(), |file| {
+            let _ = &*self[file].tree;
+            Vec::new()
+        });
+    }
+
+    /// What `find` finds that the imports of `file`, one of std's, lead to. It
+    /// is found once for all the clones of the kept files.
+    pub(crate) fn leads(&self, file: FileId, find: impl Fn() -> Vec<FileId>) -> Vec<FileId> {
+        let kept = self.kept.as_ref().and_then(|x| x.leads.get(file.index()));
+        kept.map_or_else(&find, |x| x.get_or_init(&find).clone())
     }
 
     /// [`Sources::add`] for a text that may have syntax errors, as one that is
@@ -451,12 +615,16 @@ impl Sources {
     }
 
     fn put(&mut self, package: &str, module: &str, text: &str, read: Recovered) -> FileId {
-        if package == "std" {
-            self.checked = None;
+        self.push(Source::new(package, module, text, read))
+    }
+
+    fn push(&mut self, source: Source) -> FileId {
+        if &*source.package == "std" {
+            self.kept = None;
         }
-        let source = Source::new(package, module, text, read);
+        let module = source.module.clone();
         let id = self.files.push(Arc::new(source));
-        self.modules.insert(module.into(), id);
+        self.modules.insert(module, id);
         id
     }
 
@@ -901,8 +1069,8 @@ mod tests {
 
     const STD: &str = "pub struct One\nend\n";
 
-    /// `STD` as a file of std, with what a check finds of it.
-    fn checked() -> Sources {
+    /// `STD` as a file of std, whose checks are kept.
+    fn kept() -> Sources {
         let mut sources = Sources::default();
         sources.add("std", "std/ones", STD).expect("it parses");
         assert!(sources.keep_checked());
@@ -911,9 +1079,10 @@ mod tests {
 
     #[test]
     fn a_check_goes_on_from_what_is_kept() {
-        let mut sources = checked();
+        let mut sources = kept();
+        let std: Vec<FileId> = sources.ids().collect();
         let file = sources.add_broken("", "main", "struct Two\nend\n");
-        let kept = sources.checked.clone().expect("it is kept");
+        let kept = sources.checked(&std).expect("nothing is wrong");
         let program = crate::check_bodies_of(&sources, |x| x == file);
         let new = program.new_decls();
         assert_eq!(new.len(), program.decls.len() - kept.decls.len());
@@ -924,7 +1093,7 @@ mod tests {
 
     #[test]
     fn a_file_with_another_text_has_the_same_id() {
-        let mut sources = checked();
+        let mut sources = kept();
         let file = sources
             .add("", "main", "struct Two\nend\n")
             .expect("it parses");
@@ -936,29 +1105,107 @@ mod tests {
             .expect("it parses");
         assert_eq!(sources.find("main"), Some(file));
         assert_eq!(sources.ids().count(), before.ids().count());
-        assert!(sources.checked.is_some());
+        assert!(sources.kept.is_some());
         assert_eq!(&*sources[file].text, "struct Three\nend\n");
         assert_eq!(&*before[file].text, "struct Two\nend\n");
     }
 
     #[test]
     fn a_new_file_of_std_drops_what_is_kept() {
-        let mut sources = checked();
+        let mut sources = kept();
         sources.add_broken("std", "std/ones", STD);
-        assert!(sources.checked.is_none());
+        assert!(sources.kept.is_none());
     }
 
     #[test]
     fn only_std_without_an_error_is_kept() {
-        let mut sources = checked();
+        let mut sources = kept();
         sources.add_broken("", "main", "struct Two\nend\n");
-        assert!(!Sources {
-            checked: None,
-            ..sources
-        }
-        .keep_checked());
-        let mut sources = Sources::default();
-        sources.add_broken("std", "std/ones", "pub struct One\n  x: Missing\nend\n");
         assert!(!sources.keep_checked());
+        let mut sources = Sources::default();
+        let file = sources.add_broken("std", "std/ones", "pub struct One\n  x: Missing\nend\n");
+        assert!(sources.keep_checked());
+        assert!(sources.checked(&[file]).is_none());
+    }
+
+    /// Modules of std, the first of which leads to the second.
+    const MODULES: [(&str, &str); 3] = [
+        (
+            "std/ones",
+            "import std::twos.Two\n\npub struct One\n  two: Two\nend\n",
+        ),
+        ("std/twos", "pub struct Two\nend\n"),
+        ("std/threes", "pub struct Three\nend\n"),
+    ];
+
+    /// A program that has the part of `MODULES` that it reaches, and the
+    /// modules that a check of it has parsed.
+    fn check_part(text: &str) -> (Program, Vec<Box<str>>) {
+        let mut sources = Sources::default();
+        sources.add_std(&MODULES);
+        assert!(sources.keep_checked());
+        sources.add_broken("", "main", text);
+        sources.takes_part_of_std = true;
+        let program = crate::check(&sources);
+        let std = sources.ids().filter(|&x| sources.is_std(x));
+        let parsed = std.filter(|&x| sources[x].tree.nodes.get().is_some());
+        let parsed = parsed.map(|x| sources[x].module.clone()).collect();
+        (program, parsed)
+    }
+
+    #[test]
+    fn only_what_a_program_reaches_of_std_is_parsed() {
+        let text = "import std::ones.One\n\npub struct Mine\n  one: One\nend\n";
+        let (program, parsed) = check_part(text);
+        assert!(program.diagnostics.is_empty() && program.warnings.is_empty());
+        assert_eq!(parsed, ["std/ones".into(), "std/twos".into()]);
+        assert_eq!(
+            program.decls.iter().filter(|x| x.1.kind.is_type()).count(),
+            3
+        );
+        // What is said of a program can name any module.
+        let (program, parsed) = check_part("pub struct Mine\n  three: Three\nend\n");
+        assert_eq!(program.diagnostics.len(), 1);
+        assert_eq!(parsed.len(), MODULES.len());
+    }
+
+    /// The files of std that `n` names have no tree yet.
+    fn unread(n: usize) -> Sources {
+        let names: Vec<&'static str> = (0..n)
+            .map(|x| &*Box::leak(format!("std/m{x}").into_boxed_str()))
+            .collect();
+        let mut sources = Sources::default();
+        sources.add_std(&names.iter().map(|&x| (x, STD)).collect::<Vec<_>>());
+        sources
+    }
+
+    #[test]
+    fn a_file_that_several_lead_to_is_followed_once() {
+        let sources = unread(64);
+        let ids: Vec<FileId> = sources.ids().collect();
+        let asked = Mutex::new(Vec::new());
+        let seen = sources.follow([ids[0]], |file| {
+            let _ = &*sources[file].tree;
+            asked.lock().expect("no thread panics").push(file);
+            // Each leads to the next two, and round to the first.
+            let at = file.index();
+            [1, 2].map(|x| ids[(at + x) % ids.len()]).into()
+        });
+        assert_eq!(seen.len(), ids.len());
+        let mut asked = asked.into_inner().expect("no thread panics");
+        asked.sort_by_key(|x| x.index());
+        assert_eq!(asked, ids);
+    }
+
+    #[test]
+    #[should_panic(expected = "a scoped thread panicked")]
+    fn a_thread_that_panics_ends_the_others() {
+        let sources = unread(64);
+        let own = std::thread::current().id();
+        sources.follow(sources.ids(), |_| {
+            assert_eq!(std::thread::current().id(), own, "another thread");
+            std::thread::sleep(std::time::Duration::from_millis(1));
+            Vec::new()
+        });
     }
 }

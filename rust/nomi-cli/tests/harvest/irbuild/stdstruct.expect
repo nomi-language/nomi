@@ -1,0 +1,161 @@
+# Programs that tests of the Go compiler and engine ran, and what each prints.
+# rust/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 9
+declared-cases 0
+failing 0
+C TestStdStructShapeCheckRejectsADriftedDeclaration@47e7de11
+A run main.nomi
+E 0
+N 0
+H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+S -- main.nomi 92 --
+S pub opaque struct DateTime
+S   instant_nanos: Float
+S   zone: String
+S end
+S
+S fn main()
+S   _ = 1
+S end
+S
+S
+T
+C TestStdStructShapeCheckRejectsADriftedDeclaration@68bccbf4
+A run main.nomi
+E 0
+N 0
+H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+S -- main.nomi 90 --
+S pub opaque struct DateTime
+S   instant_nanos: Int
+S   zone: String
+S end
+S
+S fn main()
+S   _ = 1
+S end
+S
+S
+T
+C TestStdStructShapeCheckRejectsADriftedDeclaration@9514a78f
+A run main.nomi
+E 0
+N 0
+H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+S -- main.nomi 90 --
+S pub opaque struct DateTime
+S   zone: String
+S   instant_nanos: Int
+S end
+S
+S fn main()
+S   _ = 1
+S end
+S
+S
+T
+C TestStdStructShapeCheckRejectsADriftedDeclaration@b702fc6c
+A run main.nomi
+E 0
+N 0
+H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+S -- main.nomi 83 --
+S pub struct DateTime
+S   instant_nanos: Int
+S   zone: String
+S end
+S
+S fn main()
+S   _ = 1
+S end
+S
+S
+T
+C TestStdStructShapeCheckRejectsADriftedDeclaration@de1d63e8
+A run main.nomi
+E 0
+N 0
+H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+S -- main.nomi 98 --
+S pub opaque struct DateTime
+S   instant_nanos: Int
+S   zone: String = "UTC"
+S end
+S
+S fn main()
+S   _ = 1
+S end
+S
+S
+T
+C TestStdStructShapeCheckRejectsADriftedDeclaration@dfd07ebc
+A run main.nomi
+E 0
+N 0
+H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+S -- main.nomi 93 --
+S pub opaque struct DateTime<T>
+S   instant_nanos: Int
+S   zone: String
+S end
+S
+S fn main()
+S   _ = 1
+S end
+S
+S
+T
+C TestStdStructShapeCheckRejectsADriftedDeclaration@e5ce7061
+A run main.nomi
+E 0
+N 0
+H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+S -- main.nomi 75 --
+S pub opaque struct DateTime
+S   instant_nanos: Int
+S end
+S
+S fn main()
+S   _ = 1
+S end
+S
+S
+T
+C TestStdStructShapeCheckRejectsADriftedDeclaration@f521c70d
+A run main.nomi
+E 0
+N 0
+H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+S -- main.nomi 88 --
+S pub opaque struct DateTime
+S   instant_nanos: Int
+S   tz: String
+S end
+S
+S fn main()
+S   _ = 1
+S end
+S
+S
+T
+C TestStdStructShapeCheckRejectsADriftedDeclaration@fc970d7b
+A run main.nomi
+E 0
+N 0
+H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+S -- main.nomi 107 --
+S pub opaque struct DateTime
+S   instant_nanos: Int
+S   zone: String
+S   cached: String
+S end
+S
+S fn main()
+S   _ = 1
+S end
+S
+S
+T

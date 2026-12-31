@@ -1,0 +1,80 @@
+# Programs that tests of the Go compiler and engine ran, and what each prints.
+# rust/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 2
+declared-cases 0
+failing 0
+C TestIROnceSibling_ACallThroughAnImportedFunctionValuedOnce@3a4942d3
+A run main.nomi
+E 0
+N 0
+H df2cb6479a628f2cbc3cd4718c95a5fd4dc482992c7eb2925237ddfe3a9dffd1
+S -- main.nomi 100 --
+S import std::io
+S import ops.{double, plus}
+S fn main()
+S   io.print(double(4))
+S   io.print(plus(1, 2))
+S end
+S
+S -- ops.nomi 126 --
+S fn twice(n: Int) -> Int
+S   n * 2
+S end
+S pub once double: (Int) -> Int = twice
+S pub once plus: (Int, Int) -> Int = fn a, b -> a + b
+S
+S
+T 8
+T 3
+T
+C TestIROnceSibling_AliasesShareOneLazyCell@5aa82bd4
+A run main.nomi
+E 0
+N 0
+H e6193d0ba26e15bf56262de8e87e224a97bbce6fed46227589a97f670a085e26
+S -- config.nomi 138 --
+S import std::io
+S fn initialize() -> String
+S     io.print("forcing")
+S     "service"
+S end
+S pub once tag: String = initialize()
+S pub once limit = 3
+S
+S -- decoy.nomi 19 --
+S pub once limit = 99
+S -- main.nomi 324 --
+S import
+S   std::io
+S   config as cfg
+S   config.{tag as label, limit}
+S   decoy
+S end
+S fn main()
+S   io.print("created")
+S   io.print(label)
+S   io.print(cfg.tag)
+S   io.print(label)
+S   io.print(limit)
+S   io.print(decoy.limit)
+S   label = "local"
+S   local_read = fn -> label
+S   io.print(local_read())
+S   cfg = {tag: "record"}
+S   io.print(cfg.tag)
+S end
+S
+S
+T created
+T forcing
+T service
+T service
+T service
+T 3
+T 99
+T local
+T record
+T

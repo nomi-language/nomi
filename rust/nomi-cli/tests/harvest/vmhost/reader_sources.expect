@@ -1,0 +1,83 @@
+# Programs that tests of the Go compiler and engine ran, and what each prints.
+# rust/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 3
+declared-cases 0
+failing 0
+C TestReaderSources_ATrapInTheSourceIsTheProgramsTrap@531114c3
+A run main.nomi
+E 1
+N 0
+H 69c41a0b362b1e9852feb820fed33dbb006e24a3916cdcef1e3c2f7755cf7fe5
+S -- main.nomi 189 --
+S import std::io
+S
+S fn main()
+S     r = io.Reader.from_chunks(Iter.from(0) |> Iter.map(fn n -> String.to_bytes("${1 / must NonZeroInt.option_from(n)}")))
+S     io.print(io.Reader.read_line(r))
+S end
+S
+S
+T --- stderr ---
+T line 4: `NonZeroInt.option_from(n)` found nothing
+T
+C TestReaderSources_ATrapInTheSourceIsTheProgramsTrap@b35c068e
+A run main.nomi
+E 1
+N 0
+H 731b45aa7c69acd429ee82b569d2028c9ced0633801daa8bc13b3babe6a2c1a9
+S -- main.nomi 217 --
+S import std::io
+S
+S fn main()
+S     r = io.Reader.from_fn(fn ->
+S         zero = 0
+S         n = 1 / must NonZeroInt.option_from(zero)
+S         Ok(Some(String.to_bytes("${n}")))
+S     end)
+S     io.print(io.Reader.read_line(r))
+S end
+S
+S
+T --- stderr ---
+T line 6: `NonZeroInt.option_from(zero)` found nothing
+T
+C TestReaderSources_RunWhenReadAndInsideTheReadsCapture@82f65fc8
+A run main.nomi
+E 0
+N 0
+H 8e766cfe0759c8708e46f34d729d3feb1698db26fc038dfd77d8d7470089cfbf
+S -- main.nomi 542 --
+S import std::io
+S
+S fn main()
+S     made = io.Reader.from_chunks(["a", "", "b\nc"] |> Iter.map(fn s ->
+S         io.print("making ${s}")
+S         String.to_bytes(s)
+S     end))
+S     io.print("before")
+S     run = io.capture("", fn -> io.Reader.read_line(made))
+S     io.print("captured [${run.output}] ${run.value}")
+S     io.print(io.Reader.read_line(made))
+S     io.print(io.Reader.read_line(made))
+S
+S     inner = io.Reader.from_text("x\ny\n")
+S     pulled = io.Reader.from_fn(fn -> io.Reader.read(inner, max: 1))
+S     io.print(io.Reader.read_all_text(pulled))
+S end
+S
+S
+T before
+T captured [making a
+T making 
+T making b
+T c
+T ] Ok(Some(ab))
+T Ok(Some(c))
+T Ok(None)
+T Ok(x
+T y
+T )
+T

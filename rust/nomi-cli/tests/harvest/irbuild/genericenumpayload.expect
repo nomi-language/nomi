@@ -1,0 +1,78 @@
+# Programs that tests of the Go compiler and engine ran, and what each prints.
+# rust/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 1
+declared-cases 0
+failing 0
+C TestIRVariantDeepPayload_Runs@20eb6fe1
+A run entry.nomi
+E 0
+N 0
+H 20fa9a3833e4d9b7cae6c1c521145a94c823c3fed73f340102dfe4e174d2877b
+S -- entry.nomi 1104 --
+S import std::io
+S
+S enum Opt<T>
+S     Has T
+S     Nothing
+S end
+S
+S derive Equatable for Opt<T>
+S
+S enum Holder<T>
+S     Of {value: T}
+S     Empty
+S end
+S
+S enum Shape
+S     Dot
+S     Circle Int
+S end
+S
+S enum Plain
+S     Deep Option<Option<Int>>
+S     Pair (Shape, String)
+S     Polygon {sides: (Int, (Int) -> Int)}
+S end
+S
+S fn main()
+S     a = Opt.Has(Some(Some(1)))
+S     case a
+S         .Has(Some(Some(n))) -> io.inspect(n)
+S         .Has(_) -> io.inspect(0)
+S         .Nothing -> io.inspect(-1)
+S     end
+S     io.inspect(a == Opt.Has(Some(Some(1))))
+S     io.inspect(a == Opt.Has(Some(None)))
+S     io.inspect(Opt.Has((Shape.Dot, "")))
+S     r = Ok<Int, String>(3)
+S     io.inspect(Opt.Has(Some(r)))
+S     io.inspect(Opt.Has(Opt.Has(Some(2))))
+S     io.inspect(Holder.Of{value: Some(Some(1))})
+S     case (Holder.Of{value: (Shape.Circle(4), [Some("a")])})
+S         .Of{value:} -> io.inspect(value)
+S         .Empty -> io.inspect(0)
+S     end
+S     io.inspect(Plain.Deep(Some(None)))
+S     io.inspect(Plain.Pair((Shape.Dot, "p")))
+S     case (Plain.Polygon{sides: (3, fn x: Int -> x * 2)})
+S         .Polygon{sides: (n, f)} -> io.inspect(f(n))
+S         _ -> io.inspect(0)
+S     end
+S end
+S
+S
+T 1
+T True
+T False
+T Has((Dot, ""))
+T Has(Some(Ok(3)))
+T Has(Has(Some(2)))
+T Of{value: Some(Some(1))}
+T (Circle(4), [Some("a")])
+T Deep(Some(None))
+T Pair(Dot, "p")
+T 6
+T

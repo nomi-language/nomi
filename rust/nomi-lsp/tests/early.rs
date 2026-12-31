@@ -102,8 +102,7 @@ fn edits(library: &Arc<Library>) -> Vec<(PathBuf, PathBuf, String)> {
 #[test]
 fn an_early_check_makes_nothing_up() {
     let work = || {
-        let library = Library::load().map_err(|x| x.to_string());
-        let library = Arc::new(library.expect("std is read"));
+        let library = Arc::new(Library::load());
         let all = edits(&library);
         let is_all = std::env::var_os("NOMI_LSP_EARLY").is_some();
         let step = if is_all { 1 } else { all.len() / SOME };
@@ -145,8 +144,7 @@ fn an_early_check_makes_nothing_up() {
 #[test]
 fn a_check_that_nothing_wants_ends() {
     let work = || {
-        let library = Library::load().map_err(|x| x.to_string());
-        let library = Arc::new(library.expect("std is read"));
+        let library = Arc::new(Library::load());
         let entry =
             Path::new(env!("CARGO_MANIFEST_DIR")).join("../../lib/sql/examples/shop/main.nomi");
         let reading = Reading {

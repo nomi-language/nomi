@@ -1,0 +1,28 @@
+# Programs that tests of the Go compiler and engine ran, and what each prints.
+# rust/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 1
+declared-cases 0
+failing 0
+C TestPhraseParameter_FunctionValue@a1f2fd6d
+A run main.nomi
+E 0
+N 0
+H dc51b8c96c2d745df3bd5590d990230a482fd247123599548e0632fdbf97fc22
+S -- main.nomi 100 --
+S import std::io
+S
+S fn show(_p: Phrase) -> Int
+S     1
+S end
+S
+S fn main()
+S     _ = show
+S     io.print("ok")
+S end
+S
+S
+T ok
+T

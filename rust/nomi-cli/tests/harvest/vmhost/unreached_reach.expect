@@ -1,0 +1,102 @@
+# Programs that tests of the Go compiler and engine ran, and what each prints.
+# rust/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 2
+declared-cases 1
+failing 0
+C TestFunctionReach_AFunctionNothingReachesChangesNoReachedLine@a79515b2
+A test --all --timeout 0 main.nomi
+E 0
+N 1
+H 4ac7dadaa52bcfe9ff965ec6021ddfbdd2320b3a6ae3a3e781d514c288b84ae2
+S -- go.mod 34 --
+S module example.com/app
+S
+S go 1.27.0
+S
+S -- main.nomi 279 --
+S import
+S     std::fs
+S     std::io
+S end
+S
+S fn helper(path: String) -> String
+S     fs.read_text(path) |> Result.with_default("")
+S end
+S
+S fn stray() -> String
+S     helper("notes.txt")
+S end
+S
+S fn main()
+S     io.print("hello")
+S end
+S
+S test "the helper reads"
+S     assert helper("missing.txt") == ""
+S end
+S
+S -- nomi.toml 116 --
+S [package]
+S name = "app"
+S entry_points = ["main"]
+S
+S [effects.self]
+S effects = ["std::io"]
+S effects_in_tests = ["std::fs"]
+S
+S
+T ok main.nomi :: the helper reads
+T test result: ok. 1 passed, 0 failed
+T
+C TestFunctionReach_FunctionsNothingReaches@84f6a962
+A run main.nomi
+E 0
+N 0
+H 5891b5b522d5df086d0ff0b110fbd9d21bb4fc7163af34d08286a2e846f6be03
+S -- main.nomi 438 --
+S import
+S     std::fs
+S     std::io
+S end
+S
+S fn read_notes(path: String) -> String
+S     fs.read_text(path) |> Result.with_default("")
+S end
+S
+S fn summary(path: String) -> String
+S     read_notes(path)
+S end
+S
+S fn echo<T>(item: T) -> T
+S     io.print("echo")
+S     item
+S end
+S
+S fn planted_decline(n: Int) -> Int
+S     n
+S end
+S
+S fn blocked(path: String) -> Int
+S     io.print(path)
+S     planted_decline(1)
+S end
+S
+S fn greet()
+S     io.print("hello")
+S end
+S
+S fn main()
+S     greet()
+S end
+S
+S -- nomi.toml 47 --
+S [package]
+S name = "app"
+S entry_points = ["main"]
+S
+S
+T hello
+T

@@ -1,0 +1,252 @@
+# Programs that tests of the Go compiler and engine ran, and what each prints.
+# rust/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 12
+declared-cases 0
+failing 0
+C TestVMCallAllocations@0c3e5a39
+A run main.nomi
+E 0
+N 0
+H c11e3f4837efde2441e23a7b9da02131f53bf59fddeb7147c4ab81afe400460f
+S -- main.nomi 170 --
+S import std::io
+S
+S fn down(n: Int) -> Int
+S   if n < 1 then 0 else if n < 250 and n < 251 and n < 252 then down(n - 1) + 1 else 0
+S end
+S
+S fn main()
+S   down(200) |> io.print()
+S end
+S
+S
+T 200
+T
+C TestVMCallAllocations@29e5e49a
+A run main.nomi
+E 0
+N 0
+H c11e3f4837efde2441e23a7b9da02131f53bf59fddeb7147c4ab81afe400460f
+S -- main.nomi 123 --
+S import std::io
+S
+S fn down(n: Int) -> Int
+S   if n < 1 then 0 else down(n - 1) + 1
+S end
+S
+S fn main()
+S   down(200) |> io.print()
+S end
+S
+S
+T 200
+T
+C TestVMCallAllocations@63b23c93
+A run main.nomi
+E 0
+N 0
+H 7ea9844ae84eccbf55e8330640865e36c43521e45a1baec24233327aab7e6595
+S -- main.nomi 122 --
+S import std::io
+S
+S fn down(n: Int) -> Int
+S   if n < 1 then 0 else down(n - 1) + 1
+S end
+S
+S fn main()
+S   down(50) |> io.print()
+S end
+S
+S
+T 50
+T
+C TestVMCallAllocations@d6ac8724
+A run main.nomi
+E 0
+N 0
+H 7ea9844ae84eccbf55e8330640865e36c43521e45a1baec24233327aab7e6595
+S -- main.nomi 169 --
+S import std::io
+S
+S fn down(n: Int) -> Int
+S   if n < 1 then 0 else if n < 250 and n < 251 and n < 252 then down(n - 1) + 1 else 0
+S end
+S
+S fn main()
+S   down(50) |> io.print()
+S end
+S
+S
+T 50
+T
+C TestVMClosureCallsUnderAnAppAllocateNothingMore@259bced5
+A run main.nomi
+E 0
+N 0
+H 7ea9844ae84eccbf55e8330640865e36c43521e45a1baec24233327aab7e6595
+S -- main.nomi 156 --
+S import std::io
+S
+S fn down(n: Int, f: (Int) -> Int) -> Int
+S   if n < 1 then 0 else f(down(n - 1, f))
+S end
+S
+S fn main()
+S   down(50, fn x -> x + 1) |> io.print()
+S end
+S
+S
+T 50
+T
+C TestVMClosureCallsUnderAnAppAllocateNothingMore@530a257c
+A run main.nomi
+E 0
+N 0
+H c11e3f4837efde2441e23a7b9da02131f53bf59fddeb7147c4ab81afe400460f
+S -- main.nomi 157 --
+S import std::io
+S
+S fn down(n: Int, f: (Int) -> Int) -> Int
+S   if n < 1 then 0 else f(down(n - 1, f))
+S end
+S
+S fn main()
+S   down(200, fn x -> x + 1) |> io.print()
+S end
+S
+S
+T 200
+T
+C TestVMClosureCallsUnderAnAppAllocateNothingMore@846c1c09
+A run main.nomi
+E 0
+N 0
+H 7ea9844ae84eccbf55e8330640865e36c43521e45a1baec24233327aab7e6595
+S -- main.nomi 265 --
+S import std::io
+S
+S struct App
+S   step: Int
+S end
+S
+S fn boot(_startup: Startup) -> Result<App, String>
+S   Ok(App{step: 1})
+S end
+S
+S fn down(n: Int, f: (Int) -> Int) -> Int
+S   if n < 1 then 0 else f(down(n - 1, f))
+S end
+S
+S fn main()
+S   down(50, fn x -> x + App.step) |> io.print()
+S end
+S
+S
+T 50
+T
+C TestVMClosureCallsUnderAnAppAllocateNothingMore@f13e4720
+A run main.nomi
+E 0
+N 0
+H c11e3f4837efde2441e23a7b9da02131f53bf59fddeb7147c4ab81afe400460f
+S -- main.nomi 266 --
+S import std::io
+S
+S struct App
+S   step: Int
+S end
+S
+S fn boot(_startup: Startup) -> Result<App, String>
+S   Ok(App{step: 1})
+S end
+S
+S fn down(n: Int, f: (Int) -> Int) -> Int
+S   if n < 1 then 0 else f(down(n - 1, f))
+S end
+S
+S fn main()
+S   down(200, fn x -> x + App.step) |> io.print()
+S end
+S
+S
+T 200
+T
+C TestVMCrossingAllocations@1fdf7240
+A run main.nomi
+E 0
+N 0
+H 1121cfccd5913f0a63fec40a6ffd44ea64f9dc135c66634ba001d10bcf4302a2
+S -- main.nomi 188 --
+S import std::io
+S
+S fn spin(n: Int, v: Vector<Int>, acc: Int) -> Int
+S   if n < 1 then acc else spin(n - 1, v, Vector.length(v))
+S end
+S
+S fn main()
+S   spin(200, Vector[1, 2, 3], 0) |> io.print()
+S end
+S
+S
+T 3
+T
+C TestVMCrossingAllocations@5ee94d38
+A run main.nomi
+E 0
+N 0
+H 1121cfccd5913f0a63fec40a6ffd44ea64f9dc135c66634ba001d10bcf4302a2
+S -- main.nomi 193 --
+S import std::io
+S
+S fn spin(n: Int, v: Vector<Int>, acc: Int) -> Int
+S   if n < 1 then Vector.length(v) + acc else spin(n - 1, v, acc)
+S end
+S
+S fn main()
+S   spin(50, Vector[1, 2, 3], 0) |> io.print()
+S end
+S
+S
+T 3
+T
+C TestVMCrossingAllocations@6b5eb66b
+A run main.nomi
+E 0
+N 0
+H 1121cfccd5913f0a63fec40a6ffd44ea64f9dc135c66634ba001d10bcf4302a2
+S -- main.nomi 194 --
+S import std::io
+S
+S fn spin(n: Int, v: Vector<Int>, acc: Int) -> Int
+S   if n < 1 then Vector.length(v) + acc else spin(n - 1, v, acc)
+S end
+S
+S fn main()
+S   spin(200, Vector[1, 2, 3], 0) |> io.print()
+S end
+S
+S
+T 3
+T
+C TestVMCrossingAllocations@d75cac76
+A run main.nomi
+E 0
+N 0
+H 1121cfccd5913f0a63fec40a6ffd44ea64f9dc135c66634ba001d10bcf4302a2
+S -- main.nomi 187 --
+S import std::io
+S
+S fn spin(n: Int, v: Vector<Int>, acc: Int) -> Int
+S   if n < 1 then acc else spin(n - 1, v, Vector.length(v))
+S end
+S
+S fn main()
+S   spin(50, Vector[1, 2, 3], 0) |> io.print()
+S end
+S
+S
+T 3
+T

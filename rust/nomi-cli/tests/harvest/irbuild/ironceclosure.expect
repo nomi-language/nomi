@@ -1,0 +1,50 @@
+# Programs that tests of the Go compiler and engine ran, and what each prints.
+# rust/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 2
+declared-cases 0
+failing 0
+C TestIROnceClosure_ImportedResultInference@89f516e4
+A run main.nomi
+E 0
+N 0
+H 0d73596b3d30bc1b77fef590a3ab4948bc639df0dd7efe5933c773cca6ece111
+S -- config.nomi 32 --
+S pub once tag: String = "service"
+S -- main.nomi 111 --
+S import
+S     std::io config
+S end
+S fn main()
+S   read = fn -> config.tag
+S   io.print("created")
+S   io.print(read())
+S end
+S
+S
+T created
+T service
+T
+C TestIROnceClosure_SelectiveAliasAndExplicitReturn@5614b40f
+A run main.nomi
+E 0
+N 0
+H 50330f81bafd6ca339d3ae94a8ba5c99d1e1895695f1334e461d2d64f8ed77f7
+S -- config.nomi 32 --
+S pub once tag: String = "service"
+S -- main.nomi 118 --
+S import
+S     std::io config.{tag as label}
+S end
+S fn main()
+S   read = fn ->
+S       return label
+S   end
+S   io.print(read())
+S end
+S
+S
+T service
+T

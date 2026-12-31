@@ -26,6 +26,9 @@ use crate::variance::Variance;
 pub struct Program {
     /// How much of the tables below was there before the stages started.
     pub(crate) before: Before,
+    /// The files of std that the program does not reach, when it has only those
+    /// that it does. The tables have nothing of them.
+    pub(crate) absent: HashSet<FileId>,
     pub names: Names,
 
     // The scope stage.
@@ -599,9 +602,29 @@ impl Program {
         };
     }
 
-    /// The files of `sources` that no earlier check has seen.
+    /// Says that the program has only `std` of the files of std.
+    pub(crate) fn leave_out(&mut self, sources: &Sources, std: &[FileId]) {
+        let has: HashSet<FileId> = std.iter().copied().collect();
+        let absent = sources
+            .ids()
+            .filter(|x| sources.is_std(*x) && !has.contains(x));
+        self.absent = absent.collect();
+    }
+
+    /// Whether the tables have what `file` declares.
+    pub fn has(&self, file: FileId) -> bool {
+        !self.absent.contains(&file)
+    }
+
+    /// The files of `sources` that the program has.
+    pub(crate) fn files_of(&self, sources: &Sources) -> Vec<FileId> {
+        sources.ids().filter(|&x| self.has(x)).collect()
+    }
+
+    /// Those that no earlier check has seen.
     pub(crate) fn new_files(&self, sources: &Sources) -> Vec<FileId> {
-        sources.ids().skip(self.before.files).collect()
+        let new = sources.ids().skip(self.before.files);
+        new.filter(|&x| self.has(x)).collect()
     }
 
     /// The declarations that no earlier check has made.

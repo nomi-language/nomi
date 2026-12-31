@@ -3,7 +3,7 @@
 #
 # C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
-records 9
+records 10
 declared-cases 0
 failing 0
 C TestDistinctOverFunction_DestructuresAndCalls@57145281
@@ -595,5 +595,30 @@ T S{w: W(1)}
 T False True
 T Some(2)
 T True False
+T 1
+T
+C TestListOfUnit_Builds@0681a1bf
+A run main.nomi
+E 0
+N 0
+H 1503b1d6c58c470422497875b904db847780bc274a59fd9b5f40ebc652d8c012
+S -- main.nomi 267 --
+S import std::io
+S
+S fn main()
+S     xs = [Unit, Unit]
+S     io.print("${Iter.count(xs)} ${xs == [Unit, Unit]} ${xs == [Unit]}")
+S     io.inspect([Unit, ..xs])
+S     io.inspect(
+S         case xs
+S             [] -> 0
+S             [_, ..rest] -> Iter.count(rest)
+S         end
+S     )
+S end
+S
+S
+T 2 True False
+T [Unit, Unit, Unit]
 T 1
 T

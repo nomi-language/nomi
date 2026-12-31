@@ -235,7 +235,7 @@ fn stays(program: &mut Program, ty: TypeId, interface: DeclId) -> Option<TypeId>
 /// Reports the functions that an earlier file exports too.
 pub(crate) fn names(declared: &mut Declaring<'_>, sources: &Sources) {
     let mut seen: Vec<(&str, FileId, Pos)> = Vec::new();
-    for file in dependencies_first(sources) {
+    for file in dependencies_first(sources, &declared.program) {
         for node in &sources[file].tree {
             let NodeKind::FuncDef(x) = &node.kind else {
                 continue;

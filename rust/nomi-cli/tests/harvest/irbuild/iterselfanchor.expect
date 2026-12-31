@@ -1,0 +1,55 @@
+# Programs that tests of the Go compiler and engine ran, and what each prints.
+# rust/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 2
+declared-cases 0
+failing 0
+C TestIterAnchor_Rule2HasNoSubjectRule1DoesNotAlreadyHold@03abcbdf
+A run own_iter.nomi
+E 1
+N 0
+H 6728cbb3f400a52d30dac4ced9730ff71deca96b022d4c6d0e5c5c76a7d6b20f
+S -- own_iter.nomi 107 --
+S interface Iter<T>
+S   fn each_while?(collection: self, yield: (T) -> Bool) -> Bool
+S end
+S
+S fn main()
+S   Unit
+S end
+S
+S
+T --- stderr ---
+T error: type name 'Iter' is reserved by the language and cannot be redeclared as an interface; pick a different name (e.g. `interface MyIter`)
+T  --> own_iter.nomi:1:11
+T   |
+T 1 | interface Iter<T>
+T   |           ^^^^
+T
+C TestIterAnchor_Rule2HasNoSubjectRule1DoesNotAlreadyHold@df971304
+A run iter_owner_block.nomi
+E 1
+N 0
+H ce4810632b6429f21b792f3b6e620da14cd3747b581d6cb9a2ce3ee7d2ff8a4b
+S -- iter_owner_block.nomi 91 --
+S
+S impl Iter<T>
+S   pub fn mine(_source: Iter<T>) -> Int
+S     0
+S   end
+S end
+S
+S fn main()
+S   Unit
+S end
+S
+S
+T --- stderr ---
+T error: orphan impl: `impl Iter<T>` in file "<project entry>" names `Iter`, which another file declares — `impl Name` gives an interface its own functions in the file that declares it, and a type's functions are written in its declaration
+T  --> iter_owner_block.nomi:2:1
+T   |
+T 2 | impl Iter<T>
+T   | ^^^^
+T

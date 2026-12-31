@@ -1,0 +1,232 @@
+# Programs that tests of the Go compiler and engine ran, and what each prints.
+# rust/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 2
+declared-cases 0
+failing 0
+C TestStdSettling_TerminatesAndIsOrderIndependent@28cb8b99
+A check stdsettle.nomi
+E 0
+N 0
+H 8c7c7ca93b3aa5321f5090f104905d6358e764e0c654e4235f8ce879e970e394
+S -- stdsettle.nomi 3581 --
+S
+S /// The CONTROL: no recursion anywhere. It settles in phase 1, and it is here so
+S /// a failure of the rows below is distinguishable from the whole harness being
+S /// broken. Without it a fixed point that settled nothing at all would pass every
+S /// negative row.
+S fn doubled(n: Int) -> Int
+S   n * 2
+S end
+S
+S /// Phase 1 with a sibling, the shape that already worked: settles in round 2,
+S /// against a sibling that settled in round 1.
+S fn quadrupled(n: Int) -> Int
+S   doubled(doubled(n))
+S end
+S
+S /// SELF-RECURSIVE, and not in tail position — the recursive call is an operand
+S /// of `+`. This is what the least fixed point could never settle, because it
+S /// only offers a function once `settled[c.sib]` is true and that is false for the
+S /// whole of the round in which this one is tried.
+S fn depth(n: Int) -> Int
+S   case n
+S     0 -> 0
+S     _ -> 1 + depth(n - 1)
+S   end
+S end
+S
+S /// A MUTUAL cycle, both members non-tail. A different fixed-point problem from
+S /// self-recursion — neither member can be settled before the other — so it is
+S /// stated separately rather than assumed to follow.
+S fn ping(n: Int) -> Int
+S   case n
+S     0 -> 0
+S     _ -> 1 + pong(n - 1)
+S   end
+S end
+S
+S fn pong(n: Int) -> Int
+S   case n
+S     0 -> 0
+S     _ -> 1 + ping(n - 1)
+S   end
+S end
+S
+S /// A caller of a phase-2 member. It cannot settle in phase 1 — `depth` is not
+S /// offered there — so it becomes a phase-2 candidate itself and settles with no
+S /// cycle of its own. Here because the emission pass binds two sibling scopes and
+S /// this is the row that fails if the second one is not bound.
+S fn depth_plus(n: Int) -> Int
+S   depth(n) + 1
+S end
+S
+S /// TAIL-recursive, and therefore REFUSED rather than lowered. Nomi guarantees
+S /// constant stack for this call (spec §7 *Tail-call optimization*) and a stdlib gen has no trampoline,
+S /// so lowering it as plain Go recursion would be a stack overflow on a large
+S /// input rather than a Nomi answer.
+S fn spin(n: Int, acc: Int) -> Int
+S   case n
+S     0 -> acc
+S     _ -> spin(n - 1, acc + n)
+S   end
+S end
+S
+S /// A struct this module declares, which is PERMANENTLY outside the scalar
+S /// boundary: its kind identity is a *typeDef belonging to this generated
+S /// package, which is the whole reason the boundary exists (see projectShared).
+S /// Chosen for the unsettleable rows precisely because it cannot stop being
+S /// unsettleable when the builder learns to lower some other construct; a fixture
+S /// whose negative row can silently become vacuous is worse than no fixture.
+S struct Box
+S   n: Int
+S end
+S
+S /// UNSETTLEABLE, by signature. Never a candidate at all.
+S fn boxed(b: Box) -> Int
+S   b.n
+S end
+S
+S /// Self-recursive AND dependent on the unsettleable one. THE discriminating
+S /// row: a fixed point that assumed its members settle would emit this, and the
+S /// call it emitted would name a function nothing generates.
+S fn needs_boxed(n: Int) -> Int
+S   case n
+S     0 -> boxed(Box{n: n})
+S     _ -> 1 + needs_boxed(n - 1)
+S   end
+S end
+S
+S /// TRANSITIVELY dependent, and self-recursive so only phase 2 can reach it.
+S /// Survives phase 2's FIRST round — `needs_boxed` is offered in it — and must be
+S /// removed by the second, which is the propagation that makes the closure a
+S /// fixed point rather than one optimistic pass.
+S ///
+S /// The `+ 1` is LOAD-BEARING and must not be tidied away: a bare
+S /// `needs_boxed(n)` in a case arm is in TAIL position, so the interlock would
+S /// claim this declaration in round 1 and the row would stop testing propagation
+S /// while still passing under a different name.
+S fn needs_needs_boxed(n: Int) -> Int
+S   case n
+S     0 -> needs_boxed(n) + 1
+S     _ -> 1 + needs_needs_boxed(n - 1)
+S   end
+S end
+S
+S
+T ok stdsettle.nomi
+T
+C TestStdSettling_TerminatesAndIsOrderIndependent@3de64748
+A check stdsettle.nomi
+E 0
+N 0
+H 8c7c7ca93b3aa5321f5090f104905d6358e764e0c654e4235f8ce879e970e394
+S -- stdsettle.nomi 3581 --
+S
+S /// TRANSITIVELY dependent, and self-recursive so only phase 2 can reach it.
+S /// Survives phase 2's FIRST round — `needs_boxed` is offered in it — and must be
+S /// removed by the second, which is the propagation that makes the closure a
+S /// fixed point rather than one optimistic pass.
+S ///
+S /// The `+ 1` is LOAD-BEARING and must not be tidied away: a bare
+S /// `needs_boxed(n)` in a case arm is in TAIL position, so the interlock would
+S /// claim this declaration in round 1 and the row would stop testing propagation
+S /// while still passing under a different name.
+S fn needs_needs_boxed(n: Int) -> Int
+S   case n
+S     0 -> needs_boxed(n) + 1
+S     _ -> 1 + needs_needs_boxed(n - 1)
+S   end
+S end
+S
+S /// Self-recursive AND dependent on the unsettleable one. THE discriminating
+S /// row: a fixed point that assumed its members settle would emit this, and the
+S /// call it emitted would name a function nothing generates.
+S fn needs_boxed(n: Int) -> Int
+S   case n
+S     0 -> boxed(Box{n: n})
+S     _ -> 1 + needs_boxed(n - 1)
+S   end
+S end
+S
+S /// UNSETTLEABLE, by signature. Never a candidate at all.
+S fn boxed(b: Box) -> Int
+S   b.n
+S end
+S
+S /// A struct this module declares, which is PERMANENTLY outside the scalar
+S /// boundary: its kind identity is a *typeDef belonging to this generated
+S /// package, which is the whole reason the boundary exists (see projectShared).
+S /// Chosen for the unsettleable rows precisely because it cannot stop being
+S /// unsettleable when the builder learns to lower some other construct; a fixture
+S /// whose negative row can silently become vacuous is worse than no fixture.
+S struct Box
+S   n: Int
+S end
+S
+S /// TAIL-recursive, and therefore REFUSED rather than lowered. Nomi guarantees
+S /// constant stack for this call (spec §7 *Tail-call optimization*) and a stdlib gen has no trampoline,
+S /// so lowering it as plain Go recursion would be a stack overflow on a large
+S /// input rather than a Nomi answer.
+S fn spin(n: Int, acc: Int) -> Int
+S   case n
+S     0 -> acc
+S     _ -> spin(n - 1, acc + n)
+S   end
+S end
+S
+S /// A caller of a phase-2 member. It cannot settle in phase 1 — `depth` is not
+S /// offered there — so it becomes a phase-2 candidate itself and settles with no
+S /// cycle of its own. Here because the emission pass binds two sibling scopes and
+S /// this is the row that fails if the second one is not bound.
+S fn depth_plus(n: Int) -> Int
+S   depth(n) + 1
+S end
+S
+S fn pong(n: Int) -> Int
+S   case n
+S     0 -> 0
+S     _ -> 1 + ping(n - 1)
+S   end
+S end
+S
+S /// A MUTUAL cycle, both members non-tail. A different fixed-point problem from
+S /// self-recursion — neither member can be settled before the other — so it is
+S /// stated separately rather than assumed to follow.
+S fn ping(n: Int) -> Int
+S   case n
+S     0 -> 0
+S     _ -> 1 + pong(n - 1)
+S   end
+S end
+S
+S /// SELF-RECURSIVE, and not in tail position — the recursive call is an operand
+S /// of `+`. This is what the least fixed point could never settle, because it
+S /// only offers a function once `settled[c.sib]` is true and that is false for the
+S /// whole of the round in which this one is tried.
+S fn depth(n: Int) -> Int
+S   case n
+S     0 -> 0
+S     _ -> 1 + depth(n - 1)
+S   end
+S end
+S
+S /// Phase 1 with a sibling, the shape that already worked: settles in round 2,
+S /// against a sibling that settled in round 1.
+S fn quadrupled(n: Int) -> Int
+S   doubled(doubled(n))
+S end
+S
+S /// The CONTROL: no recursion anywhere. It settles in phase 1, and it is here so
+S /// a failure of the rows below is distinguishable from the whole harness being
+S /// broken. Without it a fixed point that settled nothing at all would pass every
+S /// negative row.
+S fn doubled(n: Int) -> Int
+S   n * 2
+S end
+S
+S
+T ok stdsettle.nomi
+T

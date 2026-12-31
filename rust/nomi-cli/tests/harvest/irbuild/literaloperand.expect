@@ -1,0 +1,71 @@
+# Programs that tests of the Go compiler and engine ran, and what each prints.
+# rust/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 1
+declared-cases 0
+failing 0
+C TestIRLiteralBuiltAsTheOtherOperand_Runs@3cc2ed49
+A run entry.nomi
+E 0
+N 0
+H 352805832224b0215c2465dd5cfd00b1ba160e86e72723ad8daa554cb1e128c7
+S -- entry.nomi 1144 --
+S import std::io
+S
+S interface Reply
+S     fn body(r: self) -> String
+S end
+S
+S struct Page
+S     text: String
+S end
+S
+S impl Reply for Page
+S     fn body(p: Page) -> String
+S         p.text
+S     end
+S end
+S
+S typealias Handler (Int) -> Reply
+S
+S fn page(n: Int) -> Page
+S     Page{text: "page ${n}"}
+S end
+S
+S fn wrap(h: Handler) -> Handler
+S     fn n -> h(n * 10)
+S end
+S
+S fn routes() -> List<(String, Handler)>
+S     [("a", page)] |> Iter.map(fn (name, h) -> (name, wrap(h))) |> Iter.to_list()
+S end
+S
+S fn served(rs: Iter<(String, Handler)>) -> List<String>
+S     rs |> Iter.map(fn (name, h) -> "${name}: ${Reply.body(h(1))}") |> Iter.to_list()
+S end
+S
+S fn main()
+S     io.inspect(served([("b", page)] + routes()))
+S     io.inspect(served(routes() + [("b", page)]))
+S     io.inspect(served([("b", page), ..routes()]))
+S     io.inspect(served([..routes(), ("b", page)]))
+S     vs: Vector<(String, Handler)> = Vector[("a", wrap(page))]
+S     io.inspect(served(Vector[("b", page)] + vs))
+S     ms: Map<String, Handler> = {"a" => wrap(page)}
+S     joined = {"b" => page} + ms
+S     io.inspect(served(joined))
+S     ds: List<Display> = ["x"]
+S     io.inspect([1, 2] + ds |> Iter.map(Display.to_string) |> Iter.to_list())
+S end
+S
+S
+T ["b: page 1", "a: page 10"]
+T ["a: page 10", "b: page 1"]
+T ["b: page 1", "a: page 10"]
+T ["a: page 10", "b: page 1"]
+T ["b: page 1", "a: page 10"]
+T ["b: page 1", "a: page 10"]
+T ["1", "2", "x"]
+T

@@ -1,0 +1,62 @@
+# Programs that tests of the Go compiler and engine ran, and what each prints.
+# rust/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 3
+declared-cases 0
+failing 0
+C TestStdlibCheck_RunsBesideALowering@0555ec8b
+A run main.nomi
+E 0
+N 0
+H 5432cad4ded47a2fbeb124b92f56d6b717b93e3739895aaaf76862fd97d4775c
+S -- main.nomi 85 --
+S import
+S     std::io
+S     std::xml
+S end
+S
+S fn main()
+S     io.print(xml.xml_namespace())
+S end
+S
+S
+T http://www.w3.org/XML/1998/namespace
+T
+C TestStdlibCheck_RunsBesideALowering@59541302
+A run main.nomi
+E 0
+N 0
+H 169c859dc9717525dbee5bbd81a4646a4cf61634e04913d84ebb79d8573f32f9
+S -- main.nomi 90 --
+S import
+S     std::csv
+S     std::io
+S end
+S
+S fn main()
+S     io.print(csv.decode("a,b\n1,2\n"))
+S end
+S
+S
+T Ok([[a, b], [1, 2]])
+T
+C TestStdlibCheck_RunsBesideALowering@5be43f96
+A run main.nomi
+E 0
+N 0
+H fc2ea9f0625fecf81ed091915d39c170e01ed2474bd8506310d1427ae22c2e2b
+S -- main.nomi 89 --
+S import
+S     std::io
+S     std::url
+S end
+S
+S fn main()
+S     io.print(url.escape_query("a b"))
+S end
+S
+S
+T a+b
+T

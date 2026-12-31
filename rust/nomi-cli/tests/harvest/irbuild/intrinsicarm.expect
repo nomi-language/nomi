@@ -1,0 +1,52 @@
+# Programs that tests of the Go compiler and engine ran, and what each prints.
+# rust/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 2
+declared-cases 0
+failing 0
+C TestIntrinsicArm_AProgramsTypeOfAnIntrinsicOwnersName@5447b695
+A run main.nomi
+E 0
+N 0
+H 00771a5c605231e722b2d5700107f98b82b3267fc972d29415313083924bfccb
+S -- main.nomi 244 --
+S import std::io
+S struct Task
+S   name: String
+S
+S   fn await(c: Task, text: String) -> String
+S     "${c.name}: ${text}"
+S   end
+S   fn spawn(n: Int) -> Task
+S     Task{name: "c${n}"}
+S   end
+S end
+S fn main()
+S   c = Task.spawn(3)
+S   io.print(Task.await(c, "hi"))
+S end
+S
+T c3: hi
+T
+C TestIntrinsicArm_AnOwnerImportedUnderAnotherName@9d89e776
+A run main.nomi
+E 0
+N 0
+H 10159baf262b43a92d95db59dae1f72c645127301661e0a3ce4e38b295a97c58
+S -- main.nomi 149 --
+S import
+S   std::io
+S   std::tasks.{Task as T}
+S end
+S fn main()
+S   n = concurrent scope
+S     t = T.spawn(scope, fn -> 7)
+S     T.await(t)
+S   end
+S   io.print(n)
+S end
+S
+T 7
+T

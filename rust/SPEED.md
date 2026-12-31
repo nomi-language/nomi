@@ -117,11 +117,67 @@ footprint grows by less in larger trees: 15% at size 17 (111 MB) and nothing at
 
 ## Start-up
 
-`nomi-rs run` of a program that prints one line takes 0.06 s and 1.22
-billion instructions. The same program as a built executable takes under
-0.01 s and 0.05 billion. Two thirds of the samples of the first
-(`xctrace`'s Time Profiler) are under `nomi_check`'s `Sources::add_all`, and
-46% are in `nomi_syntax`'s `parse_file`: every run reads and parses the
-standard library's sources. Checking takes 20% and lowering 5%. Sieve's loop
-takes 0.04 s, so the rest of its 0.10 s is the same start-up. None of it is
-the engine's.
+`nomi-rs run` of a program that prints one line parses 56 of std's modules:
+those every program has and what they import. That is 0.76 MB of 2.44. It takes
+0.03 s and 0.42 billion instructions. The same program as a built executable
+takes under 0.01 s and 0.05 billion, and Go's `nomi run` takes 0.012 s and 0.07
+billion.
+
+"Before" is a build that parses all of std in every run. Each number is the least
+of five runs on a machine with other work (a load of 17 to 35 on its 12 cores).
+A cold run has an empty artifact cache.
+
+| Command | Before: s | G instructions | MB | After: s | G instructions | MB |
+|---|--:|--:|--:|--:|--:|--:|
+| `run`, one line | 0.07 | 1.22 | 86 | 0.03 | 0.42 | 32 |
+| `run`, Sieve | 0.08 | 1.30 | 89 | 0.03 | 0.49 | 32 |
+| `check`, one line, cold | 0.09 | 1.23 | 88 | 0.04 | 0.42 | 32 |
+| `check`, a file with errors, cold | 0.08 | 1.14 | 79 | 0.08 | 1.22 | 80 |
+| `test tests/exercism`, cold | 3.15 | 63.25 | 188 | 2.96 | 53.48 | 158 |
+| `test tests/exercism`, kept results | 0.29 | 3.24 | 116 | 0.27 | 2.37 | 62 |
+| `test`, one call of `compiler.run`, cold | 0.14 | 1.36 | 93 | 0.16 | 1.38 | 93 |
+
+A program with an error or a warning is checked a second time with all of std,
+since a hint can name any module, so it costs what it did and 7% more
+instructions. `compiler.run` and `compiler.check` hold a program to all of std, as
+Go's do, and so does the language server. The server answers `initialize` in
+7 ms, where it took 71. Its first diagnostics take 0.07 s as before.
+
+Two more steps were tried on the one line's 0.47 billion instructions, in a build
+without link-time optimization:
+
+- Parsing the modules in waves, each the imports of the one before, waited for
+  the longest file of each wave. One set of threads that parses a module and
+  adds what it imports takes 0.030 to 0.035 s where the waves took 0.04. It is
+  kept.
+- Joining the locale data at build time and not copying it into the image made
+  no difference that could be measured, and is not kept.
+
+What is left, by `xctrace`'s Time Profiler. The first column is the share of the
+samples of all threads, and the second of those of the main thread, which decide
+how long the command takes:
+
+| Part | All threads | Main thread |
+|---|--:|--:|
+| Lexing and parsing std | 57% | 13% |
+| Std's scopes, declarations and impls | 16% | 32% |
+| The builder's tables and the image | 11% | 23% |
+| Loading the binary | 7% | 15% |
+
+The parts of the parser that take the most are allocation (10 to 15% of all
+samples) and the attached tests of std (18%), which no run of a program reads.
+
+A prebuilt form of std's parsed and checked state would take away the first two
+rows: about 70% of the CPU time, and 0.01 to 0.015 s of the 0.03. Go has one. It
+would need:
+
+- A codec for the syntax tree and for each table of `nomi_check`'s `Program` that
+  the scope and declaration stages fill, generated from the types as Go's are.
+- Ids that do not depend on which modules a program has. A declaration's, an
+  impl's and a type's id is its place in a table of all of them, so a kept check
+  is of one set of modules (`Sources::checked`). The state of one module would
+  have to be read alone and its ids moved.
+- A build step that checks std and writes the state, and a test that holds it to
+  the sources.
+- Bodies and attached tests that are decoded only when something asks for them.
+  Without that, reading the state is most of the work of parsing.

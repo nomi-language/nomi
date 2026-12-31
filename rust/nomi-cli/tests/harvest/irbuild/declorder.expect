@@ -1,0 +1,3798 @@
+# Programs that tests of the Go compiler and engine ran, and what each prints.
+# rust/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 40
+declared-cases 0
+failing 0
+C TestDeclarationOrderDoesNotChangeAProgram@0317bb81
+A run main.nomi
+E 0
+N 0
+H e337f91049ff6cdf3e02f3a59c0060f1b2fac7927eead5431417468b29fef58b
+S -- main.nomi 1381 --
+S import
+S     std::io
+S end
+S
+S pub struct Pair<A, B>
+S     a: A
+S     b: B
+S end
+S
+S derive Equatable for Pair<A, B> where A: Equatable, B: Equatable
+S
+S pub struct Parent
+S     t: Tree<Int>
+S     k: Kind
+S     p: Option<Pair<Child, Mark>>
+S end
+S
+S pub type Meters Int end
+S
+S derive Equatable for Meters
+S
+S pub struct Child
+S     n: Int
+S     m: Meters
+S end
+S
+S derive Equatable for Child
+S
+S pub enum Kind
+S     Plain
+S     Holds Child
+S     embeds Mark
+S end
+S
+S pub enum Tree<T>
+S     Leaf T
+S     Node Child
+S     Both {
+S         left: Pair<T, Child>
+S         size: Meters
+S     }
+S end
+S
+S derive Equatable for Tree<T> where T: Equatable
+S
+S pub type Mark end
+S
+S fn show(p: Parent)
+S     io.inspect(p)
+S     case p.t
+S         Tree.Leaf(n) -> io.print("leaf ${n}")
+S         Tree.Node(ch) -> io.print("node ${ch.n}")
+S         Tree.Both{left:, size: _} -> io.print("both ${left.a} ${left.b.n}")
+S     end
+S     case p.k
+S         Kind.Plain -> io.print("plain")
+S         Kind.Holds(ch) -> io.print("holds ${ch.n}")
+S         Kind.Mark -> io.print("mark")
+S     end
+S end
+S
+S fn main()
+S     c = Child{n: 3, m: Meters(5)}
+S     show(Parent{t: Tree.Leaf(1), k: Kind.Plain, p: None})
+S     show(Parent{t: Tree.Node(c), k: Kind.Holds(c), p: Some(Pair{a: c, b: Mark})})
+S     io.print(Tree.Node(c) == Tree.Node(c))
+S     io.print(Tree.Both{left: Pair{a: 2, b: c}, size: Meters(9)} == Tree.Leaf(2))
+S     show(Parent{t: Tree.Both{left: Pair{a: 2, b: c}, size: Meters(9)}, k: Mark, p: None})
+S end
+S
+S
+T Parent{t: Leaf(1), k: Plain, p: None}
+T leaf 1
+T plain
+T Parent{t: Node(Child{n: 3, m: Meters(5)}), k: Holds(Child{n: 3, m: Meters(5)}), p: Some(Pair{a: Child{n: 3, m: Meters(5)}, b: Mark})}
+T node 3
+T holds 3
+T True
+T False
+T Parent{t: Both{left: Pair{a: 2, b: Child{n: 3, m: Meters(5)}}, size: Meters(9)}, k: Mark, p: None}
+T both 2 3
+T mark
+T
+C TestDeclarationOrderDoesNotChangeAProgram@04595611
+A run main.nomi
+E 0
+N 0
+H e337f91049ff6cdf3e02f3a59c0060f1b2fac7927eead5431417468b29fef58b
+S -- decls0.nomi 258 --
+S pub type Meters Int end
+S
+S derive Equatable for Meters
+S
+S pub struct Child
+S     n: Int
+S     m: Meters
+S end
+S
+S derive Equatable for Child
+S
+S pub struct Pair<A, B>
+S     a: A
+S     b: B
+S end
+S
+S derive Equatable for Pair<A, B> where A: Equatable, B: Equatable
+S
+S pub type Mark end
+S
+S -- decls1.nomi 360 --
+S import
+S     decls0.{Child, Mark, Meters, Pair}
+S end
+S
+S pub struct Parent
+S     t: Tree<Int>
+S     k: Kind
+S     p: Option<Pair<Child, Mark>>
+S end
+S
+S pub enum Tree<T>
+S     Leaf T
+S     Node Child
+S     Both {
+S         left: Pair<T, Child>
+S         size: Meters
+S     }
+S end
+S
+S derive Equatable for Tree<T> where T: Equatable
+S
+S pub enum Kind
+S     Plain
+S     Holds Child
+S     embeds Mark
+S end
+S
+S -- main.nomi 883 --
+S import
+S     std::io
+S     decls0.{Child, Mark, Meters, Pair}
+S     decls1.{Kind, Parent, Tree}
+S end
+S
+S fn show(p: Parent)
+S     io.inspect(p)
+S     case p.t
+S         Tree.Leaf(n) -> io.print("leaf ${n}")
+S         Tree.Node(ch) -> io.print("node ${ch.n}")
+S         Tree.Both{left:, size: _} -> io.print("both ${left.a} ${left.b.n}")
+S     end
+S     case p.k
+S         Kind.Plain -> io.print("plain")
+S         Kind.Holds(ch) -> io.print("holds ${ch.n}")
+S         Kind.Mark -> io.print("mark")
+S     end
+S end
+S
+S fn main()
+S     c = Child{n: 3, m: Meters(5)}
+S     show(Parent{t: Tree.Leaf(1), k: Kind.Plain, p: None})
+S     show(Parent{t: Tree.Node(c), k: Kind.Holds(c), p: Some(Pair{a: c, b: Mark})})
+S     io.print(Tree.Node(c) == Tree.Node(c))
+S     io.print(Tree.Both{left: Pair{a: 2, b: c}, size: Meters(9)} == Tree.Leaf(2))
+S     show(Parent{t: Tree.Both{left: Pair{a: 2, b: c}, size: Meters(9)}, k: Mark, p: None})
+S end
+S
+S
+T Parent{t: Leaf(1), k: Plain, p: None}
+T leaf 1
+T plain
+T Parent{t: Node(Child{n: 3, m: Meters(5)}), k: Holds(Child{n: 3, m: Meters(5)}), p: Some(Pair{a: Child{n: 3, m: Meters(5)}, b: Mark})}
+T node 3
+T holds 3
+T True
+T False
+T Parent{t: Both{left: Pair{a: 2, b: Child{n: 3, m: Meters(5)}}, size: Meters(9)}, k: Mark, p: None}
+T both 2 3
+T mark
+T
+C TestDeclarationOrderDoesNotChangeAProgram@09a89d89
+A run main.nomi
+E 0
+N 0
+H e337f91049ff6cdf3e02f3a59c0060f1b2fac7927eead5431417468b29fef58b
+S -- decls0.nomi 285 --
+S import
+S     decls1.{Pair}
+S     decls2.{Child}
+S end
+S
+S pub type Meters Int end
+S
+S derive Equatable for Meters
+S
+S pub enum Tree<T>
+S     Leaf T
+S     Node Child
+S     Both {
+S         left: Pair<T, Child>
+S         size: Meters
+S     }
+S end
+S
+S derive Equatable for Tree<T> where T: Equatable
+S
+S pub type Mark end
+S
+S -- decls1.nomi 256 --
+S import
+S     decls0.{Mark, Tree}
+S     decls2.{Child, Kind}
+S end
+S
+S pub struct Parent
+S     t: Tree<Int>
+S     k: Kind
+S     p: Option<Pair<Child, Mark>>
+S end
+S
+S pub struct Pair<A, B>
+S     a: A
+S     b: B
+S end
+S
+S derive Equatable for Pair<A, B> where A: Equatable, B: Equatable
+S
+S -- decls2.nomi 173 --
+S import
+S     decls0.{Mark, Meters}
+S end
+S
+S pub struct Child
+S     n: Int
+S     m: Meters
+S end
+S
+S derive Equatable for Child
+S
+S pub enum Kind
+S     Plain
+S     Holds Child
+S     embeds Mark
+S end
+S
+S -- main.nomi 895 --
+S import
+S     std::io
+S     decls0.{Mark, Meters, Tree}
+S     decls1.{Pair, Parent}
+S     decls2.{Child, Kind}
+S end
+S
+S fn show(p: Parent)
+S     io.inspect(p)
+S     case p.t
+S         Tree.Leaf(n) -> io.print("leaf ${n}")
+S         Tree.Node(ch) -> io.print("node ${ch.n}")
+S         Tree.Both{left:, size: _} -> io.print("both ${left.a} ${left.b.n}")
+S     end
+S     case p.k
+S         Kind.Plain -> io.print("plain")
+S         Kind.Holds(ch) -> io.print("holds ${ch.n}")
+S         Kind.Mark -> io.print("mark")
+S     end
+S end
+S
+S fn main()
+S     c = Child{n: 3, m: Meters(5)}
+S     show(Parent{t: Tree.Leaf(1), k: Kind.Plain, p: None})
+S     show(Parent{t: Tree.Node(c), k: Kind.Holds(c), p: Some(Pair{a: c, b: Mark})})
+S     io.print(Tree.Node(c) == Tree.Node(c))
+S     io.print(Tree.Both{left: Pair{a: 2, b: c}, size: Meters(9)} == Tree.Leaf(2))
+S     show(Parent{t: Tree.Both{left: Pair{a: 2, b: c}, size: Meters(9)}, k: Mark, p: None})
+S end
+S
+S
+T Parent{t: Leaf(1), k: Plain, p: None}
+T leaf 1
+T plain
+T Parent{t: Node(Child{n: 3, m: Meters(5)}), k: Holds(Child{n: 3, m: Meters(5)}), p: Some(Pair{a: Child{n: 3, m: Meters(5)}, b: Mark})}
+T node 3
+T holds 3
+T True
+T False
+T Parent{t: Both{left: Pair{a: 2, b: Child{n: 3, m: Meters(5)}}, size: Meters(9)}, k: Mark, p: None}
+T both 2 3
+T mark
+T
+C TestDeclarationOrderDoesNotChangeAProgram@0a2edbd2
+A run main.nomi
+E 0
+N 0
+H e337f91049ff6cdf3e02f3a59c0060f1b2fac7927eead5431417468b29fef58b
+S -- main.nomi 1381 --
+S import
+S     std::io
+S end
+S
+S pub type Mark end
+S
+S pub type Meters Int end
+S
+S derive Equatable for Meters
+S
+S pub struct Parent
+S     t: Tree<Int>
+S     k: Kind
+S     p: Option<Pair<Child, Mark>>
+S end
+S
+S pub enum Kind
+S     Plain
+S     Holds Child
+S     embeds Mark
+S end
+S
+S pub enum Tree<T>
+S     Leaf T
+S     Node Child
+S     Both {
+S         left: Pair<T, Child>
+S         size: Meters
+S     }
+S end
+S
+S derive Equatable for Tree<T> where T: Equatable
+S
+S pub struct Child
+S     n: Int
+S     m: Meters
+S end
+S
+S derive Equatable for Child
+S
+S pub struct Pair<A, B>
+S     a: A
+S     b: B
+S end
+S
+S derive Equatable for Pair<A, B> where A: Equatable, B: Equatable
+S
+S fn show(p: Parent)
+S     io.inspect(p)
+S     case p.t
+S         Tree.Leaf(n) -> io.print("leaf ${n}")
+S         Tree.Node(ch) -> io.print("node ${ch.n}")
+S         Tree.Both{left:, size: _} -> io.print("both ${left.a} ${left.b.n}")
+S     end
+S     case p.k
+S         Kind.Plain -> io.print("plain")
+S         Kind.Holds(ch) -> io.print("holds ${ch.n}")
+S         Kind.Mark -> io.print("mark")
+S     end
+S end
+S
+S fn main()
+S     c = Child{n: 3, m: Meters(5)}
+S     show(Parent{t: Tree.Leaf(1), k: Kind.Plain, p: None})
+S     show(Parent{t: Tree.Node(c), k: Kind.Holds(c), p: Some(Pair{a: c, b: Mark})})
+S     io.print(Tree.Node(c) == Tree.Node(c))
+S     io.print(Tree.Both{left: Pair{a: 2, b: c}, size: Meters(9)} == Tree.Leaf(2))
+S     show(Parent{t: Tree.Both{left: Pair{a: 2, b: c}, size: Meters(9)}, k: Mark, p: None})
+S end
+S
+S
+T Parent{t: Leaf(1), k: Plain, p: None}
+T leaf 1
+T plain
+T Parent{t: Node(Child{n: 3, m: Meters(5)}), k: Holds(Child{n: 3, m: Meters(5)}), p: Some(Pair{a: Child{n: 3, m: Meters(5)}, b: Mark})}
+T node 3
+T holds 3
+T True
+T False
+T Parent{t: Both{left: Pair{a: 2, b: Child{n: 3, m: Meters(5)}}, size: Meters(9)}, k: Mark, p: None}
+T both 2 3
+T mark
+T
+C TestDeclarationOrderDoesNotChangeAProgram@0bdd7a0f
+A run main.nomi
+E 0
+N 0
+H e337f91049ff6cdf3e02f3a59c0060f1b2fac7927eead5431417468b29fef58b
+S -- decls0.nomi 359 --
+S import
+S     decls2.{Child}
+S end
+S
+S pub struct Pair<A, B>
+S     a: A
+S     b: B
+S end
+S
+S derive Equatable for Pair<A, B> where A: Equatable, B: Equatable
+S
+S pub type Meters Int end
+S
+S derive Equatable for Meters
+S
+S pub enum Tree<T>
+S     Leaf T
+S     Node Child
+S     Both {
+S         left: Pair<T, Child>
+S         size: Meters
+S     }
+S end
+S
+S derive Equatable for Tree<T> where T: Equatable
+S
+S -- decls1.nomi 206 --
+S import
+S     decls0.{Pair, Tree}
+S     decls2.{Child, Mark}
+S end
+S
+S pub enum Kind
+S     Plain
+S     Holds Child
+S     embeds Mark
+S end
+S
+S pub struct Parent
+S     t: Tree<Int>
+S     k: Kind
+S     p: Option<Pair<Child, Mark>>
+S end
+S
+S -- decls2.nomi 125 --
+S import
+S     decls0.{Meters}
+S end
+S
+S pub type Mark end
+S
+S pub struct Child
+S     n: Int
+S     m: Meters
+S end
+S
+S derive Equatable for Child
+S
+S -- main.nomi 895 --
+S import
+S     std::io
+S     decls0.{Meters, Pair, Tree}
+S     decls1.{Kind, Parent}
+S     decls2.{Child, Mark}
+S end
+S
+S fn show(p: Parent)
+S     io.inspect(p)
+S     case p.t
+S         Tree.Leaf(n) -> io.print("leaf ${n}")
+S         Tree.Node(ch) -> io.print("node ${ch.n}")
+S         Tree.Both{left:, size: _} -> io.print("both ${left.a} ${left.b.n}")
+S     end
+S     case p.k
+S         Kind.Plain -> io.print("plain")
+S         Kind.Holds(ch) -> io.print("holds ${ch.n}")
+S         Kind.Mark -> io.print("mark")
+S     end
+S end
+S
+S fn main()
+S     c = Child{n: 3, m: Meters(5)}
+S     show(Parent{t: Tree.Leaf(1), k: Kind.Plain, p: None})
+S     show(Parent{t: Tree.Node(c), k: Kind.Holds(c), p: Some(Pair{a: c, b: Mark})})
+S     io.print(Tree.Node(c) == Tree.Node(c))
+S     io.print(Tree.Both{left: Pair{a: 2, b: c}, size: Meters(9)} == Tree.Leaf(2))
+S     show(Parent{t: Tree.Both{left: Pair{a: 2, b: c}, size: Meters(9)}, k: Mark, p: None})
+S end
+S
+S
+T Parent{t: Leaf(1), k: Plain, p: None}
+T leaf 1
+T plain
+T Parent{t: Node(Child{n: 3, m: Meters(5)}), k: Holds(Child{n: 3, m: Meters(5)}), p: Some(Pair{a: Child{n: 3, m: Meters(5)}, b: Mark})}
+T node 3
+T holds 3
+T True
+T False
+T Parent{t: Both{left: Pair{a: 2, b: Child{n: 3, m: Meters(5)}}, size: Meters(9)}, k: Mark, p: None}
+T both 2 3
+T mark
+T
+C TestDeclarationOrderDoesNotChangeAProgram@208a9ed3
+A run main.nomi
+E 0
+N 0
+H e337f91049ff6cdf3e02f3a59c0060f1b2fac7927eead5431417468b29fef58b
+S -- decls0.nomi 312 --
+S import
+S     decls1.{Child, Tree}
+S end
+S
+S pub enum Kind
+S     Plain
+S     Holds Child
+S     embeds Mark
+S end
+S
+S pub struct Pair<A, B>
+S     a: A
+S     b: B
+S end
+S
+S derive Equatable for Pair<A, B> where A: Equatable, B: Equatable
+S
+S pub type Mark end
+S
+S pub struct Parent
+S     t: Tree<Int>
+S     k: Kind
+S     p: Option<Pair<Child, Mark>>
+S end
+S
+S -- decls1.nomi 322 --
+S import
+S     decls0.{Pair}
+S end
+S
+S pub enum Tree<T>
+S     Leaf T
+S     Node Child
+S     Both {
+S         left: Pair<T, Child>
+S         size: Meters
+S     }
+S end
+S
+S derive Equatable for Tree<T> where T: Equatable
+S
+S pub struct Child
+S     n: Int
+S     m: Meters
+S end
+S
+S derive Equatable for Child
+S
+S pub type Meters Int end
+S
+S derive Equatable for Meters
+S
+S -- main.nomi 883 --
+S import
+S     std::io
+S     decls0.{Kind, Mark, Pair, Parent}
+S     decls1.{Child, Meters, Tree}
+S end
+S
+S fn show(p: Parent)
+S     io.inspect(p)
+S     case p.t
+S         Tree.Leaf(n) -> io.print("leaf ${n}")
+S         Tree.Node(ch) -> io.print("node ${ch.n}")
+S         Tree.Both{left:, size: _} -> io.print("both ${left.a} ${left.b.n}")
+S     end
+S     case p.k
+S         Kind.Plain -> io.print("plain")
+S         Kind.Holds(ch) -> io.print("holds ${ch.n}")
+S         Kind.Mark -> io.print("mark")
+S     end
+S end
+S
+S fn main()
+S     c = Child{n: 3, m: Meters(5)}
+S     show(Parent{t: Tree.Leaf(1), k: Kind.Plain, p: None})
+S     show(Parent{t: Tree.Node(c), k: Kind.Holds(c), p: Some(Pair{a: c, b: Mark})})
+S     io.print(Tree.Node(c) == Tree.Node(c))
+S     io.print(Tree.Both{left: Pair{a: 2, b: c}, size: Meters(9)} == Tree.Leaf(2))
+S     show(Parent{t: Tree.Both{left: Pair{a: 2, b: c}, size: Meters(9)}, k: Mark, p: None})
+S end
+S
+S
+T Parent{t: Leaf(1), k: Plain, p: None}
+T leaf 1
+T plain
+T Parent{t: Node(Child{n: 3, m: Meters(5)}), k: Holds(Child{n: 3, m: Meters(5)}), p: Some(Pair{a: Child{n: 3, m: Meters(5)}, b: Mark})}
+T node 3
+T holds 3
+T True
+T False
+T Parent{t: Both{left: Pair{a: 2, b: Child{n: 3, m: Meters(5)}}, size: Meters(9)}, k: Mark, p: None}
+T both 2 3
+T mark
+T
+C TestDeclarationOrderDoesNotChangeAProgram@2b22589d
+A run main.nomi
+E 0
+N 0
+H e337f91049ff6cdf3e02f3a59c0060f1b2fac7927eead5431417468b29fef58b
+S -- main.nomi 1381 --
+S import
+S     std::io
+S end
+S
+S pub enum Kind
+S     Plain
+S     Holds Child
+S     embeds Mark
+S end
+S
+S pub type Mark end
+S
+S pub type Meters Int end
+S
+S derive Equatable for Meters
+S
+S pub struct Parent
+S     t: Tree<Int>
+S     k: Kind
+S     p: Option<Pair<Child, Mark>>
+S end
+S
+S pub struct Child
+S     n: Int
+S     m: Meters
+S end
+S
+S derive Equatable for Child
+S
+S pub enum Tree<T>
+S     Leaf T
+S     Node Child
+S     Both {
+S         left: Pair<T, Child>
+S         size: Meters
+S     }
+S end
+S
+S derive Equatable for Tree<T> where T: Equatable
+S
+S pub struct Pair<A, B>
+S     a: A
+S     b: B
+S end
+S
+S derive Equatable for Pair<A, B> where A: Equatable, B: Equatable
+S
+S fn show(p: Parent)
+S     io.inspect(p)
+S     case p.t
+S         Tree.Leaf(n) -> io.print("leaf ${n}")
+S         Tree.Node(ch) -> io.print("node ${ch.n}")
+S         Tree.Both{left:, size: _} -> io.print("both ${left.a} ${left.b.n}")
+S     end
+S     case p.k
+S         Kind.Plain -> io.print("plain")
+S         Kind.Holds(ch) -> io.print("holds ${ch.n}")
+S         Kind.Mark -> io.print("mark")
+S     end
+S end
+S
+S fn main()
+S     c = Child{n: 3, m: Meters(5)}
+S     show(Parent{t: Tree.Leaf(1), k: Kind.Plain, p: None})
+S     show(Parent{t: Tree.Node(c), k: Kind.Holds(c), p: Some(Pair{a: c, b: Mark})})
+S     io.print(Tree.Node(c) == Tree.Node(c))
+S     io.print(Tree.Both{left: Pair{a: 2, b: c}, size: Meters(9)} == Tree.Leaf(2))
+S     show(Parent{t: Tree.Both{left: Pair{a: 2, b: c}, size: Meters(9)}, k: Mark, p: None})
+S end
+S
+S
+T Parent{t: Leaf(1), k: Plain, p: None}
+T leaf 1
+T plain
+T Parent{t: Node(Child{n: 3, m: Meters(5)}), k: Holds(Child{n: 3, m: Meters(5)}), p: Some(Pair{a: Child{n: 3, m: Meters(5)}, b: Mark})}
+T node 3
+T holds 3
+T True
+T False
+T Parent{t: Both{left: Pair{a: 2, b: Child{n: 3, m: Meters(5)}}, size: Meters(9)}, k: Mark, p: None}
+T both 2 3
+T mark
+T
+C TestDeclarationOrderDoesNotChangeAProgram@35968e88
+A run main.nomi
+E 0
+N 0
+H e337f91049ff6cdf3e02f3a59c0060f1b2fac7927eead5431417468b29fef58b
+S -- main.nomi 1381 --
+S import
+S     std::io
+S end
+S
+S pub enum Kind
+S     Plain
+S     Holds Child
+S     embeds Mark
+S end
+S
+S pub struct Pair<A, B>
+S     a: A
+S     b: B
+S end
+S
+S derive Equatable for Pair<A, B> where A: Equatable, B: Equatable
+S
+S pub type Mark end
+S
+S pub enum Tree<T>
+S     Leaf T
+S     Node Child
+S     Both {
+S         left: Pair<T, Child>
+S         size: Meters
+S     }
+S end
+S
+S derive Equatable for Tree<T> where T: Equatable
+S
+S pub struct Child
+S     n: Int
+S     m: Meters
+S end
+S
+S derive Equatable for Child
+S
+S pub struct Parent
+S     t: Tree<Int>
+S     k: Kind
+S     p: Option<Pair<Child, Mark>>
+S end
+S
+S pub type Meters Int end
+S
+S derive Equatable for Meters
+S
+S fn show(p: Parent)
+S     io.inspect(p)
+S     case p.t
+S         Tree.Leaf(n) -> io.print("leaf ${n}")
+S         Tree.Node(ch) -> io.print("node ${ch.n}")
+S         Tree.Both{left:, size: _} -> io.print("both ${left.a} ${left.b.n}")
+S     end
+S     case p.k
+S         Kind.Plain -> io.print("plain")
+S         Kind.Holds(ch) -> io.print("holds ${ch.n}")
+S         Kind.Mark -> io.print("mark")
+S     end
+S end
+S
+S fn main()
+S     c = Child{n: 3, m: Meters(5)}
+S     show(Parent{t: Tree.Leaf(1), k: Kind.Plain, p: None})
+S     show(Parent{t: Tree.Node(c), k: Kind.Holds(c), p: Some(Pair{a: c, b: Mark})})
+S     io.print(Tree.Node(c) == Tree.Node(c))
+S     io.print(Tree.Both{left: Pair{a: 2, b: c}, size: Meters(9)} == Tree.Leaf(2))
+S     show(Parent{t: Tree.Both{left: Pair{a: 2, b: c}, size: Meters(9)}, k: Mark, p: None})
+S end
+S
+S
+T Parent{t: Leaf(1), k: Plain, p: None}
+T leaf 1
+T plain
+T Parent{t: Node(Child{n: 3, m: Meters(5)}), k: Holds(Child{n: 3, m: Meters(5)}), p: Some(Pair{a: Child{n: 3, m: Meters(5)}, b: Mark})}
+T node 3
+T holds 3
+T True
+T False
+T Parent{t: Both{left: Pair{a: 2, b: Child{n: 3, m: Meters(5)}}, size: Meters(9)}, k: Mark, p: None}
+T both 2 3
+T mark
+T
+C TestDeclarationOrderDoesNotChangeAProgram@3d1cef5a
+A run main.nomi
+E 0
+N 0
+H e337f91049ff6cdf3e02f3a59c0060f1b2fac7927eead5431417468b29fef58b
+S -- main.nomi 1381 --
+S import
+S     std::io
+S end
+S
+S pub enum Tree<T>
+S     Leaf T
+S     Node Child
+S     Both {
+S         left: Pair<T, Child>
+S         size: Meters
+S     }
+S end
+S
+S derive Equatable for Tree<T> where T: Equatable
+S
+S pub struct Child
+S     n: Int
+S     m: Meters
+S end
+S
+S derive Equatable for Child
+S
+S pub struct Parent
+S     t: Tree<Int>
+S     k: Kind
+S     p: Option<Pair<Child, Mark>>
+S end
+S
+S pub type Meters Int end
+S
+S derive Equatable for Meters
+S
+S pub type Mark end
+S
+S pub enum Kind
+S     Plain
+S     Holds Child
+S     embeds Mark
+S end
+S
+S pub struct Pair<A, B>
+S     a: A
+S     b: B
+S end
+S
+S derive Equatable for Pair<A, B> where A: Equatable, B: Equatable
+S
+S fn show(p: Parent)
+S     io.inspect(p)
+S     case p.t
+S         Tree.Leaf(n) -> io.print("leaf ${n}")
+S         Tree.Node(ch) -> io.print("node ${ch.n}")
+S         Tree.Both{left:, size: _} -> io.print("both ${left.a} ${left.b.n}")
+S     end
+S     case p.k
+S         Kind.Plain -> io.print("plain")
+S         Kind.Holds(ch) -> io.print("holds ${ch.n}")
+S         Kind.Mark -> io.print("mark")
+S     end
+S end
+S
+S fn main()
+S     c = Child{n: 3, m: Meters(5)}
+S     show(Parent{t: Tree.Leaf(1), k: Kind.Plain, p: None})
+S     show(Parent{t: Tree.Node(c), k: Kind.Holds(c), p: Some(Pair{a: c, b: Mark})})
+S     io.print(Tree.Node(c) == Tree.Node(c))
+S     io.print(Tree.Both{left: Pair{a: 2, b: c}, size: Meters(9)} == Tree.Leaf(2))
+S     show(Parent{t: Tree.Both{left: Pair{a: 2, b: c}, size: Meters(9)}, k: Mark, p: None})
+S end
+S
+S
+T Parent{t: Leaf(1), k: Plain, p: None}
+T leaf 1
+T plain
+T Parent{t: Node(Child{n: 3, m: Meters(5)}), k: Holds(Child{n: 3, m: Meters(5)}), p: Some(Pair{a: Child{n: 3, m: Meters(5)}, b: Mark})}
+T node 3
+T holds 3
+T True
+T False
+T Parent{t: Both{left: Pair{a: 2, b: Child{n: 3, m: Meters(5)}}, size: Meters(9)}, k: Mark, p: None}
+T both 2 3
+T mark
+T
+C TestDeclarationOrderDoesNotChangeAProgram@3eb6807a
+A run main.nomi
+E 0
+N 0
+H e337f91049ff6cdf3e02f3a59c0060f1b2fac7927eead5431417468b29fef58b
+S -- decls0.nomi 373 --
+S import
+S     decls1.{Child, Meters, Pair}
+S end
+S
+S pub enum Kind
+S     Plain
+S     Holds Child
+S     embeds Mark
+S end
+S
+S pub enum Tree<T>
+S     Leaf T
+S     Node Child
+S     Both {
+S         left: Pair<T, Child>
+S         size: Meters
+S     }
+S end
+S
+S derive Equatable for Tree<T> where T: Equatable
+S
+S pub struct Parent
+S     t: Tree<Int>
+S     k: Kind
+S     p: Option<Pair<Child, Mark>>
+S end
+S
+S pub type Mark end
+S
+S -- decls1.nomi 239 --
+S pub struct Pair<A, B>
+S     a: A
+S     b: B
+S end
+S
+S derive Equatable for Pair<A, B> where A: Equatable, B: Equatable
+S
+S pub struct Child
+S     n: Int
+S     m: Meters
+S end
+S
+S derive Equatable for Child
+S
+S pub type Meters Int end
+S
+S derive Equatable for Meters
+S
+S -- main.nomi 883 --
+S import
+S     std::io
+S     decls0.{Kind, Mark, Parent, Tree}
+S     decls1.{Child, Meters, Pair}
+S end
+S
+S fn show(p: Parent)
+S     io.inspect(p)
+S     case p.t
+S         Tree.Leaf(n) -> io.print("leaf ${n}")
+S         Tree.Node(ch) -> io.print("node ${ch.n}")
+S         Tree.Both{left:, size: _} -> io.print("both ${left.a} ${left.b.n}")
+S     end
+S     case p.k
+S         Kind.Plain -> io.print("plain")
+S         Kind.Holds(ch) -> io.print("holds ${ch.n}")
+S         Kind.Mark -> io.print("mark")
+S     end
+S end
+S
+S fn main()
+S     c = Child{n: 3, m: Meters(5)}
+S     show(Parent{t: Tree.Leaf(1), k: Kind.Plain, p: None})
+S     show(Parent{t: Tree.Node(c), k: Kind.Holds(c), p: Some(Pair{a: c, b: Mark})})
+S     io.print(Tree.Node(c) == Tree.Node(c))
+S     io.print(Tree.Both{left: Pair{a: 2, b: c}, size: Meters(9)} == Tree.Leaf(2))
+S     show(Parent{t: Tree.Both{left: Pair{a: 2, b: c}, size: Meters(9)}, k: Mark, p: None})
+S end
+S
+S
+T Parent{t: Leaf(1), k: Plain, p: None}
+T leaf 1
+T plain
+T Parent{t: Node(Child{n: 3, m: Meters(5)}), k: Holds(Child{n: 3, m: Meters(5)}), p: Some(Pair{a: Child{n: 3, m: Meters(5)}, b: Mark})}
+T node 3
+T holds 3
+T True
+T False
+T Parent{t: Both{left: Pair{a: 2, b: Child{n: 3, m: Meters(5)}}, size: Meters(9)}, k: Mark, p: None}
+T both 2 3
+T mark
+T
+C TestDeclarationOrderDoesNotChangeAProgram@421b7858
+A run main.nomi
+E 0
+N 0
+H e337f91049ff6cdf3e02f3a59c0060f1b2fac7927eead5431417468b29fef58b
+S -- decls0.nomi 389 --
+S import
+S     decls1.{Mark, Pair}
+S end
+S
+S pub struct Child
+S     n: Int
+S     m: Meters
+S end
+S
+S derive Equatable for Child
+S
+S pub type Meters Int end
+S
+S derive Equatable for Meters
+S
+S pub enum Kind
+S     Plain
+S     Holds Child
+S     embeds Mark
+S end
+S
+S pub enum Tree<T>
+S     Leaf T
+S     Node Child
+S     Both {
+S         left: Pair<T, Child>
+S         size: Meters
+S     }
+S end
+S
+S derive Equatable for Tree<T> where T: Equatable
+S
+S -- decls1.nomi 257 --
+S import
+S     decls0.{Child, Kind, Tree}
+S end
+S
+S pub struct Parent
+S     t: Tree<Int>
+S     k: Kind
+S     p: Option<Pair<Child, Mark>>
+S end
+S
+S pub type Mark end
+S
+S pub struct Pair<A, B>
+S     a: A
+S     b: B
+S end
+S
+S derive Equatable for Pair<A, B> where A: Equatable, B: Equatable
+S
+S -- main.nomi 883 --
+S import
+S     std::io
+S     decls0.{Child, Kind, Meters, Tree}
+S     decls1.{Mark, Pair, Parent}
+S end
+S
+S fn show(p: Parent)
+S     io.inspect(p)
+S     case p.t
+S         Tree.Leaf(n) -> io.print("leaf ${n}")
+S         Tree.Node(ch) -> io.print("node ${ch.n}")
+S         Tree.Both{left:, size: _} -> io.print("both ${left.a} ${left.b.n}")
+S     end
+S     case p.k
+S         Kind.Plain -> io.print("plain")
+S         Kind.Holds(ch) -> io.print("holds ${ch.n}")
+S         Kind.Mark -> io.print("mark")
+S     end
+S end
+S
+S fn main()
+S     c = Child{n: 3, m: Meters(5)}
+S     show(Parent{t: Tree.Leaf(1), k: Kind.Plain, p: None})
+S     show(Parent{t: Tree.Node(c), k: Kind.Holds(c), p: Some(Pair{a: c, b: Mark})})
+S     io.print(Tree.Node(c) == Tree.Node(c))
+S     io.print(Tree.Both{left: Pair{a: 2, b: c}, size: Meters(9)} == Tree.Leaf(2))
+S     show(Parent{t: Tree.Both{left: Pair{a: 2, b: c}, size: Meters(9)}, k: Mark, p: None})
+S end
+S
+S
+T Parent{t: Leaf(1), k: Plain, p: None}
+T leaf 1
+T plain
+T Parent{t: Node(Child{n: 3, m: Meters(5)}), k: Holds(Child{n: 3, m: Meters(5)}), p: Some(Pair{a: Child{n: 3, m: Meters(5)}, b: Mark})}
+T node 3
+T holds 3
+T True
+T False
+T Parent{t: Both{left: Pair{a: 2, b: Child{n: 3, m: Meters(5)}}, size: Meters(9)}, k: Mark, p: None}
+T both 2 3
+T mark
+T
+C TestDeclarationOrderDoesNotChangeAProgram@591b44cf
+A run main.nomi
+E 0
+N 0
+H e337f91049ff6cdf3e02f3a59c0060f1b2fac7927eead5431417468b29fef58b
+S -- main.nomi 1381 --
+S import
+S     std::io
+S end
+S
+S pub enum Kind
+S     Plain
+S     Holds Child
+S     embeds Mark
+S end
+S
+S pub type Mark end
+S
+S pub type Meters Int end
+S
+S derive Equatable for Meters
+S
+S pub struct Parent
+S     t: Tree<Int>
+S     k: Kind
+S     p: Option<Pair<Child, Mark>>
+S end
+S
+S pub struct Pair<A, B>
+S     a: A
+S     b: B
+S end
+S
+S derive Equatable for Pair<A, B> where A: Equatable, B: Equatable
+S
+S pub struct Child
+S     n: Int
+S     m: Meters
+S end
+S
+S derive Equatable for Child
+S
+S pub enum Tree<T>
+S     Leaf T
+S     Node Child
+S     Both {
+S         left: Pair<T, Child>
+S         size: Meters
+S     }
+S end
+S
+S derive Equatable for Tree<T> where T: Equatable
+S
+S fn show(p: Parent)
+S     io.inspect(p)
+S     case p.t
+S         Tree.Leaf(n) -> io.print("leaf ${n}")
+S         Tree.Node(ch) -> io.print("node ${ch.n}")
+S         Tree.Both{left:, size: _} -> io.print("both ${left.a} ${left.b.n}")
+S     end
+S     case p.k
+S         Kind.Plain -> io.print("plain")
+S         Kind.Holds(ch) -> io.print("holds ${ch.n}")
+S         Kind.Mark -> io.print("mark")
+S     end
+S end
+S
+S fn main()
+S     c = Child{n: 3, m: Meters(5)}
+S     show(Parent{t: Tree.Leaf(1), k: Kind.Plain, p: None})
+S     show(Parent{t: Tree.Node(c), k: Kind.Holds(c), p: Some(Pair{a: c, b: Mark})})
+S     io.print(Tree.Node(c) == Tree.Node(c))
+S     io.print(Tree.Both{left: Pair{a: 2, b: c}, size: Meters(9)} == Tree.Leaf(2))
+S     show(Parent{t: Tree.Both{left: Pair{a: 2, b: c}, size: Meters(9)}, k: Mark, p: None})
+S end
+S
+S
+T Parent{t: Leaf(1), k: Plain, p: None}
+T leaf 1
+T plain
+T Parent{t: Node(Child{n: 3, m: Meters(5)}), k: Holds(Child{n: 3, m: Meters(5)}), p: Some(Pair{a: Child{n: 3, m: Meters(5)}, b: Mark})}
+T node 3
+T holds 3
+T True
+T False
+T Parent{t: Both{left: Pair{a: 2, b: Child{n: 3, m: Meters(5)}}, size: Meters(9)}, k: Mark, p: None}
+T both 2 3
+T mark
+T
+C TestDeclarationOrderDoesNotChangeAProgram@68b7accb
+A run main.nomi
+E 0
+N 0
+H e337f91049ff6cdf3e02f3a59c0060f1b2fac7927eead5431417468b29fef58b
+S -- main.nomi 1381 --
+S import
+S     std::io
+S end
+S
+S pub struct Pair<A, B>
+S     a: A
+S     b: B
+S end
+S
+S derive Equatable for Pair<A, B> where A: Equatable, B: Equatable
+S
+S pub enum Tree<T>
+S     Leaf T
+S     Node Child
+S     Both {
+S         left: Pair<T, Child>
+S         size: Meters
+S     }
+S end
+S
+S derive Equatable for Tree<T> where T: Equatable
+S
+S pub struct Child
+S     n: Int
+S     m: Meters
+S end
+S
+S derive Equatable for Child
+S
+S pub struct Parent
+S     t: Tree<Int>
+S     k: Kind
+S     p: Option<Pair<Child, Mark>>
+S end
+S
+S pub type Meters Int end
+S
+S derive Equatable for Meters
+S
+S pub type Mark end
+S
+S pub enum Kind
+S     Plain
+S     Holds Child
+S     embeds Mark
+S end
+S
+S fn show(p: Parent)
+S     io.inspect(p)
+S     case p.t
+S         Tree.Leaf(n) -> io.print("leaf ${n}")
+S         Tree.Node(ch) -> io.print("node ${ch.n}")
+S         Tree.Both{left:, size: _} -> io.print("both ${left.a} ${left.b.n}")
+S     end
+S     case p.k
+S         Kind.Plain -> io.print("plain")
+S         Kind.Holds(ch) -> io.print("holds ${ch.n}")
+S         Kind.Mark -> io.print("mark")
+S     end
+S end
+S
+S fn main()
+S     c = Child{n: 3, m: Meters(5)}
+S     show(Parent{t: Tree.Leaf(1), k: Kind.Plain, p: None})
+S     show(Parent{t: Tree.Node(c), k: Kind.Holds(c), p: Some(Pair{a: c, b: Mark})})
+S     io.print(Tree.Node(c) == Tree.Node(c))
+S     io.print(Tree.Both{left: Pair{a: 2, b: c}, size: Meters(9)} == Tree.Leaf(2))
+S     show(Parent{t: Tree.Both{left: Pair{a: 2, b: c}, size: Meters(9)}, k: Mark, p: None})
+S end
+S
+S
+T Parent{t: Leaf(1), k: Plain, p: None}
+T leaf 1
+T plain
+T Parent{t: Node(Child{n: 3, m: Meters(5)}), k: Holds(Child{n: 3, m: Meters(5)}), p: Some(Pair{a: Child{n: 3, m: Meters(5)}, b: Mark})}
+T node 3
+T holds 3
+T True
+T False
+T Parent{t: Both{left: Pair{a: 2, b: Child{n: 3, m: Meters(5)}}, size: Meters(9)}, k: Mark, p: None}
+T both 2 3
+T mark
+T
+C TestDeclarationOrderDoesNotChangeAProgram@6982485e
+A run main.nomi
+E 0
+N 0
+H e337f91049ff6cdf3e02f3a59c0060f1b2fac7927eead5431417468b29fef58b
+S -- main.nomi 1381 --
+S import
+S     std::io
+S end
+S
+S pub type Mark end
+S
+S pub type Meters Int end
+S
+S derive Equatable for Meters
+S
+S pub struct Parent
+S     t: Tree<Int>
+S     k: Kind
+S     p: Option<Pair<Child, Mark>>
+S end
+S
+S pub struct Child
+S     n: Int
+S     m: Meters
+S end
+S
+S derive Equatable for Child
+S
+S pub enum Tree<T>
+S     Leaf T
+S     Node Child
+S     Both {
+S         left: Pair<T, Child>
+S         size: Meters
+S     }
+S end
+S
+S derive Equatable for Tree<T> where T: Equatable
+S
+S pub struct Pair<A, B>
+S     a: A
+S     b: B
+S end
+S
+S derive Equatable for Pair<A, B> where A: Equatable, B: Equatable
+S
+S pub enum Kind
+S     Plain
+S     Holds Child
+S     embeds Mark
+S end
+S
+S fn show(p: Parent)
+S     io.inspect(p)
+S     case p.t
+S         Tree.Leaf(n) -> io.print("leaf ${n}")
+S         Tree.Node(ch) -> io.print("node ${ch.n}")
+S         Tree.Both{left:, size: _} -> io.print("both ${left.a} ${left.b.n}")
+S     end
+S     case p.k
+S         Kind.Plain -> io.print("plain")
+S         Kind.Holds(ch) -> io.print("holds ${ch.n}")
+S         Kind.Mark -> io.print("mark")
+S     end
+S end
+S
+S fn main()
+S     c = Child{n: 3, m: Meters(5)}
+S     show(Parent{t: Tree.Leaf(1), k: Kind.Plain, p: None})
+S     show(Parent{t: Tree.Node(c), k: Kind.Holds(c), p: Some(Pair{a: c, b: Mark})})
+S     io.print(Tree.Node(c) == Tree.Node(c))
+S     io.print(Tree.Both{left: Pair{a: 2, b: c}, size: Meters(9)} == Tree.Leaf(2))
+S     show(Parent{t: Tree.Both{left: Pair{a: 2, b: c}, size: Meters(9)}, k: Mark, p: None})
+S end
+S
+S
+T Parent{t: Leaf(1), k: Plain, p: None}
+T leaf 1
+T plain
+T Parent{t: Node(Child{n: 3, m: Meters(5)}), k: Holds(Child{n: 3, m: Meters(5)}), p: Some(Pair{a: Child{n: 3, m: Meters(5)}, b: Mark})}
+T node 3
+T holds 3
+T True
+T False
+T Parent{t: Both{left: Pair{a: 2, b: Child{n: 3, m: Meters(5)}}, size: Meters(9)}, k: Mark, p: None}
+T both 2 3
+T mark
+T
+C TestDeclarationOrderDoesNotChangeAProgram@6a8b3827
+A run main.nomi
+E 0
+N 0
+H e337f91049ff6cdf3e02f3a59c0060f1b2fac7927eead5431417468b29fef58b
+S -- main.nomi 1381 --
+S import
+S     std::io
+S end
+S
+S pub struct Child
+S     n: Int
+S     m: Meters
+S end
+S
+S derive Equatable for Child
+S
+S pub struct Parent
+S     t: Tree<Int>
+S     k: Kind
+S     p: Option<Pair<Child, Mark>>
+S end
+S
+S pub type Meters Int end
+S
+S derive Equatable for Meters
+S
+S pub type Mark end
+S
+S pub enum Kind
+S     Plain
+S     Holds Child
+S     embeds Mark
+S end
+S
+S pub struct Pair<A, B>
+S     a: A
+S     b: B
+S end
+S
+S derive Equatable for Pair<A, B> where A: Equatable, B: Equatable
+S
+S pub enum Tree<T>
+S     Leaf T
+S     Node Child
+S     Both {
+S         left: Pair<T, Child>
+S         size: Meters
+S     }
+S end
+S
+S derive Equatable for Tree<T> where T: Equatable
+S
+S fn show(p: Parent)
+S     io.inspect(p)
+S     case p.t
+S         Tree.Leaf(n) -> io.print("leaf ${n}")
+S         Tree.Node(ch) -> io.print("node ${ch.n}")
+S         Tree.Both{left:, size: _} -> io.print("both ${left.a} ${left.b.n}")
+S     end
+S     case p.k
+S         Kind.Plain -> io.print("plain")
+S         Kind.Holds(ch) -> io.print("holds ${ch.n}")
+S         Kind.Mark -> io.print("mark")
+S     end
+S end
+S
+S fn main()
+S     c = Child{n: 3, m: Meters(5)}
+S     show(Parent{t: Tree.Leaf(1), k: Kind.Plain, p: None})
+S     show(Parent{t: Tree.Node(c), k: Kind.Holds(c), p: Some(Pair{a: c, b: Mark})})
+S     io.print(Tree.Node(c) == Tree.Node(c))
+S     io.print(Tree.Both{left: Pair{a: 2, b: c}, size: Meters(9)} == Tree.Leaf(2))
+S     show(Parent{t: Tree.Both{left: Pair{a: 2, b: c}, size: Meters(9)}, k: Mark, p: None})
+S end
+S
+S
+T Parent{t: Leaf(1), k: Plain, p: None}
+T leaf 1
+T plain
+T Parent{t: Node(Child{n: 3, m: Meters(5)}), k: Holds(Child{n: 3, m: Meters(5)}), p: Some(Pair{a: Child{n: 3, m: Meters(5)}, b: Mark})}
+T node 3
+T holds 3
+T True
+T False
+T Parent{t: Both{left: Pair{a: 2, b: Child{n: 3, m: Meters(5)}}, size: Meters(9)}, k: Mark, p: None}
+T both 2 3
+T mark
+T
+C TestDeclarationOrderDoesNotChangeAProgram@6ffcc2aa
+A run main.nomi
+E 0
+N 0
+H e337f91049ff6cdf3e02f3a59c0060f1b2fac7927eead5431417468b29fef58b
+S -- decls0.nomi 372 --
+S import
+S     decls1.{Mark, Pair}
+S     decls2.{Child, Meters}
+S end
+S
+S pub enum Kind
+S     Plain
+S     Holds Child
+S     embeds Mark
+S end
+S
+S pub struct Parent
+S     t: Tree<Int>
+S     k: Kind
+S     p: Option<Pair<Child, Mark>>
+S end
+S
+S pub enum Tree<T>
+S     Leaf T
+S     Node Child
+S     Both {
+S         left: Pair<T, Child>
+S         size: Meters
+S     }
+S end
+S
+S derive Equatable for Tree<T> where T: Equatable
+S
+S -- decls1.nomi 129 --
+S pub type Mark end
+S
+S pub struct Pair<A, B>
+S     a: A
+S     b: B
+S end
+S
+S derive Equatable for Pair<A, B> where A: Equatable, B: Equatable
+S
+S -- decls2.nomi 128 --
+S pub type Meters Int end
+S
+S derive Equatable for Meters
+S
+S pub struct Child
+S     n: Int
+S     m: Meters
+S end
+S
+S derive Equatable for Child
+S
+S -- main.nomi 895 --
+S import
+S     std::io
+S     decls0.{Kind, Parent, Tree}
+S     decls1.{Mark, Pair}
+S     decls2.{Child, Meters}
+S end
+S
+S fn show(p: Parent)
+S     io.inspect(p)
+S     case p.t
+S         Tree.Leaf(n) -> io.print("leaf ${n}")
+S         Tree.Node(ch) -> io.print("node ${ch.n}")
+S         Tree.Both{left:, size: _} -> io.print("both ${left.a} ${left.b.n}")
+S     end
+S     case p.k
+S         Kind.Plain -> io.print("plain")
+S         Kind.Holds(ch) -> io.print("holds ${ch.n}")
+S         Kind.Mark -> io.print("mark")
+S     end
+S end
+S
+S fn main()
+S     c = Child{n: 3, m: Meters(5)}
+S     show(Parent{t: Tree.Leaf(1), k: Kind.Plain, p: None})
+S     show(Parent{t: Tree.Node(c), k: Kind.Holds(c), p: Some(Pair{a: c, b: Mark})})
+S     io.print(Tree.Node(c) == Tree.Node(c))
+S     io.print(Tree.Both{left: Pair{a: 2, b: c}, size: Meters(9)} == Tree.Leaf(2))
+S     show(Parent{t: Tree.Both{left: Pair{a: 2, b: c}, size: Meters(9)}, k: Mark, p: None})
+S end
+S
+S
+T Parent{t: Leaf(1), k: Plain, p: None}
+T leaf 1
+T plain
+T Parent{t: Node(Child{n: 3, m: Meters(5)}), k: Holds(Child{n: 3, m: Meters(5)}), p: Some(Pair{a: Child{n: 3, m: Meters(5)}, b: Mark})}
+T node 3
+T holds 3
+T True
+T False
+T Parent{t: Both{left: Pair{a: 2, b: Child{n: 3, m: Meters(5)}}, size: Meters(9)}, k: Mark, p: None}
+T both 2 3
+T mark
+T
+C TestDeclarationOrderDoesNotChangeAProgram@7150a9c6
+A run main.nomi
+E 0
+N 0
+H e337f91049ff6cdf3e02f3a59c0060f1b2fac7927eead5431417468b29fef58b
+S -- main.nomi 1381 --
+S import
+S     std::io
+S end
+S
+S pub enum Tree<T>
+S     Leaf T
+S     Node Child
+S     Both {
+S         left: Pair<T, Child>
+S         size: Meters
+S     }
+S end
+S
+S derive Equatable for Tree<T> where T: Equatable
+S
+S pub struct Pair<A, B>
+S     a: A
+S     b: B
+S end
+S
+S derive Equatable for Pair<A, B> where A: Equatable, B: Equatable
+S
+S pub enum Kind
+S     Plain
+S     Holds Child
+S     embeds Mark
+S end
+S
+S pub type Mark end
+S
+S pub type Meters Int end
+S
+S derive Equatable for Meters
+S
+S pub struct Parent
+S     t: Tree<Int>
+S     k: Kind
+S     p: Option<Pair<Child, Mark>>
+S end
+S
+S pub struct Child
+S     n: Int
+S     m: Meters
+S end
+S
+S derive Equatable for Child
+S
+S fn show(p: Parent)
+S     io.inspect(p)
+S     case p.t
+S         Tree.Leaf(n) -> io.print("leaf ${n}")
+S         Tree.Node(ch) -> io.print("node ${ch.n}")
+S         Tree.Both{left:, size: _} -> io.print("both ${left.a} ${left.b.n}")
+S     end
+S     case p.k
+S         Kind.Plain -> io.print("plain")
+S         Kind.Holds(ch) -> io.print("holds ${ch.n}")
+S         Kind.Mark -> io.print("mark")
+S     end
+S end
+S
+S fn main()
+S     c = Child{n: 3, m: Meters(5)}
+S     show(Parent{t: Tree.Leaf(1), k: Kind.Plain, p: None})
+S     show(Parent{t: Tree.Node(c), k: Kind.Holds(c), p: Some(Pair{a: c, b: Mark})})
+S     io.print(Tree.Node(c) == Tree.Node(c))
+S     io.print(Tree.Both{left: Pair{a: 2, b: c}, size: Meters(9)} == Tree.Leaf(2))
+S     show(Parent{t: Tree.Both{left: Pair{a: 2, b: c}, size: Meters(9)}, k: Mark, p: None})
+S end
+S
+S
+T Parent{t: Leaf(1), k: Plain, p: None}
+T leaf 1
+T plain
+T Parent{t: Node(Child{n: 3, m: Meters(5)}), k: Holds(Child{n: 3, m: Meters(5)}), p: Some(Pair{a: Child{n: 3, m: Meters(5)}, b: Mark})}
+T node 3
+T holds 3
+T True
+T False
+T Parent{t: Both{left: Pair{a: 2, b: Child{n: 3, m: Meters(5)}}, size: Meters(9)}, k: Mark, p: None}
+T both 2 3
+T mark
+T
+C TestDeclarationOrderDoesNotChangeAProgram@72f345e7
+A run main.nomi
+E 0
+N 0
+H e337f91049ff6cdf3e02f3a59c0060f1b2fac7927eead5431417468b29fef58b
+S -- main.nomi 1381 --
+S import
+S     std::io
+S end
+S
+S pub enum Kind
+S     Plain
+S     Holds Child
+S     embeds Mark
+S end
+S
+S pub enum Tree<T>
+S     Leaf T
+S     Node Child
+S     Both {
+S         left: Pair<T, Child>
+S         size: Meters
+S     }
+S end
+S
+S derive Equatable for Tree<T> where T: Equatable
+S
+S pub struct Pair<A, B>
+S     a: A
+S     b: B
+S end
+S
+S derive Equatable for Pair<A, B> where A: Equatable, B: Equatable
+S
+S pub struct Child
+S     n: Int
+S     m: Meters
+S end
+S
+S derive Equatable for Child
+S
+S pub type Mark end
+S
+S pub type Meters Int end
+S
+S derive Equatable for Meters
+S
+S pub struct Parent
+S     t: Tree<Int>
+S     k: Kind
+S     p: Option<Pair<Child, Mark>>
+S end
+S
+S fn show(p: Parent)
+S     io.inspect(p)
+S     case p.t
+S         Tree.Leaf(n) -> io.print("leaf ${n}")
+S         Tree.Node(ch) -> io.print("node ${ch.n}")
+S         Tree.Both{left:, size: _} -> io.print("both ${left.a} ${left.b.n}")
+S     end
+S     case p.k
+S         Kind.Plain -> io.print("plain")
+S         Kind.Holds(ch) -> io.print("holds ${ch.n}")
+S         Kind.Mark -> io.print("mark")
+S     end
+S end
+S
+S fn main()
+S     c = Child{n: 3, m: Meters(5)}
+S     show(Parent{t: Tree.Leaf(1), k: Kind.Plain, p: None})
+S     show(Parent{t: Tree.Node(c), k: Kind.Holds(c), p: Some(Pair{a: c, b: Mark})})
+S     io.print(Tree.Node(c) == Tree.Node(c))
+S     io.print(Tree.Both{left: Pair{a: 2, b: c}, size: Meters(9)} == Tree.Leaf(2))
+S     show(Parent{t: Tree.Both{left: Pair{a: 2, b: c}, size: Meters(9)}, k: Mark, p: None})
+S end
+S
+S
+T Parent{t: Leaf(1), k: Plain, p: None}
+T leaf 1
+T plain
+T Parent{t: Node(Child{n: 3, m: Meters(5)}), k: Holds(Child{n: 3, m: Meters(5)}), p: Some(Pair{a: Child{n: 3, m: Meters(5)}, b: Mark})}
+T node 3
+T holds 3
+T True
+T False
+T Parent{t: Both{left: Pair{a: 2, b: Child{n: 3, m: Meters(5)}}, size: Meters(9)}, k: Mark, p: None}
+T both 2 3
+T mark
+T
+C TestDeclarationOrderDoesNotChangeAProgram@77168633
+A run main.nomi
+E 0
+N 0
+H e337f91049ff6cdf3e02f3a59c0060f1b2fac7927eead5431417468b29fef58b
+S -- main.nomi 1381 --
+S import
+S     std::io
+S end
+S
+S pub struct Parent
+S     t: Tree<Int>
+S     k: Kind
+S     p: Option<Pair<Child, Mark>>
+S end
+S
+S pub type Meters Int end
+S
+S derive Equatable for Meters
+S
+S pub type Mark end
+S
+S pub enum Kind
+S     Plain
+S     Holds Child
+S     embeds Mark
+S end
+S
+S pub struct Pair<A, B>
+S     a: A
+S     b: B
+S end
+S
+S derive Equatable for Pair<A, B> where A: Equatable, B: Equatable
+S
+S pub enum Tree<T>
+S     Leaf T
+S     Node Child
+S     Both {
+S         left: Pair<T, Child>
+S         size: Meters
+S     }
+S end
+S
+S derive Equatable for Tree<T> where T: Equatable
+S
+S pub struct Child
+S     n: Int
+S     m: Meters
+S end
+S
+S derive Equatable for Child
+S
+S fn show(p: Parent)
+S     io.inspect(p)
+S     case p.t
+S         Tree.Leaf(n) -> io.print("leaf ${n}")
+S         Tree.Node(ch) -> io.print("node ${ch.n}")
+S         Tree.Both{left:, size: _} -> io.print("both ${left.a} ${left.b.n}")
+S     end
+S     case p.k
+S         Kind.Plain -> io.print("plain")
+S         Kind.Holds(ch) -> io.print("holds ${ch.n}")
+S         Kind.Mark -> io.print("mark")
+S     end
+S end
+S
+S fn main()
+S     c = Child{n: 3, m: Meters(5)}
+S     show(Parent{t: Tree.Leaf(1), k: Kind.Plain, p: None})
+S     show(Parent{t: Tree.Node(c), k: Kind.Holds(c), p: Some(Pair{a: c, b: Mark})})
+S     io.print(Tree.Node(c) == Tree.Node(c))
+S     io.print(Tree.Both{left: Pair{a: 2, b: c}, size: Meters(9)} == Tree.Leaf(2))
+S     show(Parent{t: Tree.Both{left: Pair{a: 2, b: c}, size: Meters(9)}, k: Mark, p: None})
+S end
+S
+S
+T Parent{t: Leaf(1), k: Plain, p: None}
+T leaf 1
+T plain
+T Parent{t: Node(Child{n: 3, m: Meters(5)}), k: Holds(Child{n: 3, m: Meters(5)}), p: Some(Pair{a: Child{n: 3, m: Meters(5)}, b: Mark})}
+T node 3
+T holds 3
+T True
+T False
+T Parent{t: Both{left: Pair{a: 2, b: Child{n: 3, m: Meters(5)}}, size: Meters(9)}, k: Mark, p: None}
+T both 2 3
+T mark
+T
+C TestDeclarationOrderDoesNotChangeAProgram@81ceb246
+A run main.nomi
+E 0
+N 0
+H e337f91049ff6cdf3e02f3a59c0060f1b2fac7927eead5431417468b29fef58b
+S -- decls0.nomi 310 --
+S import
+S     decls1.{Child, Kind}
+S     decls2.{Mark, Tree}
+S end
+S
+S pub struct Parent
+S     t: Tree<Int>
+S     k: Kind
+S     p: Option<Pair<Child, Mark>>
+S end
+S
+S pub struct Pair<A, B>
+S     a: A
+S     b: B
+S end
+S
+S derive Equatable for Pair<A, B> where A: Equatable, B: Equatable
+S
+S pub type Meters Int end
+S
+S derive Equatable for Meters
+S
+S -- decls1.nomi 185 --
+S import
+S     decls0.{Meters}
+S     decls2.{Mark}
+S end
+S
+S pub struct Child
+S     n: Int
+S     m: Meters
+S end
+S
+S derive Equatable for Child
+S
+S pub enum Kind
+S     Plain
+S     Holds Child
+S     embeds Mark
+S end
+S
+S -- decls2.nomi 239 --
+S import
+S     decls0.{Meters, Pair}
+S     decls1.{Child}
+S end
+S
+S pub enum Tree<T>
+S     Leaf T
+S     Node Child
+S     Both {
+S         left: Pair<T, Child>
+S         size: Meters
+S     }
+S end
+S
+S derive Equatable for Tree<T> where T: Equatable
+S
+S pub type Mark end
+S
+S -- main.nomi 895 --
+S import
+S     std::io
+S     decls0.{Meters, Pair, Parent}
+S     decls1.{Child, Kind}
+S     decls2.{Mark, Tree}
+S end
+S
+S fn show(p: Parent)
+S     io.inspect(p)
+S     case p.t
+S         Tree.Leaf(n) -> io.print("leaf ${n}")
+S         Tree.Node(ch) -> io.print("node ${ch.n}")
+S         Tree.Both{left:, size: _} -> io.print("both ${left.a} ${left.b.n}")
+S     end
+S     case p.k
+S         Kind.Plain -> io.print("plain")
+S         Kind.Holds(ch) -> io.print("holds ${ch.n}")
+S         Kind.Mark -> io.print("mark")
+S     end
+S end
+S
+S fn main()
+S     c = Child{n: 3, m: Meters(5)}
+S     show(Parent{t: Tree.Leaf(1), k: Kind.Plain, p: None})
+S     show(Parent{t: Tree.Node(c), k: Kind.Holds(c), p: Some(Pair{a: c, b: Mark})})
+S     io.print(Tree.Node(c) == Tree.Node(c))
+S     io.print(Tree.Both{left: Pair{a: 2, b: c}, size: Meters(9)} == Tree.Leaf(2))
+S     show(Parent{t: Tree.Both{left: Pair{a: 2, b: c}, size: Meters(9)}, k: Mark, p: None})
+S end
+S
+S
+T Parent{t: Leaf(1), k: Plain, p: None}
+T leaf 1
+T plain
+T Parent{t: Node(Child{n: 3, m: Meters(5)}), k: Holds(Child{n: 3, m: Meters(5)}), p: Some(Pair{a: Child{n: 3, m: Meters(5)}, b: Mark})}
+T node 3
+T holds 3
+T True
+T False
+T Parent{t: Both{left: Pair{a: 2, b: Child{n: 3, m: Meters(5)}}, size: Meters(9)}, k: Mark, p: None}
+T both 2 3
+T mark
+T
+C TestDeclarationOrderDoesNotChangeAProgram@82f4cb39
+A run main.nomi
+E 0
+N 0
+H e337f91049ff6cdf3e02f3a59c0060f1b2fac7927eead5431417468b29fef58b
+S -- main.nomi 1381 --
+S import
+S     std::io
+S end
+S
+S pub struct Pair<A, B>
+S     a: A
+S     b: B
+S end
+S
+S derive Equatable for Pair<A, B> where A: Equatable, B: Equatable
+S
+S pub type Mark end
+S
+S pub struct Parent
+S     t: Tree<Int>
+S     k: Kind
+S     p: Option<Pair<Child, Mark>>
+S end
+S
+S pub enum Kind
+S     Plain
+S     Holds Child
+S     embeds Mark
+S end
+S
+S pub type Meters Int end
+S
+S derive Equatable for Meters
+S
+S pub enum Tree<T>
+S     Leaf T
+S     Node Child
+S     Both {
+S         left: Pair<T, Child>
+S         size: Meters
+S     }
+S end
+S
+S derive Equatable for Tree<T> where T: Equatable
+S
+S pub struct Child
+S     n: Int
+S     m: Meters
+S end
+S
+S derive Equatable for Child
+S
+S fn show(p: Parent)
+S     io.inspect(p)
+S     case p.t
+S         Tree.Leaf(n) -> io.print("leaf ${n}")
+S         Tree.Node(ch) -> io.print("node ${ch.n}")
+S         Tree.Both{left:, size: _} -> io.print("both ${left.a} ${left.b.n}")
+S     end
+S     case p.k
+S         Kind.Plain -> io.print("plain")
+S         Kind.Holds(ch) -> io.print("holds ${ch.n}")
+S         Kind.Mark -> io.print("mark")
+S     end
+S end
+S
+S fn main()
+S     c = Child{n: 3, m: Meters(5)}
+S     show(Parent{t: Tree.Leaf(1), k: Kind.Plain, p: None})
+S     show(Parent{t: Tree.Node(c), k: Kind.Holds(c), p: Some(Pair{a: c, b: Mark})})
+S     io.print(Tree.Node(c) == Tree.Node(c))
+S     io.print(Tree.Both{left: Pair{a: 2, b: c}, size: Meters(9)} == Tree.Leaf(2))
+S     show(Parent{t: Tree.Both{left: Pair{a: 2, b: c}, size: Meters(9)}, k: Mark, p: None})
+S end
+S
+S
+T Parent{t: Leaf(1), k: Plain, p: None}
+T leaf 1
+T plain
+T Parent{t: Node(Child{n: 3, m: Meters(5)}), k: Holds(Child{n: 3, m: Meters(5)}), p: Some(Pair{a: Child{n: 3, m: Meters(5)}, b: Mark})}
+T node 3
+T holds 3
+T True
+T False
+T Parent{t: Both{left: Pair{a: 2, b: Child{n: 3, m: Meters(5)}}, size: Meters(9)}, k: Mark, p: None}
+T both 2 3
+T mark
+T
+C TestDeclarationOrderDoesNotChangeAProgram@8350f33c
+A run main.nomi
+E 0
+N 0
+H e337f91049ff6cdf3e02f3a59c0060f1b2fac7927eead5431417468b29fef58b
+S -- main.nomi 1381 --
+S import
+S     std::io
+S end
+S
+S pub type Meters Int end
+S
+S derive Equatable for Meters
+S
+S pub type Mark end
+S
+S pub enum Kind
+S     Plain
+S     Holds Child
+S     embeds Mark
+S end
+S
+S pub struct Pair<A, B>
+S     a: A
+S     b: B
+S end
+S
+S derive Equatable for Pair<A, B> where A: Equatable, B: Equatable
+S
+S pub enum Tree<T>
+S     Leaf T
+S     Node Child
+S     Both {
+S         left: Pair<T, Child>
+S         size: Meters
+S     }
+S end
+S
+S derive Equatable for Tree<T> where T: Equatable
+S
+S pub struct Child
+S     n: Int
+S     m: Meters
+S end
+S
+S derive Equatable for Child
+S
+S pub struct Parent
+S     t: Tree<Int>
+S     k: Kind
+S     p: Option<Pair<Child, Mark>>
+S end
+S
+S fn show(p: Parent)
+S     io.inspect(p)
+S     case p.t
+S         Tree.Leaf(n) -> io.print("leaf ${n}")
+S         Tree.Node(ch) -> io.print("node ${ch.n}")
+S         Tree.Both{left:, size: _} -> io.print("both ${left.a} ${left.b.n}")
+S     end
+S     case p.k
+S         Kind.Plain -> io.print("plain")
+S         Kind.Holds(ch) -> io.print("holds ${ch.n}")
+S         Kind.Mark -> io.print("mark")
+S     end
+S end
+S
+S fn main()
+S     c = Child{n: 3, m: Meters(5)}
+S     show(Parent{t: Tree.Leaf(1), k: Kind.Plain, p: None})
+S     show(Parent{t: Tree.Node(c), k: Kind.Holds(c), p: Some(Pair{a: c, b: Mark})})
+S     io.print(Tree.Node(c) == Tree.Node(c))
+S     io.print(Tree.Both{left: Pair{a: 2, b: c}, size: Meters(9)} == Tree.Leaf(2))
+S     show(Parent{t: Tree.Both{left: Pair{a: 2, b: c}, size: Meters(9)}, k: Mark, p: None})
+S end
+S
+S
+T Parent{t: Leaf(1), k: Plain, p: None}
+T leaf 1
+T plain
+T Parent{t: Node(Child{n: 3, m: Meters(5)}), k: Holds(Child{n: 3, m: Meters(5)}), p: Some(Pair{a: Child{n: 3, m: Meters(5)}, b: Mark})}
+T node 3
+T holds 3
+T True
+T False
+T Parent{t: Both{left: Pair{a: 2, b: Child{n: 3, m: Meters(5)}}, size: Meters(9)}, k: Mark, p: None}
+T both 2 3
+T mark
+T
+C TestDeclarationOrderDoesNotChangeAProgram@85110bd7
+A run main.nomi
+E 0
+N 0
+H e337f91049ff6cdf3e02f3a59c0060f1b2fac7927eead5431417468b29fef58b
+S -- main.nomi 1381 --
+S import
+S     std::io
+S end
+S
+S pub struct Child
+S     n: Int
+S     m: Meters
+S end
+S
+S derive Equatable for Child
+S
+S pub enum Tree<T>
+S     Leaf T
+S     Node Child
+S     Both {
+S         left: Pair<T, Child>
+S         size: Meters
+S     }
+S end
+S
+S derive Equatable for Tree<T> where T: Equatable
+S
+S pub struct Pair<A, B>
+S     a: A
+S     b: B
+S end
+S
+S derive Equatable for Pair<A, B> where A: Equatable, B: Equatable
+S
+S pub enum Kind
+S     Plain
+S     Holds Child
+S     embeds Mark
+S end
+S
+S pub type Mark end
+S
+S pub type Meters Int end
+S
+S derive Equatable for Meters
+S
+S pub struct Parent
+S     t: Tree<Int>
+S     k: Kind
+S     p: Option<Pair<Child, Mark>>
+S end
+S
+S fn show(p: Parent)
+S     io.inspect(p)
+S     case p.t
+S         Tree.Leaf(n) -> io.print("leaf ${n}")
+S         Tree.Node(ch) -> io.print("node ${ch.n}")
+S         Tree.Both{left:, size: _} -> io.print("both ${left.a} ${left.b.n}")
+S     end
+S     case p.k
+S         Kind.Plain -> io.print("plain")
+S         Kind.Holds(ch) -> io.print("holds ${ch.n}")
+S         Kind.Mark -> io.print("mark")
+S     end
+S end
+S
+S fn main()
+S     c = Child{n: 3, m: Meters(5)}
+S     show(Parent{t: Tree.Leaf(1), k: Kind.Plain, p: None})
+S     show(Parent{t: Tree.Node(c), k: Kind.Holds(c), p: Some(Pair{a: c, b: Mark})})
+S     io.print(Tree.Node(c) == Tree.Node(c))
+S     io.print(Tree.Both{left: Pair{a: 2, b: c}, size: Meters(9)} == Tree.Leaf(2))
+S     show(Parent{t: Tree.Both{left: Pair{a: 2, b: c}, size: Meters(9)}, k: Mark, p: None})
+S end
+S
+S
+T Parent{t: Leaf(1), k: Plain, p: None}
+T leaf 1
+T plain
+T Parent{t: Node(Child{n: 3, m: Meters(5)}), k: Holds(Child{n: 3, m: Meters(5)}), p: Some(Pair{a: Child{n: 3, m: Meters(5)}, b: Mark})}
+T node 3
+T holds 3
+T True
+T False
+T Parent{t: Both{left: Pair{a: 2, b: Child{n: 3, m: Meters(5)}}, size: Meters(9)}, k: Mark, p: None}
+T both 2 3
+T mark
+T
+C TestDeclarationOrderDoesNotChangeAProgram@86cd9b88
+A run main.nomi
+E 0
+N 0
+H e337f91049ff6cdf3e02f3a59c0060f1b2fac7927eead5431417468b29fef58b
+S -- main.nomi 1381 --
+S import
+S     std::io
+S end
+S
+S pub struct Child
+S     n: Int
+S     m: Meters
+S end
+S
+S derive Equatable for Child
+S
+S pub enum Kind
+S     Plain
+S     Holds Child
+S     embeds Mark
+S end
+S
+S pub type Meters Int end
+S
+S derive Equatable for Meters
+S
+S pub enum Tree<T>
+S     Leaf T
+S     Node Child
+S     Both {
+S         left: Pair<T, Child>
+S         size: Meters
+S     }
+S end
+S
+S derive Equatable for Tree<T> where T: Equatable
+S
+S pub type Mark end
+S
+S pub struct Parent
+S     t: Tree<Int>
+S     k: Kind
+S     p: Option<Pair<Child, Mark>>
+S end
+S
+S pub struct Pair<A, B>
+S     a: A
+S     b: B
+S end
+S
+S derive Equatable for Pair<A, B> where A: Equatable, B: Equatable
+S
+S fn show(p: Parent)
+S     io.inspect(p)
+S     case p.t
+S         Tree.Leaf(n) -> io.print("leaf ${n}")
+S         Tree.Node(ch) -> io.print("node ${ch.n}")
+S         Tree.Both{left:, size: _} -> io.print("both ${left.a} ${left.b.n}")
+S     end
+S     case p.k
+S         Kind.Plain -> io.print("plain")
+S         Kind.Holds(ch) -> io.print("holds ${ch.n}")
+S         Kind.Mark -> io.print("mark")
+S     end
+S end
+S
+S fn main()
+S     c = Child{n: 3, m: Meters(5)}
+S     show(Parent{t: Tree.Leaf(1), k: Kind.Plain, p: None})
+S     show(Parent{t: Tree.Node(c), k: Kind.Holds(c), p: Some(Pair{a: c, b: Mark})})
+S     io.print(Tree.Node(c) == Tree.Node(c))
+S     io.print(Tree.Both{left: Pair{a: 2, b: c}, size: Meters(9)} == Tree.Leaf(2))
+S     show(Parent{t: Tree.Both{left: Pair{a: 2, b: c}, size: Meters(9)}, k: Mark, p: None})
+S end
+S
+S
+T Parent{t: Leaf(1), k: Plain, p: None}
+T leaf 1
+T plain
+T Parent{t: Node(Child{n: 3, m: Meters(5)}), k: Holds(Child{n: 3, m: Meters(5)}), p: Some(Pair{a: Child{n: 3, m: Meters(5)}, b: Mark})}
+T node 3
+T holds 3
+T True
+T False
+T Parent{t: Both{left: Pair{a: 2, b: Child{n: 3, m: Meters(5)}}, size: Meters(9)}, k: Mark, p: None}
+T both 2 3
+T mark
+T
+C TestDeclarationOrderDoesNotChangeAProgram@88694e4d
+A run main.nomi
+E 0
+N 0
+H e337f91049ff6cdf3e02f3a59c0060f1b2fac7927eead5431417468b29fef58b
+S -- decls0.nomi 426 --
+S import
+S     decls1.{Child, Mark}
+S end
+S
+S pub enum Kind
+S     Plain
+S     Holds Child
+S     embeds Mark
+S end
+S
+S pub type Meters Int end
+S
+S derive Equatable for Meters
+S
+S pub struct Pair<A, B>
+S     a: A
+S     b: B
+S end
+S
+S derive Equatable for Pair<A, B> where A: Equatable, B: Equatable
+S
+S pub enum Tree<T>
+S     Leaf T
+S     Node Child
+S     Both {
+S         left: Pair<T, Child>
+S         size: Meters
+S     }
+S end
+S
+S derive Equatable for Tree<T> where T: Equatable
+S
+S -- decls1.nomi 228 --
+S import
+S     decls0.{Kind, Meters, Pair, Tree}
+S end
+S
+S pub type Mark end
+S
+S pub struct Parent
+S     t: Tree<Int>
+S     k: Kind
+S     p: Option<Pair<Child, Mark>>
+S end
+S
+S pub struct Child
+S     n: Int
+S     m: Meters
+S end
+S
+S derive Equatable for Child
+S
+S -- main.nomi 883 --
+S import
+S     std::io
+S     decls0.{Kind, Meters, Pair, Tree}
+S     decls1.{Child, Mark, Parent}
+S end
+S
+S fn show(p: Parent)
+S     io.inspect(p)
+S     case p.t
+S         Tree.Leaf(n) -> io.print("leaf ${n}")
+S         Tree.Node(ch) -> io.print("node ${ch.n}")
+S         Tree.Both{left:, size: _} -> io.print("both ${left.a} ${left.b.n}")
+S     end
+S     case p.k
+S         Kind.Plain -> io.print("plain")
+S         Kind.Holds(ch) -> io.print("holds ${ch.n}")
+S         Kind.Mark -> io.print("mark")
+S     end
+S end
+S
+S fn main()
+S     c = Child{n: 3, m: Meters(5)}
+S     show(Parent{t: Tree.Leaf(1), k: Kind.Plain, p: None})
+S     show(Parent{t: Tree.Node(c), k: Kind.Holds(c), p: Some(Pair{a: c, b: Mark})})
+S     io.print(Tree.Node(c) == Tree.Node(c))
+S     io.print(Tree.Both{left: Pair{a: 2, b: c}, size: Meters(9)} == Tree.Leaf(2))
+S     show(Parent{t: Tree.Both{left: Pair{a: 2, b: c}, size: Meters(9)}, k: Mark, p: None})
+S end
+S
+S
+T Parent{t: Leaf(1), k: Plain, p: None}
+T leaf 1
+T plain
+T Parent{t: Node(Child{n: 3, m: Meters(5)}), k: Holds(Child{n: 3, m: Meters(5)}), p: Some(Pair{a: Child{n: 3, m: Meters(5)}, b: Mark})}
+T node 3
+T holds 3
+T True
+T False
+T Parent{t: Both{left: Pair{a: 2, b: Child{n: 3, m: Meters(5)}}, size: Meters(9)}, k: Mark, p: None}
+T both 2 3
+T mark
+T
+C TestDeclarationOrderDoesNotChangeAProgram@9ad32985
+A run main.nomi
+E 0
+N 0
+H e337f91049ff6cdf3e02f3a59c0060f1b2fac7927eead5431417468b29fef58b
+S -- main.nomi 1381 --
+S import
+S     std::io
+S end
+S
+S pub enum Tree<T>
+S     Leaf T
+S     Node Child
+S     Both {
+S         left: Pair<T, Child>
+S         size: Meters
+S     }
+S end
+S
+S derive Equatable for Tree<T> where T: Equatable
+S
+S pub type Meters Int end
+S
+S derive Equatable for Meters
+S
+S pub type Mark end
+S
+S pub struct Child
+S     n: Int
+S     m: Meters
+S end
+S
+S derive Equatable for Child
+S
+S pub struct Pair<A, B>
+S     a: A
+S     b: B
+S end
+S
+S derive Equatable for Pair<A, B> where A: Equatable, B: Equatable
+S
+S pub struct Parent
+S     t: Tree<Int>
+S     k: Kind
+S     p: Option<Pair<Child, Mark>>
+S end
+S
+S pub enum Kind
+S     Plain
+S     Holds Child
+S     embeds Mark
+S end
+S
+S fn show(p: Parent)
+S     io.inspect(p)
+S     case p.t
+S         Tree.Leaf(n) -> io.print("leaf ${n}")
+S         Tree.Node(ch) -> io.print("node ${ch.n}")
+S         Tree.Both{left:, size: _} -> io.print("both ${left.a} ${left.b.n}")
+S     end
+S     case p.k
+S         Kind.Plain -> io.print("plain")
+S         Kind.Holds(ch) -> io.print("holds ${ch.n}")
+S         Kind.Mark -> io.print("mark")
+S     end
+S end
+S
+S fn main()
+S     c = Child{n: 3, m: Meters(5)}
+S     show(Parent{t: Tree.Leaf(1), k: Kind.Plain, p: None})
+S     show(Parent{t: Tree.Node(c), k: Kind.Holds(c), p: Some(Pair{a: c, b: Mark})})
+S     io.print(Tree.Node(c) == Tree.Node(c))
+S     io.print(Tree.Both{left: Pair{a: 2, b: c}, size: Meters(9)} == Tree.Leaf(2))
+S     show(Parent{t: Tree.Both{left: Pair{a: 2, b: c}, size: Meters(9)}, k: Mark, p: None})
+S end
+S
+S
+T Parent{t: Leaf(1), k: Plain, p: None}
+T leaf 1
+T plain
+T Parent{t: Node(Child{n: 3, m: Meters(5)}), k: Holds(Child{n: 3, m: Meters(5)}), p: Some(Pair{a: Child{n: 3, m: Meters(5)}, b: Mark})}
+T node 3
+T holds 3
+T True
+T False
+T Parent{t: Both{left: Pair{a: 2, b: Child{n: 3, m: Meters(5)}}, size: Meters(9)}, k: Mark, p: None}
+T both 2 3
+T mark
+T
+C TestDeclarationOrderDoesNotChangeAProgram@aecd7662
+A run main.nomi
+E 0
+N 0
+H e337f91049ff6cdf3e02f3a59c0060f1b2fac7927eead5431417468b29fef58b
+S -- decls0.nomi 221 --
+S import
+S     decls2.{Child}
+S end
+S
+S pub type Mark end
+S
+S pub enum Kind
+S     Plain
+S     Holds Child
+S     embeds Mark
+S end
+S
+S pub struct Pair<A, B>
+S     a: A
+S     b: B
+S end
+S
+S derive Equatable for Pair<A, B> where A: Equatable, B: Equatable
+S
+S -- decls1.nomi 266 --
+S import
+S     decls0.{Pair}
+S     decls2.{Child}
+S end
+S
+S pub type Meters Int end
+S
+S derive Equatable for Meters
+S
+S pub enum Tree<T>
+S     Leaf T
+S     Node Child
+S     Both {
+S         left: Pair<T, Child>
+S         size: Meters
+S     }
+S end
+S
+S derive Equatable for Tree<T> where T: Equatable
+S
+S -- decls2.nomi 227 --
+S import
+S     decls0.{Kind, Mark, Pair}
+S     decls1.{Meters, Tree}
+S end
+S
+S pub struct Parent
+S     t: Tree<Int>
+S     k: Kind
+S     p: Option<Pair<Child, Mark>>
+S end
+S
+S pub struct Child
+S     n: Int
+S     m: Meters
+S end
+S
+S derive Equatable for Child
+S
+S -- main.nomi 895 --
+S import
+S     std::io
+S     decls0.{Kind, Mark, Pair}
+S     decls1.{Meters, Tree}
+S     decls2.{Child, Parent}
+S end
+S
+S fn show(p: Parent)
+S     io.inspect(p)
+S     case p.t
+S         Tree.Leaf(n) -> io.print("leaf ${n}")
+S         Tree.Node(ch) -> io.print("node ${ch.n}")
+S         Tree.Both{left:, size: _} -> io.print("both ${left.a} ${left.b.n}")
+S     end
+S     case p.k
+S         Kind.Plain -> io.print("plain")
+S         Kind.Holds(ch) -> io.print("holds ${ch.n}")
+S         Kind.Mark -> io.print("mark")
+S     end
+S end
+S
+S fn main()
+S     c = Child{n: 3, m: Meters(5)}
+S     show(Parent{t: Tree.Leaf(1), k: Kind.Plain, p: None})
+S     show(Parent{t: Tree.Node(c), k: Kind.Holds(c), p: Some(Pair{a: c, b: Mark})})
+S     io.print(Tree.Node(c) == Tree.Node(c))
+S     io.print(Tree.Both{left: Pair{a: 2, b: c}, size: Meters(9)} == Tree.Leaf(2))
+S     show(Parent{t: Tree.Both{left: Pair{a: 2, b: c}, size: Meters(9)}, k: Mark, p: None})
+S end
+S
+S
+T Parent{t: Leaf(1), k: Plain, p: None}
+T leaf 1
+T plain
+T Parent{t: Node(Child{n: 3, m: Meters(5)}), k: Holds(Child{n: 3, m: Meters(5)}), p: Some(Pair{a: Child{n: 3, m: Meters(5)}, b: Mark})}
+T node 3
+T holds 3
+T True
+T False
+T Parent{t: Both{left: Pair{a: 2, b: Child{n: 3, m: Meters(5)}}, size: Meters(9)}, k: Mark, p: None}
+T both 2 3
+T mark
+T
+C TestDeclarationOrderDoesNotChangeAProgram@b2c37fb4
+A run main.nomi
+E 0
+N 0
+H e337f91049ff6cdf3e02f3a59c0060f1b2fac7927eead5431417468b29fef58b
+S -- decls0.nomi 295 --
+S import
+S     decls2.{Meters, Pair}
+S end
+S
+S pub struct Child
+S     n: Int
+S     m: Meters
+S end
+S
+S derive Equatable for Child
+S
+S pub type Mark end
+S
+S pub enum Tree<T>
+S     Leaf T
+S     Node Child
+S     Both {
+S         left: Pair<T, Child>
+S         size: Meters
+S     }
+S end
+S
+S derive Equatable for Tree<T> where T: Equatable
+S
+S -- decls1.nomi 206 --
+S import
+S     decls0.{Child, Mark, Tree}
+S     decls2.{Pair}
+S end
+S
+S pub struct Parent
+S     t: Tree<Int>
+S     k: Kind
+S     p: Option<Pair<Child, Mark>>
+S end
+S
+S pub enum Kind
+S     Plain
+S     Holds Child
+S     embeds Mark
+S end
+S
+S -- decls2.nomi 164 --
+S pub type Meters Int end
+S
+S derive Equatable for Meters
+S
+S pub struct Pair<A, B>
+S     a: A
+S     b: B
+S end
+S
+S derive Equatable for Pair<A, B> where A: Equatable, B: Equatable
+S
+S -- main.nomi 895 --
+S import
+S     std::io
+S     decls0.{Child, Mark, Tree}
+S     decls1.{Kind, Parent}
+S     decls2.{Meters, Pair}
+S end
+S
+S fn show(p: Parent)
+S     io.inspect(p)
+S     case p.t
+S         Tree.Leaf(n) -> io.print("leaf ${n}")
+S         Tree.Node(ch) -> io.print("node ${ch.n}")
+S         Tree.Both{left:, size: _} -> io.print("both ${left.a} ${left.b.n}")
+S     end
+S     case p.k
+S         Kind.Plain -> io.print("plain")
+S         Kind.Holds(ch) -> io.print("holds ${ch.n}")
+S         Kind.Mark -> io.print("mark")
+S     end
+S end
+S
+S fn main()
+S     c = Child{n: 3, m: Meters(5)}
+S     show(Parent{t: Tree.Leaf(1), k: Kind.Plain, p: None})
+S     show(Parent{t: Tree.Node(c), k: Kind.Holds(c), p: Some(Pair{a: c, b: Mark})})
+S     io.print(Tree.Node(c) == Tree.Node(c))
+S     io.print(Tree.Both{left: Pair{a: 2, b: c}, size: Meters(9)} == Tree.Leaf(2))
+S     show(Parent{t: Tree.Both{left: Pair{a: 2, b: c}, size: Meters(9)}, k: Mark, p: None})
+S end
+S
+S
+T Parent{t: Leaf(1), k: Plain, p: None}
+T leaf 1
+T plain
+T Parent{t: Node(Child{n: 3, m: Meters(5)}), k: Holds(Child{n: 3, m: Meters(5)}), p: Some(Pair{a: Child{n: 3, m: Meters(5)}, b: Mark})}
+T node 3
+T holds 3
+T True
+T False
+T Parent{t: Both{left: Pair{a: 2, b: Child{n: 3, m: Meters(5)}}, size: Meters(9)}, k: Mark, p: None}
+T both 2 3
+T mark
+T
+C TestDeclarationOrderDoesNotChangeAProgram@bcdf6e4a
+A run main.nomi
+E 0
+N 0
+H e337f91049ff6cdf3e02f3a59c0060f1b2fac7927eead5431417468b29fef58b
+S -- main.nomi 1381 --
+S import
+S     std::io
+S end
+S
+S pub type Meters Int end
+S
+S derive Equatable for Meters
+S
+S pub struct Parent
+S     t: Tree<Int>
+S     k: Kind
+S     p: Option<Pair<Child, Mark>>
+S end
+S
+S pub struct Child
+S     n: Int
+S     m: Meters
+S end
+S
+S derive Equatable for Child
+S
+S pub enum Tree<T>
+S     Leaf T
+S     Node Child
+S     Both {
+S         left: Pair<T, Child>
+S         size: Meters
+S     }
+S end
+S
+S derive Equatable for Tree<T> where T: Equatable
+S
+S pub struct Pair<A, B>
+S     a: A
+S     b: B
+S end
+S
+S derive Equatable for Pair<A, B> where A: Equatable, B: Equatable
+S
+S pub enum Kind
+S     Plain
+S     Holds Child
+S     embeds Mark
+S end
+S
+S pub type Mark end
+S
+S fn show(p: Parent)
+S     io.inspect(p)
+S     case p.t
+S         Tree.Leaf(n) -> io.print("leaf ${n}")
+S         Tree.Node(ch) -> io.print("node ${ch.n}")
+S         Tree.Both{left:, size: _} -> io.print("both ${left.a} ${left.b.n}")
+S     end
+S     case p.k
+S         Kind.Plain -> io.print("plain")
+S         Kind.Holds(ch) -> io.print("holds ${ch.n}")
+S         Kind.Mark -> io.print("mark")
+S     end
+S end
+S
+S fn main()
+S     c = Child{n: 3, m: Meters(5)}
+S     show(Parent{t: Tree.Leaf(1), k: Kind.Plain, p: None})
+S     show(Parent{t: Tree.Node(c), k: Kind.Holds(c), p: Some(Pair{a: c, b: Mark})})
+S     io.print(Tree.Node(c) == Tree.Node(c))
+S     io.print(Tree.Both{left: Pair{a: 2, b: c}, size: Meters(9)} == Tree.Leaf(2))
+S     show(Parent{t: Tree.Both{left: Pair{a: 2, b: c}, size: Meters(9)}, k: Mark, p: None})
+S end
+S
+S
+T Parent{t: Leaf(1), k: Plain, p: None}
+T leaf 1
+T plain
+T Parent{t: Node(Child{n: 3, m: Meters(5)}), k: Holds(Child{n: 3, m: Meters(5)}), p: Some(Pair{a: Child{n: 3, m: Meters(5)}, b: Mark})}
+T node 3
+T holds 3
+T True
+T False
+T Parent{t: Both{left: Pair{a: 2, b: Child{n: 3, m: Meters(5)}}, size: Meters(9)}, k: Mark, p: None}
+T both 2 3
+T mark
+T
+C TestDeclarationOrderDoesNotChangeAProgram@bd6bab97
+A run main.nomi
+E 0
+N 0
+H e337f91049ff6cdf3e02f3a59c0060f1b2fac7927eead5431417468b29fef58b
+S -- decls0.nomi 282 --
+S import
+S     decls1.{Mark, Tree}
+S     decls2.{Meters, Pair}
+S end
+S
+S pub enum Kind
+S     Plain
+S     Holds Child
+S     embeds Mark
+S end
+S
+S pub struct Child
+S     n: Int
+S     m: Meters
+S end
+S
+S derive Equatable for Child
+S
+S pub struct Parent
+S     t: Tree<Int>
+S     k: Kind
+S     p: Option<Pair<Child, Mark>>
+S end
+S
+S -- decls1.nomi 239 --
+S import
+S     decls0.{Child}
+S     decls2.{Meters, Pair}
+S end
+S
+S pub enum Tree<T>
+S     Leaf T
+S     Node Child
+S     Both {
+S         left: Pair<T, Child>
+S         size: Meters
+S     }
+S end
+S
+S derive Equatable for Tree<T> where T: Equatable
+S
+S pub type Mark end
+S
+S -- decls2.nomi 164 --
+S pub struct Pair<A, B>
+S     a: A
+S     b: B
+S end
+S
+S derive Equatable for Pair<A, B> where A: Equatable, B: Equatable
+S
+S pub type Meters Int end
+S
+S derive Equatable for Meters
+S
+S -- main.nomi 895 --
+S import
+S     std::io
+S     decls0.{Child, Kind, Parent}
+S     decls1.{Mark, Tree}
+S     decls2.{Meters, Pair}
+S end
+S
+S fn show(p: Parent)
+S     io.inspect(p)
+S     case p.t
+S         Tree.Leaf(n) -> io.print("leaf ${n}")
+S         Tree.Node(ch) -> io.print("node ${ch.n}")
+S         Tree.Both{left:, size: _} -> io.print("both ${left.a} ${left.b.n}")
+S     end
+S     case p.k
+S         Kind.Plain -> io.print("plain")
+S         Kind.Holds(ch) -> io.print("holds ${ch.n}")
+S         Kind.Mark -> io.print("mark")
+S     end
+S end
+S
+S fn main()
+S     c = Child{n: 3, m: Meters(5)}
+S     show(Parent{t: Tree.Leaf(1), k: Kind.Plain, p: None})
+S     show(Parent{t: Tree.Node(c), k: Kind.Holds(c), p: Some(Pair{a: c, b: Mark})})
+S     io.print(Tree.Node(c) == Tree.Node(c))
+S     io.print(Tree.Both{left: Pair{a: 2, b: c}, size: Meters(9)} == Tree.Leaf(2))
+S     show(Parent{t: Tree.Both{left: Pair{a: 2, b: c}, size: Meters(9)}, k: Mark, p: None})
+S end
+S
+S
+T Parent{t: Leaf(1), k: Plain, p: None}
+T leaf 1
+T plain
+T Parent{t: Node(Child{n: 3, m: Meters(5)}), k: Holds(Child{n: 3, m: Meters(5)}), p: Some(Pair{a: Child{n: 3, m: Meters(5)}, b: Mark})}
+T node 3
+T holds 3
+T True
+T False
+T Parent{t: Both{left: Pair{a: 2, b: Child{n: 3, m: Meters(5)}}, size: Meters(9)}, k: Mark, p: None}
+T both 2 3
+T mark
+T
+C TestDeclarationOrderDoesNotChangeAProgram@ca5a1327
+A run main.nomi
+E 0
+N 0
+H e337f91049ff6cdf3e02f3a59c0060f1b2fac7927eead5431417468b29fef58b
+S -- main.nomi 1381 --
+S import
+S     std::io
+S end
+S
+S pub type Mark end
+S
+S pub enum Kind
+S     Plain
+S     Holds Child
+S     embeds Mark
+S end
+S
+S pub struct Pair<A, B>
+S     a: A
+S     b: B
+S end
+S
+S derive Equatable for Pair<A, B> where A: Equatable, B: Equatable
+S
+S pub enum Tree<T>
+S     Leaf T
+S     Node Child
+S     Both {
+S         left: Pair<T, Child>
+S         size: Meters
+S     }
+S end
+S
+S derive Equatable for Tree<T> where T: Equatable
+S
+S pub struct Child
+S     n: Int
+S     m: Meters
+S end
+S
+S derive Equatable for Child
+S
+S pub struct Parent
+S     t: Tree<Int>
+S     k: Kind
+S     p: Option<Pair<Child, Mark>>
+S end
+S
+S pub type Meters Int end
+S
+S derive Equatable for Meters
+S
+S fn show(p: Parent)
+S     io.inspect(p)
+S     case p.t
+S         Tree.Leaf(n) -> io.print("leaf ${n}")
+S         Tree.Node(ch) -> io.print("node ${ch.n}")
+S         Tree.Both{left:, size: _} -> io.print("both ${left.a} ${left.b.n}")
+S     end
+S     case p.k
+S         Kind.Plain -> io.print("plain")
+S         Kind.Holds(ch) -> io.print("holds ${ch.n}")
+S         Kind.Mark -> io.print("mark")
+S     end
+S end
+S
+S fn main()
+S     c = Child{n: 3, m: Meters(5)}
+S     show(Parent{t: Tree.Leaf(1), k: Kind.Plain, p: None})
+S     show(Parent{t: Tree.Node(c), k: Kind.Holds(c), p: Some(Pair{a: c, b: Mark})})
+S     io.print(Tree.Node(c) == Tree.Node(c))
+S     io.print(Tree.Both{left: Pair{a: 2, b: c}, size: Meters(9)} == Tree.Leaf(2))
+S     show(Parent{t: Tree.Both{left: Pair{a: 2, b: c}, size: Meters(9)}, k: Mark, p: None})
+S end
+S
+S
+T Parent{t: Leaf(1), k: Plain, p: None}
+T leaf 1
+T plain
+T Parent{t: Node(Child{n: 3, m: Meters(5)}), k: Holds(Child{n: 3, m: Meters(5)}), p: Some(Pair{a: Child{n: 3, m: Meters(5)}, b: Mark})}
+T node 3
+T holds 3
+T True
+T False
+T Parent{t: Both{left: Pair{a: 2, b: Child{n: 3, m: Meters(5)}}, size: Meters(9)}, k: Mark, p: None}
+T both 2 3
+T mark
+T
+C TestDeclarationOrderDoesNotChangeAProgram@cf6b1380
+A run main.nomi
+E 0
+N 0
+H e337f91049ff6cdf3e02f3a59c0060f1b2fac7927eead5431417468b29fef58b
+S -- main.nomi 1381 --
+S import
+S     std::io
+S end
+S
+S pub struct Parent
+S     t: Tree<Int>
+S     k: Kind
+S     p: Option<Pair<Child, Mark>>
+S end
+S
+S pub enum Tree<T>
+S     Leaf T
+S     Node Child
+S     Both {
+S         left: Pair<T, Child>
+S         size: Meters
+S     }
+S end
+S
+S derive Equatable for Tree<T> where T: Equatable
+S
+S pub type Meters Int end
+S
+S derive Equatable for Meters
+S
+S pub struct Child
+S     n: Int
+S     m: Meters
+S end
+S
+S derive Equatable for Child
+S
+S pub struct Pair<A, B>
+S     a: A
+S     b: B
+S end
+S
+S derive Equatable for Pair<A, B> where A: Equatable, B: Equatable
+S
+S pub type Mark end
+S
+S pub enum Kind
+S     Plain
+S     Holds Child
+S     embeds Mark
+S end
+S
+S fn show(p: Parent)
+S     io.inspect(p)
+S     case p.t
+S         Tree.Leaf(n) -> io.print("leaf ${n}")
+S         Tree.Node(ch) -> io.print("node ${ch.n}")
+S         Tree.Both{left:, size: _} -> io.print("both ${left.a} ${left.b.n}")
+S     end
+S     case p.k
+S         Kind.Plain -> io.print("plain")
+S         Kind.Holds(ch) -> io.print("holds ${ch.n}")
+S         Kind.Mark -> io.print("mark")
+S     end
+S end
+S
+S fn main()
+S     c = Child{n: 3, m: Meters(5)}
+S     show(Parent{t: Tree.Leaf(1), k: Kind.Plain, p: None})
+S     show(Parent{t: Tree.Node(c), k: Kind.Holds(c), p: Some(Pair{a: c, b: Mark})})
+S     io.print(Tree.Node(c) == Tree.Node(c))
+S     io.print(Tree.Both{left: Pair{a: 2, b: c}, size: Meters(9)} == Tree.Leaf(2))
+S     show(Parent{t: Tree.Both{left: Pair{a: 2, b: c}, size: Meters(9)}, k: Mark, p: None})
+S end
+S
+S
+T Parent{t: Leaf(1), k: Plain, p: None}
+T leaf 1
+T plain
+T Parent{t: Node(Child{n: 3, m: Meters(5)}), k: Holds(Child{n: 3, m: Meters(5)}), p: Some(Pair{a: Child{n: 3, m: Meters(5)}, b: Mark})}
+T node 3
+T holds 3
+T True
+T False
+T Parent{t: Both{left: Pair{a: 2, b: Child{n: 3, m: Meters(5)}}, size: Meters(9)}, k: Mark, p: None}
+T both 2 3
+T mark
+T
+C TestDeclarationOrderDoesNotChangeAProgram@d6cbfa22
+A run main.nomi
+E 0
+N 0
+H e337f91049ff6cdf3e02f3a59c0060f1b2fac7927eead5431417468b29fef58b
+S -- main.nomi 1381 --
+S import
+S     std::io
+S end
+S
+S pub struct Pair<A, B>
+S     a: A
+S     b: B
+S end
+S
+S derive Equatable for Pair<A, B> where A: Equatable, B: Equatable
+S
+S pub enum Kind
+S     Plain
+S     Holds Child
+S     embeds Mark
+S end
+S
+S pub type Mark end
+S
+S pub type Meters Int end
+S
+S derive Equatable for Meters
+S
+S pub struct Parent
+S     t: Tree<Int>
+S     k: Kind
+S     p: Option<Pair<Child, Mark>>
+S end
+S
+S pub struct Child
+S     n: Int
+S     m: Meters
+S end
+S
+S derive Equatable for Child
+S
+S pub enum Tree<T>
+S     Leaf T
+S     Node Child
+S     Both {
+S         left: Pair<T, Child>
+S         size: Meters
+S     }
+S end
+S
+S derive Equatable for Tree<T> where T: Equatable
+S
+S fn show(p: Parent)
+S     io.inspect(p)
+S     case p.t
+S         Tree.Leaf(n) -> io.print("leaf ${n}")
+S         Tree.Node(ch) -> io.print("node ${ch.n}")
+S         Tree.Both{left:, size: _} -> io.print("both ${left.a} ${left.b.n}")
+S     end
+S     case p.k
+S         Kind.Plain -> io.print("plain")
+S         Kind.Holds(ch) -> io.print("holds ${ch.n}")
+S         Kind.Mark -> io.print("mark")
+S     end
+S end
+S
+S fn main()
+S     c = Child{n: 3, m: Meters(5)}
+S     show(Parent{t: Tree.Leaf(1), k: Kind.Plain, p: None})
+S     show(Parent{t: Tree.Node(c), k: Kind.Holds(c), p: Some(Pair{a: c, b: Mark})})
+S     io.print(Tree.Node(c) == Tree.Node(c))
+S     io.print(Tree.Both{left: Pair{a: 2, b: c}, size: Meters(9)} == Tree.Leaf(2))
+S     show(Parent{t: Tree.Both{left: Pair{a: 2, b: c}, size: Meters(9)}, k: Mark, p: None})
+S end
+S
+S
+T Parent{t: Leaf(1), k: Plain, p: None}
+T leaf 1
+T plain
+T Parent{t: Node(Child{n: 3, m: Meters(5)}), k: Holds(Child{n: 3, m: Meters(5)}), p: Some(Pair{a: Child{n: 3, m: Meters(5)}, b: Mark})}
+T node 3
+T holds 3
+T True
+T False
+T Parent{t: Both{left: Pair{a: 2, b: Child{n: 3, m: Meters(5)}}, size: Meters(9)}, k: Mark, p: None}
+T both 2 3
+T mark
+T
+C TestDeclarationOrderDoesNotChangeAProgram@dd581dde
+A run main.nomi
+E 0
+N 0
+H e337f91049ff6cdf3e02f3a59c0060f1b2fac7927eead5431417468b29fef58b
+S -- decls0.nomi 406 --
+S import
+S     decls1.{Child, Mark, Pair}
+S end
+S
+S pub struct Parent
+S     t: Tree<Int>
+S     k: Kind
+S     p: Option<Pair<Child, Mark>>
+S end
+S
+S pub enum Tree<T>
+S     Leaf T
+S     Node Child
+S     Both {
+S         left: Pair<T, Child>
+S         size: Meters
+S     }
+S end
+S
+S derive Equatable for Tree<T> where T: Equatable
+S
+S pub enum Kind
+S     Plain
+S     Holds Child
+S     embeds Mark
+S end
+S
+S pub type Meters Int end
+S
+S derive Equatable for Meters
+S
+S -- decls1.nomi 236 --
+S import
+S     decls0.{Meters}
+S end
+S
+S pub struct Child
+S     n: Int
+S     m: Meters
+S end
+S
+S derive Equatable for Child
+S
+S pub struct Pair<A, B>
+S     a: A
+S     b: B
+S end
+S
+S derive Equatable for Pair<A, B> where A: Equatable, B: Equatable
+S
+S pub type Mark end
+S
+S -- main.nomi 883 --
+S import
+S     std::io
+S     decls0.{Kind, Meters, Parent, Tree}
+S     decls1.{Child, Mark, Pair}
+S end
+S
+S fn show(p: Parent)
+S     io.inspect(p)
+S     case p.t
+S         Tree.Leaf(n) -> io.print("leaf ${n}")
+S         Tree.Node(ch) -> io.print("node ${ch.n}")
+S         Tree.Both{left:, size: _} -> io.print("both ${left.a} ${left.b.n}")
+S     end
+S     case p.k
+S         Kind.Plain -> io.print("plain")
+S         Kind.Holds(ch) -> io.print("holds ${ch.n}")
+S         Kind.Mark -> io.print("mark")
+S     end
+S end
+S
+S fn main()
+S     c = Child{n: 3, m: Meters(5)}
+S     show(Parent{t: Tree.Leaf(1), k: Kind.Plain, p: None})
+S     show(Parent{t: Tree.Node(c), k: Kind.Holds(c), p: Some(Pair{a: c, b: Mark})})
+S     io.print(Tree.Node(c) == Tree.Node(c))
+S     io.print(Tree.Both{left: Pair{a: 2, b: c}, size: Meters(9)} == Tree.Leaf(2))
+S     show(Parent{t: Tree.Both{left: Pair{a: 2, b: c}, size: Meters(9)}, k: Mark, p: None})
+S end
+S
+S
+T Parent{t: Leaf(1), k: Plain, p: None}
+T leaf 1
+T plain
+T Parent{t: Node(Child{n: 3, m: Meters(5)}), k: Holds(Child{n: 3, m: Meters(5)}), p: Some(Pair{a: Child{n: 3, m: Meters(5)}, b: Mark})}
+T node 3
+T holds 3
+T True
+T False
+T Parent{t: Both{left: Pair{a: 2, b: Child{n: 3, m: Meters(5)}}, size: Meters(9)}, k: Mark, p: None}
+T both 2 3
+T mark
+T
+C TestDeclarationOrderDoesNotChangeAProgram@dd92fb1b
+A run main.nomi
+E 0
+N 0
+H e337f91049ff6cdf3e02f3a59c0060f1b2fac7927eead5431417468b29fef58b
+S -- decls0.nomi 423 --
+S import
+S     decls1.{Child, Kind, Meters}
+S end
+S
+S pub type Mark end
+S
+S pub struct Parent
+S     t: Tree<Int>
+S     k: Kind
+S     p: Option<Pair<Child, Mark>>
+S end
+S
+S pub enum Tree<T>
+S     Leaf T
+S     Node Child
+S     Both {
+S         left: Pair<T, Child>
+S         size: Meters
+S     }
+S end
+S
+S derive Equatable for Tree<T> where T: Equatable
+S
+S pub struct Pair<A, B>
+S     a: A
+S     b: B
+S end
+S
+S derive Equatable for Pair<A, B> where A: Equatable, B: Equatable
+S
+S -- decls1.nomi 219 --
+S import
+S     decls0.{Mark}
+S end
+S
+S pub type Meters Int end
+S
+S derive Equatable for Meters
+S
+S pub enum Kind
+S     Plain
+S     Holds Child
+S     embeds Mark
+S end
+S
+S pub struct Child
+S     n: Int
+S     m: Meters
+S end
+S
+S derive Equatable for Child
+S
+S -- main.nomi 883 --
+S import
+S     std::io
+S     decls0.{Mark, Pair, Parent, Tree}
+S     decls1.{Child, Kind, Meters}
+S end
+S
+S fn show(p: Parent)
+S     io.inspect(p)
+S     case p.t
+S         Tree.Leaf(n) -> io.print("leaf ${n}")
+S         Tree.Node(ch) -> io.print("node ${ch.n}")
+S         Tree.Both{left:, size: _} -> io.print("both ${left.a} ${left.b.n}")
+S     end
+S     case p.k
+S         Kind.Plain -> io.print("plain")
+S         Kind.Holds(ch) -> io.print("holds ${ch.n}")
+S         Kind.Mark -> io.print("mark")
+S     end
+S end
+S
+S fn main()
+S     c = Child{n: 3, m: Meters(5)}
+S     show(Parent{t: Tree.Leaf(1), k: Kind.Plain, p: None})
+S     show(Parent{t: Tree.Node(c), k: Kind.Holds(c), p: Some(Pair{a: c, b: Mark})})
+S     io.print(Tree.Node(c) == Tree.Node(c))
+S     io.print(Tree.Both{left: Pair{a: 2, b: c}, size: Meters(9)} == Tree.Leaf(2))
+S     show(Parent{t: Tree.Both{left: Pair{a: 2, b: c}, size: Meters(9)}, k: Mark, p: None})
+S end
+S
+S
+T Parent{t: Leaf(1), k: Plain, p: None}
+T leaf 1
+T plain
+T Parent{t: Node(Child{n: 3, m: Meters(5)}), k: Holds(Child{n: 3, m: Meters(5)}), p: Some(Pair{a: Child{n: 3, m: Meters(5)}, b: Mark})}
+T node 3
+T holds 3
+T True
+T False
+T Parent{t: Both{left: Pair{a: 2, b: Child{n: 3, m: Meters(5)}}, size: Meters(9)}, k: Mark, p: None}
+T both 2 3
+T mark
+T
+C TestDeclarationOrderDoesNotChangeAProgram@ec26ee57
+A run main.nomi
+E 0
+N 0
+H e337f91049ff6cdf3e02f3a59c0060f1b2fac7927eead5431417468b29fef58b
+S -- main.nomi 1381 --
+S import
+S     std::io
+S end
+S
+S pub struct Parent
+S     t: Tree<Int>
+S     k: Kind
+S     p: Option<Pair<Child, Mark>>
+S end
+S
+S pub enum Tree<T>
+S     Leaf T
+S     Node Child
+S     Both {
+S         left: Pair<T, Child>
+S         size: Meters
+S     }
+S end
+S
+S derive Equatable for Tree<T> where T: Equatable
+S
+S pub struct Pair<A, B>
+S     a: A
+S     b: B
+S end
+S
+S derive Equatable for Pair<A, B> where A: Equatable, B: Equatable
+S
+S pub type Meters Int end
+S
+S derive Equatable for Meters
+S
+S pub type Mark end
+S
+S pub struct Child
+S     n: Int
+S     m: Meters
+S end
+S
+S derive Equatable for Child
+S
+S pub enum Kind
+S     Plain
+S     Holds Child
+S     embeds Mark
+S end
+S
+S fn show(p: Parent)
+S     io.inspect(p)
+S     case p.t
+S         Tree.Leaf(n) -> io.print("leaf ${n}")
+S         Tree.Node(ch) -> io.print("node ${ch.n}")
+S         Tree.Both{left:, size: _} -> io.print("both ${left.a} ${left.b.n}")
+S     end
+S     case p.k
+S         Kind.Plain -> io.print("plain")
+S         Kind.Holds(ch) -> io.print("holds ${ch.n}")
+S         Kind.Mark -> io.print("mark")
+S     end
+S end
+S
+S fn main()
+S     c = Child{n: 3, m: Meters(5)}
+S     show(Parent{t: Tree.Leaf(1), k: Kind.Plain, p: None})
+S     show(Parent{t: Tree.Node(c), k: Kind.Holds(c), p: Some(Pair{a: c, b: Mark})})
+S     io.print(Tree.Node(c) == Tree.Node(c))
+S     io.print(Tree.Both{left: Pair{a: 2, b: c}, size: Meters(9)} == Tree.Leaf(2))
+S     show(Parent{t: Tree.Both{left: Pair{a: 2, b: c}, size: Meters(9)}, k: Mark, p: None})
+S end
+S
+S
+T Parent{t: Leaf(1), k: Plain, p: None}
+T leaf 1
+T plain
+T Parent{t: Node(Child{n: 3, m: Meters(5)}), k: Holds(Child{n: 3, m: Meters(5)}), p: Some(Pair{a: Child{n: 3, m: Meters(5)}, b: Mark})}
+T node 3
+T holds 3
+T True
+T False
+T Parent{t: Both{left: Pair{a: 2, b: Child{n: 3, m: Meters(5)}}, size: Meters(9)}, k: Mark, p: None}
+T both 2 3
+T mark
+T
+C TestDeclarationOrderDoesNotChangeAProgram@ee9d8b33
+A run main.nomi
+E 0
+N 0
+H e337f91049ff6cdf3e02f3a59c0060f1b2fac7927eead5431417468b29fef58b
+S -- decls0.nomi 186 --
+S import
+S     decls2.{Meters}
+S end
+S
+S pub enum Kind
+S     Plain
+S     Holds Child
+S     embeds Mark
+S end
+S
+S pub struct Child
+S     n: Int
+S     m: Meters
+S end
+S
+S derive Equatable for Child
+S
+S pub type Mark end
+S
+S -- decls1.nomi 256 --
+S import
+S     decls0.{Child, Kind, Mark}
+S     decls2.{Tree}
+S end
+S
+S pub struct Pair<A, B>
+S     a: A
+S     b: B
+S end
+S
+S derive Equatable for Pair<A, B> where A: Equatable, B: Equatable
+S
+S pub struct Parent
+S     t: Tree<Int>
+S     k: Kind
+S     p: Option<Pair<Child, Mark>>
+S end
+S
+S -- decls2.nomi 266 --
+S import
+S     decls0.{Child}
+S     decls1.{Pair}
+S end
+S
+S pub enum Tree<T>
+S     Leaf T
+S     Node Child
+S     Both {
+S         left: Pair<T, Child>
+S         size: Meters
+S     }
+S end
+S
+S derive Equatable for Tree<T> where T: Equatable
+S
+S pub type Meters Int end
+S
+S derive Equatable for Meters
+S
+S -- main.nomi 895 --
+S import
+S     std::io
+S     decls0.{Child, Kind, Mark}
+S     decls1.{Pair, Parent}
+S     decls2.{Meters, Tree}
+S end
+S
+S fn show(p: Parent)
+S     io.inspect(p)
+S     case p.t
+S         Tree.Leaf(n) -> io.print("leaf ${n}")
+S         Tree.Node(ch) -> io.print("node ${ch.n}")
+S         Tree.Both{left:, size: _} -> io.print("both ${left.a} ${left.b.n}")
+S     end
+S     case p.k
+S         Kind.Plain -> io.print("plain")
+S         Kind.Holds(ch) -> io.print("holds ${ch.n}")
+S         Kind.Mark -> io.print("mark")
+S     end
+S end
+S
+S fn main()
+S     c = Child{n: 3, m: Meters(5)}
+S     show(Parent{t: Tree.Leaf(1), k: Kind.Plain, p: None})
+S     show(Parent{t: Tree.Node(c), k: Kind.Holds(c), p: Some(Pair{a: c, b: Mark})})
+S     io.print(Tree.Node(c) == Tree.Node(c))
+S     io.print(Tree.Both{left: Pair{a: 2, b: c}, size: Meters(9)} == Tree.Leaf(2))
+S     show(Parent{t: Tree.Both{left: Pair{a: 2, b: c}, size: Meters(9)}, k: Mark, p: None})
+S end
+S
+S
+T Parent{t: Leaf(1), k: Plain, p: None}
+T leaf 1
+T plain
+T Parent{t: Node(Child{n: 3, m: Meters(5)}), k: Holds(Child{n: 3, m: Meters(5)}), p: Some(Pair{a: Child{n: 3, m: Meters(5)}, b: Mark})}
+T node 3
+T holds 3
+T True
+T False
+T Parent{t: Both{left: Pair{a: 2, b: Child{n: 3, m: Meters(5)}}, size: Meters(9)}, k: Mark, p: None}
+T both 2 3
+T mark
+T
+C TestDeclarationOrderDoesNotChangeAProgram@f423071f
+A run main.nomi
+E 0
+N 0
+H e337f91049ff6cdf3e02f3a59c0060f1b2fac7927eead5431417468b29fef58b
+S -- decls0.nomi 423 --
+S import
+S     decls1.{Child, Kind, Meters}
+S end
+S
+S pub struct Pair<A, B>
+S     a: A
+S     b: B
+S end
+S
+S derive Equatable for Pair<A, B> where A: Equatable, B: Equatable
+S
+S pub type Mark end
+S
+S pub struct Parent
+S     t: Tree<Int>
+S     k: Kind
+S     p: Option<Pair<Child, Mark>>
+S end
+S
+S pub enum Tree<T>
+S     Leaf T
+S     Node Child
+S     Both {
+S         left: Pair<T, Child>
+S         size: Meters
+S     }
+S end
+S
+S derive Equatable for Tree<T> where T: Equatable
+S
+S -- decls1.nomi 219 --
+S import
+S     decls0.{Mark}
+S end
+S
+S pub enum Kind
+S     Plain
+S     Holds Child
+S     embeds Mark
+S end
+S
+S pub type Meters Int end
+S
+S derive Equatable for Meters
+S
+S pub struct Child
+S     n: Int
+S     m: Meters
+S end
+S
+S derive Equatable for Child
+S
+S -- main.nomi 883 --
+S import
+S     std::io
+S     decls0.{Mark, Pair, Parent, Tree}
+S     decls1.{Child, Kind, Meters}
+S end
+S
+S fn show(p: Parent)
+S     io.inspect(p)
+S     case p.t
+S         Tree.Leaf(n) -> io.print("leaf ${n}")
+S         Tree.Node(ch) -> io.print("node ${ch.n}")
+S         Tree.Both{left:, size: _} -> io.print("both ${left.a} ${left.b.n}")
+S     end
+S     case p.k
+S         Kind.Plain -> io.print("plain")
+S         Kind.Holds(ch) -> io.print("holds ${ch.n}")
+S         Kind.Mark -> io.print("mark")
+S     end
+S end
+S
+S fn main()
+S     c = Child{n: 3, m: Meters(5)}
+S     show(Parent{t: Tree.Leaf(1), k: Kind.Plain, p: None})
+S     show(Parent{t: Tree.Node(c), k: Kind.Holds(c), p: Some(Pair{a: c, b: Mark})})
+S     io.print(Tree.Node(c) == Tree.Node(c))
+S     io.print(Tree.Both{left: Pair{a: 2, b: c}, size: Meters(9)} == Tree.Leaf(2))
+S     show(Parent{t: Tree.Both{left: Pair{a: 2, b: c}, size: Meters(9)}, k: Mark, p: None})
+S end
+S
+S
+T Parent{t: Leaf(1), k: Plain, p: None}
+T leaf 1
+T plain
+T Parent{t: Node(Child{n: 3, m: Meters(5)}), k: Holds(Child{n: 3, m: Meters(5)}), p: Some(Pair{a: Child{n: 3, m: Meters(5)}, b: Mark})}
+T node 3
+T holds 3
+T True
+T False
+T Parent{t: Both{left: Pair{a: 2, b: Child{n: 3, m: Meters(5)}}, size: Meters(9)}, k: Mark, p: None}
+T both 2 3
+T mark
+T
+C TestDeclarationOrderDoesNotChangeAProgram@fd42e173
+A run main.nomi
+E 0
+N 0
+H e337f91049ff6cdf3e02f3a59c0060f1b2fac7927eead5431417468b29fef58b
+S -- main.nomi 1381 --
+S import
+S     std::io
+S end
+S
+S pub struct Parent
+S     t: Tree<Int>
+S     k: Kind
+S     p: Option<Pair<Child, Mark>>
+S end
+S
+S pub struct Child
+S     n: Int
+S     m: Meters
+S end
+S
+S derive Equatable for Child
+S
+S pub enum Tree<T>
+S     Leaf T
+S     Node Child
+S     Both {
+S         left: Pair<T, Child>
+S         size: Meters
+S     }
+S end
+S
+S derive Equatable for Tree<T> where T: Equatable
+S
+S pub struct Pair<A, B>
+S     a: A
+S     b: B
+S end
+S
+S derive Equatable for Pair<A, B> where A: Equatable, B: Equatable
+S
+S pub enum Kind
+S     Plain
+S     Holds Child
+S     embeds Mark
+S end
+S
+S pub type Mark end
+S
+S pub type Meters Int end
+S
+S derive Equatable for Meters
+S
+S fn show(p: Parent)
+S     io.inspect(p)
+S     case p.t
+S         Tree.Leaf(n) -> io.print("leaf ${n}")
+S         Tree.Node(ch) -> io.print("node ${ch.n}")
+S         Tree.Both{left:, size: _} -> io.print("both ${left.a} ${left.b.n}")
+S     end
+S     case p.k
+S         Kind.Plain -> io.print("plain")
+S         Kind.Holds(ch) -> io.print("holds ${ch.n}")
+S         Kind.Mark -> io.print("mark")
+S     end
+S end
+S
+S fn main()
+S     c = Child{n: 3, m: Meters(5)}
+S     show(Parent{t: Tree.Leaf(1), k: Kind.Plain, p: None})
+S     show(Parent{t: Tree.Node(c), k: Kind.Holds(c), p: Some(Pair{a: c, b: Mark})})
+S     io.print(Tree.Node(c) == Tree.Node(c))
+S     io.print(Tree.Both{left: Pair{a: 2, b: c}, size: Meters(9)} == Tree.Leaf(2))
+S     show(Parent{t: Tree.Both{left: Pair{a: 2, b: c}, size: Meters(9)}, k: Mark, p: None})
+S end
+S
+S
+T Parent{t: Leaf(1), k: Plain, p: None}
+T leaf 1
+T plain
+T Parent{t: Node(Child{n: 3, m: Meters(5)}), k: Holds(Child{n: 3, m: Meters(5)}), p: Some(Pair{a: Child{n: 3, m: Meters(5)}, b: Mark})}
+T node 3
+T holds 3
+T True
+T False
+T Parent{t: Both{left: Pair{a: 2, b: Child{n: 3, m: Meters(5)}}, size: Meters(9)}, k: Mark, p: None}
+T both 2 3
+T mark
+T
+C TestDeclarationOrderDoesNotChangeAProgram@fe8a5af1
+A run main.nomi
+E 0
+N 0
+H e337f91049ff6cdf3e02f3a59c0060f1b2fac7927eead5431417468b29fef58b
+S -- main.nomi 1381 --
+S import
+S     std::io
+S end
+S
+S pub enum Kind
+S     Plain
+S     Holds Child
+S     embeds Mark
+S end
+S
+S pub struct Pair<A, B>
+S     a: A
+S     b: B
+S end
+S
+S derive Equatable for Pair<A, B> where A: Equatable, B: Equatable
+S
+S pub enum Tree<T>
+S     Leaf T
+S     Node Child
+S     Both {
+S         left: Pair<T, Child>
+S         size: Meters
+S     }
+S end
+S
+S derive Equatable for Tree<T> where T: Equatable
+S
+S pub struct Child
+S     n: Int
+S     m: Meters
+S end
+S
+S derive Equatable for Child
+S
+S pub struct Parent
+S     t: Tree<Int>
+S     k: Kind
+S     p: Option<Pair<Child, Mark>>
+S end
+S
+S pub type Meters Int end
+S
+S derive Equatable for Meters
+S
+S pub type Mark end
+S
+S fn show(p: Parent)
+S     io.inspect(p)
+S     case p.t
+S         Tree.Leaf(n) -> io.print("leaf ${n}")
+S         Tree.Node(ch) -> io.print("node ${ch.n}")
+S         Tree.Both{left:, size: _} -> io.print("both ${left.a} ${left.b.n}")
+S     end
+S     case p.k
+S         Kind.Plain -> io.print("plain")
+S         Kind.Holds(ch) -> io.print("holds ${ch.n}")
+S         Kind.Mark -> io.print("mark")
+S     end
+S end
+S
+S fn main()
+S     c = Child{n: 3, m: Meters(5)}
+S     show(Parent{t: Tree.Leaf(1), k: Kind.Plain, p: None})
+S     show(Parent{t: Tree.Node(c), k: Kind.Holds(c), p: Some(Pair{a: c, b: Mark})})
+S     io.print(Tree.Node(c) == Tree.Node(c))
+S     io.print(Tree.Both{left: Pair{a: 2, b: c}, size: Meters(9)} == Tree.Leaf(2))
+S     show(Parent{t: Tree.Both{left: Pair{a: 2, b: c}, size: Meters(9)}, k: Mark, p: None})
+S end
+S
+S
+T Parent{t: Leaf(1), k: Plain, p: None}
+T leaf 1
+T plain
+T Parent{t: Node(Child{n: 3, m: Meters(5)}), k: Holds(Child{n: 3, m: Meters(5)}), p: Some(Pair{a: Child{n: 3, m: Meters(5)}, b: Mark})}
+T node 3
+T holds 3
+T True
+T False
+T Parent{t: Both{left: Pair{a: 2, b: Child{n: 3, m: Meters(5)}}, size: Meters(9)}, k: Mark, p: None}
+T both 2 3
+T mark
+T

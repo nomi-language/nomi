@@ -73,7 +73,8 @@ fn answer(asked: &Value) -> Value {
         "hover" => editor::hover(source, file, line, col).into(),
         "complete" => editor::completions(source, file, line, col),
         "warm" => {
-            let _ = nomi_compile::std::shared();
+            // The declarations of std, which every program's check goes on from.
+            nomi_check::check_bodies_of(nomi_compile::std::shared(), |_| false);
             Value::Null
         }
         "picture" => picture::build(number("key"), source),

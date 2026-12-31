@@ -1,0 +1,682 @@
+# Programs that tests of the Go compiler and engine ran, and what each prints.
+# rust/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 14
+declared-cases 0
+failing 0
+C TestIRAppBoot_AFinalErasedReceiverRuns@da10daf6
+A run main.nomi
+E 0
+N 0
+H fd6641673e7f3bf6e80e4bc5401fcb2821a1e117206c8e1c65cef23a58dc37ff
+S -- main.nomi 395 --
+S import std::io
+S
+S interface Named
+S   fn name(named: self) -> String
+S end
+S
+S struct Plain
+S     label: String
+S end
+S impl Named for Plain
+S   fn name(plain: Plain) -> String
+S       plain.label
+S   end
+S end
+S
+S struct App
+S   named: Named
+S end
+S
+S fn boot(_startup: Startup) -> Result<App, String>
+S   Ok(App{named: Plain{label: "p"}})
+S end
+S
+S fn show() -> String
+S     Named.name(App.named)
+S end
+S
+S fn main()
+S   io.print(show())
+S end
+S
+S
+T p
+T
+C TestIRAppBoot_AnonymousBootRuns@e2e6ce6e
+A run main.nomi
+E 0
+N 0
+H f4472a14b6160e58b35bfeb710d23d240ab59402cc84bc7b5a579c7373849295
+S -- main.nomi 130 --
+S import std::io
+S
+S fn boot(_startup: Startup) -> Result<{port: Int}, String>
+S   Ok({port: 8080})
+S end
+S
+S fn main()
+S   io.print("ran")
+S end
+S
+S
+T ran
+T
+C TestIRAppBoot_BlockStatementReturnsEarly@84158b52
+A run main.nomi
+E 0
+N 0
+H fa8a09e80d09fabb3193d247795dac64a4552c1e465c81ed526d729537f5178d
+S -- main.nomi 1075 --
+S import std::io
+S
+S struct App
+S   label: String
+S end
+S
+S fn boot(_startup: Startup) -> Result<App, String>
+S   Ok(App{label: "base"})
+S end
+S
+S fn label() -> String
+S     App.label
+S end
+S
+S fn close(name: String) -> Unit
+S   io.print("close ${name} ${label()}")
+S end
+S
+S fn first(on: Bool) -> String
+S   begin
+S     defer close("first")
+S     with App.label = "inner"
+S     io.print("in block ${label()}")
+S     if on then
+S       return "early ${label()}"
+S     end
+S     io.print("block end")
+S   end
+S   "late ${label()}"
+S end
+S
+S fn quiet(on: Bool) -> Unit
+S   begin
+S     if on then
+S       io.print("quiet early")
+S       return
+S     end
+S     with App.label = "quiet"
+S     io.print("quiet in ${label()}")
+S   end
+S   io.print("quiet late ${label()}")
+S end
+S
+S fn mapped() -> List<String>
+S   [1, 2]
+S     |> Iter.map(fn i ->
+S       begin
+S         with App.label = "lambda"
+S         if i == 1 then
+S           return "one ${label()}"
+S         end
+S       end
+S       "other ${label()}"
+S     end)
+S     |> Iter.to_list()
+S end
+S
+S fn main()
+S   io.print(first(True))
+S   io.print(first(False))
+S   quiet(True)
+S   quiet(False)
+S   io.print(mapped())
+S   io.print(label())
+S end
+S
+S
+T in block inner
+T close first base
+T early inner
+T in block inner
+T block end
+T close first base
+T late base
+T quiet early
+T quiet in quiet
+T quiet late base
+T [one lambda, other base]
+T base
+T
+C TestIRAppBoot_DeferAndBranchRun@e223f1e3
+A run main.nomi
+E 0
+N 0
+H d0f65b4d86fb6aad506702147609d1bb9d82615bd3f279f4a727619aabfe1e7c
+S -- main.nomi 545 --
+S import std::io
+S
+S struct Ports
+S   port: Int
+S end
+S
+S fn boot(_startup: Startup) -> Result<Ports, String>
+S   Ok(Ports{port: 8080})
+S end
+S
+S fn note(s: String) -> Unit
+S   io.print(s + " " + Int.to_string(Ports.port))
+S end
+S
+S fn deferred() -> Unit
+S   defer note("done")
+S   with Ports.port = 9090
+S   io.print(Ports.port)
+S end
+S
+S fn branching(on: Bool) -> Unit
+S   with Ports.port = 7070
+S   if on then
+S     io.print(Ports.port)
+S   else
+S     io.print("off")
+S   end
+S end
+S
+S fn main()
+S   io.print(Ports.port)
+S   deferred()
+S   branching(True)
+S   branching(False)
+S   io.print(Ports.port)
+S end
+S
+S
+T 8080
+T 9090
+T done 8080
+T 7070
+T off
+T 8080
+T
+C TestIRAppBoot_ProgramsBootThroughTheVM@6a429a5e
+A run main.nomi
+E 0
+N 0
+H 5f09df338ef77e689637977f23cbc2fb9bfe4439c376d5141ebdc569f5f21357
+S -- main.nomi 742 --
+S import
+S   std::io
+S end
+S
+S interface Logger
+S   fn log(logger: self, msg: String) -> Unit
+S end
+S
+S type Stdout end
+S impl Logger for Stdout
+S   fn log(_logger: Stdout, msg: String) -> Unit
+S     io.print("[log] ${msg}")
+S   end
+S end
+S
+S struct PrefixedLogger
+S     tag: String
+S end
+S impl Logger for PrefixedLogger
+S   fn log(logger: PrefixedLogger, msg: String) -> Unit
+S     io.print("[${logger.tag}] ${msg}")
+S   end
+S end
+S
+S struct App
+S   logger: Logger
+S end
+S
+S fn boot(_startup: Startup) -> Result<App, String>
+S   Ok(App{logger: Stdout})
+S end
+S
+S fn main()
+S   greet("World")
+S   audit_greet("Alice")
+S   greet("Bob")
+S end
+S
+S fn audit_greet(name: String)
+S   with App.logger = PrefixedLogger{tag: "audit"}
+S   greet(name)
+S end
+S
+S fn greet(name: String)
+S   Logger.log(App.logger, "hello, ${name}")
+S end
+S
+S
+T [log] hello, World
+T [audit] hello, Alice
+T [log] hello, Bob
+T
+C TestIRAppBoot_ProgramsBootThroughTheVM@9b43fb36
+A run main.nomi
+E 0
+N 0
+H 333179f3c55fb5bf5224cda7f4a76639ad3a798a5254aea2b7f5596736939f64
+S -- main.nomi 181 --
+S import
+S   std::io
+S end
+S
+S struct App
+S   port: Int
+S end
+S
+S fn boot(_startup: Startup) -> Result<App, String>
+S   Ok(App{port: 8080})
+S end
+S
+S fn main()
+S   io.print("listening on :${App.port}")
+S end
+S
+S
+T listening on :8080
+T
+C TestIRAppBoot_ProgramsBootThroughTheVM@a3eb483d
+A run main.nomi
+E 0
+N 0
+H 33a3977111a2df56ea5f1a8b936803af1b23e3edb3dab1b7f0eb0608315818b6
+S -- main.nomi 675 --
+S import std::io
+S
+S interface Shape
+S   fn area(shape: self) -> Int
+S end
+S
+S struct Square
+S     side: Int
+S end
+S impl Shape for Square
+S   fn area(square: Square) -> Int
+S       square.side * square.side
+S   end
+S end
+S
+S struct Rect
+S     w: Int
+S     h: Int
+S end
+S impl Shape for Rect
+S   fn area(rect: Rect) -> Int
+S       rect.w * rect.h
+S   end
+S end
+S
+S struct App
+S   shape: Shape
+S end
+S
+S fn boot(_startup: Startup) -> Result<App, String>
+S   Ok(App{shape: Square{side: 3}})
+S end
+S
+S fn report(label: String) -> Unit
+S   s = App.shape
+S   io.print("${label}: ${Shape.area(s)}")
+S end
+S
+S fn wide() -> Unit
+S   with App.shape = Rect{w: 2, h: 5}
+S   report("rect")
+S end
+S
+S fn main()
+S   report("square")
+S   wide()
+S   report("square again")
+S end
+S
+S
+T square: 9
+T rect: 10
+T square again: 9
+T
+C TestIRAppBoot_ProgramsBootThroughTheVM@bf4e89ff
+A run main.nomi
+E 0
+N 0
+H 98b32442c332aa930c615cdde0c609443e1642e3ea8b88e1a235bd24f9cd288f
+S -- main.nomi 306 --
+S import std::io
+S
+S struct App
+S   name: String
+S   port: Int
+S end
+S
+S fn base() -> Int
+S     8000
+S end
+S
+S fn boot(_startup: Startup) -> Result<App, String>
+S   Ok(App{name: "api", port: base() + 80})
+S end
+S
+S fn address() -> String
+S     "${App.name}:${App.port}"
+S end
+S
+S fn main()
+S   io.print(address())
+S   io.print(App.port + 1)
+S end
+S
+S
+T api:8080
+T 8081
+T
+C TestIRAppBoot_ProgramsBootThroughTheVM@c665c9a4
+A run main.nomi
+E 0
+N 0
+H 2c318afc969c9b0039e0167d6f4c98ad084f381e0e2e3000654614869be54558
+S -- main.nomi 507 --
+S import std::io
+S
+S struct App
+S   level: Int
+S   label: String
+S end
+S
+S fn boot(_startup: Startup) -> Result<App, String>
+S   Ok(App{level: 1, label: "base"})
+S end
+S
+S fn show() -> String
+S     "${App.label}@${App.level}"
+S end
+S
+S fn louder() -> String
+S   with App.level = App.level + 10
+S   with App.label = String.lowercase("LOUD")
+S   io.print(App.level)
+S   io.print(show())
+S   deeper()
+S end
+S
+S fn deeper() -> String
+S   with App.level = App.level * 2
+S   show()
+S end
+S
+S fn main()
+S   io.print(show())
+S   io.print(louder())
+S   io.print(show())
+S end
+S
+S
+T base@1
+T 11
+T loud@11
+T loud@22
+T base@1
+T
+C TestIRAppBoot_ProgramsBootThroughTheVM@ee0e2178
+A run main.nomi
+E 0
+N 0
+H 969927916df87c5e1aaefba4ce4943e807b3df15a3804b91640c70e4e87687bb
+S -- main.nomi 272 --
+S import std::io
+S
+S struct Config
+S   host: String
+S   port: Int
+S end
+S
+S struct App
+S   config: Config
+S end
+S
+S fn boot(_startup: Startup) -> Result<App, String>
+S   Ok(App{config: Config{host: "localhost", port: 5432}})
+S end
+S
+S fn main()
+S   c = App.config
+S   io.print("${c.host}:${c.port}")
+S end
+S
+S
+T localhost:5432
+T
+C TestIRAppBoot_WithInALambdasBlockStatement@b412b26a
+A run main.nomi
+E 0
+N 0
+H 6c4c6732eb579ead75673c277bf3f7a6d2835464a29a14be91663c9d6139e284
+S -- main.nomi 399 --
+S import std::io
+S
+S struct App
+S   label: String
+S end
+S
+S fn boot(_startup: Startup) -> Result<App, String>
+S   Ok(App{label: "base"})
+S end
+S
+S fn label() -> String
+S     App.label
+S end
+S
+S fn both() -> List<String>
+S   ["a"]
+S     |> Iter.map(fn tag ->
+S       begin
+S         with App.label = "inner ${tag}"
+S         io.print(label())
+S       end
+S       label()
+S     end)
+S     |> Iter.to_list()
+S end
+S
+S fn main()
+S   io.print(both())
+S end
+S
+S
+T inner a
+T [base]
+T
+C TestIRAppBoot_WithInALoopBindingElseFallback@a10c174f
+A run main.nomi
+E 0
+N 0
+H 313303e2bf16a839fe02c623e007449e0aef35d6301574b3c5fe1890b031d18a
+S -- main.nomi 548 --
+S import std::io
+S
+S struct App
+S   label: String
+S end
+S
+S fn boot(_startup: Startup) -> Result<App, String>
+S   Ok(App{label: "base"})
+S end
+S
+S fn label() -> String
+S     App.label
+S end
+S
+S fn pick(n: Int) -> Option<String>
+S   if n == 1 then None else Some("v${n}")
+S end
+S
+S fn walk() -> Int
+S   Iter.loop(0, fn n ->
+S     Some(v) = pick(n) else
+S       with App.label = "fallback ${n}"
+S       io.print(label())
+S       label()
+S     end
+S     io.print("${v} ${label()}")
+S     if n == 2 then
+S       break n
+S     end
+S     n + 1
+S   end)
+S end
+S
+S fn main()
+S   io.print(walk())
+S   io.print(label())
+S end
+S
+S
+T v0 base
+T fallback 1
+T fallback 1 base
+T v2 base
+T 2
+T base
+T
+C TestIRAppBoot_WithInALoopEndsWithTheIteration@68cc481e
+A run main.nomi
+E 0
+N 0
+H 17d39f32c4bea6b6fac2c1c3209710bd7e9dcfbbfd7cfbc7fe9c456afe9af853
+S -- main.nomi 583 --
+S import std::io
+S
+S struct App
+S   label: String
+S end
+S
+S fn boot(_startup: Startup) -> Result<App, String>
+S   Ok(App{label: "base"})
+S end
+S
+S fn label() -> String
+S     App.label
+S end
+S
+S fn counted() -> Int
+S   Iter.loop(0, fn n ->
+S     io.print("start ${label()}")
+S     with App.label = "iter ${n}"
+S     io.print(label())
+S     if n == 2 then
+S       break n
+S     end
+S     n + 1
+S   end)
+S end
+S
+S fn single() -> String
+S   Iter.loop(fn ->
+S     with App.label = "single"
+S     io.print(label())
+S     break
+S   end)
+S   label()
+S end
+S
+S fn main()
+S   io.print(counted())
+S   io.print(label())
+S   io.print(single())
+S   io.print(label())
+S end
+S
+S
+T start base
+T iter 0
+T start base
+T iter 1
+T start base
+T iter 2
+T 2
+T base
+T single
+T base
+T base
+T
+C TestIRAppBoot_WithStatementShapesRun@6f7190d4
+A run main.nomi
+E 0
+N 0
+H e9dab25f3abbaf3fd58ba89d3f0c70baec6b13e83aaf1ccf702955f54b6daf37
+S -- main.nomi 826 --
+S import std::io
+S
+S struct App
+S   label: String
+S end
+S
+S fn boot(_startup: Startup) -> Result<App, String>
+S   Ok(App{label: "base"})
+S end
+S
+S fn label() -> String
+S     App.label
+S end
+S
+S fn early(on: Bool) -> String
+S   with App.label = "early"
+S   if on then
+S     return label()
+S   end
+S   "late ${label()}"
+S end
+S
+S fn branch(on: Bool) -> String
+S   if on then
+S     with App.label = "branch"
+S     io.print(label())
+S   end
+S   label()
+S end
+S
+S fn mapped() -> List<String>
+S   [1, 2]
+S     |> Iter.map(fn i ->
+S       with App.label = "lambda ${i}"
+S       label()
+S     end)
+S     |> Iter.to_list()
+S end
+S
+S fn maker() -> () -> String
+S   with App.label = "made"
+S   fn -> label()
+S end
+S
+S fn main()
+S   io.print(early(True))
+S   io.print(early(False))
+S   io.print(branch(True))
+S   io.print(mapped())
+S   f = maker()
+S   io.print(f())
+S   with App.label = "main"
+S   io.print(f())
+S   io.print(label())
+S end
+S
+S
+T early
+T late early
+T branch
+T base
+T [lambda 1, lambda 2]
+T made
+T made
+T main
+T
