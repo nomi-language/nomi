@@ -17,7 +17,8 @@ fn boot(startup: Startup) -> Result<App, String>
 end
 
 fn main()
-    _ = Actor.new(App.work, Unit, on_stop: fn _ -> io.print("never"))
+    // Its turn never comes, and it holds nothing up.
+    _ = Actor.new(App.work, Unit)
 
     _ = Actor.new(
         App.work,

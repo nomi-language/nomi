@@ -68,6 +68,11 @@ Add an entry whenever a port copies behavior that looks like a defect.
   answer to a request with `Expect: 100-continue` whose body no handler read,
   `net/http` waits for the body before it closes the connection. A client that
   waits for the end of the connection waits for good. The Rust engine closes it.
+- **A WebSocket's function may end without being told of the client's end.** When
+  the client ends its side of the connection soon after the handshake, the
+  function that `accept` runs stops where it receives, and what comes after that
+  never runs. The Rust engine answers the receive with `Closed` and 1006, as
+  both do half a second later.
 
 ## Text (`nomi-text`, `nomi-host`)
 
