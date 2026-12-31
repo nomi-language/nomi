@@ -1,2 +1,2 @@
 go test fuzz v1
-string("//00000000000\nimport{A000000000000000000000000}//0\nimport A")
+string("//00000000000\nimport\nA000000000000000000000000 end//0\nimport A")

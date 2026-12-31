@@ -1,4 +1,5 @@
 use nomi_image::{ArithOp, Ctl, IterDomain, IterOp, MakeKind, Temp, ValShape};
+use nomi_rt::Shared;
 
 use crate::concurrency::tests::{failed, printed, say, sleep};
 use crate::testing::{operands, Body, Build};
@@ -53,6 +54,24 @@ fn a_value_that_the_next_pass_reads_stays() {
     assert_eq!(marked[3], "1!");
     let pass = "Vector[1, 9]\n".repeat(3);
     assert_eq!(printed(&program), format!("{pass}Vector[1]\n"));
+}
+
+/// Nothing is changed in place when no step takes a value out of its cell.
+#[test]
+fn a_program_that_copies_takes_no_value() {
+    let mut b = Build::new();
+    let main = b.symbol("main");
+    let id = b.func(main, 0, false, |f| {
+        let xs = one(f, 1);
+        let longer = push(f, xs, 9);
+        f.show(longer);
+        f.unit();
+    });
+    let mut program = b.program();
+    assert!(operands(&program, id).concat().contains('!'));
+    Shared::get_mut(&mut program).unwrap().copies = true;
+    assert!(!operands(&program, id).concat().contains('!'));
+    assert_eq!(printed(&program), "Vector[1, 9]\n");
 }
 
 #[test]

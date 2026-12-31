@@ -1316,6 +1316,7 @@ dependencies = [
 name = "nomi-format"
 version = "0.0.0"
 dependencies = [
+ "nomi-compile",
  "nomi-host",
  "nomi-rt",
  "nomi-syntax",
@@ -1519,11 +1520,13 @@ dependencies = [
  "nomi-check",
  "nomi-compile",
  "nomi-crypto",
+ "nomi-effects",
  "nomi-host",
  "nomi-image",
  "nomi-num",
  "nomi-report",
  "nomi-rt",
+ "nomi-syntax",
  "signal-hook",
 ]
 
