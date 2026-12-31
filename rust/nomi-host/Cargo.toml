@@ -18,6 +18,7 @@ h2 = "0.4"
 hmac = "0.13"
 http = "1"
 md-5 = "0.11"
+nomi-cache = { path = "../nomi-cache" }
 nomi-crypto = { path = "../nomi-crypto" }
 nomi-locale = { path = "../nomi-locale" }
 nomi-num = { path = "../nomi-num" }

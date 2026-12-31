@@ -17,6 +17,9 @@
 //! JSON says why, as `not_yet`. A question that gets its answer belongs in the
 //! other file, and the test fails until it is there.
 //!
+//! `NOMI_CASES_WRITE=1` writes the answers of `questions.txt` again. Those of
+//! `not_yet.txt` are written by hand, since the server does not give them.
+//!
 //! An answer has the documentation of std, its names and its places, so a change
 //! of std changes some.
 
@@ -28,7 +31,7 @@ use std::sync::{Arc, Mutex};
 use nomi_lsp::library::Library;
 use serde_json::{json, Value};
 
-use crate::sources::{self, Answer, Input};
+use crate::sources::{self, Answer, Corrections, Input};
 use crate::{actions, completions, drawn, opened, places, Client, Failed, NEED_FOLDER};
 
 /// How long an answer can be that is on the line of its question.
@@ -39,6 +42,7 @@ fn the_answers_are_those_of_the_cases() -> Result<(), Failed> {
     let programs = sources::cases("questions.txt");
     let mut counts = BTreeMap::<&str, usize>::new();
     let mut wrong = 0;
+    let mut corrections = Corrections::new();
     for (program, answers) in programs.iter().zip(all_answers(&programs)?) {
         for (kind, want) in &program.answers {
             let own = &answers[kind];
@@ -46,10 +50,15 @@ fn the_answers_are_those_of_the_cases() -> Result<(), Failed> {
             if !want.is(own.as_bytes()) {
                 wrong += 1;
                 want.show(program, kind, own.as_bytes());
+                let its = corrections.entry(program.number).or_default();
+                its.insert(kind.clone(), Some(own.clone().into_bytes()));
             }
         }
     }
     println!("{} programs, {counts:?}", programs.len());
+    if sources::correct("NOMI_LSP_CASES", "questions.txt", corrections) {
+        return Ok(());
+    }
     match wrong {
         0 => Ok(()),
         _ => Err(format!("{wrong} kinds of question have another answer").into()),

@@ -369,3 +369,67 @@ fn a_read_waits_for_the_read_before_it() {
     assert_eq!(String::from_utf8_lossy(&ran.stdout), want, "{ran:?}");
     assert!(ran.status.success(), "{ran:?}");
 }
+
+/// Two tasks write to one writer whose function takes a while. Then a write
+/// that is canceled leaves the writer to the next, and a close waits too.
+const WRITES: &str = r#"import
+    std::duration.Duration
+    std::io.{self, Writer}
+    std::tasks.Task
+    std::timer
+end
+
+fn main()
+    short = Duration.milliseconds(50)
+    writer = Writer.from_fn(
+        fn chunk ->
+            text = must Bytes.to_string(chunk)
+            io.print("${text} begins")
+            timer.sleep(short * 2)
+            io.print("${text} ends")
+            Ok(Unit)
+        end,
+        close: fn ->
+            io.print("closed")
+            Ok(Unit)
+        end,
+        unbuffered: True,
+    )
+
+    concurrent scope
+        first = Task.spawn(scope, fn -> Writer.write_text(writer, "one"))
+        timer.sleep(short)
+        second = Task.spawn(scope, fn -> Writer.write_text(writer, "two"))
+        both = [Task.await(first), Task.await(second)]
+        io.print("two at once ${both == [Ok(Unit), Ok(Unit)]}")
+    end
+
+    concurrent scope
+        canceled = Task.spawn(scope, fn -> Writer.write_text(writer, "three"))
+        timer.sleep(short)
+        next = Task.spawn(scope, fn -> Writer.write_text(writer, "four"))
+        timer.sleep(short / 2)
+        Task.cancel(canceled)
+        io.print("after a cancel ${Task.await(next) == Ok(Unit)}")
+    end
+
+    concurrent scope
+        write = Task.spawn(scope, fn -> Writer.write_text(writer, "five"))
+        timer.sleep(short)
+        close = Task.spawn(scope, fn -> Writer.close(writer))
+        both = [Task.await(write), Task.await(close)]
+        io.print("written and closed ${both == [Ok(Unit), Ok(Unit)]}")
+        io.print("write closed ${Writer.write_text(writer, "six") == Err(io.Error.Closed)}")
+    end
+end
+"#;
+
+#[test]
+fn a_write_waits_for_the_write_before_it() {
+    let ran = nomi("run", "writes.nomi", WRITES);
+    let want = "one begins\none ends\ntwo begins\ntwo ends\ntwo at once True\n\
+                three begins\nfour begins\nfour ends\nafter a cancel True\n\
+                five begins\nfive ends\nclosed\nwritten and closed True\nwrite closed True\n";
+    assert_eq!(String::from_utf8_lossy(&ran.stdout), want, "{ran:?}");
+    assert!(ran.status.success(), "{ran:?}");
+}

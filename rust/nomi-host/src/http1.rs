@@ -6,6 +6,7 @@
 //! whether there are no more, and answers that it needs more when it does.
 
 use std::io::{Error, ErrorKind};
+use std::sync::OnceLock;
 
 use nomi_rt::Halt;
 use nomi_text::quote::quote;
@@ -902,11 +903,20 @@ fn own_agent<'a>(headers: &[&'a str]) -> Vec<&'a str> {
     own.map(<[&str]>::to_vec).unwrap_or_default()
 }
 
-/// `headers` with the name this program has when they give none (`nomi`, the
-/// one of a program that no release built).
+/// The name that a program sends which gives none: `nomi/0.0.2` when a release
+/// runs it, and `nomi` for any other.
+fn agent() -> &'static str {
+    static AGENT: OnceLock<String> = OnceLock::new();
+    AGENT.get_or_init(|| match nomi_cache::version::release() {
+        Some(tag) => format!("nomi/{}", tag.trim_start_matches('v')),
+        None => "nomi".to_owned(),
+    })
+}
+
+/// `headers` with [`agent`] when they give no name.
 pub(crate) fn with_agent(mut headers: Vec<&str>) -> Vec<&str> {
     if own_agent(&headers).is_empty() {
-        headers.extend(["User-Agent", "nomi"]);
+        headers.extend(["User-Agent", agent()]);
     }
     headers
 }

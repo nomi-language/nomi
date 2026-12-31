@@ -1336,6 +1336,7 @@ dependencies = [
  "listenfd",
  "md-5",
  "nix",
+ "nomi-cache",
  "nomi-crypto",
  "nomi-locale",
  "nomi-num",
@@ -1389,6 +1390,7 @@ dependencies = [
 name = "nomi-lsp"
 version = "0.0.0"
 dependencies = [
+ "nomi-cache",
  "nomi-check",
  "nomi-compile",
  "nomi-complete",

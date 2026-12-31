@@ -577,9 +577,9 @@ It rewrites each answer that differs with the crate's own and leaves every
 other line as it is. It does not run while a variable names other cases. For
 `nomi-image` it compiles each program again, and the images are what
 `nomi-effects`' walks are of, so that crate comes after it.
-`nomi-text`, `nomi-regex` and `nomi-report` have no such mode, since their tests
-compare the parts of an answer one by one, and neither have `nomi-docgen`,
-`nomi-lsp` and `nomi-cli`.
+`nomi-docgen` takes the modules of std that were edited since as they are now.
+What `nomi-lsp`'s `not_yet.txt` has, and a `defect` of `nomi-cli`'s
+`commands.txt`, are what the crate does not answer, and are written by hand.
 
 The lexer's, the parser's and the formatter's cases are texts with their
 answers, in `texts.txt` (`rust/nomi-syntax/tests/sources/mod.rs` describes it).

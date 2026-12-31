@@ -4,7 +4,7 @@
 //! the others, `cases/pages.txt` has a small set of documents with the pages
 //! of each, and modules of std with what the reference and the text for models
 //! say of each. A module has the digest of the text it had, and one that was
-//! edited since is no case. The pages of the whole repository are compared
+//! edited since is no case until the cases are written again. The pages of the whole repository are compared
 //! with those in `NOMI_DOCGEN_PAGES`, a directory that Go's tool wrote them to
 //! (docs/contributing/harnesses.md).
 
@@ -22,7 +22,7 @@ mod json;
 #[path = "../../nomi-syntax/tests/sources/mod.rs"]
 mod sources;
 
-use sources::{digest, Input};
+use sources::{digest, Corrections, Input};
 
 /// The files that differ from Go's, each with why. One that does not differ
 /// has no place here.
@@ -106,21 +106,25 @@ fn the_examples_are_those_in_the_repository() {
     assert_eq!(different, BTreeMap::new());
 }
 
-/// Whether `input` has `own` for each of its answers but `of`, and no other.
-fn holds(input: &Input, own: &Files) -> bool {
-    let mut is_same = true;
-    for (name, answer) in input.answers.iter().filter(|x| x.0 != "of") {
-        let own = own.get(name).map_or("(no such page)", |x| x);
-        if !answer.is(own.as_bytes()) {
-            answer.show(input, name, own.as_bytes());
-            is_same = false;
+/// Holds `input` to having `own` for its answers, and no other. The `wrong`
+/// ones get what it is to have.
+fn hold(input: &Input, own: &Files, wrong: &mut Corrections) {
+    let mut other = BTreeMap::new();
+    for (name, answer) in &input.answers {
+        let text = own.get(name).map(|x| x.as_bytes());
+        let shown = text.unwrap_or(b"(no such page)");
+        if !answer.is(shown) {
+            answer.show(input, name, shown);
+            other.insert(name.clone(), text.map(<[u8]>::to_vec));
         }
     }
-    for name in own.keys().filter(|x| !input.answers.contains_key(*x)) {
+    for (name, text) in own.iter().filter(|x| !input.answers.contains_key(x.0)) {
         println!("{}: {name} is no page of the case", input.name);
-        is_same = false;
+        other.insert(name.clone(), Some(text.clone().into_bytes()));
     }
-    is_same
+    if !other.is_empty() {
+        wrong.insert(input.number, other);
+    }
 }
 
 /// A document as the pages of a section: what it answers names each by its
@@ -142,7 +146,7 @@ fn the_pages_of_the_cases_are_theirs() {
         ("docs/style.md", "writing", guide::writing),
         ("docs/tooling.md", "tooling", guide::tooling),
     ];
-    let mut different = 0;
+    let mut wrong = Corrections::new();
     let mut pages = 0;
     for x in documents() {
         let mut own = Files::new();
@@ -155,7 +159,7 @@ fn the_pages_of_the_cases_are_theirs() {
             own.extend(files.into_iter().map(|(k, v)| (format!("tour/{k}"), v)));
         }
         pages += own.len();
-        different += usize::from(!holds(x, &own));
+        hold(x, &own, &mut wrong);
     }
 
     let (reference, api) = made(|| Ok((of_std(reference::pages)?, of_std(llms::api)?)));
@@ -167,28 +171,35 @@ fn the_pages_of_the_cases_are_theirs() {
         .filter_map(|x| x.split_once('\n').map(|y| (y.0, x)))
         .collect();
     let modules = cases.iter().filter(|x| x.population == "std");
+    let is_writing = json::is_writing("NOMI_DOCGEN_PAGES");
     let (mut all, mut edited) = (0, 0);
     for x in modules {
         all += 1;
         let text =
             fs::read(root().join("std").join(format!("{}.nomi", x.name))).unwrap_or_default();
-        if !x.answers["of"].is(format!("{:016x}", digest(&text)).as_bytes()) {
+        let of = format!("{:016x}", digest(&text));
+        if !x.answers["of"].is(of.as_bytes()) && !is_writing {
             edited += 1;
             continue;
         }
         let said = api[&x.name.replace('/', "::")[..]];
         let own = Files::from([
+            ("of".into(), of),
             ("page".into(), reference[&format!("{}.md", x.name)].clone()),
             (
                 "api".into(),
                 format!("## std::{}\n", said.trim_end_matches('\n')),
             ),
         ]);
-        different += usize::from(!holds(x, &own));
+        hold(x, &own, &mut wrong);
     }
     println!("{pages} pages of documents, {all} modules of std, {edited} edited since");
     assert!(edited < all, "each module was edited since");
-    assert_eq!(different, 0, "cases that differ");
+    let count = wrong.len();
+    if sources::correct("NOMI_DOCGEN_PAGES", "pages.txt", wrong) {
+        return;
+    }
+    assert_eq!(count, 0, "cases that differ");
 }
 
 #[test]

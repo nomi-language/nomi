@@ -23,7 +23,6 @@ use nomi_text::quote::quote;
 use nomi_vm::Standard;
 
 use crate::version;
-pub use places::is_release;
 use places::{Found, Holds};
 use plan::{Options, Plan, Planned};
 
@@ -193,7 +192,7 @@ pub fn from_releases() -> Vec<String> {
         let Holds::Version(version) = holds else {
             return None;
         };
-        is_release(&version).then(|| {
+        nomi_cache::version::is_release(&version).then(|| {
             format!("{name}: its Nomi support is from {version}; run `nomi editor install {name}`")
         })
     });

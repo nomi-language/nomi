@@ -31,6 +31,7 @@ fn every_exported_case_agrees() {
 fn check_all(file: &str) {
     let mut counts: BTreeMap<String, (usize, usize)> = BTreeMap::new();
     let mut failures = Vec::new();
+    let mut written = BTreeMap::new();
     let mut known = vec![0; KNOWN.len()];
     // The cases of one pattern follow its compile.
     let mut compiled = (String::new(), Regex::compile(""));
@@ -46,17 +47,16 @@ fn check_all(file: &str) {
         }
         let count = counts.entry(op.to_string()).or_default();
         count.0 += 1;
-        if let Err(why) = check(op, &case, &compiled.1) {
-            if let Some(at) = KNOWN.iter().position(|one| one.is(op, &why)) {
+        let answers = answers(op, &case, &compiled.1);
+        let known_as = KNOWN.iter().position(|one| one.is(op, &case, &answers));
+        if let Some((why, line)) = json::corrected(line, answers) {
+            if let Some(at) = known_as {
                 known[at] += 1;
                 continue;
             }
             count.1 += 1;
-            failures.push(format!(
-                "line {}, {op} of {:.200?}: {why}",
-                n + 1,
-                compiled.0
-            ));
+            failures.push(format!("line {}, {line:.300}\n  {why}", n + 1));
+            written.insert(n, line);
         }
     }
     for (op, (cases, differ)) in &counts {
@@ -75,6 +75,9 @@ fn check_all(file: &str) {
     for op in OPS {
         assert!(counts.contains_key(*op), "the file has no {op} case");
     }
+    if json::write("NOMI_REGEX_CASES", "patterns.txt", file, &written) {
+        return;
+    }
     assert!(
         failures.is_empty(),
         "{} of {total} cases differ:\n{}",
@@ -88,17 +91,19 @@ struct Known {
     op: &'static str,
     /// The calls that differ, and why.
     class: &'static str,
-    /// How the crate's answer begins, and Go's whole one, as [`same`] shows
-    /// them.
+    /// How the crate's error begins, and Go's whole one.
     ours: &'static str,
     go: &'static str,
 }
 
 impl Known {
-    fn is(&self, op: &str, why: &str) -> bool {
-        op == self.op
-            && why.starts_with(self.ours)
-            && why.ends_with(&format!(", and Go {}", self.go))
+    fn is(&self, op: &str, case: &Json, answers: &Answers) -> bool {
+        let is_ours = |x: &(&str, Option<Json>)| {
+            let given = x.1.as_ref().filter(|_| x.0 == "error");
+            given.is_some_and(|x| text(x).starts_with(self.ours))
+        };
+        let is_go = |x| text(x) == self.go;
+        op == self.op && case.get("error").is_some_and(is_go) && answers.iter().any(is_ours)
     }
 }
 
@@ -107,8 +112,8 @@ const KNOWN: &[Known] = &[Known {
     class: "asked again of a regex whose first answer was that Go cannot compile \
             its pattern with the end of the text after it: Go then reads a nil \
             pointer, and the crate gives the first answer again",
-    ours: "Err(\"regexp: Compile(",
-    go: "Err(\"runtime error: invalid memory address or nil pointer dereference\")",
+    ours: "regexp: Compile(",
+    go: "runtime error: invalid memory address or nil pointer dereference",
 }];
 
 /// What the Go test writes cases of.
@@ -125,53 +130,39 @@ const OPS: &[&str] = &[
     "capture_groups_all",
 ];
 
-fn check(op: &str, case: &Json, re: &Result<Regex, String>) -> Result<(), String> {
-    let want_error = case.get("error").map(text);
+/// The answers of a case, by the names of its fields.
+type Answers = Vec<(&'static str, Option<Json>)>;
+
+fn answers(op: &str, case: &Json, re: &Result<Regex, String>) -> Answers {
     if op == "compile" {
-        return match (re, want_error) {
-            (Err(why), Some(want)) => same(why, &want),
-            (Ok(re), None) => same(re.group_names(), &texts(field(case, "names"))[..]),
-            (Ok(_), Some(want)) => Err(format!("compiles, and Go says {want:.300}")),
-            (Err(why), None) => Err(format!("does not compile, and in Go it does: {why:.300}")),
-        };
+        let names = re.as_ref().ok();
+        let names = names.map(|re| Json::of_list(re.group_names(), Json::of_text));
+        let error = re.as_ref().err().map(Json::of_text);
+        return vec![("error", error), ("names", names)];
     }
-    let re = re.as_ref().map_err(|_| "did not compile".to_string())?;
+    let re = re.as_ref();
+    let re = re.unwrap_or_else(|why| panic!("{case:.300}: its pattern does not compile: {why}"));
     let input = text(field(case, "text"));
     let input = input.as_str();
-    if op == "suffix_of" {
-        let want = match want_error {
-            Some(why) => Err(why),
-            None => Ok(field(case, "answer") == &Json::Bool(true)),
-        };
-        return same(&re.suffix_of(input), &want);
-    }
-    let answer = field(case, "answer");
-    match op {
-        "contained_in" => same(&Json::Bool(re.contained_in(input)), answer),
-        "prefix_of" => same(&Json::Bool(re.prefix_of(input)), answer),
-        "find_in" => same(&Vec::from_iter(re.find_in(input)), &refs(&texts(answer))),
-        "find_all_in" => same(&re.find_all_in(input), &refs(&texts(answer))),
-        "split_in" => same(&re.split_in(input), &refs(&texts(answer))),
-        "replace_in" => {
-            let template = text(field(case, "template"));
-            same(&re.replace_in(input, &template), &text(answer))
-                .map_err(|why| format!("{why}, with {template:?}"))
+    let groups =
+        |found: Vec<Option<&str>>| Json::of_list(found, |x| Json::of_list(x, Json::of_text));
+    let answer = match op {
+        "suffix_of" => {
+            let found = re.suffix_of(input);
+            let error = found.as_ref().err().map(Json::of_text);
+            return vec![("error", error), ("answer", found.ok().map(Json::Bool))];
         }
-        "capture_groups" => same(
-            &owned(Vec::from_iter(re.capture_groups(input))),
-            &matches(answer),
-        ),
-        "capture_groups_all" => same(&owned(re.capture_groups_all(input)), &matches(answer)),
-        _ => panic!("no check of {op}"),
-    }
-    .map_err(|why| format!("on {input:.300?}: {why}"))
-}
-
-fn same<T: PartialEq + std::fmt::Debug + ?Sized>(got: &T, want: &T) -> Result<(), String> {
-    if got == want {
-        return Ok(());
-    }
-    Err(format!("{got:.300?}, and Go {want:.300?}"))
+        "contained_in" => Json::Bool(re.contained_in(input)),
+        "prefix_of" => Json::Bool(re.prefix_of(input)),
+        "find_in" => Json::of_list(re.find_in(input), Json::of_text),
+        "find_all_in" => Json::of_list(re.find_all_in(input), Json::of_text),
+        "split_in" => Json::of_list(re.split_in(input), Json::of_text),
+        "replace_in" => Json::of_text(re.replace_in(input, &text(field(case, "template")))),
+        "capture_groups" => Json::of_list(re.capture_groups(input), groups),
+        "capture_groups_all" => Json::of_list(re.capture_groups_all(input), groups),
+        _ => panic!("no answer of {op}"),
+    };
+    vec![("answer", Some(answer))]
 }
 
 fn field<'a>(case: &'a Json, name: &str) -> &'a Json {
@@ -181,27 +172,4 @@ fn field<'a>(case: &'a Json, name: &str) -> &'a Json {
 
 fn text(value: &Json) -> String {
     String::from_utf8(value.bytes()).expect("a text is UTF-8")
-}
-
-fn texts(value: &Json) -> Vec<String> {
-    value.list().iter().map(text).collect()
-}
-
-fn refs(texts: &[String]) -> Vec<&str> {
-    texts.iter().map(String::as_str).collect()
-}
-
-type Matches = Vec<Vec<Option<String>>>;
-
-fn owned(found: Vec<Vec<Option<&str>>>) -> Matches {
-    let group = |text: Option<&str>| text.map(str::to_string);
-    let groups = |one: Vec<Option<&str>>| one.into_iter().map(group).collect();
-    found.into_iter().map(groups).collect()
-}
-
-/// The groups of each match, a group a list of none or one.
-fn matches(value: &Json) -> Matches {
-    let group = |group: &Json| group.list().first().map(text);
-    let groups = |one: &Json| one.list().iter().map(group).collect();
-    value.list().iter().map(groups).collect()
 }

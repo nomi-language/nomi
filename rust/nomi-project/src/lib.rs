@@ -106,7 +106,7 @@ impl Settings {
         let main = std::env::var_os(MAIN_PACKAGE);
         Settings {
             locales,
-            release: None,
+            release: nomi_cache::version::release().map(str::to_string),
             cache: cache::of_user(),
             std: None,
             main_package: main.filter(|x| !x.is_empty()).map(PathBuf::from),

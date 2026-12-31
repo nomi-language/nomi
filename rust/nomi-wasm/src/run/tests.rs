@@ -42,30 +42,45 @@ fn the_same_bytes_are_compiled_once() {
     assert!(Arc::ptr_eq(&compile(), &compile()));
 }
 
+/// What a process of [`machine_code_is_kept_for_another_process`] is told: the
+/// directory, and whether it finds the machine code there.
+const KEPT: &str = "NOMI_WASM_TEST_KEPT";
+const FINDS: &str = "NOMI_WASM_TEST_FINDS";
+
+#[test]
+#[ignore = "a process that the test below starts"]
+fn a_process_with_a_directory() {
+    let dir = std::env::var_os(KEPT).unwrap();
+    let finds = std::env::var(FINDS).unwrap() == "true";
+    let cache = cache_in(Path::new(&dir)).unwrap();
+    let compiler = Compiler::over(Some(cache.clone())).unwrap();
+    let modules = [ASKS, STARTS].map(|data| compiler.compile(data).unwrap());
+    // How many modules it read and how many it compiled.
+    let want = if finds { (2, 0) } else { (0, 2) };
+    assert_eq!((cache.cache_hits(), cache.cache_misses()), want);
+    // What is read runs.
+    let (live, _) = over(modules[0].instantiate(1 << 20));
+    let waits = called(live.call("go", &[41]));
+    assert_eq!(over(waits.answer(Some(vec![6]))).1, [7]);
+}
+
+/// wasmtime writes to the directory from a thread that nothing waits for, and
+/// that ends with its process.
 #[test]
 fn machine_code_is_kept_for_another_process() {
     let dir = format!("nomi-wasm-{}", std::process::id());
     let dir = std::env::temp_dir().join(dir);
-    // How many modules a process that is given these bytes reads and compiles.
-    let process = |data: &[u8]| {
-        let cache = cache_in(&dir).unwrap();
-        let compiler = Compiler::over(Some(cache.clone())).unwrap();
-        let module = compiler.compile(data).unwrap();
-        (module, cache.cache_hits(), cache.cache_misses())
-    };
-    let counts = |data| {
-        let (_, read, compiled) = process(data);
-        (read, compiled)
-    };
-    assert_eq!(counts(ASKS), (0, 1));
-    assert_eq!(counts(STARTS), (0, 1));
-    assert_eq!(counts(STARTS), (1, 0));
-    let (module, read, compiled) = process(ASKS);
-    assert_eq!((read, compiled), (1, 0));
-    // What is read runs.
-    let (live, _) = over(module.instantiate(1 << 20));
-    let waits = called(live.call("go", &[41]));
-    assert_eq!(over(waits.answer(Some(vec![6]))).1, [7]);
+    for finds in ["false", "true"] {
+        let ran = std::process::Command::new(std::env::current_exe().unwrap())
+            .args(["--ignored", "--exact"])
+            .arg("run::tests::a_process_with_a_directory")
+            .env(KEPT, &dir)
+            .env(FINDS, finds)
+            .output()
+            .unwrap();
+        assert!(ran.status.success(), "{ran:?}");
+    }
+    // It is there, so the processes ran the test.
     std::fs::remove_dir_all(&dir).unwrap();
 }
 

@@ -10,6 +10,7 @@ mod task;
 
 use std::io::ErrorKind;
 
+use nomi_cache::version::release;
 use nomi_num::Int;
 use nomi_rt::{Halt, Value};
 use nomi_text::quote::quote;
@@ -355,8 +356,7 @@ pub(crate) fn pure(name: &str) -> Option<Pure> {
             let resident = resident()?.unwrap_or(0);
             Ok(Int::from(i64::try_from(resident).unwrap_or(i64::MAX)).answer())
         },
-        // This engine is in no release.
-        "system/host.nomi_release" => |_| Ok(None::<String>.answer()),
+        "system/host.nomi_release" => |_| Ok(release().map(str::to_string).answer()),
         "calendar.local_zone_raw" => |_| Ok(Tried(local_zone()?).answer()),
         "signals/host.unsupported" => |_| Ok(no_signals().answer()),
         _ => return None,

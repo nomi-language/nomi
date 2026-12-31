@@ -821,10 +821,10 @@ No crate has a place for the rest yet:
   `InstallShutdownSignals` exits before that is printed. The message should be
   printed, with the signal's status.
 - **A virtual clock stands still while a read waits for another task's read** of
-  the same `Reader`. When the first read is of a function that sleeps, the sleep
-  never ends, and a test runs into its time limit. The clock should go on, since
-  what the second read waits for is in the program. (`nomi-host` does the same,
-  in `streams.rs`.)
+  the same `Reader`, and a write for another's of the same `Writer`. When the
+  first is of a function that sleeps, the sleep never ends, and a test runs into
+  its time limit. The clock should go on, since what the second waits for is in
+  the program. (`nomi-host` does the same, in `ask.rs`.)
 
 ## Lowering
 

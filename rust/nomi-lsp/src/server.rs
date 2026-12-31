@@ -294,7 +294,7 @@ impl Server {
                 "inlineValueProvider": true,
                 "workspace": {"fileOperations": {"willRename": {"filters": file_rename::filters()}}},
             },
-            "serverInfo": {"name": "nomi", "version": env!("CARGO_PKG_VERSION")},
+            "serverInfo": {"name": "nomi", "version": nomi_cache::version::name()},
         })
     }
 

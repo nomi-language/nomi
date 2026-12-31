@@ -17,7 +17,7 @@ use std::time::Duration;
 use nomi_num::Int;
 use nomi_rt::{Bytes, Halt, Opaque, Shared, Str, Value};
 
-use crate::ask::{begin, Operation, Turn, Waiting, Wants};
+use crate::ask::{begin, Lent, Operation, Turn, Wants};
 use crate::io_error::{answered, settle, text, Did, IoError, CLOSED};
 use crate::value::Answer;
 use crate::writers::{write, Then, Writer, Writing};
@@ -289,14 +289,7 @@ impl Buffer {
 }
 
 /// std's `Reader`.
-pub struct Reader(Option<Mutex<Open>>);
-
-enum Open {
-    Yes(Buffer),
-    /// A read has the buffer, and others wait for it.
-    Reading(Option<Shared<Waiting>>),
-    No,
-}
+pub struct Reader(Option<Mutex<Lent<Buffer>>>);
 
 impl Opaque for Reader {
     fn type_name(&self) -> &str {
@@ -317,7 +310,7 @@ impl Reader {
     }
 
     fn of(buffer: Buffer) -> Shared<Reader> {
-        Shared::new(Reader(Some(Mutex::new(Open::Yes(buffer)))))
+        Shared::new(Reader(Some(Mutex::new(Lent::Here(buffer)))))
     }
 
     pub(crate) fn held(name: &'static str, octets: &[u8]) -> Shared<Reader> {
@@ -361,14 +354,11 @@ impl Drop for Reading {
         if let (Some(state), Some(mut buffer)) = (&self.reader.0, self.buffer.take()) {
             // A line that a fault cut short is not read again.
             buffer.line.clear();
-            let open = match self.closes {
-                true => Open::No,
-                false => Open::Yes(buffer),
+            let next = match self.closes {
+                true => Lent::Closed(()),
+                false => Lent::Here(buffer),
             };
-            let had = std::mem::replace(&mut *locked(state), open);
-            if let Open::Reading(Some(waiting)) = had {
-                waiting.wake_all();
-            }
+            Lent::end(state, next);
         }
     }
 }
@@ -389,22 +379,12 @@ impl Reading {
             Some(state) if self.buffer.is_none() => state,
             _ => return Turn::Done(Ok(())),
         };
-        let mut state = locked(state);
-        match std::mem::replace(&mut *state, Open::Reading(None)) {
-            Open::Yes(buffer) => {
-                self.buffer = Some(buffer);
-                Turn::Done(Ok(()))
+        match Lent::take(state, cx) {
+            Turn::Done(buffer) => {
+                self.buffer = buffer;
+                Turn::Done(self.buffer.as_ref().map(drop).ok_or(CLOSED))
             }
-            Open::Reading(waiting) => {
-                let waiting = waiting.unwrap_or_default();
-                let wait = waiting.list(&cx.waker());
-                *state = Open::Reading(Some(waiting));
-                Turn::Wait(Wants::Outside(wait))
-            }
-            Open::No => {
-                *state = Open::No;
-                Turn::Done(Err(CLOSED))
-            }
+            Turn::Wait(wants) => Turn::Wait(wants),
         }
     }
 
@@ -660,10 +640,7 @@ impl Copy {
             };
             // The count is answered only when every chunk is written.
             self.total += octets.len();
-            match Writing::start(self.to.clone(), octets, Then::Nothing)? {
-                Ok(writing) => self.writing = Some(writing),
-                Err(error) => return Ok(Turn::Done(Err(error))),
-            }
+            self.writing = Some(Writing::of(self.to.clone(), octets, Then::Nothing));
         }
     }
 }

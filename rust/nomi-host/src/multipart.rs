@@ -673,10 +673,7 @@ impl Operation for Writes {
                     let Some(octets) = self.left.pop_front() else {
                         return Ok(Turn::Done(Tried::<_, ()>(Ok(())).answer()));
                     };
-                    match Writing::start(self.to.clone(), octets, Then::Nothing)? {
-                        Ok(writing) => writing,
-                        Err(error) => return failed(error),
-                    }
+                    Writing::of(self.to.clone(), octets, Then::Nothing)
                 }
             };
             match writing.step(cx, answer.take())? {

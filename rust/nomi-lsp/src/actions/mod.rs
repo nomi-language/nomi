@@ -313,8 +313,9 @@ impl<'r> Doc<'r> {
 
     /// The `WorkspaceEdit` that makes the document's text `text`, by the lines
     /// that differ. The text is formatted when the document was. None when
-    /// nothing differs, or when the document parsed and the text does not, as
-    /// one with a line of a doc example that is outside its comment.
+    /// nothing differs, when the document parsed and the text does not, or when
+    /// a line written for a doc example is outside its comment, which a document
+    /// that did not parse before would not tell.
     fn rewritten(&self, text: String) -> Option<Value> {
         let formatted = |x: &str| {
             let out = nomi_format::format(x.as_bytes()).ok()?;
@@ -332,14 +333,20 @@ impl<'r> Doc<'r> {
         let new: Vec<&str> = text.split_inclusive('\n').collect();
         let same = |x: (&&str, &&str)| x.0 == x.1;
         let above = old.iter().zip(&new).take_while(|x| same(*x)).count();
+        let last = above.checked_sub(1).map(|x| old[x]);
         let (old, new) = (&old[above..], &new[above..]);
         let both = old.iter().rev().zip(new.iter().rev());
         let below = both.take_while(|x| same(*x)).count();
+        let (was, is) = (&old[..old.len() - below], &new[..new.len() - below]);
+        // A line that is added goes on with the one above it.
+        let first = was.first().or(last.as_ref());
+        if first.is_some_and(is_example) && !is.iter().all(is_example) {
+            return None;
+        }
         let bytes = |x: &[&str]| x.iter().map(|x| x.len()).sum::<usize>();
         let start = self.text.len() - bytes(old);
         let end = self.text.len() - bytes(&old[old.len() - below..]);
-        let new = new[..new.len() - below].concat();
-        Some(self.edits(vec![self.edit(start..end, new)]))
+        Some(self.edits(vec![self.edit(start..end, is.concat())]))
     }
 
     /// The action that makes the document's text `text`.
@@ -405,6 +412,11 @@ impl<'r> Doc<'r> {
         let end = self.text[last..].find('\n');
         start..end.map_or(self.text.len(), |x| last + x + 1)
     }
+}
+
+/// Whether a line is one of a doc example.
+fn is_example(line: &&str) -> bool {
+    line.trim_start().starts_with("//!")
 }
 
 #[cfg(test)]

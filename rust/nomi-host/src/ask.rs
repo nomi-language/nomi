@@ -139,6 +139,44 @@ impl Waiting {
     }
 }
 
+/// What one operation has at a time, as what the lock of a Go stream guards.
+pub(crate) enum Lent<T, C = ()> {
+    Here(T),
+    /// An operation has it, and others wait for it.
+    Away(Option<Shared<Waiting>>),
+    /// It is closed, and left this.
+    Closed(C),
+}
+
+impl<T, C> Lent<T, C> {
+    /// Takes it, or waits for the operation that has it. There is `None` when
+    /// it is closed.
+    pub(crate) fn take(of: &Mutex<Self>, cx: &mut dyn Context) -> Turn<Option<T>> {
+        let mut state = locked(of);
+        match std::mem::replace(&mut *state, Lent::Away(None)) {
+            Lent::Here(it) => Turn::Done(Some(it)),
+            Lent::Away(waiting) => {
+                let waiting = waiting.unwrap_or_default();
+                let wait = waiting.list(&cx.waker());
+                *state = Lent::Away(Some(waiting));
+                Turn::Wait(Wants::Outside(wait))
+            }
+            closed => {
+                *state = closed;
+                Turn::Done(None)
+            }
+        }
+    }
+
+    /// Ends the turn of the operation that has it, and lets the others look.
+    pub(crate) fn end(of: &Mutex<Self>, state: Self) {
+        let had = std::mem::replace(&mut *locked(of), state);
+        if let Lent::Away(Some(waiting)) = had {
+            waiting.wake_all();
+        }
+    }
+}
+
 impl Wake for Waiting {
     fn wake(self: Shared<Self>) {
         self.wake_all();

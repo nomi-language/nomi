@@ -3,8 +3,8 @@
 //! (rt/streams.go, rt/pushwriter.go, internal/stdcompress/stream.go).
 //!
 //! A write takes the writer's [`Sunk`] while it goes on and puts it back at
-//! its end, as a read does a reader's buffer. One whose bytes the program
-//! takes stops for each chunk.
+//! its end, as a read does a reader's buffer, and one that finds it taken waits
+//! until it is back. One whose bytes the program takes stops for each chunk.
 
 use std::collections::VecDeque;
 use std::sync::Mutex;
@@ -12,8 +12,8 @@ use std::sync::Mutex;
 use nomi_crypto::compress::Encoder;
 use nomi_rt::{Bytes, Halt, Opaque, Shared, Value};
 
-use crate::ask::{begin, Operation, Turn, Wants};
-use crate::io_error::{answered, reply, settle, Did, IoError, CLOSED};
+use crate::ask::{begin, Lent, Operation, Turn, Wants};
+use crate::io_error::{answered, settle, Did, IoError, CLOSED};
 use crate::streams::{locked, CHUNK};
 use crate::{Context, Reply};
 
@@ -49,15 +49,8 @@ pub(crate) trait Sink: Send {
 /// std's `Writer`.
 pub(crate) enum Writer {
     Standard(Standard),
-    Own(Mutex<State>),
-}
-
-pub(crate) enum State {
-    Open(Sunk),
-    /// A write has it.
-    Writing,
-    /// It is closed, and collected this.
-    Closed(Vec<u8>),
+    /// What it collected is left when it is closed.
+    Own(Mutex<Lent<Sunk, Vec<u8>>>),
 }
 
 pub(crate) struct Sunk {
@@ -155,10 +148,7 @@ impl Encoded {
                     let Some((octets, then)) = self.left.pop_front() else {
                         return Ok(Turn::Done(Ok(())));
                     };
-                    match Writing::start(self.into.clone(), octets, then)? {
-                        Ok(writing) => Box::new(writing),
-                        Err(error) => return Ok(self.failed(error)),
-                    }
+                    Box::new(Writing::of(self.into.clone(), octets, then))
                 }
             };
             match below.step(cx, answer.take())? {
@@ -207,7 +197,7 @@ impl Writer {
     }
 
     fn of(to: To, buffered: bool) -> Shared<Writer> {
-        Shared::new(Writer::Own(Mutex::new(State::Open(Sunk {
+        Shared::new(Writer::Own(Mutex::new(Lent::Here(Sunk {
             to,
             waiting: buffered.then(Vec::new),
             failed: None,
@@ -244,7 +234,7 @@ impl Writer {
     pub(crate) fn discard(&self) -> Value {
         if let Writer::Own(state) = self {
             let mut state = locked(state);
-            if let State::Open(sunk) = &mut *state {
+            if let Lent::Here(sunk) = &mut *state {
                 if let (To::Sink(sink), Some(waiting)) = (&mut sunk.to, &mut sunk.waiting) {
                     if sunk.failed.is_none() {
                         let _ = sink.write(0, waiting);
@@ -255,7 +245,7 @@ impl Writer {
                     sink.abort();
                 }
                 let collected = sunk.collected();
-                *state = State::Closed(collected);
+                *state = Lent::Closed(collected);
             }
         }
         Value::Unit
@@ -267,12 +257,12 @@ impl Writer {
             return Bytes::from(&[][..]);
         };
         match &*locked(state) {
-            State::Closed(octets) => Bytes::from(&octets[..]),
-            State::Open(sunk) => match &sunk.to {
+            Lent::Closed(octets) => Bytes::from(&octets[..]),
+            Lent::Here(sunk) => match &sunk.to {
                 To::Memory(octets) => Bytes::from(&octets[..]),
                 _ => Bytes::from(&[][..]),
             },
-            State::Writing => Bytes::from(&[][..]),
+            Lent::Away(_) => Bytes::from(&[][..]),
         }
     }
 }
@@ -298,7 +288,8 @@ pub(crate) enum Then {
 /// A write, a flush or a close in progress.
 pub(crate) struct Writing {
     writer: Shared<Writer>,
-    /// `None` when the writer is a standard stream.
+    /// `None` when the writer is a standard stream, and while another write has
+    /// it.
     open: Option<Sunk>,
     octets: Vec<u8>,
     /// How many of them are taken.
@@ -319,41 +310,21 @@ impl Drop for Writing {
                 encoded.below = None;
                 encoded.left.clear();
             }
-            *locked(state) = match self.closing {
-                Some(_) => State::Closed(sunk.collected()),
-                None => State::Open(sunk),
+            let next = match self.closing {
+                Some(_) => Lent::Closed(sunk.collected()),
+                None => Lent::Here(sunk),
             };
+            Lent::end(state, next);
         }
     }
 }
 
 impl Writing {
-    pub(crate) fn start(
-        writer: Shared<Writer>,
-        octets: Vec<u8>,
-        then: Then,
-    ) -> Result<Did<Writing>, Halt> {
-        let open = match &*writer {
-            Writer::Standard(_) => None,
-            Writer::Own(state) => {
-                let mut state = locked(state);
-                match std::mem::replace(&mut *state, State::Writing) {
-                    State::Open(sunk) => Some(sunk),
-                    State::Writing => {
-                        return Err(Halt::unsupported(
-                            "a write to a stream in the middle of one",
-                        ))
-                    }
-                    closed @ State::Closed(_) => {
-                        *state = closed;
-                        return Ok(Err(CLOSED));
-                    }
-                }
-            }
-        };
-        Ok(Ok(Writing {
+    /// A write to `writer`, whose turn comes with its first step.
+    pub(crate) fn of(writer: Shared<Writer>, octets: Vec<u8>, then: Then) -> Writing {
+        Writing {
             writer,
-            open,
+            open: None,
             // A flush or a close with no bytes makes no write of its own.
             sent: octets.is_empty() && then != Then::Nothing,
             octets,
@@ -361,19 +332,31 @@ impl Writing {
             then,
             flushing: false,
             closing: None,
-        }))
+        }
     }
 
     pub(crate) fn step(
         &mut self,
         cx: &mut dyn Context,
-        answer: Option<&Value>,
+        mut answer: Option<&Value>,
     ) -> Result<Turn<Did<()>>, Halt> {
-        let Some(sunk) = &mut self.open else {
-            if let Writer::Standard(stream) = *self.writer {
-                cx.write(stream, &self.octets);
+        let state = match &*self.writer {
+            Writer::Standard(stream) => {
+                cx.write(*stream, &self.octets);
+                return Ok(Turn::Done(Ok(())));
             }
-            return Ok(Turn::Done(Ok(())));
+            Writer::Own(state) => state,
+        };
+        if self.open.is_none() {
+            // Whatever came was the turn.
+            answer = None;
+            match Lent::take(state, cx) {
+                Turn::Done(sunk) => self.open = sunk,
+                Turn::Wait(wants) => return Ok(Turn::Wait(wants)),
+            }
+        }
+        let Some(sunk) = &mut self.open else {
+            return Ok(Turn::Done(Err(CLOSED)));
         };
         if let Some(answer) = answer {
             let taken = match &mut sunk.to {
@@ -518,8 +501,5 @@ pub(crate) fn write(
     octets: &[u8],
     then: Then,
 ) -> Result<Reply, Halt> {
-    match Writing::start(to, octets.to_vec(), then)? {
-        Ok(writing) => begin(cx, writing),
-        Err(error) => reply(Err::<(), _>(error)),
-    }
+    begin(cx, Writing::of(to, octets.to_vec(), then))
 }
