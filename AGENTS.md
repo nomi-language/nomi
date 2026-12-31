@@ -389,8 +389,10 @@ until you do).
   pushes it, and moves the file to `next-notes-<date>-pushed.txt`. It
   refuses to run without `RELEASE`: `RELEASE=<version> make publish-main`
   refuses unless `tour/release.txt` holds that version, and after the push
-  tags the commit and pushes the tag (`docs/releasing.md`); `RELEASE=none`
-  publishes without a tag.
+  tags the commit, pushes the tag and moves the `release` branch to the
+  commit (`docs/releasing.md`); `RELEASE=none` publishes without a tag. The
+  site is built from `release`, so it changes only at a release and
+  documents what that release installs.
 - Code examples in the spec are parsed by `internal/parser/spec_examples_test.go`
   and `rust/nomi-repo`, and every complete program (a `fn main` at column 0, no
   `...`) is loaded and run by `vmhost.TestSpecPrograms` and

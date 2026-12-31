@@ -626,7 +626,11 @@ Framework preset: None
 Build command: make deploy-tour
 Build output directory: tour/dist
 Root directory: /
+Production branch: release
 ```
+
+`scripts/publish-main.sh` moves `release` to each tagged commit, so the
+site documents the newest release. Pushes to `main` build as previews.
 
 Environment variables:
 

@@ -75,9 +75,15 @@ package under `lib/`: a release `nomi` takes them at its own version, so
    then `RELEASE=v0.0.1 make publish-main`. Before it pushes anything it
    refuses a `tour/release.txt` that holds another version, a tag that
    exists, and what `scripts/release-tags.sh v0.0.1` refuses. It then
-   pushes `next`'s tree to `main` as one commit, tags that commit and
-   pushes the tag. `publish-main` refuses to run without `RELEASE`;
-   `RELEASE=none` publishes without a tag, for a change to the site alone.
+   pushes `next`'s tree to `main` as one commit, tags that commit,
+   pushes the tag and moves the `release` branch to the commit.
+   `publish-main` refuses to run without `RELEASE`; `RELEASE=none`
+   publishes to `main` without a tag and leaves `release` where it is.
+
+   The site at nomi-lang.org is built from `release`, not from `main`, so
+   its pages describe what the newest release installs. A change to the
+   docs alone reaches the site with the next release. Cloudflare builds
+   `main` as a preview, at the preview address its dashboard shows.
 3. **The tag, when step 2 could not make it.** In a clean checkout of the
    new `main` commit:
 
