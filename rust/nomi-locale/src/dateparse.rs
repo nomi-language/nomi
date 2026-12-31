@@ -68,7 +68,8 @@ fn folded(c: char) -> char {
         return c;
     }
     let only = |mut mapped: std::char::ToUppercase| {
-        Some(mapped.next()?).filter(|_| mapped.next().is_none())
+        let first = mapped.next()?;
+        mapped.next().is_none().then_some(first)
     };
     let upper = only(c.to_uppercase()).unwrap_or(c);
     let mut lower = upper.to_lowercase();

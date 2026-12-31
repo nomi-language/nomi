@@ -101,9 +101,9 @@ fn sip_hash<const C: usize, const D: usize>(k0: u64, k1: u64, p: &[u8]) -> u64 {
         }
         v[0] ^= m;
     };
-    let blocks = p.chunks_exact(8);
-    let tail = word(blocks.remainder());
-    blocks.for_each(|block| compress(word(block)));
+    let (blocks, tail) = p.as_chunks::<8>();
+    let tail = word(tail);
+    blocks.iter().for_each(|block| compress(word(block)));
     compress((p.len() as u64) << 56 | tail);
     v[2] ^= 0xff;
     for _ in 0..D {

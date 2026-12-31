@@ -223,7 +223,7 @@ fn agree(
             for found in agreement(&message, &table.signature, language, &nouns) {
                 match found {
                     Disagreement::Form(noun, problem) => {
-                        let noun = Some(nouns[noun].name).filter(|_| given[noun]);
+                        let noun = given[noun].then_some(nouns[noun].name);
                         let entry = noun.or(phrase);
                         out.extend(entry.map(|x| (x.to_string(), problem.message)));
                     }

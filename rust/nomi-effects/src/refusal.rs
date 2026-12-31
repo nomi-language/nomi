@@ -322,7 +322,7 @@ fn additions(x: &Refusal) -> Vec<String> {
         (List::OwnEntry, _) => {
             let entry = quote(x.entry.as_deref().unwrap_or_default().as_bytes());
             out.push(format!("to {entry} under [effects.self.modules]"));
-            out.extend(Some(own).filter(|_| x.ceiling_denies));
+            out.extend(x.ceiling_denies.then_some(own));
             return out;
         }
         (List::Entry, Some(first)) => out.push(format!("to {key} of {first} under [dependencies]")),

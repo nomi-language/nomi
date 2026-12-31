@@ -146,10 +146,7 @@ impl Hosting {
         let (is_over, log) = {
             let mut runs = locked(&self.runs);
             self.greet(&mut runs);
-            loop {
-                let Runs::Open(connection, pulse) = &mut *runs else {
-                    break;
-                };
+            while let Runs::Open(connection, pulse) = &mut *runs {
                 if !pulse.beats(&self.waker, &self.limits, &self.heard) {
                     let why = "timeout waiting for PING response".to_owned();
                     *runs = Runs::Over(Some(why));

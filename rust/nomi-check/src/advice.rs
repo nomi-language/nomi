@@ -468,7 +468,7 @@ fn of_unused(what: &Unused) -> Vec<String> {
         }
         LocalKind::Binding => "prefix it with '_' if the value is intentionally ignored",
     };
-    let text = Some(text).filter(|_| *in_text);
+    let text = in_text.then_some(text);
     text.into_iter().chain([ignore.to_string()]).collect()
 }
 

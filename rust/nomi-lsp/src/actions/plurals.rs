@@ -49,7 +49,7 @@ pub fn forms<'r>(doc: &Doc<'r>, cursor: Pos) -> Vec<Action<'r>> {
     let text = Text {
         text: &body.kind.value,
         name,
-        params: Some(&params[..]).filter(|_| **keyword == *"phrase"),
+        params: (**keyword == *"phrase").then_some(&params[..]),
         locale: locales.map_or(&english, |x| &x.locales).source.as_ref(),
     };
     let Some(data) = sources.locale_data().filter(|_| **keyword != *"embed") else {

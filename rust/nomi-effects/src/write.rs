@@ -153,7 +153,7 @@ fn tables(lines: &[&str], was: &Effects, to: &Effects) -> Vec<(Option<Table>, Ve
     };
     let in_tests = |was: &[String], names: &[String]| {
         let row = row("effects_in_tests", was, names);
-        Some(row).filter(|_| !names.is_empty())
+        (!names.is_empty()).then_some(row)
     };
     let mut out = Vec::new();
     let mut add = |path: &[&str], rows: Option<Vec<Row>>, is_needed: bool| {

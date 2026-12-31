@@ -246,7 +246,7 @@ impl<'a> Reader<'a> {
         if rest.starts_with(['"', '\'']) {
             let key = self.string()?.text;
             let long = rest.starts_with("\"\"\"") || rest.starts_with("'''");
-            return Some(key).filter(|_| !long);
+            return (!long).then_some(key);
         }
         let bare = |c: char| c.is_ascii_alphanumeric() || c == '_' || c == '-';
         let end = rest.find(|c| !bare(c)).unwrap_or(rest.len());
