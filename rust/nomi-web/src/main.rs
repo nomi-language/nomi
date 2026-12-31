@@ -75,7 +75,7 @@ fn answer(asked: &Value) -> Value {
             nomi_check::check_bodies_of(nomi_compile::std::shared(), |_| false);
             Value::Null
         }
-        "picture" => picture::build(number("key"), source),
+        "picture" => picture::build(root, number("key"), source),
         "picture-start" => picture::start(number("key")),
         "picture-pump" => picture::pump(number("key"), &asked["input"]),
         "picture-end" => picture::end(number("key"), text("output"), asked["stopped"].as_str()),
