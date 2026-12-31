@@ -322,10 +322,26 @@ type Mode struct {
 	Tests bool
 }
 
+// Observed is a program as Prepare is given it: the text of its entry, the
+// entry's path, "" for one in memory, and its module name.
+type Observed struct {
+	Config    Config
+	EntryPath string
+	Name      string
+	Source    string
+}
+
+// Observe, when a test binary sets it, is told of each program that Prepare
+// is given (internal/harvest).
+var Observe func(Observed)
+
 // Prepare parses src and runs the passes before analysis: derive lowering, attached-test stripping, derive and universal
 // Debug synthesis.
 func (c *Checker) Prepare(src string, mode Mode) ([]ast.Node, error) {
 	c.entrySrc, c.entryMode, c.prepared = src, mode, true
+	if Observe != nil {
+		Observe(Observed{Config: c.cfg, EntryPath: c.entryPath, Name: c.entryModRel, Source: src})
+	}
 	filesParsed.Add(1)
 	nodes, err := parser.Parse(lexer.Lex(src))
 	if err != nil {

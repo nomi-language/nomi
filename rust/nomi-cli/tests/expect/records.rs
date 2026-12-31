@@ -12,6 +12,9 @@
 //! T <a line of the transcript>
 //! ```
 //!
+//! A record that holds its own program has `A <the command>` before its status
+//! and `S <a line of the program's files>` before its transcript.
+//!
 //! The lines of a transcript are what is between its line breaks, so one that
 //! ends in a line break has an empty `T` at its end.
 
@@ -30,8 +33,54 @@ const FAILURES: [&str; 2] = ["FAIL ", "test result: FAILED"];
 /// How many lines of each side a difference shows.
 const SHOWN: usize = 4;
 
+/// A program that its record holds.
+#[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub struct Program {
+    /// The words of the command.
+    pub words: String,
+    /// Its files, each as `-- <path> <length> --`, a line break, its text and
+    /// another line break.
+    files: String,
+}
+
+impl Program {
+    /// The file that is not one, but the standard input.
+    pub const STDIN: &str = "<stdin>";
+
+    pub fn new(words: String, files: &BTreeMap<String, String>) -> Program {
+        let mut out = String::new();
+        for (name, text) in files {
+            let _ = write!(out, "-- {name} {} --\n{text}\n", text.len());
+        }
+        Program { words, files: out }
+    }
+
+    /// Each file's path and text.
+    pub fn files(&self) -> Result<Vec<(&str, &str)>, String> {
+        let mut rest = self.files.as_str();
+        let mut out = Vec::new();
+        while !rest.is_empty() {
+            let wrong = || {
+                format!(
+                    "a file of its program is not read: {:?}",
+                    rest.lines().next()
+                )
+            };
+            let (head, after) = rest.split_once('\n').ok_or_else(wrong)?;
+            let head = head.strip_prefix("-- ").and_then(|x| x.strip_suffix(" --"));
+            let (name, length) = head.and_then(|x| x.rsplit_once(' ')).ok_or_else(wrong)?;
+            let length: usize = length.parse().map_err(|_| wrong())?;
+            let text = after.get(..length).ok_or_else(wrong)?;
+            rest = after[length..].strip_prefix('\n').ok_or_else(wrong)?;
+            out.push((name, text));
+        }
+        Ok(out)
+    }
+}
+
 #[derive(PartialEq)]
 pub struct Record {
+    pub program: Option<Program>,
     pub exit: i32,
     /// How many cases it has, or 0 for a program that is no test.
     pub cases: usize,
@@ -39,7 +88,7 @@ pub struct Record {
 }
 
 pub struct Golden {
-    head: String,
+    pub head: String,
     pub records: BTreeMap<String, Record>,
 }
 
@@ -55,16 +104,17 @@ impl Record {
             transcript += &text(stderr)?;
         }
         Ok(Record {
+            program: None,
             exit,
             cases,
             transcript,
         })
     }
 
-    /// Takes out where the repository is.
-    pub fn mask(&mut self, repository: &Path) {
-        let root = repository.display().to_string();
-        self.transcript = self.transcript.replace(&root, "<root>");
+    /// Writes `name` for the directory `dir`.
+    pub fn mask(&mut self, dir: &Path, name: &str) {
+        let dir = dir.display().to_string();
+        self.transcript = self.transcript.replace(&dir, name);
     }
 
     pub fn leave_out_stderr(&mut self) {
@@ -142,15 +192,18 @@ impl Golden {
         for part in rest.split("\nC ").skip(1) {
             let (name, fields) = part.split_once('\n').unwrap_or((part, ""));
             let mut record = Record {
+                program: None,
                 exit: 0,
                 cases: 0,
                 transcript: String::new(),
             };
-            let mut lines = Vec::new();
+            let (mut words, mut files, mut lines) = (None, Vec::new(), Vec::new());
             for line in fields.split('\n') {
                 let (key, value) = line.split_once(' ').unwrap_or((line, ""));
                 let not_read = || format!("{name}: {line:?} is not read");
                 match key {
+                    "A" => words = Some(value.to_string()),
+                    "S" => files.push(value),
                     "E" => record.exit = value.parse().map_err(|_| not_read())?,
                     "N" => record.cases = value.parse().map_err(|_| not_read())?,
                     "H" => {}
@@ -159,6 +212,8 @@ impl Golden {
                 }
             }
             record.transcript = lines.join("\n");
+            let files = files.join("\n");
+            record.program = words.map(|words| Program { words, files });
             records.insert(name.to_string(), record);
         }
         let head = head.to_string();
@@ -178,16 +233,27 @@ impl Golden {
             let sum = nomi_crypto::sha256(record.transcript.as_bytes());
             let sum: String = sum.iter().map(|x| format!("{x:02x}")).collect();
             let (exit, cases) = (record.exit, record.cases);
-            let _ = writeln!(out, "C {name}\nE {exit}\nN {cases}\nH {sum}");
-            for line in record.transcript.split('\n') {
-                let space = if line.is_empty() { "" } else { " " };
-                let _ = writeln!(out, "T{space}{line}");
+            let _ = writeln!(out, "C {name}");
+            if let Some(program) = &record.program {
+                let _ = writeln!(out, "A {}", program.words);
             }
+            let _ = writeln!(out, "E {exit}\nN {cases}\nH {sum}");
+            if let Some(program) = &record.program {
+                write_lines(&mut out, 'S', &program.files);
+            }
+            write_lines(&mut out, 'T', &record.transcript);
         }
         out
     }
 
     pub fn write(&self, path: &Path) -> Result<(), String> {
         fs::write(path, self.text()).map_err(|why| format!("{}: {why}", path.display()))
+    }
+}
+
+fn write_lines(out: &mut String, key: char, text: &str) {
+    for line in text.split('\n') {
+        let space = if line.is_empty() { "" } else { " " };
+        let _ = writeln!(out, "{key}{space}{line}");
     }
 }

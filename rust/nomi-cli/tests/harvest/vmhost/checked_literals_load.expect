@@ -1,0 +1,356 @@
+# Programs that tests of the Go compiler and engine ran, and what each prints.
+# rust/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 7
+declared-cases 0
+failing 0
+C TestCheckedLiteral_BothInterfacesIsAnError@f75a4543
+A run main.nomi
+E 1
+N 0
+H 65c72b1dc32c9fb4c2cabb8d97765558e9168a4217c45e8c36b953caad8e9bd5
+S -- main.nomi 469 --
+S import std::literals.{CheckedLiteral, Fragment, Literal, LiteralError}
+S
+S type Twice end
+S
+S impl Literal<String, String> for Twice
+S     fn from_fragments(fragments: List<Fragment<String>>) -> String
+S         ""
+S     end
+S end
+S
+S impl CheckedLiteral<String, String> for Twice
+S     fn check(statics: List<String>) -> Result<Unit, LiteralError>
+S         Ok(Unit)
+S     end
+S
+S     fn build(fragments: List<Fragment<String>>) -> String
+S         ""
+S     end
+S end
+S
+S fn main()
+S     _ = Twice"a"
+S end
+S
+S
+T --- stderr ---
+T error: parameter 'fragments' is never read
+T  --> main.nomi:6:23
+T   |
+T 6 |     fn from_fragments(fragments: List<Fragment<String>>) -> String
+T   |                       ^^^^^^^^^
+T   = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'statics' is never read
+T   --> main.nomi:12:14
+T    |
+T 12 |     fn check(statics: List<String>) -> Result<Unit, LiteralError>
+T    |              ^^^^^^^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'fragments' is never read
+T   --> main.nomi:16:14
+T    |
+T 16 |     fn build(fragments: List<Fragment<String>>) -> String
+T    |              ^^^^^^^^^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: type `Twice` implements both `Literal` and `CheckedLiteral`; a typed literal has one handler
+T   --> main.nomi:11:1
+T    |
+T 11 | impl CheckedLiteral<String, String> for Twice
+T    | ^^^^
+T    = help: keep `CheckedLiteral`, whose literal is checked when the program is checked, and parse text the program reads at run time with the type's own function
+T
+C TestCheckedLiteral_EffectfulCheckIsOneErrorAtTheCheck@8ee5f204
+A run main.nomi
+E 1
+N 0
+H cbab405a83110dd2e781160a4208e70809a9f8e59af571035f83fce4e2ffd1da
+S -- main.nomi 439 --
+S import
+S     std::io
+S     std::literals.{CheckedLiteral, Fragment, LiteralError}
+S end
+S
+S type Loud end
+S
+S impl CheckedLiteral<String, String> for Loud
+S     fn check(statics: List<String>) -> Result<Unit, LiteralError>
+S         io.print("checking ${Iter.count(statics)}")
+S         Ok(Unit)
+S     end
+S
+S     fn build(fragments: List<Fragment<String>>) -> String
+S         "${Iter.count(fragments)}"
+S     end
+S end
+S
+S fn main()
+S     _ = Loud"a"
+S     _ = Loud"b"
+S end
+S
+S
+T --- stderr ---
+T error: Loud.check has effects (CheckedLiteral.check for Loud calls io.print); a checked literal's check runs when the program is checked
+T  --> main.nomi:9:8
+T   |
+T 9 |     fn check(statics: List<String>) -> Result<Unit, LiteralError>
+T   |        ^^^^^
+T   = help: a checked literal's check runs when the program is checked, so it may not print, read files or the clock, start tasks, read an application field, read a hash or call a function whose cost grows with its argument
+T
+C TestCheckedLiteral_IsBuildsResultInEveryQuoteStyle@3777077b
+A run main.nomi
+E 0
+N 0
+H 0bb4d01af96f8732a36c5b4084807810388e1af8de976d905b66ea0aeae64a5f
+S -- main.nomi 1065 --
+S import
+S     std::io
+S     std::literals.{CheckedLiteral, Fragment, LiteralError}
+S end
+S
+S type Shout end
+S
+S impl CheckedLiteral<Int, String> for Shout
+S     fn check(statics: List<String>) -> Result<Unit, LiteralError>
+S         bad = Iter.with_index(statics) |> Iter.find(fn (_, s) -> String.contains?(s, "!"))
+S
+S         case bad
+S             Some((i, s)) ->
+S                 before = String.split(s, "!") |> Iter.first() |> Option.with_default("")
+S
+S                 Err(LiteralError{fragment: i, offset: String.length(before), message: "no `!` in a shout"})
+S
+S             None -> Ok(Unit)
+S         end
+S     end
+S
+S     fn build(fragments: List<Fragment<Int>>) -> String
+S         fragments
+S         |> Iter.map(fn f ->
+S             case f
+S                 .Static(s) -> String.uppercase(s)
+S                 .Dynamic(n) -> "${n}"
+S             end
+S         end)
+S         |> String.join()
+S     end
+S end
+S
+S fn main()
+S     n = 3
+S     a: String = Shout"hello ${n} times"
+S     b: String = Shout`plain`
+S     c: String = Shout"""
+S         line ${n}
+S         """
+S     io.print(a)
+S     io.print(b)
+S     io.print(c)
+S end
+S
+S
+T HELLO 3 TIMES
+T PLAIN
+T LINE 3
+T
+C TestCheckedLiteral_RefusedTextIsACompileErrorAtItsPlace@7addd598
+A run main.nomi
+E 1
+N 0
+H 45995287e5dc29698d718712944674b78e9da89836a50759a63fdcb269a2dd03
+S -- main.nomi 930 --
+S import
+S     std::io
+S     std::literals.{CheckedLiteral, Fragment, LiteralError}
+S end
+S
+S type Shout end
+S
+S impl CheckedLiteral<Int, String> for Shout
+S     fn check(statics: List<String>) -> Result<Unit, LiteralError>
+S         bad = Iter.with_index(statics) |> Iter.find(fn (_, s) -> String.contains?(s, "!"))
+S
+S         case bad
+S             Some((i, s)) ->
+S                 before = String.split(s, "!") |> Iter.first() |> Option.with_default("")
+S
+S                 Err(LiteralError{fragment: i, offset: String.length(before), message: "no `!` in a shout"})
+S
+S             None -> Ok(Unit)
+S         end
+S     end
+S
+S     fn build(fragments: List<Fragment<Int>>) -> String
+S         fragments
+S         |> Iter.map(fn f ->
+S             case f
+S                 .Static(s) -> String.uppercase(s)
+S                 .Dynamic(n) -> "${n}"
+S             end
+S         end)
+S         |> String.join()
+S     end
+S end
+S
+S fn main()
+S     n = 3
+S     io.print(n)
+S     _ = Shout"!${n}"
+S end
+S
+S
+T --- stderr ---
+T error: typed literal Shout"!${n}" is invalid: no `!` in a shout
+T   --> main.nomi:37:9
+T    |
+T 37 |     _ = Shout"!${n}"
+T    |         ^
+T
+C TestCheckedLiteral_RefusedTextIsACompileErrorAtItsPlace@99bdde8d
+A run main.nomi
+E 1
+N 0
+H 716f21f61e2442c2928f438176ef7d31f159095db8c5c2aa7cd99ef4d83b6c99
+S -- main.nomi 929 --
+S import
+S     std::io
+S     std::literals.{CheckedLiteral, Fragment, LiteralError}
+S end
+S
+S type Shout end
+S
+S impl CheckedLiteral<Int, String> for Shout
+S     fn check(statics: List<String>) -> Result<Unit, LiteralError>
+S         bad = Iter.with_index(statics) |> Iter.find(fn (_, s) -> String.contains?(s, "!"))
+S
+S         case bad
+S             Some((i, s)) ->
+S                 before = String.split(s, "!") |> Iter.first() |> Option.with_default("")
+S
+S                 Err(LiteralError{fragment: i, offset: String.length(before), message: "no `!` in a shout"})
+S
+S             None -> Ok(Unit)
+S         end
+S     end
+S
+S     fn build(fragments: List<Fragment<Int>>) -> String
+S         fragments
+S         |> Iter.map(fn f ->
+S             case f
+S                 .Static(s) -> String.uppercase(s)
+S                 .Dynamic(n) -> "${n}"
+S             end
+S         end)
+S         |> String.join()
+S     end
+S end
+S
+S fn main()
+S     n = 3
+S     io.print(n)
+S     _ = Shout`wow!`
+S end
+S
+S
+T --- stderr ---
+T error: typed literal Shout`wow!` is invalid: no `!` in a shout
+T   --> main.nomi:37:18
+T    |
+T 37 |     _ = Shout`wow!`
+T    |                  ^
+T
+C TestCheckedLiteral_RefusedTextIsACompileErrorAtItsPlace@e77a4edf
+A run main.nomi
+E 1
+N 0
+H c68dbaa7282b55c2974525c502319c16c6191a6ab59550b53e6782f13611aa19
+S -- main.nomi 948 --
+S import
+S     std::io
+S     std::literals.{CheckedLiteral, Fragment, LiteralError}
+S end
+S
+S type Shout end
+S
+S impl CheckedLiteral<Int, String> for Shout
+S     fn check(statics: List<String>) -> Result<Unit, LiteralError>
+S         bad = Iter.with_index(statics) |> Iter.find(fn (_, s) -> String.contains?(s, "!"))
+S
+S         case bad
+S             Some((i, s)) ->
+S                 before = String.split(s, "!") |> Iter.first() |> Option.with_default("")
+S
+S                 Err(LiteralError{fragment: i, offset: String.length(before), message: "no `!` in a shout"})
+S
+S             None -> Ok(Unit)
+S         end
+S     end
+S
+S     fn build(fragments: List<Fragment<Int>>) -> String
+S         fragments
+S         |> Iter.map(fn f ->
+S             case f
+S                 .Static(s) -> String.uppercase(s)
+S                 .Dynamic(n) -> "${n}"
+S             end
+S         end)
+S         |> String.join()
+S     end
+S end
+S
+S fn main()
+S     n = 3
+S     io.print(n)
+S     _ = Shout"it is ${n} oh no! times"
+S end
+S
+S
+T --- stderr ---
+T error: typed literal Shout"it is ${n} oh no! times" is invalid: no `!` in a shout
+T   --> main.nomi:37:31
+T    |
+T 37 |     _ = Shout"it is ${n} oh no! times"
+T    |                               ^
+T
+C TestCheckedLiteral_UnboundedCheckIsOneErrorAtTheCheck@a2fd1268
+A run main.nomi
+E 1
+N 0
+H ecfb9d2fa82ce8dc894169a21b58a32d23334e9202f2f6e67decbb07b043b73f
+S -- main.nomi 420 --
+S import std::literals.{CheckedLiteral, Fragment, LiteralError}
+S
+S type Wide end
+S
+S impl CheckedLiteral<String, String> for Wide
+S     fn check(statics: List<String>) -> Result<Unit, LiteralError>
+S         _ = String.repeat("ab", Iter.count(statics))
+S         Ok(Unit)
+S     end
+S
+S     fn build(fragments: List<Fragment<String>>) -> String
+S         "${Iter.count(fragments)}"
+S     end
+S end
+S
+S fn main()
+S     _ = Wide"a"
+S     _ = Wide"b"
+S end
+S
+S
+T --- stderr ---
+T error: Wide.check calls a function whose cost grows with its argument (CheckedLiteral.check for Wide calls strings.String.repeat); a checked literal's check runs when the program is checked, and must be bounded
+T  --> main.nomi:6:8
+T   |
+T 6 |     fn check(statics: List<String>) -> Result<Unit, LiteralError>
+T   |        ^^^^^
+T   = help: a checked literal's check runs when the program is checked, so it may not print, read files or the clock, start tasks, read an application field, read a hash or call a function whose cost grows with its argument
+T

@@ -1,0 +1,122 @@
+# Programs that tests of the Go compiler and engine ran, and what each prints.
+# rust/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 3
+declared-cases 0
+failing 0
+C TestGenericIfaceDefault_DeclaredInAnotherFile@37a6840c
+A run main.nomi
+E 0
+N 0
+H c37730156494ebcfd04548775f83895c4c6dd1062bf50bac6b7c02896fd456e0
+S -- main.nomi 314 --
+S import std::io
+S import shape.Shape
+S
+S pub struct Tile
+S     side: Int
+S end
+S
+S impl Shape for Tile
+S     fn area(t: Tile) -> Int
+S         t.side * t.side
+S     end
+S end
+S
+S fn main()
+S     t = Tile{side: 4}
+S     io.print(Tile.pick(t, "big", "small"))
+S     io.print(Shape.pick(t, 1, 2))
+S     io.print(Shape.pick(Tile{side: 2}, 1, 2))
+S end
+S
+S -- shape.nomi 140 --
+S pub interface Shape
+S     fn area(s: self) -> Int
+S
+S     fn pick<T>(s: self, a: T, b: T) -> T
+S         if area(s) > 10 then a else b
+S     end
+S end
+S
+S
+T big
+T 1
+T 2
+T
+C TestGenericIfaceDefault_DeclaredInAnotherFile@f0baf324
+A run main.nomi
+E 0
+N 0
+H c37730156494ebcfd04548775f83895c4c6dd1062bf50bac6b7c02896fd456e0
+S -- main.nomi 212 --
+S import std::io
+S import shape.Shape
+S import tiles.Tile
+S
+S fn main()
+S     t = Tile{side: 4}
+S     io.print(Tile.pick(t, "big", "small"))
+S     io.print(Shape.pick(t, 1, 2))
+S     io.print(Shape.pick(Tile{side: 2}, 1, 2))
+S end
+S
+S -- shape.nomi 140 --
+S pub interface Shape
+S     fn area(s: self) -> Int
+S
+S     fn pick<T>(s: self, a: T, b: T) -> T
+S         if area(s) > 10 then a else b
+S     end
+S end
+S
+S -- tiles.nomi 139 --
+S import shape.Shape
+S
+S pub struct Tile
+S     side: Int
+S end
+S
+S impl Shape for Tile
+S     fn area(t: Tile) -> Int
+S         t.side * t.side
+S     end
+S end
+S
+S
+T big
+T 1
+T 2
+T
+C TestGenericIfaceDefault_FrontEndAccepts@e9ab4313
+A run main.nomi
+E 0
+N 0
+H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+S -- main.nomi 363 --
+S pub interface Shape
+S     fn area(s: self) -> Int
+S
+S     fn pick<T>(s: self, a: T, b: T) -> T
+S         if area(s) > 10 then a else b
+S     end
+S end
+S pub struct Tile
+S     side: Int
+S end
+S
+S impl Shape for Tile
+S     fn area(t: Tile) -> Int
+S         t.side * t.side
+S     end
+S end
+S
+S fn main()
+S     _ = Tile.pick(Tile{side: 4}, "big", "small")
+S     _ = Shape.pick(Tile{side: 4}, 1, 2)
+S end
+S
+S
+T
