@@ -10,11 +10,12 @@
 
 use std::io::{ErrorKind, Read};
 use std::sync::{Mutex, MutexGuard, PoisonError};
+use std::time::Duration;
 
 use nomi_num::Int;
 use nomi_rt::{Bytes, Halt, Opaque, Shared, Str, Value};
 
-use crate::ask::{begin, later, Operation, Turn, Wants};
+use crate::ask::{begin, Operation, Turn, Wants};
 use crate::io_error::{answered, reply, settle, text, Did, IoError, CLOSED};
 use crate::value::Answer;
 use crate::writers::{write, Then, Writer, Writing};
@@ -36,9 +37,10 @@ pub(crate) trait Input: Read + Send {
         false
     }
 
-    /// What a read that failed with `WouldBlock` waits for.
+    /// What a read that failed with `WouldBlock` waits for. One that never
+    /// does has nothing to say of it.
     fn wait(&self, _: &mut dyn Context) -> Wants {
-        later()
+        Wants::Time(0)
     }
 
     fn close(&mut self) -> Did<()> {
@@ -446,7 +448,12 @@ impl Reading {
             Got::Failed(error) => Turn::Done(Err(IoError::Made(error))),
             Got::Later => Turn::Wait(match self.buffer.as_ref().map(|b| &b.source) {
                 Some(Source::Machine(input)) => input.wait(cx),
-                _ => later(),
+                // Standard input that another process has made not to block.
+                // Its reads take a worker, and so does the wait.
+                _ => {
+                    cx.input_is_ready(Duration::from_millis(2));
+                    Wants::Time(0)
+                }
             }),
             Got::Ask => Turn::Wait(match self.source() {
                 Some(function @ Value::Function(_)) => Wants::Call(function.clone(), Vec::new()),

@@ -8,10 +8,10 @@
 //! What waits for something outside the program is listed with it
 //! ([`Waiting`]) by the waker of its task ([`Context::waker`]), and is parked
 //! until that wakes it. It is listed before it looks for the last time, so
-//! nothing comes unseen. The pipes of a child process and its end can wake
-//! nobody, and what waits for them looks again a moment later ([`later`]).
+//! nothing comes unseen. What nothing but a thread can wait for has one, which
+//! wakes them ([`Tells`]).
 
-use std::sync::mpsc::{channel, Receiver, TryRecvError};
+use std::sync::mpsc::{sync_channel, Receiver, SyncSender, TryRecvError};
 use std::sync::Mutex;
 use std::task::{Wake, Waker};
 use std::thread::Thread;
@@ -165,15 +165,6 @@ impl Drop for Listed {
     }
 }
 
-/// What an operation waits for that has to look again whether something
-/// outside the program is over. The thread rests for a moment, so that looking
-/// costs little, and then the program's other tasks go on.
-pub(crate) fn later() -> Wants {
-    const MOMENT: Duration = Duration::from_micros(200);
-    std::thread::sleep(MOMENT);
-    Wants::Time(0)
-}
-
 /// An operation, or a part of one, that has got to its end or has to wait.
 pub(crate) enum Turn<T> {
     Done(T),
@@ -230,6 +221,38 @@ pub(crate) fn repeat(
     begin(cx, Repeat(turn))
 }
 
+/// The end of a channel that a thread has. It wakes those who wait at the other
+/// after each value, and when the thread is gone, whatever ended it.
+pub(crate) struct Tells<T> {
+    to: Option<SyncSender<T>>,
+    waiting: Shared<Waiting>,
+}
+
+impl<T> Tells<T> {
+    /// It and the other end, where one value waits while the thread makes the
+    /// next.
+    pub(crate) fn new(waiting: Shared<Waiting>) -> (Tells<T>, Receiver<T>) {
+        let (to, came) = sync_channel(1);
+        let to = Some(to);
+        (Tells { to, waiting }, came)
+    }
+
+    /// Whether anybody can still take it.
+    pub(crate) fn tell(&self, value: T) -> bool {
+        let is_told = self.to.as_ref().is_some_and(|to| to.send(value).is_ok());
+        self.waiting.wake_all();
+        is_told
+    }
+}
+
+impl<T> Drop for Tells<T> {
+    fn drop(&mut self) {
+        // Those who are woken find the channel at its end.
+        self.to = None;
+        self.waiting.wake_all();
+    }
+}
+
 /// Work that waits for the operating system where nothing else can: a thread
 /// of its own does it.
 pub(crate) struct Away<T> {
@@ -237,26 +260,13 @@ pub(crate) struct Away<T> {
     waiting: Shared<Waiting>,
 }
 
-/// Wakes who waits when the thread is gone, whatever ended it.
-struct Leaves(Shared<Waiting>);
-
-impl Drop for Leaves {
-    fn drop(&mut self) {
-        self.0.wake_all();
-    }
-}
-
 impl<T: Send + 'static> Away<T> {
     pub(crate) fn start(work: impl FnOnce() -> T + Send + 'static) -> Result<Away<T>, Halt> {
-        let (send, came) = channel();
         let waiting = Shared::<Waiting>::default();
-        let leaves = Leaves(waiting.clone());
+        let (tells, came) = Tells::new(waiting.clone());
         let thread = std::thread::Builder::new().spawn(move || {
-            // The other end is dropped before this is.
-            let _leaves = leaves;
-            let send = send;
             // Nobody waits for the work of a task that is stopped.
-            let _ = send.send(work());
+            tells.tell(work());
         });
         let failed = |error| Halt::unsupported(format!("no thread to wait on: {error}"));
         thread.map(|_| Away { came, waiting }).map_err(failed)
