@@ -1291,3 +1291,181 @@ fn a_default_reads_only_the_parameters_before_its_own() {
     let text = program("a: Int = b, b: Int = 2");
     assert_eq!(text[0], "main.nomi:1:18: undefined variable 'b'");
 }
+
+#[test]
+fn a_bound_of_an_interface_every_type_has_by_its_shape_makes_no_value_of_it() {
+    let program = |value: &str| {
+        said(&[(
+            "main",
+            &format!(
+                "struct Q\n    a: Int\nend\n\nfn main()\n    x: Equatable = {value}\n    _ = x\nend\n"
+            ),
+        )])
+    };
+    for (value, ty) in [("Q{a: 1}", "Q"), ("(1, Q{a: 1})", "(Int, Q)")] {
+        let want = format!("main.nomi:6:20: type mismatch: expected Equatable, got {ty}");
+        assert_eq!(program(value)[0], want);
+    }
+}
+
+#[test]
+fn a_type_that_the_place_says_whole_is_what_a_field_is_held_to() {
+    let program = |place: &str, given: &str| {
+        said(&[(
+            "main",
+            &format!(
+                "struct Box<T>\n    v: T\nend\n\nfn shown(d: Display) -> String\n    \
+                 Display.to_string(d)\nend\n\nfn floated(f: Float) -> String\n    \
+                 Float.to_string(f)\nend\n\nfn main()\n    b: Box<{place}> = Box{{v: {given}}}\n    \
+                 _ = b\nend\n"
+            ),
+        )])
+    };
+    assert_eq!(program("(Float) -> String", "shown"), [""; 0]);
+    let text = program("(Display) -> String", "floated");
+    assert_eq!(text.len(), 1, "{text:?}");
+    assert!(text[0].starts_with("main.nomi:14:"), "{text:?}");
+}
+
+#[test]
+fn an_impls_function_does_not_take_a_type_that_the_interfaces_embeds() {
+    let text = said(&[(
+        "main",
+        r#"struct Circle
+    r: Int
+end
+
+enum Shape
+    embeds Circle
+    Dot
+end
+
+interface Draw
+    fn draw(v: self, on: Shape) -> Int
+end
+
+struct Pen
+    w: Int
+end
+
+impl Draw for Pen
+    fn draw(p: Pen, on: Circle) -> Int
+        p.w + on.r
+    end
+end
+
+fn main()
+    dbg Draw.draw(Pen{w: 1}, Circle{r: 1})
+end
+"#,
+    )]);
+    assert!(
+        text[0].contains("and Shape may hold a variant other than Circle"),
+        "{text:?}"
+    );
+}
+
+#[test]
+fn a_variant_shaped_like_a_struct_is_no_function() {
+    let program = |value: &str| {
+        said(&[(
+            "main",
+            &format!(
+                "enum Shape\n    Rect {{w: Int}}\n    Dot Int\nend\n\nfn main()\n    f = {value}\n    \
+                 _ = f\nend\n"
+            ),
+        )])
+    };
+    assert_eq!(program("Shape.Dot"), [""; 0]);
+    assert_eq!(
+        program("Shape.Rect"),
+        [
+            "main.nomi:7:15: Shape.Rect is a struct-shaped variant and is not a function value; \
+             build it with Shape.Rect{...} or Shape.Rect({...}), inside a lambda where a function \
+             is needed"
+        ]
+    );
+}
+
+#[test]
+fn an_element_of_a_sets_pattern_is_of_the_sets_type_and_given_once() {
+    let program = |pattern: &str| {
+        said(&[(
+            "main",
+            &format!(
+                "fn run(s: Set<String>) -> Int\n    case s\n        {pattern} -> 1\n        \
+                 _ -> 0\n    end\nend\n\nfn main()\n    dbg run(Set[\"a\"])\nend\n"
+            ),
+        )])
+    };
+    assert_eq!(program(r#"["a", ..]"#), [""; 0]);
+    let text = program("[1, ..]");
+    assert_eq!(
+        text[0],
+        "main.nomi:3:10: set pattern element type mismatch: expected String, got Int"
+    );
+    let text = program(r#"["a", "a", ..]"#);
+    assert_eq!(
+        text[0],
+        "main.nomi:3:15: element `\"a\"` is given twice in this set pattern; test it once"
+    );
+}
+
+#[test]
+fn an_update_builds_no_type_that_has_a_rule_or_is_opaque_elsewhere() {
+    let lib = "pub struct User\n    name: String\nend\n\npub opaque type Admin User end\n\n\
+               pub type Grown User\n    when fn u -> String.length(u.name) > 0\nend\n\n\
+               pub fn admin() -> Admin\n    Admin{name: \"Ada\"}\nend\n";
+    let program = |body: &str| {
+        said(&[
+            ("lib", lib),
+            (
+                "main",
+                &format!("import lib\n\nfn main()\n    _a = {body}\nend\n"),
+            ),
+        ])
+    };
+    let text = program("{..lib.admin(), name: \"x\"}");
+    assert!(
+        text[0].starts_with("main.nomi:4:26: cannot update field 'name' of opaque type 'Admin'"),
+        "{text:?}"
+    );
+    let text = program("{..lib.Grown{name: \"y\"}, name: \"x\"}");
+    assert!(
+        text[0].contains(
+            "an update cannot build a Grown, which is built only through a check of its rule"
+        ),
+        "{text:?}"
+    );
+}
+
+#[test]
+fn an_import_names_no_file_that_its_file_imports() {
+    let leaf = "pub fn one() -> Int\n    1\nend\n";
+    let facade = "import leaf\n\npub fn two() -> Int\n    leaf.one() + 1\nend\n";
+    let main = "import facade.{leaf}\n\nfn main()\n    dbg leaf.one()\nend\n";
+    assert_eq!(
+        said(&[("leaf", leaf), ("facade", facade), ("main", main)]),
+        [
+            "main.nomi:1:16: `leaf` is a file that `facade` imports, not an item it exports; \
+             import `leaf` directly"
+        ]
+    );
+}
+
+#[test]
+fn a_derive_writes_only_stds_interface_of_its_name() {
+    let text = said(&[(
+        "main",
+        "interface ToJson\n    fn to_json(value: self) -> String\nend\n\nstruct User\n    \
+         name: String\nend\n\nderive ToJson for User\n\nfn main() end\n",
+    )]);
+    assert_eq!(
+        text,
+        [
+            "main.nomi:9:8: `derive ToJson for User`: `ToJson` here is the interface this file \
+             declares, and derive writes only std's `ToJson` (`std::json`); to derive std's, \
+             write `derive json.ToJson for User` with `import std::json`"
+        ]
+    );
+}

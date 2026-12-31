@@ -86,7 +86,7 @@ impl<'a> Checker<'_, 'a> {
             if let Some(base) = &x.spread {
                 return self.update(node, x, base);
             }
-            return self.unnamed_struct(node, x, want);
+            return self.unnamed_struct(node, x, want, None);
         };
         let empty = x.fields.is_empty() && x.positional.is_empty() && x.spread.is_none();
         let subject = self.head_subject(head);
@@ -136,7 +136,7 @@ impl<'a> Checker<'_, 'a> {
         if let (Some(target), true) = (self.map_under(whole), empty) {
             return Some(target);
         }
-        self.whole_lit(node, x, whole, want)
+        self.whole_lit(node, x, whole, want, None)
     }
 
     fn head_used(&mut self, head: &'a TypeExpr, variant: Option<DeclId>) {
@@ -157,12 +157,21 @@ impl<'a> Checker<'_, 'a> {
     }
 
     /// A literal of `whole`: a struct, or a `type` or a subtype over one.
-    fn whole_lit(&mut self, node: &'a Node, x: &'a StructLit, whole: TypeId, want: Ty) -> Ty {
+    fn whole_lit(
+        &mut self,
+        node: &'a Node,
+        x: &'a StructLit,
+        whole: TypeId,
+        want: Ty,
+        owner: Option<Name>,
+    ) -> Ty {
         let base = self.base(whole);
         let under = self.inner_of(base);
         let shape = under.map(|x| self.base(x));
+        let decl = self.named(base).map(|x| x.0);
+        let owner = owner.or_else(|| Some(self.name_of(decl?)));
         if let Some(under) = under.filter(|_| shape.is_some_and(|x| self.fields_of(x).is_some())) {
-            let ty = self.unnamed_struct(node, x, Some(under))?;
+            let ty = self.unnamed_struct(node, x, Some(under), owner)?;
             if !self.attempt(Mode::Assign, under, ty) {
                 self.mismatch("type mismatch", node.head.pos, under, ty);
             }
@@ -184,8 +193,15 @@ impl<'a> Checker<'_, 'a> {
         let params = self.program().type_decl(decl).map(|x| x.params.clone());
         let params = params.unwrap_or_default();
         let mut opening = self.opening(&params);
-        for (&var, &arg) in opening.vars.clone().iter().zip(&args) {
-            self.unify(Mode::Same, var, arg);
+        for (i, &arg) in args.iter().enumerate().take(params.len()) {
+            // What the place says whole is what a field is held to.
+            match self.open(arg) {
+                true => self.unify(Mode::Same, opening.vars[i], arg),
+                false => {
+                    opening.vars[i] = self.resolved(arg);
+                    true
+                }
+            };
         }
         // What the place asks for that is not known whole still says how a
         // field is read.
@@ -199,7 +215,7 @@ impl<'a> Checker<'_, 'a> {
                 self.unify(Mode::Same, arg, hint);
             }
         }
-        let owner = LiteralOwner::Type(self.name_of(decl));
+        let owner = LiteralOwner::Type(owner.unwrap_or_else(|| self.name_of(decl)));
         self.fields_lit(node, x, &fields, &mut opening, hints.as_deref(), &owner);
         for (&var, &arg) in opening.vars.clone().iter().zip(&args) {
             if self.open(arg) {
@@ -405,7 +421,13 @@ impl<'a> Checker<'_, 'a> {
     }
 
     /// `{x: 1}`: the struct its place asks for, or a record.
-    fn unnamed_struct(&mut self, node: &'a Node, x: &'a StructLit, want: Ty) -> Ty {
+    fn unnamed_struct(
+        &mut self,
+        node: &'a Node,
+        x: &'a StructLit,
+        want: Ty,
+        owner: Option<Name>,
+    ) -> Ty {
         let base = want.map(|want| self.base(want));
         if let (Some(want), Some(base)) = (want, base) {
             if let &TypeKind::Partial(of) = self.kind(base) {
@@ -421,7 +443,7 @@ impl<'a> Checker<'_, 'a> {
                         return None;
                     }
                     let whole = self.fresh(decl, Some(base))?;
-                    let ty = self.whole_lit(node, x, whole, Some(want))?;
+                    let ty = self.whole_lit(node, x, whole, Some(want), owner)?;
                     let built = self.base(ty);
                     self.note(node.head.id, Step::Target(built));
                     return Some(ty);
@@ -591,6 +613,10 @@ impl<'a> Checker<'_, 'a> {
         if let (Some(whole), Some(first)) = (whole, x.fields.first()) {
             let name = self.intern(&first.name);
             if self.refuse_opaque_field(first.pos, whole, name) {
+                self.updating_all(x);
+                return Some(whole);
+            }
+            if self.refuse_rebuild(first.pos, whole) {
                 self.updating_all(x);
                 return Some(whole);
             }

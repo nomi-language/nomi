@@ -117,7 +117,7 @@ impl<'a> Checker<'_, 'a> {
         }
         let mut pairs = Vec::new();
         for (&param, &var) in of.params.iter().zip(&of.vars) {
-            if self.resolved(var) == var {
+            if self.resolved(var) == var && self.open(var) {
                 let twin = self.twin(param);
                 pairs.push((var, self.program().types.param(twin)));
             }

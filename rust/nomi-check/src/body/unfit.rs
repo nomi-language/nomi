@@ -307,7 +307,7 @@ impl<'a> Checker<'_, 'a> {
 
     /// The enum in `have`, and the type that it embeds and that stands in its
     /// place in `want`.
-    fn narrower(&mut self, want: TypeId, have: TypeId) -> Option<(TypeId, TypeId)> {
+    pub(super) fn narrower(&mut self, want: TypeId, have: TypeId) -> Option<(TypeId, TypeId)> {
         let (want, have) = (self.resolved(want), self.resolved(have));
         if self.program().embeds(have, want) {
             return Some((have, want));

@@ -1094,8 +1094,13 @@ impl<'a> Checker<'_, 'a> {
         for head in &x.heads {
             match item.filter(|_| is_set) {
                 Some(item) => {
-                    if self.set_element(head) {
-                        self.expr_as(head, item);
+                    let have = match self.set_element(head) {
+                        true => self.expr_as(head, item),
+                        false => None,
+                    };
+                    if let Some(have) = have {
+                        let what = Misfit::At("set pattern element type mismatch");
+                        self.must_fit(what, head, item, have);
                     }
                 }
                 None => self.pattern(head, item),

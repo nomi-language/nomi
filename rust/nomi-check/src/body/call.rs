@@ -260,7 +260,7 @@ impl<'a> Checker<'_, 'a> {
     /// known type is a function of `count` arguments, when that is given.
     fn callee_at(&mut self, func: &'a Node, count: Option<usize>) -> Option<Callee<'a>> {
         if let NodeKind::DotVariant(x) = &func.kind {
-            let ty = self.dot_variant(func.head.pos, &x.name);
+            let ty = self.dot_variant(func.head.pos, &x.name, true);
             self.record(func, ty);
             let whole = self.body.expected.map(|x| self.base(x))?;
             let variant = self.variant_named(whole, &x.name)?;

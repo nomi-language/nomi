@@ -545,6 +545,21 @@ pub enum Problem {
         written: Box<str>,
         import: Box<str>,
     },
+    /// A derive that names another interface of the name of one of std's.
+    /// `home` is the module that declares it, unless the file itself does,
+    /// and `std` the one that declares std's.
+    DerivedOther {
+        written: Box<str>,
+        ty: Name,
+        home: Option<Box<str>>,
+        name: Box<str>,
+        std: Box<str>,
+    },
+    /// An import that names a file which `module` imports.
+    ImportedFile {
+        name: Box<str>,
+        module: Box<str>,
+    },
     /// A type each value of which would hold another.
     ValueCycle {
         kind: &'static str,
@@ -1303,6 +1318,29 @@ impl Problem {
             Problem::DerivedOutOfScope { written, import } => {
                 format!("`{written}` is not in scope — import `{import}`")
             }
+            Problem::DerivedOther {
+                written,
+                ty,
+                home,
+                name,
+                std,
+            } => {
+                let ty = program.text(*ty);
+                let home = match home {
+                    Some(home) => format!("`{home}`"),
+                    None => "this file".to_string(),
+                };
+                let alias = std.rsplit("::").next().unwrap_or_default();
+                format!(
+                    "`derive {written} for {ty}`: `{written}` here is the interface {home} \
+                     declares, and derive writes only std's `{name}` (`{std}`); to derive std's, \
+                     write `derive {alias}.{name} for {ty}` with `import {std}`"
+                )
+            }
+            Problem::ImportedFile { name, module } => format!(
+                "`{name}` is a file that `{module}` imports, not an item it exports; import \
+                 `{name}` directly"
+            ),
             Problem::ValueCycle { kind, name, path } => {
                 let name = program.text(*name);
                 let held = path.iter().map(|(of, part)| match part {

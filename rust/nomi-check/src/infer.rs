@@ -830,8 +830,22 @@ impl Infer {
             let Some((interface, _)) = program.as_interface(bound) else {
                 return true;
             };
-            self.implements(program, ty, interface, &mut Vec::new())
+            self.meets(program, ty, interface, &mut Vec::new())
         })
+    }
+
+    /// Whether `ty` is what a bound of `interface` asks for: it implements it,
+    /// or has it by its shape, which makes no value of the interface.
+    fn meets(
+        &mut self,
+        program: &mut Program,
+        ty: TypeId,
+        interface: DeclId,
+        trying: &mut Vec<TypeId>,
+    ) -> bool {
+        let named = !matches!(program.types.kind(ty), TypeKind::Param(_));
+        self.implements(program, ty, interface, trying)
+            || named && program.has_by_shape(ty, program.known.item(interface))
     }
 
     fn parts_do(&mut self, program: &mut Program, parts: Needs, trying: &mut Vec<TypeId>) -> bool {
@@ -882,7 +896,7 @@ impl Infer {
         };
         program.demanded.insert((decl, interface));
         let Some(ids) = program.answers.get(&(decl, interface)).cloned() else {
-            return program.has_by_shape(ty, program.known.item(interface));
+            return false;
         };
         trying.push(ty);
         let found = ids.into_iter().any(|id| {
@@ -898,8 +912,8 @@ impl Infer {
                 let solved = self.resolved(program, var);
                 for bound in program.types.params[param].bounds.clone() {
                     let asked = program.as_interface(bound);
-                    is_for = is_for
-                        && asked.is_none_or(|x| self.implements(program, solved, x.0, trying));
+                    is_for =
+                        is_for && asked.is_none_or(|x| self.meets(program, solved, x.0, trying));
                 }
             }
             self.rollback(before);
