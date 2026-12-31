@@ -25,17 +25,18 @@
 // locales reads, so only a program listing them carries them. Tailorings
 // follow their own fallback chain (the `collation-parent` records).
 // collgen builds the root from
-// internal/cldrgen/data/collation/FractionalUCA_SHORT.txt and each
+// rust/nomi-cldr/data/collation/FractionalUCA_SHORT.txt and each
 // tailoring by compiling CLDR's rules with a port of ICU's
 // CollationBuilder.
 //
 // # Conformance
 //
 // The conformance tests (conformance_test.go) run CLDR's CollationTest
-// files, vendored gzipped in testdata, against the carried root.
+// files, vendored gzipped in rust/nomi-cldr/tests/conformance, against the
+// carried root.
 // internal/cldrgen's TestCollationMatchesICU compares every type with ICU
 // when NOMI_ICU_ORACLE names a build of
-// internal/cldrgen/testdata/icuoracle.c (macOS). It skips three differences
+// rust/nomi-cldr/tests/icuoracle.c (macOS). It skips three differences
 // where Nomi follows UTS #10 and CLDR's conformance files rather than
 // ICU4C: ICU4C's root orders Han by radical and stroke (Nomi by code
 // point); ICU orders a precomposed Turkish `â̧` apart from its NFD form

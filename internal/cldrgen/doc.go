@@ -1,7 +1,7 @@
 // Package cldrgen generates Nomi's locale data from one pinned CLDR release.
 //
-// The source is cldr-json at Release, vendored under data/ with the Unicode
-// license it is published under:
+// The source is cldr-json at Release, vendored under DataDir with the
+// Unicode license it is published under:
 //
 //   - from cldr-core, unchanged: supplemental/plurals.json, ordinals.json,
 //     parentLocales.json, numberingSystems.json and grammaticalFeatures.json
@@ -29,16 +29,16 @@
 // Release, and running `go generate ./internal/cldrfull`.
 // TestGeneratedDataIsCurrent fails while the generated blobs are stale.
 //
-// It writes internal/cldrfull's root.cldr (plural rules, parent locales,
-// numbering-system digits, and ISO 4217 codes with their minor digits) and
-// locales.cldr (every locale's number symbols, decimal, percent and
-// currency patterns, list patterns, grammatical genders and cases, currency
-// symbols and names, calendar names and patterns, available formats,
-// relative-time forms and duration units), in the format
-// internal/cldrdata's comment gives.
+// It writes to OutDir, in the format internal/cldrdata's comment gives:
+// root.cldr (plural rules, parent locales, numbering-system digits, and ISO
+// 4217 codes with their minor digits) and locales.cldr (every locale's number
+// symbols, decimal, percent and currency patterns, list patterns, grammatical
+// genders and cases, currency symbols and names, calendar names and patterns,
+// available formats, relative-time forms and duration units). The crate
+// rust/nomi-cldr writes the same bytes from the same files.
 //
 // The collation data comes from CLDR's source release instead, as
-// cldr-json has none: data/collation holds common/uca/FractionalUCA_SHORT.txt
+// cldr-json has none: collation in DataDir holds common/uca/FractionalUCA_SHORT.txt
 // unchanged and rules.txt, the collation/*.xml rules of the types
 // CollationTypes names (`go run ./internal/cldrgen/extract collation <dir>`
 // over the unpacked CLDR source release). collation.go compiles them with
@@ -46,7 +46,8 @@
 // locale's tailorings (in its section of locales.cldr) and the large
 // Chinese and Korean tailorings (collation-cjk.cldr).
 // TestCollationMatchesICU (icu_test.go) checks the compiled collations
-// against ICU when NOMI_ICU_ORACLE names a build of testdata/icuoracle.c.
+// against ICU when NOMI_ICU_ORACLE names a build of
+// rust/nomi-cldr/tests/icuoracle.c.
 //
 // The plural rules are kept as CLDR writes them, without samples; every one
 // must parse with cldrdata.ParseRule, and every number pattern with

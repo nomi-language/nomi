@@ -1168,6 +1168,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "nomi-cldr"
+version = "0.0.0"
+dependencies = [
+ "nomi-crypto",
+ "nomi-locale",
+ "nomi-text",
+ "serde_json",
+]
+
+[[package]]
 name = "nomi-cli"
 version = "0.0.0"
 dependencies = [

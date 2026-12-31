@@ -21,7 +21,7 @@ import (
 // pair by pair over strings made from the characters its rules name and
 // common Latin letters, and the root order over random strings from all of
 // Unicode. It runs when NOMI_ICU_ORACLE names a build of
-// testdata/icuoracle.c, which links macOS's libicucore (ICU 78, CLDR 48);
+// rust/nomi-cldr/tests/icuoracle.c, which links macOS's libicucore (ICU 78, CLDR 48);
 // it is how a CLDR upgrade checks the rule compiler.
 //
 // Three differences are known and skipped, each Nomi following UTS #10:
@@ -33,7 +33,7 @@ import (
 func TestCollationMatchesICU(t *testing.T) {
 	oracle := os.Getenv("NOMI_ICU_ORACLE")
 	if oracle == "" {
-		t.Skip("set NOMI_ICU_ORACLE to a build of testdata/icuoracle.c")
+		t.Skip("set NOMI_ICU_ORACLE to a build of rust/nomi-cldr/tests/icuoracle.c")
 	}
 	rules, err := ReadCollationRules(vendored)
 	if err != nil {

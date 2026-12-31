@@ -1,6 +1,6 @@
 // Command extract writes the trimmed CLDR files rust/nomi-cldr/data holds
 // from an unpacked cldr-json release, and with `collation` the collation
-// files of data/collation from the unpacked CLDR source release (see
+// files of its collation directory from the unpacked CLDR source release (see
 // collation.go).
 //
 //	go run ./internal/cldrgen/extract <dir>
