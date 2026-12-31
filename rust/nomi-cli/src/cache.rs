@@ -3,8 +3,10 @@
 //!
 //! This command fills the package cache, and keeps the passes of `nomi test` in
 //! `artifacts`, beside what the Go command on the same machine has there
-//! (internal/artifactcache, internal/progcache, internal/stdwasm). `runners`
-//! (internal/runners) and `std` (internal/stdcache) are the Go command's alone.
+//! (internal/artifactcache, internal/progcache, internal/stdwasm). In `runners`
+//! it keeps the engines that it downloads, beside the runners that the Go
+//! command builds (internal/runners). `std` (internal/stdcache) is the Go
+//! command's alone.
 
 use std::fs;
 use std::io;
@@ -12,9 +14,10 @@ use std::path::{Path, PathBuf};
 use std::time::{Duration, SystemTime};
 
 use nomi_cache::artifacts;
+use nomi_cache::runners::{self, RELEASES};
 use nomi_cache::{
-    age, clean, directories_in, foreign_entry, is_hex, mark_pruned, prune_entries, size,
-    user_directory, Pruned, UNUSED,
+    age, clean, directories_in, foreign_entry, is_hex, mark_pruned, prune_entries, size, Pruned,
+    UNUSED,
 };
 use nomi_compile::command::Ended;
 use nomi_project::cache;
@@ -60,17 +63,8 @@ const CACHES: &[Cache] = &[
     },
     Cache {
         name: "runners",
-        variable: "NOMI_RUNNER_CACHE_ROOT",
-        dir: || {
-            let failed = |why| format!("locating user cache dir: {why}");
-            match set("NOMI_RUNNER_CACHE_ROOT") {
-                Some(dir) => Ok(Some(dir)),
-                None => {
-                    let user = user_directory().map_err(failed)?;
-                    Ok(Some(user.join("nomi/builds")))
-                }
-            }
-        },
+        variable: runners::VARIABLE,
+        dir: || runners::root().map(Some),
         foreign: |dir| {
             foreign_entry(dir, &mut |path, name, kind| {
                 let is_named = is_key(name) || name == RELEASES || name.starts_with(TRASH);
@@ -229,8 +223,6 @@ fn in_units(octets: u64) -> String {
     format!("{size:.1} {unit}")
 }
 
-/// The directory of the runners that releases carry, one for each release.
-const RELEASES: &str = "nomi-vm";
 /// What starts the name of a runner's directory that is being removed.
 const TRASH: &str = ".trash-";
 /// The file of a runner's directory that says which compiler it is of. Its

@@ -3,9 +3,10 @@
 
 use std::path::{Path, PathBuf};
 
-use super::build::{engine, host, no_target, target_of, write_whole};
+use super::build::{system, target_of, write_whole};
+use super::engine::{host, suffix, Engine, WASM};
 use super::files::refusal;
-use super::wasi::{self, write_loader};
+use super::wasi::write_loader;
 use super::{is_flag, refused, unknown_flag, Ended, Words};
 
 pub const USAGE: &str =
@@ -17,8 +18,8 @@ const CMD: &str = "nomi build-vm";
 /// Which engine is written.
 #[derive(PartialEq, Eq)]
 enum Of {
-    /// This machine's.
-    Host,
+    /// The one of this system.
+    System(String),
     /// A command of a WASI runtime.
     Wasi,
     /// A module whose host loads a program and calls it.
@@ -57,24 +58,24 @@ fn options(args: &[String]) -> Result<Options, String> {
         }
     }
     let of = match target {
-        Some(x) if is_reactor && x != wasi::TARGET => {
+        Some(x) if is_reactor && x != WASM => {
             return Err(format!("{CMD} --reactor: the reactor is a WASI module, so it builds for wasip1/wasm, not {x}\n{USAGE}"));
         }
         _ if is_reactor => Of::Reactor,
-        Some(x) if x == wasi::TARGET => Of::Wasi,
-        Some(x) if x != host() => return Err(no_target(CMD, &x)),
-        _ => Of::Host,
+        Some(x) if x == WASM => Of::Wasi,
+        Some(x) => Of::System(system(CMD, x)?),
+        None => Of::System(host()),
     };
     if no_network {
         let what = "--no-network: the Rust engine has one build, which has the network where its target does";
         return Err(refused(CMD, what));
     }
-    if compiles && of != Of::Host {
+    if compiles && !matches!(of, Of::System(_)) {
         let what = "--compiler for wasip1/wasm: its modules have no compiler in them";
         return Err(refused(CMD, what));
     }
-    let name = match of {
-        Of::Host => format!("nomi-vm{}", std::env::consts::EXE_SUFFIX),
+    let name = match &of {
+        Of::System(target) => format!("nomi-vm{}", suffix(target)),
         Of::Wasi => "nomi-vm.wasm".to_string(),
         Of::Reactor => "nomi-vm-reactor.wasm".to_string(),
     };
@@ -92,15 +93,12 @@ pub fn build_vm(args: &[String]) -> Ended {
         _ => CMD,
     };
     let own = |why: String| format!("{cmd}: {why}");
-    let octets = match of {
-        Of::Host => {
-            let engine = engine(compiles).map_err(own)?;
-            let octets = std::fs::read(&engine);
-            octets.map_err(|e| own(refusal("open", &engine, &e)))?
-        }
-        Of::Wasi => wasi::ENGINE.read().map_err(own)?,
-        Of::Reactor => wasi::REACTOR.read().map_err(own)?,
+    let engine = match &of {
+        Of::System(target) => Engine::of(target, compiles),
+        Of::Wasi => Engine::wasi(),
+        Of::Reactor => Engine::reactor(),
     };
+    let octets = engine.read().map_err(own)?;
     let dir = out.parent().unwrap_or(Path::new(""));
     if of == Of::Reactor {
         let made = std::fs::create_dir_all(dir);

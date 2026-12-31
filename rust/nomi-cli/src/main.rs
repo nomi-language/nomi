@@ -6,8 +6,7 @@
 //! `nomi-dap` and `nomi-mcp`, and `packages` runs those of
 //! `nomi_project::packages`, and fetches what a program needs before it is
 //! loaded. The others are each in the module of their name, but for `new` and
-//! `init`, which are in `start`. A command that is not here is refused by its
-//! name.
+//! `init`, which are in `start`.
 //!
 //! # Words
 //!
@@ -23,7 +22,8 @@
 //! # What a command loads
 //!
 //! The packages that a project needs are fetched before a command loads it, and
-//! only then, so nothing that is loaded waits for the network. `--offline`
+//! only then, so nothing that is loaded waits for the network. A build fetches
+//! the engine of another platform once the program is compiled. `--offline`
 //! refuses what would have to be fetched.
 //!
 //! # Status
@@ -41,11 +41,12 @@ mod repl;
 mod start;
 mod tool;
 mod types;
+mod upgrade;
 mod version;
 
 use nomi_compile::command::{
-    build, build_vm, check, effects, fmt, is_flag, is_program, on_its_own_stack, refused, run, say,
-    test, unknown_flag, Broken, Ended,
+    build, build_vm, check, effects, fmt, is_flag, is_program, on_its_own_stack, run, say, test,
+    unknown_flag, Broken, Ended,
 };
 use nomi_text::quote::quote;
 use nomi_vm::{write_standard, Standard};
@@ -223,6 +224,13 @@ const COMMANDS: &[Command] = &[
         run: editor::editor,
     },
     Command {
+        name: "upgrade",
+        aliases: &[],
+        usage: upgrade::USAGE,
+        takes: Takes::Words,
+        run: upgrade::upgrade,
+    },
+    Command {
         name: "mcp",
         aliases: &[],
         usage: MCP,
@@ -265,10 +273,7 @@ const DAP: &str = "usage: nomi dap";
 const MCP: &str = "usage: nomi mcp";
 const TERMINAL: &str = "usage: nomi dap-terminal <socket>";
 
-/// The commands of `nomi` that are not here, each with the reason.
-const ABSENT: &[(&str, &str)] = &[("upgrade", "it downloads a release")];
-
-/// What `nomi help` says in Go, with an entry for each command.
+/// What `nomi help` says, with an entry for each command.
 const SUMMARY: &str = include_str!("help.txt");
 
 const OFFLINE: &str = "--offline";
@@ -278,14 +283,6 @@ const SEE_HELP: &str = "run `nomi help` for usage";
 fn find(name: &str) -> Option<&'static Command> {
     let is_it = |x: &&Command| x.name == name || x.aliases.contains(&name);
     COMMANDS.iter().find(is_it)
-}
-
-/// The refusal of the command `name`, when it is one that is not here.
-fn refuse_absent(name: &str) -> Result<(), String> {
-    match ABSENT.iter().find(|x| x.0 == name) {
-        Some((_, why)) => Err(refused("nomi", &format!("`nomi {name}`: {why}"))),
-        None => Ok(()),
-    }
 }
 
 fn main() -> ExitCode {
@@ -331,7 +328,6 @@ fn command(args: &[String]) -> Ended {
         packages::fetch_before_a_load(kept.len() < own.len());
         return (command.run)(&[&kept, rest].concat());
     }
-    refuse_absent(name)?;
     match &**name {
         name if !is_flag(name) && is_program(name) => {
             packages::fetch_before_a_load(false);
@@ -393,9 +389,8 @@ fn unexpected(name: &str, word: &str, usage: &str) -> String {
 
 fn help(args: &[String]) -> Ended {
     match args {
-        [] => write_standard(Standard::Output, summary().as_bytes()),
+        [] => write_standard(Standard::Output, SUMMARY.as_bytes()),
         [name] => {
-            refuse_absent(name)?;
             let Some(command) = find(name) else {
                 let name = quote(name.as_bytes());
                 return Err(format!("nomi help: unknown command {name}\n{SEE_HELP}"));
@@ -405,23 +400,4 @@ fn help(args: &[String]) -> Ended {
         _ => return Err(HELP.to_string()),
     }
     Ok(0)
-}
-
-/// [`SUMMARY`] without the entries of [`ABSENT`]. An entry
-/// starts with its command, further left than the lines that go on with it.
-fn summary() -> String {
-    let mut out = String::new();
-    let mut is_here = true;
-    for line in SUMMARY.split_inclusive('\n') {
-        if let Some(entry) = line.strip_prefix("  nomi ") {
-            let name = entry.split(' ').next().unwrap_or_default();
-            is_here = refuse_absent(name).is_ok();
-        } else if line.starts_with("  --") {
-            is_here = true;
-        }
-        if is_here {
-            out += line;
-        }
-    }
-    out
 }

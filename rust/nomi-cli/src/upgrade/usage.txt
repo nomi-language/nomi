@@ -1,0 +1,11 @@
+usage: nomi upgrade [--check] [<version>]
+
+Replaces this nomi with the latest release, or with the release named, an
+older one too, once the download matches the release's checksums. Then the
+new nomi rewrites the Nomi support of each editor nomi editor install set
+up from another version (it runs nomi editor install for each). --check prints this version, the latest release
+and the editors an upgrade would rewrite, and changes nothing.
+
+A nomi installed by Homebrew or built from source is not replaced: upgrade
+prints the command that updates it, rewrites the editors' support from this
+nomi, and exits 1.

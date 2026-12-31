@@ -5,7 +5,7 @@ use std::fs;
 use std::os::unix::fs::symlink;
 use std::path::{Path, PathBuf};
 
-use nomi_compile::command::build::on_path;
+use nomi_compile::command::on_path;
 
 use super::files::{below, GRAMMAR, HELIX};
 use super::places::{self, marker, read_if_there, Found};

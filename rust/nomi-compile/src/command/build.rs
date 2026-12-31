@@ -1,5 +1,6 @@
 //! `nomi build`: writes a program as an executable, which is the engine's with
-//! the program's image after it (cmd/nomi/build.go).
+//! the program's image after it (cmd/nomi/build.go). `engine` finds the engine
+//! of its target.
 
 use std::fs::File;
 use std::io::Write;
@@ -12,6 +13,7 @@ use nomi_host::is_colored;
 use nomi_text::quote::quote;
 use nomi_vm::{attached_trailer, compiled_head};
 
+use super::engine::{host, suffix, Engine, SYSTEMS, WASM};
 use super::files::{self, shown};
 use super::program::{self, Checked, For, Unmade};
 use super::{is_flag, refused, say, takes_all_calls, unknown_flag, wasi, web};
@@ -24,12 +26,8 @@ pub const USAGE: &str = "usage: nomi build [file|dir] [-o <out>] [--target <os>/
 With no file or directory, it builds the package the current directory is
 in: the one entry point its nomi.toml lists.";
 
-/// What `--allow-unsupported` names. The machine that runs the build lacks
-/// none of them.
+/// What `--allow-unsupported` names. No system lacks any of them.
 const CLASSES: [&str; 5] = ["files", "processes", "network", "connect", "listen"];
-
-/// Names the binary of the engine.
-const ENGINE: &str = "NOMI_ENGINE_BIN";
 
 struct Options {
     path: String,
@@ -41,8 +39,8 @@ struct Options {
 
 /// What a build writes.
 enum Form {
-    /// An executable of this machine.
-    Executable,
+    /// An executable of this system.
+    Executable(String),
     /// A module that a WASI runtime runs.
     Wasi,
     /// A folder for a page, with the folder that `--static` names.
@@ -94,7 +92,6 @@ fn options(args: &[String]) -> Result<Options, String> {
             }
         }
     }
-    let host = host();
     let wrong = match (no_vm, web, folder.is_some(), &target) {
         (true, true, ..) | (true, _, true, _) => {
             format!("nomi build: --no-vm and --web are different outputs; pick one\n{USAGE}")
@@ -104,16 +101,16 @@ fn options(args: &[String]) -> Result<Options, String> {
         (_, true, _, Some(x)) if x != "js/wasm" => {
             format!("nomi build: --web builds for js/wasm, so it cannot take --target {x}")
         }
-        (_, false, _, Some(x)) if *x != host && x != wasi::TARGET => {
-            no_target("nomi build", x)
-        }
         _ => {
             let form = match &target {
                 _ if no_vm => Form::Compiled,
                 _ if web => Form::Web(folder),
                 _ if is_image => Form::Image,
-                Some(x) if x == wasi::TARGET => Form::Wasi,
-                _ => Form::Executable,
+                Some(x) if x == WASM => Form::Wasi,
+                _ => {
+                    let target = target.map(|x| system("nomi build", x)).transpose()?;
+                    Form::Executable(target.unwrap_or_else(host))
+                }
             };
             return Ok(Options {
                 path: path.unwrap_or_else(files::here),
@@ -139,18 +136,19 @@ pub(super) fn target_of(cmd: &str, text: &str) -> Result<String, String> {
     }
 }
 
-/// This machine, in Go's names.
-pub(super) fn host() -> String {
-    format!("{}/{}", nomi_host::os(), nomi_host::arch())
-}
-
-/// The refusal by `cmd` of a target that nothing is built for.
-pub(super) fn no_target(cmd: &str, target: &str) -> String {
-    let why = match target {
-        "js/wasm" => "a page runs what nomi build --web writes, and Node a wasip1/wasm module",
-        _ => "it has the engine of this machine and of WebAssembly, and no other",
-    };
-    refused(cmd, &format!("--target {target}: {why}"))
+/// The system `target` when there is an engine for it, or the refusal by `cmd`.
+pub(super) fn system(cmd: &str, target: String) -> Result<String, String> {
+    if target == host() || SYSTEMS.contains(&&*target) {
+        return Ok(target);
+    }
+    if target == "js/wasm" {
+        let why = "a page runs what nomi build --web writes, and Node a wasip1/wasm module";
+        return Err(refused(cmd, &format!("--target {target}: {why}")));
+    }
+    let all = SYSTEMS.join(", ");
+    Err(format!(
+        "{cmd}: there is no engine for {target}; the targets are {all} and {WASM}"
+    ))
 }
 
 pub fn build(args: &[String]) -> Ended {
@@ -160,8 +158,8 @@ pub fn build(args: &[String]) -> Ended {
         form,
         allowed,
     } = options(args)?;
-    let suffix = match form {
-        Form::Executable => std::env::consts::EXE_SUFFIX,
+    let suffix = match &form {
+        Form::Executable(target) => suffix(target),
         Form::Wasi => ".wasm",
         Form::Compiled => ".nomic",
         Form::Web(_) => "-web",
@@ -177,14 +175,14 @@ pub fn build(args: &[String]) -> Ended {
         return Err(format!("nomi build: {out} is a directory, so the program cannot be written there; name the file to write with -o"));
     }
     let mut is_reactor = false;
-    let made = match form {
+    let made = match &form {
+        Form::Executable(target) => executable_of(&entry, target),
         Form::Wasi => wasi::module_of(&entry, &allowed).map(|(module, is)| {
             is_reactor = is;
             vec![module]
         }),
         Form::Compiled => compiled_of(&entry),
-        Form::Image => image_of(&entry, false).and_then(|x| Ok(vec![bytes_of(&x.0)?])),
-        _ => executable_of(&entry),
+        _ => image_of(&entry, false).and_then(|x| Ok(vec![bytes_of(&x.0)?])),
     };
     let parts = match made {
         Ok(parts) => parts,
@@ -217,29 +215,32 @@ fn compiled_of(entry: &Path) -> Result<Vec<Vec<u8>>, Unmade> {
     Ok(vec![compiled_head(image.len(), compiles), image])
 }
 
-/// The parts of the executable of the program in the file at `entry`.
-fn executable_of(entry: &Path) -> Result<Vec<Vec<u8>>, Unmade> {
+/// The parts of the executable for the system `target` of the program in the
+/// file at `entry`.
+fn executable_of(entry: &Path, target: &str) -> Result<Vec<Vec<u8>>, Unmade> {
     let (image, _) = image_of(entry, false)?;
-    let command = format!("nomi build --target {}", host());
-    if let Some(why) = draws(&command, &image, entry) {
+    let command = format!("nomi build --target {target}");
+    if let Some(why) = draws((&command, target), &image, entry) {
         return Err(why.into());
     }
     // Only the image of a program that uses std::compiler names a root.
     let compiles = !image.image[image.image.root].is_empty();
     let own = |why: String| Unmade::Other(format!("nomi build: {why}"));
     let image = bytes_of(&image)?;
-    let engine = engine(compiles).map_err(own)?;
-    let read = std::fs::read(&engine);
-    let engine = read.map_err(|e| own(files::refusal("open", &engine, &e)))?;
+    let engine = Engine::of(target, compiles).read().map_err(own)?;
     let trailer = attached_trailer(engine.len() as u64, image.len() as u64);
     Ok(vec![engine, image, trailer])
 }
 
 /// The refusal by `command` of the program in the file at `entry` when it
-/// draws, which nothing here can show.
-pub(super) fn draws(command: &str, image: &Compiled, entry: &Path) -> Option<String> {
+/// draws, which no `target` with an executable can show.
+pub(super) fn draws(
+    (command, target): (&str, &str),
+    image: &Compiled,
+    entry: &Path,
+) -> Option<String> {
     let uses = class_uses(&image.image, false, &[Class::Display]);
-    unsupported(command, &host(), &shown(entry), &uses)
+    unsupported(command, target, &shown(entry), &uses)
 }
 
 /// The refusal by `command` of a module for `target` when the program calls
@@ -325,79 +326,6 @@ pub(super) fn write_whole(out: &Path, parts: &[&[u8]], runs: bool) -> std::io::R
     write().inspect_err(|_| {
         let _ = std::fs::remove_file(&beside);
     })
-}
-
-/// The engine's binary, or the one with the compiler, which is beside it.
-pub(super) fn engine(compiles: bool) -> Result<PathBuf, String> {
-    let engine = plain_engine()?;
-    if !compiles {
-        return Ok(engine);
-    }
-    let suffix = std::env::consts::EXE_SUFFIX;
-    let with = engine.with_file_name(format!("nomi-engine-compiler{suffix}"));
-    let absent = || {
-        let (name, dir) = (with.file_name(), with.parent());
-        let name = name.unwrap_or_default().display();
-        let dir = dir.unwrap_or(Path::new("")).display();
-        format!("no {name} in {dir}, which a program that uses std::compiler needs")
-    };
-    Some(&with).filter(|x| runs(x)).cloned().ok_or_else(absent)
-}
-
-/// The engine's binary.
-fn plain_engine() -> Result<PathBuf, String> {
-    let name = format!("nomi-engine{}", std::env::consts::EXE_SUFFIX);
-    found(ENGINE, &name, runs)?
-        .ok_or_else(|| format!("no {name} beside nomi-rs or on PATH; {ENGINE} can name it"))
-}
-
-/// The file `name` that comes with this command, if there is one: the one that
-/// `variable` names in the environment, else the one beside this executable,
-/// else the one on PATH (internal/rustengine).
-pub(super) fn found(
-    variable: &str,
-    name: &str,
-    is_one: fn(&Path) -> bool,
-) -> Result<Option<PathBuf>, String> {
-    if let Some(named) = std::env::var_os(variable).filter(|x| !x.is_empty()) {
-        let named = PathBuf::from(named);
-        return among_path(&named, is_one).map(Some).ok_or_else(|| {
-            let why = match named.components().count() {
-                1 => "executable file not found in $PATH",
-                _ if named.exists() => "permission denied",
-                _ => "no such file or directory",
-            };
-            format!("{variable}={}: {why}", named.display())
-        });
-    }
-    let own = std::env::current_exe().ok();
-    let beside = own.map(|x| x.with_file_name(name)).filter(|x| is_one(x));
-    Ok(beside.or_else(|| among_path(Path::new(name), is_one)))
-}
-
-/// The executable that a shell runs for `name`.
-pub fn on_path(name: &Path) -> Option<PathBuf> {
-    among_path(name, runs)
-}
-
-fn among_path(name: &Path, is_one: fn(&Path) -> bool) -> Option<PathBuf> {
-    if name.components().count() != 1 {
-        return Some(name.to_path_buf()).filter(|x| is_one(x));
-    }
-    let path = std::env::var_os("PATH")?;
-    let mut all = std::env::split_paths(&path).map(|x| x.join(name));
-    all.find(|x| is_one(x))
-}
-
-fn runs(path: &Path) -> bool {
-    #[cfg(unix)]
-    let may = |x: std::fs::Metadata| {
-        use std::os::unix::fs::PermissionsExt;
-        x.is_file() && x.permissions().mode() & 0o111 != 0
-    };
-    #[cfg(not(unix))]
-    let may = |x: std::fs::Metadata| x.is_file();
-    path.metadata().is_ok_and(may)
 }
 
 /// How much of what a `dbg` shows the refusal has.

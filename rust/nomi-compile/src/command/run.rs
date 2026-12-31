@@ -15,7 +15,7 @@ use super::build::draws;
 use super::files::{self, shown};
 use super::program::For;
 use super::watch::watch;
-use super::{is_flag, program, say, takes_all_calls, unknown_flag, web, Ended, Standard};
+use super::{engine, is_flag, program, say, takes_all_calls, unknown_flag, web, Ended, Standard};
 
 pub const USAGE: &str = "usage: nomi run [--profile[=<file>]] [file|dir] [args]
        nomi run --watch [file|dir] [args]
@@ -128,7 +128,7 @@ fn run_in(entry: &Path, host: Host) -> Ended {
         Ok((image, _)) => image,
         Err(why) => return failed(why),
     };
-    if let Some(why) = draws("nomi run", &image, entry) {
+    if let Some(why) = draws(("nomi run", &engine::host()), &image, entry) {
         // A page takes no arguments.
         return match host.standard && host.args.is_empty() {
             true => web::serve::drawing(entry),

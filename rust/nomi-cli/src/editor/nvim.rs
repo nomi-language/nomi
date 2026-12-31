@@ -2,7 +2,7 @@
 
 use std::path::{Path, PathBuf};
 
-use nomi_compile::command::build::on_path;
+use nomi_compile::command::on_path;
 
 use super::files::{below, GRAMMAR, NVIM};
 use super::places::{self, is_there, marker, Found};

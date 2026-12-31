@@ -1382,6 +1382,7 @@ pub(crate) fn get(
                 return Ok(done.map(|exchange| Page {
                     code: u16::try_from(exchange.status).unwrap_or(0),
                     status: String::from_utf8_lossy(&exchange.said).into_owned(),
+                    url: exchange.url.clone(),
                     body: exchange.read.get().map_or(Vec::new(), |x| x.to_vec()),
                 }))
             }

@@ -18,6 +18,8 @@ use crate::version::name;
 pub struct Options {
     /// Says the steps and takes none.
     pub is_dry: bool,
+    /// Replaces an extension of Zed that `nomi` did not write.
+    pub is_forced: bool,
 }
 
 /// An error is why there are no steps.
@@ -25,6 +27,7 @@ pub type Planned = Result<(), String>;
 
 #[derive(Default)]
 pub struct Plan {
+    pub options: Options,
     steps: Vec<Step>,
     /// What the steps leave undone, which is said after them.
     pub undone: Option<String>,
@@ -82,49 +85,61 @@ impl Plan {
     }
 }
 
-/// Takes the steps that `plan` adds, and says each.
+/// Takes the steps that `plan` adds.
 pub fn carry_out(plan: fn(&mut Plan) -> Planned, options: Options) -> Planned {
-    let mut all = Plan::default();
+    let mut all = Plan {
+        options,
+        ..Plan::default()
+    };
     plan(&mut all)?;
-    let tell = |text: &str| say(Standard::Output, text);
-    if all.steps.is_empty() && all.undone.is_none() {
-        tell(&all.nothing);
-        return Ok(());
-    }
-    for step in all.steps {
-        match step {
-            Step::Write(path, _) if options.is_dry => {
-                tell(&format!("would write {}", path.display()));
-            }
-            Step::Remove(path) if options.is_dry => {
-                tell(&format!("would remove {}", path.display()));
-            }
-            Step::Run(line, _) if options.is_dry => tell(&format!("would run {line}")),
-            Step::Write(path, text) => {
-                let dir = path.parent().unwrap_or(&path);
-                fs::create_dir_all(dir).map_err(|x| failed("mkdir", dir, &x))?;
-                fs::write(&path, text).map_err(|x| failed("open", &path, &x))?;
-                tell(&format!("wrote {}", path.display()));
-            }
-            Step::Remove(path) => {
-                let is_dir = path.symlink_metadata().is_ok_and(|x| x.is_dir());
-                let removed = match is_dir {
-                    true => fs::remove_dir_all(&path),
-                    false => fs::remove_file(&path),
-                };
-                removed.map_err(|x| failed("remove", &path, &x))?;
-                tell(&format!("removed {}", path.display()));
-            }
-            Step::Run(line, run) => {
-                tell(&format!("run {line}"));
-                run()?;
+    all.take()
+}
+
+impl Plan {
+    /// Takes the steps, and says each.
+    pub fn take(self) -> Planned {
+        let all = self;
+        let options = all.options;
+        let tell = |text: &str| say(Standard::Output, text);
+        if all.steps.is_empty() && all.undone.is_none() {
+            tell(&all.nothing);
+            return Ok(());
+        }
+        for step in all.steps {
+            match step {
+                Step::Write(path, _) if options.is_dry => {
+                    tell(&format!("would write {}", path.display()));
+                }
+                Step::Remove(path) if options.is_dry => {
+                    tell(&format!("would remove {}", path.display()));
+                }
+                Step::Run(line, _) if options.is_dry => tell(&format!("would run {line}")),
+                Step::Write(path, text) => {
+                    let dir = path.parent().unwrap_or(&path);
+                    fs::create_dir_all(dir).map_err(|x| failed("mkdir", dir, &x))?;
+                    fs::write(&path, text).map_err(|x| failed("open", &path, &x))?;
+                    tell(&format!("wrote {}", path.display()));
+                }
+                Step::Remove(path) => {
+                    let is_dir = path.symlink_metadata().is_ok_and(|x| x.is_dir());
+                    let removed = match is_dir {
+                        true => fs::remove_dir_all(&path),
+                        false => fs::remove_file(&path),
+                    };
+                    removed.map_err(|x| failed("remove", &path, &x))?;
+                    tell(&format!("removed {}", path.display()));
+                }
+                Step::Run(line, run) => {
+                    tell(&format!("run {line}"));
+                    run()?;
+                }
             }
         }
+        if !all.note.is_empty() && !options.is_dry {
+            tell(all.note);
+        }
+        all.undone.map_or(Ok(()), Err)
     }
-    if !all.note.is_empty() && !options.is_dry {
-        tell(all.note);
-    }
-    all.undone.map_or(Ok(()), Err)
 }
 
 pub fn failed(what: &str, path: &Path, why: &io::Error) -> String {

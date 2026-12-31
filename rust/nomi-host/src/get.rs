@@ -17,6 +17,8 @@ pub struct Page {
     pub code: u16,
     /// The code and its words, `404 Not Found`.
     pub status: String,
+    /// Where the last redirect led, which is what was asked for with none.
+    pub url: String,
     pub body: Vec<u8>,
 }
 

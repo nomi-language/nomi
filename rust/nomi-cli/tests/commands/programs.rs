@@ -311,8 +311,21 @@ echo built > "$to"
     ),
     (
         "tools/code",
-        "#!/bin/sh\necho other.one\necho Nomi-Language.nomi\n",
+        r#"#!/bin/sh
+case "$1" in
+--list-extensions) echo other.one; echo Nomi-Language.nomi;;
+--install-extension) echo "code $1 ${2##*/} $3"; while read -r line; do echo "  $line"; done < "$2";;
+*) echo "code $*";;
+esac
+"#,
     ),
+    // The start of an executable for Linux, which is all that a build reads of
+    // the engine that it writes a program into.
+    (
+        "engines/linux_amd64/nomi-engine",
+        "\x7fELF\x02\x01\x01\0\0\0\0\0\0\0\0\0\x02\0\x3e\0 an engine\n",
+    ),
+    ("engines/windows_amd64/nomi-engine.exe", "no engine\n"),
     ("failing/hx", "#!/bin/sh\necho no >&2\nexit 3\n"),
     ("failing/cc", "#!/bin/sh\necho no >&2\nexit 4\n"),
     ("failing/code", "#!/bin/sh\necho nomi-language.nomi\nexit 1\n"),
