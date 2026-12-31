@@ -1,0 +1,184 @@
+# Programs that tests of the Go compiler and engine ran, and what each prints.
+# rust/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 7
+declared-cases 0
+failing 0
+C TestLocallyDetermined_AnnotationSatisfies_Clean@2413111e
+A check main.nomi
+E 1
+N 0
+H 0cc641ea81db6acc8daa862de28dbae233fb21e51ac9bc31a872b91a22935dd3
+S -- main.nomi 123 --
+S fn empty<T>(_capacity: Int) -> List<T>
+S   []
+S end
+S fn main() -> Unit
+S   xs: List<Int> = empty(4)
+S   r = List.concat(xs, [5])
+S end
+S
+T --- stderr ---
+T error: binding 'r' is never read
+T  --> main.nomi:6:3
+T   |
+T 6 |   r = List.concat(xs, [5])
+T   |   ^
+T   = help: prefix it with '_' if the value is intentionally ignored
+T
+C TestLocallyDetermined_ConcreteRHS_Clean@a4a665c4
+A check main.nomi
+E 1
+N 0
+H 5a46f710a4a785f14c150d1afe1d16b3ef554cc8c9ba9a70e7e68eac6d0bb9e5
+S -- main.nomi 57 --
+S fn main() -> Unit
+S   x = 5
+S   xs = [1, 2, 3]
+S   s = "hi"
+S end
+S
+T --- stderr ---
+T error: binding 'x' is never read
+T  --> main.nomi:2:3
+T   |
+T 2 |   x = 5
+T   |   ^
+T   = help: prefix it with '_' if the value is intentionally ignored
+T
+T error: binding 'xs' is never read
+T  --> main.nomi:3:3
+T   |
+T 3 |   xs = [1, 2, 3]
+T   |   ^^
+T   = help: prefix it with '_' if the value is intentionally ignored
+T
+T error: binding 's' is never read
+T  --> main.nomi:4:3
+T   |
+T 4 |   s = "hi"
+T   |   ^
+T   = help: prefix it with '_' if the value is intentionally ignored
+T
+C TestLocallyDetermined_EmptyList_Rejected@b031e759
+A check main.nomi
+E 1
+N 0
+H 1db401ddb644ac15eb97c29d0d1f3ddf14e3d3f3a67915ce373a8e4805bae59c
+S -- main.nomi 31 --
+S fn main() -> Unit
+S   xs = []
+S end
+S
+T --- stderr ---
+T error: binding 'xs' is never read
+T  --> main.nomi:2:3
+T   |
+T 2 |   xs = []
+T   |   ^^
+T   = help: prefix it with '_' if the value is intentionally ignored
+T
+T error: binding 'xs' type is not locally determined: it has unsolved type parameter(s) — add an annotation (`xs: T = …`) or a type argument (`f<T>(…)`)
+T  --> main.nomi:2:3
+T   |
+T 2 |   xs = []
+T   |   ^^
+T
+C TestLocallyDetermined_ForwardUseDoesNotRescue@fdaca90e
+A check main.nomi
+E 1
+N 0
+H 66e9d726ae198089266253969f4d23c4678f3297ae94e99287bd965622ac4917
+S -- main.nomi 112 --
+S fn empty<T>(_capacity: Int) -> List<T>
+S   []
+S end
+S fn main() -> Unit
+S   xs = empty(4)
+S   r = List.concat(xs, [5])
+S end
+S
+T --- stderr ---
+T error: binding 'r' is never read
+T  --> main.nomi:6:3
+T   |
+T 6 |   r = List.concat(xs, [5])
+T   |   ^
+T   = help: prefix it with '_' if the value is intentionally ignored
+T
+T error: binding 'xs' type is not locally determined: it has unsolved type parameter(s) — add an annotation (`xs: T = …`) or a type argument (`f<T>(…)`)
+T  --> main.nomi:5:3
+T   |
+T 5 |   xs = empty(4)
+T   |   ^^
+T
+C TestLocallyDetermined_OnceUndetermined_Rejected@f42fbdf4
+A check main.nomi
+E 1
+N 0
+H 71f43b753547f14667f59098ad8d0cf8fa2ded777b29af0713810581bce8ebad
+S -- main.nomi 92 --
+S fn empty<T>(_capacity: Int) -> List<T>
+S   []
+S end
+S once shared = empty(1)
+S fn main() -> Unit end
+S
+T --- stderr ---
+T error: binding 'shared' type is not locally determined: it has unsolved type parameter(s) — add an annotation (`shared: T = …`) or a type argument (`f<T>(…)`)
+T  --> main.nomi:4:6
+T   |
+T 4 | once shared = empty(1)
+T   |      ^^^^^^
+T
+C TestLocallyDetermined_TurbofishSatisfies_Clean@3ffb13d3
+A check main.nomi
+E 1
+N 0
+H 0cc641ea81db6acc8daa862de28dbae233fb21e51ac9bc31a872b91a22935dd3
+S -- main.nomi 117 --
+S fn empty<T>(_capacity: Int) -> List<T>
+S   []
+S end
+S fn main() -> Unit
+S   xs = empty<Int>(4)
+S   r = List.concat(xs, [5])
+S end
+S
+T --- stderr ---
+T error: binding 'r' is never read
+T  --> main.nomi:6:3
+T   |
+T 6 |   r = List.concat(xs, [5])
+T   |   ^
+T   = help: prefix it with '_' if the value is intentionally ignored
+T
+C TestLocallyDetermined_UnannotatedReturnOnlyParam_Rejected@527f38fd
+A check main.nomi
+E 1
+N 0
+H 48a6b4adbde62f3d1f987c4c7a3fb6f8b92f47c1a016bb9c4e94cdbc6e8ab648
+S -- main.nomi 85 --
+S fn empty<T>(_capacity: Int) -> List<T>
+S   []
+S end
+S fn main() -> Unit
+S   xs = empty(4)
+S end
+S
+T --- stderr ---
+T error: binding 'xs' is never read
+T  --> main.nomi:5:3
+T   |
+T 5 |   xs = empty(4)
+T   |   ^^
+T   = help: prefix it with '_' if the value is intentionally ignored
+T
+T error: binding 'xs' type is not locally determined: it has unsolved type parameter(s) — add an annotation (`xs: T = …`) or a type argument (`f<T>(…)`)
+T  --> main.nomi:5:3
+T   |
+T 5 |   xs = empty(4)
+T   |   ^^
+T

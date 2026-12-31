@@ -1,0 +1,610 @@
+# Programs that tests of the Go compiler and engine ran, and what each prints.
+# rust/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 16
+declared-cases 0
+failing 0
+C TestIterNarrow_ACollectionIsAnIter@6bbb49dd
+A check main.nomi
+E 0
+N 0
+H 0586e7363b68ba08caca2bbea55dd075fccbdd089d2b14904b8ad85dd3afb0f9
+S -- main.nomi 847 --
+S interface Area
+S   fn area(a: self) -> Int
+S end
+S
+S struct Sq
+S   side: Int
+S end
+S
+S impl Area for Sq
+S   fn area(s: Sq) -> Int
+S     s.side
+S   end
+S end
+S
+S struct Holder
+S   xs: Iter<Int>
+S end
+S
+S fn total(xs: Iter<Int>) -> Int
+S   Iter.count(xs)
+S end
+S
+S fn bounded<I>(xs: I) -> Int where I: Iter<Int>
+S   Iter.count(xs)
+S end
+S
+S fn as_iter() -> Iter<Int>
+S   [1, 2, 3]
+S end
+S
+S fn as_area() -> Area
+S   Sq{side: 2}
+S end
+S
+S fn main()
+S   _ = total([1, 2])
+S   _ = [1, 2] |> total()
+S   _ = total(Set[1, 2])
+S   _ = bounded([3, 4])
+S   d: Iter<Int> = [5]
+S   _ = d
+S   _ = Holder{xs: [1]}
+S   areas: List<Area> = [Sq{side: 1}, Sq{side: 3}]
+S   _ = areas |> Iter.map(fn a -> Area.area(a)) |> Iter.to_list()
+S   _ = Area.area(as_area())
+S   xs: List<Int> = as_iter() |> Iter.to_list()
+S   _ = xs
+S   pick = if Iter.count(d) > 0 then as_iter() else [9]
+S   _ = total(pick)
+S   ys: List<Iter<Int>> = [[1], as_iter()]
+S   _ = ys
+S end
+S
+S
+T ok main.nomi
+T --- stderr ---
+T warning: `I` is used only as the type of `xs`, under one bound: write `xs: Iter<Int>`
+T   --> main.nomi:23:12
+T    |
+T 23 | fn bounded<I>(xs: I) -> Int where I: Iter<Int>
+T    |            ^
+T    = help: a parameter of type Iter<Int> takes a value of any implementor, as `I` does; keep `I` when the caller's type matters past the call
+T
+C TestIterNarrow_AnInterfaceIsNotItsImplementer@04d9b95a
+A check main.nomi
+E 1
+N 0
+H 169d623732a39ff156908ff19d7bd64fea188b0e80c9a96663d0ce6b8dd278fd
+S -- main.nomi 212 --
+S interface Area
+S   fn area(a: self) -> Int
+S end
+S
+S struct Sq
+S   side: Int
+S end
+S
+S impl Area for Sq
+S   fn area(s: Sq) -> Int
+S     s.side
+S   end
+S end
+S
+S fn some() -> Area
+S   Sq{side: 1}
+S end
+S
+S fn main()
+S   s: Sq = some()
+S   _ = s
+S end
+S
+S
+T --- stderr ---
+T error: type mismatch: expected Sq, got Area
+T   --> main.nomi:20:11
+T    |
+T 20 |   s: Sq = some()
+T    |           ^^^^^^
+T
+C TestIterNarrow_EveryPositionRefusesTheIter@0620c3e2
+A check main.nomi
+E 1
+N 0
+H e515b428e821bfc625b8cd78fcd40b5ccb2687e9af4b19f67467f6da78720421
+S -- main.nomi 206 --
+S struct Box
+S   xs: List<Int>
+S end
+S
+S fn it() -> Iter<Int>
+S   [1, 2]
+S end
+S
+S fn take(xs: List<Int>) -> Int
+S   Iter.count(xs)
+S end
+S
+S fn gen<T>(xs: List<T>) -> Int
+S   Iter.count(xs)
+S end
+S
+S fn main()
+S   _ = it() |> take()
+S end
+S
+S
+T --- stderr ---
+T error: `take` takes a List<Int> as its first argument, but the pipe passes an Iter<Int>
+T   --> main.nomi:18:15
+T    |
+T 18 |   _ = it() |> take()
+T    |               ^^^^
+T    = help: an Iter is not a collection; collect it into one with `|> Iter.to_list()`
+T    = note: the piped value is an Iter<Int>: main.nomi:18:7
+T
+C TestIterNarrow_EveryPositionRefusesTheIter@0d67f85e
+A check main.nomi
+E 1
+N 0
+H cab2f6a42bbcb6d6b7f8ca467ddfb55c305149c14676d984ad0151a0cd915044
+S -- main.nomi 205 --
+S struct Box
+S   xs: List<Int>
+S end
+S
+S fn it() -> Iter<Int>
+S   [1, 2]
+S end
+S
+S fn take(xs: List<Int>) -> Int
+S   Iter.count(xs)
+S end
+S
+S fn gen<T>(xs: List<T>) -> Int
+S   Iter.count(xs)
+S end
+S
+S fn main()
+S   _ = Box{xs: it()}
+S end
+S
+S
+T --- stderr ---
+T error: field 'xs' of Box: expected List<Int>, got Iter<Int>
+T   --> main.nomi:18:15
+T    |
+T 18 |   _ = Box{xs: it()}
+T    |               ^^^^
+T    = help: an Iter is not a collection; collect it into one with `|> Iter.to_list()`
+T
+C TestIterNarrow_EveryPositionRefusesTheIter@4ae8a981
+A check main.nomi
+E 1
+N 0
+H ee6ee80d4e609901eef3e40732ecbc0e1829298afc3a6887b5e7d62753c7bfa5
+S -- main.nomi 235 --
+S struct Box
+S   xs: List<Int>
+S end
+S
+S fn it() -> Iter<Int>
+S   [1, 2]
+S end
+S
+S fn take(xs: List<Int>) -> Int
+S   Iter.count(xs)
+S end
+S
+S fn gen<T>(xs: List<T>) -> Int
+S   Iter.count(xs)
+S end
+S
+S fn get() -> Map<Int, Int>
+S   [(1, 2)] |> Iter.map(fn p -> p)
+S end
+S
+S
+T --- stderr ---
+T error: return type mismatch: expected Map<Int, Int>, got Iter<(Int, Int)>
+T   --> main.nomi:18:3
+T    |
+T 18 |   [(1, 2)] |> Iter.map(fn p -> p)
+T    |   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+T    = help: an Iter is not a collection; collect it into one with `|> Iter.to_map()`
+T    = note: the return type is declared here: main.nomi:17:13
+T
+C TestIterNarrow_EveryPositionRefusesTheIter@5e2aed2d
+A check main.nomi
+E 1
+N 0
+H 714c7801db2ea6f692d9e43f729170fe56585e500b67e4540eb508309f728181
+S -- main.nomi 226 --
+S struct Box
+S   xs: List<Int>
+S end
+S
+S fn it() -> Iter<Int>
+S   [1, 2]
+S end
+S
+S fn take(xs: List<Int>) -> Int
+S   Iter.count(xs)
+S end
+S
+S fn gen<T>(xs: List<T>) -> Int
+S   Iter.count(xs)
+S end
+S
+S once xs: List<Int> = [1, 2] |> Iter.map(fn x -> x + 1)
+S
+S
+T --- stderr ---
+T error: type mismatch: expected List<Int>, got Iter<Int>
+T   --> main.nomi:17:22
+T    |
+T 17 | once xs: List<Int> = [1, 2] |> Iter.map(fn x -> x + 1)
+T    |                      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+T    = help: an Iter is not a collection; collect it into one with `|> Iter.to_list()`
+T
+C TestIterNarrow_EveryPositionRefusesTheIter@61ef75bb
+A check main.nomi
+E 1
+N 0
+H bdf16cd3dd12614790343bffc1758083fa7a870851bb4c5b5afe183eb6ae1b8b
+S -- main.nomi 215 --
+S struct Box
+S   xs: List<Int>
+S end
+S
+S fn it() -> Iter<Int>
+S   [1, 2]
+S end
+S
+S fn take(xs: List<Int>) -> Int
+S   Iter.count(xs)
+S end
+S
+S fn gen<T>(xs: List<T>) -> Int
+S   Iter.count(xs)
+S end
+S
+S fn main()
+S   a: List<Int> = it()
+S   _ = a
+S end
+S
+S
+T --- stderr ---
+T error: type mismatch: expected List<Int>, got Iter<Int>
+T   --> main.nomi:18:18
+T    |
+T 18 |   a: List<Int> = it()
+T    |                  ^^^^
+T    = help: an Iter is not a collection; collect it into one with `|> Iter.to_list()`
+T
+C TestIterNarrow_EveryPositionRefusesTheIter@8eb18c5d
+A check main.nomi
+E 1
+N 0
+H ebf70538f3395dcf2abd371344ec26ddfab6103a8928e5bd347577f82b76fa30
+S -- main.nomi 202 --
+S struct Box
+S   xs: List<Int>
+S end
+S
+S fn it() -> Iter<Int>
+S   [1, 2]
+S end
+S
+S fn take(xs: List<Int>) -> Int
+S   Iter.count(xs)
+S end
+S
+S fn gen<T>(xs: List<T>) -> Int
+S   Iter.count(xs)
+S end
+S
+S fn main()
+S   _ = take(it())
+S end
+S
+S
+T --- stderr ---
+T error: argument 1: expected List<Int>, got Iter<Int>
+T   --> main.nomi:18:12
+T    |
+T 18 |   _ = take(it())
+T    |            ^^^^
+T    = help: an Iter is not a collection; collect it into one with `|> Iter.to_list()`
+T
+C TestIterNarrow_EveryPositionRefusesTheIter@9848bb4d
+A check main.nomi
+E 1
+N 0
+H fa305ae17a42a53bb12291c1c466d6d6eb3e84d2441cd106bee2a45f804338bd
+S -- main.nomi 225 --
+S struct Box
+S   xs: List<Int>
+S end
+S
+S fn it() -> Iter<Int>
+S   [1, 2]
+S end
+S
+S fn take(xs: List<Int>) -> Int
+S   Iter.count(xs)
+S end
+S
+S fn gen<T>(xs: List<T>) -> Int
+S   Iter.count(xs)
+S end
+S
+S fn main()
+S   xs: List<List<Int>> = [it()]
+S   _ = xs
+S end
+S
+S
+T --- stderr ---
+T error: list element type mismatch: expected List<Int>, got Iter<Int>
+T   --> main.nomi:18:26
+T    |
+T 18 |   xs: List<List<Int>> = [it()]
+T    |                          ^^^^
+T    = help: an Iter is not a collection; collect it into one with `|> Iter.to_list()`
+T
+C TestIterNarrow_EveryPositionRefusesTheIter@9924477b
+A check main.nomi
+E 1
+N 0
+H d556c825abbbf7ef25f9e43985f8dcf64a4b7861b70f213b68b1e60df869aae2
+S -- main.nomi 233 --
+S struct Box
+S   xs: List<Int>
+S end
+S
+S fn it() -> Iter<Int>
+S   [1, 2]
+S end
+S
+S fn take(xs: List<Int>) -> Int
+S   Iter.count(xs)
+S end
+S
+S fn gen<T>(xs: List<T>) -> Int
+S   Iter.count(xs)
+S end
+S
+S fn get() -> List<Int>
+S   [1, 2] |> Iter.map(fn x -> x + 1)
+S end
+S
+S
+T --- stderr ---
+T error: return type mismatch: expected List<Int>, got Iter<Int>
+T   --> main.nomi:18:3
+T    |
+T 18 |   [1, 2] |> Iter.map(fn x -> x + 1)
+T    |   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+T    = help: an Iter is not a collection; collect it into one with `|> Iter.to_list()`
+T    = note: the return type is declared here: main.nomi:17:13
+T
+C TestIterNarrow_EveryPositionRefusesTheIter@a05121db
+A check main.nomi
+E 1
+N 0
+H a7e8595f85a47c85670771b73b89c3c9acefe18ddfb147c1264eddc019d2b37c
+S -- main.nomi 205 --
+S struct Box
+S   xs: List<Int>
+S end
+S
+S fn it() -> Iter<Int>
+S   [1, 2]
+S end
+S
+S fn take(xs: List<Int>) -> Int
+S   Iter.count(xs)
+S end
+S
+S fn gen<T>(xs: List<T>) -> Int
+S   Iter.count(xs)
+S end
+S
+S fn main()
+S   _ = it() |> gen()
+S end
+S
+S
+T --- stderr ---
+T error: `gen` takes a List<T> as its first argument, but the pipe passes an Iter<Int>
+T   --> main.nomi:18:15
+T    |
+T 18 |   _ = it() |> gen()
+T    |               ^^^
+T    = help: an Iter is not a collection; collect it into one with `|> Iter.to_list()`
+T    = note: the piped value is an Iter<Int>: main.nomi:18:7
+T
+C TestIterNarrow_EveryPositionRefusesTheIter@c94b852a
+A check main.nomi
+E 1
+N 0
+H 1dce52bd4d7db6f61eac0e38a31302f99191bafaab3683cf315f4c5267eaf766
+S -- main.nomi 209 --
+S struct Box
+S   xs: List<Int>
+S end
+S
+S fn it() -> Iter<Int>
+S   [1, 2]
+S end
+S
+S fn take(xs: List<Int>) -> Int
+S   Iter.count(xs)
+S end
+S
+S fn gen<T>(xs: List<T>) -> Int
+S   Iter.count(xs)
+S end
+S
+S fn main()
+S   n: Int = it()
+S   _ = n
+S end
+S
+S
+T --- stderr ---
+T error: type mismatch: expected Int, got Iter<Int>
+T   --> main.nomi:18:12
+T    |
+T 18 |   n: Int = it()
+T    |            ^^^^
+T
+C TestIterNarrow_EveryPositionRefusesTheIter@d9c0392e
+A check main.nomi
+E 1
+N 0
+H 46bd7514e1e6147243063ba201bdbc66ac2f5e22ee36c61823148cc011d5bbd3
+S -- main.nomi 201 --
+S struct Box
+S   xs: List<Int>
+S end
+S
+S fn it() -> Iter<Int>
+S   [1, 2]
+S end
+S
+S fn take(xs: List<Int>) -> Int
+S   Iter.count(xs)
+S end
+S
+S fn gen<T>(xs: List<T>) -> Int
+S   Iter.count(xs)
+S end
+S
+S fn main()
+S   _ = gen(it())
+S end
+S
+S
+T --- stderr ---
+T error: argument 1: expected List<T>, got Iter<Int>
+T   --> main.nomi:18:11
+T    |
+T 18 |   _ = gen(it())
+T    |           ^^^^
+T    = help: an Iter is not a collection; collect it into one with `|> Iter.to_list()`
+T
+C TestIterNarrow_EveryPositionRefusesTheIter@e09c72f8
+A check main.nomi
+E 1
+N 0
+H a270e835b40a0d58e32b402889d16a37cea9c102bc45982938e9ef5d1513aaf8
+S -- main.nomi 211 --
+S struct Box
+S   xs: List<Int>
+S end
+S
+S fn it() -> Iter<Int>
+S   [1, 2]
+S end
+S
+S fn take(xs: List<Int>) -> Int
+S   Iter.count(xs)
+S end
+S
+S fn gen<T>(xs: List<T>) -> Int
+S   Iter.count(xs)
+S end
+S
+S fn get() -> List<Int>
+S   return it()
+S end
+S
+S
+T --- stderr ---
+T error: return type mismatch: expected List<Int>, got Iter<Int>
+T   --> main.nomi:18:10
+T    |
+T 18 |   return it()
+T    |          ^^^^
+T    = help: an Iter is not a collection; collect it into one with `|> Iter.to_list()`
+T
+C TestIterNarrow_EveryPositionRefusesTheIter@e64c3009
+A check main.nomi
+E 1
+N 0
+H bc8856338087dbf524e9759f34d8f74761c041fc53b609b0fa8712c64e10eb94
+S -- main.nomi 203 --
+S struct Box
+S   xs: List<Int>
+S end
+S
+S fn it() -> Iter<Int>
+S   [1, 2]
+S end
+S
+S fn take(xs: List<Int>) -> Int
+S   Iter.count(xs)
+S end
+S
+S fn gen<T>(xs: List<T>) -> Int
+S   Iter.count(xs)
+S end
+S
+S fn get() -> Set<Int>
+S   it()
+S end
+S
+S
+T --- stderr ---
+T error: return type mismatch: expected Set<Int>, got Iter<Int>
+T   --> main.nomi:18:3
+T    |
+T 18 |   it()
+T    |   ^^^^
+T    = help: an Iter is not a collection; collect it into one with `|> Iter.to_set()`
+T    = note: the return type is declared here: main.nomi:17:13
+T
+C TestIterNarrow_EveryPositionRefusesTheIter@feea16ba
+A check main.nomi
+E 1
+N 0
+H ea79db9402a3f00455187fb18e7dd58070a1a22863ba410a9f58349295a24ffc
+S -- main.nomi 206 --
+S struct Box
+S   xs: List<Int>
+S end
+S
+S fn it() -> Iter<Int>
+S   [1, 2]
+S end
+S
+S fn take(xs: List<Int>) -> Int
+S   Iter.count(xs)
+S end
+S
+S fn gen<T>(xs: List<T>) -> Int
+S   Iter.count(xs)
+S end
+S
+S fn get() -> Vector<Int>
+S   it()
+S end
+S
+S
+T --- stderr ---
+T error: return type mismatch: expected Vector<Int>, got Iter<Int>
+T   --> main.nomi:18:3
+T    |
+T 18 |   it()
+T    |   ^^^^
+T    = help: an Iter is not a collection; collect it into one with `|> Iter.to_vector()`
+T    = note: the return type is declared here: main.nomi:17:13
+T

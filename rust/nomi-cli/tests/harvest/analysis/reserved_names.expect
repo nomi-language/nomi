@@ -1,0 +1,3006 @@
+# Programs that tests of the Go compiler and engine ran, and what each prints.
+# rust/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 152
+declared-cases 0
+failing 0
+C TestCheckReservedTypeName_BroadenedSetFromPrelude@12f3a6bb
+A check main.nomi
+E 1
+N 0
+H 669e746218886a1373342317cc33b1b84b1caaf1f85e521e9c868dc5f49fe957
+S -- main.nomi 59 --
+S pub struct Hashable
+S     x: Int
+S end
+S
+S fn main()
+S     Unit
+S end
+S
+S
+T --- stderr ---
+T error: type name 'Hashable' is reserved by the language and cannot be redeclared as a struct; pick a different name (e.g. `struct MyHashable`)
+T  --> main.nomi:1:12
+T   |
+T 1 | pub struct Hashable
+T   |            ^^^^^^^^
+T
+C TestCheckReservedTypeName_BroadenedSetFromPrelude@31cf5d3d
+A check main.nomi
+E 1
+N 0
+H b9ec5bfc529499a70d4d30d9018743c4d1d6ee496bfe1d1d0a0c88fb4925c92c
+S -- main.nomi 55 --
+S pub struct True
+S     x: Int
+S end
+S
+S fn main()
+S     Unit
+S end
+S
+S
+T --- stderr ---
+T error: type name 'True' is reserved by the language and cannot be redeclared as a struct; pick a different name (e.g. `struct MyTrue`)
+T  --> main.nomi:1:12
+T   |
+T 1 | pub struct True
+T   |            ^^^^
+T
+C TestCheckReservedTypeName_BroadenedSetFromPrelude@35d608e8
+A check main.nomi
+E 1
+N 0
+H 1577db494c3180200467e54c06cd83a984ef11d3e1d5cb7e122b3ccc87efe394
+S -- main.nomi 59 --
+S pub struct Ordering
+S     x: Int
+S end
+S
+S fn main()
+S     Unit
+S end
+S
+S
+T --- stderr ---
+T error: type name 'Ordering' is reserved by the language and cannot be redeclared as a struct; pick a different name (e.g. `struct MyOrdering`)
+T  --> main.nomi:1:12
+T   |
+T 1 | pub struct Ordering
+T   |            ^^^^^^^^
+T
+C TestCheckReservedTypeName_BroadenedSetFromPrelude@3be34529
+A check main.nomi
+E 1
+N 0
+H 8dd3b329cd526385b9a88fbb6d6359512922243860ab9c31c7f9176394662265
+S -- main.nomi 57 --
+S pub struct Vector
+S     x: Int
+S end
+S
+S fn main()
+S     Unit
+S end
+S
+S
+T --- stderr ---
+T error: type name 'Vector' is reserved by the language and cannot be redeclared as a struct; pick a different name (e.g. `struct MyVector`)
+T  --> main.nomi:1:12
+T   |
+T 1 | pub struct Vector
+T   |            ^^^^^^
+T
+C TestCheckReservedTypeName_BroadenedSetFromPrelude@413d0989
+A check main.nomi
+E 1
+N 0
+H 8786a634669ca27fb0f567346746c75e690e0c0bdc1370d5ee174586fc212c9f
+S -- main.nomi 57 --
+S pub struct Option
+S     x: Int
+S end
+S
+S fn main()
+S     Unit
+S end
+S
+S
+T --- stderr ---
+T error: type name 'Option' is reserved by the language and cannot be redeclared as a struct; pick a different name (e.g. `struct MyOption`)
+T  --> main.nomi:1:12
+T   |
+T 1 | pub struct Option
+T   |            ^^^^^^
+T
+C TestCheckReservedTypeName_BroadenedSetFromPrelude@4aeef8d5
+A check main.nomi
+E 1
+N 0
+H a6ee3e128fb972cfa417d4369583c98dc5b329b231210badc3f15970176ba655
+S -- main.nomi 56 --
+S pub struct False
+S     x: Int
+S end
+S
+S fn main()
+S     Unit
+S end
+S
+S
+T --- stderr ---
+T error: type name 'False' is reserved by the language and cannot be redeclared as a struct; pick a different name (e.g. `struct MyFalse`)
+T  --> main.nomi:1:12
+T   |
+T 1 | pub struct False
+T   |            ^^^^^
+T
+C TestCheckReservedTypeName_BroadenedSetFromPrelude@4e11c9b9
+A check main.nomi
+E 1
+N 0
+H 9d25a0201303abd516ea1f99d173c387da6200920b4530d8feb787047642bc7d
+S -- main.nomi 57 --
+S pub struct String
+S     x: Int
+S end
+S
+S fn main()
+S     Unit
+S end
+S
+S
+T --- stderr ---
+T error: type name 'String' is reserved by the language and cannot be redeclared as a struct; pick a different name (e.g. `struct MyString`)
+T  --> main.nomi:1:12
+T   |
+T 1 | pub struct String
+T   |            ^^^^^^
+T
+C TestCheckReservedTypeName_BroadenedSetFromPrelude@5b5d5b2f
+A check main.nomi
+E 1
+N 0
+H dd3070d156a54684b4649d0bde2845b1741d075c3adecb4639f18fb969cee251
+S -- main.nomi 60 --
+S pub struct Equatable
+S     x: Int
+S end
+S
+S fn main()
+S     Unit
+S end
+S
+S
+T --- stderr ---
+T error: type name 'Equatable' is reserved by the language and cannot be redeclared as a struct; pick a different name (e.g. `struct MyEquatable`)
+T  --> main.nomi:1:12
+T   |
+T 1 | pub struct Equatable
+T   |            ^^^^^^^^^
+T
+C TestCheckReservedTypeName_BroadenedSetFromPrelude@684ff171
+A check main.nomi
+E 1
+N 0
+H ddecc0b781c72eaa452ac032514b5617c6dd0f01270659207746ac6409ba3db5
+S -- main.nomi 61 --
+S pub struct Infallible
+S     x: Int
+S end
+S
+S fn main()
+S     Unit
+S end
+S
+S
+T --- stderr ---
+T error: type name 'Infallible' is reserved by the language and cannot be redeclared as a struct; pick a different name (e.g. `struct MyInfallible`)
+T  --> main.nomi:1:12
+T   |
+T 1 | pub struct Infallible
+T   |            ^^^^^^^^^^
+T
+C TestCheckReservedTypeName_BroadenedSetFromPrelude@68639c96
+A check main.nomi
+E 1
+N 0
+H 69d4902835f517ee81ebf66e920bdfe9899ba3684641905f349fe73702442700
+S -- main.nomi 54 --
+S pub struct Int
+S     x: Int
+S end
+S
+S fn main()
+S     Unit
+S end
+S
+S
+T --- stderr ---
+T error: type name 'Int' is reserved by the language and cannot be redeclared as a struct; pick a different name (e.g. `struct MyInt`)
+T  --> main.nomi:1:12
+T   |
+T 1 | pub struct Int
+T   |            ^^^
+T
+C TestCheckReservedTypeName_BroadenedSetFromPrelude@72d8a71f
+A check main.nomi
+E 1
+N 0
+H 488595dd74711e6ff0572b0515483f122d1e7979811d132c58c342fec24e56d6
+S -- main.nomi 55 --
+S pub struct Some
+S     x: Int
+S end
+S
+S fn main()
+S     Unit
+S end
+S
+S
+T --- stderr ---
+T error: type name 'Some' is reserved by the language and cannot be redeclared as a struct; pick a different name (e.g. `struct MySome`)
+T  --> main.nomi:1:12
+T   |
+T 1 | pub struct Some
+T   |            ^^^^
+T
+C TestCheckReservedTypeName_BroadenedSetFromPrelude@7c57a40e
+A check main.nomi
+E 1
+N 0
+H b92829afc277078268c596dcac23a37377b86af01c8575b0fcd5b40aaedf3d76
+S -- main.nomi 55 --
+S pub struct Unit
+S     x: Int
+S end
+S
+S fn main()
+S     Unit
+S end
+S
+S
+T --- stderr ---
+T error: type name 'Unit' is reserved by the language and cannot be redeclared as a struct; pick a different name (e.g. `struct MyUnit`)
+T  --> main.nomi:1:12
+T   |
+T 1 | pub struct Unit
+T   |            ^^^^
+T
+C TestCheckReservedTypeName_BroadenedSetFromPrelude@95f6e1ba
+A check main.nomi
+E 1
+N 0
+H 408f3bb34ce2a16ca76f44458fc770f60054a233537007404d8a503c8c061247
+S -- main.nomi 56 --
+S pub struct Float
+S     x: Int
+S end
+S
+S fn main()
+S     Unit
+S end
+S
+S
+T --- stderr ---
+T error: type name 'Float' is reserved by the language and cannot be redeclared as a struct; pick a different name (e.g. `struct MyFloat`)
+T  --> main.nomi:1:12
+T   |
+T 1 | pub struct Float
+T   |            ^^^^^
+T
+C TestCheckReservedTypeName_BroadenedSetFromPrelude@aa73c8b4
+A check main.nomi
+E 1
+N 0
+H c29b4224aab3e4851dd04ff343561d5e28b6d8bdf2d137547e883358d13f77ce
+S -- main.nomi 54 --
+S pub struct Err
+S     x: Int
+S end
+S
+S fn main()
+S     Unit
+S end
+S
+S
+T --- stderr ---
+T error: type name 'Err' is reserved by the language and cannot be redeclared as a struct; pick a different name (e.g. `struct MyErr`)
+T  --> main.nomi:1:12
+T   |
+T 1 | pub struct Err
+T   |            ^^^
+T
+C TestCheckReservedTypeName_BroadenedSetFromPrelude@ab01bbae
+A check main.nomi
+E 1
+N 0
+H 2a8e4718fe6b5664dca2aaec9e661b832fd99ba78ce6021ca69dfbb2aa4427a6
+S -- main.nomi 54 --
+S pub struct Map
+S     x: Int
+S end
+S
+S fn main()
+S     Unit
+S end
+S
+S
+T --- stderr ---
+T error: type name 'Map' is reserved by the language and cannot be redeclared as a struct; pick a different name (e.g. `struct MyMap`)
+T  --> main.nomi:1:12
+T   |
+T 1 | pub struct Map
+T   |            ^^^
+T
+C TestCheckReservedTypeName_BroadenedSetFromPrelude@afe785a0
+A check main.nomi
+E 1
+N 0
+H 0f6588d75be3d6d526d54b662fa21542bf022f5edc4471ccc0820ec5109afc96
+S -- main.nomi 58 --
+S pub struct Startup
+S     x: Int
+S end
+S
+S fn main()
+S     Unit
+S end
+S
+S
+T --- stderr ---
+T error: type name 'Startup' is reserved by the language and cannot be redeclared as a struct; pick a different name (e.g. `struct MyStartup`)
+T  --> main.nomi:1:12
+T   |
+T 1 | pub struct Startup
+T   |            ^^^^^^^
+T
+C TestCheckReservedTypeName_BroadenedSetFromPrelude@b0d5e400
+A check main.nomi
+E 1
+N 0
+H ada255e9d4d1ff673004b9a05197bdb96b31124fb151677eea2e9e6dda7cc49a
+S -- main.nomi 55 --
+S pub struct None
+S     x: Int
+S end
+S
+S fn main()
+S     Unit
+S end
+S
+S
+T --- stderr ---
+T error: type name 'None' is reserved by the language and cannot be redeclared as a struct; pick a different name (e.g. `struct MyNone`)
+T  --> main.nomi:1:12
+T   |
+T 1 | pub struct None
+T   |            ^^^^
+T
+C TestCheckReservedTypeName_BroadenedSetFromPrelude@b2cb87d9
+A check main.nomi
+E 1
+N 0
+H 188a3d18346f5f17c2578fb955cd9f3ea8a87c35655bbf337403d2b9cb8de9ca
+S -- main.nomi 53 --
+S pub struct Ok
+S     x: Int
+S end
+S
+S fn main()
+S     Unit
+S end
+S
+S
+T --- stderr ---
+T error: type name 'Ok' is reserved by the language and cannot be redeclared as a struct; pick a different name (e.g. `struct MyOk`)
+T  --> main.nomi:1:12
+T   |
+T 1 | pub struct Ok
+T   |            ^^
+T
+C TestCheckReservedTypeName_BroadenedSetFromPrelude@b4aeec8a
+A check main.nomi
+E 1
+N 0
+H 56fdef78a7c4083e85d62ae9f1b351473f567681560f00d8b20276eddf3e3424
+S -- main.nomi 56 --
+S pub struct Debug
+S     x: Int
+S end
+S
+S fn main()
+S     Unit
+S end
+S
+S
+T --- stderr ---
+T error: type name 'Debug' is reserved by the language and cannot be redeclared as a struct; pick a different name (e.g. `struct MyDebug`)
+T  --> main.nomi:1:12
+T   |
+T 1 | pub struct Debug
+T   |            ^^^^^
+T
+C TestCheckReservedTypeName_BroadenedSetFromPrelude@bea6c23e
+A check main.nomi
+E 1
+N 0
+H 72e5ace24bbf93bb96f72dc8e512d1d5921c0782c530430c442b4174366e0be2
+S -- main.nomi 56 --
+S pub struct Range
+S     x: Int
+S end
+S
+S fn main()
+S     Unit
+S end
+S
+S
+T --- stderr ---
+T error: type name 'Range' is reserved by the language and cannot be redeclared as a struct; pick a different name (e.g. `struct MyRange`)
+T  --> main.nomi:1:12
+T   |
+T 1 | pub struct Range
+T   |            ^^^^^
+T
+C TestCheckReservedTypeName_BroadenedSetFromPrelude@c15418d6
+A check main.nomi
+E 1
+N 0
+H e50412ecd95d960318fd0903336d03373c72c1343951707db1ff58b937d3977e
+S -- main.nomi 58 --
+S pub struct Display
+S     x: Int
+S end
+S
+S fn main()
+S     Unit
+S end
+S
+S
+T --- stderr ---
+T error: type name 'Display' is reserved by the language and cannot be redeclared as a struct; pick a different name (e.g. `struct MyDisplay`)
+T  --> main.nomi:1:12
+T   |
+T 1 | pub struct Display
+T   |            ^^^^^^^
+T
+C TestCheckReservedTypeName_BroadenedSetFromPrelude@db227a9c
+A check main.nomi
+E 1
+N 0
+H 173d70c9e7c3492e3fe536817da59f0721e8e3805a79e6798d6255791fe5e9fa
+S -- main.nomi 57 --
+S pub struct Result
+S     x: Int
+S end
+S
+S fn main()
+S     Unit
+S end
+S
+S
+T --- stderr ---
+T error: type name 'Result' is reserved by the language and cannot be redeclared as a struct; pick a different name (e.g. `struct MyResult`)
+T  --> main.nomi:1:12
+T   |
+T 1 | pub struct Result
+T   |            ^^^^^^
+T
+C TestCheckReservedTypeName_BroadenedSetFromPrelude@dc1c54b4
+A check main.nomi
+E 1
+N 0
+H a5936c529027b91375400cef6004732cf24f1a0c9fbd86500ed0607947534cfb
+S -- main.nomi 55 --
+S pub struct List
+S     x: Int
+S end
+S
+S fn main()
+S     Unit
+S end
+S
+S
+T --- stderr ---
+T error: type name 'List' is reserved by the language and cannot be redeclared as a struct; pick a different name (e.g. `struct MyList`)
+T  --> main.nomi:1:12
+T   |
+T 1 | pub struct List
+T   |            ^^^^
+T
+C TestCheckReservedTypeName_BroadenedSetFromPrelude@ee7ce73b
+A check main.nomi
+E 1
+N 0
+H 7e686f49af0fe8705725107df31a933c99f8ba3eed329f1ffbf05492c6d25dd6
+S -- main.nomi 55 --
+S pub struct Bool
+S     x: Int
+S end
+S
+S fn main()
+S     Unit
+S end
+S
+S
+T --- stderr ---
+T error: type name 'Bool' is reserved by the language and cannot be redeclared as a struct; pick a different name (e.g. `struct MyBool`)
+T  --> main.nomi:1:12
+T   |
+T 1 | pub struct Bool
+T   |            ^^^^
+T
+C TestCheckReservedTypeName_BroadenedSetFromPrelude@f8ecbaed
+A check main.nomi
+E 1
+N 0
+H da3dd8d15ee808e7336f5944ab9019d496148dedaa8b2efdda83b656aca8526f
+S -- main.nomi 54 --
+S pub struct Set
+S     x: Int
+S end
+S
+S fn main()
+S     Unit
+S end
+S
+S
+T --- stderr ---
+T error: type name 'Set' is reserved by the language and cannot be redeclared as a struct; pick a different name (e.g. `struct MySet`)
+T  --> main.nomi:1:12
+T   |
+T 1 | pub struct Set
+T   |            ^^^
+T
+C TestCheckReservedTypeName_BroadenedSetFromPrelude@fabbc9f7
+A check main.nomi
+E 1
+N 0
+H 52fbe893fea80bf8faaeee7c7d8407407cb1d4f7516604084a1468f5657cf19f
+S -- main.nomi 66 --
+S pub struct ConcurrentScope
+S     x: Int
+S end
+S
+S fn main()
+S     Unit
+S end
+S
+S
+T --- stderr ---
+T error: type name 'ConcurrentScope' is reserved by the language and cannot be redeclared as a struct; pick a different name (e.g. `struct MyConcurrentScope`)
+T  --> main.nomi:1:12
+T   |
+T 1 | pub struct ConcurrentScope
+T   |            ^^^^^^^^^^^^^^^
+T
+C TestCheckReservedTypeName_BroadenedSetFromPrelude@fb948a20
+A check main.nomi
+E 1
+N 0
+H d6d137f3607170fec59065b650f78d038c175ca0ecafff6564ebf78075b95eda
+S -- main.nomi 61 --
+S pub struct Comparable
+S     x: Int
+S end
+S
+S fn main()
+S     Unit
+S end
+S
+S
+T --- stderr ---
+T error: type name 'Comparable' is reserved by the language and cannot be redeclared as a struct; pick a different name (e.g. `struct MyComparable`)
+T  --> main.nomi:1:12
+T   |
+T 1 | pub struct Comparable
+T   |            ^^^^^^^^^^
+T
+C TestCheckReservedTypeName_InABody@01a59cae
+A check main.nomi
+E 1
+N 0
+H 5af8ceac187962b601f8055eeaa20a0a89ac24b7c37cd7ae97ac77c6d57bd222
+S -- main.nomi 68 --
+S interface Some
+S     fn f(x: self) -> Int
+S end
+S
+S fn main()
+S     Unit
+S end
+S
+S
+T --- stderr ---
+T error: type name 'Some' is reserved by the language and cannot be redeclared as an interface; pick a different name (e.g. `interface MySome`)
+T  --> main.nomi:1:11
+T   |
+T 1 | interface Some
+T   |           ^^^^
+T
+C TestCheckReservedTypeName_InABody@056930ee
+A check main.nomi
+E 1
+N 0
+H 1ff082cd3197ce737b643a6e15a2d31c8b708e5850910145f4dc6d16c8186975
+S -- main.nomi 69 --
+S interface Range
+S     fn f(x: self) -> Int
+S end
+S
+S fn main()
+S     Unit
+S end
+S
+S
+T --- stderr ---
+T error: type name 'Range' is reserved by the language and cannot be redeclared as an interface; pick a different name (e.g. `interface MyRange`)
+T  --> main.nomi:1:11
+T   |
+T 1 | interface Range
+T   |           ^^^^^
+T
+C TestCheckReservedTypeName_InABody@0a3afde2
+A check main.nomi
+E 1
+N 0
+H 592c6e0b541b755b449cafe1d52765d7ddf0496b1a95b82c2c34727a1cd0c02c
+S -- main.nomi 68 --
+S fn main()
+S     enum Display
+S         A
+S         B
+S     end
+S     Unit
+S end
+S
+S
+T --- stderr ---
+T error: type name 'Display' is reserved by the language and cannot be redeclared as an enum; pick a different name (e.g. `enum MyDisplay`)
+T  --> main.nomi:2:10
+T   |
+T 2 |     enum Display
+T   |          ^^^^^^^
+T
+C TestCheckReservedTypeName_InABody@0b78994e
+A check main.nomi
+E 1
+N 0
+H f61627db780261a561c9ea8a63d4f9ab4364d8f96b98f3c7381d992c08a864bf
+S -- main.nomi 80 --
+S fn main()
+S     interface Range
+S         fn f(x: self) -> Int
+S     end
+S     Unit
+S end
+S
+S
+T --- stderr ---
+T error: type name 'Range' is reserved by the language and cannot be redeclared as an interface; pick a different name (e.g. `interface MyRange`)
+T  --> main.nomi:2:15
+T   |
+T 2 |     interface Range
+T   |               ^^^^^
+T
+C TestCheckReservedTypeName_InABody@0f698c33
+A check main.nomi
+E 1
+N 0
+H 5e0f3385c09b49320d2d7297b88cb1da7ff49a9682a4ec4c4dcbcaf9e71d8848
+S -- main.nomi 45 --
+S type Display Int end
+S
+S fn main()
+S     Unit
+S end
+S
+S
+T --- stderr ---
+T error: type name 'Display' is reserved by the language and cannot be redeclared as a distinct type; pick a different name (e.g. `type MyDisplay ...`)
+T  --> main.nomi:1:6
+T   |
+T 1 | type Display Int end
+T   |      ^^^^^^^
+T
+C TestCheckReservedTypeName_InABody@1185dce1
+A check main.nomi
+E 1
+N 0
+H 531f2f1acb8fd48636f8e7972c978fb5cdea9c5234b8c9cda22c735fcdc1b945
+S -- main.nomi 66 --
+S fn main()
+S     enum Range
+S         A
+S         B
+S     end
+S     Unit
+S end
+S
+S
+T --- stderr ---
+T error: type name 'Range' is reserved by the language and cannot be redeclared as an enum; pick a different name (e.g. `enum MyRange`)
+T  --> main.nomi:2:10
+T   |
+T 2 |     enum Range
+T   |          ^^^^^
+T
+C TestCheckReservedTypeName_InABody@1ba9c2e1
+A check main.nomi
+E 1
+N 0
+H ee0151b67536f6fb5c59369b513a011f90cfe9e28d85554cba251be0af0561c1
+S -- main.nomi 48 --
+S fn main()
+S     type Display Int end
+S     Unit
+S end
+S
+S
+T --- stderr ---
+T error: type name 'Display' is reserved by the language and cannot be redeclared as a distinct type; pick a different name (e.g. `type MyDisplay ...`)
+T  --> main.nomi:2:10
+T   |
+T 2 |     type Display Int end
+T   |          ^^^^^^^
+T
+C TestCheckReservedTypeName_InABody@1d04da8c
+A check main.nomi
+E 1
+N 0
+H 4ba5168538cbb16de8a32c44f9b636f64614aa85b23484805d81c218029796ed
+S -- main.nomi 50 --
+S enum Noun
+S     A
+S     B
+S end
+S
+S fn main()
+S     Unit
+S end
+S
+S
+T --- stderr ---
+T error: type name 'Noun' is reserved by the language and cannot be redeclared as an enum; pick a different name (e.g. `enum MyNoun`)
+T  --> main.nomi:1:6
+T   |
+T 1 | enum Noun
+T   |      ^^^^
+T
+C TestCheckReservedTypeName_InABody@1e1e2a36
+A check main.nomi
+E 1
+N 0
+H a82ab13eb6068f2a7731bf26eae8e3239cba9fed05fe79d604aea9e992fb5d5d
+S -- main.nomi 62 --
+S fn main()
+S     struct Some
+S         x: Int
+S     end
+S     Unit
+S end
+S
+S
+T --- stderr ---
+T error: type name 'Some' is reserved by the language and cannot be redeclared as a struct; pick a different name (e.g. `struct MySome`)
+T  --> main.nomi:2:12
+T   |
+T 2 |     struct Some
+T   |            ^^^^
+T
+C TestCheckReservedTypeName_InABody@21d56b81
+A check main.nomi
+E 1
+N 0
+H c1a2f6a82463001ac65b3e785da2041e2478308154df7cae7a182331fb6db5c3
+S -- main.nomi 43 --
+S type Range Int end
+S
+S fn main()
+S     Unit
+S end
+S
+S
+T --- stderr ---
+T error: type name 'Range' is reserved by the language and cannot be redeclared as a distinct type; pick a different name (e.g. `type MyRange ...`)
+T  --> main.nomi:1:6
+T   |
+T 1 | type Range Int end
+T   |      ^^^^^
+T
+C TestCheckReservedTypeName_InABody@25735cc9
+A check main.nomi
+E 1
+N 0
+H d2fdbf98299186094a9cd91928bf299bea0c637e10025ab6eec56d01e72cdad0
+S -- main.nomi 43 --
+S typealias Some Int
+S
+S fn main()
+S     Unit
+S end
+S
+S
+T --- stderr ---
+T error: type name 'Some' is reserved by the language and cannot be redeclared as a typealias; pick a different name (e.g. `typealias MySome ...`)
+T  --> main.nomi:1:11
+T   |
+T 1 | typealias Some Int
+T   |           ^^^^
+T
+C TestCheckReservedTypeName_InABody@29c875c7
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 129 --
+S struct Pt
+S     x: Int
+S end
+S
+S fn main()
+S     struct Pt
+S         x: Int
+S     end
+S     struct Duration
+S         x: Int
+S     end
+S     Unit
+S end
+S
+S
+T ok main.nomi
+T
+C TestCheckReservedTypeName_InABody@2c9e968a
+A check main.nomi
+E 1
+N 0
+H 0f5b4be45363456a7d3c5e0aa5299e461d0a9c77cd593b7bc59dfb182ae6b65c
+S -- main.nomi 53 --
+S enum Display
+S     A
+S     B
+S end
+S
+S fn main()
+S     Unit
+S end
+S
+S
+T --- stderr ---
+T error: type name 'Display' is reserved by the language and cannot be redeclared as an enum; pick a different name (e.g. `enum MyDisplay`)
+T  --> main.nomi:1:6
+T   |
+T 1 | enum Display
+T   |      ^^^^^^^
+T
+C TestCheckReservedTypeName_InABody@2d474046
+A check main.nomi
+E 1
+N 0
+H d231e34f057bc6b886a49e771d51d2849c5dd45a8cf1815018dcdcc2c174aa58
+S -- main.nomi 62 --
+S fn main()
+S     struct Noun
+S         x: Int
+S     end
+S     Unit
+S end
+S
+S
+T --- stderr ---
+T error: type name 'Noun' is reserved by the language and cannot be redeclared as a struct; pick a different name (e.g. `struct MyNoun`)
+T  --> main.nomi:2:12
+T   |
+T 2 |     struct Noun
+T   |            ^^^^
+T
+C TestCheckReservedTypeName_InABody@30731259
+A check main.nomi
+E 1
+N 0
+H 97117e39c49dd1e221affac06dcb36e387f9ae0d313eb31025fbe93b81ea2974
+S -- main.nomi 52 --
+S struct Range
+S     x: Int
+S end
+S
+S fn main()
+S     Unit
+S end
+S
+S
+T --- stderr ---
+T error: type name 'Range' is reserved by the language and cannot be redeclared as a struct; pick a different name (e.g. `struct MyRange`)
+T  --> main.nomi:1:8
+T   |
+T 1 | struct Range
+T   |        ^^^^^
+T
+C TestCheckReservedTypeName_InABody@36a4c0ea
+A check main.nomi
+E 1
+N 0
+H 018eedb421b172604e7a0f3fc0ecd9897e252789e83f75f88559832378f6f8b4
+S -- main.nomi 65 --
+S fn main()
+S     struct Display
+S         x: Int
+S     end
+S     Unit
+S end
+S
+S
+T --- stderr ---
+T error: type name 'Display' is reserved by the language and cannot be redeclared as a struct; pick a different name (e.g. `struct MyDisplay`)
+T  --> main.nomi:2:12
+T   |
+T 2 |     struct Display
+T   |            ^^^^^^^
+T
+C TestCheckReservedTypeName_InABody@38a2bdb9
+A check main.nomi
+E 1
+N 0
+H f5722a58c1da1a81c9bfca79226d8ca0085ac2fd2eb8cf022e3d58bd21708d63
+S -- main.nomi 44 --
+S type String Int end
+S
+S fn main()
+S     Unit
+S end
+S
+S
+T --- stderr ---
+T error: type name 'String' is reserved by the language and cannot be redeclared as a distinct type; pick a different name (e.g. `type MyString ...`)
+T  --> main.nomi:1:6
+T   |
+T 1 | type String Int end
+T   |      ^^^^^^
+T
+C TestCheckReservedTypeName_InABody@38d45746
+A check main.nomi
+E 1
+N 0
+H 5824dc95c6ae0c0679ad6d4e9cea55b29bdfdc2660b5bea3053833fdb6139ae7
+S -- main.nomi 46 --
+S fn main()
+S     typealias Some Int
+S     Unit
+S end
+S
+S
+T --- stderr ---
+T error: type name 'Some' is reserved by the language and cannot be redeclared as a typealias; pick a different name (e.g. `typealias MySome ...`)
+T  --> main.nomi:2:15
+T   |
+T 2 |     typealias Some Int
+T   |               ^^^^
+T
+C TestCheckReservedTypeName_InABody@39029c64
+A check main.nomi
+E 1
+N 0
+H 80db7bc558e468fcc6f28fd4daf70c2549a42de782a37e5262e6a1d92455f5cc
+S -- main.nomi 51 --
+S struct Noun
+S     x: Int
+S end
+S
+S fn main()
+S     Unit
+S end
+S
+S
+T --- stderr ---
+T error: type name 'Noun' is reserved by the language and cannot be redeclared as a struct; pick a different name (e.g. `struct MyNoun`)
+T  --> main.nomi:1:8
+T   |
+T 1 | struct Noun
+T   |        ^^^^
+T
+C TestCheckReservedTypeName_InABody@3be66290
+A check main.nomi
+E 1
+N 0
+H 3254a6ba4878951b32febcd480a10add78dd950b0cda9fcc08fab4df0a022c07
+S -- main.nomi 45 --
+S fn main()
+S     type Some Int end
+S     Unit
+S end
+S
+S
+T --- stderr ---
+T error: type name 'Some' is reserved by the language and cannot be redeclared as a distinct type; pick a different name (e.g. `type MySome ...`)
+T  --> main.nomi:2:10
+T   |
+T 2 |     type Some Int end
+T   |          ^^^^
+T
+C TestCheckReservedTypeName_InABody@407cb615
+A check main.nomi
+E 1
+N 0
+H b573265b85fe38f5da520fbaf72d33c43ca0b7a25f888f26bbad53672cb6e7d9
+S -- main.nomi 48 --
+S fn main()
+S     typealias String Int
+S     Unit
+S end
+S
+S
+T --- stderr ---
+T error: type name 'String' is reserved by the language and cannot be redeclared as a typealias; pick a different name (e.g. `typealias MyString ...`)
+T  --> main.nomi:2:15
+T   |
+T 2 |     typealias String Int
+T   |               ^^^^^^
+T
+C TestCheckReservedTypeName_InABody@45128532
+A check main.nomi
+E 1
+N 0
+H cdcf2c9cddb8d2d6b0c3306357dda5cd1fa41d66fcefeb3b31f939d7a057861e
+S -- main.nomi 52 --
+S enum String
+S     A
+S     B
+S end
+S
+S fn main()
+S     Unit
+S end
+S
+S
+T --- stderr ---
+T error: type name 'String' is reserved by the language and cannot be redeclared as an enum; pick a different name (e.g. `enum MyString`)
+T  --> main.nomi:1:6
+T   |
+T 1 | enum String
+T   |      ^^^^^^
+T
+C TestCheckReservedTypeName_InABody@4b5ea838
+A check main.nomi
+E 1
+N 0
+H afc62d0c9de9f13ca70d2c612e9abf1ce161c3a391728c1d51a322ba363ef3ef
+S -- main.nomi 46 --
+S typealias Display Int
+S
+S fn main()
+S     Unit
+S end
+S
+S
+T --- stderr ---
+T error: type name 'Display' is reserved by the language and cannot be redeclared as a typealias; pick a different name (e.g. `typealias MyDisplay ...`)
+T  --> main.nomi:1:11
+T   |
+T 1 | typealias Display Int
+T   |           ^^^^^^^
+T
+C TestCheckReservedTypeName_InABody@565feb8d
+A check main.nomi
+E 1
+N 0
+H 61e0f3e49b7afd904499ae8d8715458896bb4c78238df0e6b12104b70a47098b
+S -- main.nomi 45 --
+S fn main()
+S     type Noun Int end
+S     Unit
+S end
+S
+S
+T --- stderr ---
+T error: type name 'Noun' is reserved by the language and cannot be redeclared as a distinct type; pick a different name (e.g. `type MyNoun ...`)
+T  --> main.nomi:2:10
+T   |
+T 2 |     type Noun Int end
+T   |          ^^^^
+T
+C TestCheckReservedTypeName_InABody@5a2d94fe
+A check main.nomi
+E 1
+N 0
+H f502983ae6c23b2af27a33877873699f6264fa58982d4f269756ae3f6ac14520
+S -- main.nomi 81 --
+S fn main()
+S     interface String
+S         fn f(x: self) -> Int
+S     end
+S     Unit
+S end
+S
+S
+T --- stderr ---
+T error: type name 'String' is reserved by the language and cannot be redeclared as an interface; pick a different name (e.g. `interface MyString`)
+T  --> main.nomi:2:15
+T   |
+T 2 |     interface String
+T   |               ^^^^^^
+T
+C TestCheckReservedTypeName_InABody@5b72d41e
+A check main.nomi
+E 1
+N 0
+H eaac7ba8213d7cfc67e1c3c6f4297351db3032689fd7747eca0a196083a32e3f
+S -- main.nomi 54 --
+S struct Display
+S     x: Int
+S end
+S
+S fn main()
+S     Unit
+S end
+S
+S
+T --- stderr ---
+T error: type name 'Display' is reserved by the language and cannot be redeclared as a struct; pick a different name (e.g. `struct MyDisplay`)
+T  --> main.nomi:1:8
+T   |
+T 1 | struct Display
+T   |        ^^^^^^^
+T
+C TestCheckReservedTypeName_InABody@5dc7ff19
+A check main.nomi
+E 1
+N 0
+H 41fca29a05662ae090cb1a29ed98a0d53b0601c81f0ba66fc084ff395483e015
+S -- main.nomi 68 --
+S interface Noun
+S     fn f(x: self) -> Int
+S end
+S
+S fn main()
+S     Unit
+S end
+S
+S
+T --- stderr ---
+T error: type name 'Noun' is reserved by the language and cannot be redeclared as an interface; pick a different name (e.g. `interface MyNoun`)
+T  --> main.nomi:1:11
+T   |
+T 1 | interface Noun
+T   |           ^^^^
+T
+C TestCheckReservedTypeName_InABody@636fc16a
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 134 --
+S enum Pt
+S     A
+S     B
+S end
+S
+S fn main()
+S     enum Pt
+S         A
+S         B
+S     end
+S     enum Duration
+S         A
+S         B
+S     end
+S     Unit
+S end
+S
+S
+T ok main.nomi
+T
+C TestCheckReservedTypeName_InABody@64c057fe
+A check main.nomi
+E 1
+N 0
+H 1dc23acbfb1023dd6f0e72edf06704a681a1f6780fdd05612ad2b499fd491a10
+S -- main.nomi 42 --
+S type Some Int end
+S
+S fn main()
+S     Unit
+S end
+S
+S
+T --- stderr ---
+T error: type name 'Some' is reserved by the language and cannot be redeclared as a distinct type; pick a different name (e.g. `type MySome ...`)
+T  --> main.nomi:1:6
+T   |
+T 1 | type Some Int end
+T   |      ^^^^
+T
+C TestCheckReservedTypeName_InABody@6617bb61
+A check main.nomi
+E 1
+N 0
+H 454c5652bd88bbae57efcff00e2acfeb81a8bdd2aaedb8c729ec60cad7866e52
+S -- main.nomi 82 --
+S fn main()
+S     interface Display
+S         fn f(x: self) -> Int
+S     end
+S     Unit
+S end
+S
+S
+T --- stderr ---
+T error: type name 'Display' is reserved by the language and cannot be redeclared as an interface; pick a different name (e.g. `interface MyDisplay`)
+T  --> main.nomi:2:15
+T   |
+T 2 |     interface Display
+T   |               ^^^^^^^
+T
+C TestCheckReservedTypeName_InABody@68b1cb3d
+A check main.nomi
+E 1
+N 0
+H b70b221c790eb70158c1e92606896b4dbc08817801d09e7493d69483c9686b6c
+S -- main.nomi 70 --
+S interface String
+S     fn f(x: self) -> Int
+S end
+S
+S fn main()
+S     Unit
+S end
+S
+S
+T --- stderr ---
+T error: type name 'String' is reserved by the language and cannot be redeclared as an interface; pick a different name (e.g. `interface MyString`)
+T  --> main.nomi:1:11
+T   |
+T 1 | interface String
+T   |           ^^^^^^
+T
+C TestCheckReservedTypeName_InABody@70d6ff0d
+A check main.nomi
+E 1
+N 0
+H b541723e5836bc467399f4b7e6341c1e8089e12b147cca05115877423359c23e
+S -- main.nomi 47 --
+S fn main()
+S     typealias Range Int
+S     Unit
+S end
+S
+S
+T --- stderr ---
+T error: type name 'Range' is reserved by the language and cannot be redeclared as a typealias; pick a different name (e.g. `typealias MyRange ...`)
+T  --> main.nomi:2:15
+T   |
+T 2 |     typealias Range Int
+T   |               ^^^^^
+T
+C TestCheckReservedTypeName_InABody@738b77b2
+A check main.nomi
+E 1
+N 0
+H 38e0fac688e0b2f0e4a8607d80f99c5c1ddd43f444fb5046a7f0454eae2c16b7
+S -- main.nomi 71 --
+S interface Decimal
+S     fn f(x: self) -> Int
+S end
+S
+S fn main()
+S     Unit
+S end
+S
+S
+T --- stderr ---
+T error: type name 'Decimal' is reserved by the language and cannot be redeclared as an interface; pick a different name (e.g. `interface MyDecimal`)
+T  --> main.nomi:1:11
+T   |
+T 1 | interface Decimal
+T   |           ^^^^^^^
+T
+C TestCheckReservedTypeName_InABody@7f80d248
+A check main.nomi
+E 1
+N 0
+H 90699c921a6d361954a0411cbb228bdf1a2a656d0108171747d2782c3aae8cc8
+S -- main.nomi 68 --
+S fn main()
+S     enum Decimal
+S         A
+S         B
+S     end
+S     Unit
+S end
+S
+S
+T --- stderr ---
+T error: type name 'Decimal' is reserved by the language and cannot be redeclared as an enum; pick a different name (e.g. `enum MyDecimal`)
+T  --> main.nomi:2:10
+T   |
+T 2 |     enum Decimal
+T   |          ^^^^^^^
+T
+C TestCheckReservedTypeName_InABody@81120eda
+A check main.nomi
+E 1
+N 0
+H 3017910a7ea59c8b1cd01bb75bf885f32cb588068144f27d90e3326af179a21a
+S -- main.nomi 45 --
+S typealias String Int
+S
+S fn main()
+S     Unit
+S end
+S
+S
+T --- stderr ---
+T error: type name 'String' is reserved by the language and cannot be redeclared as a typealias; pick a different name (e.g. `typealias MyString ...`)
+T  --> main.nomi:1:11
+T   |
+T 1 | typealias String Int
+T   |           ^^^^^^
+T
+C TestCheckReservedTypeName_InABody@88ecf06c
+A check main.nomi
+E 1
+N 0
+H 6e665a62316b82a2a034fc0fcdccdc2223dac7b1b9f207ec14c6d81d3b34d75a
+S -- main.nomi 44 --
+S typealias Range Int
+S
+S fn main()
+S     Unit
+S end
+S
+S
+T --- stderr ---
+T error: type name 'Range' is reserved by the language and cannot be redeclared as a typealias; pick a different name (e.g. `typealias MyRange ...`)
+T  --> main.nomi:1:11
+T   |
+T 1 | typealias Range Int
+T   |           ^^^^^
+T
+C TestCheckReservedTypeName_InABody@8ad77f86
+A check main.nomi
+E 1
+N 0
+H dd7f143d24deacb639156d743b7682fa736d1bd4a77a1c2890ab7c1e9112e56b
+S -- main.nomi 45 --
+S type Decimal Int end
+S
+S fn main()
+S     Unit
+S end
+S
+S
+T --- stderr ---
+T error: type name 'Decimal' is reserved by the language and cannot be redeclared as a distinct type; pick a different name (e.g. `type MyDecimal ...`)
+T  --> main.nomi:1:6
+T   |
+T 1 | type Decimal Int end
+T   |      ^^^^^^^
+T
+C TestCheckReservedTypeName_InABody@8ff6bd39
+A check main.nomi
+E 1
+N 0
+H 7a85e19a9573a90fc3c51951083f11b2707b69c237bc3f11b949bcb2bc93eaca
+S -- main.nomi 42 --
+S type Noun Int end
+S
+S fn main()
+S     Unit
+S end
+S
+S
+T --- stderr ---
+T error: type name 'Noun' is reserved by the language and cannot be redeclared as a distinct type; pick a different name (e.g. `type MyNoun ...`)
+T  --> main.nomi:1:6
+T   |
+T 1 | type Noun Int end
+T   |      ^^^^
+T
+C TestCheckReservedTypeName_InABody@9054d9b4
+A check main.nomi
+E 1
+N 0
+H ffcdec209c738b2ff5e0c7b3c0f98d38fced440b491980bc6e185f11fe5d6b52
+S -- main.nomi 46 --
+S fn main()
+S     typealias Noun Int
+S     Unit
+S end
+S
+S
+T --- stderr ---
+T error: type name 'Noun' is reserved by the language and cannot be redeclared as a typealias; pick a different name (e.g. `typealias MyNoun ...`)
+T  --> main.nomi:2:15
+T   |
+T 2 |     typealias Noun Int
+T   |               ^^^^
+T
+C TestCheckReservedTypeName_InABody@95373f0d
+A check main.nomi
+E 1
+N 0
+H 2a146cdf25f3392efaee0c1690affbd02b8cb728515165ab140911c36c25e3b2
+S -- main.nomi 79 --
+S fn main()
+S     interface Noun
+S         fn f(x: self) -> Int
+S     end
+S     Unit
+S end
+S
+S
+T --- stderr ---
+T error: type name 'Noun' is reserved by the language and cannot be redeclared as an interface; pick a different name (e.g. `interface MyNoun`)
+T  --> main.nomi:2:15
+T   |
+T 2 |     interface Noun
+T   |               ^^^^
+T
+C TestCheckReservedTypeName_InABody@9737035c
+A check main.nomi
+E 1
+N 0
+H 3a604fc40c9539daf03fe8a4caeca8a9bfeea2357a717450947140fad33177a0
+S -- main.nomi 67 --
+S fn main()
+S     enum String
+S         A
+S         B
+S     end
+S     Unit
+S end
+S
+S
+T --- stderr ---
+T error: type name 'String' is reserved by the language and cannot be redeclared as an enum; pick a different name (e.g. `enum MyString`)
+T  --> main.nomi:2:10
+T   |
+T 2 |     enum String
+T   |          ^^^^^^
+T
+C TestCheckReservedTypeName_InABody@98222265
+A check main.nomi
+E 1
+N 0
+H 6a3f015e3766ee258d7765cb157e0778442b8c2e1d95d52c2276731e7bd15a11
+S -- main.nomi 63 --
+S fn main()
+S     struct Range
+S         x: Int
+S     end
+S     Unit
+S end
+S
+S
+T --- stderr ---
+T error: type name 'Range' is reserved by the language and cannot be redeclared as a struct; pick a different name (e.g. `struct MyRange`)
+T  --> main.nomi:2:12
+T   |
+T 2 |     struct Range
+T   |            ^^^^^
+T
+C TestCheckReservedTypeName_InABody@99ce3fb7
+A check main.nomi
+E 1
+N 0
+H abfcbffdb2bbc32bc47c2c64606b04fcea02347ccba8a5b01ae7b801c232ea3b
+S -- main.nomi 47 --
+S fn main()
+S     type String Int end
+S     Unit
+S end
+S
+S
+T --- stderr ---
+T error: type name 'String' is reserved by the language and cannot be redeclared as a distinct type; pick a different name (e.g. `type MyString ...`)
+T  --> main.nomi:2:10
+T   |
+T 2 |     type String Int end
+T   |          ^^^^^^
+T
+C TestCheckReservedTypeName_InABody@9b28fa2e
+A check main.nomi
+E 1
+N 0
+H b9a74fe85aa76526cc48dd5a9b0ebf45f6ab317e0bd2bafe3f97d2730194ec48
+S -- main.nomi 53 --
+S struct String
+S     x: Int
+S end
+S
+S fn main()
+S     Unit
+S end
+S
+S
+T --- stderr ---
+T error: type name 'String' is reserved by the language and cannot be redeclared as a struct; pick a different name (e.g. `struct MyString`)
+T  --> main.nomi:1:8
+T   |
+T 1 | struct String
+T   |        ^^^^^^
+T
+C TestCheckReservedTypeName_InABody@a542853f
+A check main.nomi
+E 1
+N 0
+H d04cb2672323d7a239288975b5e3a361c0eedb28c345b9a6e523e2f0cb024666
+S -- main.nomi 46 --
+S fn main()
+S     type Range Int end
+S     Unit
+S end
+S
+S
+T --- stderr ---
+T error: type name 'Range' is reserved by the language and cannot be redeclared as a distinct type; pick a different name (e.g. `type MyRange ...`)
+T  --> main.nomi:2:10
+T   |
+T 2 |     type Range Int end
+T   |          ^^^^^
+T
+C TestCheckReservedTypeName_InABody@a6e2f11a
+A check main.nomi
+E 1
+N 0
+H 66a948120ad87242350752f0979824f58d8c688677551e97576768146e26571c
+S -- main.nomi 65 --
+S fn main()
+S     struct Decimal
+S         x: Int
+S     end
+S     Unit
+S end
+S
+S
+T --- stderr ---
+T error: type name 'Decimal' is reserved by the language and cannot be redeclared as a struct; pick a different name (e.g. `struct MyDecimal`)
+T  --> main.nomi:2:12
+T   |
+T 2 |     struct Decimal
+T   |            ^^^^^^^
+T
+C TestCheckReservedTypeName_InABody@ae28f731
+A check main.nomi
+E 1
+N 0
+H f43ac00aab66cab54901390ef20b259307029068ae25b030fbc7bb0a27215c64
+S -- main.nomi 48 --
+S fn main()
+S     type Decimal Int end
+S     Unit
+S end
+S
+S
+T --- stderr ---
+T error: type name 'Decimal' is reserved by the language and cannot be redeclared as a distinct type; pick a different name (e.g. `type MyDecimal ...`)
+T  --> main.nomi:2:10
+T   |
+T 2 |     type Decimal Int end
+T   |          ^^^^^^^
+T
+C TestCheckReservedTypeName_InABody@ae8bb9dc
+A check main.nomi
+E 1
+N 0
+H 67168ae6f417bebfa650fc15037b319267e61d93fc1c3cac66d0b9ac9d76c42b
+S -- main.nomi 65 --
+S fn main()
+S     enum Noun
+S         A
+S         B
+S     end
+S     Unit
+S end
+S
+S
+T --- stderr ---
+T error: type name 'Noun' is reserved by the language and cannot be redeclared as an enum; pick a different name (e.g. `enum MyNoun`)
+T  --> main.nomi:2:10
+T   |
+T 2 |     enum Noun
+T   |          ^^^^
+T
+C TestCheckReservedTypeName_InABody@ba908744
+A check main.nomi
+E 1
+N 0
+H a4356326d52ee7dbfc9cd33ec399e3eb6af4b0742ee0c75110219ffe9ee37fd9
+S -- main.nomi 54 --
+S struct Decimal
+S     x: Int
+S end
+S
+S fn main()
+S     Unit
+S end
+S
+S
+T --- stderr ---
+T error: type name 'Decimal' is reserved by the language and cannot be redeclared as a struct; pick a different name (e.g. `struct MyDecimal`)
+T  --> main.nomi:1:8
+T   |
+T 1 | struct Decimal
+T   |        ^^^^^^^
+T
+C TestCheckReservedTypeName_InABody@bcf56eba
+A check main.nomi
+E 1
+N 0
+H 16df5f4b1d0f3afa2e4b1284cc60b54a27a47530ec84d48a5e38d83cb64c7d9f
+S -- main.nomi 51 --
+S enum Range
+S     A
+S     B
+S end
+S
+S fn main()
+S     Unit
+S end
+S
+S
+T --- stderr ---
+T error: type name 'Range' is reserved by the language and cannot be redeclared as an enum; pick a different name (e.g. `enum MyRange`)
+T  --> main.nomi:1:6
+T   |
+T 1 | enum Range
+T   |      ^^^^^
+T
+C TestCheckReservedTypeName_InABody@bd051e2f
+A check main.nomi
+E 1
+N 0
+H b6e612b2f5c45d98e2a4ac0d3333118a6df3cc2867d804f69e792c8a0604ced8
+S -- main.nomi 71 --
+S interface Display
+S     fn f(x: self) -> Int
+S end
+S
+S fn main()
+S     Unit
+S end
+S
+S
+T --- stderr ---
+T error: type name 'Display' is reserved by the language and cannot be redeclared as an interface; pick a different name (e.g. `interface MyDisplay`)
+T  --> main.nomi:1:11
+T   |
+T 1 | interface Display
+T   |           ^^^^^^^
+T
+C TestCheckReservedTypeName_InABody@c5c809f0
+A check main.nomi
+E 1
+N 0
+H 8e8606c7bc5c955da4d81dc9bd6cb0295fc465c303d6794099d3525b947c71f0
+S -- main.nomi 46 --
+S typealias Decimal Int
+S
+S fn main()
+S     Unit
+S end
+S
+S
+T --- stderr ---
+T error: type name 'Decimal' is reserved by the language and cannot be redeclared as a typealias; pick a different name (e.g. `typealias MyDecimal ...`)
+T  --> main.nomi:1:11
+T   |
+T 1 | typealias Decimal Int
+T   |           ^^^^^^^
+T
+C TestCheckReservedTypeName_InABody@d0bfe83a
+A check main.nomi
+E 1
+N 0
+H 083124d96d211518a6dc6941867f69f78abf7097a7ed20859cf0f5a3239e1afd
+S -- main.nomi 82 --
+S fn main()
+S     interface Decimal
+S         fn f(x: self) -> Int
+S     end
+S     Unit
+S end
+S
+S
+T --- stderr ---
+T error: type name 'Decimal' is reserved by the language and cannot be redeclared as an interface; pick a different name (e.g. `interface MyDecimal`)
+T  --> main.nomi:2:15
+T   |
+T 2 |     interface Decimal
+T   |               ^^^^^^^
+T
+C TestCheckReservedTypeName_InABody@d10806bf
+A check main.nomi
+E 1
+N 0
+H 1c6e3bd6351d355bd49b660641721c6cb49df56843c407fafac5ae69959982e0
+S -- main.nomi 50 --
+S enum Some
+S     A
+S     B
+S end
+S
+S fn main()
+S     Unit
+S end
+S
+S
+T --- stderr ---
+T error: type name 'Some' is reserved by the language and cannot be redeclared as an enum; pick a different name (e.g. `enum MySome`)
+T  --> main.nomi:1:6
+T   |
+T 1 | enum Some
+T   |      ^^^^
+T
+C TestCheckReservedTypeName_InABody@d1680295
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 89 --
+S typealias Pt Int
+S
+S fn main()
+S     typealias Pt Int
+S     typealias Duration Int
+S     Unit
+S end
+S
+S
+T ok main.nomi
+T
+C TestCheckReservedTypeName_InABody@d475bb4c
+A check main.nomi
+E 1
+N 0
+H 720017bb9cd86eb581b51939657de931d20efe84d1d7dde73fe7eeda9c45d47b
+S -- main.nomi 65 --
+S fn main()
+S     enum Some
+S         A
+S         B
+S     end
+S     Unit
+S end
+S
+S
+T --- stderr ---
+T error: type name 'Some' is reserved by the language and cannot be redeclared as an enum; pick a different name (e.g. `enum MySome`)
+T  --> main.nomi:2:10
+T   |
+T 2 |     enum Some
+T   |          ^^^^
+T
+C TestCheckReservedTypeName_InABody@d4fadb85
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 86 --
+S type Pt Int end
+S
+S fn main()
+S     type Pt Int end
+S     type Duration Int end
+S     Unit
+S end
+S
+S
+T ok main.nomi
+T
+C TestCheckReservedTypeName_InABody@da7d12fc
+A check main.nomi
+E 1
+N 0
+H 6c705258977931b56591feb80edc3bb5a3e6d3f3f82bf898f0a9dfc874cdee05
+S -- main.nomi 64 --
+S fn main()
+S     struct String
+S         x: Int
+S     end
+S     Unit
+S end
+S
+S
+T --- stderr ---
+T error: type name 'String' is reserved by the language and cannot be redeclared as a struct; pick a different name (e.g. `struct MyString`)
+T  --> main.nomi:2:12
+T   |
+T 2 |     struct String
+T   |            ^^^^^^
+T
+C TestCheckReservedTypeName_InABody@dca11651
+A check main.nomi
+E 1
+N 0
+H ff4a1005fba27bf4f5cf020b02c910349742ff1770a993072c4b7c1e12b4b0bf
+S -- main.nomi 53 --
+S enum Decimal
+S     A
+S     B
+S end
+S
+S fn main()
+S     Unit
+S end
+S
+S
+T --- stderr ---
+T error: type name 'Decimal' is reserved by the language and cannot be redeclared as an enum; pick a different name (e.g. `enum MyDecimal`)
+T  --> main.nomi:1:6
+T   |
+T 1 | enum Decimal
+T   |      ^^^^^^^
+T
+C TestCheckReservedTypeName_InABody@e71fac60
+A check main.nomi
+E 1
+N 0
+H 7c8a6a5f5db53ff37a804d7f035af0a957302dae1e6e93a9a4ce2a1f910d86d3
+S -- main.nomi 79 --
+S fn main()
+S     interface Some
+S         fn f(x: self) -> Int
+S     end
+S     Unit
+S end
+S
+S
+T --- stderr ---
+T error: type name 'Some' is reserved by the language and cannot be redeclared as an interface; pick a different name (e.g. `interface MySome`)
+T  --> main.nomi:2:15
+T   |
+T 2 |     interface Some
+T   |               ^^^^
+T
+C TestCheckReservedTypeName_InABody@f160eeb8
+A check main.nomi
+E 1
+N 0
+H ea88238c66dff2d06f4670c43ebceb33134b9a6909b25ac2b95208b65ecae46d
+S -- main.nomi 49 --
+S fn main()
+S     typealias Display Int
+S     Unit
+S end
+S
+S
+T --- stderr ---
+T error: type name 'Display' is reserved by the language and cannot be redeclared as a typealias; pick a different name (e.g. `typealias MyDisplay ...`)
+T  --> main.nomi:2:15
+T   |
+T 2 |     typealias Display Int
+T   |               ^^^^^^^
+T
+C TestCheckReservedTypeName_InABody@f17b712b
+A check main.nomi
+E 1
+N 0
+H 9ffe80f8110a52f0014f0dc453a99e4499793f8f5825ba4e83e88afe6d111f6e
+S -- main.nomi 43 --
+S typealias Noun Int
+S
+S fn main()
+S     Unit
+S end
+S
+S
+T --- stderr ---
+T error: type name 'Noun' is reserved by the language and cannot be redeclared as a typealias; pick a different name (e.g. `typealias MyNoun ...`)
+T  --> main.nomi:1:11
+T   |
+T 1 | typealias Noun Int
+T   |           ^^^^
+T
+C TestCheckReservedTypeName_InABody@f7dd4047
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 180 --
+S interface Pt
+S     fn f(x: self) -> Int
+S end
+S
+S fn main()
+S     interface Pt
+S         fn f(x: self) -> Int
+S     end
+S     interface Duration
+S         fn f(x: self) -> Int
+S     end
+S     Unit
+S end
+S
+S
+T ok main.nomi
+T
+C TestCheckReservedTypeName_InABody@faab4b0f
+A check main.nomi
+E 1
+N 0
+H 708b76c84670fa0d2972b4c0923bf61e393b0204f0868ddd6b2fbb350b7f7c07
+S -- main.nomi 49 --
+S fn main()
+S     typealias Decimal Int
+S     Unit
+S end
+S
+S
+T --- stderr ---
+T error: type name 'Decimal' is reserved by the language and cannot be redeclared as a typealias; pick a different name (e.g. `typealias MyDecimal ...`)
+T  --> main.nomi:2:15
+T   |
+T 2 |     typealias Decimal Int
+T   |               ^^^^^^^
+T
+C TestCheckReservedTypeName_InABody@fcbcbe3d
+A check main.nomi
+E 1
+N 0
+H dd4243d30e53b17cbc80568319940fb2921d7b6041012dc1a50978c9179d0ab6
+S -- main.nomi 51 --
+S struct Some
+S     x: Int
+S end
+S
+S fn main()
+S     Unit
+S end
+S
+S
+T --- stderr ---
+T error: type name 'Some' is reserved by the language and cannot be redeclared as a struct; pick a different name (e.g. `struct MySome`)
+T  --> main.nomi:1:8
+T   |
+T 1 | struct Some
+T   |        ^^^^
+T
+C TestCheckReservedTypeName_InterfaceRemedyIsFollowable@6a21cffe
+A check main.nomi
+E 1
+N 0
+H b7d6771673fe47a827a5f47ee457124e2c375a02b8c3258901def781f02662d1
+S -- main.nomi 60 --
+S pub interface Display
+S   fn probe(value: self) -> String
+S end
+S
+S
+T --- stderr ---
+T error: type name 'Display' is reserved by the language and cannot be redeclared as an interface; pick a different name (e.g. `interface MyDisplay`)
+T  --> main.nomi:1:15
+T   |
+T 1 | pub interface Display
+T   |               ^^^^^^^
+T
+C TestCheckReservedTypeName_NonPreludeInterfacesAllowed@0b565624
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 60 --
+S pub interface Literal
+S   fn probe(value: self) -> String
+S end
+S
+S
+T ok main.nomi
+T
+C TestCheckReservedTypeName_NonPreludeInterfacesAllowed@3bf66758
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 62 --
+S pub interface DateParts
+S   fn probe(value: self) -> String
+S end
+S
+S
+T ok main.nomi
+T
+C TestCheckReservedTypeName_NonPreludeInterfacesAllowed@3c3ab6d3
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 56 --
+S pub interface App
+S   fn probe(value: self) -> String
+S end
+S
+S
+T ok main.nomi
+T
+C TestCheckReservedTypeName_NonPreludeInterfacesAllowed@53926dec
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 59 --
+S pub interface ToJson
+S   fn probe(value: self) -> String
+S end
+S
+S
+T ok main.nomi
+T
+C TestCheckReservedTypeName_NonPreludeInterfacesAllowed@59ed5208
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 62 --
+S pub interface TimeParts
+S   fn probe(value: self) -> String
+S end
+S
+S
+T ok main.nomi
+T
+C TestCheckReservedTypeName_NonPreludeInterfacesAllowed@c9e4a69e
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 61 --
+S pub interface Anchored
+S   fn probe(value: self) -> String
+S end
+S
+S
+T ok main.nomi
+T
+C TestCheckReservedTypeName_NonPreludeInterfacesAllowed@db545c07
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 63 --
+S pub interface Assertable
+S   fn probe(value: self) -> String
+S end
+S
+S
+T ok main.nomi
+T
+C TestCheckReservedTypeName_NonPreludeInterfacesAllowed@ea60c75e
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 61 --
+S pub interface FromJson
+S   fn probe(value: self) -> String
+S end
+S
+S
+T ok main.nomi
+T
+C TestCheckReservedTypeName_NonPreludeNamesAllowed@068a9ae0
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 57 --
+S pub struct Return
+S     x: Int
+S end
+S
+S fn main()
+S     Unit
+S end
+S
+S
+T ok main.nomi
+T
+C TestCheckReservedTypeName_NonPreludeNamesAllowed@0e3b8409
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 57 --
+S pub struct MyType
+S     x: Int
+S end
+S
+S fn main()
+S     Unit
+S end
+S
+S
+T ok main.nomi
+T
+C TestCheckReservedTypeName_NonPreludeNamesAllowed@11f9f898
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 55 --
+S pub struct Less
+S     x: Int
+S end
+S
+S fn main()
+S     Unit
+S end
+S
+S
+T ok main.nomi
+T
+C TestCheckReservedTypeName_NonPreludeNamesAllowed@1dd9cd82
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 55 --
+S pub struct Task
+S     x: Int
+S end
+S
+S fn main()
+S     Unit
+S end
+S
+S
+T ok main.nomi
+T
+C TestCheckReservedTypeName_NonPreludeNamesAllowed@3daa1304
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 55 --
+S pub struct Date
+S     x: Int
+S end
+S
+S fn main()
+S     Unit
+S end
+S
+S
+T ok main.nomi
+T
+C TestCheckReservedTypeName_NonPreludeNamesAllowed@4474e230
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 58 --
+S pub struct Dynamic
+S     x: Int
+S end
+S
+S fn main()
+S     Unit
+S end
+S
+S
+T ok main.nomi
+T
+C TestCheckReservedTypeName_NonPreludeNamesAllowed@4de79de3
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 59 --
+S pub struct Duration
+S     x: Int
+S end
+S
+S fn main()
+S     Unit
+S end
+S
+S
+T ok main.nomi
+T
+C TestCheckReservedTypeName_NonPreludeNamesAllowed@68cfa1ff
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 56 --
+S pub struct Equal
+S     x: Int
+S end
+S
+S fn main()
+S     Unit
+S end
+S
+S
+T ok main.nomi
+T
+C TestCheckReservedTypeName_NonPreludeNamesAllowed@6bcb10d6
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 56 --
+S pub struct Error
+S     x: Int
+S end
+S
+S fn main()
+S     Unit
+S end
+S
+S
+T ok main.nomi
+T
+C TestCheckReservedTypeName_NonPreludeNamesAllowed@989806ba
+A check main.nomi
+E 1
+N 0
+H 22c93df148b5d3a3cd05a3b2ab139401ccf7fe072c53f42dc06bc8d5929adccb
+S -- main.nomi 59 --
+S pub struct io.Error
+S     x: Int
+S end
+S
+S fn main()
+S     Unit
+S end
+S
+S
+T --- stderr ---
+T error: struct name "io.Error" must use PascalCase segments
+T  --> main.nomi:1:12
+T   |
+T 1 | pub struct io.Error
+T   |            ^^
+T
+C TestCheckReservedTypeName_NonPreludeNamesAllowed@ae3b9a2e
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 56 --
+S pub struct Break
+S     x: Int
+S end
+S
+S fn main()
+S     Unit
+S end
+S
+S
+T ok main.nomi
+T
+C TestCheckReservedTypeName_NonPreludeNamesAllowed@b16b9322
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 57 --
+S pub struct Static
+S     x: Int
+S end
+S
+S fn main()
+S     Unit
+S end
+S
+S
+T ok main.nomi
+T
+C TestCheckReservedTypeName_NonPreludeNamesAllowed@b9376ab5
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 58 --
+S pub struct Control
+S     x: Int
+S end
+S
+S fn main()
+S     Unit
+S end
+S
+S
+T ok main.nomi
+T
+C TestCheckReservedTypeName_NonPreludeNamesAllowed@ccfaca7a
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 58 --
+S pub struct Greater
+S     x: Int
+S end
+S
+S fn main()
+S     Unit
+S end
+S
+S
+T ok main.nomi
+T
+C TestCheckReservedTypeName_NonPreludeNamesAllowed@d11c5a45
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 59 --
+S pub struct Continue
+S     x: Int
+S end
+S
+S fn main()
+S     Unit
+S end
+S
+S
+T ok main.nomi
+T
+C TestCheckReservedTypeName_NonPreludeNamesAllowed@d915a965
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 54 --
+S pub struct App
+S     x: Int
+S end
+S
+S fn main()
+S     Unit
+S end
+S
+S
+T ok main.nomi
+T
+C TestCheckReservedTypeName_NonPreludeNamesAllowed@e243b8a3
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 60 --
+S pub struct BreakWith
+S     x: Int
+S end
+S
+S fn main()
+S     Unit
+S end
+S
+S
+T ok main.nomi
+T
+C TestCheckReservedTypeName_NonPreludeNamesAllowed@e308f042
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 56 --
+S pub struct Scope
+S     x: Int
+S end
+S
+S fn main()
+S     Unit
+S end
+S
+S
+T ok main.nomi
+T
+C TestCheckReservedTypeName_NonPreludeNamesAllowed@e4a5dd18
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 61 --
+S pub struct ReturnWith
+S     x: Int
+S end
+S
+S fn main()
+S     Unit
+S end
+S
+S
+T ok main.nomi
+T
+C TestCheckReservedTypeName_PreludeInterfaceNames@0e8d712f
+A check main.nomi
+E 1
+N 0
+H 0552d4894b84223d8da92164e05ce97d546d8db1cb51a2e734c44dea7afe61e5
+S -- main.nomi 60 --
+S pub interface Release
+S   fn probe(value: self) -> String
+S end
+S
+S
+T --- stderr ---
+T error: type name 'Release' is reserved by the language and cannot be redeclared as an interface; pick a different name (e.g. `interface MyRelease`)
+T  --> main.nomi:1:15
+T   |
+T 1 | pub interface Release
+T   |               ^^^^^^^
+T
+C TestCheckReservedTypeName_PreludeInterfaceNames@155cc4f9
+A check main.nomi
+E 1
+N 0
+H b09a13c32ba00e95caada0e8e0e02852aed8ef1bf942efc097b6acb5bac38214
+S -- main.nomi 61 --
+S pub interface Hashable
+S   fn probe(value: self) -> String
+S end
+S
+S
+T --- stderr ---
+T error: type name 'Hashable' is reserved by the language and cannot be redeclared as an interface; pick a different name (e.g. `interface MyHashable`)
+T  --> main.nomi:1:15
+T   |
+T 1 | pub interface Hashable
+T   |               ^^^^^^^^
+T
+C TestCheckReservedTypeName_PreludeInterfaceNames@18769ed9
+A check main.nomi
+E 1
+N 0
+H 266c5d2cd89865c83712215e1da2b29627dfa26f33fb4bdc4bba5156394fcdbd
+S -- main.nomi 59 --
+S pub interface Struct
+S   fn probe(value: self) -> String
+S end
+S
+S
+T --- stderr ---
+T error: type name 'Struct' is reserved by the language and cannot be redeclared as an interface; pick a different name (e.g. `interface MyStruct`)
+T  --> main.nomi:1:15
+T   |
+T 1 | pub interface Struct
+T   |               ^^^^^^
+T
+C TestCheckReservedTypeName_PreludeInterfaceNames@2453a5d5
+A check main.nomi
+E 1
+N 0
+H 16bdcf3eb4076802dcea4fa9fc22973e7d8f272a6cfcf780af00772c0ac66920
+S -- main.nomi 57 --
+S pub interface From
+S   fn probe(value: self) -> String
+S end
+S
+S
+T --- stderr ---
+T error: type name 'From' is reserved by the language and cannot be redeclared as an interface; pick a different name (e.g. `interface MyFrom`)
+T  --> main.nomi:1:15
+T   |
+T 1 | pub interface From
+T   |               ^^^^
+T
+C TestCheckReservedTypeName_PreludeInterfaceNames@4769588c
+A check main.nomi
+E 1
+N 0
+H 26e13148e0786e5e90add6f507ca6ab1b0c8576d9a272bb3d093e90988d63466
+S -- main.nomi 57 --
+S pub interface Iter
+S   fn probe(value: self) -> String
+S end
+S
+S
+T --- stderr ---
+T error: type name 'Iter' is reserved by the language and cannot be redeclared as an interface; pick a different name (e.g. `interface MyIter`)
+T  --> main.nomi:1:15
+T   |
+T 1 | pub interface Iter
+T   |               ^^^^
+T
+C TestCheckReservedTypeName_PreludeInterfaceNames@4902d65b
+A check main.nomi
+E 1
+N 0
+H f030f8a6c08a4a9214ae6b4937f9278af76a93a539f2e23c5f0036b57d3d3777
+S -- main.nomi 61 --
+S pub interface Subtract
+S   fn probe(value: self) -> String
+S end
+S
+S
+T --- stderr ---
+T error: type name 'Subtract' is reserved by the language and cannot be redeclared as an interface; pick a different name (e.g. `interface MySubtract`)
+T  --> main.nomi:1:15
+T   |
+T 1 | pub interface Subtract
+T   |               ^^^^^^^^
+T
+C TestCheckReservedTypeName_PreludeInterfaceNames@503a9ab2
+A check main.nomi
+E 1
+N 0
+H 60102aaf1a7528862b89e3df56f093d1dddfc4613254f00fa78e308d55858a2a
+S -- main.nomi 61 --
+S pub interface Discrete
+S   fn probe(value: self) -> String
+S end
+S
+S
+T --- stderr ---
+T error: type name 'Discrete' is reserved by the language and cannot be redeclared as an interface; pick a different name (e.g. `interface MyDiscrete`)
+T  --> main.nomi:1:15
+T   |
+T 1 | pub interface Discrete
+T   |               ^^^^^^^^
+T
+C TestCheckReservedTypeName_PreludeInterfaceNames@6214b765
+A check main.nomi
+E 1
+N 0
+H 5538d67654a1f36d5efccf4d0fdfd47b1a0f1e7f0e378d4e8efc9f76feb05b22
+S -- main.nomi 61 --
+S pub interface Contains
+S   fn probe(value: self) -> String
+S end
+S
+S
+T --- stderr ---
+T error: type name 'Contains' is reserved by the language and cannot be redeclared as an interface; pick a different name (e.g. `interface MyContains`)
+T  --> main.nomi:1:15
+T   |
+T 1 | pub interface Contains
+T   |               ^^^^^^^^
+T
+C TestCheckReservedTypeName_PreludeInterfaceNames@67446dc8
+A check main.nomi
+E 1
+N 0
+H 0cd0a4161f4227be83a2446c3b99f2d4cb1d5f90fd8a90d5af9606450da0b7e8
+S -- main.nomi 64 --
+S pub interface Productable
+S   fn probe(value: self) -> String
+S end
+S
+S
+T --- stderr ---
+T error: type name 'Productable' is reserved by the language and cannot be redeclared as an interface; pick a different name (e.g. `interface MyProductable`)
+T  --> main.nomi:1:15
+T   |
+T 1 | pub interface Productable
+T   |               ^^^^^^^^^^^
+T
+C TestCheckReservedTypeName_PreludeInterfaceNames@72384dcc
+A check main.nomi
+E 1
+N 0
+H 8c808ee3c02b2ad1ae3d91098409f0d11589363dd2ee36a78aef1615353d60be
+S -- main.nomi 63 --
+S pub interface Comparable
+S   fn probe(value: self) -> String
+S end
+S
+S
+T --- stderr ---
+T error: type name 'Comparable' is reserved by the language and cannot be redeclared as an interface; pick a different name (e.g. `interface MyComparable`)
+T  --> main.nomi:1:15
+T   |
+T 1 | pub interface Comparable
+T   |               ^^^^^^^^^^
+T
+C TestCheckReservedTypeName_PreludeInterfaceNames@74a1b98f
+A check main.nomi
+E 1
+N 0
+H 0430fe9dbff6fa9a39a5799bc566a73f384dcf773d5ed32cc4c5389625b05e7d
+S -- main.nomi 62 --
+S pub interface BitwiseOr
+S   fn probe(value: self) -> String
+S end
+S
+S
+T --- stderr ---
+T error: type name 'BitwiseOr' is reserved by the language and cannot be redeclared as an interface; pick a different name (e.g. `interface MyBitwiseOr`)
+T  --> main.nomi:1:15
+T   |
+T 1 | pub interface BitwiseOr
+T   |               ^^^^^^^^^
+T
+C TestCheckReservedTypeName_PreludeInterfaceNames@839af0e2
+A check main.nomi
+E 1
+N 0
+H 5c2c60795a4818654324027b0e554cc927309c42f4b8f2ad8ad84a721dddc7bc
+S -- main.nomi 63 --
+S pub interface BitwiseXor
+S   fn probe(value: self) -> String
+S end
+S
+S
+T --- stderr ---
+T error: type name 'BitwiseXor' is reserved by the language and cannot be redeclared as an interface; pick a different name (e.g. `interface MyBitwiseXor`)
+T  --> main.nomi:1:15
+T   |
+T 1 | pub interface BitwiseXor
+T   |               ^^^^^^^^^^
+T
+C TestCheckReservedTypeName_PreludeInterfaceNames@8a0db34a
+A check main.nomi
+E 1
+N 0
+H dd3687a8ae1512f4d4d5552908e544f33f950094973f838591acb88c1684ede5
+S -- main.nomi 61 --
+S pub interface Variants
+S   fn probe(value: self) -> String
+S end
+S
+S
+T --- stderr ---
+T error: type name 'Variants' is reserved by the language and cannot be redeclared as an interface; pick a different name (e.g. `interface MyVariants`)
+T  --> main.nomi:1:15
+T   |
+T 1 | pub interface Variants
+T   |               ^^^^^^^^
+T
+C TestCheckReservedTypeName_PreludeInterfaceNames@8f272a0a
+A check main.nomi
+E 1
+N 0
+H 5a9423f932b76efb9ebbd09d1cbf64e381d9ad394ba5e2a0057ce34f1e634073
+S -- main.nomi 62 --
+S pub interface Remainder
+S   fn probe(value: self) -> String
+S end
+S
+S
+T --- stderr ---
+T error: type name 'Remainder' is reserved by the language and cannot be redeclared as an interface; pick a different name (e.g. `interface MyRemainder`)
+T  --> main.nomi:1:15
+T   |
+T 1 | pub interface Remainder
+T   |               ^^^^^^^^^
+T
+C TestCheckReservedTypeName_PreludeInterfaceNames@8ff779f8
+A check main.nomi
+E 1
+N 0
+H e416fb4190ba39af6c4cace72e60ce8479b819ffdcdf1b95e34bed0c2005ae6f
+S -- main.nomi 61 --
+S pub interface Multiply
+S   fn probe(value: self) -> String
+S end
+S
+S
+T --- stderr ---
+T error: type name 'Multiply' is reserved by the language and cannot be redeclared as an interface; pick a different name (e.g. `interface MyMultiply`)
+T  --> main.nomi:1:15
+T   |
+T 1 | pub interface Multiply
+T   |               ^^^^^^^^
+T
+C TestCheckReservedTypeName_PreludeInterfaceNames@94a91c07
+A check main.nomi
+E 1
+N 0
+H d851a1d5c7aeb94b56bae9bdb38aa85cb32c9a2b1bc689585774f229399daeb1
+S -- main.nomi 62 --
+S pub interface ShiftLeft
+S   fn probe(value: self) -> String
+S end
+S
+S
+T --- stderr ---
+T error: type name 'ShiftLeft' is reserved by the language and cannot be redeclared as an interface; pick a different name (e.g. `interface MyShiftLeft`)
+T  --> main.nomi:1:15
+T   |
+T 1 | pub interface ShiftLeft
+T   |               ^^^^^^^^^
+T
+C TestCheckReservedTypeName_PreludeInterfaceNames@97861c28
+A check main.nomi
+E 1
+N 0
+H ac9c21b552e0254a5d0af5109201be337f54513824baf37f49d701869a59730c
+S -- main.nomi 58 --
+S pub interface Debug
+S   fn probe(value: self) -> String
+S end
+S
+S
+T --- stderr ---
+T error: type name 'Debug' is reserved by the language and cannot be redeclared as an interface; pick a different name (e.g. `interface MyDebug`)
+T  --> main.nomi:1:15
+T   |
+T 1 | pub interface Debug
+T   |               ^^^^^
+T
+C TestCheckReservedTypeName_PreludeInterfaceNames@9cbdda98
+A check main.nomi
+E 1
+N 0
+H d3bcf2c0699b4c429a4c077278487333edded9d4730ad0995c8f3542be70e44f
+S -- main.nomi 59 --
+S pub interface Divide
+S   fn probe(value: self) -> String
+S end
+S
+S
+T --- stderr ---
+T error: type name 'Divide' is reserved by the language and cannot be redeclared as an interface; pick a different name (e.g. `interface MyDivide`)
+T  --> main.nomi:1:15
+T   |
+T 1 | pub interface Divide
+T   |               ^^^^^^
+T
+C TestCheckReservedTypeName_PreludeInterfaceNames@9d467cc0
+A check main.nomi
+E 1
+N 0
+H 98aef640aadb49e556d30b617fdd34a8a1272ec22f605a3226e4de6b4b857aec
+S -- main.nomi 61 --
+S pub interface Summable
+S   fn probe(value: self) -> String
+S end
+S
+S
+T --- stderr ---
+T error: type name 'Summable' is reserved by the language and cannot be redeclared as an interface; pick a different name (e.g. `interface MySummable`)
+T  --> main.nomi:1:15
+T   |
+T 1 | pub interface Summable
+T   |               ^^^^^^^^
+T
+C TestCheckReservedTypeName_PreludeInterfaceNames@a561983c
+A check main.nomi
+E 1
+N 0
+H 6b8bc1f9a2d55065a94dbb572fd05e61c1666f3409d3bd9f39a34015b142ffa4
+S -- main.nomi 63 --
+S pub interface ShiftRight
+S   fn probe(value: self) -> String
+S end
+S
+S
+T --- stderr ---
+T error: type name 'ShiftRight' is reserved by the language and cannot be redeclared as an interface; pick a different name (e.g. `interface MyShiftRight`)
+T  --> main.nomi:1:15
+T   |
+T 1 | pub interface ShiftRight
+T   |               ^^^^^^^^^^
+T
+C TestCheckReservedTypeName_PreludeInterfaceNames@b472bb89
+A check main.nomi
+E 1
+N 0
+H 299ddf13b316e660b681a682f28660c0e3350a254b20e1bf7c85625a543dbe66
+S -- main.nomi 63 --
+S pub interface BitwiseAnd
+S   fn probe(value: self) -> String
+S end
+S
+S
+T --- stderr ---
+T error: type name 'BitwiseAnd' is reserved by the language and cannot be redeclared as an interface; pick a different name (e.g. `interface MyBitwiseAnd`)
+T  --> main.nomi:1:15
+T   |
+T 1 | pub interface BitwiseAnd
+T   |               ^^^^^^^^^^
+T
+C TestCheckReservedTypeName_PreludeInterfaceNames@b6c66b71
+A check main.nomi
+E 1
+N 0
+H 51f199c5c91f15b9f57d13202fcd88e48f8052ea169d0f0789f65165215f4ffb
+S -- main.nomi 61 --
+S pub interface Distinct
+S   fn probe(value: self) -> String
+S end
+S
+S
+T --- stderr ---
+T error: type name 'Distinct' is reserved by the language and cannot be redeclared as an interface; pick a different name (e.g. `interface MyDistinct`)
+T  --> main.nomi:1:15
+T   |
+T 1 | pub interface Distinct
+T   |               ^^^^^^^^
+T
+C TestCheckReservedTypeName_PreludeInterfaceNames@ba968f43
+A check main.nomi
+E 1
+N 0
+H 5c326d24e60ccbc6a21483ae55ed11b95a4945f0e63f467ee70a5c928de06e67
+S -- main.nomi 59 --
+S pub interface Commit
+S   fn probe(value: self) -> String
+S end
+S
+S
+T --- stderr ---
+T error: type name 'Commit' is reserved by the language and cannot be redeclared as an interface; pick a different name (e.g. `interface MyCommit`)
+T  --> main.nomi:1:15
+T   |
+T 1 | pub interface Commit
+T   |               ^^^^^^
+T
+C TestCheckReservedTypeName_PreludeInterfaceNames@e0ebcc46
+A check main.nomi
+E 1
+N 0
+H 51487cb0541002d5cb76a320022d43d958d8c4ba14edb676fc1795bd461bf7b8
+S -- main.nomi 62 --
+S pub interface Equatable
+S   fn probe(value: self) -> String
+S end
+S
+S
+T --- stderr ---
+T error: type name 'Equatable' is reserved by the language and cannot be redeclared as an interface; pick a different name (e.g. `interface MyEquatable`)
+T  --> main.nomi:1:15
+T   |
+T 1 | pub interface Equatable
+T   |               ^^^^^^^^^
+T
+C TestCheckReservedTypeName_PreludeInterfaceNames@e4492322
+A check main.nomi
+E 1
+N 0
+H b21e33532cb68d8e5f5466c0d6af80508b32057285f9badb948b33dd79f6c67c
+S -- main.nomi 63 --
+S pub interface BitwiseNot
+S   fn probe(value: self) -> String
+S end
+S
+S
+T --- stderr ---
+T error: type name 'BitwiseNot' is reserved by the language and cannot be redeclared as an interface; pick a different name (e.g. `interface MyBitwiseNot`)
+T  --> main.nomi:1:15
+T   |
+T 1 | pub interface BitwiseNot
+T   |               ^^^^^^^^^^
+T
+C TestCheckReservedTypeName_PreludeInterfaceNames@e87d0902
+A check main.nomi
+E 1
+N 0
+H 5294da35537a77189ec536f51465eb952f0f6d8d7586106f0077df6da1bf0c94
+S -- main.nomi 62 --
+S pub interface Steppable
+S   fn probe(value: self) -> String
+S end
+S
+S
+T --- stderr ---
+T error: type name 'Steppable' is reserved by the language and cannot be redeclared as an interface; pick a different name (e.g. `interface MySteppable`)
+T  --> main.nomi:1:15
+T   |
+T 1 | pub interface Steppable
+T   |               ^^^^^^^^^
+T
+C TestCheckReservedTypeName_PreludeInterfaceNames@f165a0cb
+A check main.nomi
+E 1
+N 0
+H 49bfcbe7502d9be50ba849cc0ec1a4e92466e7402c42d869747935d151e6b772
+S -- main.nomi 64 --
+S pub interface Averageable
+S   fn probe(value: self) -> String
+S end
+S
+S
+T --- stderr ---
+T error: type name 'Averageable' is reserved by the language and cannot be redeclared as an interface; pick a different name (e.g. `interface MyAverageable`)
+T  --> main.nomi:1:15
+T   |
+T 1 | pub interface Averageable
+T   |               ^^^^^^^^^^^
+T
+C TestCheckReservedTypeName_PreludeInterfaceNames@fb288393
+A check main.nomi
+E 1
+N 0
+H ae0f1a7cb1a80a868e978d164ebd3bad38ef26a82c95fea8119fc856420fa1ac
+S -- main.nomi 56 --
+S pub interface Add
+S   fn probe(value: self) -> String
+S end
+S
+S
+T --- stderr ---
+T error: type name 'Add' is reserved by the language and cannot be redeclared as an interface; pick a different name (e.g. `interface MyAdd`)
+T  --> main.nomi:1:15
+T   |
+T 1 | pub interface Add
+T   |               ^^^
+T
+C TestCheckReservedTypeName_PreludeInterfaceNames@fc5ced1c
+A check main.nomi
+E 1
+N 0
+H 0dcd875b808639f377e5f562336673e87571cb7ad525c8f4b614cc9695124323
+S -- main.nomi 63 --
+S pub interface OptionFrom
+S   fn probe(value: self) -> String
+S end
+S
+S
+T --- stderr ---
+T error: type name 'OptionFrom' is reserved by the language and cannot be redeclared as an interface; pick a different name (e.g. `interface MyOptionFrom`)
+T  --> main.nomi:1:15
+T   |
+T 1 | pub interface OptionFrom
+T   |               ^^^^^^^^^^
+T
+C TestCheckReservedTypeName_PreludeInterfaceSetIsExactlyWhatPreludeInjects@53f48bcb
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 27 --
+S struct Anchor
+S   x: Int
+S end
+S
+S
+T ok main.nomi
+T
+C TestReservedInterfaceName_ClosesAStaticToRuntimeSoundnessGap@8a3f19ac
+A check main.nomi
+E 1
+N 0
+H 5dbbff088d3b92bfa4c5ff3bcb3f5d86cb3354bb3d7024c90054971ef85aaedf
+S -- main.nomi 140 --
+S struct Point
+S   x: Int
+S end
+S
+S fn show<T>(x: T) -> String where T: Display
+S   Display.to_string(x)
+S end
+S
+S fn main()
+S   _s = show(Point{ x: 1 })
+S end
+S
+S
+T --- stderr ---
+T error: Point does not implement Display (required by `where T: Display`)
+T   --> main.nomi:10:8
+T    |
+T 10 |   _s = show(Point{ x: 1 })
+T    |        ^^^^
+T    = help: add `derive Display` to `Point` or write an `impl Display for Point` block with `fn to_string(value: Point) -> String`
+T
+C TestReservedInterfaceName_ClosesAStaticToRuntimeSoundnessGap@a1d2c206
+A check main.nomi
+E 1
+N 0
+H b7d6771673fe47a827a5f47ee457124e2c375a02b8c3258901def781f02662d1
+S -- main.nomi 236 --
+S pub interface Display
+S   fn render(value: self) -> String
+S end
+S
+S struct Point
+S   x: Int
+S end
+S
+S impl Display for Point
+S   fn render(_p: Point) -> String
+S     "pt"
+S   end
+S end
+S
+S fn show<T>(x: T) -> String where T: Display
+S   Display.to_string(x)
+S end
+S
+S
+T --- stderr ---
+T error: type name 'Display' is reserved by the language and cannot be redeclared as an interface; pick a different name (e.g. `interface MyDisplay`)
+T  --> main.nomi:1:15
+T   |
+T 1 | pub interface Display
+T   |               ^^^^^^^
+T

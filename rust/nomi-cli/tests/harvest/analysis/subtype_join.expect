@@ -1,0 +1,1732 @@
+# Programs that tests of the Go compiler and engine ran, and what each prints.
+# rust/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 35
+declared-cases 0
+failing 0
+C TestSubtypeJoin_NoNearerThanTheSharedAncestor@44fe038d
+A check main.nomi
+E 1
+N 0
+H 6421e6839b54744403238799356e8261deaf7bf65f04a49a9b7b74cc241d31fd
+S -- main.nomi 408 --
+S fn int_of(c: Bool) -> Int
+S     if c then 1 else -1
+S end
+S
+S fn count(n: NonNegativeInt) -> Int
+S     n
+S end
+S
+S fn nonzero(n: NonZeroInt) -> Int
+S     n
+S end
+S
+S fn apply<T>(f: (T) -> Int, x: T) -> Int
+S     f(x)
+S end
+S
+S subtype Both NonNegativeInt and NonZeroInt end
+S
+S fn both(n: Both) -> Int
+S     n
+S end
+S
+S fn main()
+S     c = True
+S     nn: NonNegativeInt = 1
+S     nz: NonZeroInt = -1
+S     i = int_of(c)
+S     _ = (apply(count, i), nz)
+S end
+S
+S
+T --- stderr ---
+T error: binding 'nn' is never read
+T   --> main.nomi:25:5
+T    |
+T 25 |     nn: NonNegativeInt = 1
+T    |     ^^
+T    = help: prefix it with '_' if the value is intentionally ignored
+T
+T error: argument 2: expected NonNegativeInt, got Int
+T   --> main.nomi:28:23
+T    |
+T 28 |     _ = (apply(count, i), nz)
+T    |                       ^
+T    = help: NonNegativeInt is a subtype of Int; check the value with `NonNegativeInt.option_from(...)`, which is `Some` when it satisfies `fn n -> n >= 0` and `None` when not
+T
+C TestSubtypeJoin_NoNearerThanTheSharedAncestor@4ddeeb62
+A check main.nomi
+E 1
+N 0
+H fb876b69e66ff4e294287b7b2344cc6975b64a977b8129a765823a66512416de
+S -- main.nomi 453 --
+S fn int_of(c: Bool) -> Int
+S     if c then 1 else -1
+S end
+S
+S fn count(n: NonNegativeInt) -> Int
+S     n
+S end
+S
+S fn nonzero(n: NonZeroInt) -> Int
+S     n
+S end
+S
+S fn apply<T>(f: (T) -> Int, x: T) -> Int
+S     f(x)
+S end
+S
+S subtype Both NonNegativeInt and NonZeroInt end
+S
+S fn both(n: Both) -> Int
+S     n
+S end
+S
+S fn main()
+S     c = True
+S     nn: NonNegativeInt = 1
+S     nz: NonZeroInt = -1
+S     i = int_of(c)
+S     s: NonEmptyString = "a"
+S     v = if c then nn else s
+S     _ = (v, nz, i)
+S end
+S
+S
+T --- stderr ---
+T error: if/else branch type mismatch: then is NonNegativeInt, else is NonEmptyString
+T   --> main.nomi:29:27
+T    |
+T 29 |     v = if c then nn else s
+T    |                           ^
+T
+C TestSubtypeJoin_NoNearerThanTheSharedAncestor@bed831ac
+A check main.nomi
+E 1
+N 0
+H b80739ecb6adaa1466e1d76756360015d3cc9056a3465ca64a3c3a97f03629e4
+S -- main.nomi 404 --
+S fn int_of(c: Bool) -> Int
+S     if c then 1 else -1
+S end
+S
+S fn count(n: NonNegativeInt) -> Int
+S     n
+S end
+S
+S fn nonzero(n: NonZeroInt) -> Int
+S     n
+S end
+S
+S fn apply<T>(f: (T) -> Int, x: T) -> Int
+S     f(x)
+S end
+S
+S subtype Both NonNegativeInt and NonZeroInt end
+S
+S fn both(n: Both) -> Int
+S     n
+S end
+S
+S fn main()
+S     c = True
+S     nn: NonNegativeInt = 1
+S     nz: NonZeroInt = -1
+S     i = int_of(c)
+S     _ = (both(i), nn, nz)
+S end
+S
+S
+T --- stderr ---
+T error: argument 1: expected Both, got Int
+T   --> main.nomi:28:15
+T    |
+T 28 |     _ = (both(i), nn, nz)
+T    |               ^
+T    = help: Both is a subtype of NonNegativeInt and NonZeroInt; check the value with `Both.option_from(...)`, which is `Some` when it is each of NonNegativeInt and NonZeroInt, and `None` when not
+T
+C TestSubtypeJoin_NoNearerThanTheSharedAncestor@c76a1b20
+A check main.nomi
+E 1
+N 0
+H 411d99185db530f3626fab7def26d625ec9e9bdcc407cb97d19a1703c972dccf
+S -- main.nomi 421 --
+S fn int_of(c: Bool) -> Int
+S     if c then 1 else -1
+S end
+S
+S fn count(n: NonNegativeInt) -> Int
+S     n
+S end
+S
+S fn nonzero(n: NonZeroInt) -> Int
+S     n
+S end
+S
+S fn apply<T>(f: (T) -> Int, x: T) -> Int
+S     f(x)
+S end
+S
+S subtype Both NonNegativeInt and NonZeroInt end
+S
+S fn both(n: Both) -> Int
+S     n
+S end
+S
+S fn main()
+S     c = True
+S     nn: NonNegativeInt = 1
+S     nz: NonZeroInt = -1
+S     i = int_of(c)
+S     _ = (nonzero(if c then nn else nz), i)
+S end
+S
+S
+T --- stderr ---
+T error: argument 1: expected NonZeroInt, got Int
+T   --> main.nomi:28:18
+T    |
+T 28 |     _ = (nonzero(if c then nn else nz), i)
+T    |                  ^^^^^^^^^^^^^^^^^^^^
+T    = help: NonZeroInt is a subtype of Int; check the value with `NonZeroInt.option_from(...)`, which is `Some` when it satisfies `fn n -> n != 0` and `None` when not
+T
+C TestSubtypeJoin_NoNearerThanTheSharedAncestor@f1e42b02
+A check main.nomi
+E 1
+N 0
+H fec9f3fac091208ed3f35e7f2c3f0f6749ee81cb902873e0f4f90023d29a927b
+S -- main.nomi 438 --
+S fn int_of(c: Bool) -> Int
+S     if c then 1 else -1
+S end
+S
+S fn count(n: NonNegativeInt) -> Int
+S     n
+S end
+S
+S fn nonzero(n: NonZeroInt) -> Int
+S     n
+S end
+S
+S fn apply<T>(f: (T) -> Int, x: T) -> Int
+S     f(x)
+S end
+S
+S subtype Both NonNegativeInt and NonZeroInt end
+S
+S fn both(n: Both) -> Int
+S     n
+S end
+S
+S fn main()
+S     c = True
+S     nn: NonNegativeInt = 1
+S     nz: NonZeroInt = -1
+S     i = int_of(c)
+S     n: NonNegativeInt = if c then nn else i
+S     _ = (n, nz)
+S end
+S
+S
+T --- stderr ---
+T error: type mismatch: expected NonNegativeInt, got Int
+T   --> main.nomi:28:25
+T    |
+T 28 |     n: NonNegativeInt = if c then nn else i
+T    |                         ^^^^^^^^^^^^^^^^^^^
+T    = help: NonNegativeInt is a subtype of Int; check the value with `NonNegativeInt.option_from(...)`, which is `Some` when it satisfies `fn n -> n >= 0` and `None` when not
+T
+C TestSubtypeJoin_NoNearerThanTheSharedAncestor@fba24b50
+A check main.nomi
+E 1
+N 0
+H 99ded22441ef758f778d1609eb428cbe8292c24e6347da1c0cfb1d7a3b5d5975
+S -- main.nomi 429 --
+S fn int_of(c: Bool) -> Int
+S     if c then 1 else -1
+S end
+S
+S fn count(n: NonNegativeInt) -> Int
+S     n
+S end
+S
+S fn nonzero(n: NonZeroInt) -> Int
+S     n
+S end
+S
+S fn apply<T>(f: (T) -> Int, x: T) -> Int
+S     f(x)
+S end
+S
+S subtype Both NonNegativeInt and NonZeroInt end
+S
+S fn both(n: Both) -> Int
+S     n
+S end
+S
+S fn main()
+S     c = True
+S     nn: NonNegativeInt = 1
+S     nz: NonZeroInt = -1
+S     i = int_of(c)
+S     j = if c then nn else i
+S     _ = (count(j), nz)
+S end
+S
+S
+T --- stderr ---
+T error: argument 1: expected NonNegativeInt, got Int
+T   --> main.nomi:29:16
+T    |
+T 29 |     _ = (count(j), nz)
+T    |                ^
+T    = help: NonNegativeInt is a subtype of Int; check the value with `NonNegativeInt.option_from(...)`, which is `Some` when it satisfies `fn n -> n >= 0` and `None` when not
+T
+C TestSubtypeJoin_StdCountsAreNonNegative@0573cfcb
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 82 --
+S fn main()
+S     xs = [1, 2, 3]
+S     r: Range<Int> = 0..List.length(xs)
+S     _ = r
+S end
+S
+S
+T ok main.nomi
+T
+C TestSubtypeJoin_StdCountsAreNonNegative@148561a4
+A check main.nomi
+E 1
+N 0
+H 3f2495b37d8227dc6308d0b5b12476ccdcb66de2d27ba026151b3e7a3a620dfc
+S -- main.nomi 122 --
+S fn main()
+S     xs = [1, 2, 3]
+S     _ = Int.to_digits(Int.abs(-12)) |> Iter.map(fn x -> Int.pow(2, x)) |> Iter.to_list()
+S end
+S
+S
+T --- stderr ---
+T error: binding 'xs' is never read
+T  --> main.nomi:2:5
+T   |
+T 2 |     xs = [1, 2, 3]
+T   |     ^^
+T   = help: prefix it with '_' if the value is intentionally ignored
+T
+C TestSubtypeJoin_StdCountsAreNonNegative@1b7cda38
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 119 --
+S fn main()
+S     xs = [1, 2, 3]
+S     _ = xs |> Iter.with_index() |> Iter.map(fn (i, x) -> Int.pow(x, i)) |> Iter.sum()
+S end
+S
+S
+T ok main.nomi
+T
+C TestSubtypeJoin_StdCountsAreNonNegative@4a5e7374
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 210 --
+S fn main()
+S     xs = [1, 2, 3]
+S     _ = (Int.pow(2, List.length(xs)), Int.pow(2, String.length("ab")), Int.pow(2, Iter.count(xs)), Int.pow(2, Map.size({1 => 2})), Int.pow(2, Iter.count_by(xs, fn x -> x > 1)))
+S end
+S
+S
+T ok main.nomi
+T
+C TestSubtypeJoin_StdCountsAreNonNegative@4b1f55ea
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 122 --
+S fn main()
+S     xs = [1, 2, 3]
+S     _ = List.length(xs) |> Iter.iterate(fn n -> n - 2) |> Iter.take(3) |> Iter.to_list()
+S end
+S
+S
+T ok main.nomi
+T
+C TestSubtypeJoin_StdCountsAreNonNegative@4fba4a81
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 116 --
+S fn main()
+S     xs = [1, 2, 3]
+S     n: Int = Option.with_default(Iter.find_index(xs, fn x -> x > 9), -1)
+S     _ = n
+S end
+S
+S
+T ok main.nomi
+T
+C TestSubtypeJoin_StdCountsAreNonNegative@6823386a
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 96 --
+S fn main()
+S     xs = [1, 2, 3]
+S     _ = Iter.reduce(xs, List.length(xs), fn acc, x -> acc - x)
+S end
+S
+S
+T ok main.nomi
+T
+C TestSubtypeJoin_StdCountsAreNonNegative@7cc92755
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 105 --
+S fn main()
+S     xs = [1, 2, 3]
+S     _ = xs |> Iter.find_index(fn x -> x > 9) |> Option.with_default(-1)
+S end
+S
+S
+T ok main.nomi
+T
+C TestSubtypeJoin_StdCountsAreNonNegative@af50be6e
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 113 --
+S fn main()
+S     xs = [1, 2, 3]
+S     _ = Iter.find_index(xs, fn x -> x > 1) |> Option.map(fn x -> Int.pow(2, x))
+S end
+S
+S
+T ok main.nomi
+T
+C TestSubtypeJoin_StdCountsAreNonNegative@d1027d62
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 111 --
+S fn main()
+S     xs = [1, 2, 3]
+S     m = {"a" => List.length(xs)}
+S     _ = Map.update(m, "a", 0, fn v -> v - 7)
+S end
+S
+S
+T ok main.nomi
+T
+C TestSubtypeJoin_TheNearestSharedAncestor@073a4d46
+A check main.nomi
+E 1
+N 0
+H 6b00973fb7bc316db4a2964b817f41e83ece9cb5a1f6b2204020ab32d04c833c
+S -- main.nomi 634 --
+S fn int(n: Int) -> Int
+S     n
+S end
+S
+S fn nonzero(n: NonZeroInt) -> NonZeroInt
+S     n
+S end
+S
+S fn ints(xs: List<Int>) -> List<Int>
+S     xs
+S end
+S
+S fn option_ints(xs: List<Option<Int>>) -> Int
+S     List.length(xs)
+S end
+S
+S fn counts(m: Map<String, Int>) -> Int
+S     Map.size(m)
+S end
+S
+S fn records(xs: List<{n: Int}>) -> Int
+S     List.length(xs)
+S end
+S
+S fn vectors(xs: List<Vector<Int>>) -> Int
+S     List.length(xs)
+S end
+S
+S fn pick<T>(c: Bool, a: T, b: T) -> T
+S     if c then a else b
+S end
+S
+S fn main()
+S     xs = [1, 2]
+S     c = List.length(xs) > 1
+S     nn: NonNegativeInt = 1
+S     nz: NonZeroInt = -1
+S     p: PositiveInt = 2
+S     _ = int(if c then List.length(xs) else -1)
+S end
+S
+S
+T --- stderr ---
+T error: binding 'nn' is never read
+T   --> main.nomi:36:5
+T    |
+T 36 |     nn: NonNegativeInt = 1
+T    |     ^^
+T    = help: prefix it with '_' if the value is intentionally ignored
+T
+T error: binding 'nz' is never read
+T   --> main.nomi:37:5
+T    |
+T 37 |     nz: NonZeroInt = -1
+T    |     ^^
+T    = help: prefix it with '_' if the value is intentionally ignored
+T
+T error: binding 'p' is never read
+T   --> main.nomi:38:5
+T    |
+T 38 |     p: PositiveInt = 2
+T    |     ^
+T    = help: prefix it with '_' if the value is intentionally ignored
+T
+C TestSubtypeJoin_TheNearestSharedAncestor@0c48d57d
+A check main.nomi
+E 1
+N 0
+H 6b00973fb7bc316db4a2964b817f41e83ece9cb5a1f6b2204020ab32d04c833c
+S -- main.nomi 667 --
+S fn int(n: Int) -> Int
+S     n
+S end
+S
+S fn nonzero(n: NonZeroInt) -> NonZeroInt
+S     n
+S end
+S
+S fn ints(xs: List<Int>) -> List<Int>
+S     xs
+S end
+S
+S fn option_ints(xs: List<Option<Int>>) -> Int
+S     List.length(xs)
+S end
+S
+S fn counts(m: Map<String, Int>) -> Int
+S     Map.size(m)
+S end
+S
+S fn records(xs: List<{n: Int}>) -> Int
+S     List.length(xs)
+S end
+S
+S fn vectors(xs: List<Vector<Int>>) -> Int
+S     List.length(xs)
+S end
+S
+S fn pick<T>(c: Bool, a: T, b: T) -> T
+S     if c then a else b
+S end
+S
+S fn main()
+S     xs = [1, 2]
+S     c = List.length(xs) > 1
+S     nn: NonNegativeInt = 1
+S     nz: NonZeroInt = -1
+S     p: PositiveInt = 2
+S     _ = int(case c
+S         True -> List.length(xs)
+S         False -> -1
+S     end)
+S end
+S
+S
+T --- stderr ---
+T error: binding 'nn' is never read
+T   --> main.nomi:36:5
+T    |
+T 36 |     nn: NonNegativeInt = 1
+T    |     ^^
+T    = help: prefix it with '_' if the value is intentionally ignored
+T
+T error: binding 'nz' is never read
+T   --> main.nomi:37:5
+T    |
+T 37 |     nz: NonZeroInt = -1
+T    |     ^^
+T    = help: prefix it with '_' if the value is intentionally ignored
+T
+T error: binding 'p' is never read
+T   --> main.nomi:38:5
+T    |
+T 38 |     p: PositiveInt = 2
+T    |     ^
+T    = help: prefix it with '_' if the value is intentionally ignored
+T
+C TestSubtypeJoin_TheNearestSharedAncestor@106bd5c9
+A check main.nomi
+E 1
+N 0
+H 513e08318548b8bf9caebf2f93ebf57ea612b360f21c773b1af745c773348240
+S -- main.nomi 700 --
+S fn int(n: Int) -> Int
+S     n
+S end
+S
+S fn nonzero(n: NonZeroInt) -> NonZeroInt
+S     n
+S end
+S
+S fn ints(xs: List<Int>) -> List<Int>
+S     xs
+S end
+S
+S fn option_ints(xs: List<Option<Int>>) -> Int
+S     List.length(xs)
+S end
+S
+S fn counts(m: Map<String, Int>) -> Int
+S     Map.size(m)
+S end
+S
+S fn records(xs: List<{n: Int}>) -> Int
+S     List.length(xs)
+S end
+S
+S fn vectors(xs: List<Vector<Int>>) -> Int
+S     List.length(xs)
+S end
+S
+S fn pick<T>(c: Bool, a: T, b: T) -> T
+S     if c then a else b
+S end
+S
+S fn main()
+S     xs = [1, 2]
+S     c = List.length(xs) > 1
+S     nn: NonNegativeInt = 1
+S     nz: NonZeroInt = -1
+S     p: PositiveInt = 2
+S     f = fn k: Int ->
+S         if k > 0 then
+S             return nn
+S         end
+S         k
+S     end
+S     _ = int(f(1))
+S end
+S
+S
+T --- stderr ---
+T error: binding 'c' is never read
+T   --> main.nomi:35:5
+T    |
+T 35 |     c = List.length(xs) > 1
+T    |     ^
+T    = help: prefix it with '_' if the value is intentionally ignored
+T
+T error: binding 'nz' is never read
+T   --> main.nomi:37:5
+T    |
+T 37 |     nz: NonZeroInt = -1
+T    |     ^^
+T    = help: prefix it with '_' if the value is intentionally ignored
+T
+T error: binding 'p' is never read
+T   --> main.nomi:38:5
+T    |
+T 38 |     p: PositiveInt = 2
+T    |     ^
+T    = help: prefix it with '_' if the value is intentionally ignored
+T
+C TestSubtypeJoin_TheNearestSharedAncestor@12e96b85
+A check main.nomi
+E 1
+N 0
+H 6b00973fb7bc316db4a2964b817f41e83ece9cb5a1f6b2204020ab32d04c833c
+S -- main.nomi 629 --
+S fn int(n: Int) -> Int
+S     n
+S end
+S
+S fn nonzero(n: NonZeroInt) -> NonZeroInt
+S     n
+S end
+S
+S fn ints(xs: List<Int>) -> List<Int>
+S     xs
+S end
+S
+S fn option_ints(xs: List<Option<Int>>) -> Int
+S     List.length(xs)
+S end
+S
+S fn counts(m: Map<String, Int>) -> Int
+S     Map.size(m)
+S end
+S
+S fn records(xs: List<{n: Int}>) -> Int
+S     List.length(xs)
+S end
+S
+S fn vectors(xs: List<Vector<Int>>) -> Int
+S     List.length(xs)
+S end
+S
+S fn pick<T>(c: Bool, a: T, b: T) -> T
+S     if c then a else b
+S end
+S
+S fn main()
+S     xs = [1, 2]
+S     c = List.length(xs) > 1
+S     nn: NonNegativeInt = 1
+S     nz: NonZeroInt = -1
+S     p: PositiveInt = 2
+S     _ = int(pick(c, List.length(xs), -1))
+S end
+S
+S
+T --- stderr ---
+T error: binding 'nn' is never read
+T   --> main.nomi:36:5
+T    |
+T 36 |     nn: NonNegativeInt = 1
+T    |     ^^
+T    = help: prefix it with '_' if the value is intentionally ignored
+T
+T error: binding 'nz' is never read
+T   --> main.nomi:37:5
+T    |
+T 37 |     nz: NonZeroInt = -1
+T    |     ^^
+T    = help: prefix it with '_' if the value is intentionally ignored
+T
+T error: binding 'p' is never read
+T   --> main.nomi:38:5
+T    |
+T 38 |     p: PositiveInt = 2
+T    |     ^
+T    = help: prefix it with '_' if the value is intentionally ignored
+T
+C TestSubtypeJoin_TheNearestSharedAncestor@1b7332b8
+A check main.nomi
+E 1
+N 0
+H fbfed029e1563a25df44709158d9b61b32cb1318ee75ee048b6486136ffa2cbe
+S -- main.nomi 626 --
+S fn int(n: Int) -> Int
+S     n
+S end
+S
+S fn nonzero(n: NonZeroInt) -> NonZeroInt
+S     n
+S end
+S
+S fn ints(xs: List<Int>) -> List<Int>
+S     xs
+S end
+S
+S fn option_ints(xs: List<Option<Int>>) -> Int
+S     List.length(xs)
+S end
+S
+S fn counts(m: Map<String, Int>) -> Int
+S     Map.size(m)
+S end
+S
+S fn records(xs: List<{n: Int}>) -> Int
+S     List.length(xs)
+S end
+S
+S fn vectors(xs: List<Vector<Int>>) -> Int
+S     List.length(xs)
+S end
+S
+S fn pick<T>(c: Bool, a: T, b: T) -> T
+S     if c then a else b
+S end
+S
+S fn main()
+S     xs = [1, 2]
+S     c = List.length(xs) > 1
+S     nn: NonNegativeInt = 1
+S     nz: NonZeroInt = -1
+S     p: PositiveInt = 2
+S     _ = ints(if c then [nn] else [-1])
+S end
+S
+S
+T --- stderr ---
+T error: binding 'nz' is never read
+T   --> main.nomi:37:5
+T    |
+T 37 |     nz: NonZeroInt = -1
+T    |     ^^
+T    = help: prefix it with '_' if the value is intentionally ignored
+T
+T error: binding 'p' is never read
+T   --> main.nomi:38:5
+T    |
+T 38 |     p: PositiveInt = 2
+T    |     ^
+T    = help: prefix it with '_' if the value is intentionally ignored
+T
+C TestSubtypeJoin_TheNearestSharedAncestor@1db7683c
+A check main.nomi
+E 1
+N 0
+H ae1db99058600729362613b530e402322816b516461646d4e21c9691349d807c
+S -- main.nomi 621 --
+S fn int(n: Int) -> Int
+S     n
+S end
+S
+S fn nonzero(n: NonZeroInt) -> NonZeroInt
+S     n
+S end
+S
+S fn ints(xs: List<Int>) -> List<Int>
+S     xs
+S end
+S
+S fn option_ints(xs: List<Option<Int>>) -> Int
+S     List.length(xs)
+S end
+S
+S fn counts(m: Map<String, Int>) -> Int
+S     Map.size(m)
+S end
+S
+S fn records(xs: List<{n: Int}>) -> Int
+S     List.length(xs)
+S end
+S
+S fn vectors(xs: List<Vector<Int>>) -> Int
+S     List.length(xs)
+S end
+S
+S fn pick<T>(c: Bool, a: T, b: T) -> T
+S     if c then a else b
+S end
+S
+S fn main()
+S     xs = [1, 2]
+S     c = List.length(xs) > 1
+S     nn: NonNegativeInt = 1
+S     nz: NonZeroInt = -1
+S     p: PositiveInt = 2
+S     _ = int(if c then nn else nz)
+S end
+S
+S
+T --- stderr ---
+T error: binding 'p' is never read
+T   --> main.nomi:38:5
+T    |
+T 38 |     p: PositiveInt = 2
+T    |     ^
+T    = help: prefix it with '_' if the value is intentionally ignored
+T
+C TestSubtypeJoin_TheNearestSharedAncestor@3bf58ae6
+A check main.nomi
+E 1
+N 0
+H e34ae4b4035be3d4dd4ccc5ccde0ed5f07807d1a910e37081de77ba8fffccf96
+S -- main.nomi 624 --
+S fn int(n: Int) -> Int
+S     n
+S end
+S
+S fn nonzero(n: NonZeroInt) -> NonZeroInt
+S     n
+S end
+S
+S fn ints(xs: List<Int>) -> List<Int>
+S     xs
+S end
+S
+S fn option_ints(xs: List<Option<Int>>) -> Int
+S     List.length(xs)
+S end
+S
+S fn counts(m: Map<String, Int>) -> Int
+S     Map.size(m)
+S end
+S
+S fn records(xs: List<{n: Int}>) -> Int
+S     List.length(xs)
+S end
+S
+S fn vectors(xs: List<Vector<Int>>) -> Int
+S     List.length(xs)
+S end
+S
+S fn pick<T>(c: Bool, a: T, b: T) -> T
+S     if c then a else b
+S end
+S
+S fn main()
+S     xs = [1, 2]
+S     c = List.length(xs) > 1
+S     nn: NonNegativeInt = 1
+S     nz: NonZeroInt = -1
+S     p: PositiveInt = 2
+S     _ = nonzero(if c then nz else p)
+S end
+S
+S
+T --- stderr ---
+T error: binding 'nn' is never read
+T   --> main.nomi:36:5
+T    |
+T 36 |     nn: NonNegativeInt = 1
+T    |     ^^
+T    = help: prefix it with '_' if the value is intentionally ignored
+T
+C TestSubtypeJoin_TheNearestSharedAncestor@3de0f4ca
+A check main.nomi
+E 1
+N 0
+H 6b00973fb7bc316db4a2964b817f41e83ece9cb5a1f6b2204020ab32d04c833c
+S -- main.nomi 648 --
+S fn int(n: Int) -> Int
+S     n
+S end
+S
+S fn nonzero(n: NonZeroInt) -> NonZeroInt
+S     n
+S end
+S
+S fn ints(xs: List<Int>) -> List<Int>
+S     xs
+S end
+S
+S fn option_ints(xs: List<Option<Int>>) -> Int
+S     List.length(xs)
+S end
+S
+S fn counts(m: Map<String, Int>) -> Int
+S     Map.size(m)
+S end
+S
+S fn records(xs: List<{n: Int}>) -> Int
+S     List.length(xs)
+S end
+S
+S fn vectors(xs: List<Vector<Int>>) -> Int
+S     List.length(xs)
+S end
+S
+S fn pick<T>(c: Bool, a: T, b: T) -> T
+S     if c then a else b
+S end
+S
+S fn main()
+S     xs = [1, 2]
+S     c = List.length(xs) > 1
+S     nn: NonNegativeInt = 1
+S     nz: NonZeroInt = -1
+S     p: PositiveInt = 2
+S     n = if c then List.length(xs) else -1
+S     _ = int(n + 1)
+S end
+S
+S
+T --- stderr ---
+T error: binding 'nn' is never read
+T   --> main.nomi:36:5
+T    |
+T 36 |     nn: NonNegativeInt = 1
+T    |     ^^
+T    = help: prefix it with '_' if the value is intentionally ignored
+T
+T error: binding 'nz' is never read
+T   --> main.nomi:37:5
+T    |
+T 37 |     nz: NonZeroInt = -1
+T    |     ^^
+T    = help: prefix it with '_' if the value is intentionally ignored
+T
+T error: binding 'p' is never read
+T   --> main.nomi:38:5
+T    |
+T 38 |     p: PositiveInt = 2
+T    |     ^
+T    = help: prefix it with '_' if the value is intentionally ignored
+T
+C TestSubtypeJoin_TheNearestSharedAncestor@3df1a880
+A check main.nomi
+E 1
+N 0
+H 513e08318548b8bf9caebf2f93ebf57ea612b360f21c773b1af745c773348240
+S -- main.nomi 695 --
+S fn int(n: Int) -> Int
+S     n
+S end
+S
+S fn nonzero(n: NonZeroInt) -> NonZeroInt
+S     n
+S end
+S
+S fn ints(xs: List<Int>) -> List<Int>
+S     xs
+S end
+S
+S fn option_ints(xs: List<Option<Int>>) -> Int
+S     List.length(xs)
+S end
+S
+S fn counts(m: Map<String, Int>) -> Int
+S     Map.size(m)
+S end
+S
+S fn records(xs: List<{n: Int}>) -> Int
+S     List.length(xs)
+S end
+S
+S fn vectors(xs: List<Vector<Int>>) -> Int
+S     List.length(xs)
+S end
+S
+S fn pick<T>(c: Bool, a: T, b: T) -> T
+S     if c then a else b
+S end
+S
+S fn main()
+S     xs = [1, 2]
+S     c = List.length(xs) > 1
+S     nn: NonNegativeInt = 1
+S     nz: NonZeroInt = -1
+S     p: PositiveInt = 2
+S     rs = [({n: nn}, 1), ({n: int(-1)}, 2)]
+S     _ = records(Iter.map(rs, fn r -> r.first) |> Iter.to_list())
+S end
+S
+S
+T --- stderr ---
+T error: binding 'c' is never read
+T   --> main.nomi:35:5
+T    |
+T 35 |     c = List.length(xs) > 1
+T    |     ^
+T    = help: prefix it with '_' if the value is intentionally ignored
+T
+T error: binding 'nz' is never read
+T   --> main.nomi:37:5
+T    |
+T 37 |     nz: NonZeroInt = -1
+T    |     ^^
+T    = help: prefix it with '_' if the value is intentionally ignored
+T
+T error: binding 'p' is never read
+T   --> main.nomi:38:5
+T    |
+T 38 |     p: PositiveInt = 2
+T    |     ^
+T    = help: prefix it with '_' if the value is intentionally ignored
+T
+C TestSubtypeJoin_TheNearestSharedAncestor@4f45e3ca
+A check main.nomi
+E 1
+N 0
+H 7af77bbdd522018881bd8587cfaaeede63d1fc822a8804f9ee845b89766152fc
+S -- main.nomi 623 --
+S fn int(n: Int) -> Int
+S     n
+S end
+S
+S fn nonzero(n: NonZeroInt) -> NonZeroInt
+S     n
+S end
+S
+S fn ints(xs: List<Int>) -> List<Int>
+S     xs
+S end
+S
+S fn option_ints(xs: List<Option<Int>>) -> Int
+S     List.length(xs)
+S end
+S
+S fn counts(m: Map<String, Int>) -> Int
+S     Map.size(m)
+S end
+S
+S fn records(xs: List<{n: Int}>) -> Int
+S     List.length(xs)
+S end
+S
+S fn vectors(xs: List<Vector<Int>>) -> Int
+S     List.length(xs)
+S end
+S
+S fn pick<T>(c: Bool, a: T, b: T) -> T
+S     if c then a else b
+S end
+S
+S fn main()
+S     xs = [1, 2]
+S     c = List.length(xs) > 1
+S     nn: NonNegativeInt = 1
+S     nz: NonZeroInt = -1
+S     p: PositiveInt = 2
+S     _ = ints([List.length(xs), -1])
+S end
+S
+S
+T --- stderr ---
+T error: binding 'c' is never read
+T   --> main.nomi:35:5
+T    |
+T 35 |     c = List.length(xs) > 1
+T    |     ^
+T    = help: prefix it with '_' if the value is intentionally ignored
+T
+T error: binding 'nn' is never read
+T   --> main.nomi:36:5
+T    |
+T 36 |     nn: NonNegativeInt = 1
+T    |     ^^
+T    = help: prefix it with '_' if the value is intentionally ignored
+T
+T error: binding 'nz' is never read
+T   --> main.nomi:37:5
+T    |
+T 37 |     nz: NonZeroInt = -1
+T    |     ^^
+T    = help: prefix it with '_' if the value is intentionally ignored
+T
+T error: binding 'p' is never read
+T   --> main.nomi:38:5
+T    |
+T 38 |     p: PositiveInt = 2
+T    |     ^
+T    = help: prefix it with '_' if the value is intentionally ignored
+T
+C TestSubtypeJoin_TheNearestSharedAncestor@5269d51f
+A check main.nomi
+E 1
+N 0
+H fbfed029e1563a25df44709158d9b61b32cb1318ee75ee048b6486136ffa2cbe
+S -- main.nomi 621 --
+S fn int(n: Int) -> Int
+S     n
+S end
+S
+S fn nonzero(n: NonZeroInt) -> NonZeroInt
+S     n
+S end
+S
+S fn ints(xs: List<Int>) -> List<Int>
+S     xs
+S end
+S
+S fn option_ints(xs: List<Option<Int>>) -> Int
+S     List.length(xs)
+S end
+S
+S fn counts(m: Map<String, Int>) -> Int
+S     Map.size(m)
+S end
+S
+S fn records(xs: List<{n: Int}>) -> Int
+S     List.length(xs)
+S end
+S
+S fn vectors(xs: List<Vector<Int>>) -> Int
+S     List.length(xs)
+S end
+S
+S fn pick<T>(c: Bool, a: T, b: T) -> T
+S     if c then a else b
+S end
+S
+S fn main()
+S     xs = [1, 2]
+S     c = List.length(xs) > 1
+S     nn: NonNegativeInt = 1
+S     nz: NonZeroInt = -1
+S     p: PositiveInt = 2
+S     _ = ints(pick(c, [nn], [-1]))
+S end
+S
+S
+T --- stderr ---
+T error: binding 'nz' is never read
+T   --> main.nomi:37:5
+T    |
+T 37 |     nz: NonZeroInt = -1
+T    |     ^^
+T    = help: prefix it with '_' if the value is intentionally ignored
+T
+T error: binding 'p' is never read
+T   --> main.nomi:38:5
+T    |
+T 38 |     p: PositiveInt = 2
+T    |     ^
+T    = help: prefix it with '_' if the value is intentionally ignored
+T
+C TestSubtypeJoin_TheNearestSharedAncestor@5bee38a8
+A check main.nomi
+E 1
+N 0
+H e34ae4b4035be3d4dd4ccc5ccde0ed5f07807d1a910e37081de77ba8fffccf96
+S -- main.nomi 624 --
+S fn int(n: Int) -> Int
+S     n
+S end
+S
+S fn nonzero(n: NonZeroInt) -> NonZeroInt
+S     n
+S end
+S
+S fn ints(xs: List<Int>) -> List<Int>
+S     xs
+S end
+S
+S fn option_ints(xs: List<Option<Int>>) -> Int
+S     List.length(xs)
+S end
+S
+S fn counts(m: Map<String, Int>) -> Int
+S     Map.size(m)
+S end
+S
+S fn records(xs: List<{n: Int}>) -> Int
+S     List.length(xs)
+S end
+S
+S fn vectors(xs: List<Vector<Int>>) -> Int
+S     List.length(xs)
+S end
+S
+S fn pick<T>(c: Bool, a: T, b: T) -> T
+S     if c then a else b
+S end
+S
+S fn main()
+S     xs = [1, 2]
+S     c = List.length(xs) > 1
+S     nn: NonNegativeInt = 1
+S     nz: NonZeroInt = -1
+S     p: PositiveInt = 2
+S     _ = nonzero(if c then p else nz)
+S end
+S
+S
+T --- stderr ---
+T error: binding 'nn' is never read
+T   --> main.nomi:36:5
+T    |
+T 36 |     nn: NonNegativeInt = 1
+T    |     ^^
+T    = help: prefix it with '_' if the value is intentionally ignored
+T
+C TestSubtypeJoin_TheNearestSharedAncestor@6ab3a393
+A check main.nomi
+E 1
+N 0
+H 513e08318548b8bf9caebf2f93ebf57ea612b360f21c773b1af745c773348240
+S -- main.nomi 646 --
+S fn int(n: Int) -> Int
+S     n
+S end
+S
+S fn nonzero(n: NonZeroInt) -> NonZeroInt
+S     n
+S end
+S
+S fn ints(xs: List<Int>) -> List<Int>
+S     xs
+S end
+S
+S fn option_ints(xs: List<Option<Int>>) -> Int
+S     List.length(xs)
+S end
+S
+S fn counts(m: Map<String, Int>) -> Int
+S     Map.size(m)
+S end
+S
+S fn records(xs: List<{n: Int}>) -> Int
+S     List.length(xs)
+S end
+S
+S fn vectors(xs: List<Vector<Int>>) -> Int
+S     List.length(xs)
+S end
+S
+S fn pick<T>(c: Bool, a: T, b: T) -> T
+S     if c then a else b
+S end
+S
+S fn main()
+S     xs = [1, 2]
+S     c = List.length(xs) > 1
+S     nn: NonNegativeInt = 1
+S     nz: NonZeroInt = -1
+S     p: PositiveInt = 2
+S     vs = [Vector[nn], Vector[int(-1)]]
+S     _ = vectors(vs)
+S end
+S
+S
+T --- stderr ---
+T error: binding 'c' is never read
+T   --> main.nomi:35:5
+T    |
+T 35 |     c = List.length(xs) > 1
+T    |     ^
+T    = help: prefix it with '_' if the value is intentionally ignored
+T
+T error: binding 'nz' is never read
+T   --> main.nomi:37:5
+T    |
+T 37 |     nz: NonZeroInt = -1
+T    |     ^^
+T    = help: prefix it with '_' if the value is intentionally ignored
+T
+T error: binding 'p' is never read
+T   --> main.nomi:38:5
+T    |
+T 38 |     p: PositiveInt = 2
+T    |     ^
+T    = help: prefix it with '_' if the value is intentionally ignored
+T
+C TestSubtypeJoin_TheNearestSharedAncestor@aa4153c3
+A check main.nomi
+E 1
+N 0
+H 7af77bbdd522018881bd8587cfaaeede63d1fc822a8804f9ee845b89766152fc
+S -- main.nomi 639 --
+S fn int(n: Int) -> Int
+S     n
+S end
+S
+S fn nonzero(n: NonZeroInt) -> NonZeroInt
+S     n
+S end
+S
+S fn ints(xs: List<Int>) -> List<Int>
+S     xs
+S end
+S
+S fn option_ints(xs: List<Option<Int>>) -> Int
+S     List.length(xs)
+S end
+S
+S fn counts(m: Map<String, Int>) -> Int
+S     Map.size(m)
+S end
+S
+S fn records(xs: List<{n: Int}>) -> Int
+S     List.length(xs)
+S end
+S
+S fn vectors(xs: List<Vector<Int>>) -> Int
+S     List.length(xs)
+S end
+S
+S fn pick<T>(c: Bool, a: T, b: T) -> T
+S     if c then a else b
+S end
+S
+S fn main()
+S     xs = [1, 2]
+S     c = List.length(xs) > 1
+S     nn: NonNegativeInt = 1
+S     nz: NonZeroInt = -1
+S     p: PositiveInt = 2
+S     _ = counts({"a" => List.length(xs), "b" => -1})
+S end
+S
+S
+T --- stderr ---
+T error: binding 'c' is never read
+T   --> main.nomi:35:5
+T    |
+T 35 |     c = List.length(xs) > 1
+T    |     ^
+T    = help: prefix it with '_' if the value is intentionally ignored
+T
+T error: binding 'nn' is never read
+T   --> main.nomi:36:5
+T    |
+T 36 |     nn: NonNegativeInt = 1
+T    |     ^^
+T    = help: prefix it with '_' if the value is intentionally ignored
+T
+T error: binding 'nz' is never read
+T   --> main.nomi:37:5
+T    |
+T 37 |     nz: NonZeroInt = -1
+T    |     ^^
+T    = help: prefix it with '_' if the value is intentionally ignored
+T
+T error: binding 'p' is never read
+T   --> main.nomi:38:5
+T    |
+T 38 |     p: PositiveInt = 2
+T    |     ^
+T    = help: prefix it with '_' if the value is intentionally ignored
+T
+C TestSubtypeJoin_TheNearestSharedAncestor@b6747d95
+A check main.nomi
+E 1
+N 0
+H fbfed029e1563a25df44709158d9b61b32cb1318ee75ee048b6486136ffa2cbe
+S -- main.nomi 652 --
+S fn int(n: Int) -> Int
+S     n
+S end
+S
+S fn nonzero(n: NonZeroInt) -> NonZeroInt
+S     n
+S end
+S
+S fn ints(xs: List<Int>) -> List<Int>
+S     xs
+S end
+S
+S fn option_ints(xs: List<Option<Int>>) -> Int
+S     List.length(xs)
+S end
+S
+S fn counts(m: Map<String, Int>) -> Int
+S     Map.size(m)
+S end
+S
+S fn records(xs: List<{n: Int}>) -> Int
+S     List.length(xs)
+S end
+S
+S fn vectors(xs: List<Vector<Int>>) -> Int
+S     List.length(xs)
+S end
+S
+S fn pick<T>(c: Bool, a: T, b: T) -> T
+S     if c then a else b
+S end
+S
+S fn main()
+S     xs = [1, 2]
+S     c = List.length(xs) > 1
+S     nn: NonNegativeInt = 1
+S     nz: NonZeroInt = -1
+S     p: PositiveInt = 2
+S     r = if c then {n: nn} else {n: int(-1)}
+S     _ = records([r])
+S end
+S
+S
+T --- stderr ---
+T error: binding 'nz' is never read
+T   --> main.nomi:37:5
+T    |
+T 37 |     nz: NonZeroInt = -1
+T    |     ^^
+T    = help: prefix it with '_' if the value is intentionally ignored
+T
+T error: binding 'p' is never read
+T   --> main.nomi:38:5
+T    |
+T 38 |     p: PositiveInt = 2
+T    |     ^
+T    = help: prefix it with '_' if the value is intentionally ignored
+T
+C TestSubtypeJoin_TheNearestSharedAncestor@ce7e160f
+A check main.nomi
+E 1
+N 0
+H fbfed029e1563a25df44709158d9b61b32cb1318ee75ee048b6486136ffa2cbe
+S -- main.nomi 643 --
+S fn int(n: Int) -> Int
+S     n
+S end
+S
+S fn nonzero(n: NonZeroInt) -> NonZeroInt
+S     n
+S end
+S
+S fn ints(xs: List<Int>) -> List<Int>
+S     xs
+S end
+S
+S fn option_ints(xs: List<Option<Int>>) -> Int
+S     List.length(xs)
+S end
+S
+S fn counts(m: Map<String, Int>) -> Int
+S     Map.size(m)
+S end
+S
+S fn records(xs: List<{n: Int}>) -> Int
+S     List.length(xs)
+S end
+S
+S fn vectors(xs: List<Vector<Int>>) -> Int
+S     List.length(xs)
+S end
+S
+S fn pick<T>(c: Bool, a: T, b: T) -> T
+S     if c then a else b
+S end
+S
+S fn main()
+S     xs = [1, 2]
+S     c = List.length(xs) > 1
+S     nn: NonNegativeInt = 1
+S     nz: NonZeroInt = -1
+S     p: PositiveInt = 2
+S     _ = option_ints([if c then Some(nn) else Some(-1)])
+S end
+S
+S
+T --- stderr ---
+T error: binding 'nz' is never read
+T   --> main.nomi:37:5
+T    |
+T 37 |     nz: NonZeroInt = -1
+T    |     ^^
+T    = help: prefix it with '_' if the value is intentionally ignored
+T
+T error: binding 'p' is never read
+T   --> main.nomi:38:5
+T    |
+T 38 |     p: PositiveInt = 2
+T    |     ^
+T    = help: prefix it with '_' if the value is intentionally ignored
+T
+C TestSubtypeJoin_TheNearestSharedAncestor@d7ea02f3
+A check main.nomi
+E 1
+N 0
+H 513e08318548b8bf9caebf2f93ebf57ea612b360f21c773b1af745c773348240
+S -- main.nomi 640 --
+S fn int(n: Int) -> Int
+S     n
+S end
+S
+S fn nonzero(n: NonZeroInt) -> NonZeroInt
+S     n
+S end
+S
+S fn ints(xs: List<Int>) -> List<Int>
+S     xs
+S end
+S
+S fn option_ints(xs: List<Option<Int>>) -> Int
+S     List.length(xs)
+S end
+S
+S fn counts(m: Map<String, Int>) -> Int
+S     Map.size(m)
+S end
+S
+S fn records(xs: List<{n: Int}>) -> Int
+S     List.length(xs)
+S end
+S
+S fn vectors(xs: List<Vector<Int>>) -> Int
+S     List.length(xs)
+S end
+S
+S fn pick<T>(c: Bool, a: T, b: T) -> T
+S     if c then a else b
+S end
+S
+S fn main()
+S     xs = [1, 2]
+S     c = List.length(xs) > 1
+S     nn: NonNegativeInt = 1
+S     nz: NonZeroInt = -1
+S     p: PositiveInt = 2
+S     rs = [{n: nn}, {n: int(-1)}]
+S     _ = records(rs)
+S end
+S
+S
+T --- stderr ---
+T error: binding 'c' is never read
+T   --> main.nomi:35:5
+T    |
+T 35 |     c = List.length(xs) > 1
+T    |     ^
+T    = help: prefix it with '_' if the value is intentionally ignored
+T
+T error: binding 'nz' is never read
+T   --> main.nomi:37:5
+T    |
+T 37 |     nz: NonZeroInt = -1
+T    |     ^^
+T    = help: prefix it with '_' if the value is intentionally ignored
+T
+T error: binding 'p' is never read
+T   --> main.nomi:38:5
+T    |
+T 38 |     p: PositiveInt = 2
+T    |     ^
+T    = help: prefix it with '_' if the value is intentionally ignored
+T
+C TestSubtypeJoin_TheNearestSharedAncestor@e9885390
+A check main.nomi
+E 1
+N 0
+H 6b00973fb7bc316db4a2964b817f41e83ece9cb5a1f6b2204020ab32d04c833c
+S -- main.nomi 629 --
+S fn int(n: Int) -> Int
+S     n
+S end
+S
+S fn nonzero(n: NonZeroInt) -> NonZeroInt
+S     n
+S end
+S
+S fn ints(xs: List<Int>) -> List<Int>
+S     xs
+S end
+S
+S fn option_ints(xs: List<Option<Int>>) -> Int
+S     List.length(xs)
+S end
+S
+S fn counts(m: Map<String, Int>) -> Int
+S     Map.size(m)
+S end
+S
+S fn records(xs: List<{n: Int}>) -> Int
+S     List.length(xs)
+S end
+S
+S fn vectors(xs: List<Vector<Int>>) -> Int
+S     List.length(xs)
+S end
+S
+S fn pick<T>(c: Bool, a: T, b: T) -> T
+S     if c then a else b
+S end
+S
+S fn main()
+S     xs = [1, 2]
+S     c = List.length(xs) > 1
+S     nn: NonNegativeInt = 1
+S     nz: NonZeroInt = -1
+S     p: PositiveInt = 2
+S     _ = int(pick(c, -1, List.length(xs)))
+S end
+S
+S
+T --- stderr ---
+T error: binding 'nn' is never read
+T   --> main.nomi:36:5
+T    |
+T 36 |     nn: NonNegativeInt = 1
+T    |     ^^
+T    = help: prefix it with '_' if the value is intentionally ignored
+T
+T error: binding 'nz' is never read
+T   --> main.nomi:37:5
+T    |
+T 37 |     nz: NonZeroInt = -1
+T    |     ^^
+T    = help: prefix it with '_' if the value is intentionally ignored
+T
+T error: binding 'p' is never read
+T   --> main.nomi:38:5
+T    |
+T 38 |     p: PositiveInt = 2
+T    |     ^
+T    = help: prefix it with '_' if the value is intentionally ignored
+T
+C TestSubtypeJoin_TheNearestSharedAncestor@fc8976dd
+A check main.nomi
+E 1
+N 0
+H 7af77bbdd522018881bd8587cfaaeede63d1fc822a8804f9ee845b89766152fc
+S -- main.nomi 648 --
+S fn int(n: Int) -> Int
+S     n
+S end
+S
+S fn nonzero(n: NonZeroInt) -> NonZeroInt
+S     n
+S end
+S
+S fn ints(xs: List<Int>) -> List<Int>
+S     xs
+S end
+S
+S fn option_ints(xs: List<Option<Int>>) -> Int
+S     List.length(xs)
+S end
+S
+S fn counts(m: Map<String, Int>) -> Int
+S     Map.size(m)
+S end
+S
+S fn records(xs: List<{n: Int}>) -> Int
+S     List.length(xs)
+S end
+S
+S fn vectors(xs: List<Vector<Int>>) -> Int
+S     List.length(xs)
+S end
+S
+S fn pick<T>(c: Bool, a: T, b: T) -> T
+S     if c then a else b
+S end
+S
+S fn main()
+S     xs = [1, 2]
+S     c = List.length(xs) > 1
+S     nn: NonNegativeInt = 1
+S     nz: NonZeroInt = -1
+S     p: PositiveInt = 2
+S     _ = option_ints([Some(List.length(xs)), Some(-1), None])
+S end
+S
+S
+T --- stderr ---
+T error: binding 'c' is never read
+T   --> main.nomi:35:5
+T    |
+T 35 |     c = List.length(xs) > 1
+T    |     ^
+T    = help: prefix it with '_' if the value is intentionally ignored
+T
+T error: binding 'nn' is never read
+T   --> main.nomi:36:5
+T    |
+T 36 |     nn: NonNegativeInt = 1
+T    |     ^^
+T    = help: prefix it with '_' if the value is intentionally ignored
+T
+T error: binding 'nz' is never read
+T   --> main.nomi:37:5
+T    |
+T 37 |     nz: NonZeroInt = -1
+T    |     ^^
+T    = help: prefix it with '_' if the value is intentionally ignored
+T
+T error: binding 'p' is never read
+T   --> main.nomi:38:5
+T    |
+T 38 |     p: PositiveInt = 2
+T    |     ^
+T    = help: prefix it with '_' if the value is intentionally ignored
+T

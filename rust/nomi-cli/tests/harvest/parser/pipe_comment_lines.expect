@@ -1,0 +1,70 @@
+# Programs that tests of the Go compiler and engine ran, and what each prints.
+# rust/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 3
+declared-cases 0
+failing 0
+C TestParse_CommentLinesBeforeASubtestsStage@98a0ed8a
+A check main.nomi
+E 1
+N 0
+H b64fbd9e2ae2a31acaf5ba2aba9c2f5cc5b77127d9a8d989ba4428f43867ee56
+S -- main.nomi 92 --
+S test "t"
+S     rows // a
+S     // b
+S     // c
+S     |> subtests n
+S         assert n > 0
+S     end
+S end
+S
+S
+T --- stderr ---
+T error: undefined variable 'rows'
+T  --> main.nomi:2:5
+T   |
+T 2 |     rows // a
+T   |     ^^^^
+T
+C TestParse_CommentLinesContinueOnlyIntoAStage@2d1e2a8f
+A check main.nomi
+E 1
+N 0
+H f8bc25f949d7ee03f98986fd670f6db3c1b3ce1c2274e7a7327cb51e90332fc6
+S -- main.nomi 20 --
+S x // a
+S
+S // b
+S |> f()
+S
+S
+T --- stderr ---
+T error: unexpected `|>`
+T  --> main.nomi:4:1
+T   |
+T 4 | |> f()
+T   | ^^
+T
+C TestParse_CommentLinesContinueOnlyIntoAStage@c96fda06
+A check main.nomi
+E 1
+N 0
+H 351f48a293e18a2ad1b3f30bbe215021de1e4f8e55fd9c6f7c5938503170f7ee
+S -- main.nomi 20 --
+S x
+S
+S // a
+S // b
+S |> f()
+S
+S
+T --- stderr ---
+T error: unexpected `|>`
+T  --> main.nomi:5:1
+T   |
+T 5 | |> f()
+T   | ^^
+T

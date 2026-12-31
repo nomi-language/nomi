@@ -1,0 +1,1861 @@
+# Programs that tests of the Go compiler and engine ran, and what each prints.
+# rust/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 29
+declared-cases 0
+failing 0
+C TestSubtypeIntersection_AMemberAnswersAsItDoesAlone@5833fbaf
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 295 --
+S subtype Short List<Int>
+S     when fn xs -> Iter.count(xs) < 4
+S end
+S
+S fn head(xs: NonEmptyList<Int>) -> Int
+S     NonEmptyList.first(xs)
+S end
+S
+S fn short_head(xs: NonEmptyList<Int> and Short) -> Int
+S     NonEmptyList.first(xs)
+S end
+S
+S fn f(s: Short) -> Int
+S     if s == [] then return 0
+S     short_head(s)
+S end
+S
+S
+T ok main.nomi
+T
+C TestSubtypeIntersection_AMemberAnswersAsItDoesAlone@5ffe8347
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 263 --
+S subtype Short List<Int>
+S     when fn xs -> Iter.count(xs) < 4
+S end
+S
+S fn head(xs: NonEmptyList<Int>) -> Int
+S     NonEmptyList.first(xs)
+S end
+S
+S fn short_head(xs: NonEmptyList<Int> and Short) -> Int
+S     NonEmptyList.first(xs)
+S end
+S
+S fn f() -> Int
+S     short_head([1, 2])
+S end
+S
+S
+T ok main.nomi
+T
+C TestSubtypeIntersection_AMemberAnswersAsItDoesAlone@a9b3e404
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 289 --
+S subtype Short List<Int>
+S     when fn xs -> Iter.count(xs) < 4
+S end
+S
+S fn head(xs: NonEmptyList<Int>) -> Int
+S     NonEmptyList.first(xs)
+S end
+S
+S fn short_head(xs: NonEmptyList<Int> and Short) -> Int
+S     NonEmptyList.first(xs)
+S end
+S
+S fn f(s: Short) -> Int
+S     if s == [] then return 0
+S     head(s)
+S end
+S
+S
+T ok main.nomi
+T
+C TestSubtypeIntersection_AMemberAnswersAsItDoesAlone@da3bdd5f
+A check main.nomi
+E 1
+N 0
+H 2e469b6e144a0b9b2a0ce54d457b9d534691f1d37441f7fc09765483bf187d20
+S -- main.nomi 260 --
+S subtype Short List<Int>
+S     when fn xs -> Iter.count(xs) < 4
+S end
+S
+S fn head(xs: NonEmptyList<Int>) -> Int
+S     NonEmptyList.first(xs)
+S end
+S
+S fn short_head(xs: NonEmptyList<Int> and Short) -> Int
+S     NonEmptyList.first(xs)
+S end
+S
+S fn f(s: Short) -> Int
+S     head(s)
+S end
+S
+S
+T --- stderr ---
+T error: argument 1: expected NonEmptyList<Int>, got Short
+T   --> main.nomi:14:10
+T    |
+T 14 |     head(s)
+T    |          ^
+T
+C TestSubtypeIntersection_AMemberAnswersAsItDoesAlone@fb42783d
+A check main.nomi
+E 1
+N 0
+H 6210d48d9a90e92a6de8e5948ce9def2455087524060d516d49f72e42157b660
+S -- main.nomi 266 --
+S subtype Short List<Int>
+S     when fn xs -> Iter.count(xs) < 4
+S end
+S
+S fn head(xs: NonEmptyList<Int>) -> Int
+S     NonEmptyList.first(xs)
+S end
+S
+S fn short_head(xs: NonEmptyList<Int> and Short) -> Int
+S     NonEmptyList.first(xs)
+S end
+S
+S fn f(s: Short) -> Int
+S     short_head(s)
+S end
+S
+S
+T --- stderr ---
+T error: argument 1: expected NonEmptyList<Int> and Short, got Short
+T   --> main.nomi:14:16
+T    |
+T 14 |     short_head(s)
+T    |                ^
+T    = help: a value is NonEmptyList<Int> and Short when it is each of them, and a Short need not be a NonEmptyList<Int>: test it with a pattern for each it is not yet, as in `if value is NonEmptyList(_)`, which narrows it, or pass a subtype below all of them
+T
+C TestSubtypeIntersection_AMemberTheValueIsNotRefusesIt@0474165e
+A check main.nomi
+E 1
+N 0
+H 8eec9b5bd7968bd6c2b0973d6e1f17bbb415b1f09af1a1c37a7f3ab41a1a332f
+S -- main.nomi 632 --
+S subtype Port Int
+S     when fn p -> p >= 1 and p <= 65535
+S end
+S
+S subtype Even Int
+S     when fn n -> Int.remainder(n, 2) == 0
+S end
+S
+S subtype Third Int
+S     when fn n -> Int.remainder(n, 3) == 0
+S end
+S
+S subtype SmallEven Even
+S     when fn n -> n < 100
+S end
+S
+S subtype EvenPort Even and Port end
+S
+S struct Server
+S     port: Even and Port
+S end
+S
+S fn open(port: Even and Port) -> Int
+S     port
+S end
+S
+S fn named(port: EvenPort) -> Int
+S     port
+S end
+S
+S fn three(port: Even and Port and PositiveInt) -> Int
+S     port
+S end
+S
+S fn thirds(port: Even and Port and Third) -> Int
+S     port
+S end
+S
+S fn f(even: Even, small: SmallEven, both: EvenPort, n: Int) -> Int
+S     open(even)
+S end
+S
+S
+T --- stderr ---
+T error: parameter 'small' is never read
+T   --> main.nomi:39:18
+T    |
+T 39 | fn f(even: Even, small: SmallEven, both: EvenPort, n: Int) -> Int
+T    |                  ^^^^^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'both' is never read
+T   --> main.nomi:39:36
+T    |
+T 39 | fn f(even: Even, small: SmallEven, both: EvenPort, n: Int) -> Int
+T    |                                    ^^^^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'n' is never read
+T   --> main.nomi:39:52
+T    |
+T 39 | fn f(even: Even, small: SmallEven, both: EvenPort, n: Int) -> Int
+T    |                                                    ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: argument 1: expected Even and Port, got Even
+T   --> main.nomi:40:10
+T    |
+T 40 |     open(even)
+T    |          ^^^^
+T    = help: a value is Even and Port when it is each of them, and an Even need not be a Port: test it with a pattern for each it is not yet, as in `if value is Port(_)`, which narrows it, or pass a subtype below all of them
+T
+C TestSubtypeIntersection_AMemberTheValueIsNotRefusesIt@5ee7b8f3
+A check main.nomi
+E 1
+N 0
+H 32967a740c7f4a77e24a59460f6f5cb98831736c0d5a73009668fdda98b235b2
+S -- main.nomi 663 --
+S subtype Port Int
+S     when fn p -> p >= 1 and p <= 65535
+S end
+S
+S subtype Even Int
+S     when fn n -> Int.remainder(n, 2) == 0
+S end
+S
+S subtype Third Int
+S     when fn n -> Int.remainder(n, 3) == 0
+S end
+S
+S subtype SmallEven Even
+S     when fn n -> n < 100
+S end
+S
+S subtype EvenPort Even and Port end
+S
+S struct Server
+S     port: Even and Port
+S end
+S
+S fn open(port: Even and Port) -> Int
+S     port
+S end
+S
+S fn named(port: EvenPort) -> Int
+S     port
+S end
+S
+S fn three(port: Even and Port and PositiveInt) -> Int
+S     port
+S end
+S
+S fn thirds(port: Even and Port and Third) -> Int
+S     port
+S end
+S
+S fn f(even: Even, small: SmallEven, both: EvenPort, n: Int) -> Int
+S     port: Even and Port = even
+S     open(port)
+S end
+S
+S
+T --- stderr ---
+T error: parameter 'small' is never read
+T   --> main.nomi:39:18
+T    |
+T 39 | fn f(even: Even, small: SmallEven, both: EvenPort, n: Int) -> Int
+T    |                  ^^^^^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'both' is never read
+T   --> main.nomi:39:36
+T    |
+T 39 | fn f(even: Even, small: SmallEven, both: EvenPort, n: Int) -> Int
+T    |                                    ^^^^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'n' is never read
+T   --> main.nomi:39:52
+T    |
+T 39 | fn f(even: Even, small: SmallEven, both: EvenPort, n: Int) -> Int
+T    |                                                    ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: type mismatch: expected Even and Port, got Even
+T   --> main.nomi:40:27
+T    |
+T 40 |     port: Even and Port = even
+T    |                           ^^^^
+T    = help: a value is Even and Port when it is each of them, and an Even need not be a Port: test it with a pattern for each it is not yet, as in `if value is Port(_)`, which narrows it, or pass a subtype below all of them
+T
+C TestSubtypeIntersection_AMemberTheValueIsNotRefusesIt@85061a11
+A check main.nomi
+E 1
+N 0
+H 4720a953b2455490dc217c9d1fc67b589a8850d2cef7845cad0e43b7089a9036
+S -- main.nomi 634 --
+S subtype Port Int
+S     when fn p -> p >= 1 and p <= 65535
+S end
+S
+S subtype Even Int
+S     when fn n -> Int.remainder(n, 2) == 0
+S end
+S
+S subtype Third Int
+S     when fn n -> Int.remainder(n, 3) == 0
+S end
+S
+S subtype SmallEven Even
+S     when fn n -> n < 100
+S end
+S
+S subtype EvenPort Even and Port end
+S
+S struct Server
+S     port: Even and Port
+S end
+S
+S fn open(port: Even and Port) -> Int
+S     port
+S end
+S
+S fn named(port: EvenPort) -> Int
+S     port
+S end
+S
+S fn three(port: Even and Port and PositiveInt) -> Int
+S     port
+S end
+S
+S fn thirds(port: Even and Port and Third) -> Int
+S     port
+S end
+S
+S fn f(even: Even, small: SmallEven, both: EvenPort, n: Int) -> Int
+S     thirds(both)
+S end
+S
+S
+T --- stderr ---
+T error: parameter 'even' is never read
+T   --> main.nomi:39:6
+T    |
+T 39 | fn f(even: Even, small: SmallEven, both: EvenPort, n: Int) -> Int
+T    |      ^^^^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'small' is never read
+T   --> main.nomi:39:18
+T    |
+T 39 | fn f(even: Even, small: SmallEven, both: EvenPort, n: Int) -> Int
+T    |                  ^^^^^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'n' is never read
+T   --> main.nomi:39:52
+T    |
+T 39 | fn f(even: Even, small: SmallEven, both: EvenPort, n: Int) -> Int
+T    |                                                    ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: argument 1: expected Even and Port and Third, got EvenPort
+T   --> main.nomi:40:12
+T    |
+T 40 |     thirds(both)
+T    |            ^^^^
+T    = help: a value is Even and Port and Third when it is each of them, and an EvenPort need not be a Third: test it with a pattern for each it is not yet, as in `if value is Third(_)`, which narrows it, or pass a subtype below all of them
+T
+C TestSubtypeIntersection_AMemberTheValueIsNotRefusesIt@9e0f73a2
+A check main.nomi
+E 1
+N 0
+H 903ab107e3e2f7272a2b85773cf175a9aaa80fc0f5048f9bea18d1ddafc2e1b1
+S -- main.nomi 633 --
+S subtype Port Int
+S     when fn p -> p >= 1 and p <= 65535
+S end
+S
+S subtype Even Int
+S     when fn n -> Int.remainder(n, 2) == 0
+S end
+S
+S subtype Third Int
+S     when fn n -> Int.remainder(n, 3) == 0
+S end
+S
+S subtype SmallEven Even
+S     when fn n -> n < 100
+S end
+S
+S subtype EvenPort Even and Port end
+S
+S struct Server
+S     port: Even and Port
+S end
+S
+S fn open(port: Even and Port) -> Int
+S     port
+S end
+S
+S fn named(port: EvenPort) -> Int
+S     port
+S end
+S
+S fn three(port: Even and Port and PositiveInt) -> Int
+S     port
+S end
+S
+S fn thirds(port: Even and Port and Third) -> Int
+S     port
+S end
+S
+S fn f(even: Even, small: SmallEven, both: EvenPort, n: Int) -> Int
+S     named(even)
+S end
+S
+S
+T --- stderr ---
+T error: parameter 'small' is never read
+T   --> main.nomi:39:18
+T    |
+T 39 | fn f(even: Even, small: SmallEven, both: EvenPort, n: Int) -> Int
+T    |                  ^^^^^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'both' is never read
+T   --> main.nomi:39:36
+T    |
+T 39 | fn f(even: Even, small: SmallEven, both: EvenPort, n: Int) -> Int
+T    |                                    ^^^^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'n' is never read
+T   --> main.nomi:39:52
+T    |
+T 39 | fn f(even: Even, small: SmallEven, both: EvenPort, n: Int) -> Int
+T    |                                                    ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: argument 1: expected EvenPort, got Even
+T   --> main.nomi:40:11
+T    |
+T 40 |     named(even)
+T    |           ^^^^
+T    = help: EvenPort is a subtype of Even and Port; check the value with `EvenPort.option_from(...)`, which is `Some` when it is each of Even and Port, and `None` when not
+T
+C TestSubtypeIntersection_AMemberTheValueIsNotRefusesIt@ad8ea48f
+A check main.nomi
+E 1
+N 0
+H aab9802383f1fba2c706aea2da22c29a20b9fb3e93013ff4bc400af34dbdae56
+S -- main.nomi 662 --
+S subtype Port Int
+S     when fn p -> p >= 1 and p <= 65535
+S end
+S
+S subtype Even Int
+S     when fn n -> Int.remainder(n, 2) == 0
+S end
+S
+S subtype Third Int
+S     when fn n -> Int.remainder(n, 3) == 0
+S end
+S
+S subtype SmallEven Even
+S     when fn n -> n < 100
+S end
+S
+S subtype EvenPort Even and Port end
+S
+S struct Server
+S     port: Even and Port
+S end
+S
+S fn open(port: Even and Port) -> Int
+S     port
+S end
+S
+S fn named(port: EvenPort) -> Int
+S     port
+S end
+S
+S fn three(port: Even and Port and PositiveInt) -> Int
+S     port
+S end
+S
+S fn thirds(port: Even and Port and Third) -> Int
+S     port
+S end
+S
+S fn f(even: Even, small: SmallEven, both: EvenPort, n: Int) -> Int
+S     if even < 0 then return 0
+S     open(even)
+S end
+S
+S
+T --- stderr ---
+T error: parameter 'small' is never read
+T   --> main.nomi:39:18
+T    |
+T 39 | fn f(even: Even, small: SmallEven, both: EvenPort, n: Int) -> Int
+T    |                  ^^^^^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'both' is never read
+T   --> main.nomi:39:36
+T    |
+T 39 | fn f(even: Even, small: SmallEven, both: EvenPort, n: Int) -> Int
+T    |                                    ^^^^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'n' is never read
+T   --> main.nomi:39:52
+T    |
+T 39 | fn f(even: Even, small: SmallEven, both: EvenPort, n: Int) -> Int
+T    |                                                    ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: argument 1: expected Even and Port, got Even
+T   --> main.nomi:41:10
+T    |
+T 41 |     open(even)
+T    |          ^^^^
+T    = help: a value is Even and Port when it is each of them, and an Even need not be a Port: test it with a pattern for each it is not yet, as in `if value is Port(_)`, which narrows it, or pass a subtype below all of them
+T
+C TestSubtypeIntersection_AMemberTheValueIsNotRefusesIt@b4617f49
+A check main.nomi
+E 1
+N 0
+H be5d4661ba80ae7909bc7e18a65734be1af4f21af806180c17fe9d4c4d5bc46f
+S -- main.nomi 669 --
+S subtype Port Int
+S     when fn p -> p >= 1 and p <= 65535
+S end
+S
+S subtype Even Int
+S     when fn n -> Int.remainder(n, 2) == 0
+S end
+S
+S subtype Third Int
+S     when fn n -> Int.remainder(n, 3) == 0
+S end
+S
+S subtype SmallEven Even
+S     when fn n -> n < 100
+S end
+S
+S subtype EvenPort Even and Port end
+S
+S struct Server
+S     port: Even and Port
+S end
+S
+S fn open(port: Even and Port) -> Int
+S     port
+S end
+S
+S fn named(port: EvenPort) -> Int
+S     port
+S end
+S
+S fn three(port: Even and Port and PositiveInt) -> Int
+S     port
+S end
+S
+S fn thirds(port: Even and Port and Third) -> Int
+S     port
+S end
+S
+S fn f(even: Even, small: SmallEven, both: EvenPort, n: Int) -> Int
+S     if n < 1 or n > 65535 then return 0
+S     open(n)
+S end
+S
+S
+T --- stderr ---
+T error: parameter 'even' is never read
+T   --> main.nomi:39:6
+T    |
+T 39 | fn f(even: Even, small: SmallEven, both: EvenPort, n: Int) -> Int
+T    |      ^^^^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'small' is never read
+T   --> main.nomi:39:18
+T    |
+T 39 | fn f(even: Even, small: SmallEven, both: EvenPort, n: Int) -> Int
+T    |                  ^^^^^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'both' is never read
+T   --> main.nomi:39:36
+T    |
+T 39 | fn f(even: Even, small: SmallEven, both: EvenPort, n: Int) -> Int
+T    |                                    ^^^^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: argument 1: expected Even and Port, got PositiveInt
+T   --> main.nomi:41:10
+T    |
+T 41 |     open(n)
+T    |          ^
+T    = help: a value is Even and Port when it is each of them: test it with a pattern for each it is not yet, as in `if value is Even(_) and value is Port(_)`, which narrows it, or pass a subtype below all of them
+T
+C TestSubtypeIntersection_AMemberTheValueIsNotRefusesIt@bfa03d2f
+A check main.nomi
+E 1
+N 0
+H 86efcd048f3b2a1fd7ddb4b2042c1ec451ba93e416f73872e74915cd519a5a48
+S -- main.nomi 645 --
+S subtype Port Int
+S     when fn p -> p >= 1 and p <= 65535
+S end
+S
+S subtype Even Int
+S     when fn n -> Int.remainder(n, 2) == 0
+S end
+S
+S subtype Third Int
+S     when fn n -> Int.remainder(n, 3) == 0
+S end
+S
+S subtype SmallEven Even
+S     when fn n -> n < 100
+S end
+S
+S subtype EvenPort Even and Port end
+S
+S struct Server
+S     port: Even and Port
+S end
+S
+S fn open(port: Even and Port) -> Int
+S     port
+S end
+S
+S fn named(port: EvenPort) -> Int
+S     port
+S end
+S
+S fn three(port: Even and Port and PositiveInt) -> Int
+S     port
+S end
+S
+S fn thirds(port: Even and Port and Third) -> Int
+S     port
+S end
+S
+S fn f(even: Even, small: SmallEven, both: EvenPort, n: Int) -> Int
+S     Server{port: even}.port
+S end
+S
+S
+T --- stderr ---
+T error: parameter 'small' is never read
+T   --> main.nomi:39:18
+T    |
+T 39 | fn f(even: Even, small: SmallEven, both: EvenPort, n: Int) -> Int
+T    |                  ^^^^^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'both' is never read
+T   --> main.nomi:39:36
+T    |
+T 39 | fn f(even: Even, small: SmallEven, both: EvenPort, n: Int) -> Int
+T    |                                    ^^^^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'n' is never read
+T   --> main.nomi:39:52
+T    |
+T 39 | fn f(even: Even, small: SmallEven, both: EvenPort, n: Int) -> Int
+T    |                                                    ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: field 'port' of Server: expected Even and Port, got Even
+T   --> main.nomi:40:18
+T    |
+T 40 |     Server{port: even}.port
+T    |                  ^^^^
+T    = help: a value is Even and Port when it is each of them, and an Even need not be a Port: test it with a pattern for each it is not yet, as in `if value is Port(_)`, which narrows it, or pass a subtype below all of them
+T
+C TestSubtypeIntersection_AResultConvertsMemberByMember@28d70328
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 637 --
+S subtype Port Int
+S     when fn p -> p >= 1 and p <= 65535
+S end
+S
+S subtype Even Int
+S     when fn n -> Int.remainder(n, 2) == 0
+S end
+S
+S subtype Third Int
+S     when fn n -> Int.remainder(n, 3) == 0
+S end
+S
+S subtype SmallEven Even
+S     when fn n -> n < 100
+S end
+S
+S subtype EvenPort Even and Port end
+S
+S struct Server
+S     port: Even and Port
+S end
+S
+S fn open(port: Even and Port) -> Int
+S     port
+S end
+S
+S fn named(port: EvenPort) -> Int
+S     port
+S end
+S
+S fn three(port: Even and Port and PositiveInt) -> Int
+S     port
+S end
+S
+S fn thirds(port: Even and Port and Third) -> Int
+S     port
+S end
+S
+S fn f(even: Even) -> Even and Port
+S     if even >= 1 and even <= 65535 then even else 2
+S end
+S
+S
+T ok main.nomi
+T
+C TestSubtypeIntersection_AResultConvertsMemberByMember@c667c886
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 643 --
+S subtype Port Int
+S     when fn p -> p >= 1 and p <= 65535
+S end
+S
+S subtype Even Int
+S     when fn n -> Int.remainder(n, 2) == 0
+S end
+S
+S subtype Third Int
+S     when fn n -> Int.remainder(n, 3) == 0
+S end
+S
+S subtype SmallEven Even
+S     when fn n -> n < 100
+S end
+S
+S subtype EvenPort Even and Port end
+S
+S struct Server
+S     port: Even and Port
+S end
+S
+S fn open(port: Even and Port) -> Int
+S     port
+S end
+S
+S fn named(port: EvenPort) -> Int
+S     port
+S end
+S
+S fn three(port: Even and Port and PositiveInt) -> Int
+S     port
+S end
+S
+S fn thirds(port: Even and Port and Third) -> Int
+S     port
+S end
+S
+S fn f(even: Even) -> Even and Port
+S     if even >= 1 and even <= 65535 then return even
+S     2
+S end
+S
+S
+T ok main.nomi
+T
+C TestSubtypeIntersection_AResultConvertsMemberByMember@cb636ed1
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 640 --
+S subtype Port Int
+S     when fn p -> p >= 1 and p <= 65535
+S end
+S
+S subtype Even Int
+S     when fn n -> Int.remainder(n, 2) == 0
+S end
+S
+S subtype Third Int
+S     when fn n -> Int.remainder(n, 3) == 0
+S end
+S
+S subtype SmallEven Even
+S     when fn n -> n < 100
+S end
+S
+S subtype EvenPort Even and Port end
+S
+S struct Server
+S     port: Even and Port
+S end
+S
+S fn open(port: Even and Port) -> Int
+S     port
+S end
+S
+S fn named(port: EvenPort) -> Int
+S     port
+S end
+S
+S fn three(port: Even and Port and PositiveInt) -> Int
+S     port
+S end
+S
+S fn thirds(port: Even and Port and Third) -> Int
+S     port
+S end
+S
+S fn f(even: Even) -> Even and Port
+S     if even < 1 or even > 65535 then return 2
+S     even
+S end
+S
+S
+T ok main.nomi
+T
+C TestSubtypeIntersection_AValueConvertsMemberByMember@18418625
+A check main.nomi
+E 1
+N 0
+H 4cffb83861f585f030918c927a1052de75cda5bee5b73ae5ba8566f57c4b3481
+S -- main.nomi 717 --
+S subtype Port Int
+S     when fn p -> p >= 1 and p <= 65535
+S end
+S
+S subtype Even Int
+S     when fn n -> Int.remainder(n, 2) == 0
+S end
+S
+S subtype Third Int
+S     when fn n -> Int.remainder(n, 3) == 0
+S end
+S
+S subtype SmallEven Even
+S     when fn n -> n < 100
+S end
+S
+S subtype EvenPort Even and Port end
+S
+S struct Server
+S     port: Even and Port
+S end
+S
+S fn open(port: Even and Port) -> Int
+S     port
+S end
+S
+S fn named(port: EvenPort) -> Int
+S     port
+S end
+S
+S fn three(port: Even and Port and PositiveInt) -> Int
+S     port
+S end
+S
+S fn thirds(port: Even and Port and Third) -> Int
+S     port
+S end
+S
+S fn f(even: Even, small: SmallEven, both: EvenPort, n: Int) -> Int
+S     if even < 1 or even > 65535 then return 0
+S     [1] |> Iter.map(fn _ -> open(even)) |> Iter.sum()
+S end
+S
+S
+T --- stderr ---
+T error: parameter 'small' is never read
+T   --> main.nomi:39:18
+T    |
+T 39 | fn f(even: Even, small: SmallEven, both: EvenPort, n: Int) -> Int
+T    |                  ^^^^^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'both' is never read
+T   --> main.nomi:39:36
+T    |
+T 39 | fn f(even: Even, small: SmallEven, both: EvenPort, n: Int) -> Int
+T    |                                    ^^^^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'n' is never read
+T   --> main.nomi:39:52
+T    |
+T 39 | fn f(even: Even, small: SmallEven, both: EvenPort, n: Int) -> Int
+T    |                                                    ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+C TestSubtypeIntersection_AValueConvertsMemberByMember@18d425cc
+A check main.nomi
+E 1
+N 0
+H f4ea48919a6e751e2409b2197f19be0814f6c4659197bf3ff3587837b26db3df
+S -- main.nomi 701 --
+S subtype Port Int
+S     when fn p -> p >= 1 and p <= 65535
+S end
+S
+S subtype Even Int
+S     when fn n -> Int.remainder(n, 2) == 0
+S end
+S
+S subtype Third Int
+S     when fn n -> Int.remainder(n, 3) == 0
+S end
+S
+S subtype SmallEven Even
+S     when fn n -> n < 100
+S end
+S
+S subtype EvenPort Even and Port end
+S
+S struct Server
+S     port: Even and Port
+S end
+S
+S fn open(port: Even and Port) -> Int
+S     port
+S end
+S
+S fn named(port: EvenPort) -> Int
+S     port
+S end
+S
+S fn three(port: Even and Port and PositiveInt) -> Int
+S     port
+S end
+S
+S fn thirds(port: Even and Port and Third) -> Int
+S     port
+S end
+S
+S fn f(even: Even, small: SmallEven, both: EvenPort, n: Int) -> Int
+S     if n < 1 or n > 65535 then return 0
+S     port: Port and PositiveInt = n
+S     port
+S end
+S
+S
+T --- stderr ---
+T error: parameter 'even' is never read
+T   --> main.nomi:39:6
+T    |
+T 39 | fn f(even: Even, small: SmallEven, both: EvenPort, n: Int) -> Int
+T    |      ^^^^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'small' is never read
+T   --> main.nomi:39:18
+T    |
+T 39 | fn f(even: Even, small: SmallEven, both: EvenPort, n: Int) -> Int
+T    |                  ^^^^^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'both' is never read
+T   --> main.nomi:39:36
+T    |
+T 39 | fn f(even: Even, small: SmallEven, both: EvenPort, n: Int) -> Int
+T    |                                    ^^^^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+C TestSubtypeIntersection_AValueConvertsMemberByMember@1b8371ef
+A check main.nomi
+E 1
+N 0
+H edae40b3227627afb801e9b2a087457a0c6f6cb0cd74b9d3c87c48b305ce076f
+S -- main.nomi 633 --
+S subtype Port Int
+S     when fn p -> p >= 1 and p <= 65535
+S end
+S
+S subtype Even Int
+S     when fn n -> Int.remainder(n, 2) == 0
+S end
+S
+S subtype Third Int
+S     when fn n -> Int.remainder(n, 3) == 0
+S end
+S
+S subtype SmallEven Even
+S     when fn n -> n < 100
+S end
+S
+S subtype EvenPort Even and Port end
+S
+S struct Server
+S     port: Even and Port
+S end
+S
+S fn open(port: Even and Port) -> Int
+S     port
+S end
+S
+S fn named(port: EvenPort) -> Int
+S     port
+S end
+S
+S fn three(port: Even and Port and PositiveInt) -> Int
+S     port
+S end
+S
+S fn thirds(port: Even and Port and Third) -> Int
+S     port
+S end
+S
+S fn f(even: Even, small: SmallEven, both: EvenPort, n: Int) -> Int
+S     three(both)
+S end
+S
+S
+T --- stderr ---
+T error: parameter 'even' is never read
+T   --> main.nomi:39:6
+T    |
+T 39 | fn f(even: Even, small: SmallEven, both: EvenPort, n: Int) -> Int
+T    |      ^^^^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'small' is never read
+T   --> main.nomi:39:18
+T    |
+T 39 | fn f(even: Even, small: SmallEven, both: EvenPort, n: Int) -> Int
+T    |                  ^^^^^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'n' is never read
+T   --> main.nomi:39:52
+T    |
+T 39 | fn f(even: Even, small: SmallEven, both: EvenPort, n: Int) -> Int
+T    |                                                    ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+C TestSubtypeIntersection_AValueConvertsMemberByMember@3f0f9ff0
+A check main.nomi
+E 1
+N 0
+H 4cffb83861f585f030918c927a1052de75cda5bee5b73ae5ba8566f57c4b3481
+S -- main.nomi 691 --
+S subtype Port Int
+S     when fn p -> p >= 1 and p <= 65535
+S end
+S
+S subtype Even Int
+S     when fn n -> Int.remainder(n, 2) == 0
+S end
+S
+S subtype Third Int
+S     when fn n -> Int.remainder(n, 3) == 0
+S end
+S
+S subtype SmallEven Even
+S     when fn n -> n < 100
+S end
+S
+S subtype EvenPort Even and Port end
+S
+S struct Server
+S     port: Even and Port
+S end
+S
+S fn open(port: Even and Port) -> Int
+S     port
+S end
+S
+S fn named(port: EvenPort) -> Int
+S     port
+S end
+S
+S fn three(port: Even and Port and PositiveInt) -> Int
+S     port
+S end
+S
+S fn thirds(port: Even and Port and Third) -> Int
+S     port
+S end
+S
+S fn f(even: Even, small: SmallEven, both: EvenPort, n: Int) -> Int
+S     if even < 1 or even > 65535 then return 0
+S     Server{port: even}.port
+S end
+S
+S
+T --- stderr ---
+T error: parameter 'small' is never read
+T   --> main.nomi:39:18
+T    |
+T 39 | fn f(even: Even, small: SmallEven, both: EvenPort, n: Int) -> Int
+T    |                  ^^^^^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'both' is never read
+T   --> main.nomi:39:36
+T    |
+T 39 | fn f(even: Even, small: SmallEven, both: EvenPort, n: Int) -> Int
+T    |                                    ^^^^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'n' is never read
+T   --> main.nomi:39:52
+T    |
+T 39 | fn f(even: Even, small: SmallEven, both: EvenPort, n: Int) -> Int
+T    |                                                    ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+C TestSubtypeIntersection_AValueConvertsMemberByMember@530e5344
+A check main.nomi
+E 1
+N 0
+H 4cffb83861f585f030918c927a1052de75cda5bee5b73ae5ba8566f57c4b3481
+S -- main.nomi 678 --
+S subtype Port Int
+S     when fn p -> p >= 1 and p <= 65535
+S end
+S
+S subtype Even Int
+S     when fn n -> Int.remainder(n, 2) == 0
+S end
+S
+S subtype Third Int
+S     when fn n -> Int.remainder(n, 3) == 0
+S end
+S
+S subtype SmallEven Even
+S     when fn n -> n < 100
+S end
+S
+S subtype EvenPort Even and Port end
+S
+S struct Server
+S     port: Even and Port
+S end
+S
+S fn open(port: Even and Port) -> Int
+S     port
+S end
+S
+S fn named(port: EvenPort) -> Int
+S     port
+S end
+S
+S fn three(port: Even and Port and PositiveInt) -> Int
+S     port
+S end
+S
+S fn thirds(port: Even and Port and Third) -> Int
+S     port
+S end
+S
+S fn f(even: Even, small: SmallEven, both: EvenPort, n: Int) -> Int
+S     if even < 1 or even > 65535 then return 0
+S     open(even)
+S end
+S
+S
+T --- stderr ---
+T error: parameter 'small' is never read
+T   --> main.nomi:39:18
+T    |
+T 39 | fn f(even: Even, small: SmallEven, both: EvenPort, n: Int) -> Int
+T    |                  ^^^^^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'both' is never read
+T   --> main.nomi:39:36
+T    |
+T 39 | fn f(even: Even, small: SmallEven, both: EvenPort, n: Int) -> Int
+T    |                                    ^^^^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'n' is never read
+T   --> main.nomi:39:52
+T    |
+T 39 | fn f(even: Even, small: SmallEven, both: EvenPort, n: Int) -> Int
+T    |                                                    ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+C TestSubtypeIntersection_AValueConvertsMemberByMember@6b3d49b8
+A check main.nomi
+E 1
+N 0
+H 4cffb83861f585f030918c927a1052de75cda5bee5b73ae5ba8566f57c4b3481
+S -- main.nomi 675 --
+S subtype Port Int
+S     when fn p -> p >= 1 and p <= 65535
+S end
+S
+S subtype Even Int
+S     when fn n -> Int.remainder(n, 2) == 0
+S end
+S
+S subtype Third Int
+S     when fn n -> Int.remainder(n, 3) == 0
+S end
+S
+S subtype SmallEven Even
+S     when fn n -> n < 100
+S end
+S
+S subtype EvenPort Even and Port end
+S
+S struct Server
+S     port: Even and Port
+S end
+S
+S fn open(port: Even and Port) -> Int
+S     port
+S end
+S
+S fn named(port: EvenPort) -> Int
+S     port
+S end
+S
+S fn three(port: Even and Port and PositiveInt) -> Int
+S     port
+S end
+S
+S fn thirds(port: Even and Port and Third) -> Int
+S     port
+S end
+S
+S fn f(even: Even, small: SmallEven, both: EvenPort, n: Int) -> Int
+S     if even >= 1 and even <= 65535 then open(even) else 0
+S end
+S
+S
+T --- stderr ---
+T error: parameter 'small' is never read
+T   --> main.nomi:39:18
+T    |
+T 39 | fn f(even: Even, small: SmallEven, both: EvenPort, n: Int) -> Int
+T    |                  ^^^^^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'both' is never read
+T   --> main.nomi:39:36
+T    |
+T 39 | fn f(even: Even, small: SmallEven, both: EvenPort, n: Int) -> Int
+T    |                                    ^^^^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'n' is never read
+T   --> main.nomi:39:52
+T    |
+T 39 | fn f(even: Even, small: SmallEven, both: EvenPort, n: Int) -> Int
+T    |                                                    ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+C TestSubtypeIntersection_AValueConvertsMemberByMember@80ba91cc
+A check main.nomi
+E 1
+N 0
+H 4cffb83861f585f030918c927a1052de75cda5bee5b73ae5ba8566f57c4b3481
+S -- main.nomi 737 --
+S subtype Port Int
+S     when fn p -> p >= 1 and p <= 65535
+S end
+S
+S subtype Even Int
+S     when fn n -> Int.remainder(n, 2) == 0
+S end
+S
+S subtype Third Int
+S     when fn n -> Int.remainder(n, 3) == 0
+S end
+S
+S subtype SmallEven Even
+S     when fn n -> n < 100
+S end
+S
+S subtype EvenPort Even and Port end
+S
+S struct Server
+S     port: Even and Port
+S end
+S
+S fn open(port: Even and Port) -> Int
+S     port
+S end
+S
+S fn named(port: EvenPort) -> Int
+S     port
+S end
+S
+S fn three(port: Even and Port and PositiveInt) -> Int
+S     port
+S end
+S
+S fn thirds(port: Even and Port and Third) -> Int
+S     port
+S end
+S
+S fn f(even: Even, small: SmallEven, both: EvenPort, n: Int) -> Int
+S     if even < 1 or even > 65535 then return 0
+S     ports: Map<String, Even and Port> = {"a" => even}
+S     Map.size(ports)
+S end
+S
+S
+T --- stderr ---
+T error: parameter 'small' is never read
+T   --> main.nomi:39:18
+T    |
+T 39 | fn f(even: Even, small: SmallEven, both: EvenPort, n: Int) -> Int
+T    |                  ^^^^^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'both' is never read
+T   --> main.nomi:39:36
+T    |
+T 39 | fn f(even: Even, small: SmallEven, both: EvenPort, n: Int) -> Int
+T    |                                    ^^^^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'n' is never read
+T   --> main.nomi:39:52
+T    |
+T 39 | fn f(even: Even, small: SmallEven, both: EvenPort, n: Int) -> Int
+T    |                                                    ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+C TestSubtypeIntersection_AValueConvertsMemberByMember@a4de7974
+A check main.nomi
+E 1
+N 0
+H f716408dd84036781f3b86740291a9c302670322883121b91c11eec29e3194d8
+S -- main.nomi 664 --
+S subtype Port Int
+S     when fn p -> p >= 1 and p <= 65535
+S end
+S
+S subtype Even Int
+S     when fn n -> Int.remainder(n, 2) == 0
+S end
+S
+S subtype Third Int
+S     when fn n -> Int.remainder(n, 3) == 0
+S end
+S
+S subtype SmallEven Even
+S     when fn n -> n < 100
+S end
+S
+S subtype EvenPort Even and Port end
+S
+S struct Server
+S     port: Even and Port
+S end
+S
+S fn open(port: Even and Port) -> Int
+S     port
+S end
+S
+S fn named(port: EvenPort) -> Int
+S     port
+S end
+S
+S fn three(port: Even and Port and PositiveInt) -> Int
+S     port
+S end
+S
+S fn thirds(port: Even and Port and Third) -> Int
+S     port
+S end
+S
+S fn f(even: Even, small: SmallEven, both: EvenPort, n: Int) -> Int
+S     if small < 1 then return 0
+S     open(small)
+S end
+S
+S
+T --- stderr ---
+T error: parameter 'even' is never read
+T   --> main.nomi:39:6
+T    |
+T 39 | fn f(even: Even, small: SmallEven, both: EvenPort, n: Int) -> Int
+T    |      ^^^^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'both' is never read
+T   --> main.nomi:39:36
+T    |
+T 39 | fn f(even: Even, small: SmallEven, both: EvenPort, n: Int) -> Int
+T    |                                    ^^^^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'n' is never read
+T   --> main.nomi:39:52
+T    |
+T 39 | fn f(even: Even, small: SmallEven, both: EvenPort, n: Int) -> Int
+T    |                                                    ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+C TestSubtypeIntersection_AValueConvertsMemberByMember@c5d68a80
+A check main.nomi
+E 1
+N 0
+H 4cffb83861f585f030918c927a1052de75cda5bee5b73ae5ba8566f57c4b3481
+S -- main.nomi 689 --
+S subtype Port Int
+S     when fn p -> p >= 1 and p <= 65535
+S end
+S
+S subtype Even Int
+S     when fn n -> Int.remainder(n, 2) == 0
+S end
+S
+S subtype Third Int
+S     when fn n -> Int.remainder(n, 3) == 0
+S end
+S
+S subtype SmallEven Even
+S     when fn n -> n < 100
+S end
+S
+S subtype EvenPort Even and Port end
+S
+S struct Server
+S     port: Even and Port
+S end
+S
+S fn open(port: Even and Port) -> Int
+S     port
+S end
+S
+S fn named(port: EvenPort) -> Int
+S     port
+S end
+S
+S fn three(port: Even and Port and PositiveInt) -> Int
+S     port
+S end
+S
+S fn thirds(port: Even and Port and Third) -> Int
+S     port
+S end
+S
+S fn f(even: Even, small: SmallEven, both: EvenPort, n: Int) -> Int
+S     if even < 1 or even > 65535 then return 0
+S     named(EvenPort(even))
+S end
+S
+S
+T --- stderr ---
+T error: parameter 'small' is never read
+T   --> main.nomi:39:18
+T    |
+T 39 | fn f(even: Even, small: SmallEven, both: EvenPort, n: Int) -> Int
+T    |                  ^^^^^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'both' is never read
+T   --> main.nomi:39:36
+T    |
+T 39 | fn f(even: Even, small: SmallEven, both: EvenPort, n: Int) -> Int
+T    |                                    ^^^^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'n' is never read
+T   --> main.nomi:39:52
+T    |
+T 39 | fn f(even: Even, small: SmallEven, both: EvenPort, n: Int) -> Int
+T    |                                                    ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+C TestSubtypeIntersection_AValueConvertsMemberByMember@c80fbb47
+A check main.nomi
+E 1
+N 0
+H 4cffb83861f585f030918c927a1052de75cda5bee5b73ae5ba8566f57c4b3481
+S -- main.nomi 679 --
+S subtype Port Int
+S     when fn p -> p >= 1 and p <= 65535
+S end
+S
+S subtype Even Int
+S     when fn n -> Int.remainder(n, 2) == 0
+S end
+S
+S subtype Third Int
+S     when fn n -> Int.remainder(n, 3) == 0
+S end
+S
+S subtype SmallEven Even
+S     when fn n -> n < 100
+S end
+S
+S subtype EvenPort Even and Port end
+S
+S struct Server
+S     port: Even and Port
+S end
+S
+S fn open(port: Even and Port) -> Int
+S     port
+S end
+S
+S fn named(port: EvenPort) -> Int
+S     port
+S end
+S
+S fn three(port: Even and Port and PositiveInt) -> Int
+S     port
+S end
+S
+S fn thirds(port: Even and Port and Third) -> Int
+S     port
+S end
+S
+S fn f(even: Even, small: SmallEven, both: EvenPort, n: Int) -> Int
+S     if even < 1 or even > 65535 then return 0
+S     named(even)
+S end
+S
+S
+T --- stderr ---
+T error: parameter 'small' is never read
+T   --> main.nomi:39:18
+T    |
+T 39 | fn f(even: Even, small: SmallEven, both: EvenPort, n: Int) -> Int
+T    |                  ^^^^^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'both' is never read
+T   --> main.nomi:39:36
+T    |
+T 39 | fn f(even: Even, small: SmallEven, both: EvenPort, n: Int) -> Int
+T    |                                    ^^^^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'n' is never read
+T   --> main.nomi:39:52
+T    |
+T 39 | fn f(even: Even, small: SmallEven, both: EvenPort, n: Int) -> Int
+T    |                                                    ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+C TestSubtypeIntersection_AValueConvertsMemberByMember@ca31d8c7
+A check main.nomi
+E 1
+N 0
+H 4cffb83861f585f030918c927a1052de75cda5bee5b73ae5ba8566f57c4b3481
+S -- main.nomi 728 --
+S subtype Port Int
+S     when fn p -> p >= 1 and p <= 65535
+S end
+S
+S subtype Even Int
+S     when fn n -> Int.remainder(n, 2) == 0
+S end
+S
+S subtype Third Int
+S     when fn n -> Int.remainder(n, 3) == 0
+S end
+S
+S subtype SmallEven Even
+S     when fn n -> n < 100
+S end
+S
+S subtype EvenPort Even and Port end
+S
+S struct Server
+S     port: Even and Port
+S end
+S
+S fn open(port: Even and Port) -> Int
+S     port
+S end
+S
+S fn named(port: EvenPort) -> Int
+S     port
+S end
+S
+S fn three(port: Even and Port and PositiveInt) -> Int
+S     port
+S end
+S
+S fn thirds(port: Even and Port and Third) -> Int
+S     port
+S end
+S
+S fn f(even: Even, small: SmallEven, both: EvenPort, n: Int) -> Int
+S     if even < 1 or even > 65535 then return 0
+S     ports: List<Even and Port> = [even, 2]
+S     Iter.count(ports)
+S end
+S
+S
+T --- stderr ---
+T error: parameter 'small' is never read
+T   --> main.nomi:39:18
+T    |
+T 39 | fn f(even: Even, small: SmallEven, both: EvenPort, n: Int) -> Int
+T    |                  ^^^^^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'both' is never read
+T   --> main.nomi:39:36
+T    |
+T 39 | fn f(even: Even, small: SmallEven, both: EvenPort, n: Int) -> Int
+T    |                                    ^^^^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'n' is never read
+T   --> main.nomi:39:52
+T    |
+T 39 | fn f(even: Even, small: SmallEven, both: EvenPort, n: Int) -> Int
+T    |                                                    ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+C TestSubtypeIntersection_AValueConvertsMemberByMember@f5e2d0bb
+A check main.nomi
+E 1
+N 0
+H 4cffb83861f585f030918c927a1052de75cda5bee5b73ae5ba8566f57c4b3481
+S -- main.nomi 709 --
+S subtype Port Int
+S     when fn p -> p >= 1 and p <= 65535
+S end
+S
+S subtype Even Int
+S     when fn n -> Int.remainder(n, 2) == 0
+S end
+S
+S subtype Third Int
+S     when fn n -> Int.remainder(n, 3) == 0
+S end
+S
+S subtype SmallEven Even
+S     when fn n -> n < 100
+S end
+S
+S subtype EvenPort Even and Port end
+S
+S struct Server
+S     port: Even and Port
+S end
+S
+S fn open(port: Even and Port) -> Int
+S     port
+S end
+S
+S fn named(port: EvenPort) -> Int
+S     port
+S end
+S
+S fn three(port: Even and Port and PositiveInt) -> Int
+S     port
+S end
+S
+S fn thirds(port: Even and Port and Third) -> Int
+S     port
+S end
+S
+S fn f(even: Even, small: SmallEven, both: EvenPort, n: Int) -> Int
+S     if even < 1 or even > 65535 then return 0
+S     port: Even and Port = even
+S     open(port)
+S end
+S
+S
+T --- stderr ---
+T error: parameter 'small' is never read
+T   --> main.nomi:39:18
+T    |
+T 39 | fn f(even: Even, small: SmallEven, both: EvenPort, n: Int) -> Int
+T    |                  ^^^^^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'both' is never read
+T   --> main.nomi:39:36
+T    |
+T 39 | fn f(even: Even, small: SmallEven, both: EvenPort, n: Int) -> Int
+T    |                                    ^^^^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'n' is never read
+T   --> main.nomi:39:52
+T    |
+T 39 | fn f(even: Even, small: SmallEven, both: EvenPort, n: Int) -> Int
+T    |                                                    ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+C TestSubtypeIntersection_AValueConvertsMemberByMember@f798bafa
+A check main.nomi
+E 1
+N 0
+H 4cffb83861f585f030918c927a1052de75cda5bee5b73ae5ba8566f57c4b3481
+S -- main.nomi 679 --
+S subtype Port Int
+S     when fn p -> p >= 1 and p <= 65535
+S end
+S
+S subtype Even Int
+S     when fn n -> Int.remainder(n, 2) == 0
+S end
+S
+S subtype Third Int
+S     when fn n -> Int.remainder(n, 3) == 0
+S end
+S
+S subtype SmallEven Even
+S     when fn n -> n < 100
+S end
+S
+S subtype EvenPort Even and Port end
+S
+S struct Server
+S     port: Even and Port
+S end
+S
+S fn open(port: Even and Port) -> Int
+S     port
+S end
+S
+S fn named(port: EvenPort) -> Int
+S     port
+S end
+S
+S fn three(port: Even and Port and PositiveInt) -> Int
+S     port
+S end
+S
+S fn thirds(port: Even and Port and Third) -> Int
+S     port
+S end
+S
+S fn f(even: Even, small: SmallEven, both: EvenPort, n: Int) -> Int
+S     if even < 1 or even > 65535 then return 0
+S     three(even)
+S end
+S
+S
+T --- stderr ---
+T error: parameter 'small' is never read
+T   --> main.nomi:39:18
+T    |
+T 39 | fn f(even: Even, small: SmallEven, both: EvenPort, n: Int) -> Int
+T    |                  ^^^^^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'both' is never read
+T   --> main.nomi:39:36
+T    |
+T 39 | fn f(even: Even, small: SmallEven, both: EvenPort, n: Int) -> Int
+T    |                                    ^^^^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'n' is never read
+T   --> main.nomi:39:52
+T    |
+T 39 | fn f(even: Even, small: SmallEven, both: EvenPort, n: Int) -> Int
+T    |                                                    ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+C TestSubtypeIntersection_AValueConvertsMemberByMember@fff37d22
+A check main.nomi
+E 1
+N 0
+H 4cffb83861f585f030918c927a1052de75cda5bee5b73ae5ba8566f57c4b3481
+S -- main.nomi 722 --
+S subtype Port Int
+S     when fn p -> p >= 1 and p <= 65535
+S end
+S
+S subtype Even Int
+S     when fn n -> Int.remainder(n, 2) == 0
+S end
+S
+S subtype Third Int
+S     when fn n -> Int.remainder(n, 3) == 0
+S end
+S
+S subtype SmallEven Even
+S     when fn n -> n < 100
+S end
+S
+S subtype EvenPort Even and Port end
+S
+S struct Server
+S     port: Even and Port
+S end
+S
+S fn open(port: Even and Port) -> Int
+S     port
+S end
+S
+S fn named(port: EvenPort) -> Int
+S     port
+S end
+S
+S fn three(port: Even and Port and PositiveInt) -> Int
+S     port
+S end
+S
+S fn thirds(port: Even and Port and Third) -> Int
+S     port
+S end
+S
+S fn f(even: Even, small: SmallEven, both: EvenPort, n: Int) -> Int
+S     if even < 1 or even > 65535 then return 0
+S     pair: (Even and Port, Int) = (even, 1)
+S     pair.second
+S end
+S
+S
+T --- stderr ---
+T error: parameter 'small' is never read
+T   --> main.nomi:39:18
+T    |
+T 39 | fn f(even: Even, small: SmallEven, both: EvenPort, n: Int) -> Int
+T    |                  ^^^^^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'both' is never read
+T   --> main.nomi:39:36
+T    |
+T 39 | fn f(even: Even, small: SmallEven, both: EvenPort, n: Int) -> Int
+T    |                                    ^^^^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'n' is never read
+T   --> main.nomi:39:52
+T    |
+T 39 | fn f(even: Even, small: SmallEven, both: EvenPort, n: Int) -> Int
+T    |                                                    ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T

@@ -1,0 +1,386 @@
+# Programs that tests of the Go compiler and engine ran, and what each prints.
+# rust/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 8
+declared-cases 0
+failing 0
+C TestBoundedTypeParamEntersInterfacePositions@49925bee
+A check main.nomi
+E 0
+N 0
+H 81856847ebda8501ee3cd27d99a6a58254ba2950c271ad75deb3c92f40f16e77
+S -- main.nomi 1359 --
+S import std::json.{Json, ToJson}
+S
+S interface Shape
+S     fn area(s: self) -> Int
+S end
+S
+S interface Conv<U>
+S     fn conv(v: self) -> U
+S end
+S
+S struct Labeled
+S     label: Display
+S end
+S
+S struct Box<T>
+S     item: T
+S end
+S
+S typealias Both Display and Hashable
+S
+S fn take(x: Display) -> String
+S     "${x}"
+S end
+S
+S fn total(shapes: List<Shape>) -> Int
+S     shapes |> Iter.map(fn s -> Shape.area(s)) |> Iter.sum()
+S end
+S
+S fn key(h: Hashable) -> Int
+S     Hashable.hash(h)
+S end
+S
+S fn as_json(j: ToJson) -> String
+S     Json.encode(ToJson.to_json(j))
+S end
+S
+S fn use_int(c: Conv<Int>) -> Int
+S     Conv.conv(c)
+S end
+S
+S fn param<T>(v: T) -> String where T: Display
+S     take(v)
+S end
+S
+S fn binding<T>(v: T) -> String where T: Display
+S     d: Display = v
+S     "${d}"
+S end
+S
+S fn element<T>(v: T, w: T) -> Int where T: Shape
+S     total([v, w])
+S end
+S
+S fn returned<T>(v: T) -> Display where T: Display
+S     v
+S end
+S
+S fn field<T>(v: T) -> Labeled where T: Display
+S     Labeled{label: v}
+S end
+S
+S fn several<T>(v: T) -> String where T: Hashable and Display
+S     "${key(v)} ${take(v)}"
+S end
+S
+S fn aliased<T>(v: T) -> String where T: Both
+S     "${key(v)} ${take(v)}"
+S end
+S
+S fn encoded<T>(v: T) -> String where T: ToJson
+S     as_json(v)
+S end
+S
+S fn converted<T>(v: T) -> Int where T: Conv<Int>
+S     use_int(v)
+S end
+S
+S impl Display for Box<T> where T: Display
+S     fn to_string(b: Box<T>) -> String
+S         take(b.item)
+S     end
+S end
+S
+S fn main()
+S     _ = param(3)
+S end
+S
+S
+T ok main.nomi
+T --- stderr ---
+T warning: `T` is used only as the type of `v`, under one bound: write `v: Display`
+T   --> main.nomi:41:10
+T    |
+T 41 | fn param<T>(v: T) -> String where T: Display
+T    |          ^
+T    = help: a parameter of type Display takes a value of any implementor, as `T` does; keep `T` when the caller's type matters past the call
+T
+T warning: `T` is used only as the type of `v`, under one bound: write `v: ToJson`
+T   --> main.nomi:70:12
+T    |
+T 70 | fn encoded<T>(v: T) -> String where T: ToJson
+T    |            ^
+T    = help: a parameter of type ToJson takes a value of any implementor, as `T` does; keep `T` when the caller's type matters past the call
+T
+T warning: `T` is used only as the type of `v`, under one bound: write `v: Conv<Int>`
+T   --> main.nomi:74:14
+T    |
+T 74 | fn converted<T>(v: T) -> Int where T: Conv<Int>
+T    |              ^
+T    = help: a parameter of type Conv<Int> takes a value of any implementor, as `T` does; keep `T` when the caller's type matters past the call
+T
+C TestUnboundedTypeParamRefusedAtInterfacePositions@0acef927
+A check main.nomi
+E 1
+N 0
+H 95ab7c2f7a0ac436f893bf8a8e430c09357b12c933d115572bf7a105c4cf6c64
+S -- main.nomi 256 --
+S interface Conv<U>
+S     fn conv(v: self) -> U
+S end
+S
+S struct Holder
+S     d: Display
+S end
+S
+S fn take(x: Display) -> String
+S     "${x}"
+S end
+S
+S fn use_int(c: Conv<Int>) -> Int
+S     Conv.conv(c)
+S end
+S
+S fn f<T>(v: T) -> String
+S     d: Display = v
+S     "${d}"
+S end
+S
+S fn main() end
+S
+S
+T --- stderr ---
+T error: type mismatch: expected Display, got T
+T   --> main.nomi:18:18
+T    |
+T 18 |     d: Display = v
+T    |                  ^
+T    = help: require it in the signature: `fn f<T>(v: T) -> String where T: Display`
+T
+C TestUnboundedTypeParamRefusedAtInterfacePositions@443d21e5
+A check main.nomi
+E 1
+N 0
+H 9251bd0a017617c8e5879cc72d40dfa98943143cbf001ba9a2369b778e1c0925
+S -- main.nomi 260 --
+S interface Conv<U>
+S     fn conv(v: self) -> U
+S end
+S
+S struct Holder
+S     d: Display
+S end
+S
+S fn take(x: Display) -> String
+S     "${x}"
+S end
+S
+S fn use_int(c: Conv<Int>) -> Int
+S     Conv.conv(c)
+S end
+S
+S fn f<T>(v: T) -> Int where T: Conv<String>
+S     use_int(v)
+S end
+S
+S fn main() end
+S
+S
+T --- stderr ---
+T error: argument 1: expected Conv<Int>, got T
+T   --> main.nomi:18:13
+T    |
+T 18 |     use_int(v)
+T    |             ^
+T    = help: require it in the signature: `fn f<T>(v: T) -> Int where T: Conv<String> and Conv<Int>`
+T
+C TestUnboundedTypeParamRefusedAtInterfacePositions@4c5504fc
+A check main.nomi
+E 1
+N 0
+H db98407106c9544a4f4e05fa9165aa5a06b346b38a0d9fec7b35d7c18f29cbc4
+S -- main.nomi 241 --
+S interface Conv<U>
+S     fn conv(v: self) -> U
+S end
+S
+S struct Holder
+S     d: Display
+S end
+S
+S fn take(x: Display) -> String
+S     "${x}"
+S end
+S
+S fn use_int(c: Conv<Int>) -> Int
+S     Conv.conv(c)
+S end
+S
+S fn f<T>(v: T) -> List<Display>
+S     [v]
+S end
+S
+S fn main() end
+S
+S
+T --- stderr ---
+T error: list element type mismatch: expected Display, got T
+T   --> main.nomi:18:6
+T    |
+T 18 |     [v]
+T    |      ^
+T    = help: require it in the signature: `fn f<T>(v: T) -> List<Display> where T: Display`
+T
+C TestUnboundedTypeParamRefusedAtInterfacePositions@5b456415
+A check main.nomi
+E 1
+N 0
+H cd90228504b898d25b3deeee1c031f299b7cd88669f12a234af805ea85ca7bbf
+S -- main.nomi 256 --
+S interface Conv<U>
+S     fn conv(v: self) -> U
+S end
+S
+S struct Holder
+S     d: Display
+S end
+S
+S fn take(x: Display) -> String
+S     "${x}"
+S end
+S
+S fn use_int(c: Conv<Int>) -> Int
+S     Conv.conv(c)
+S end
+S
+S fn f<T>(v: T) -> String where T: Hashable
+S     take(v)
+S end
+S
+S fn main() end
+S
+S
+T --- stderr ---
+T error: argument 1: expected Display, got T
+T   --> main.nomi:18:10
+T    |
+T 18 |     take(v)
+T    |          ^
+T    = help: require it in the signature: `fn f<T>(v: T) -> String where T: Hashable and Display`
+T
+C TestUnboundedTypeParamRefusedAtInterfacePositions@9d4f80da
+A check main.nomi
+E 1
+N 0
+H 18f17d0a84d1a0401b6ed2e3b5ee21e76e248be86d9ec027893055656f1d5bfa
+S -- main.nomi 238 --
+S interface Conv<U>
+S     fn conv(v: self) -> U
+S end
+S
+S struct Holder
+S     d: Display
+S end
+S
+S fn take(x: Display) -> String
+S     "${x}"
+S end
+S
+S fn use_int(c: Conv<Int>) -> Int
+S     Conv.conv(c)
+S end
+S
+S fn f<T>(v: T) -> String
+S     take(v)
+S end
+S
+S fn main() end
+S
+S
+T --- stderr ---
+T error: argument 1: expected Display, got T
+T   --> main.nomi:18:10
+T    |
+T 18 |     take(v)
+T    |          ^
+T    = help: require it in the signature: `fn f<T>(v: T) -> String where T: Display`
+T
+C TestUnboundedTypeParamRefusedAtInterfacePositions@b0b3e261
+A check main.nomi
+E 1
+N 0
+H 5077715de514fb7630defd5e6f7ed12447f7f9843f4f1c9752a462af80b5c23b
+S -- main.nomi 243 --
+S interface Conv<U>
+S     fn conv(v: self) -> U
+S end
+S
+S struct Holder
+S     d: Display
+S end
+S
+S fn take(x: Display) -> String
+S     "${x}"
+S end
+S
+S fn use_int(c: Conv<Int>) -> Int
+S     Conv.conv(c)
+S end
+S
+S fn f<T>(v: T) -> Holder
+S     Holder{d: v}
+S end
+S
+S fn main() end
+S
+S
+T --- stderr ---
+T error: field 'd' of Holder: expected Display, got T
+T   --> main.nomi:18:15
+T    |
+T 18 |     Holder{d: v}
+T    |               ^
+T    = help: require it in the signature: `fn f<T>(v: T) -> Holder where T: Display`
+T
+C TestUnboundedTypeParamRefusedAtInterfacePositions@f8e898b6
+A check main.nomi
+E 1
+N 0
+H 111aaef661ed5e9eb3ac203f22a34f41e81071f3250331cc99add7a2d01ec0b3
+S -- main.nomi 233 --
+S interface Conv<U>
+S     fn conv(v: self) -> U
+S end
+S
+S struct Holder
+S     d: Display
+S end
+S
+S fn take(x: Display) -> String
+S     "${x}"
+S end
+S
+S fn use_int(c: Conv<Int>) -> Int
+S     Conv.conv(c)
+S end
+S
+S fn f<T>(v: T) -> Display
+S     v
+S end
+S
+S fn main() end
+S
+S
+T --- stderr ---
+T error: return type mismatch: expected Display, got T
+T   --> main.nomi:18:5
+T    |
+T 18 |     v
+T    |     ^
+T    = help: require it in the signature: `fn f<T>(v: T) -> Display where T: Display`
+T    = note: the return type is declared here: main.nomi:17:18
+T

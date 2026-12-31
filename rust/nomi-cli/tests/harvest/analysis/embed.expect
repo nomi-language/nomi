@@ -1,0 +1,149 @@
+# Programs that tests of the Go compiler and engine ran, and what each prints.
+# rust/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 7
+declared-cases 0
+failing 0
+C TestEmbed_APatternWhoseBaseDoesNotExistIsAWarning@470cc9f5
+A check main.nomi
+E 0
+N 0
+H 3118ca65523dfc510adc2a0a42d7e00417418d6d40a45281fd6395f93b32bc34
+S -- main.nomi 34 --
+S embed site `static web/dist/*.js`
+S
+S
+T ok main.nomi
+T --- stderr ---
+T warning: the `embed` pattern `static` matches no file: `static` does not exist, so `site` is empty until it does
+T  --> main.nomi:1:13
+T   |
+T 1 | embed site `static web/dist/*.js`
+T   |             ^^^^^^
+T   = help: `nomi run`, `check` and `test` go on with an empty directory there; `nomi build` refuses the pattern until it matches a file
+T
+T warning: the `embed` pattern `web/dist/*.js` matches no file: `web/dist` does not exist, so `site` is empty until it does
+T  --> main.nomi:1:20
+T   |
+T 1 | embed site `static web/dist/*.js`
+T   |                    ^^^^^^^^^^^^^
+T   = help: `nomi run`, `check` and `test` go on with an empty directory there; `nomi build` refuses the pattern until it matches a file
+T
+C TestEmbed_APatternWhoseBaseDoesNotExistIsAWarning@61dbc765
+A check main.nomi
+E 0
+N 0
+H 0c277313ffb2a023f0cda057a84631840b3f136f294bde89a63103b41fad9191
+S -- main.nomi 22 --
+S embed site `web/dist`
+S
+S
+T ok main.nomi
+T --- stderr ---
+T warning: the `embed` pattern `web/dist` matches no file: `web/dist` does not exist, so `site` is empty until it does
+T  --> main.nomi:1:13
+T   |
+T 1 | embed site `web/dist`
+T   |             ^^^^^^^^
+T   = help: `nomi run`, `check` and `test` go on with an empty directory there; `nomi build` refuses the pattern until it matches a file
+T
+C TestEmbed_APatternWhoseBaseDoesNotExistIsAWarning@a035d650
+A check main.nomi
+E 0
+N 0
+H 35cd8c0adc6cdc5db39c6bf35be6e377a84d1e107438a52b811ad42aaa90283a
+S -- main.nomi 26 --
+S embed site `static/b.css`
+S
+S
+T ok main.nomi
+T --- stderr ---
+T warning: the `embed` pattern `static/b.css` matches no file: `static/b.css` does not exist, so `site` is empty until it does
+T  --> main.nomi:1:13
+T   |
+T 1 | embed site `static/b.css`
+T   |             ^^^^^^^^^^^^
+T   = help: `nomi run`, `check` and `test` go on with an empty directory there; `nomi build` refuses the pattern until it matches a file
+T
+C TestEmbed_APatternWhoseBaseDoesNotExistIsAWarning@ea874f9c
+A check main.nomi
+E 0
+N 0
+H e1600cd45a9c02a031d77480f4c1c39dbfc2e0fdbb4310713a8055564a09a96d
+S -- main.nomi 26 --
+S embed site `static/*.png`
+S
+S
+T ok main.nomi
+T --- stderr ---
+T warning: the `embed` pattern `static/*.png` matches no file: `static` does not exist, so `site` is empty until it does
+T  --> main.nomi:1:13
+T   |
+T 1 | embed site `static/*.png`
+T   |             ^^^^^^^^^^^^
+T   = help: `nomi run`, `check` and `test` go on with an empty directory there; `nomi build` refuses the pattern until it matches a file
+T
+C TestEmbed_ExpandsIntoAOnceHoldingItsFiles@e08770bc
+A check main.nomi
+E 0
+N 0
+H 66aedcad1cb6983982cefd4347b0bf97492c8bc60774d9c296f738d8e15b2669
+S -- main.nomi 48 --
+S /// The site.
+S pub embed site `web static/*.css`
+S
+S
+T ok main.nomi
+T --- stderr ---
+T warning: the `embed` pattern `web` matches no file: `web` does not exist, so `site` is empty until it does
+T  --> main.nomi:2:17
+T   |
+T 2 | pub embed site `web static/*.css`
+T   |                 ^^^
+T   = help: `nomi run`, `check` and `test` go on with an empty directory there; `nomi build` refuses the pattern until it matches a file
+T
+T warning: the `embed` pattern `static/*.css` matches no file: `static` does not exist, so `site` is empty until it does
+T  --> main.nomi:2:21
+T   |
+T 2 | pub embed site `web static/*.css`
+T   |                     ^^^^^^^^^^^^
+T   = help: `nomi run`, `check` and `test` go on with an empty directory there; `nomi build` refuses the pattern until it matches a file
+T
+C TestEmbed_NoDirectoryIsRefused@99bda272
+A check main.nomi
+E 0
+N 0
+H c9754200e7de365501729c91fe2ee7b392f7091b3754e77e718b22ef5a43f495
+S -- main.nomi 20 --
+S embed site `static`
+S
+S
+T ok main.nomi
+T --- stderr ---
+T warning: the `embed` pattern `static` matches no file: `static` does not exist, so `site` is empty until it does
+T  --> main.nomi:1:13
+T   |
+T 1 | embed site `static`
+T   |             ^^^^^^
+T   = help: `nomi run`, `check` and `test` go on with an empty directory there; `nomi build` refuses the pattern until it matches a file
+T
+C TestEmbed_SkippingContentsKeepsSizes@0d97be4a
+A check main.nomi
+E 0
+N 0
+H f8104f7bd8aecd48995816efa7f47486bbf213202abc4f121745dbe8092b8432
+S -- main.nomi 19 --
+S embed site `a.txt`
+S
+S
+T ok main.nomi
+T --- stderr ---
+T warning: the `embed` pattern `a.txt` matches no file: `a.txt` does not exist, so `site` is empty until it does
+T  --> main.nomi:1:13
+T   |
+T 1 | embed site `a.txt`
+T   |             ^^^^^
+T   = help: `nomi run`, `check` and `test` go on with an empty directory there; `nomi build` refuses the pattern until it matches a file
+T

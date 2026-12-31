@@ -1,0 +1,128 @@
+# Programs that tests of the Go compiler and engine ran, and what each prints.
+# rust/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 6
+declared-cases 0
+failing 0
+C TestExprTypes_GenericCallsInsideGenericFunctions@875d8b01
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 305 --
+S fn keep<T>(xs: List<T>) -> List<T>
+S   xs |> Iter.filter(fn _x -> True) |> Iter.to_list()
+S end
+S fn first<T, I>(it: I) -> Option<T> where I: Iter<T>
+S   Iter.reduce(it, None, fn _acc: Option<T>, x ->
+S       break Some(x)
+S   end)
+S end
+S fn demo() -> Int
+S   Iter.count(keep([1])) + Option.with_default(first([2]), 0)
+S end
+S
+T ok main.nomi
+T
+C TestExprTypes_GenericOwnerCalls@3e22d7f3
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 253 --
+S fn demo() -> Int
+S   xs = List.concat([1], [2])
+S   m = Map.put({}, "k", 1)
+S   ys = [3] |> List.concat(xs)
+S   f = fn g: (Int) -> String -> Iter.map(xs, g)
+S   zs = f(fn x -> Int.to_string(x)) |> Iter.to_list()
+S   Iter.count(ys) + Iter.count(zs) + Map.size(m)
+S end
+S
+T ok main.nomi
+T
+C TestExprTypes_NestedGenericsSharingAParameterName@c2f63f62
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 231 --
+S fn demo() -> Int
+S   sums = [[1, 2], [3]]
+S     |> Iter.map(fn xs ->
+S       xs
+S       |> Iter.reduce(0, fn a, b -> a + b)
+S     end)
+S     |> Iter.to_list()
+S   total = Iter.reduce([1, 2, 3], 0, fn a, b -> a + b)
+S   Iter.count(sums) + total
+S end
+S
+T ok main.nomi
+T
+C TestExprTypes_PipeAfterRange@680940af
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 124 --
+S fn demo() -> Int
+S   n = 5
+S   evens = 0..n
+S     |> Iter.filter(fn x -> x / 2 == 0)
+S     |> Iter.to_list()
+S   Iter.count(evens)
+S end
+S
+T ok main.nomi
+T
+C TestExprTypes_PipeAfterUntypedHead@fa3df294
+A check main.nomi
+E 1
+N 0
+H b89225219e094ff968bcaf15e4baf2fc57424cc903da696d9f036ac9608a9abb
+S -- main.nomi 136 --
+S fn demo() -> Int
+S   n = 5
+S   evens = List.range(0, n)
+S     |> Iter.filter(fn x -> x / 2 == 0)
+S     |> Iter.to_list()
+S   Iter.count(evens)
+S end
+S
+T --- stderr ---
+T error: type 'List' has no member 'range'
+T  --> main.nomi:3:16
+T   |
+T 3 |   evens = List.range(0, n)
+T   |                ^^^^^
+T
+C TestExprTypes_UserGenericsSharingAParameterName@a201c319
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 339 --
+S fn first<T>(x: T) -> T
+S     x
+S end
+S fn wrap<T>(x: T) -> List<T>
+S     [x]
+S end
+S fn apply<T, U>(x: T, f: (T) -> U) -> U
+S     f(x)
+S end
+S fn twice<U>(x: U) -> List<U>
+S     [x, x]
+S end
+S fn demo() -> Int
+S   a = wrap(first("s"))
+S   b = apply(1, fn x -> twice(x))
+S   c = apply(first(2), fn x -> wrap(first(x)))
+S   Iter.count(a) + Iter.count(b) + Iter.count(c)
+S end
+S
+T ok main.nomi
+T

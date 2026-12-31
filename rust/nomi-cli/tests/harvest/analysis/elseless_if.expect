@@ -1,0 +1,477 @@
+# Programs that tests of the Go compiler and engine ran, and what each prints.
+# rust/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 27
+declared-cases 0
+failing 0
+C TestElselessIfTypes@307d57d4
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 48 --
+S fn g() end
+S
+S fn f(c: Bool)
+S     if c then g()
+S end
+S
+S
+T ok main.nomi
+T
+C TestElselessIfTypes@52699523
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 86 --
+S fn f(n: Int) -> Result<Int, String>
+S     if n < 0 then return Err("neg")
+S     Ok(n)
+S end
+S
+S
+T ok main.nomi
+T
+C TestElselessIfTypes@9806ead7
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 140 --
+S fn f(n: Int) -> Result<Int, String>
+S     if n > 0 then
+S         return Ok(n)
+S     else if n < 0 then
+S         dbg n
+S     end
+S     Err("zero")
+S end
+S
+S
+T ok main.nomi
+T
+C TestElselessIfTypes@a6e9dce0
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 133 --
+S import std::assertions.AssertionFailure
+S
+S fn f(n: Int) -> Result<Int, AssertionFailure>
+S     if n > 0 then assert n < 10
+S     Ok(n)
+S end
+S
+S
+T ok main.nomi
+T
+C TestElselessIfTypes@aede1bf4
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 58 --
+S fn g() end
+S
+S fn f(c: Bool)
+S     x = if c then g()
+S     x
+S end
+S
+S
+T ok main.nomi
+T
+C TestElselessIfTypes@d214cb1e
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 55 --
+S fn f(m: Option<Int>)
+S     if Some(n) = m then dbg n
+S end
+S
+S
+T ok main.nomi
+T
+C TestElselessIfTypes@ea58ed62
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 41 --
+S fn f(n: Int)
+S     if n > 0 then dbg n
+S end
+S
+S
+T ok main.nomi
+T
+C TestElselessIfValueIsRejected@004b0a2d
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 72 --
+S fn label(n: Int) -> Option<Int>
+S     if n > 0 then Some(5) else None
+S end
+S
+S
+T ok main.nomi
+T
+C TestElselessIfValueIsRejected@074b27c8
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 146 --
+S fn label(n: Int) -> Option<String>
+S     if n > 0 then
+S         Some("a")
+S     else if n < 0 then
+S         Some("b")
+S     else
+S         None
+S     end
+S end
+S
+S
+T ok main.nomi
+T
+C TestElselessIfValueIsRejected@3ce76f4c
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 80 --
+S fn label(n: Int) -> Int
+S     if n < 9 then
+S         _ = Some(n)
+S     end
+S     n
+S end
+S
+S
+T ok main.nomi
+T
+C TestElselessIfValueIsRejected@4499d9e4
+A check main.nomi
+E 1
+N 0
+H 8aa2d2902f3a338b4c7231d609d9b047e665f31c8bccfb80256bd975140cd012
+S -- main.nomi 90 --
+S fn label(n: Int) -> Option<String>
+S     if n > 0 then Some("a") else if n < 0 then "b"
+S end
+S
+S
+T --- stderr ---
+T error: an `if` without `else` is a statement, so its branch must be `Unit`; this branch is an `Option<String>`. Add `else None` to make the `if` an `Option<String>`
+T  --> main.nomi:2:19
+T   |
+T 2 |     if n > 0 then Some("a") else if n < 0 then "b"
+T   |                   ^^^^^^^^^
+T   = help: an `if` has a value only with an `else`; `else None` gives it `None` when no branch runs
+T
+C TestElselessIfValueIsRejected@4a3e2280
+A check main.nomi
+E 1
+N 0
+H 1e7aa7901928a92f4d812bcfab073bb59d2851105f5cde26a5f664d9a68eb770
+S -- main.nomi 96 --
+S fn label(n: Int) -> Option<String>
+S     if n > 0 then Some("a") else if n < 0 then Some("b")
+S end
+S
+S
+T --- stderr ---
+T error: an `if` without `else` is a statement, so its branch must be `Unit`; this branch is an `Option<String>`. Add `else None` to make the `if` an `Option<String>`
+T  --> main.nomi:2:19
+T   |
+T 2 |     if n > 0 then Some("a") else if n < 0 then Some("b")
+T   |                   ^^^^^^^^^
+T   = help: an `if` has a value only with an `else`; `else None` gives it `None` when no branch runs
+T
+C TestElselessIfValueIsRejected@5157ce6d
+A check main.nomi
+E 1
+N 0
+H dd8a0a8dfb308b321cec573d751fe023abe6a51e5e2f0bc5f55eef8e97e6e57f
+S -- main.nomi 124 --
+S fn label(n: Int) -> Option<String>
+S     if n > 0 then
+S         Some("a")
+S     else if n < 0 then
+S         Some("b")
+S     end
+S end
+S
+S
+T --- stderr ---
+T error: an `if` without `else` is a statement, so its branch must be `Unit`; this branch is an `Option<String>`. Add `else None` to make the `if` an `Option<String>`
+T  --> main.nomi:3:9
+T   |
+T 3 |         Some("a")
+T   |         ^^^^^^^^^
+T   = help: an `if` has a value only with an `else`; `else None` gives it `None` when no branch runs
+T
+C TestElselessIfValueIsRejected@527a59fc
+A check main.nomi
+E 1
+N 0
+H 498fcf4069ae0305002c4ed2bcb74e17fda40496b5abd702613bc946ffc1de9c
+S -- main.nomi 45 --
+S fn label(n: Int)
+S     if n < 9 then n + 1
+S end
+S
+S
+T --- stderr ---
+T error: an `if` without `else` is a statement, so its branch must be `Unit`; this branch is an `Int`, which this statement drops. Write `_ = n + 1` in the branch, or add an `else`
+T  --> main.nomi:2:19
+T   |
+T 2 |     if n < 9 then n + 1
+T   |                   ^^^^^
+T   = help: `_ = ...` runs the branch for its effect and drops its value
+T
+C TestElselessIfValueIsRejected@6e8f411c
+A check main.nomi
+E 1
+N 0
+H fa04ac2527fc9158274dee498df8713f56aa655399ae46e27acfd59373d45986
+S -- main.nomi 68 --
+S fn first(c: Bool) -> Option<Ordering>
+S     if c then Some(.Less)
+S end
+S
+S
+T --- stderr ---
+T error: an `if` without `else` is a statement, so its branch must be `Unit`; this branch is an `Option<Ordering>`. Add `else None` to make the `if` an `Option<Ordering>`
+T  --> main.nomi:2:15
+T   |
+T 2 |     if c then Some(.Less)
+T   |               ^^^^^^^^^^^
+T   = help: an `if` has a value only with an `else`; `else None` gives it `None` when no branch runs
+T
+C TestElselessIfValueIsRejected@6ecab902
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 78 --
+S fn first(c: Bool) -> Option<Ordering>
+S     if c then Some(.Less) else None
+S end
+S
+S
+T ok main.nomi
+T
+C TestElselessIfValueIsRejected@768c78d8
+A check main.nomi
+E 1
+N 0
+H 54a1f2af6463bcb5df3bc813289b529cdd54567d585b841839274cf5c5439967
+S -- main.nomi 58 --
+S fn label(n: Int) -> Int
+S     x = if n < 9 then n
+S     x
+S end
+S
+S
+T --- stderr ---
+T error: an `if` without `else` is a statement, so its branch must be `Unit`; this branch is an `Int`. Add an `else` to give the `if` a value
+T  --> main.nomi:2:23
+T   |
+T 2 |     x = if n < 9 then n
+T   |                       ^
+T   = help: an `if` has a value only with an `else`, whose branch gives the value when no other branch runs
+T
+C TestElselessIfValueIsRejected@7d104b9d
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 106 --
+S fn label(n: Int) -> Option<String>
+S     if n > 0 then Some("a") else if n < 0 then Some("b") else None
+S end
+S
+S
+T ok main.nomi
+T
+C TestElselessIfValueIsRejected@968435cc
+A check main.nomi
+E 1
+N 0
+H 16529e23360a103bcd255261fb7dc87a1e38a1e204728b56a7a7cd8a3df78672
+S -- main.nomi 60 --
+S fn label(n: Int) -> Int
+S     if n < 9 then Some(n)
+S     n
+S end
+S
+S
+T --- stderr ---
+T error: an `if` without `else` is a statement, so its branch must be `Unit`; this branch is an `Option<Int>`, which this statement drops. Write `_ = Some(n)` in the branch, or add an `else`
+T  --> main.nomi:2:19
+T   |
+T 2 |     if n < 9 then Some(n)
+T   |                   ^^^^^^^
+T   = help: `_ = ...` runs the branch for its effect and drops its value
+T
+C TestElselessIfValueIsRejected@96f84481
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 110 --
+S fn label(n: Int) -> Option<Int>
+S     x = if n > 0 then
+S         Some(5)
+S     else
+S         None
+S     end
+S     x
+S end
+S
+S
+T ok main.nomi
+T
+C TestElselessIfValueIsRejected@9c48b8d5
+A check main.nomi
+E 1
+N 0
+H 498fcf4069ae0305002c4ed2bcb74e17fda40496b5abd702613bc946ffc1de9c
+S -- main.nomi 58 --
+S fn label(n: Int) -> Int
+S     if n < 9 then n + 1
+S     n
+S end
+S
+S
+T --- stderr ---
+T error: an `if` without `else` is a statement, so its branch must be `Unit`; this branch is an `Int`, which this statement drops. Write `_ = n + 1` in the branch, or add an `else`
+T  --> main.nomi:2:19
+T   |
+T 2 |     if n < 9 then n + 1
+T   |                   ^^^^^
+T   = help: `_ = ...` runs the branch for its effect and drops its value
+T
+C TestElselessIfValueIsRejected@a55610b2
+A check main.nomi
+E 1
+N 0
+H 4e8e3c62df6ca62606d9401591f9b6806ac473212ec7f5647cfe58b8aa8018e1
+S -- main.nomi 60 --
+S fn label(n: Int) -> String
+S     if n > 0 then "positive"
+S end
+S
+S
+T --- stderr ---
+T error: an `if` without `else` is a statement, so its branch must be `Unit`; this branch is a `String`. Add an `else` to give the `if` a value
+T  --> main.nomi:2:19
+T   |
+T 2 |     if n > 0 then "positive"
+T   |                   ^^^^^^^^^^
+T   = help: an `if` has a value only with an `else`, whose branch gives the value when no other branch runs
+T
+C TestElselessIfValueIsRejected@b77bbebc
+A check main.nomi
+E 1
+N 0
+H d39d1dc86733bf550f7700b41a441c73b3444ec2bf6512c345d46e44aea03a1d
+S -- main.nomi 88 --
+S fn label(n: Int) -> Option<Int>
+S     x = if n > 0 then
+S         Some(5)
+S     end
+S     x
+S end
+S
+S
+T --- stderr ---
+T error: an `if` without `else` is a statement, so its branch must be `Unit`; this branch is an `Option<Int>`. Add `else None` to make the `if` an `Option<Int>`
+T  --> main.nomi:3:9
+T   |
+T 3 |         Some(5)
+T   |         ^^^^^^^
+T   = help: an `if` has a value only with an `else`; `else None` gives it `None` when no branch runs
+T
+C TestElselessIfValueIsRejected@beacdd54
+A check main.nomi
+E 1
+N 0
+H d301387e8fcd6f081cbfbba0364ba76f74a4b3ab6d918ec62b5b76a697dee79c
+S -- main.nomi 62 --
+S fn label(n: Int) -> Option<Int>
+S     if n > 0 then Some(5)
+S end
+S
+S
+T --- stderr ---
+T error: an `if` without `else` is a statement, so its branch must be `Unit`; this branch is an `Option<Int>`. Add `else None` to make the `if` an `Option<Int>`
+T  --> main.nomi:2:19
+T   |
+T 2 |     if n > 0 then Some(5)
+T   |                   ^^^^^^^
+T   = help: an `if` has a value only with an `else`; `else None` gives it `None` when no branch runs
+T
+C TestElselessIfValueIsRejected@d399ce56
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 78 --
+S fn label(n: Int) -> Int
+S     if n < 9 then
+S         _ = n + 1
+S     end
+S     n
+S end
+S
+S
+T ok main.nomi
+T
+C TestElselessIfValueIsRejected@f24a7a61
+A check main.nomi
+E 1
+N 0
+H 363a1eeff94000d58483d0d7510f54659adcbd466eb10e5cba6611605b6aa5ea
+S -- main.nomi 74 --
+S fn label(n: Int) -> Int
+S     if n < 9 then
+S         n + 1
+S     end
+S     n
+S end
+S
+S
+T --- stderr ---
+T error: an `if` without `else` is a statement, so its branch must be `Unit`; this branch is an `Int`, which this statement drops. Write `_ = n + 1` in the branch, or add an `else`
+T  --> main.nomi:3:9
+T   |
+T 3 |         n + 1
+T   |         ^^^^^
+T   = help: `_ = ...` runs the branch for its effect and drops its value
+T
+C TestElselessIfValueIsRejected@ff0f90a2
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 65 --
+S fn label(n: Int)
+S     if n < 9 then
+S         _ = n + 1
+S     end
+S end
+S
+S
+T ok main.nomi
+T

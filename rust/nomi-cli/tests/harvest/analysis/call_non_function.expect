@@ -1,0 +1,175 @@
+# Programs that tests of the Go compiler and engine ran, and what each prints.
+# rust/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 2
+declared-cases 0
+failing 0
+C TestCallNonFunction_IsAnErrorAtTheCallee@85a1d806
+A check main.nomi
+E 1
+N 0
+H c077cf050d0339ad4488ca9a92fe33a0d11d48be138f4f5c7fee136ef626c852
+S -- main.nomi 295 --
+S
+S struct P
+S   a: Int
+S end
+S
+S type Handler (Int) -> Int end
+S
+S fn main()
+S   _ = 1()
+S   _ = ""()
+S   pair = (1, 2)
+S   _ = pair(3)
+S   _ = [1](0)
+S   p = P{a: 1}
+S   _ = p()
+S   f = fn x: Int -> x + 1
+S   _ = f(1)
+S   h = Handler(fn x -> x)
+S   _ = h(2)
+S   _ = Wrap.One(Vector[1])
+S end
+S
+S enum Wrap
+S   One Vector<Int>
+S   Zero
+S end
+S
+S
+T --- stderr ---
+T error: `Int` is not a function
+T  --> main.nomi:9:7
+T   |
+T 9 |   _ = 1()
+T   |       ^
+T
+T error: `String` is not a function
+T   --> main.nomi:10:7
+T    |
+T 10 |   _ = ""()
+T    |       ^^
+T
+T error: `(Int, Int)` is not a function
+T   --> main.nomi:12:7
+T    |
+T 12 |   _ = pair(3)
+T    |       ^^^^
+T
+T error: `List<Int>` is not a function
+T   --> main.nomi:13:7
+T    |
+T 13 |   _ = [1](0)
+T    |       ^^^
+T
+T error: `P` is not a function
+T   --> main.nomi:15:7
+T    |
+T 15 |   _ = p()
+T    |       ^
+T
+C TestCallNonFunction_TypeParamAndInterfaceValues@511dd55c
+A check main.nomi
+E 1
+N 0
+H d4f355132de1ab73cff5811ddee9d5edda9001f9cd93239c6486c0eae62cb5a0
+S -- main.nomi 661 --
+S
+S struct Box<T>
+S   v: T
+S end
+S
+S fn evens<T>(xs: List<T>) -> List<T>
+S   case xs
+S     [] -> []
+S     [x, ..rest] -> [x(rest)]
+S   end
+S end
+S
+S fn bounded<T>(x: T) -> String where T: Display
+S   x(1)
+S end
+S
+S fn field<T>(b: Box<T>) -> Int
+S   b.v(1)
+S end
+S
+S fn piped<T>(x: Int, y: T) -> Int
+S   x |> y()
+S end
+S
+S fn in_lambda<T>(x: T) -> Int
+S   h = fn y: Int -> x(y)
+S   h(1)
+S end
+S
+S fn iface(x: Display) -> String
+S   x(1)
+S end
+S
+S fn piped_int(x: Int, y: Int) -> Int
+S   x |> y()
+S end
+S
+S fn applies<T>(f: (T) -> T, x: T) -> T
+S   f(x)
+S end
+S
+S fn main()
+S   _ = evens([1])
+S   _ = bounded(1)
+S   _ = field(Box{v: 1})
+S   _ = piped(1, 2)
+S   _ = in_lambda(1)
+S   _ = iface(1)
+S   _ = piped_int(1, 2)
+S   _ = applies(fn n -> n, 1)
+S end
+S
+S
+T --- stderr ---
+T error: `T` is not a function
+T  --> main.nomi:9:21
+T   |
+T 9 |     [x, ..rest] -> [x(rest)]
+T   |                     ^
+T
+T error: `T` is not a function
+T   --> main.nomi:14:3
+T    |
+T 14 |   x(1)
+T    |   ^
+T
+T error: `T` is not a function
+T   --> main.nomi:18:3
+T    |
+T 18 |   b.v(1)
+T    |   ^^^
+T
+T error: `T` is not a function
+T   --> main.nomi:22:8
+T    |
+T 22 |   x |> y()
+T    |        ^
+T
+T error: `T` is not a function
+T   --> main.nomi:26:20
+T    |
+T 26 |   h = fn y: Int -> x(y)
+T    |                    ^
+T
+T error: `Display` is not a function
+T   --> main.nomi:31:3
+T    |
+T 31 |   x(1)
+T    |   ^
+T
+T error: `Int` is not a function
+T   --> main.nomi:35:8
+T    |
+T 35 |   x |> y()
+T    |        ^
+T

@@ -1,0 +1,512 @@
+# Programs that tests of the Go compiler and engine ran, and what each prints.
+# rust/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 10
+declared-cases 0
+failing 0
+C TestJsonRejectsTuplesAndMapsWithOtherKeys@0d4d57ff
+A check main.nomi
+E 1
+N 0
+H efdcb610efea82a742f5b7adacce747dfbf0c9f9c41ff7810033eca1636d53d7
+S -- main.nomi 403 --
+S import std::json.{FromJson, Json, ToJson}
+S
+S struct X
+S   n: Int
+S end
+S
+S struct U
+S   name: String
+S end
+S
+S derive ToJson for U
+S derive FromJson for U
+S
+S fn enc<T>(v: T) -> Json where T: ToJson
+S   ToJson.to_json(v)
+S end
+S
+S fn dec<T>(j: Json) -> Result<T, Json.ShapeError> where T: FromJson
+S   T.from_json(j)
+S end
+S
+S fn put(v: ToJson) -> Json
+S   ToJson.to_json(v)
+S end
+S
+S struct W
+S   m: Map<Hashable, Int>
+S end
+S
+S derive FromJson for W
+S
+S
+T --- stderr ---
+T error: no impl of `FromJson` for `Map<Hashable, Int>` (required via `derive FromJson for W`, field `m`)
+T   --> main.nomi:27:3
+T    |
+T 27 |   m: Map<Hashable, Int>
+T    |   ^
+T    = help: std implements `ToJson` and `FromJson` for `Map<String, V>` alone, since a JSON object's keys are strings; key the map by String
+T
+C TestJsonRejectsTuplesAndMapsWithOtherKeys@285b9406
+A check main.nomi
+E 0
+N 0
+H 8a2697f1dcdfca1c33ac0fa6868e68bdb7947d5c149652eec9ea40242dedfdad
+S -- main.nomi 487 --
+S import std::json.{FromJson, Json, ToJson}
+S
+S struct X
+S   n: Int
+S end
+S
+S struct U
+S   name: String
+S end
+S
+S derive ToJson for U
+S derive FromJson for U
+S
+S fn enc<T>(v: T) -> Json where T: ToJson
+S   ToJson.to_json(v)
+S end
+S
+S fn dec<T>(j: Json) -> Result<T, Json.ShapeError> where T: FromJson
+S   T.from_json(j)
+S end
+S
+S fn put(v: ToJson) -> Json
+S   ToJson.to_json(v)
+S end
+S
+S struct W
+S   m: Map<String, List<{x: Int}>>
+S end
+S
+S derive ToJson for W
+S derive FromJson for W
+S
+S fn run() -> Unit
+S   _ = ToJson.to_json({"a" => 1})
+S end
+S
+S
+T ok main.nomi
+T --- stderr ---
+T warning: `T` is used only as the type of `v`, under one bound: write `v: ToJson`
+T   --> main.nomi:14:8
+T    |
+T 14 | fn enc<T>(v: T) -> Json where T: ToJson
+T    |        ^
+T    = help: a parameter of type ToJson takes a value of any implementor, as `T` does; keep `T` when the caller's type matters past the call
+T
+C TestJsonRejectsTuplesAndMapsWithOtherKeys@387137db
+A check main.nomi
+E 1
+N 0
+H 8198401b7da235901191c081249e10ff1683c8d4153460b451865454c0f5881a
+S -- main.nomi 415 --
+S import std::json.{FromJson, Json, ToJson}
+S
+S struct X
+S   n: Int
+S end
+S
+S struct U
+S   name: String
+S end
+S
+S derive ToJson for U
+S derive FromJson for U
+S
+S fn enc<T>(v: T) -> Json where T: ToJson
+S   ToJson.to_json(v)
+S end
+S
+S fn dec<T>(j: Json) -> Result<T, Json.ShapeError> where T: FromJson
+S   T.from_json(j)
+S end
+S
+S fn put(v: ToJson) -> Json
+S   ToJson.to_json(v)
+S end
+S
+S fn run() -> Unit
+S   _ = FromJson.from_json<Map<Int, Int>>(Json.Null)
+S end
+S
+S
+T --- stderr ---
+T error: Map<Int, Int> does not implement FromJson (required by `FromJson.from_json`)
+T   --> main.nomi:27:40
+T    |
+T 27 |   _ = FromJson.from_json<Map<Int, Int>>(Json.Null)
+T    |                                        ^
+T    = help: only std can implement `FromJson` for `Map<Int, Int>`; wrap it in a type of your own that implements `FromJson`
+T
+C TestJsonRejectsTuplesAndMapsWithOtherKeys@90c9698d
+A check main.nomi
+E 1
+N 0
+H 5d93f7df3f7f752f4c3031a17ee6ba8f41431ad532002458632f511837576cff
+S -- main.nomi 398 --
+S import std::json.{FromJson, Json, ToJson}
+S
+S struct X
+S   n: Int
+S end
+S
+S struct U
+S   name: String
+S end
+S
+S derive ToJson for U
+S derive FromJson for U
+S
+S fn enc<T>(v: T) -> Json where T: ToJson
+S   ToJson.to_json(v)
+S end
+S
+S fn dec<T>(j: Json) -> Result<T, Json.ShapeError> where T: FromJson
+S   T.from_json(j)
+S end
+S
+S fn put(v: ToJson) -> Json
+S   ToJson.to_json(v)
+S end
+S
+S struct W
+S   v: (Int, String)
+S end
+S
+S derive FromJson for W
+S
+S
+T --- stderr ---
+T error: no impl of `FromJson` for `(Int, String)` (required via `derive FromJson for W`, field `v`)
+T   --> main.nomi:27:3
+T    |
+T 27 |   v: (Int, String)
+T    |   ^
+T    = help: a tuple implements neither `ToJson` nor `FromJson`, since JSON has no tuple; use an anonymous struct, `{a: Int, b: String}`, or a list
+T
+T error: (Int, String) does not implement FromJson (required by `where T: FromJson`)
+T   --> main.nomi:26:8
+T    |
+T 26 | struct W
+T    |        ^
+T    = help: no impl can be written for a tuple, which implements only Equatable, Hashable, Comparable and Display, each when every element does; declare a struct of your own that implements `FromJson`
+T
+C TestJsonRejectsTuplesAndMapsWithOtherKeys@914ad0f7
+A check main.nomi
+E 1
+N 0
+H bab66619141dddeab6d7551b420ed91642f07d36a2fce9e4c28f374173e6ddb6
+S -- main.nomi 418 --
+S import std::json.{FromJson, Json, ToJson}
+S
+S struct X
+S   n: Int
+S end
+S
+S struct U
+S   name: String
+S end
+S
+S derive ToJson for U
+S derive FromJson for U
+S
+S fn enc<T>(v: T) -> Json where T: ToJson
+S   ToJson.to_json(v)
+S end
+S
+S fn dec<T>(j: Json) -> Result<T, Json.ShapeError> where T: FromJson
+S   T.from_json(j)
+S end
+S
+S fn put(v: ToJson) -> Json
+S   ToJson.to_json(v)
+S end
+S
+S struct W
+S   m: Map<Int, Int>
+S end
+S
+S derive ToJson for W
+S derive FromJson for W
+S
+S
+T --- stderr ---
+T error: no impl of `ToJson` for `Map<Int, Int>` (required via `derive ToJson for W`, field `m`)
+T   --> main.nomi:27:3
+T    |
+T 27 |   m: Map<Int, Int>
+T    |   ^
+T    = help: std implements `ToJson` and `FromJson` for `Map<String, V>` alone, since a JSON object's keys are strings; key the map by String
+T
+T error: no impl of `FromJson` for `Map<Int, Int>` (required via `derive FromJson for W`, field `m`)
+T   --> main.nomi:27:3
+T    |
+T 27 |   m: Map<Int, Int>
+T    |   ^
+T    = help: std implements `ToJson` and `FromJson` for `Map<String, V>` alone, since a JSON object's keys are strings; key the map by String
+T
+T error: Map<Int, Int> does not implement FromJson (required by `where T: FromJson`)
+T   --> main.nomi:26:8
+T    |
+T 26 | struct W
+T    |        ^
+T    = help: only std can implement `FromJson` for `Map<Int, Int>`; wrap it in a type of your own that implements `FromJson`
+T
+C TestJsonRejectsTuplesAndMapsWithOtherKeys@9b825627
+A check main.nomi
+E 0
+N 0
+H 8a2697f1dcdfca1c33ac0fa6868e68bdb7947d5c149652eec9ea40242dedfdad
+S -- main.nomi 473 --
+S import std::json.{FromJson, Json, ToJson}
+S
+S struct X
+S   n: Int
+S end
+S
+S struct U
+S   name: String
+S end
+S
+S derive ToJson for U
+S derive FromJson for U
+S
+S fn enc<T>(v: T) -> Json where T: ToJson
+S   ToJson.to_json(v)
+S end
+S
+S fn dec<T>(j: Json) -> Result<T, Json.ShapeError> where T: FromJson
+S   T.from_json(j)
+S end
+S
+S fn put(v: ToJson) -> Json
+S   ToJson.to_json(v)
+S end
+S
+S typealias Key String
+S
+S struct W
+S   m: Map<Key, Int>
+S   n: Option<Map<Key, List<Key>>>
+S end
+S
+S derive ToJson for W
+S derive FromJson for W
+S
+S
+T ok main.nomi
+T --- stderr ---
+T warning: `T` is used only as the type of `v`, under one bound: write `v: ToJson`
+T   --> main.nomi:14:8
+T    |
+T 14 | fn enc<T>(v: T) -> Json where T: ToJson
+T    |        ^
+T    = help: a parameter of type ToJson takes a value of any implementor, as `T` does; keep `T` when the caller's type matters past the call
+T
+C TestJsonRejectsTuplesAndMapsWithOtherKeys@b87c632f
+A check main.nomi
+E 1
+N 0
+H 4c4b90016fee736debdcf5dca185f5df5025d425da302414d46b6cbf13539f38
+S -- main.nomi 418 --
+S import std::json.{FromJson, Json, ToJson}
+S
+S struct X
+S   n: Int
+S end
+S
+S struct U
+S   name: String
+S end
+S
+S derive ToJson for U
+S derive FromJson for U
+S
+S fn enc<T>(v: T) -> Json where T: ToJson
+S   ToJson.to_json(v)
+S end
+S
+S fn dec<T>(j: Json) -> Result<T, Json.ShapeError> where T: FromJson
+S   T.from_json(j)
+S end
+S
+S fn put(v: ToJson) -> Json
+S   ToJson.to_json(v)
+S end
+S
+S struct W
+S   v: (Int, String)
+S end
+S
+S derive ToJson for W
+S derive FromJson for W
+S
+S
+T --- stderr ---
+T error: no impl of `ToJson` for `(Int, String)` (required via `derive ToJson for W`, field `v`)
+T   --> main.nomi:27:3
+T    |
+T 27 |   v: (Int, String)
+T    |   ^
+T    = help: a tuple implements neither `ToJson` nor `FromJson`, since JSON has no tuple; use an anonymous struct, `{a: Int, b: String}`, or a list
+T
+T error: no impl of `FromJson` for `(Int, String)` (required via `derive FromJson for W`, field `v`)
+T   --> main.nomi:27:3
+T    |
+T 27 |   v: (Int, String)
+T    |   ^
+T    = help: a tuple implements neither `ToJson` nor `FromJson`, since JSON has no tuple; use an anonymous struct, `{a: Int, b: String}`, or a list
+T
+T error: (Int, String) does not implement FromJson (required by `where T: FromJson`)
+T   --> main.nomi:26:8
+T    |
+T 26 | struct W
+T    |        ^
+T    = help: no impl can be written for a tuple, which implements only Equatable, Hashable, Comparable and Display, each when every element does; declare a struct of your own that implements `FromJson`
+T
+C TestJsonRejectsTuplesAndMapsWithOtherKeys@c9526c14
+A check main.nomi
+E 1
+N 0
+H edebb6248f6defdcb99d2a27954ca29b03c10a7b5ca9cc9dd31f54fed280b8e7
+S -- main.nomi 393 --
+S import std::json.{FromJson, Json, ToJson}
+S
+S struct X
+S   n: Int
+S end
+S
+S struct U
+S   name: String
+S end
+S
+S derive ToJson for U
+S derive FromJson for U
+S
+S fn enc<T>(v: T) -> Json where T: ToJson
+S   ToJson.to_json(v)
+S end
+S
+S fn dec<T>(j: Json) -> Result<T, Json.ShapeError> where T: FromJson
+S   T.from_json(j)
+S end
+S
+S fn put(v: ToJson) -> Json
+S   ToJson.to_json(v)
+S end
+S
+S fn run() -> Unit
+S   _ = ToJson.to_json((1, 2))
+S end
+S
+S
+T --- stderr ---
+T error: (Int, Int) does not implement ToJson (required by `ToJson.to_json`)
+T   --> main.nomi:27:21
+T    |
+T 27 |   _ = ToJson.to_json((1, 2))
+T    |                     ^
+T    = help: no impl can be written for a tuple, which implements only Equatable, Hashable, Comparable and Display, each when every element does; declare a struct of your own that implements `ToJson`
+T
+C TestJsonRejectsTuplesAndMapsWithOtherKeys@e422dfbe
+A check main.nomi
+E 1
+N 0
+H 9fdc8608c7d355b50acc2d2b97da7d0324dd037511da8cb35d90e120bf2b4bca
+S -- main.nomi 426 --
+S import std::json.{FromJson, Json, ToJson}
+S
+S struct X
+S   n: Int
+S end
+S
+S struct U
+S   name: String
+S end
+S
+S derive ToJson for U
+S derive FromJson for U
+S
+S fn enc<T>(v: T) -> Json where T: ToJson
+S   ToJson.to_json(v)
+S end
+S
+S fn dec<T>(j: Json) -> Result<T, Json.ShapeError> where T: FromJson
+S   T.from_json(j)
+S end
+S
+S fn put(v: ToJson) -> Json
+S   ToJson.to_json(v)
+S end
+S
+S typealias Pt (Int, Int)
+S
+S struct W
+S   a: List<Map<Pt, Int>>
+S end
+S
+S derive ToJson for W
+S
+S
+T --- stderr ---
+T error: no impl of `ToJson` for `Map<Pt, Int>` (required via `derive ToJson for W`, field `a`)
+T   --> main.nomi:29:3
+T    |
+T 29 |   a: List<Map<Pt, Int>>
+T    |   ^
+T    = help: std implements `ToJson` and `FromJson` for `Map<String, V>` alone, since a JSON object's keys are strings; key the map by String
+T
+C TestJsonRejectsTuplesAndMapsWithOtherKeys@eff97818
+A check main.nomi
+E 1
+N 0
+H 775dc23368ebd77ee959c99700072bc12034c60a600dee2dc305b1c28a9f0ffa
+S -- main.nomi 401 --
+S import std::json.{FromJson, Json, ToJson}
+S
+S struct X
+S   n: Int
+S end
+S
+S struct U
+S   name: String
+S end
+S
+S derive ToJson for U
+S derive FromJson for U
+S
+S fn enc<T>(v: T) -> Json where T: ToJson
+S   ToJson.to_json(v)
+S end
+S
+S fn dec<T>(j: Json) -> Result<T, Json.ShapeError> where T: FromJson
+S   T.from_json(j)
+S end
+S
+S fn put(v: ToJson) -> Json
+S   ToJson.to_json(v)
+S end
+S
+S fn run() -> Unit
+S   _ = ToJson.to_json_field({1 => 2})
+S end
+S
+S
+T --- stderr ---
+T error: Map<Int, Int> does not implement ToJson (required by `ToJson.to_json_field`)
+T   --> main.nomi:27:27
+T    |
+T 27 |   _ = ToJson.to_json_field({1 => 2})
+T    |                           ^
+T    = help: only std can implement `ToJson` for `Map<Int, Int>`; wrap it in a type of your own that implements `ToJson`
+T

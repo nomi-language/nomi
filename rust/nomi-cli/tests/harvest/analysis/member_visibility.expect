@@ -1,0 +1,476 @@
+# Programs that tests of the Go compiler and engine ran, and what each prints.
+# rust/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 22
+declared-cases 0
+failing 0
+C TestMemberVisibility_AMemberAtOrBelowItsTypesLevelChecks@89999533
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 431 --
+S private struct Coin
+S     n: Int
+S
+S     private fn twice(c: Coin) -> Coin
+S         Coin{n: c.n * 2}
+S     end
+S end
+S
+S struct Money
+S     cents: Int
+S
+S     fn double(m: Money) -> Money
+S         Money{cents: m.cents * 2}
+S     end
+S
+S     private once zero = Money{cents: 0}
+S end
+S
+S pub struct Open
+S     n: Int
+S
+S     pub fn make() -> Open
+S         Open{n: 1}
+S     end
+S end
+S
+S impl Display for Coin
+S     fn to_string(c: Coin) -> String
+S         "${c.n}"
+S     end
+S end
+S
+S
+T ok main.nomi
+T
+C TestMemberVisibility_AMemberOutrankingItsTypeIsOneError@017ddfac
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 72 --
+S struct Money
+S     cents: Int
+S
+S     fn zero() -> Int
+S         0
+S     end
+S end
+S
+S
+T ok main.nomi
+T
+C TestMemberVisibility_AMemberOutrankingItsTypeIsOneError@0182c59d
+A check main.nomi
+E 1
+N 0
+H bd2ed0e1aec883c5fb812b570481918a47f66b8ebeb47ea60d82d07cc6c0e72e
+S -- main.nomi 83 --
+S opaque struct Money
+S     cents: Int
+S
+S     pub fn zero() -> Int
+S         0
+S     end
+S end
+S
+S
+T --- stderr ---
+T error: `zero` is `pub`, but its type `Money` is internal: drop `pub`, or write `pub opaque struct Money`
+T  --> main.nomi:4:12
+T   |
+T 4 |     pub fn zero() -> Int
+T   |            ^^^^
+T
+C TestMemberVisibility_AMemberOutrankingItsTypeIsOneError@2ebcdf37
+A check main.nomi
+E 1
+N 0
+H 72009536083439cb5d9fe6bd958d3252eb2923b250942b6c7c8843c0d47381ad
+S -- main.nomi 92 --
+S subtype Small Int
+S     when fn n -> n < 10
+S
+S     pub fn limit() -> Int
+S         10
+S     end
+S end
+S
+S
+T --- stderr ---
+T error: `limit` is `pub`, but its type `Small` is internal: drop `pub`, or write `pub subtype Small`
+T  --> main.nomi:4:12
+T   |
+T 4 |     pub fn limit() -> Int
+T   |            ^^^^^
+T
+C TestMemberVisibility_AMemberOutrankingItsTypeIsOneError@3203b59d
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 124 --
+S private struct Money
+S     cents: Int
+S
+S     private fn double(m: Money) -> Money
+S         Money{cents: m.cents * 2}
+S     end
+S end
+S
+S
+T ok main.nomi
+T
+C TestMemberVisibility_AMemberOutrankingItsTypeIsOneError@456209e5
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 162 --
+S private enum Coin
+S     Penny
+S     Dime
+S
+S     private fn cents(c: Coin) -> Int
+S         case c
+S             .Penny -> 1
+S             .Dime -> 10
+S         end
+S     end
+S end
+S
+S
+T ok main.nomi
+T
+C TestMemberVisibility_AMemberOutrankingItsTypeIsOneError@5600d68e
+A check main.nomi
+E 1
+N 0
+H e47ac3175ad881653a32a46350da6b8ecc6391d585b73c6b0ace60fb6c7bd4d2
+S -- main.nomi 76 --
+S struct Money
+S     cents: Int
+S
+S     pub fn zero() -> Int
+S         0
+S     end
+S end
+S
+S
+T --- stderr ---
+T error: `zero` is `pub`, but its type `Money` is internal: drop `pub`, or write `pub struct Money`
+T  --> main.nomi:4:12
+T   |
+T 4 |     pub fn zero() -> Int
+T   |            ^^^^
+T
+C TestMemberVisibility_AMemberOutrankingItsTypeIsOneError@791b8ca0
+A check main.nomi
+E 1
+N 0
+H 57228eb06ca7d166245dd983aea48c13fa8e3e9e8d6777968edc4e2c3170c413
+S -- main.nomi 71 --
+S type Cents Int
+S     pub fn zero() -> Cents
+S         Cents(0)
+S     end
+S end
+S
+S
+T --- stderr ---
+T error: `zero` is `pub`, but its type `Cents` is internal: drop `pub`, or write `pub type Cents`
+T  --> main.nomi:2:12
+T   |
+T 2 |     pub fn zero() -> Cents
+T   |            ^^^^
+T
+C TestMemberVisibility_AMemberOutrankingItsTypeIsOneError@7e834014
+A check main.nomi
+E 1
+N 0
+H 4f23106abae4833eb005c3c35487b8e5646b226d941efdd192cf23b4ea24cd28
+S -- main.nomi 116 --
+S private struct Money
+S     cents: Int
+S
+S     fn double(m: Money) -> Money
+S         Money{cents: m.cents * 2}
+S     end
+S end
+S
+S
+T --- stderr ---
+T error: `double` is internal, but its type `Money` is private: write `private fn double`, or drop `private` from `struct Money`
+T  --> main.nomi:4:8
+T   |
+T 4 |     fn double(m: Money) -> Money
+T   |        ^^^^^^
+T
+C TestMemberVisibility_AMemberOutrankingItsTypeIsOneError@85182c7f
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 72 --
+S struct Money
+S     cents: Int
+S
+S     once zero: Money = Money{cents: 0}
+S end
+S
+S
+T ok main.nomi
+T
+C TestMemberVisibility_AMemberOutrankingItsTypeIsOneError@96165f18
+A check main.nomi
+E 1
+N 0
+H d2243515aad4633a61f439d1084047a43fa9d448251f4d872c1087b77f307ccd
+S -- main.nomi 132 --
+S private struct Coin
+S     n: Int
+S end
+S
+S struct Money
+S     cents: Int
+S
+S     fn coin(m: Money) -> Coin
+S         Coin{n: m.cents}
+S     end
+S end
+S
+S
+T --- stderr ---
+T error: function return exposes private type Coin
+T  --> main.nomi:8:26
+T   |
+T 8 |     fn coin(m: Money) -> Coin
+T   |                          ^^^^
+T
+C TestMemberVisibility_AMemberOutrankingItsTypeIsOneError@9b96a72e
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 67 --
+S type Cents Int
+S     fn zero() -> Cents
+S         Cents(0)
+S     end
+S end
+S
+S
+T ok main.nomi
+T
+C TestMemberVisibility_AMemberOutrankingItsTypeIsOneError@a10d40c9
+A check main.nomi
+E 1
+N 0
+H 99cfd5ffaa4afd97a4abdd8c84a56ec190b554476dac1044e76019f2c4df45b1
+S -- main.nomi 76 --
+S struct Money
+S     cents: Int
+S
+S     pub once zero: Money = Money{cents: 0}
+S end
+S
+S
+T --- stderr ---
+T error: `zero` is `pub`, but its type `Money` is internal: drop `pub`, or write `pub struct Money`
+T  --> main.nomi:4:14
+T   |
+T 4 |     pub once zero: Money = Money{cents: 0}
+T   |              ^^^^
+T
+C TestMemberVisibility_AMemberOutrankingItsTypeIsOneError@a23579ae
+A check main.nomi
+E 1
+N 0
+H 38316a99f20845b8cb23f649655ddf44afdf9bdc4023b3f70271214aaf2769d0
+S -- main.nomi 112 --
+S struct Money
+S     cents: Int
+S
+S     pub fn double(m: Money) -> Money
+S         Money{cents: m.cents * 2}
+S     end
+S end
+S
+S
+T --- stderr ---
+T error: `double` is `pub`, but its type `Money` is internal: drop `pub`, or write `pub struct Money`
+T  --> main.nomi:4:12
+T   |
+T 4 |     pub fn double(m: Money) -> Money
+T   |            ^^^^^^
+T
+C TestMemberVisibility_AMemberOutrankingItsTypeIsOneError@af68a80e
+A check main.nomi
+E 1
+N 0
+H 498032417f297c31a0562a668433ade261bc8af80c88ad55dc14c214cd423bf0
+S -- main.nomi 136 --
+S private struct Coin
+S     n: Int
+S end
+S
+S struct Money
+S     cents: Int
+S
+S     pub fn coin(m: Money) -> Coin
+S         Coin{n: m.cents}
+S     end
+S end
+S
+S
+T --- stderr ---
+T error: `coin` is `pub`, but its type `Money` is internal: drop `pub`, or write `pub struct Money`
+T  --> main.nomi:8:12
+T   |
+T 8 |     pub fn coin(m: Money) -> Coin
+T   |            ^^^^
+T
+T error: function return exposes private type Coin
+T  --> main.nomi:8:30
+T   |
+T 8 |     pub fn coin(m: Money) -> Coin
+T   |                              ^^^^
+T
+C TestMemberVisibility_AMemberOutrankingItsTypeIsOneError@b1f5e7b4
+A check main.nomi
+E 1
+N 0
+H c21f05c2e03f2ac7b936041318fe98d7c0ea029733806cc0300b23617b1b5f45
+S -- main.nomi 154 --
+S private enum Coin
+S     Penny
+S     Dime
+S
+S     fn cents(c: Coin) -> Int
+S         case c
+S             .Penny -> 1
+S             .Dime -> 10
+S         end
+S     end
+S end
+S
+S
+T --- stderr ---
+T error: `cents` is internal, but its type `Coin` is private: write `private fn cents`, or drop `private` from `enum Coin`
+T  --> main.nomi:5:8
+T   |
+T 5 |     fn cents(c: Coin) -> Int
+T   |        ^^^^^
+T
+C TestMemberVisibility_AMemberOutrankingItsTypeIsOneError@cb31bf46
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 108 --
+S struct Money
+S     cents: Int
+S
+S     fn double(m: Money) -> Money
+S         Money{cents: m.cents * 2}
+S     end
+S end
+S
+S
+T ok main.nomi
+T
+C TestMemberVisibility_AMemberOutrankingItsTypeIsOneError@cfc1e906
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 88 --
+S subtype Small Int
+S     when fn n -> n < 10
+S
+S     fn limit() -> Int
+S         10
+S     end
+S end
+S
+S
+T ok main.nomi
+T
+C TestMemberVisibility_AMemberOutrankingItsTypeIsOneError@e287cf47
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 79 --
+S opaque struct Money
+S     cents: Int
+S
+S     fn zero() -> Int
+S         0
+S     end
+S end
+S
+S
+T ok main.nomi
+T
+C TestMemberVisibility_AMemberOutrankingItsTypeIsOneError@f0215c90
+A check main.nomi
+E 1
+N 0
+H b62ec01933678e2dc06f3e93a18d66ac80c88e50cef23d9dd8bef2869305340a
+S -- main.nomi 120 --
+S private struct Money
+S     cents: Int
+S
+S     pub fn double(m: Money) -> Money
+S         Money{cents: m.cents * 2}
+S     end
+S end
+S
+S
+T --- stderr ---
+T error: `double` is `pub`, but its type `Money` is private: write `private fn double`, or write `pub struct Money`
+T  --> main.nomi:4:12
+T   |
+T 4 |     pub fn double(m: Money) -> Money
+T   |            ^^^^^^
+T
+C TestMemberVisibility_AMemberOutrankingItsTypeIsOneError@f5479e83
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 81 --
+S private struct Money
+S     cents: Int
+S
+S     private once zero = Money{cents: 0}
+S end
+S
+S
+T ok main.nomi
+T
+C TestMemberVisibility_AMemberOutrankingItsTypeIsOneError@fc42f8c0
+A check main.nomi
+E 1
+N 0
+H 45ccccaf15aad3dce065fd64097125e242b7b8272b70d77ff0430bd212f7e0f7
+S -- main.nomi 73 --
+S private struct Money
+S     cents: Int
+S
+S     once zero = Money{cents: 0}
+S end
+S
+S
+T --- stderr ---
+T error: `zero` is internal, but its type `Money` is private: write `private once zero`, or drop `private` from `struct Money`
+T  --> main.nomi:4:10
+T   |
+T 4 |     once zero = Money{cents: 0}
+T   |          ^^^^
+T

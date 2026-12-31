@@ -1,0 +1,3309 @@
+# Programs that tests of the Go compiler and engine ran, and what each prints.
+# rust/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 55
+declared-cases 0
+failing 0
+C TestSpreadDeep_AgreesWithStructUpdate@03b2f877
+A check main.nomi
+E 1
+N 0
+H 01fbc35bf0f1528d2106a909ef8417081dfb4e60ec8643dc2fa71fa429754537
+S -- main.nomi 543 --
+S struct Inner
+S   a: Int
+S   b: Int
+S end
+S struct Outer
+S   inner: Inner
+S   k: Int
+S end
+S struct AnonOuter
+S   rec: {a: Int, b: Int}
+S   k: Int
+S end
+S struct L3
+S   v: Int
+S   w: Int
+S end
+S struct L2
+S   l3: L3
+S   m: Int
+S end
+S struct L1
+S   l2: L2
+S   n: Int
+S end
+S interface Speaker
+S   fn say(s: self) -> String
+S end
+S struct Loud
+S   n: Int
+S end
+S impl Speaker for Loud
+S   fn say(_s: Loud) -> String
+S     "loud"
+S   end
+S end
+S struct Stage
+S   who: Speaker
+S   seats: Int
+S end
+S struct Box<T>
+S   item: T
+S   tag: String
+S end
+S fn main()
+S   s = Stage{who: Loud{n: 1}, seats: 3}
+S   _a = {..s, who: {.., n: 2}}
+S end
+S
+S
+T --- stderr ---
+T error: struct spread `..` requires a struct, got Speaker
+T   --> main.nomi:46:20
+T    |
+T 46 |   _a = {..s, who: {.., n: 2}}
+T    |                    ^^
+T
+C TestSpreadDeep_AgreesWithStructUpdate@0447d257
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 570 --
+S struct Inner
+S   a: Int
+S   b: Int
+S end
+S struct Outer
+S   inner: Inner
+S   k: Int
+S end
+S struct AnonOuter
+S   rec: {a: Int, b: Int}
+S   k: Int
+S end
+S struct L3
+S   v: Int
+S   w: Int
+S end
+S struct L2
+S   l3: L3
+S   m: Int
+S end
+S struct L1
+S   l2: L2
+S   n: Int
+S end
+S interface Speaker
+S   fn say(s: self) -> String
+S end
+S struct Loud
+S   n: Int
+S end
+S impl Speaker for Loud
+S   fn say(_s: Loud) -> String
+S     "loud"
+S   end
+S end
+S struct Stage
+S   who: Speaker
+S   seats: Int
+S end
+S struct Box<T>
+S   item: T
+S   tag: String
+S end
+S fn main()
+S   o = Outer{inner: Inner{a: 1, b: 2}, k: 3}
+S   _a = Struct.update(o, {inner: Inner{a: 9, b: 8}})
+S end
+S
+S
+T ok main.nomi
+T
+C TestSpreadDeep_AgreesWithStructUpdate@04acf7ab
+A check main.nomi
+E 1
+N 0
+H f9a5e5f5f6b7af09de1a1bf8e1c4135e06ae6ac4ad7edc0b9549887ef298e1c2
+S -- main.nomi 552 --
+S struct Inner
+S   a: Int
+S   b: Int
+S end
+S struct Outer
+S   inner: Inner
+S   k: Int
+S end
+S struct AnonOuter
+S   rec: {a: Int, b: Int}
+S   k: Int
+S end
+S struct L3
+S   v: Int
+S   w: Int
+S end
+S struct L2
+S   l3: L3
+S   m: Int
+S end
+S struct L1
+S   l2: L2
+S   n: Int
+S end
+S interface Speaker
+S   fn say(s: self) -> String
+S end
+S struct Loud
+S   n: Int
+S end
+S impl Speaker for Loud
+S   fn say(_s: Loud) -> String
+S     "loud"
+S   end
+S end
+S struct Stage
+S   who: Speaker
+S   seats: Int
+S end
+S struct Box<T>
+S   item: T
+S   tag: String
+S end
+S fn main()
+S   o = Outer{inner: Inner{a: 1, b: 2}, k: 3}
+S   _a = {..o, inner: {.., a: "s"}}
+S end
+S
+S
+T --- stderr ---
+T error: field 'a' of Inner: expected Int, got String
+T   --> main.nomi:46:29
+T    |
+T 46 |   _a = {..o, inner: {.., a: "s"}}
+T    |                             ^^^
+T
+C TestSpreadDeep_AgreesWithStructUpdate@057c58e2
+A check main.nomi
+E 1
+N 0
+H bc78c8cf010526dba4ff03aba1471f889d9ed5f5caec315ef304a75877ed9ce4
+S -- main.nomi 552 --
+S struct Inner
+S   a: Int
+S   b: Int
+S end
+S struct Outer
+S   inner: Inner
+S   k: Int
+S end
+S struct AnonOuter
+S   rec: {a: Int, b: Int}
+S   k: Int
+S end
+S struct L3
+S   v: Int
+S   w: Int
+S end
+S struct L2
+S   l3: L3
+S   m: Int
+S end
+S struct L1
+S   l2: L2
+S   n: Int
+S end
+S interface Speaker
+S   fn say(s: self) -> String
+S end
+S struct Loud
+S   n: Int
+S end
+S impl Speaker for Loud
+S   fn say(_s: Loud) -> String
+S     "loud"
+S   end
+S end
+S struct Stage
+S   who: Speaker
+S   seats: Int
+S end
+S struct Box<T>
+S   item: T
+S   tag: String
+S end
+S fn main()
+S   s = Stage{who: Loud{n: 1}, seats: 3}
+S   _a = Struct.update(s, {who: {n: 2}})
+S end
+S
+S
+T --- stderr ---
+T error: field 'who' of Stage: expected Speaker, got {n: Int}
+T   --> main.nomi:46:31
+T    |
+T 46 |   _a = Struct.update(s, {who: {n: 2}})
+T    |                               ^^^^^^
+T    = help: no impl can be written for an anonymous struct, which implements only Struct, and Equatable, Hashable, Display, ToJson and FromJson, each when every field does; declare a struct of your own that implements `Speaker`
+T    = help: a brace without `..` is a whole new Speaker; to change only the fields written, write `{.., n: 2}`
+T
+C TestSpreadDeep_AgreesWithStructUpdate@05fc8a05
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 562 --
+S struct Inner
+S   a: Int
+S   b: Int
+S end
+S struct Outer
+S   inner: Inner
+S   k: Int
+S end
+S struct AnonOuter
+S   rec: {a: Int, b: Int}
+S   k: Int
+S end
+S struct L3
+S   v: Int
+S   w: Int
+S end
+S struct L2
+S   l3: L3
+S   m: Int
+S end
+S struct L1
+S   l2: L2
+S   n: Int
+S end
+S interface Speaker
+S   fn say(s: self) -> String
+S end
+S struct Loud
+S   n: Int
+S end
+S impl Speaker for Loud
+S   fn say(_s: Loud) -> String
+S     "loud"
+S   end
+S end
+S struct Stage
+S   who: Speaker
+S   seats: Int
+S end
+S struct Box<T>
+S   item: T
+S   tag: String
+S end
+S fn main()
+S   o = L1{l2: L2{l3: L3{v: 1, w: 2}, m: 3}, n: 4}
+S   _a = {..o, l2: {.., l3: {.., v: 9}}}
+S end
+S
+S
+T ok main.nomi
+T
+C TestSpreadDeep_AgreesWithStructUpdate@0d058298
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 556 --
+S struct Inner
+S   a: Int
+S   b: Int
+S end
+S struct Outer
+S   inner: Inner
+S   k: Int
+S end
+S struct AnonOuter
+S   rec: {a: Int, b: Int}
+S   k: Int
+S end
+S struct L3
+S   v: Int
+S   w: Int
+S end
+S struct L2
+S   l3: L3
+S   m: Int
+S end
+S struct L1
+S   l2: L2
+S   n: Int
+S end
+S interface Speaker
+S   fn say(s: self) -> String
+S end
+S struct Loud
+S   n: Int
+S end
+S impl Speaker for Loud
+S   fn say(_s: Loud) -> String
+S     "loud"
+S   end
+S end
+S struct Stage
+S   who: Speaker
+S   seats: Int
+S end
+S struct Box<T>
+S   item: T
+S   tag: String
+S end
+S fn main()
+S   o = Outer{inner: Inner{a: 1, b: 2}, k: 3}
+S   _a = {..o, inner: {.., a: 9}, k: 4}
+S end
+S
+S
+T ok main.nomi
+T
+C TestSpreadDeep_AgreesWithStructUpdate@11ef65af
+A check main.nomi
+E 1
+N 0
+H e0d9aa5fba4f41977d9f72d55b8aabe5525b4e7fb6cb344421d117e8f5ec90ac
+S -- main.nomi 563 --
+S struct Inner
+S   a: Int
+S   b: Int
+S end
+S struct Outer
+S   inner: Inner
+S   k: Int
+S end
+S struct AnonOuter
+S   rec: {a: Int, b: Int}
+S   k: Int
+S end
+S struct L3
+S   v: Int
+S   w: Int
+S end
+S struct L2
+S   l3: L3
+S   m: Int
+S end
+S struct L1
+S   l2: L2
+S   n: Int
+S end
+S interface Speaker
+S   fn say(s: self) -> String
+S end
+S struct Loud
+S   n: Int
+S end
+S impl Speaker for Loud
+S   fn say(_s: Loud) -> String
+S     "loud"
+S   end
+S end
+S struct Stage
+S   who: Speaker
+S   seats: Int
+S end
+S struct Box<T>
+S   item: T
+S   tag: String
+S end
+S fn main()
+S   o = Outer{inner: Inner{a: 1, b: 2}, k: 3}
+S   _a = Struct.update(o, {inner: {.., z: 1}})
+S end
+S
+S
+T --- stderr ---
+T error: Inner has no field 'z'
+T   --> main.nomi:46:38
+T    |
+T 46 |   _a = Struct.update(o, {inner: {.., z: 1}})
+T    |                                      ^
+T
+C TestSpreadDeep_AgreesWithStructUpdate@11f19d98
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 562 --
+S struct Inner
+S   a: Int
+S   b: Int
+S end
+S struct Outer
+S   inner: Inner
+S   k: Int
+S end
+S struct AnonOuter
+S   rec: {a: Int, b: Int}
+S   k: Int
+S end
+S struct L3
+S   v: Int
+S   w: Int
+S end
+S struct L2
+S   l3: L3
+S   m: Int
+S end
+S struct L1
+S   l2: L2
+S   n: Int
+S end
+S interface Speaker
+S   fn say(s: self) -> String
+S end
+S struct Loud
+S   n: Int
+S end
+S impl Speaker for Loud
+S   fn say(_s: Loud) -> String
+S     "loud"
+S   end
+S end
+S struct Stage
+S   who: Speaker
+S   seats: Int
+S end
+S struct Box<T>
+S   item: T
+S   tag: String
+S end
+S fn main()
+S   b: Box<Inner> = Box{item: Inner{a: 1, b: 2}, tag: "t"}
+S   _a = {..b, item: {.., a: 9}}
+S end
+S
+S
+T ok main.nomi
+T
+C TestSpreadDeep_AgreesWithStructUpdate@167aa6f8
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 575 --
+S struct Inner
+S   a: Int
+S   b: Int
+S end
+S struct Outer
+S   inner: Inner
+S   k: Int
+S end
+S struct AnonOuter
+S   rec: {a: Int, b: Int}
+S   k: Int
+S end
+S struct L3
+S   v: Int
+S   w: Int
+S end
+S struct L2
+S   l3: L3
+S   m: Int
+S end
+S struct L1
+S   l2: L2
+S   n: Int
+S end
+S interface Speaker
+S   fn say(s: self) -> String
+S end
+S struct Loud
+S   n: Int
+S end
+S impl Speaker for Loud
+S   fn say(_s: Loud) -> String
+S     "loud"
+S   end
+S end
+S struct Stage
+S   who: Speaker
+S   seats: Int
+S end
+S struct Box<T>
+S   item: T
+S   tag: String
+S end
+S fn main()
+S   o = L1{l2: L2{l3: L3{v: 1, w: 2}, m: 3}, n: 4}
+S   _a = Struct.update(o, {l2: {.., l3: {.., v: 9}}})
+S end
+S
+S
+T ok main.nomi
+T
+C TestSpreadDeep_AgreesWithStructUpdate@23df1f8d
+A check main.nomi
+E 1
+N 0
+H ef83df541f6b288b185bacd3c2d09c318bd6dfcc70a35efc8b7c143132326f32
+S -- main.nomi 563 --
+S struct Inner
+S   a: Int
+S   b: Int
+S end
+S struct Outer
+S   inner: Inner
+S   k: Int
+S end
+S struct AnonOuter
+S   rec: {a: Int, b: Int}
+S   k: Int
+S end
+S struct L3
+S   v: Int
+S   w: Int
+S end
+S struct L2
+S   l3: L3
+S   m: Int
+S end
+S struct L1
+S   l2: L2
+S   n: Int
+S end
+S interface Speaker
+S   fn say(s: self) -> String
+S end
+S struct Loud
+S   n: Int
+S end
+S impl Speaker for Loud
+S   fn say(_s: Loud) -> String
+S     "loud"
+S   end
+S end
+S struct Stage
+S   who: Speaker
+S   seats: Int
+S end
+S struct Box<T>
+S   item: T
+S   tag: String
+S end
+S fn main()
+S   o = L1{l2: L2{l3: L3{v: 1, w: 2}, m: 3}, n: 4}
+S   _a = {..o, l2: {.., l3: {.., zz: 1}}}
+S end
+S
+S
+T --- stderr ---
+T error: L3 has no field 'zz'
+T   --> main.nomi:46:32
+T    |
+T 46 |   _a = {..o, l2: {.., l3: {.., zz: 1}}}
+T    |                                ^^
+T
+C TestSpreadDeep_AgreesWithStructUpdate@3258c9ff
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 547 --
+S struct Inner
+S   a: Int
+S   b: Int
+S end
+S struct Outer
+S   inner: Inner
+S   k: Int
+S end
+S struct AnonOuter
+S   rec: {a: Int, b: Int}
+S   k: Int
+S end
+S struct L3
+S   v: Int
+S   w: Int
+S end
+S struct L2
+S   l3: L3
+S   m: Int
+S end
+S struct L1
+S   l2: L2
+S   n: Int
+S end
+S interface Speaker
+S   fn say(s: self) -> String
+S end
+S struct Loud
+S   n: Int
+S end
+S impl Speaker for Loud
+S   fn say(_s: Loud) -> String
+S     "loud"
+S   end
+S end
+S struct Stage
+S   who: Speaker
+S   seats: Int
+S end
+S struct Box<T>
+S   item: T
+S   tag: String
+S end
+S fn main()
+S   o = AnonOuter{rec: {a: 1, b: 2}, k: 3}
+S   _a = {..o, rec: {a: 9, b: 8}}
+S end
+S
+S
+T ok main.nomi
+T
+C TestSpreadDeep_AgreesWithStructUpdate@3a2b9e4f
+A check main.nomi
+E 1
+N 0
+H ee26a6b3eb044a13f10d0af1c6a8148c5a0a677cadd8cdd9c219b67eef3738bd
+S -- main.nomi 558 --
+S struct Inner
+S   a: Int
+S   b: Int
+S end
+S struct Outer
+S   inner: Inner
+S   k: Int
+S end
+S struct AnonOuter
+S   rec: {a: Int, b: Int}
+S   k: Int
+S end
+S struct L3
+S   v: Int
+S   w: Int
+S end
+S struct L2
+S   l3: L3
+S   m: Int
+S end
+S struct L1
+S   l2: L2
+S   n: Int
+S end
+S interface Speaker
+S   fn say(s: self) -> String
+S end
+S struct Loud
+S   n: Int
+S end
+S impl Speaker for Loud
+S   fn say(_s: Loud) -> String
+S     "loud"
+S   end
+S end
+S struct Stage
+S   who: Speaker
+S   seats: Int
+S end
+S struct Box<T>
+S   item: T
+S   tag: String
+S end
+S fn main()
+S   o = L1{l2: L2{l3: L3{v: 1, w: 2}, m: 3}, n: 4}
+S   _a = {..o, l2: {.., l3: {v: 9}}}
+S end
+S
+S
+T --- stderr ---
+T error: missing field 'w' of L3
+T   --> main.nomi:46:27
+T    |
+T 46 |   _a = {..o, l2: {.., l3: {v: 9}}}
+T    |                           ^
+T    = help: a brace without `..` is a whole new L3; to change only the fields written, write `{.., v: 9}`
+T
+C TestSpreadDeep_AgreesWithStructUpdate@3fe2e49c
+A check main.nomi
+E 1
+N 0
+H ef457d96502be9b1a9c609e05d841e93cf1aaa3d7aebaf7181676967d7d9f8e0
+S -- main.nomi 559 --
+S struct Inner
+S   a: Int
+S   b: Int
+S end
+S struct Outer
+S   inner: Inner
+S   k: Int
+S end
+S struct AnonOuter
+S   rec: {a: Int, b: Int}
+S   k: Int
+S end
+S struct L3
+S   v: Int
+S   w: Int
+S end
+S struct L2
+S   l3: L3
+S   m: Int
+S end
+S struct L1
+S   l2: L2
+S   n: Int
+S end
+S interface Speaker
+S   fn say(s: self) -> String
+S end
+S struct Loud
+S   n: Int
+S end
+S impl Speaker for Loud
+S   fn say(_s: Loud) -> String
+S     "loud"
+S   end
+S end
+S struct Stage
+S   who: Speaker
+S   seats: Int
+S end
+S struct Box<T>
+S   item: T
+S   tag: String
+S end
+S fn main()
+S   o = Outer{inner: Inner{a: 1, b: 2}, k: 3}
+S   _a = Struct.update(o, {inner: {a: 9}})
+S end
+S
+S
+T --- stderr ---
+T error: missing field 'b' of Inner
+T   --> main.nomi:46:33
+T    |
+T 46 |   _a = Struct.update(o, {inner: {a: 9}})
+T    |                                 ^
+T    = help: a brace without `..` is a whole new Inner; to change only the fields written, write `{.., a: 9}`
+T
+C TestSpreadDeep_AgreesWithStructUpdate@4a8dad16
+A check main.nomi
+E 1
+N 0
+H 26aa853d7699562ec8e38d5e87d4979a4808d4d763f61c63d706e2c49d12d538
+S -- main.nomi 542 --
+S struct Inner
+S   a: Int
+S   b: Int
+S end
+S struct Outer
+S   inner: Inner
+S   k: Int
+S end
+S struct AnonOuter
+S   rec: {a: Int, b: Int}
+S   k: Int
+S end
+S struct L3
+S   v: Int
+S   w: Int
+S end
+S struct L2
+S   l3: L3
+S   m: Int
+S end
+S struct L1
+S   l2: L2
+S   n: Int
+S end
+S interface Speaker
+S   fn say(s: self) -> String
+S end
+S struct Loud
+S   n: Int
+S end
+S impl Speaker for Loud
+S   fn say(_s: Loud) -> String
+S     "loud"
+S   end
+S end
+S struct Stage
+S   who: Speaker
+S   seats: Int
+S end
+S struct Box<T>
+S   item: T
+S   tag: String
+S end
+S fn main()
+S   o = Outer{inner: Inner{a: 1, b: 2}, k: 3}
+S   _a = {..o, k: {a: 1}}
+S end
+S
+S
+T --- stderr ---
+T error: field 'k' of Outer: expected Int, got {a: Int}
+T   --> main.nomi:46:17
+T    |
+T 46 |   _a = {..o, k: {a: 1}}
+T    |                 ^^^^^^
+T    = help: a brace without `..` is a whole new Int; to change only the fields written, write `{.., a: 1}`
+T
+C TestSpreadDeep_AgreesWithStructUpdate@4f07bc84
+A check main.nomi
+E 1
+N 0
+H ef92d2474cd8e56afc048526bba70f468483393f8f8ba177fd4d39a64406222d
+S -- main.nomi 559 --
+S struct Inner
+S   a: Int
+S   b: Int
+S end
+S struct Outer
+S   inner: Inner
+S   k: Int
+S end
+S struct AnonOuter
+S   rec: {a: Int, b: Int}
+S   k: Int
+S end
+S struct L3
+S   v: Int
+S   w: Int
+S end
+S struct L2
+S   l3: L3
+S   m: Int
+S end
+S struct L1
+S   l2: L2
+S   n: Int
+S end
+S interface Speaker
+S   fn say(s: self) -> String
+S end
+S struct Loud
+S   n: Int
+S end
+S impl Speaker for Loud
+S   fn say(_s: Loud) -> String
+S     "loud"
+S   end
+S end
+S struct Stage
+S   who: Speaker
+S   seats: Int
+S end
+S struct Box<T>
+S   item: T
+S   tag: String
+S end
+S fn main()
+S   o = Outer{inner: Inner{a: 1, b: 2}, k: 3}
+S   _a = Struct.update(o, {k: {.., a: 1}})
+S end
+S
+S
+T --- stderr ---
+T error: struct spread `..` requires a struct, got Int
+T   --> main.nomi:46:30
+T    |
+T 46 |   _a = Struct.update(o, {k: {.., a: 1}})
+T    |                              ^^
+T
+C TestSpreadDeep_AgreesWithStructUpdate@59c75583
+A check main.nomi
+E 1
+N 0
+H c4ebed695ff0e7af90189d5ee0e7dec76ca57fd17f1aab45509576686b990f86
+S -- main.nomi 550 --
+S struct Inner
+S   a: Int
+S   b: Int
+S end
+S struct Outer
+S   inner: Inner
+S   k: Int
+S end
+S struct AnonOuter
+S   rec: {a: Int, b: Int}
+S   k: Int
+S end
+S struct L3
+S   v: Int
+S   w: Int
+S end
+S struct L2
+S   l3: L3
+S   m: Int
+S end
+S struct L1
+S   l2: L2
+S   n: Int
+S end
+S interface Speaker
+S   fn say(s: self) -> String
+S end
+S struct Loud
+S   n: Int
+S end
+S impl Speaker for Loud
+S   fn say(_s: Loud) -> String
+S     "loud"
+S   end
+S end
+S struct Stage
+S   who: Speaker
+S   seats: Int
+S end
+S struct Box<T>
+S   item: T
+S   tag: String
+S end
+S fn main()
+S   o = Outer{inner: Inner{a: 1, b: 2}, k: 3}
+S   _a = {..o, inner: {.., z: 1}}
+S end
+S
+S
+T --- stderr ---
+T error: Inner has no field 'z'
+T   --> main.nomi:46:26
+T    |
+T 46 |   _a = {..o, inner: {.., z: 1}}
+T    |                          ^
+T
+C TestSpreadDeep_AgreesWithStructUpdate@5b3df794
+A check main.nomi
+E 1
+N 0
+H 0cc4116d89da7524e3efbf17242e43ef80a28b29371b88a8964ad2aa1d2730fb
+S -- main.nomi 539 --
+S struct Inner
+S   a: Int
+S   b: Int
+S end
+S struct Outer
+S   inner: Inner
+S   k: Int
+S end
+S struct AnonOuter
+S   rec: {a: Int, b: Int}
+S   k: Int
+S end
+S struct L3
+S   v: Int
+S   w: Int
+S end
+S struct L2
+S   l3: L3
+S   m: Int
+S end
+S struct L1
+S   l2: L2
+S   n: Int
+S end
+S interface Speaker
+S   fn say(s: self) -> String
+S end
+S struct Loud
+S   n: Int
+S end
+S impl Speaker for Loud
+S   fn say(_s: Loud) -> String
+S     "loud"
+S   end
+S end
+S struct Stage
+S   who: Speaker
+S   seats: Int
+S end
+S struct Box<T>
+S   item: T
+S   tag: String
+S end
+S fn main()
+S   s = Stage{who: Loud{n: 1}, seats: 3}
+S   _a = {..s, who: {n: 2}}
+S end
+S
+S
+T --- stderr ---
+T error: field 'who' of Stage: expected Speaker, got {n: Int}
+T   --> main.nomi:46:19
+T    |
+T 46 |   _a = {..s, who: {n: 2}}
+T    |                   ^^^^^^
+T    = help: no impl can be written for an anonymous struct, which implements only Struct, and Equatable, Hashable, Display, ToJson and FromJson, each when every field does; declare a struct of your own that implements `Speaker`
+T    = help: a brace without `..` is a whole new Speaker; to change only the fields written, write `{.., n: 2}`
+T
+C TestSpreadDeep_AgreesWithStructUpdate@610e3820
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 614 --
+S struct Inner
+S   a: Int
+S   b: Int
+S end
+S struct Outer
+S   inner: Inner
+S   k: Int
+S end
+S struct AnonOuter
+S   rec: {a: Int, b: Int}
+S   k: Int
+S end
+S struct L3
+S   v: Int
+S   w: Int
+S end
+S struct L2
+S   l3: L3
+S   m: Int
+S end
+S struct L1
+S   l2: L2
+S   n: Int
+S end
+S interface Speaker
+S   fn say(s: self) -> String
+S end
+S struct Loud
+S   n: Int
+S end
+S impl Speaker for Loud
+S   fn say(_s: Loud) -> String
+S     "loud"
+S   end
+S end
+S struct Stage
+S   who: Speaker
+S   seats: Int
+S end
+S struct Box<T>
+S   item: T
+S   tag: String
+S end
+S fn main()
+S   o = Outer{inner: Inner{a: 1, b: 2}, k: 3}
+S   p = Outer{inner: Inner{a: 4, b: 5}, k: 6}
+S   _a = Struct.update(o, {inner: {..p.inner, a: 9}})
+S end
+S
+S
+T ok main.nomi
+T
+C TestSpreadDeep_AgreesWithStructUpdate@6ba2eefe
+A check main.nomi
+E 1
+N 0
+H 0d7e425ff9cb66e58fa28f65d1baaaf372517cd410da3abd8f67451c6d538d7c
+S -- main.nomi 565 --
+S struct Inner
+S   a: Int
+S   b: Int
+S end
+S struct Outer
+S   inner: Inner
+S   k: Int
+S end
+S struct AnonOuter
+S   rec: {a: Int, b: Int}
+S   k: Int
+S end
+S struct L3
+S   v: Int
+S   w: Int
+S end
+S struct L2
+S   l3: L3
+S   m: Int
+S end
+S struct L1
+S   l2: L2
+S   n: Int
+S end
+S interface Speaker
+S   fn say(s: self) -> String
+S end
+S struct Loud
+S   n: Int
+S end
+S impl Speaker for Loud
+S   fn say(_s: Loud) -> String
+S     "loud"
+S   end
+S end
+S struct Stage
+S   who: Speaker
+S   seats: Int
+S end
+S struct Box<T>
+S   item: T
+S   tag: String
+S end
+S fn main()
+S   o = Outer{inner: Inner{a: 1, b: 2}, k: 3}
+S   _a = Struct.update(o, {inner: {.., a: "s"}})
+S end
+S
+S
+T --- stderr ---
+T error: field 'a' of Inner: expected Int, got String
+T   --> main.nomi:46:41
+T    |
+T 46 |   _a = Struct.update(o, {inner: {.., a: "s"}})
+T    |                                         ^^^
+T
+C TestSpreadDeep_AgreesWithStructUpdate@7395048d
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 578 --
+S struct Inner
+S   a: Int
+S   b: Int
+S end
+S struct Outer
+S   inner: Inner
+S   k: Int
+S end
+S struct AnonOuter
+S   rec: {a: Int, b: Int}
+S   k: Int
+S end
+S struct L3
+S   v: Int
+S   w: Int
+S end
+S struct L2
+S   l3: L3
+S   m: Int
+S end
+S struct L1
+S   l2: L2
+S   n: Int
+S end
+S interface Speaker
+S   fn say(s: self) -> String
+S end
+S struct Loud
+S   n: Int
+S end
+S impl Speaker for Loud
+S   fn say(_s: Loud) -> String
+S     "loud"
+S   end
+S end
+S struct Stage
+S   who: Speaker
+S   seats: Int
+S end
+S struct Box<T>
+S   item: T
+S   tag: String
+S end
+S fn main()
+S   o = Outer{inner: Inner{a: 1, b: 2}, k: 3}
+S   x = Inner{a: 9, b: 8}
+S   _a = Struct.update(o, {inner: x})
+S end
+S
+S
+T ok main.nomi
+T
+C TestSpreadDeep_AgreesWithStructUpdate@77c8092d
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 550 --
+S struct Inner
+S   a: Int
+S   b: Int
+S end
+S struct Outer
+S   inner: Inner
+S   k: Int
+S end
+S struct AnonOuter
+S   rec: {a: Int, b: Int}
+S   k: Int
+S end
+S struct L3
+S   v: Int
+S   w: Int
+S end
+S struct L2
+S   l3: L3
+S   m: Int
+S end
+S struct L1
+S   l2: L2
+S   n: Int
+S end
+S interface Speaker
+S   fn say(s: self) -> String
+S end
+S struct Loud
+S   n: Int
+S end
+S impl Speaker for Loud
+S   fn say(_s: Loud) -> String
+S     "loud"
+S   end
+S end
+S struct Stage
+S   who: Speaker
+S   seats: Int
+S end
+S struct Box<T>
+S   item: T
+S   tag: String
+S end
+S fn main()
+S   o = Outer{inner: Inner{a: 1, b: 2}, k: 3}
+S   _a = {..o, inner: {.., a: 9}}
+S end
+S
+S
+T ok main.nomi
+T
+C TestSpreadDeep_AgreesWithStructUpdate@7d5c8ded
+A check main.nomi
+E 1
+N 0
+H cfd3475fc448354256cf8124471d164301f1a104abbc87f25a3183585ced85c3
+S -- main.nomi 555 --
+S struct Inner
+S   a: Int
+S   b: Int
+S end
+S struct Outer
+S   inner: Inner
+S   k: Int
+S end
+S struct AnonOuter
+S   rec: {a: Int, b: Int}
+S   k: Int
+S end
+S struct L3
+S   v: Int
+S   w: Int
+S end
+S struct L2
+S   l3: L3
+S   m: Int
+S end
+S struct L1
+S   l2: L2
+S   n: Int
+S end
+S interface Speaker
+S   fn say(s: self) -> String
+S end
+S struct Loud
+S   n: Int
+S end
+S impl Speaker for Loud
+S   fn say(_s: Loud) -> String
+S     "loud"
+S   end
+S end
+S struct Stage
+S   who: Speaker
+S   seats: Int
+S end
+S struct Box<T>
+S   item: T
+S   tag: String
+S end
+S fn main()
+S   o = Outer{inner: Inner{a: 1, b: 2}, k: 3}
+S   _a = Struct.update(o, {k: {a: 1}})
+S end
+S
+S
+T --- stderr ---
+T error: field 'k' of Outer: expected Int, got {a: Int}
+T   --> main.nomi:46:29
+T    |
+T 46 |   _a = Struct.update(o, {k: {a: 1}})
+T    |                             ^^^^^^
+T    = help: a brace without `..` is a whole new Int; to change only the fields written, write `{.., a: 1}`
+T
+C TestSpreadDeep_AgreesWithStructUpdate@806ed503
+A check main.nomi
+E 1
+N 0
+H f67edca9ebb141e88c3fa43ebace62ebd03d90a83a6b5696a4ce6dab4e50938d
+S -- main.nomi 541 --
+S struct Inner
+S   a: Int
+S   b: Int
+S end
+S struct Outer
+S   inner: Inner
+S   k: Int
+S end
+S struct AnonOuter
+S   rec: {a: Int, b: Int}
+S   k: Int
+S end
+S struct L3
+S   v: Int
+S   w: Int
+S end
+S struct L2
+S   l3: L3
+S   m: Int
+S end
+S struct L1
+S   l2: L2
+S   n: Int
+S end
+S interface Speaker
+S   fn say(s: self) -> String
+S end
+S struct Loud
+S   n: Int
+S end
+S impl Speaker for Loud
+S   fn say(_s: Loud) -> String
+S     "loud"
+S   end
+S end
+S struct Stage
+S   who: Speaker
+S   seats: Int
+S end
+S struct Box<T>
+S   item: T
+S   tag: String
+S end
+S fn main()
+S   o = AnonOuter{rec: {a: 1, b: 2}, k: 3}
+S   _a = {..o, rec: {a: 9}}
+S end
+S
+S
+T --- stderr ---
+T error: field 'rec' of AnonOuter: expected {a: Int, b: Int}, got {a: Int}
+T   --> main.nomi:46:19
+T    |
+T 46 |   _a = {..o, rec: {a: 9}}
+T    |                   ^^^^^^
+T    = help: a brace without `..` is a whole new {a: Int, b: Int}; to change only the fields written, write `{.., a: 9}`
+T
+C TestSpreadDeep_AgreesWithStructUpdate@8325f598
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 557 --
+S struct Inner
+S   a: Int
+S   b: Int
+S end
+S struct Outer
+S   inner: Inner
+S   k: Int
+S end
+S struct AnonOuter
+S   rec: {a: Int, b: Int}
+S   k: Int
+S end
+S struct L3
+S   v: Int
+S   w: Int
+S end
+S struct L2
+S   l3: L3
+S   m: Int
+S end
+S struct L1
+S   l2: L2
+S   n: Int
+S end
+S interface Speaker
+S   fn say(s: self) -> String
+S end
+S struct Loud
+S   n: Int
+S end
+S impl Speaker for Loud
+S   fn say(_s: Loud) -> String
+S     "loud"
+S   end
+S end
+S struct Stage
+S   who: Speaker
+S   seats: Int
+S end
+S struct Box<T>
+S   item: T
+S   tag: String
+S end
+S fn main()
+S   o = Outer{inner: Inner{a: 1, b: 2}, k: 3}
+S   _a = {..o, inner: Inner{a: 9, b: 8}}
+S end
+S
+S
+T ok main.nomi
+T
+C TestSpreadDeep_AgreesWithStructUpdate@8b87f37c
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 569 --
+S struct Inner
+S   a: Int
+S   b: Int
+S end
+S struct Outer
+S   inner: Inner
+S   k: Int
+S end
+S struct AnonOuter
+S   rec: {a: Int, b: Int}
+S   k: Int
+S end
+S struct L3
+S   v: Int
+S   w: Int
+S end
+S struct L2
+S   l3: L3
+S   m: Int
+S end
+S struct L1
+S   l2: L2
+S   n: Int
+S end
+S interface Speaker
+S   fn say(s: self) -> String
+S end
+S struct Loud
+S   n: Int
+S end
+S impl Speaker for Loud
+S   fn say(_s: Loud) -> String
+S     "loud"
+S   end
+S end
+S struct Stage
+S   who: Speaker
+S   seats: Int
+S end
+S struct Box<T>
+S   item: T
+S   tag: String
+S end
+S fn main()
+S   o = Outer{inner: Inner{a: 1, b: 2}, k: 3}
+S   _a = Struct.update(o, {inner: {.., a: 9}, k: 4})
+S end
+S
+S
+T ok main.nomi
+T
+C TestSpreadDeep_AgreesWithStructUpdate@8ea9309b
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 545 --
+S struct Inner
+S   a: Int
+S   b: Int
+S end
+S struct Outer
+S   inner: Inner
+S   k: Int
+S end
+S struct AnonOuter
+S   rec: {a: Int, b: Int}
+S   k: Int
+S end
+S struct L3
+S   v: Int
+S   w: Int
+S end
+S struct L2
+S   l3: L3
+S   m: Int
+S end
+S struct L1
+S   l2: L2
+S   n: Int
+S end
+S interface Speaker
+S   fn say(s: self) -> String
+S end
+S struct Loud
+S   n: Int
+S end
+S impl Speaker for Loud
+S   fn say(_s: Loud) -> String
+S     "loud"
+S   end
+S end
+S struct Stage
+S   who: Speaker
+S   seats: Int
+S end
+S struct Box<T>
+S   item: T
+S   tag: String
+S end
+S fn main()
+S   o = AnonOuter{rec: {a: 1, b: 2}, k: 3}
+S   _a = {..o, rec: {.., a: 9}}
+S end
+S
+S
+T ok main.nomi
+T
+C TestSpreadDeep_AgreesWithStructUpdate@a9371cba
+A check main.nomi
+E 1
+N 0
+H 1856f2e47e1fd0d67ee91bd38598100fde4bfc1ffb7ca69c56b652b637e8a347
+S -- main.nomi 570 --
+S struct Inner
+S   a: Int
+S   b: Int
+S end
+S struct Outer
+S   inner: Inner
+S   k: Int
+S end
+S struct AnonOuter
+S   rec: {a: Int, b: Int}
+S   k: Int
+S end
+S struct L3
+S   v: Int
+S   w: Int
+S end
+S struct L2
+S   l3: L3
+S   m: Int
+S end
+S struct L1
+S   l2: L2
+S   n: Int
+S end
+S interface Speaker
+S   fn say(s: self) -> String
+S end
+S struct Loud
+S   n: Int
+S end
+S impl Speaker for Loud
+S   fn say(_s: Loud) -> String
+S     "loud"
+S   end
+S end
+S struct Stage
+S   who: Speaker
+S   seats: Int
+S end
+S struct Box<T>
+S   item: T
+S   tag: String
+S end
+S fn main()
+S   o = Outer{inner: Inner{a: 1, b: 2}, k: 3}
+S   _a = Struct.update(o, {inner: {..o.inner, a: 9}})
+S end
+S
+S
+T --- stderr ---
+T error: `..o.inner` is the value `inner` already holds here: write `..`
+T   --> main.nomi:46:34
+T    |
+T 46 |   _a = Struct.update(o, {inner: {..o.inner, a: 9}})
+T    |                                  ^^^^^^^^^
+T    = help: a bare `..` at a field of an update stands for the value the field already holds
+T
+C TestSpreadDeep_AgreesWithStructUpdate@ab4d8bee
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 563 --
+S struct Inner
+S   a: Int
+S   b: Int
+S end
+S struct Outer
+S   inner: Inner
+S   k: Int
+S end
+S struct AnonOuter
+S   rec: {a: Int, b: Int}
+S   k: Int
+S end
+S struct L3
+S   v: Int
+S   w: Int
+S end
+S struct L2
+S   l3: L3
+S   m: Int
+S end
+S struct L1
+S   l2: L2
+S   n: Int
+S end
+S interface Speaker
+S   fn say(s: self) -> String
+S end
+S struct Loud
+S   n: Int
+S end
+S impl Speaker for Loud
+S   fn say(_s: Loud) -> String
+S     "loud"
+S   end
+S end
+S struct Stage
+S   who: Speaker
+S   seats: Int
+S end
+S struct Box<T>
+S   item: T
+S   tag: String
+S end
+S fn main()
+S   o = Outer{inner: Inner{a: 1, b: 2}, k: 3}
+S   _a = Struct.update(o, {inner: {.., a: 9}})
+S end
+S
+S
+T ok main.nomi
+T
+C TestSpreadDeep_AgreesWithStructUpdate@acefed67
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 556 --
+S struct Inner
+S   a: Int
+S   b: Int
+S end
+S struct Outer
+S   inner: Inner
+S   k: Int
+S end
+S struct AnonOuter
+S   rec: {a: Int, b: Int}
+S   k: Int
+S end
+S struct L3
+S   v: Int
+S   w: Int
+S end
+S struct L2
+S   l3: L3
+S   m: Int
+S end
+S struct L1
+S   l2: L2
+S   n: Int
+S end
+S interface Speaker
+S   fn say(s: self) -> String
+S end
+S struct Loud
+S   n: Int
+S end
+S impl Speaker for Loud
+S   fn say(_s: Loud) -> String
+S     "loud"
+S   end
+S end
+S struct Stage
+S   who: Speaker
+S   seats: Int
+S end
+S struct Box<T>
+S   item: T
+S   tag: String
+S end
+S fn main()
+S   s = Stage{who: Loud{n: 1}, seats: 3}
+S   _a = Struct.update(s, {who: Loud{n: 2}})
+S end
+S
+S
+T ok main.nomi
+T
+C TestSpreadDeep_AgreesWithStructUpdate@afee474f
+A check main.nomi
+E 1
+N 0
+H 55d7b811030c390cafbf2dc86065e983ffcbb29e85379ace290496892cbe381b
+S -- main.nomi 571 --
+S struct Inner
+S   a: Int
+S   b: Int
+S end
+S struct Outer
+S   inner: Inner
+S   k: Int
+S end
+S struct AnonOuter
+S   rec: {a: Int, b: Int}
+S   k: Int
+S end
+S struct L3
+S   v: Int
+S   w: Int
+S end
+S struct L2
+S   l3: L3
+S   m: Int
+S end
+S struct L1
+S   l2: L2
+S   n: Int
+S end
+S interface Speaker
+S   fn say(s: self) -> String
+S end
+S struct Loud
+S   n: Int
+S end
+S impl Speaker for Loud
+S   fn say(_s: Loud) -> String
+S     "loud"
+S   end
+S end
+S struct Stage
+S   who: Speaker
+S   seats: Int
+S end
+S struct Box<T>
+S   item: T
+S   tag: String
+S end
+S fn main()
+S   o = L1{l2: L2{l3: L3{v: 1, w: 2}, m: 3}, n: 4}
+S   _a = Struct.update(o, {l2: {.., l3: {v: 9}}})
+S end
+S
+S
+T --- stderr ---
+T error: missing field 'w' of L3
+T   --> main.nomi:46:39
+T    |
+T 46 |   _a = Struct.update(o, {l2: {.., l3: {v: 9}}})
+T    |                                       ^
+T    = help: a brace without `..` is a whole new L3; to change only the fields written, write `{.., v: 9}`
+T
+C TestSpreadDeep_AgreesWithStructUpdate@b5020f2b
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 558 --
+S struct Inner
+S   a: Int
+S   b: Int
+S end
+S struct Outer
+S   inner: Inner
+S   k: Int
+S end
+S struct AnonOuter
+S   rec: {a: Int, b: Int}
+S   k: Int
+S end
+S struct L3
+S   v: Int
+S   w: Int
+S end
+S struct L2
+S   l3: L3
+S   m: Int
+S end
+S struct L1
+S   l2: L2
+S   n: Int
+S end
+S interface Speaker
+S   fn say(s: self) -> String
+S end
+S struct Loud
+S   n: Int
+S end
+S impl Speaker for Loud
+S   fn say(_s: Loud) -> String
+S     "loud"
+S   end
+S end
+S struct Stage
+S   who: Speaker
+S   seats: Int
+S end
+S struct Box<T>
+S   item: T
+S   tag: String
+S end
+S fn main()
+S   o = AnonOuter{rec: {a: 1, b: 2}, k: 3}
+S   _a = Struct.update(o, {rec: {.., a: 9}})
+S end
+S
+S
+T ok main.nomi
+T
+C TestSpreadDeep_AgreesWithStructUpdate@bf102dba
+A check main.nomi
+E 1
+N 0
+H 9907b2c6b24e04e95e1f2ae2c3aaf42469d4f7fde1cc0c055531bf561bfd003d
+S -- main.nomi 554 --
+S struct Inner
+S   a: Int
+S   b: Int
+S end
+S struct Outer
+S   inner: Inner
+S   k: Int
+S end
+S struct AnonOuter
+S   rec: {a: Int, b: Int}
+S   k: Int
+S end
+S struct L3
+S   v: Int
+S   w: Int
+S end
+S struct L2
+S   l3: L3
+S   m: Int
+S end
+S struct L1
+S   l2: L2
+S   n: Int
+S end
+S interface Speaker
+S   fn say(s: self) -> String
+S end
+S struct Loud
+S   n: Int
+S end
+S impl Speaker for Loud
+S   fn say(_s: Loud) -> String
+S     "loud"
+S   end
+S end
+S struct Stage
+S   who: Speaker
+S   seats: Int
+S end
+S struct Box<T>
+S   item: T
+S   tag: String
+S end
+S fn main()
+S   o = AnonOuter{rec: {a: 1, b: 2}, k: 3}
+S   _a = Struct.update(o, {rec: {a: 9}})
+S end
+S
+S
+T --- stderr ---
+T error: field 'rec' of AnonOuter: expected {a: Int, b: Int}, got {a: Int}
+T   --> main.nomi:46:31
+T    |
+T 46 |   _a = Struct.update(o, {rec: {a: 9}})
+T    |                               ^^^^^^
+T    = help: a brace without `..` is a whole new {a: Int, b: Int}; to change only the fields written, write `{.., a: 9}`
+T
+C TestSpreadDeep_AgreesWithStructUpdate@c4265850
+A check main.nomi
+E 1
+N 0
+H 9c83bf4cded89a8afb736c9453c0add8bb015c994550dee1d564012bf99fcf22
+S -- main.nomi 556 --
+S struct Inner
+S   a: Int
+S   b: Int
+S end
+S struct Outer
+S   inner: Inner
+S   k: Int
+S end
+S struct AnonOuter
+S   rec: {a: Int, b: Int}
+S   k: Int
+S end
+S struct L3
+S   v: Int
+S   w: Int
+S end
+S struct L2
+S   l3: L3
+S   m: Int
+S end
+S struct L1
+S   l2: L2
+S   n: Int
+S end
+S interface Speaker
+S   fn say(s: self) -> String
+S end
+S struct Loud
+S   n: Int
+S end
+S impl Speaker for Loud
+S   fn say(_s: Loud) -> String
+S     "loud"
+S   end
+S end
+S struct Stage
+S   who: Speaker
+S   seats: Int
+S end
+S struct Box<T>
+S   item: T
+S   tag: String
+S end
+S fn main()
+S   s = Stage{who: Loud{n: 1}, seats: 3}
+S   _a = Struct.update(s, {who: {.., n: 2}})
+S end
+S
+S
+T --- stderr ---
+T error: struct spread `..` requires a struct, got Speaker
+T   --> main.nomi:46:32
+T    |
+T 46 |   _a = Struct.update(s, {who: {.., n: 2}})
+T    |                                ^^
+T
+C TestSpreadDeep_AgreesWithStructUpdate@cf3ca098
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 560 --
+S struct Inner
+S   a: Int
+S   b: Int
+S end
+S struct Outer
+S   inner: Inner
+S   k: Int
+S end
+S struct AnonOuter
+S   rec: {a: Int, b: Int}
+S   k: Int
+S end
+S struct L3
+S   v: Int
+S   w: Int
+S end
+S struct L2
+S   l3: L3
+S   m: Int
+S end
+S struct L1
+S   l2: L2
+S   n: Int
+S end
+S interface Speaker
+S   fn say(s: self) -> String
+S end
+S struct Loud
+S   n: Int
+S end
+S impl Speaker for Loud
+S   fn say(_s: Loud) -> String
+S     "loud"
+S   end
+S end
+S struct Stage
+S   who: Speaker
+S   seats: Int
+S end
+S struct Box<T>
+S   item: T
+S   tag: String
+S end
+S fn main()
+S   o = AnonOuter{rec: {a: 1, b: 2}, k: 3}
+S   _a = Struct.update(o, {rec: {a: 9, b: 8}})
+S end
+S
+S
+T ok main.nomi
+T
+C TestSpreadDeep_AgreesWithStructUpdate@d2a28128
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 565 --
+S struct Inner
+S   a: Int
+S   b: Int
+S end
+S struct Outer
+S   inner: Inner
+S   k: Int
+S end
+S struct AnonOuter
+S   rec: {a: Int, b: Int}
+S   k: Int
+S end
+S struct L3
+S   v: Int
+S   w: Int
+S end
+S struct L2
+S   l3: L3
+S   m: Int
+S end
+S struct L1
+S   l2: L2
+S   n: Int
+S end
+S interface Speaker
+S   fn say(s: self) -> String
+S end
+S struct Loud
+S   n: Int
+S end
+S impl Speaker for Loud
+S   fn say(_s: Loud) -> String
+S     "loud"
+S   end
+S end
+S struct Stage
+S   who: Speaker
+S   seats: Int
+S end
+S struct Box<T>
+S   item: T
+S   tag: String
+S end
+S fn main()
+S   o = Outer{inner: Inner{a: 1, b: 2}, k: 3}
+S   x = Inner{a: 9, b: 8}
+S   _a = {..o, inner: x}
+S end
+S
+S
+T ok main.nomi
+T
+C TestSpreadDeep_AgreesWithStructUpdate@d525cb5e
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 601 --
+S struct Inner
+S   a: Int
+S   b: Int
+S end
+S struct Outer
+S   inner: Inner
+S   k: Int
+S end
+S struct AnonOuter
+S   rec: {a: Int, b: Int}
+S   k: Int
+S end
+S struct L3
+S   v: Int
+S   w: Int
+S end
+S struct L2
+S   l3: L3
+S   m: Int
+S end
+S struct L1
+S   l2: L2
+S   n: Int
+S end
+S interface Speaker
+S   fn say(s: self) -> String
+S end
+S struct Loud
+S   n: Int
+S end
+S impl Speaker for Loud
+S   fn say(_s: Loud) -> String
+S     "loud"
+S   end
+S end
+S struct Stage
+S   who: Speaker
+S   seats: Int
+S end
+S struct Box<T>
+S   item: T
+S   tag: String
+S end
+S fn main()
+S   o = Outer{inner: Inner{a: 1, b: 2}, k: 3}
+S   p = Outer{inner: Inner{a: 4, b: 5}, k: 6}
+S   _a = {..o, inner: {..p.inner, a: 9}}
+S end
+S
+S
+T ok main.nomi
+T
+C TestSpreadDeep_AgreesWithStructUpdate@d6cf45a8
+A check main.nomi
+E 1
+N 0
+H 92f534c9622616c69fb5e9c3fbc4e8f83f8d1ee52f2f5577819245ce496de501
+S -- main.nomi 546 --
+S struct Inner
+S   a: Int
+S   b: Int
+S end
+S struct Outer
+S   inner: Inner
+S   k: Int
+S end
+S struct AnonOuter
+S   rec: {a: Int, b: Int}
+S   k: Int
+S end
+S struct L3
+S   v: Int
+S   w: Int
+S end
+S struct L2
+S   l3: L3
+S   m: Int
+S end
+S struct L1
+S   l2: L2
+S   n: Int
+S end
+S interface Speaker
+S   fn say(s: self) -> String
+S end
+S struct Loud
+S   n: Int
+S end
+S impl Speaker for Loud
+S   fn say(_s: Loud) -> String
+S     "loud"
+S   end
+S end
+S struct Stage
+S   who: Speaker
+S   seats: Int
+S end
+S struct Box<T>
+S   item: T
+S   tag: String
+S end
+S fn main()
+S   o = Outer{inner: Inner{a: 1, b: 2}, k: 3}
+S   _a = {..o, k: {.., a: 1}}
+S end
+S
+S
+T --- stderr ---
+T error: struct spread `..` requires a struct, got Int
+T   --> main.nomi:46:18
+T    |
+T 46 |   _a = {..o, k: {.., a: 1}}
+T    |                  ^^
+T
+C TestSpreadDeep_AgreesWithStructUpdate@e8d3b805
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 543 --
+S struct Inner
+S   a: Int
+S   b: Int
+S end
+S struct Outer
+S   inner: Inner
+S   k: Int
+S end
+S struct AnonOuter
+S   rec: {a: Int, b: Int}
+S   k: Int
+S end
+S struct L3
+S   v: Int
+S   w: Int
+S end
+S struct L2
+S   l3: L3
+S   m: Int
+S end
+S struct L1
+S   l2: L2
+S   n: Int
+S end
+S interface Speaker
+S   fn say(s: self) -> String
+S end
+S struct Loud
+S   n: Int
+S end
+S impl Speaker for Loud
+S   fn say(_s: Loud) -> String
+S     "loud"
+S   end
+S end
+S struct Stage
+S   who: Speaker
+S   seats: Int
+S end
+S struct Box<T>
+S   item: T
+S   tag: String
+S end
+S fn main()
+S   s = Stage{who: Loud{n: 1}, seats: 3}
+S   _a = {..s, who: Loud{n: 2}}
+S end
+S
+S
+T ok main.nomi
+T
+C TestSpreadDeep_AgreesWithStructUpdate@f7444f11
+A check main.nomi
+E 1
+N 0
+H c0c51849d3136256fcae24cafb9e12e2dd7a986e26d13b74f428d0785bda62d6
+S -- main.nomi 557 --
+S struct Inner
+S   a: Int
+S   b: Int
+S end
+S struct Outer
+S   inner: Inner
+S   k: Int
+S end
+S struct AnonOuter
+S   rec: {a: Int, b: Int}
+S   k: Int
+S end
+S struct L3
+S   v: Int
+S   w: Int
+S end
+S struct L2
+S   l3: L3
+S   m: Int
+S end
+S struct L1
+S   l2: L2
+S   n: Int
+S end
+S interface Speaker
+S   fn say(s: self) -> String
+S end
+S struct Loud
+S   n: Int
+S end
+S impl Speaker for Loud
+S   fn say(_s: Loud) -> String
+S     "loud"
+S   end
+S end
+S struct Stage
+S   who: Speaker
+S   seats: Int
+S end
+S struct Box<T>
+S   item: T
+S   tag: String
+S end
+S fn main()
+S   o = Outer{inner: Inner{a: 1, b: 2}, k: 3}
+S   _a = {..o, inner: {..o.inner, a: 9}}
+S end
+S
+S
+T --- stderr ---
+T error: `..o.inner` is the value `inner` already holds here: write `..`
+T   --> main.nomi:46:22
+T    |
+T 46 |   _a = {..o, inner: {..o.inner, a: 9}}
+T    |                      ^^^^^^^^^
+T    = help: a bare `..` at a field of an update stands for the value the field already holds
+T
+C TestSpreadDeep_AgreesWithStructUpdate@fa970f76
+A check main.nomi
+E 1
+N 0
+H 58f7fd89015ef734ed6900294db201afee96aa6bfc95f14dcd4f58ec2e7ce541
+S -- main.nomi 576 --
+S struct Inner
+S   a: Int
+S   b: Int
+S end
+S struct Outer
+S   inner: Inner
+S   k: Int
+S end
+S struct AnonOuter
+S   rec: {a: Int, b: Int}
+S   k: Int
+S end
+S struct L3
+S   v: Int
+S   w: Int
+S end
+S struct L2
+S   l3: L3
+S   m: Int
+S end
+S struct L1
+S   l2: L2
+S   n: Int
+S end
+S interface Speaker
+S   fn say(s: self) -> String
+S end
+S struct Loud
+S   n: Int
+S end
+S impl Speaker for Loud
+S   fn say(_s: Loud) -> String
+S     "loud"
+S   end
+S end
+S struct Stage
+S   who: Speaker
+S   seats: Int
+S end
+S struct Box<T>
+S   item: T
+S   tag: String
+S end
+S fn main()
+S   o = L1{l2: L2{l3: L3{v: 1, w: 2}, m: 3}, n: 4}
+S   _a = Struct.update(o, {l2: {.., l3: {.., zz: 1}}})
+S end
+S
+S
+T --- stderr ---
+T error: L3 has no field 'zz'
+T   --> main.nomi:46:44
+T    |
+T 46 |   _a = Struct.update(o, {l2: {.., l3: {.., zz: 1}}})
+T    |                                            ^^
+T
+C TestSpreadDeep_AgreesWithStructUpdate@faa11876
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 575 --
+S struct Inner
+S   a: Int
+S   b: Int
+S end
+S struct Outer
+S   inner: Inner
+S   k: Int
+S end
+S struct AnonOuter
+S   rec: {a: Int, b: Int}
+S   k: Int
+S end
+S struct L3
+S   v: Int
+S   w: Int
+S end
+S struct L2
+S   l3: L3
+S   m: Int
+S end
+S struct L1
+S   l2: L2
+S   n: Int
+S end
+S interface Speaker
+S   fn say(s: self) -> String
+S end
+S struct Loud
+S   n: Int
+S end
+S impl Speaker for Loud
+S   fn say(_s: Loud) -> String
+S     "loud"
+S   end
+S end
+S struct Stage
+S   who: Speaker
+S   seats: Int
+S end
+S struct Box<T>
+S   item: T
+S   tag: String
+S end
+S fn main()
+S   b: Box<Inner> = Box{item: Inner{a: 1, b: 2}, tag: "t"}
+S   _a = Struct.update(b, {item: {.., a: 9}})
+S end
+S
+S
+T ok main.nomi
+T
+C TestSpreadDeep_AgreesWithStructUpdate@fc2d8137
+A check main.nomi
+E 1
+N 0
+H 7d8d0cbe7f99c594036cebb42e47e331725e3268e58df846d6cbd00029b1781b
+S -- main.nomi 546 --
+S struct Inner
+S   a: Int
+S   b: Int
+S end
+S struct Outer
+S   inner: Inner
+S   k: Int
+S end
+S struct AnonOuter
+S   rec: {a: Int, b: Int}
+S   k: Int
+S end
+S struct L3
+S   v: Int
+S   w: Int
+S end
+S struct L2
+S   l3: L3
+S   m: Int
+S end
+S struct L1
+S   l2: L2
+S   n: Int
+S end
+S interface Speaker
+S   fn say(s: self) -> String
+S end
+S struct Loud
+S   n: Int
+S end
+S impl Speaker for Loud
+S   fn say(_s: Loud) -> String
+S     "loud"
+S   end
+S end
+S struct Stage
+S   who: Speaker
+S   seats: Int
+S end
+S struct Box<T>
+S   item: T
+S   tag: String
+S end
+S fn main()
+S   o = Outer{inner: Inner{a: 1, b: 2}, k: 3}
+S   _a = {..o, inner: {a: 9}}
+S end
+S
+S
+T --- stderr ---
+T error: missing field 'b' of Inner
+T   --> main.nomi:46:21
+T    |
+T 46 |   _a = {..o, inner: {a: 9}}
+T    |                     ^
+T    = help: a brace without `..` is a whole new Inner; to change only the fields written, write `{.., a: 9}`
+T
+C TestSpreadDeep_DiagnosticsCarryToDepth@bcd40b65
+A check main.nomi
+E 1
+N 0
+H e6fb8db73023cdf4bedc5c06046310ed7937e6086e6f7b071484c79df6a41858
+S -- main.nomi 564 --
+S struct Inner
+S   a: Int
+S   b: Int
+S end
+S struct Outer
+S   inner: Inner
+S   k: Int
+S end
+S struct AnonOuter
+S   rec: {a: Int, b: Int}
+S   k: Int
+S end
+S struct L3
+S   v: Int
+S   w: Int
+S end
+S struct L2
+S   l3: L3
+S   m: Int
+S end
+S struct L1
+S   l2: L2
+S   n: Int
+S end
+S interface Speaker
+S   fn say(s: self) -> String
+S end
+S struct Loud
+S   n: Int
+S end
+S impl Speaker for Loud
+S   fn say(_s: Loud) -> String
+S     "loud"
+S   end
+S end
+S struct Stage
+S   who: Speaker
+S   seats: Int
+S end
+S struct Box<T>
+S   item: T
+S   tag: String
+S end
+S fn main()
+S   o = L1{l2: L2{l3: L3{v: 1, w: 2}, m: 3}, n: 4}
+S   _a = {..o, l2: {.., l3: {.., v: "s"}}}
+S end
+S
+S
+T --- stderr ---
+T error: field 'v' of L3: expected Int, got String
+T   --> main.nomi:46:35
+T    |
+T 46 |   _a = {..o, l2: {.., l3: {.., v: "s"}}}
+T    |                                   ^^^
+T
+C TestSpreadDeep_NestedFieldLabelHoversTheNestedType@18837071
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 550 --
+S struct Inner
+S   a: Int
+S   b: Int
+S end
+S struct Outer
+S   inner: Inner
+S   k: Int
+S end
+S struct AnonOuter
+S   rec: {a: Int, b: Int}
+S   k: Int
+S end
+S struct L3
+S   v: Int
+S   w: Int
+S end
+S struct L2
+S   l3: L3
+S   m: Int
+S end
+S struct L1
+S   l2: L2
+S   n: Int
+S end
+S interface Speaker
+S   fn say(s: self) -> String
+S end
+S struct Loud
+S   n: Int
+S end
+S impl Speaker for Loud
+S   fn say(_s: Loud) -> String
+S     "loud"
+S   end
+S end
+S struct Stage
+S   who: Speaker
+S   seats: Int
+S end
+S struct Box<T>
+S   item: T
+S   tag: String
+S end
+S fn main()
+S   o = Outer{inner: Inner{a: 1, b: 2}, k: 3}
+S   _n = {..o, inner: {.., a: 9}}
+S end
+S
+S
+T ok main.nomi
+T
+C TestSpreadDeep_OpaqueFieldThroughASpreadIsRefused@16f3fa49
+A check main.nomi
+E 1
+N 0
+H 11b3d55272620db3829463068ad41568cfde276923a4c724fdb1af6a5a993527
+S -- counter.nomi 423 --
+S pub opaque struct Counter
+S   value: Int
+S   increments: Int
+S end
+S
+S pub fn new() -> Counter
+S   Counter{value: 0, increments: 0}
+S end
+S
+S pub fn bump(c: Counter) -> Counter
+S   Counter{value: c.value + 1, increments: c.increments + 1}
+S end
+S
+S pub fn value(c: Counter) -> Int
+S     c.value
+S end
+S pub fn increments(c: Counter) -> Int
+S     c.increments
+S end
+S
+S pub fn set_value_inside(c: Counter, v: Int) -> Counter
+S   Struct.update(c, {value: v})
+S end
+S
+S -- main.nomi 151 --
+S import counter.{self, Counter}
+S
+S struct Box
+S   inner: counter.Counter
+S   label: String
+S end
+S
+S fn wreck(b: Box) -> Box
+S   {..b, inner: {.., value: -999}}
+S end
+S
+S -- open.nomi 84 --
+S pub struct Open
+S   a: Int
+S   b: Int
+S end
+S
+S pub fn mk() -> Open
+S     Open{a: 1, b: 2}
+S end
+S
+S
+T --- stderr ---
+T error: cannot update field 'value' of opaque type 'Counter' outside `counter.nomi` — use an exported constructor function
+T  --> main.nomi:9:21
+T   |
+T 9 |   {..b, inner: {.., value: -999}}
+T   |                     ^^^^^
+T
+C TestSpreadDeep_OpaqueFieldTwoLevelsDownIsRefused@3eccd1e1
+A check main.nomi
+E 1
+N 0
+H 9c6a391b93fa1a77f0ddaf758088b89942446151d7fd680f77443328780fcec0
+S -- counter.nomi 423 --
+S pub opaque struct Counter
+S   value: Int
+S   increments: Int
+S end
+S
+S pub fn new() -> Counter
+S   Counter{value: 0, increments: 0}
+S end
+S
+S pub fn bump(c: Counter) -> Counter
+S   Counter{value: c.value + 1, increments: c.increments + 1}
+S end
+S
+S pub fn value(c: Counter) -> Int
+S     c.value
+S end
+S pub fn increments(c: Counter) -> Int
+S     c.increments
+S end
+S
+S pub fn set_value_inside(c: Counter, v: Int) -> Counter
+S   Struct.update(c, {value: v})
+S end
+S
+S -- main.nomi 204 --
+S import counter.{self, Counter}
+S
+S struct Box
+S   inner: counter.Counter
+S   label: String
+S end
+S
+S struct Crate
+S   box: Box
+S   n: Int
+S end
+S
+S fn wreck(c: Crate) -> Crate
+S   {..c, box: {.., inner: {.., value: -999}}}
+S end
+S
+S -- open.nomi 84 --
+S pub struct Open
+S   a: Int
+S   b: Int
+S end
+S
+S pub fn mk() -> Open
+S     Open{a: 1, b: 2}
+S end
+S
+S
+T --- stderr ---
+T error: cannot update field 'value' of opaque type 'Counter' outside `counter.nomi` — use an exported constructor function
+T   --> main.nomi:14:31
+T    |
+T 14 |   {..c, box: {.., inner: {.., value: -999}}}
+T    |                               ^^^^^
+T
+C TestSpreadDeep_OpaqueNeighborAndWholesaleReplacementStillWork@22ebe53b
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- counter.nomi 423 --
+S pub opaque struct Counter
+S   value: Int
+S   increments: Int
+S end
+S
+S pub fn new() -> Counter
+S   Counter{value: 0, increments: 0}
+S end
+S
+S pub fn bump(c: Counter) -> Counter
+S   Counter{value: c.value + 1, increments: c.increments + 1}
+S end
+S
+S pub fn value(c: Counter) -> Int
+S     c.value
+S end
+S pub fn increments(c: Counter) -> Int
+S     c.increments
+S end
+S
+S pub fn set_value_inside(c: Counter, v: Int) -> Counter
+S   Struct.update(c, {value: v})
+S end
+S
+S -- main.nomi 187 --
+S import counter.{self, Counter}
+S import open.{self, Open}
+S
+S struct Box
+S   inner: counter.Counter
+S   open: open.Open
+S   label: String
+S end
+S
+S fn ok(b: Box) -> Box
+S   {..b, inner: counter.new()}
+S end
+S
+S -- open.nomi 84 --
+S pub struct Open
+S   a: Int
+S   b: Int
+S end
+S
+S pub fn mk() -> Open
+S     Open{a: 1, b: 2}
+S end
+S
+S
+T ok main.nomi
+T
+C TestSpreadDeep_OpaqueNeighborAndWholesaleReplacementStillWork@2d71b5a7
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- counter.nomi 423 --
+S pub opaque struct Counter
+S   value: Int
+S   increments: Int
+S end
+S
+S pub fn new() -> Counter
+S   Counter{value: 0, increments: 0}
+S end
+S
+S pub fn bump(c: Counter) -> Counter
+S   Counter{value: c.value + 1, increments: c.increments + 1}
+S end
+S
+S pub fn value(c: Counter) -> Int
+S     c.value
+S end
+S pub fn increments(c: Counter) -> Int
+S     c.increments
+S end
+S
+S pub fn set_value_inside(c: Counter, v: Int) -> Counter
+S   Struct.update(c, {value: v})
+S end
+S
+S -- main.nomi 177 --
+S import counter.{self, Counter}
+S import open.{self, Open}
+S
+S struct Box
+S   inner: counter.Counter
+S   open: open.Open
+S   label: String
+S end
+S
+S fn ok(b: Box) -> Box
+S   {..b, label: "x"}
+S end
+S
+S -- open.nomi 84 --
+S pub struct Open
+S   a: Int
+S   b: Int
+S end
+S
+S pub fn mk() -> Open
+S     Open{a: 1, b: 2}
+S end
+S
+S
+T ok main.nomi
+T
+C TestSpreadDeep_OpaqueNeighborAndWholesaleReplacementStillWork@64b026b5
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- counter.nomi 423 --
+S pub opaque struct Counter
+S   value: Int
+S   increments: Int
+S end
+S
+S pub fn new() -> Counter
+S   Counter{value: 0, increments: 0}
+S end
+S
+S pub fn bump(c: Counter) -> Counter
+S   Counter{value: c.value + 1, increments: c.increments + 1}
+S end
+S
+S pub fn value(c: Counter) -> Int
+S     c.value
+S end
+S pub fn increments(c: Counter) -> Int
+S     c.increments
+S end
+S
+S pub fn set_value_inside(c: Counter, v: Int) -> Counter
+S   Struct.update(c, {value: v})
+S end
+S
+S -- main.nomi 183 --
+S import counter.{self, Counter}
+S import open.{self, Open}
+S
+S struct Box
+S   inner: counter.Counter
+S   open: open.Open
+S   label: String
+S end
+S
+S fn ok(b: Box) -> Box
+S   {..b, open: {.., a: 9}}
+S end
+S
+S -- open.nomi 84 --
+S pub struct Open
+S   a: Int
+S   b: Int
+S end
+S
+S pub fn mk() -> Open
+S     Open{a: 1, b: 2}
+S end
+S
+S
+T ok main.nomi
+T
+C TestSpreadDeep_OrdinaryConstructionBuildsACompleteBrace@bf26ae0c
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 514 --
+S struct Inner
+S   a: Int
+S   b: Int
+S end
+S struct Outer
+S   inner: Inner
+S   k: Int
+S end
+S struct AnonOuter
+S   rec: {a: Int, b: Int}
+S   k: Int
+S end
+S struct L3
+S   v: Int
+S   w: Int
+S end
+S struct L2
+S   l3: L3
+S   m: Int
+S end
+S struct L1
+S   l2: L2
+S   n: Int
+S end
+S interface Speaker
+S   fn say(s: self) -> String
+S end
+S struct Loud
+S   n: Int
+S end
+S impl Speaker for Loud
+S   fn say(_s: Loud) -> String
+S     "loud"
+S   end
+S end
+S struct Stage
+S   who: Speaker
+S   seats: Int
+S end
+S struct Box<T>
+S   item: T
+S   tag: String
+S end
+S fn main()
+S   _a = Outer{inner: {a: 9, b: 8}, k: 3}
+S end
+S
+S
+T ok main.nomi
+T
+C TestSpreadDeep_OrdinaryConstructionIsNotAPatch@62313362
+A check main.nomi
+E 1
+N 0
+H 17180679e87f8477e2cdef1b5723ca9a51f369b482c15d97c34d19477dd7eec3
+S -- main.nomi 514 --
+S struct Inner
+S   a: Int
+S   b: Int
+S end
+S struct Outer
+S   inner: Inner
+S   k: Int
+S end
+S struct AnonOuter
+S   rec: {a: Int, b: Int}
+S   k: Int
+S end
+S struct L3
+S   v: Int
+S   w: Int
+S end
+S struct L2
+S   l3: L3
+S   m: Int
+S end
+S struct L1
+S   l2: L2
+S   n: Int
+S end
+S interface Speaker
+S   fn say(s: self) -> String
+S end
+S struct Loud
+S   n: Int
+S end
+S impl Speaker for Loud
+S   fn say(_s: Loud) -> String
+S     "loud"
+S   end
+S end
+S struct Stage
+S   who: Speaker
+S   seats: Int
+S end
+S struct Box<T>
+S   item: T
+S   tag: String
+S end
+S fn main()
+S   _a = L1{l2: {l3: {v: 9, w: 1}}, n: 1}
+S end
+S
+S
+T --- stderr ---
+T error: missing field 'm' of L2
+T   --> main.nomi:45:15
+T    |
+T 45 |   _a = L1{l2: {l3: {v: 9, w: 1}}, n: 1}
+T    |               ^
+T
+C TestSpreadDeep_OrdinaryConstructionIsNotAPatch@6b4096a0
+A check main.nomi
+E 1
+N 0
+H a7ffbb8e01fc5f14d033dbe2d290010d856c031255af251d2d9ffec1bc19b35c
+S -- main.nomi 508 --
+S struct Inner
+S   a: Int
+S   b: Int
+S end
+S struct Outer
+S   inner: Inner
+S   k: Int
+S end
+S struct AnonOuter
+S   rec: {a: Int, b: Int}
+S   k: Int
+S end
+S struct L3
+S   v: Int
+S   w: Int
+S end
+S struct L2
+S   l3: L3
+S   m: Int
+S end
+S struct L1
+S   l2: L2
+S   n: Int
+S end
+S interface Speaker
+S   fn say(s: self) -> String
+S end
+S struct Loud
+S   n: Int
+S end
+S impl Speaker for Loud
+S   fn say(_s: Loud) -> String
+S     "loud"
+S   end
+S end
+S struct Stage
+S   who: Speaker
+S   seats: Int
+S end
+S struct Box<T>
+S   item: T
+S   tag: String
+S end
+S fn main()
+S   _a = Outer{inner: {a: 9}, k: 3}
+S end
+S
+S
+T --- stderr ---
+T error: missing field 'b' of Inner
+T   --> main.nomi:45:21
+T    |
+T 45 |   _a = Outer{inner: {a: 9}, k: 3}
+T    |                     ^
+T
+C TestSpreadDeep_OrdinaryConstructionIsNotAPatch@f1a24207
+A check main.nomi
+E 1
+N 0
+H 86a5641fbce52699d4015ff4f7d3ccecb3f4b8ff8bb4440cda2a332278371b30
+S -- main.nomi 510 --
+S struct Inner
+S   a: Int
+S   b: Int
+S end
+S struct Outer
+S   inner: Inner
+S   k: Int
+S end
+S struct AnonOuter
+S   rec: {a: Int, b: Int}
+S   k: Int
+S end
+S struct L3
+S   v: Int
+S   w: Int
+S end
+S struct L2
+S   l3: L3
+S   m: Int
+S end
+S struct L1
+S   l2: L2
+S   n: Int
+S end
+S interface Speaker
+S   fn say(s: self) -> String
+S end
+S struct Loud
+S   n: Int
+S end
+S impl Speaker for Loud
+S   fn say(_s: Loud) -> String
+S     "loud"
+S   end
+S end
+S struct Stage
+S   who: Speaker
+S   seats: Int
+S end
+S struct Box<T>
+S   item: T
+S   tag: String
+S end
+S fn main()
+S   _a = Outer({inner: {a: 9}, k: 3})
+S end
+S
+S
+T --- stderr ---
+T error: missing field 'b' of Inner
+T   --> main.nomi:45:22
+T    |
+T 45 |   _a = Outer({inner: {a: 9}, k: 3})
+T    |                      ^
+T
+C TestSpreadDeep_UnsolvedTypeParameterFieldStillTakesItsValue@74a8a760
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 613 --
+S struct Inner
+S   a: Int
+S   b: Int
+S end
+S struct Outer
+S   inner: Inner
+S   k: Int
+S end
+S struct AnonOuter
+S   rec: {a: Int, b: Int}
+S   k: Int
+S end
+S struct L3
+S   v: Int
+S   w: Int
+S end
+S struct L2
+S   l3: L3
+S   m: Int
+S end
+S struct L1
+S   l2: L2
+S   n: Int
+S end
+S interface Speaker
+S   fn say(s: self) -> String
+S end
+S struct Loud
+S   n: Int
+S end
+S impl Speaker for Loud
+S   fn say(_s: Loud) -> String
+S     "loud"
+S   end
+S end
+S struct Stage
+S   who: Speaker
+S   seats: Int
+S end
+S struct Box<T>
+S   item: T
+S   tag: String
+S end
+S fn patch_it<T>(b: Box<T>, v: T) -> Box<T>
+S   {..b, item: v}
+S end
+S
+S fn main()
+S   _a = patch_it(Box{item: Inner{a: 1, b: 2}, tag: "t"}, Inner{a: 9, b: 8})
+S end
+S
+S
+T ok main.nomi
+T
+C TestSpreadDeep_UnsolvedTypeParameterFieldTakesAValue@ae188052
+A check main.nomi
+E 1
+N 0
+H dbc8fefd24e249d8ea8b3be19144068e3f506af89b6062338f93e9d27dd36d8d
+S -- main.nomi 597 --
+S struct Inner
+S   a: Int
+S   b: Int
+S end
+S struct Outer
+S   inner: Inner
+S   k: Int
+S end
+S struct AnonOuter
+S   rec: {a: Int, b: Int}
+S   k: Int
+S end
+S struct L3
+S   v: Int
+S   w: Int
+S end
+S struct L2
+S   l3: L3
+S   m: Int
+S end
+S struct L1
+S   l2: L2
+S   n: Int
+S end
+S interface Speaker
+S   fn say(s: self) -> String
+S end
+S struct Loud
+S   n: Int
+S end
+S impl Speaker for Loud
+S   fn say(_s: Loud) -> String
+S     "loud"
+S   end
+S end
+S struct Stage
+S   who: Speaker
+S   seats: Int
+S end
+S struct Box<T>
+S   item: T
+S   tag: String
+S end
+S fn patch_it<T>(b: Box<T>) -> Box<T>
+S   {..b, item: {.., a: 9}}
+S end
+S
+S fn main()
+S   _a = patch_it(Box{item: Inner{a: 1, b: 2}, tag: "t"})
+S end
+S
+S
+T --- stderr ---
+T error: struct spread `..` requires a struct, got T
+T   --> main.nomi:45:16
+T    |
+T 45 |   {..b, item: {.., a: 9}}
+T    |                ^^
+T

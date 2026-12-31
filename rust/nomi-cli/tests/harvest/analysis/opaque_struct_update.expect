@@ -1,0 +1,692 @@
+# Programs that tests of the Go compiler and engine ran, and what each prints.
+# rust/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 12
+declared-cases 0
+failing 0
+C TestOpaqueFieldAccess_FromAnotherFileNamesTheTypesFile@674c1bd3
+A check main.nomi
+E 1
+N 0
+H 84e547d3d6ba5753c5e1b4eb26a858a0decbfa8515e112bc77ba9a30e82be541
+S -- counter.nomi 423 --
+S pub opaque struct Counter
+S   value: Int
+S   increments: Int
+S end
+S
+S pub fn new() -> Counter
+S   Counter{value: 0, increments: 0}
+S end
+S
+S pub fn bump(c: Counter) -> Counter
+S   Counter{value: c.value + 1, increments: c.increments + 1}
+S end
+S
+S pub fn value(c: Counter) -> Int
+S     c.value
+S end
+S pub fn increments(c: Counter) -> Int
+S     c.increments
+S end
+S
+S pub fn set_value_inside(c: Counter, v: Int) -> Counter
+S   Struct.update(c, {value: v})
+S end
+S
+S -- main.nomi 73 --
+S import counter.{self, Counter}
+S
+S fn peek(c: Counter) -> Int
+S   c.value
+S end
+S
+S -- open.nomi 84 --
+S pub struct Open
+S   a: Int
+S   b: Int
+S end
+S
+S pub fn mk() -> Open
+S     Open{a: 1, b: 2}
+S end
+S
+S
+T --- stderr ---
+T error: imported name 'self' (binding 'counter') is unused — remove it from the import
+T  --> main.nomi:1:17
+T   |
+T 1 | import counter.{self, Counter}
+T   |                 ^^^^
+T
+T error: cannot access field 'value' of opaque type 'Counter' outside `counter.nomi` — use an exported accessor
+T  --> main.nomi:4:5
+T   |
+T 4 |   c.value
+T   |     ^^^^^
+T
+C TestOpaqueUpdate_BareStructLiteralUnderAModuleImportIsRefused@f33194f7
+A check main.nomi
+E 1
+N 0
+H b655b84f73c076b58ec4e39120272125f635d3ae983e33e2285d53d7a8401b40
+S -- counter.nomi 423 --
+S pub opaque struct Counter
+S   value: Int
+S   increments: Int
+S end
+S
+S pub fn new() -> Counter
+S   Counter{value: 0, increments: 0}
+S end
+S
+S pub fn bump(c: Counter) -> Counter
+S   Counter{value: c.value + 1, increments: c.increments + 1}
+S end
+S
+S pub fn value(c: Counter) -> Int
+S     c.value
+S end
+S pub fn increments(c: Counter) -> Int
+S     c.increments
+S end
+S
+S pub fn set_value_inside(c: Counter, v: Int) -> Counter
+S   Struct.update(c, {value: v})
+S end
+S
+S -- main.nomi 91 --
+S import counter
+S
+S fn wreck() -> Int
+S   counter.value(Counter{value: -999, increments: 1})
+S end
+S
+S -- open.nomi 84 --
+S pub struct Open
+S   a: Int
+S   b: Int
+S end
+S
+S pub fn mk() -> Open
+S     Open{a: 1, b: 2}
+S end
+S
+S
+T --- stderr ---
+T error: unknown type "Counter"
+T  --> main.nomi:4:17
+T   |
+T 4 |   counter.value(Counter{value: -999, increments: 1})
+T   |                 ^^^^^^^
+T   = help: did you mean "counter.Counter"? That is one name, not "Counter" inside "counter"
+T
+C TestOpaqueUpdate_DirectPatchFromOutsideIsRefused@e4d4a3c4
+A check main.nomi
+E 1
+N 0
+H 1adbca378c180ae18fdc5ff68ce8a96d88096bf4305395dba8dca2fcf4b63db6
+S -- counter.nomi 423 --
+S pub opaque struct Counter
+S   value: Int
+S   increments: Int
+S end
+S
+S pub fn new() -> Counter
+S   Counter{value: 0, increments: 0}
+S end
+S
+S pub fn bump(c: Counter) -> Counter
+S   Counter{value: c.value + 1, increments: c.increments + 1}
+S end
+S
+S pub fn value(c: Counter) -> Int
+S     c.value
+S end
+S pub fn increments(c: Counter) -> Int
+S     c.increments
+S end
+S
+S pub fn set_value_inside(c: Counter, v: Int) -> Counter
+S   Struct.update(c, {value: v})
+S end
+S
+S -- main.nomi 102 --
+S import counter.{self, Counter}
+S
+S fn wreck(c: Counter) -> Counter
+S   Struct.update(c, {value: -999})
+S end
+S
+S -- open.nomi 84 --
+S pub struct Open
+S   a: Int
+S   b: Int
+S end
+S
+S pub fn mk() -> Open
+S     Open{a: 1, b: 2}
+S end
+S
+S
+T --- stderr ---
+T error: imported name 'self' (binding 'counter') is unused — remove it from the import
+T  --> main.nomi:1:17
+T   |
+T 1 | import counter.{self, Counter}
+T   |                 ^^^^
+T
+T error: cannot update field 'value' of opaque type 'Counter' outside `counter.nomi` — use an exported constructor function
+T  --> main.nomi:4:20
+T   |
+T 4 |   Struct.update(c, {value: -999})
+T   |                    ^
+T
+C TestOpaqueUpdate_NestedThroughATransparentWrapperIsRefused@03070f3a
+A check main.nomi
+E 1
+N 0
+H e56d270ade6bb2ed26028bfaf4591588dc68ca0e6f6f5d65bf0d2470949844c1
+S -- counter.nomi 423 --
+S pub opaque struct Counter
+S   value: Int
+S   increments: Int
+S end
+S
+S pub fn new() -> Counter
+S   Counter{value: 0, increments: 0}
+S end
+S
+S pub fn bump(c: Counter) -> Counter
+S   Counter{value: c.value + 1, increments: c.increments + 1}
+S end
+S
+S pub fn value(c: Counter) -> Int
+S     c.value
+S end
+S pub fn increments(c: Counter) -> Int
+S     c.increments
+S end
+S
+S pub fn set_value_inside(c: Counter, v: Int) -> Counter
+S   Struct.update(c, {value: v})
+S end
+S
+S -- main.nomi 164 --
+S import counter.{self, Counter}
+S
+S struct Box
+S   inner: counter.Counter
+S   label: String
+S end
+S
+S fn wreck(b: Box) -> Box
+S   Struct.update(b, {inner: {.., value: -999}})
+S end
+S
+S -- open.nomi 84 --
+S pub struct Open
+S   a: Int
+S   b: Int
+S end
+S
+S pub fn mk() -> Open
+S     Open{a: 1, b: 2}
+S end
+S
+S
+T --- stderr ---
+T error: cannot update field 'value' of opaque type 'Counter' outside `counter.nomi` — use an exported constructor function
+T  --> main.nomi:9:33
+T   |
+T 9 |   Struct.update(b, {inner: {.., value: -999}})
+T   |                                 ^^^^^
+T
+C TestOpaqueUpdate_NonOpaqueStructFromAnotherFileStillWorks@94c1a24e
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- counter.nomi 423 --
+S pub opaque struct Counter
+S   value: Int
+S   increments: Int
+S end
+S
+S pub fn new() -> Counter
+S   Counter{value: 0, increments: 0}
+S end
+S
+S pub fn bump(c: Counter) -> Counter
+S   Counter{value: c.value + 1, increments: c.increments + 1}
+S end
+S
+S pub fn value(c: Counter) -> Int
+S     c.value
+S end
+S pub fn increments(c: Counter) -> Int
+S     c.increments
+S end
+S
+S pub fn set_value_inside(c: Counter, v: Int) -> Counter
+S   Struct.update(c, {value: v})
+S end
+S
+S -- main.nomi 75 --
+S import open.{Open}
+S
+S fn ok(o: Open) -> Open
+S   Struct.update(o, {a: 42})
+S end
+S
+S -- open.nomi 84 --
+S pub struct Open
+S   a: Int
+S   b: Int
+S end
+S
+S pub fn mk() -> Open
+S     Open{a: 1, b: 2}
+S end
+S
+S
+T ok main.nomi
+T
+C TestOpaqueUpdate_OpaqueStructFromInsideItsOwnFileStillWorks@66ea3ca3
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- counter.nomi 423 --
+S pub opaque struct Counter
+S   value: Int
+S   increments: Int
+S end
+S
+S pub fn new() -> Counter
+S   Counter{value: 0, increments: 0}
+S end
+S
+S pub fn bump(c: Counter) -> Counter
+S   Counter{value: c.value + 1, increments: c.increments + 1}
+S end
+S
+S pub fn value(c: Counter) -> Int
+S     c.value
+S end
+S pub fn increments(c: Counter) -> Int
+S     c.increments
+S end
+S
+S pub fn set_value_inside(c: Counter, v: Int) -> Counter
+S   Struct.update(c, {value: v})
+S end
+S
+S -- main.nomi 98 --
+S import counter.{self, Counter}
+S
+S fn ok(c: Counter) -> Counter
+S   counter.set_value_inside(c, 7)
+S end
+S
+S -- open.nomi 84 --
+S pub struct Open
+S   a: Int
+S   b: Int
+S end
+S
+S pub fn mk() -> Open
+S     Open{a: 1, b: 2}
+S end
+S
+S
+T ok main.nomi
+T
+C TestOpaqueUpdate_OpaqueStructStillSatisfiesStructAtABoundAndAnExistential@4a458aef
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- counter.nomi 423 --
+S pub opaque struct Counter
+S   value: Int
+S   increments: Int
+S end
+S
+S pub fn new() -> Counter
+S   Counter{value: 0, increments: 0}
+S end
+S
+S pub fn bump(c: Counter) -> Counter
+S   Counter{value: c.value + 1, increments: c.increments + 1}
+S end
+S
+S pub fn value(c: Counter) -> Int
+S     c.value
+S end
+S pub fn increments(c: Counter) -> Int
+S     c.increments
+S end
+S
+S pub fn set_value_inside(c: Counter, v: Int) -> Counter
+S   Struct.update(c, {value: v})
+S end
+S
+S -- main.nomi 185 --
+S import counter.{self, Counter}
+S
+S fn dump(_s: Struct) -> Int
+S     1
+S end
+S
+S fn widen<T>(x: T) -> T where T: Struct
+S     x
+S end
+S
+S fn ok(c: Counter) -> Int
+S   dump(c) + counter.value(widen(c))
+S end
+S
+S -- open.nomi 84 --
+S pub struct Open
+S   a: Int
+S   b: Int
+S end
+S
+S pub fn mk() -> Open
+S     Open{a: 1, b: 2}
+S end
+S
+S
+T ok main.nomi
+T
+C TestOpaqueUpdate_PatchingATransparentFieldBesideAnOpaqueOneStillWorks@7bc4916e
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- counter.nomi 423 --
+S pub opaque struct Counter
+S   value: Int
+S   increments: Int
+S end
+S
+S pub fn new() -> Counter
+S   Counter{value: 0, increments: 0}
+S end
+S
+S pub fn bump(c: Counter) -> Counter
+S   Counter{value: c.value + 1, increments: c.increments + 1}
+S end
+S
+S pub fn value(c: Counter) -> Int
+S     c.value
+S end
+S pub fn increments(c: Counter) -> Int
+S     c.increments
+S end
+S
+S pub fn set_value_inside(c: Counter, v: Int) -> Counter
+S   Struct.update(c, {value: v})
+S end
+S
+S -- main.nomi 133 --
+S import counter.{Counter}
+S
+S struct Box
+S   inner: Counter
+S   label: String
+S end
+S
+S fn ok(b: Box) -> Box
+S   Struct.update(b, {label: "y"})
+S end
+S
+S -- open.nomi 84 --
+S pub struct Open
+S   a: Int
+S   b: Int
+S end
+S
+S pub fn mk() -> Open
+S     Open{a: 1, b: 2}
+S end
+S
+S
+T ok main.nomi
+T
+C TestOpaqueUpdate_PipedPatchFromOutsideIsRefused@415571ff
+A check main.nomi
+E 1
+N 0
+H 84a868af0e9e7442d146bb93213265fb7876d208c917bda1a7ea991ad987f817
+S -- counter.nomi 423 --
+S pub opaque struct Counter
+S   value: Int
+S   increments: Int
+S end
+S
+S pub fn new() -> Counter
+S   Counter{value: 0, increments: 0}
+S end
+S
+S pub fn bump(c: Counter) -> Counter
+S   Counter{value: c.value + 1, increments: c.increments + 1}
+S end
+S
+S pub fn value(c: Counter) -> Int
+S     c.value
+S end
+S pub fn increments(c: Counter) -> Int
+S     c.increments
+S end
+S
+S pub fn set_value_inside(c: Counter, v: Int) -> Counter
+S   Struct.update(c, {value: v})
+S end
+S
+S -- main.nomi 104 --
+S import counter.{self, Counter}
+S
+S fn wreck(c: Counter) -> Counter
+S   c |> Struct.update({value: -999})
+S end
+S
+S -- open.nomi 84 --
+S pub struct Open
+S   a: Int
+S   b: Int
+S end
+S
+S pub fn mk() -> Open
+S     Open{a: 1, b: 2}
+S end
+S
+S
+T --- stderr ---
+T error: imported name 'self' (binding 'counter') is unused — remove it from the import
+T  --> main.nomi:1:17
+T   |
+T 1 | import counter.{self, Counter}
+T   |                 ^^^^
+T
+T error: cannot update field 'value' of opaque type 'Counter' outside `counter.nomi` — use an exported constructor function
+T  --> main.nomi:4:22
+T   |
+T 4 |   c |> Struct.update({value: -999})
+T   |                      ^
+T
+C TestOpaqueUpdate_ReplacingAnOpaqueFieldWholesaleStillWorks@ec9dad91
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- counter.nomi 423 --
+S pub opaque struct Counter
+S   value: Int
+S   increments: Int
+S end
+S
+S pub fn new() -> Counter
+S   Counter{value: 0, increments: 0}
+S end
+S
+S pub fn bump(c: Counter) -> Counter
+S   Counter{value: c.value + 1, increments: c.increments + 1}
+S end
+S
+S pub fn value(c: Counter) -> Int
+S     c.value
+S end
+S pub fn increments(c: Counter) -> Int
+S     c.increments
+S end
+S
+S pub fn set_value_inside(c: Counter, v: Int) -> Counter
+S   Struct.update(c, {value: v})
+S end
+S
+S -- main.nomi 157 --
+S import counter.{self, Counter}
+S
+S struct Box
+S   inner: counter.Counter
+S   label: String
+S end
+S
+S fn ok(b: Box) -> Box
+S   Struct.update(b, {inner: counter.new()})
+S end
+S
+S -- open.nomi 84 --
+S pub struct Open
+S   a: Int
+S   b: Int
+S end
+S
+S pub fn mk() -> Open
+S     Open{a: 1, b: 2}
+S end
+S
+S
+T ok main.nomi
+T
+C TestOpaqueUpdate_ThroughAUserPartialParameterIsRefused@ccd884c7
+A check main.nomi
+E 1
+N 0
+H 0fcf3669851ff56d290f86276108df297932f0fa1439545954094d720f9e2042
+S -- counter.nomi 423 --
+S pub opaque struct Counter
+S   value: Int
+S   increments: Int
+S end
+S
+S pub fn new() -> Counter
+S   Counter{value: 0, increments: 0}
+S end
+S
+S pub fn bump(c: Counter) -> Counter
+S   Counter{value: c.value + 1, increments: c.increments + 1}
+S end
+S
+S pub fn value(c: Counter) -> Int
+S     c.value
+S end
+S pub fn increments(c: Counter) -> Int
+S     c.increments
+S end
+S
+S pub fn set_value_inside(c: Counter, v: Int) -> Counter
+S   Struct.update(c, {value: v})
+S end
+S
+S -- main.nomi 117 --
+S import counter.{self, Counter}
+S import patcher
+S
+S fn wreck(c: Counter) -> Counter
+S   patcher.apply(c, {value: -999})
+S end
+S
+S -- open.nomi 84 --
+S pub struct Open
+S   a: Int
+S   b: Int
+S end
+S
+S pub fn mk() -> Open
+S     Open{a: 1, b: 2}
+S end
+S
+S -- patcher.nomi 84 --
+S pub fn apply<T>(x: T, p: Partial<T>) -> T where T: Struct
+S   Struct.update(x, p)
+S end
+S
+S
+T --- stderr ---
+T error: imported name 'self' (binding 'counter') is unused — remove it from the import
+T  --> main.nomi:1:17
+T   |
+T 1 | import counter.{self, Counter}
+T   |                 ^^^^
+T
+T error: cannot update field 'value' of opaque type 'Counter' outside `counter.nomi` — use an exported constructor function
+T  --> main.nomi:5:20
+T   |
+T 5 |   patcher.apply(c, {value: -999})
+T   |                    ^
+T
+C TestOpaqueUpdate_WholeValueReplacementOnAnOpaqueReceiverStillWorks@8847ed4a
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- counter.nomi 423 --
+S pub opaque struct Counter
+S   value: Int
+S   increments: Int
+S end
+S
+S pub fn new() -> Counter
+S   Counter{value: 0, increments: 0}
+S end
+S
+S pub fn bump(c: Counter) -> Counter
+S   Counter{value: c.value + 1, increments: c.increments + 1}
+S end
+S
+S pub fn value(c: Counter) -> Int
+S     c.value
+S end
+S pub fn increments(c: Counter) -> Int
+S     c.increments
+S end
+S
+S pub fn set_value_inside(c: Counter, v: Int) -> Counter
+S   Struct.update(c, {value: v})
+S end
+S
+S -- main.nomi 99 --
+S import counter.{self, Counter}
+S
+S fn ok(c: Counter) -> Counter
+S   Struct.update(c, counter.new())
+S end
+S
+S -- open.nomi 84 --
+S pub struct Open
+S   a: Int
+S   b: Int
+S end
+S
+S pub fn mk() -> Open
+S     Open{a: 1, b: 2}
+S end
+S
+S
+T ok main.nomi
+T

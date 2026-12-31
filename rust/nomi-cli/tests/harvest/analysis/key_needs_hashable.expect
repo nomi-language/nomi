@@ -1,0 +1,3896 @@
+# Programs that tests of the Go compiler and engine ran, and what each prints.
+# rust/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 34
+declared-cases 0
+failing 0
+C TestKeyNeedsHashable_AdmitsTheRest@00910fe7
+A check main.nomi
+E 0
+N 0
+H 601378b9df618b5a7c6d1f88b4180ef3584fd190588f31fc1d7ba6ff18e89b5d
+S -- main.nomi 1270 --
+S struct K
+S     id: Int
+S     note: String
+S end
+S
+S impl Equatable for K
+S     fn equal?(a: K, b: K) -> Bool
+S         a.id == b.id
+S     end
+S end
+S
+S struct Pair<P>
+S     id: Int
+S     extra: P
+S end
+S
+S impl Equatable for Pair<P>
+S     fn equal?(a: Pair<P>, b: Pair<P>) -> Bool
+S         a.id == b.id
+S     end
+S end
+S
+S struct W
+S     k: K
+S end
+S
+S struct D
+S     k: K
+S end
+S
+S derive Equatable for D
+S
+S struct Both
+S     k: K
+S end
+S
+S impl Equatable for Both
+S     fn equal?(a: Both, b: Both) -> Bool
+S         a.k == b.k
+S     end
+S end
+S
+S impl Hashable for Both
+S     fn hash(b: Both) -> Int
+S         b.k.id
+S     end
+S end
+S
+S struct Derived
+S     id: Int
+S end
+S
+S derive Equatable for Derived
+S derive Hashable for Derived
+S
+S struct OnlyHash
+S     id: Int
+S end
+S
+S impl Hashable for OnlyHash
+S     fn hash(o: OnlyHash) -> Int
+S         o.id
+S     end
+S end
+S
+S interface Named
+S     fn name(x: self) -> String
+S end
+S
+S impl Named for K
+S     fn name(x: K) -> String
+S         x.note
+S     end
+S end
+S
+S type Ks Set<K> end
+S
+S fn single<T>(x: T) -> Set<T>
+S     Set[x]
+S end
+S
+S fn key<T>(a: T) -> Int where T: Hashable
+S     Hashable.hash(a)
+S end
+S
+S fn held(h: Hashable) -> Int
+S     Hashable.hash(h)
+S end
+S
+S fn main()
+S     k = K{id: 1, note: "a"}
+S     both = Both{k:}
+S     derived = Derived{id: 1}
+S     only = OnlyHash{id: 1}
+S     named: Named = k
+S     _ = (k, both, derived, only, named)
+S     _ = k in [k]
+S end
+S
+S
+T ok main.nomi
+T --- stderr ---
+T warning: `T` is used only as the type of `a`, under one bound: write `a: Hashable`
+T   --> main.nomi:82:8
+T    |
+T 82 | fn key<T>(a: T) -> Int where T: Hashable
+T    |        ^
+T    = help: a parameter of type Hashable takes a value of any implementor, as `T` does; keep `T` when the caller's type matters past the call
+T
+C TestKeyNeedsHashable_AdmitsTheRest@297dc8ad
+A check main.nomi
+E 0
+N 0
+H 601378b9df618b5a7c6d1f88b4180ef3584fd190588f31fc1d7ba6ff18e89b5d
+S -- main.nomi 1265 --
+S struct K
+S     id: Int
+S     note: String
+S end
+S
+S impl Equatable for K
+S     fn equal?(a: K, b: K) -> Bool
+S         a.id == b.id
+S     end
+S end
+S
+S struct Pair<P>
+S     id: Int
+S     extra: P
+S end
+S
+S impl Equatable for Pair<P>
+S     fn equal?(a: Pair<P>, b: Pair<P>) -> Bool
+S         a.id == b.id
+S     end
+S end
+S
+S struct W
+S     k: K
+S end
+S
+S struct D
+S     k: K
+S end
+S
+S derive Equatable for D
+S
+S struct Both
+S     k: K
+S end
+S
+S impl Equatable for Both
+S     fn equal?(a: Both, b: Both) -> Bool
+S         a.k == b.k
+S     end
+S end
+S
+S impl Hashable for Both
+S     fn hash(b: Both) -> Int
+S         b.k.id
+S     end
+S end
+S
+S struct Derived
+S     id: Int
+S end
+S
+S derive Equatable for Derived
+S derive Hashable for Derived
+S
+S struct OnlyHash
+S     id: Int
+S end
+S
+S impl Hashable for OnlyHash
+S     fn hash(o: OnlyHash) -> Int
+S         o.id
+S     end
+S end
+S
+S interface Named
+S     fn name(x: self) -> String
+S end
+S
+S impl Named for K
+S     fn name(x: K) -> String
+S         x.note
+S     end
+S end
+S
+S type Ks Set<K> end
+S
+S fn single<T>(x: T) -> Set<T>
+S     Set[x]
+S end
+S
+S fn key<T>(a: T) -> Int where T: Hashable
+S     Hashable.hash(a)
+S end
+S
+S fn held(h: Hashable) -> Int
+S     Hashable.hash(h)
+S end
+S
+S fn main()
+S     k = K{id: 1, note: "a"}
+S     both = Both{k:}
+S     derived = Derived{id: 1}
+S     only = OnlyHash{id: 1}
+S     named: Named = k
+S     _ = (k, both, derived, only, named)
+S     _ = [k]
+S end
+S
+S
+T ok main.nomi
+T --- stderr ---
+T warning: `T` is used only as the type of `a`, under one bound: write `a: Hashable`
+T   --> main.nomi:82:8
+T    |
+T 82 | fn key<T>(a: T) -> Int where T: Hashable
+T    |        ^
+T    = help: a parameter of type Hashable takes a value of any implementor, as `T` does; keep `T` when the caller's type matters past the call
+T
+C TestKeyNeedsHashable_AdmitsTheRest@34c4dd0d
+A check main.nomi
+E 0
+N 0
+H 601378b9df618b5a7c6d1f88b4180ef3584fd190588f31fc1d7ba6ff18e89b5d
+S -- main.nomi 1268 --
+S struct K
+S     id: Int
+S     note: String
+S end
+S
+S impl Equatable for K
+S     fn equal?(a: K, b: K) -> Bool
+S         a.id == b.id
+S     end
+S end
+S
+S struct Pair<P>
+S     id: Int
+S     extra: P
+S end
+S
+S impl Equatable for Pair<P>
+S     fn equal?(a: Pair<P>, b: Pair<P>) -> Bool
+S         a.id == b.id
+S     end
+S end
+S
+S struct W
+S     k: K
+S end
+S
+S struct D
+S     k: K
+S end
+S
+S derive Equatable for D
+S
+S struct Both
+S     k: K
+S end
+S
+S impl Equatable for Both
+S     fn equal?(a: Both, b: Both) -> Bool
+S         a.k == b.k
+S     end
+S end
+S
+S impl Hashable for Both
+S     fn hash(b: Both) -> Int
+S         b.k.id
+S     end
+S end
+S
+S struct Derived
+S     id: Int
+S end
+S
+S derive Equatable for Derived
+S derive Hashable for Derived
+S
+S struct OnlyHash
+S     id: Int
+S end
+S
+S impl Hashable for OnlyHash
+S     fn hash(o: OnlyHash) -> Int
+S         o.id
+S     end
+S end
+S
+S interface Named
+S     fn name(x: self) -> String
+S end
+S
+S impl Named for K
+S     fn name(x: K) -> String
+S         x.note
+S     end
+S end
+S
+S type Ks Set<K> end
+S
+S fn single<T>(x: T) -> Set<T>
+S     Set[x]
+S end
+S
+S fn key<T>(a: T) -> Int where T: Hashable
+S     Hashable.hash(a)
+S end
+S
+S fn held(h: Hashable) -> Int
+S     Hashable.hash(h)
+S end
+S
+S fn main()
+S     k = K{id: 1, note: "a"}
+S     both = Both{k:}
+S     derived = Derived{id: 1}
+S     only = OnlyHash{id: 1}
+S     named: Named = k
+S     _ = (k, both, derived, only, named)
+S     _ = k == k
+S end
+S
+S
+T ok main.nomi
+T --- stderr ---
+T warning: `T` is used only as the type of `a`, under one bound: write `a: Hashable`
+T   --> main.nomi:82:8
+T    |
+T 82 | fn key<T>(a: T) -> Int where T: Hashable
+T    |        ^
+T    = help: a parameter of type Hashable takes a value of any implementor, as `T` does; keep `T` when the caller's type matters past the call
+T
+C TestKeyNeedsHashable_AdmitsTheRest@516df709
+A check main.nomi
+E 0
+N 0
+H 601378b9df618b5a7c6d1f88b4180ef3584fd190588f31fc1d7ba6ff18e89b5d
+S -- main.nomi 1279 --
+S struct K
+S     id: Int
+S     note: String
+S end
+S
+S impl Equatable for K
+S     fn equal?(a: K, b: K) -> Bool
+S         a.id == b.id
+S     end
+S end
+S
+S struct Pair<P>
+S     id: Int
+S     extra: P
+S end
+S
+S impl Equatable for Pair<P>
+S     fn equal?(a: Pair<P>, b: Pair<P>) -> Bool
+S         a.id == b.id
+S     end
+S end
+S
+S struct W
+S     k: K
+S end
+S
+S struct D
+S     k: K
+S end
+S
+S derive Equatable for D
+S
+S struct Both
+S     k: K
+S end
+S
+S impl Equatable for Both
+S     fn equal?(a: Both, b: Both) -> Bool
+S         a.k == b.k
+S     end
+S end
+S
+S impl Hashable for Both
+S     fn hash(b: Both) -> Int
+S         b.k.id
+S     end
+S end
+S
+S struct Derived
+S     id: Int
+S end
+S
+S derive Equatable for Derived
+S derive Hashable for Derived
+S
+S struct OnlyHash
+S     id: Int
+S end
+S
+S impl Hashable for OnlyHash
+S     fn hash(o: OnlyHash) -> Int
+S         o.id
+S     end
+S end
+S
+S interface Named
+S     fn name(x: self) -> String
+S end
+S
+S impl Named for K
+S     fn name(x: K) -> String
+S         x.note
+S     end
+S end
+S
+S type Ks Set<K> end
+S
+S fn single<T>(x: T) -> Set<T>
+S     Set[x]
+S end
+S
+S fn key<T>(a: T) -> Int where T: Hashable
+S     Hashable.hash(a)
+S end
+S
+S fn held(h: Hashable) -> Int
+S     Hashable.hash(h)
+S end
+S
+S fn main()
+S     k = K{id: 1, note: "a"}
+S     both = Both{k:}
+S     derived = Derived{id: 1}
+S     only = OnlyHash{id: 1}
+S     named: Named = k
+S     _ = (k, both, derived, only, named)
+S     _ = {Some(both) => 1}
+S end
+S
+S
+T ok main.nomi
+T --- stderr ---
+T warning: `T` is used only as the type of `a`, under one bound: write `a: Hashable`
+T   --> main.nomi:82:8
+T    |
+T 82 | fn key<T>(a: T) -> Int where T: Hashable
+T    |        ^
+T    = help: a parameter of type Hashable takes a value of any implementor, as `T` does; keep `T` when the caller's type matters past the call
+T
+C TestKeyNeedsHashable_AdmitsTheRest@921fd766
+A check main.nomi
+E 0
+N 0
+H 601378b9df618b5a7c6d1f88b4180ef3584fd190588f31fc1d7ba6ff18e89b5d
+S -- main.nomi 1271 --
+S struct K
+S     id: Int
+S     note: String
+S end
+S
+S impl Equatable for K
+S     fn equal?(a: K, b: K) -> Bool
+S         a.id == b.id
+S     end
+S end
+S
+S struct Pair<P>
+S     id: Int
+S     extra: P
+S end
+S
+S impl Equatable for Pair<P>
+S     fn equal?(a: Pair<P>, b: Pair<P>) -> Bool
+S         a.id == b.id
+S     end
+S end
+S
+S struct W
+S     k: K
+S end
+S
+S struct D
+S     k: K
+S end
+S
+S derive Equatable for D
+S
+S struct Both
+S     k: K
+S end
+S
+S impl Equatable for Both
+S     fn equal?(a: Both, b: Both) -> Bool
+S         a.k == b.k
+S     end
+S end
+S
+S impl Hashable for Both
+S     fn hash(b: Both) -> Int
+S         b.k.id
+S     end
+S end
+S
+S struct Derived
+S     id: Int
+S end
+S
+S derive Equatable for Derived
+S derive Hashable for Derived
+S
+S struct OnlyHash
+S     id: Int
+S end
+S
+S impl Hashable for OnlyHash
+S     fn hash(o: OnlyHash) -> Int
+S         o.id
+S     end
+S end
+S
+S interface Named
+S     fn name(x: self) -> String
+S end
+S
+S impl Named for K
+S     fn name(x: K) -> String
+S         x.note
+S     end
+S end
+S
+S type Ks Set<K> end
+S
+S fn single<T>(x: T) -> Set<T>
+S     Set[x]
+S end
+S
+S fn key<T>(a: T) -> Int where T: Hashable
+S     Hashable.hash(a)
+S end
+S
+S fn held(h: Hashable) -> Int
+S     Hashable.hash(h)
+S end
+S
+S fn main()
+S     k = K{id: 1, note: "a"}
+S     both = Both{k:}
+S     derived = Derived{id: 1}
+S     only = OnlyHash{id: 1}
+S     named: Named = k
+S     _ = (k, both, derived, only, named)
+S     _ = Set[both]
+S end
+S
+S
+T ok main.nomi
+T --- stderr ---
+T warning: `T` is used only as the type of `a`, under one bound: write `a: Hashable`
+T   --> main.nomi:82:8
+T    |
+T 82 | fn key<T>(a: T) -> Int where T: Hashable
+T    |        ^
+T    = help: a parameter of type Hashable takes a value of any implementor, as `T` does; keep `T` when the caller's type matters past the call
+T
+C TestKeyNeedsHashable_AdmitsTheRest@9fb6b1ad
+A check main.nomi
+E 0
+N 0
+H 601378b9df618b5a7c6d1f88b4180ef3584fd190588f31fc1d7ba6ff18e89b5d
+S -- main.nomi 1280 --
+S struct K
+S     id: Int
+S     note: String
+S end
+S
+S impl Equatable for K
+S     fn equal?(a: K, b: K) -> Bool
+S         a.id == b.id
+S     end
+S end
+S
+S struct Pair<P>
+S     id: Int
+S     extra: P
+S end
+S
+S impl Equatable for Pair<P>
+S     fn equal?(a: Pair<P>, b: Pair<P>) -> Bool
+S         a.id == b.id
+S     end
+S end
+S
+S struct W
+S     k: K
+S end
+S
+S struct D
+S     k: K
+S end
+S
+S derive Equatable for D
+S
+S struct Both
+S     k: K
+S end
+S
+S impl Equatable for Both
+S     fn equal?(a: Both, b: Both) -> Bool
+S         a.k == b.k
+S     end
+S end
+S
+S impl Hashable for Both
+S     fn hash(b: Both) -> Int
+S         b.k.id
+S     end
+S end
+S
+S struct Derived
+S     id: Int
+S end
+S
+S derive Equatable for Derived
+S derive Hashable for Derived
+S
+S struct OnlyHash
+S     id: Int
+S end
+S
+S impl Hashable for OnlyHash
+S     fn hash(o: OnlyHash) -> Int
+S         o.id
+S     end
+S end
+S
+S interface Named
+S     fn name(x: self) -> String
+S end
+S
+S impl Named for K
+S     fn name(x: K) -> String
+S         x.note
+S     end
+S end
+S
+S type Ks Set<K> end
+S
+S fn single<T>(x: T) -> Set<T>
+S     Set[x]
+S end
+S
+S fn key<T>(a: T) -> Int where T: Hashable
+S     Hashable.hash(a)
+S end
+S
+S fn held(h: Hashable) -> Int
+S     Hashable.hash(h)
+S end
+S
+S fn main()
+S     k = K{id: 1, note: "a"}
+S     both = Both{k:}
+S     derived = Derived{id: 1}
+S     only = OnlyHash{id: 1}
+S     named: Named = k
+S     _ = (k, both, derived, only, named)
+S     _ = [W{k:}] == [W{k:}]
+S end
+S
+S
+T ok main.nomi
+T --- stderr ---
+T warning: `T` is used only as the type of `a`, under one bound: write `a: Hashable`
+T   --> main.nomi:82:8
+T    |
+T 82 | fn key<T>(a: T) -> Int where T: Hashable
+T    |        ^
+T    = help: a parameter of type Hashable takes a value of any implementor, as `T` does; keep `T` when the caller's type matters past the call
+T
+C TestKeyNeedsHashable_AdmitsTheRest@a87b5de8
+A check main.nomi
+E 0
+N 0
+H 601378b9df618b5a7c6d1f88b4180ef3584fd190588f31fc1d7ba6ff18e89b5d
+S -- main.nomi 1271 --
+S struct K
+S     id: Int
+S     note: String
+S end
+S
+S impl Equatable for K
+S     fn equal?(a: K, b: K) -> Bool
+S         a.id == b.id
+S     end
+S end
+S
+S struct Pair<P>
+S     id: Int
+S     extra: P
+S end
+S
+S impl Equatable for Pair<P>
+S     fn equal?(a: Pair<P>, b: Pair<P>) -> Bool
+S         a.id == b.id
+S     end
+S end
+S
+S struct W
+S     k: K
+S end
+S
+S struct D
+S     k: K
+S end
+S
+S derive Equatable for D
+S
+S struct Both
+S     k: K
+S end
+S
+S impl Equatable for Both
+S     fn equal?(a: Both, b: Both) -> Bool
+S         a.k == b.k
+S     end
+S end
+S
+S impl Hashable for Both
+S     fn hash(b: Both) -> Int
+S         b.k.id
+S     end
+S end
+S
+S struct Derived
+S     id: Int
+S end
+S
+S derive Equatable for Derived
+S derive Hashable for Derived
+S
+S struct OnlyHash
+S     id: Int
+S end
+S
+S impl Hashable for OnlyHash
+S     fn hash(o: OnlyHash) -> Int
+S         o.id
+S     end
+S end
+S
+S interface Named
+S     fn name(x: self) -> String
+S end
+S
+S impl Named for K
+S     fn name(x: K) -> String
+S         x.note
+S     end
+S end
+S
+S type Ks Set<K> end
+S
+S fn single<T>(x: T) -> Set<T>
+S     Set[x]
+S end
+S
+S fn key<T>(a: T) -> Int where T: Hashable
+S     Hashable.hash(a)
+S end
+S
+S fn held(h: Hashable) -> Int
+S     Hashable.hash(h)
+S end
+S
+S fn main()
+S     k = K{id: 1, note: "a"}
+S     both = Both{k:}
+S     derived = Derived{id: 1}
+S     only = OnlyHash{id: 1}
+S     named: Named = k
+S     _ = (k, both, derived, only, named)
+S     _ = Set[only]
+S end
+S
+S
+T ok main.nomi
+T --- stderr ---
+T warning: `T` is used only as the type of `a`, under one bound: write `a: Hashable`
+T   --> main.nomi:82:8
+T    |
+T 82 | fn key<T>(a: T) -> Int where T: Hashable
+T    |        ^
+T    = help: a parameter of type Hashable takes a value of any implementor, as `T` does; keep `T` when the caller's type matters past the call
+T
+C TestKeyNeedsHashable_AdmitsTheRest@bb0e829f
+A check main.nomi
+E 0
+N 0
+H 601378b9df618b5a7c6d1f88b4180ef3584fd190588f31fc1d7ba6ff18e89b5d
+S -- main.nomi 1298 --
+S struct K
+S     id: Int
+S     note: String
+S end
+S
+S impl Equatable for K
+S     fn equal?(a: K, b: K) -> Bool
+S         a.id == b.id
+S     end
+S end
+S
+S struct Pair<P>
+S     id: Int
+S     extra: P
+S end
+S
+S impl Equatable for Pair<P>
+S     fn equal?(a: Pair<P>, b: Pair<P>) -> Bool
+S         a.id == b.id
+S     end
+S end
+S
+S struct W
+S     k: K
+S end
+S
+S struct D
+S     k: K
+S end
+S
+S derive Equatable for D
+S
+S struct Both
+S     k: K
+S end
+S
+S impl Equatable for Both
+S     fn equal?(a: Both, b: Both) -> Bool
+S         a.k == b.k
+S     end
+S end
+S
+S impl Hashable for Both
+S     fn hash(b: Both) -> Int
+S         b.k.id
+S     end
+S end
+S
+S struct Derived
+S     id: Int
+S end
+S
+S derive Equatable for Derived
+S derive Hashable for Derived
+S
+S struct OnlyHash
+S     id: Int
+S end
+S
+S impl Hashable for OnlyHash
+S     fn hash(o: OnlyHash) -> Int
+S         o.id
+S     end
+S end
+S
+S interface Named
+S     fn name(x: self) -> String
+S end
+S
+S impl Named for K
+S     fn name(x: K) -> String
+S         x.note
+S     end
+S end
+S
+S type Ks Set<K> end
+S
+S fn single<T>(x: T) -> Set<T>
+S     Set[x]
+S end
+S
+S fn key<T>(a: T) -> Int where T: Hashable
+S     Hashable.hash(a)
+S end
+S
+S fn held(h: Hashable) -> Int
+S     Hashable.hash(h)
+S end
+S
+S fn main()
+S     k = K{id: 1, note: "a"}
+S     both = Both{k:}
+S     derived = Derived{id: 1}
+S     only = OnlyHash{id: 1}
+S     named: Named = k
+S     _ = (k, both, derived, only, named)
+S     _ = key(both) + key(derived) + key(only)
+S end
+S
+S
+T ok main.nomi
+T --- stderr ---
+T warning: `T` is used only as the type of `a`, under one bound: write `a: Hashable`
+T   --> main.nomi:82:8
+T    |
+T 82 | fn key<T>(a: T) -> Int where T: Hashable
+T    |        ^
+T    = help: a parameter of type Hashable takes a value of any implementor, as `T` does; keep `T` when the caller's type matters past the call
+T
+C TestKeyNeedsHashable_AdmitsTheRest@c2b0ee59
+A check main.nomi
+E 0
+N 0
+H 601378b9df618b5a7c6d1f88b4180ef3584fd190588f31fc1d7ba6ff18e89b5d
+S -- main.nomi 1272 --
+S struct K
+S     id: Int
+S     note: String
+S end
+S
+S impl Equatable for K
+S     fn equal?(a: K, b: K) -> Bool
+S         a.id == b.id
+S     end
+S end
+S
+S struct Pair<P>
+S     id: Int
+S     extra: P
+S end
+S
+S impl Equatable for Pair<P>
+S     fn equal?(a: Pair<P>, b: Pair<P>) -> Bool
+S         a.id == b.id
+S     end
+S end
+S
+S struct W
+S     k: K
+S end
+S
+S struct D
+S     k: K
+S end
+S
+S derive Equatable for D
+S
+S struct Both
+S     k: K
+S end
+S
+S impl Equatable for Both
+S     fn equal?(a: Both, b: Both) -> Bool
+S         a.k == b.k
+S     end
+S end
+S
+S impl Hashable for Both
+S     fn hash(b: Both) -> Int
+S         b.k.id
+S     end
+S end
+S
+S struct Derived
+S     id: Int
+S end
+S
+S derive Equatable for Derived
+S derive Hashable for Derived
+S
+S struct OnlyHash
+S     id: Int
+S end
+S
+S impl Hashable for OnlyHash
+S     fn hash(o: OnlyHash) -> Int
+S         o.id
+S     end
+S end
+S
+S interface Named
+S     fn name(x: self) -> String
+S end
+S
+S impl Named for K
+S     fn name(x: K) -> String
+S         x.note
+S     end
+S end
+S
+S type Ks Set<K> end
+S
+S fn single<T>(x: T) -> Set<T>
+S     Set[x]
+S end
+S
+S fn key<T>(a: T) -> Int where T: Hashable
+S     Hashable.hash(a)
+S end
+S
+S fn held(h: Hashable) -> Int
+S     Hashable.hash(h)
+S end
+S
+S fn main()
+S     k = K{id: 1, note: "a"}
+S     both = Both{k:}
+S     derived = Derived{id: 1}
+S     only = OnlyHash{id: 1}
+S     named: Named = k
+S     _ = (k, both, derived, only, named)
+S     _ = Set[named]
+S end
+S
+S
+T ok main.nomi
+T --- stderr ---
+T warning: `T` is used only as the type of `a`, under one bound: write `a: Hashable`
+T   --> main.nomi:82:8
+T    |
+T 82 | fn key<T>(a: T) -> Int where T: Hashable
+T    |        ^
+T    = help: a parameter of type Hashable takes a value of any implementor, as `T` does; keep `T` when the caller's type matters past the call
+T
+C TestKeyNeedsHashable_AdmitsTheRest@ce4d42be
+A check main.nomi
+E 0
+N 0
+H 601378b9df618b5a7c6d1f88b4180ef3584fd190588f31fc1d7ba6ff18e89b5d
+S -- main.nomi 1274 --
+S struct K
+S     id: Int
+S     note: String
+S end
+S
+S impl Equatable for K
+S     fn equal?(a: K, b: K) -> Bool
+S         a.id == b.id
+S     end
+S end
+S
+S struct Pair<P>
+S     id: Int
+S     extra: P
+S end
+S
+S impl Equatable for Pair<P>
+S     fn equal?(a: Pair<P>, b: Pair<P>) -> Bool
+S         a.id == b.id
+S     end
+S end
+S
+S struct W
+S     k: K
+S end
+S
+S struct D
+S     k: K
+S end
+S
+S derive Equatable for D
+S
+S struct Both
+S     k: K
+S end
+S
+S impl Equatable for Both
+S     fn equal?(a: Both, b: Both) -> Bool
+S         a.k == b.k
+S     end
+S end
+S
+S impl Hashable for Both
+S     fn hash(b: Both) -> Int
+S         b.k.id
+S     end
+S end
+S
+S struct Derived
+S     id: Int
+S end
+S
+S derive Equatable for Derived
+S derive Hashable for Derived
+S
+S struct OnlyHash
+S     id: Int
+S end
+S
+S impl Hashable for OnlyHash
+S     fn hash(o: OnlyHash) -> Int
+S         o.id
+S     end
+S end
+S
+S interface Named
+S     fn name(x: self) -> String
+S end
+S
+S impl Named for K
+S     fn name(x: K) -> String
+S         x.note
+S     end
+S end
+S
+S type Ks Set<K> end
+S
+S fn single<T>(x: T) -> Set<T>
+S     Set[x]
+S end
+S
+S fn key<T>(a: T) -> Int where T: Hashable
+S     Hashable.hash(a)
+S end
+S
+S fn held(h: Hashable) -> Int
+S     Hashable.hash(h)
+S end
+S
+S fn main()
+S     k = K{id: 1, note: "a"}
+S     both = Both{k:}
+S     derived = Derived{id: 1}
+S     only = OnlyHash{id: 1}
+S     named: Named = k
+S     _ = (k, both, derived, only, named)
+S     _ = Set[derived]
+S end
+S
+S
+T ok main.nomi
+T --- stderr ---
+T warning: `T` is used only as the type of `a`, under one bound: write `a: Hashable`
+T   --> main.nomi:82:8
+T    |
+T 82 | fn key<T>(a: T) -> Int where T: Hashable
+T    |        ^
+T    = help: a parameter of type Hashable takes a value of any implementor, as `T` does; keep `T` when the caller's type matters past the call
+T
+C TestKeyNeedsHashable_AdmitsTheRest@e4e009b1
+A check main.nomi
+E 0
+N 0
+H 601378b9df618b5a7c6d1f88b4180ef3584fd190588f31fc1d7ba6ff18e89b5d
+S -- main.nomi 1270 --
+S struct K
+S     id: Int
+S     note: String
+S end
+S
+S impl Equatable for K
+S     fn equal?(a: K, b: K) -> Bool
+S         a.id == b.id
+S     end
+S end
+S
+S struct Pair<P>
+S     id: Int
+S     extra: P
+S end
+S
+S impl Equatable for Pair<P>
+S     fn equal?(a: Pair<P>, b: Pair<P>) -> Bool
+S         a.id == b.id
+S     end
+S end
+S
+S struct W
+S     k: K
+S end
+S
+S struct D
+S     k: K
+S end
+S
+S derive Equatable for D
+S
+S struct Both
+S     k: K
+S end
+S
+S impl Equatable for Both
+S     fn equal?(a: Both, b: Both) -> Bool
+S         a.k == b.k
+S     end
+S end
+S
+S impl Hashable for Both
+S     fn hash(b: Both) -> Int
+S         b.k.id
+S     end
+S end
+S
+S struct Derived
+S     id: Int
+S end
+S
+S derive Equatable for Derived
+S derive Hashable for Derived
+S
+S struct OnlyHash
+S     id: Int
+S end
+S
+S impl Hashable for OnlyHash
+S     fn hash(o: OnlyHash) -> Int
+S         o.id
+S     end
+S end
+S
+S interface Named
+S     fn name(x: self) -> String
+S end
+S
+S impl Named for K
+S     fn name(x: K) -> String
+S         x.note
+S     end
+S end
+S
+S type Ks Set<K> end
+S
+S fn single<T>(x: T) -> Set<T>
+S     Set[x]
+S end
+S
+S fn key<T>(a: T) -> Int where T: Hashable
+S     Hashable.hash(a)
+S end
+S
+S fn held(h: Hashable) -> Int
+S     Hashable.hash(h)
+S end
+S
+S fn main()
+S     k = K{id: 1, note: "a"}
+S     both = Both{k:}
+S     derived = Derived{id: 1}
+S     only = OnlyHash{id: 1}
+S     named: Named = k
+S     _ = (k, both, derived, only, named)
+S     _ = {1 => k}
+S end
+S
+S
+T ok main.nomi
+T --- stderr ---
+T warning: `T` is used only as the type of `a`, under one bound: write `a: Hashable`
+T   --> main.nomi:82:8
+T    |
+T 82 | fn key<T>(a: T) -> Int where T: Hashable
+T    |        ^
+T    = help: a parameter of type Hashable takes a value of any implementor, as `T` does; keep `T` when the caller's type matters past the call
+T
+C TestKeyNeedsHashable_IsRejectedWhereTheCollectionIsBuilt@088760b5
+A check main.nomi
+E 1
+N 0
+H 44ccb2e97e8a0ece80ff599eeb08a90362401141c8b69490b03ca81e906e685e
+S -- main.nomi 1270 --
+S struct K
+S     id: Int
+S     note: String
+S end
+S
+S impl Equatable for K
+S     fn equal?(a: K, b: K) -> Bool
+S         a.id == b.id
+S     end
+S end
+S
+S struct Pair<P>
+S     id: Int
+S     extra: P
+S end
+S
+S impl Equatable for Pair<P>
+S     fn equal?(a: Pair<P>, b: Pair<P>) -> Bool
+S         a.id == b.id
+S     end
+S end
+S
+S struct W
+S     k: K
+S end
+S
+S struct D
+S     k: K
+S end
+S
+S derive Equatable for D
+S
+S struct Both
+S     k: K
+S end
+S
+S impl Equatable for Both
+S     fn equal?(a: Both, b: Both) -> Bool
+S         a.k == b.k
+S     end
+S end
+S
+S impl Hashable for Both
+S     fn hash(b: Both) -> Int
+S         b.k.id
+S     end
+S end
+S
+S struct Derived
+S     id: Int
+S end
+S
+S derive Equatable for Derived
+S derive Hashable for Derived
+S
+S struct OnlyHash
+S     id: Int
+S end
+S
+S impl Hashable for OnlyHash
+S     fn hash(o: OnlyHash) -> Int
+S         o.id
+S     end
+S end
+S
+S interface Named
+S     fn name(x: self) -> String
+S end
+S
+S impl Named for K
+S     fn name(x: K) -> String
+S         x.note
+S     end
+S end
+S
+S type Ks Set<K> end
+S
+S fn single<T>(x: T) -> Set<T>
+S     Set[x]
+S end
+S
+S fn key<T>(a: T) -> Int where T: Hashable
+S     Hashable.hash(a)
+S end
+S
+S fn held(h: Hashable) -> Int
+S     Hashable.hash(h)
+S end
+S
+S fn main()
+S     k = K{id: 1, note: "a"}
+S     both = Both{k:}
+S     derived = Derived{id: 1}
+S     only = OnlyHash{id: 1}
+S     named: Named = k
+S     _ = (k, both, derived, only, named)
+S     _ = {k => 1}
+S end
+S
+S
+T --- stderr ---
+T error: `K` cannot be a Map key: it has its own `Equatable` and no `Hashable`, so equal keys could not be found by hash
+T   --> main.nomi:97:9
+T    |
+T 97 |     _ = {k => 1}
+T    |         ^
+T    = help: write `impl Hashable for K` whose `hash` reads only what `equal?` compares
+T
+C TestKeyNeedsHashable_IsRejectedWhereTheCollectionIsBuilt@141a38cd
+A check main.nomi
+E 1
+N 0
+H 299326da2570db38d24e211eeffadb452506eb1324e46339926f715184a5f98c
+S -- main.nomi 1270 --
+S struct K
+S     id: Int
+S     note: String
+S end
+S
+S impl Equatable for K
+S     fn equal?(a: K, b: K) -> Bool
+S         a.id == b.id
+S     end
+S end
+S
+S struct Pair<P>
+S     id: Int
+S     extra: P
+S end
+S
+S impl Equatable for Pair<P>
+S     fn equal?(a: Pair<P>, b: Pair<P>) -> Bool
+S         a.id == b.id
+S     end
+S end
+S
+S struct W
+S     k: K
+S end
+S
+S struct D
+S     k: K
+S end
+S
+S derive Equatable for D
+S
+S struct Both
+S     k: K
+S end
+S
+S impl Equatable for Both
+S     fn equal?(a: Both, b: Both) -> Bool
+S         a.k == b.k
+S     end
+S end
+S
+S impl Hashable for Both
+S     fn hash(b: Both) -> Int
+S         b.k.id
+S     end
+S end
+S
+S struct Derived
+S     id: Int
+S end
+S
+S derive Equatable for Derived
+S derive Hashable for Derived
+S
+S struct OnlyHash
+S     id: Int
+S end
+S
+S impl Hashable for OnlyHash
+S     fn hash(o: OnlyHash) -> Int
+S         o.id
+S     end
+S end
+S
+S interface Named
+S     fn name(x: self) -> String
+S end
+S
+S impl Named for K
+S     fn name(x: K) -> String
+S         x.note
+S     end
+S end
+S
+S type Ks Set<K> end
+S
+S fn single<T>(x: T) -> Set<T>
+S     Set[x]
+S end
+S
+S fn key<T>(a: T) -> Int where T: Hashable
+S     Hashable.hash(a)
+S end
+S
+S fn held(h: Hashable) -> Int
+S     Hashable.hash(h)
+S end
+S
+S fn main()
+S     k = K{id: 1, note: "a"}
+S     both = Both{k:}
+S     derived = Derived{id: 1}
+S     only = OnlyHash{id: 1}
+S     named: Named = k
+S     _ = (k, both, derived, only, named)
+S     _ = Set[[k]]
+S end
+S
+S
+T --- stderr ---
+T error: `List<K>` cannot be a Set element: it holds `K`, which has its own `Equatable` and no `Hashable`, so equal elements could not be found by hash
+T   --> main.nomi:97:9
+T    |
+T 97 |     _ = Set[[k]]
+T    |         ^^^
+T    = help: write `impl Hashable for K` whose `hash` reads only what `equal?` compares
+T
+C TestKeyNeedsHashable_IsRejectedWhereTheCollectionIsBuilt@244dd87b
+A check main.nomi
+E 1
+N 0
+H c0a6072daa76f0148adf5a93fc251ed5ea18b9f1bf2637882658aa6f1b88ce67
+S -- main.nomi 1278 --
+S struct K
+S     id: Int
+S     note: String
+S end
+S
+S impl Equatable for K
+S     fn equal?(a: K, b: K) -> Bool
+S         a.id == b.id
+S     end
+S end
+S
+S struct Pair<P>
+S     id: Int
+S     extra: P
+S end
+S
+S impl Equatable for Pair<P>
+S     fn equal?(a: Pair<P>, b: Pair<P>) -> Bool
+S         a.id == b.id
+S     end
+S end
+S
+S struct W
+S     k: K
+S end
+S
+S struct D
+S     k: K
+S end
+S
+S derive Equatable for D
+S
+S struct Both
+S     k: K
+S end
+S
+S impl Equatable for Both
+S     fn equal?(a: Both, b: Both) -> Bool
+S         a.k == b.k
+S     end
+S end
+S
+S impl Hashable for Both
+S     fn hash(b: Both) -> Int
+S         b.k.id
+S     end
+S end
+S
+S struct Derived
+S     id: Int
+S end
+S
+S derive Equatable for Derived
+S derive Hashable for Derived
+S
+S struct OnlyHash
+S     id: Int
+S end
+S
+S impl Hashable for OnlyHash
+S     fn hash(o: OnlyHash) -> Int
+S         o.id
+S     end
+S end
+S
+S interface Named
+S     fn name(x: self) -> String
+S end
+S
+S impl Named for K
+S     fn name(x: K) -> String
+S         x.note
+S     end
+S end
+S
+S type Ks Set<K> end
+S
+S fn single<T>(x: T) -> Set<T>
+S     Set[x]
+S end
+S
+S fn key<T>(a: T) -> Int where T: Hashable
+S     Hashable.hash(a)
+S end
+S
+S fn held(h: Hashable) -> Int
+S     Hashable.hash(h)
+S end
+S
+S fn main()
+S     k = K{id: 1, note: "a"}
+S     both = Both{k:}
+S     derived = Derived{id: 1}
+S     only = OnlyHash{id: 1}
+S     named: Named = k
+S     _ = (k, both, derived, only, named)
+S     _ = Iter.to_set([k])
+S end
+S
+S
+T --- stderr ---
+T error: `K` cannot be a Set element: it has its own `Equatable` and no `Hashable`, so equal elements could not be found by hash
+T   --> main.nomi:97:20
+T    |
+T 97 |     _ = Iter.to_set([k])
+T    |                    ^
+T    = help: write `impl Hashable for K` whose `hash` reads only what `equal?` compares
+T
+C TestKeyNeedsHashable_IsRejectedWhereTheCollectionIsBuilt@58393316
+A check main.nomi
+E 1
+N 0
+H a4a770df47b62575fcdf2eece675b44cbc282c8e896f9f0e9cd7557480dce176
+S -- main.nomi 1267 --
+S struct K
+S     id: Int
+S     note: String
+S end
+S
+S impl Equatable for K
+S     fn equal?(a: K, b: K) -> Bool
+S         a.id == b.id
+S     end
+S end
+S
+S struct Pair<P>
+S     id: Int
+S     extra: P
+S end
+S
+S impl Equatable for Pair<P>
+S     fn equal?(a: Pair<P>, b: Pair<P>) -> Bool
+S         a.id == b.id
+S     end
+S end
+S
+S struct W
+S     k: K
+S end
+S
+S struct D
+S     k: K
+S end
+S
+S derive Equatable for D
+S
+S struct Both
+S     k: K
+S end
+S
+S impl Equatable for Both
+S     fn equal?(a: Both, b: Both) -> Bool
+S         a.k == b.k
+S     end
+S end
+S
+S impl Hashable for Both
+S     fn hash(b: Both) -> Int
+S         b.k.id
+S     end
+S end
+S
+S struct Derived
+S     id: Int
+S end
+S
+S derive Equatable for Derived
+S derive Hashable for Derived
+S
+S struct OnlyHash
+S     id: Int
+S end
+S
+S impl Hashable for OnlyHash
+S     fn hash(o: OnlyHash) -> Int
+S         o.id
+S     end
+S end
+S
+S interface Named
+S     fn name(x: self) -> String
+S end
+S
+S impl Named for K
+S     fn name(x: K) -> String
+S         x.note
+S     end
+S end
+S
+S type Ks Set<K> end
+S
+S fn single<T>(x: T) -> Set<T>
+S     Set[x]
+S end
+S
+S fn key<T>(a: T) -> Int where T: Hashable
+S     Hashable.hash(a)
+S end
+S
+S fn held(h: Hashable) -> Int
+S     Hashable.hash(h)
+S end
+S
+S fn main()
+S     k = K{id: 1, note: "a"}
+S     both = Both{k:}
+S     derived = Derived{id: 1}
+S     only = OnlyHash{id: 1}
+S     named: Named = k
+S     _ = (k, both, derived, only, named)
+S     _ = Ks[k]
+S end
+S
+S
+T --- stderr ---
+T error: `K` cannot be a Set element: it has its own `Equatable` and no `Hashable`, so equal elements could not be found by hash
+T   --> main.nomi:97:9
+T    |
+T 97 |     _ = Ks[k]
+T    |         ^^
+T    = help: write `impl Hashable for K` whose `hash` reads only what `equal?` compares
+T
+C TestKeyNeedsHashable_IsRejectedWhereTheCollectionIsBuilt@5bfa0b4e
+A check main.nomi
+E 1
+N 0
+H 40bdbab556736047afaae926bbf00c05749cfea7579a45874cb915ba91f46d23
+S -- main.nomi 1272 --
+S struct K
+S     id: Int
+S     note: String
+S end
+S
+S impl Equatable for K
+S     fn equal?(a: K, b: K) -> Bool
+S         a.id == b.id
+S     end
+S end
+S
+S struct Pair<P>
+S     id: Int
+S     extra: P
+S end
+S
+S impl Equatable for Pair<P>
+S     fn equal?(a: Pair<P>, b: Pair<P>) -> Bool
+S         a.id == b.id
+S     end
+S end
+S
+S struct W
+S     k: K
+S end
+S
+S struct D
+S     k: K
+S end
+S
+S derive Equatable for D
+S
+S struct Both
+S     k: K
+S end
+S
+S impl Equatable for Both
+S     fn equal?(a: Both, b: Both) -> Bool
+S         a.k == b.k
+S     end
+S end
+S
+S impl Hashable for Both
+S     fn hash(b: Both) -> Int
+S         b.k.id
+S     end
+S end
+S
+S struct Derived
+S     id: Int
+S end
+S
+S derive Equatable for Derived
+S derive Hashable for Derived
+S
+S struct OnlyHash
+S     id: Int
+S end
+S
+S impl Hashable for OnlyHash
+S     fn hash(o: OnlyHash) -> Int
+S         o.id
+S     end
+S end
+S
+S interface Named
+S     fn name(x: self) -> String
+S end
+S
+S impl Named for K
+S     fn name(x: K) -> String
+S         x.note
+S     end
+S end
+S
+S type Ks Set<K> end
+S
+S fn single<T>(x: T) -> Set<T>
+S     Set[x]
+S end
+S
+S fn key<T>(a: T) -> Int where T: Hashable
+S     Hashable.hash(a)
+S end
+S
+S fn held(h: Hashable) -> Int
+S     Hashable.hash(h)
+S end
+S
+S fn main()
+S     k = K{id: 1, note: "a"}
+S     both = Both{k:}
+S     derived = Derived{id: 1}
+S     only = OnlyHash{id: 1}
+S     named: Named = k
+S     _ = (k, both, derived, only, named)
+S     _ = Set[W{k:}]
+S end
+S
+S
+T --- stderr ---
+T error: `W` cannot be a Set element: it holds `K`, which has its own `Equatable` and no `Hashable`, so equal elements could not be found by hash
+T   --> main.nomi:97:9
+T    |
+T 97 |     _ = Set[W{k:}]
+T    |         ^^^
+T    = help: write `impl Hashable for K` whose `hash` reads only what `equal?` compares
+T
+C TestKeyNeedsHashable_IsRejectedWhereTheCollectionIsBuilt@5d3afddf
+A check main.nomi
+E 1
+N 0
+H fa42bbe7947928bdc996d1eeb0a62f6d083f946317f0b696544cf96a17d81f75
+S -- main.nomi 1273 --
+S struct K
+S     id: Int
+S     note: String
+S end
+S
+S impl Equatable for K
+S     fn equal?(a: K, b: K) -> Bool
+S         a.id == b.id
+S     end
+S end
+S
+S struct Pair<P>
+S     id: Int
+S     extra: P
+S end
+S
+S impl Equatable for Pair<P>
+S     fn equal?(a: Pair<P>, b: Pair<P>) -> Bool
+S         a.id == b.id
+S     end
+S end
+S
+S struct W
+S     k: K
+S end
+S
+S struct D
+S     k: K
+S end
+S
+S derive Equatable for D
+S
+S struct Both
+S     k: K
+S end
+S
+S impl Equatable for Both
+S     fn equal?(a: Both, b: Both) -> Bool
+S         a.k == b.k
+S     end
+S end
+S
+S impl Hashable for Both
+S     fn hash(b: Both) -> Int
+S         b.k.id
+S     end
+S end
+S
+S struct Derived
+S     id: Int
+S end
+S
+S derive Equatable for Derived
+S derive Hashable for Derived
+S
+S struct OnlyHash
+S     id: Int
+S end
+S
+S impl Hashable for OnlyHash
+S     fn hash(o: OnlyHash) -> Int
+S         o.id
+S     end
+S end
+S
+S interface Named
+S     fn name(x: self) -> String
+S end
+S
+S impl Named for K
+S     fn name(x: K) -> String
+S         x.note
+S     end
+S end
+S
+S type Ks Set<K> end
+S
+S fn single<T>(x: T) -> Set<T>
+S     Set[x]
+S end
+S
+S fn key<T>(a: T) -> Int where T: Hashable
+S     Hashable.hash(a)
+S end
+S
+S fn held(h: Hashable) -> Int
+S     Hashable.hash(h)
+S end
+S
+S fn main()
+S     k = K{id: 1, note: "a"}
+S     both = Both{k:}
+S     derived = Derived{id: 1}
+S     only = OnlyHash{id: 1}
+S     named: Named = k
+S     _ = (k, both, derived, only, named)
+S     _ = Set[(k, 1)]
+S end
+S
+S
+T --- stderr ---
+T error: `(K, Int)` cannot be a Set element: it holds `K`, which has its own `Equatable` and no `Hashable`, so equal elements could not be found by hash
+T   --> main.nomi:97:9
+T    |
+T 97 |     _ = Set[(k, 1)]
+T    |         ^^^
+T    = help: write `impl Hashable for K` whose `hash` reads only what `equal?` compares
+T
+C TestKeyNeedsHashable_IsRejectedWhereTheCollectionIsBuilt@81d4a9f1
+A check main.nomi
+E 1
+N 0
+H f7aae28d102b8a282c24239b73314810b1d880f7c3cdb30b105ac27eeaea161d
+S -- main.nomi 1272 --
+S struct K
+S     id: Int
+S     note: String
+S end
+S
+S impl Equatable for K
+S     fn equal?(a: K, b: K) -> Bool
+S         a.id == b.id
+S     end
+S end
+S
+S struct Pair<P>
+S     id: Int
+S     extra: P
+S end
+S
+S impl Equatable for Pair<P>
+S     fn equal?(a: Pair<P>, b: Pair<P>) -> Bool
+S         a.id == b.id
+S     end
+S end
+S
+S struct W
+S     k: K
+S end
+S
+S struct D
+S     k: K
+S end
+S
+S derive Equatable for D
+S
+S struct Both
+S     k: K
+S end
+S
+S impl Equatable for Both
+S     fn equal?(a: Both, b: Both) -> Bool
+S         a.k == b.k
+S     end
+S end
+S
+S impl Hashable for Both
+S     fn hash(b: Both) -> Int
+S         b.k.id
+S     end
+S end
+S
+S struct Derived
+S     id: Int
+S end
+S
+S derive Equatable for Derived
+S derive Hashable for Derived
+S
+S struct OnlyHash
+S     id: Int
+S end
+S
+S impl Hashable for OnlyHash
+S     fn hash(o: OnlyHash) -> Int
+S         o.id
+S     end
+S end
+S
+S interface Named
+S     fn name(x: self) -> String
+S end
+S
+S impl Named for K
+S     fn name(x: K) -> String
+S         x.note
+S     end
+S end
+S
+S type Ks Set<K> end
+S
+S fn single<T>(x: T) -> Set<T>
+S     Set[x]
+S end
+S
+S fn key<T>(a: T) -> Int where T: Hashable
+S     Hashable.hash(a)
+S end
+S
+S fn held(h: Hashable) -> Int
+S     Hashable.hash(h)
+S end
+S
+S fn main()
+S     k = K{id: 1, note: "a"}
+S     both = Both{k:}
+S     derived = Derived{id: 1}
+S     only = OnlyHash{id: 1}
+S     named: Named = k
+S     _ = (k, both, derived, only, named)
+S     _ = Set[D{k:}]
+S end
+S
+S
+T --- stderr ---
+T error: `D` cannot be a Set element: it holds `K`, which has its own `Equatable` and no `Hashable`, so equal elements could not be found by hash
+T   --> main.nomi:97:9
+T    |
+T 97 |     _ = Set[D{k:}]
+T    |         ^^^
+T    = help: write `impl Hashable for K` whose `hash` reads only what `equal?` compares
+T
+C TestKeyNeedsHashable_IsRejectedWhereTheCollectionIsBuilt@8b6a55ac
+A check main.nomi
+E 1
+N 0
+H 178f562df6ff4bf8578114178ee8807a93645d9f134f05b81d42874b80f6d24f
+S -- main.nomi 1283 --
+S struct K
+S     id: Int
+S     note: String
+S end
+S
+S impl Equatable for K
+S     fn equal?(a: K, b: K) -> Bool
+S         a.id == b.id
+S     end
+S end
+S
+S struct Pair<P>
+S     id: Int
+S     extra: P
+S end
+S
+S impl Equatable for Pair<P>
+S     fn equal?(a: Pair<P>, b: Pair<P>) -> Bool
+S         a.id == b.id
+S     end
+S end
+S
+S struct W
+S     k: K
+S end
+S
+S struct D
+S     k: K
+S end
+S
+S derive Equatable for D
+S
+S struct Both
+S     k: K
+S end
+S
+S impl Equatable for Both
+S     fn equal?(a: Both, b: Both) -> Bool
+S         a.k == b.k
+S     end
+S end
+S
+S impl Hashable for Both
+S     fn hash(b: Both) -> Int
+S         b.k.id
+S     end
+S end
+S
+S struct Derived
+S     id: Int
+S end
+S
+S derive Equatable for Derived
+S derive Hashable for Derived
+S
+S struct OnlyHash
+S     id: Int
+S end
+S
+S impl Hashable for OnlyHash
+S     fn hash(o: OnlyHash) -> Int
+S         o.id
+S     end
+S end
+S
+S interface Named
+S     fn name(x: self) -> String
+S end
+S
+S impl Named for K
+S     fn name(x: K) -> String
+S         x.note
+S     end
+S end
+S
+S type Ks Set<K> end
+S
+S fn single<T>(x: T) -> Set<T>
+S     Set[x]
+S end
+S
+S fn key<T>(a: T) -> Int where T: Hashable
+S     Hashable.hash(a)
+S end
+S
+S fn held(h: Hashable) -> Int
+S     Hashable.hash(h)
+S end
+S
+S fn main()
+S     k = K{id: 1, note: "a"}
+S     both = Both{k:}
+S     derived = Derived{id: 1}
+S     only = OnlyHash{id: 1}
+S     named: Named = k
+S     _ = (k, both, derived, only, named)
+S     _ = Iter.to_map([(k, 1)])
+S end
+S
+S
+T --- stderr ---
+T error: `K` cannot be a Map key: it has its own `Equatable` and no `Hashable`, so equal keys could not be found by hash
+T   --> main.nomi:97:20
+T    |
+T 97 |     _ = Iter.to_map([(k, 1)])
+T    |                    ^
+T    = help: write `impl Hashable for K` whose `hash` reads only what `equal?` compares
+T
+C TestKeyNeedsHashable_IsRejectedWhereTheCollectionIsBuilt@a684b424
+A check main.nomi
+E 1
+N 0
+H 37d404b2e799de2da37c3efbb6031cdeee3d6b369ef8e8d5e503b4f1ba77448f
+S -- main.nomi 1268 --
+S struct K
+S     id: Int
+S     note: String
+S end
+S
+S impl Equatable for K
+S     fn equal?(a: K, b: K) -> Bool
+S         a.id == b.id
+S     end
+S end
+S
+S struct Pair<P>
+S     id: Int
+S     extra: P
+S end
+S
+S impl Equatable for Pair<P>
+S     fn equal?(a: Pair<P>, b: Pair<P>) -> Bool
+S         a.id == b.id
+S     end
+S end
+S
+S struct W
+S     k: K
+S end
+S
+S struct D
+S     k: K
+S end
+S
+S derive Equatable for D
+S
+S struct Both
+S     k: K
+S end
+S
+S impl Equatable for Both
+S     fn equal?(a: Both, b: Both) -> Bool
+S         a.k == b.k
+S     end
+S end
+S
+S impl Hashable for Both
+S     fn hash(b: Both) -> Int
+S         b.k.id
+S     end
+S end
+S
+S struct Derived
+S     id: Int
+S end
+S
+S derive Equatable for Derived
+S derive Hashable for Derived
+S
+S struct OnlyHash
+S     id: Int
+S end
+S
+S impl Hashable for OnlyHash
+S     fn hash(o: OnlyHash) -> Int
+S         o.id
+S     end
+S end
+S
+S interface Named
+S     fn name(x: self) -> String
+S end
+S
+S impl Named for K
+S     fn name(x: K) -> String
+S         x.note
+S     end
+S end
+S
+S type Ks Set<K> end
+S
+S fn single<T>(x: T) -> Set<T>
+S     Set[x]
+S end
+S
+S fn key<T>(a: T) -> Int where T: Hashable
+S     Hashable.hash(a)
+S end
+S
+S fn held(h: Hashable) -> Int
+S     Hashable.hash(h)
+S end
+S
+S fn main()
+S     k = K{id: 1, note: "a"}
+S     both = Both{k:}
+S     derived = Derived{id: 1}
+S     only = OnlyHash{id: 1}
+S     named: Named = k
+S     _ = (k, both, derived, only, named)
+S     _ = Set[k]
+S end
+S
+S
+T --- stderr ---
+T error: `K` cannot be a Set element: it has its own `Equatable` and no `Hashable`, so equal elements could not be found by hash
+T   --> main.nomi:97:9
+T    |
+T 97 |     _ = Set[k]
+T    |         ^^^
+T    = help: write `impl Hashable for K` whose `hash` reads only what `equal?` compares
+T
+C TestKeyNeedsHashable_IsRejectedWhereTheCollectionIsBuilt@a9786ba2
+A check main.nomi
+E 1
+N 0
+H 46f01cedde1b7b63afff7e4ab6383d358c25d0eabeb88c7ad4c17286ceca78ef
+S -- main.nomi 1282 --
+S struct K
+S     id: Int
+S     note: String
+S end
+S
+S impl Equatable for K
+S     fn equal?(a: K, b: K) -> Bool
+S         a.id == b.id
+S     end
+S end
+S
+S struct Pair<P>
+S     id: Int
+S     extra: P
+S end
+S
+S impl Equatable for Pair<P>
+S     fn equal?(a: Pair<P>, b: Pair<P>) -> Bool
+S         a.id == b.id
+S     end
+S end
+S
+S struct W
+S     k: K
+S end
+S
+S struct D
+S     k: K
+S end
+S
+S derive Equatable for D
+S
+S struct Both
+S     k: K
+S end
+S
+S impl Equatable for Both
+S     fn equal?(a: Both, b: Both) -> Bool
+S         a.k == b.k
+S     end
+S end
+S
+S impl Hashable for Both
+S     fn hash(b: Both) -> Int
+S         b.k.id
+S     end
+S end
+S
+S struct Derived
+S     id: Int
+S end
+S
+S derive Equatable for Derived
+S derive Hashable for Derived
+S
+S struct OnlyHash
+S     id: Int
+S end
+S
+S impl Hashable for OnlyHash
+S     fn hash(o: OnlyHash) -> Int
+S         o.id
+S     end
+S end
+S
+S interface Named
+S     fn name(x: self) -> String
+S end
+S
+S impl Named for K
+S     fn name(x: K) -> String
+S         x.note
+S     end
+S end
+S
+S type Ks Set<K> end
+S
+S fn single<T>(x: T) -> Set<T>
+S     Set[x]
+S end
+S
+S fn key<T>(a: T) -> Int where T: Hashable
+S     Hashable.hash(a)
+S end
+S
+S fn held(h: Hashable) -> Int
+S     Hashable.hash(h)
+S end
+S
+S fn main()
+S     k = K{id: 1, note: "a"}
+S     both = Both{k:}
+S     derived = Derived{id: 1}
+S     only = OnlyHash{id: 1}
+S     named: Named = k
+S     _ = (k, both, derived, only, named)
+S     _ = [k] |> Iter.to_set()
+S end
+S
+S
+T --- stderr ---
+T error: `K` cannot be a Set element: it has its own `Equatable` and no `Hashable`, so equal elements could not be found by hash
+T   --> main.nomi:97:13
+T    |
+T 97 |     _ = [k] |> Iter.to_set()
+T    |             ^^
+T    = help: write `impl Hashable for K` whose `hash` reads only what `equal?` compares
+T
+C TestKeyNeedsHashable_IsRejectedWhereTheCollectionIsBuilt@afd8dd4d
+A check main.nomi
+E 1
+N 0
+H 3365860be0f63a362c10a1faca8162553389fb8b10d0f41de939c998d1203411
+S -- main.nomi 1274 --
+S struct K
+S     id: Int
+S     note: String
+S end
+S
+S impl Equatable for K
+S     fn equal?(a: K, b: K) -> Bool
+S         a.id == b.id
+S     end
+S end
+S
+S struct Pair<P>
+S     id: Int
+S     extra: P
+S end
+S
+S impl Equatable for Pair<P>
+S     fn equal?(a: Pair<P>, b: Pair<P>) -> Bool
+S         a.id == b.id
+S     end
+S end
+S
+S struct W
+S     k: K
+S end
+S
+S struct D
+S     k: K
+S end
+S
+S derive Equatable for D
+S
+S struct Both
+S     k: K
+S end
+S
+S impl Equatable for Both
+S     fn equal?(a: Both, b: Both) -> Bool
+S         a.k == b.k
+S     end
+S end
+S
+S impl Hashable for Both
+S     fn hash(b: Both) -> Int
+S         b.k.id
+S     end
+S end
+S
+S struct Derived
+S     id: Int
+S end
+S
+S derive Equatable for Derived
+S derive Hashable for Derived
+S
+S struct OnlyHash
+S     id: Int
+S end
+S
+S impl Hashable for OnlyHash
+S     fn hash(o: OnlyHash) -> Int
+S         o.id
+S     end
+S end
+S
+S interface Named
+S     fn name(x: self) -> String
+S end
+S
+S impl Named for K
+S     fn name(x: K) -> String
+S         x.note
+S     end
+S end
+S
+S type Ks Set<K> end
+S
+S fn single<T>(x: T) -> Set<T>
+S     Set[x]
+S end
+S
+S fn key<T>(a: T) -> Int where T: Hashable
+S     Hashable.hash(a)
+S end
+S
+S fn held(h: Hashable) -> Int
+S     Hashable.hash(h)
+S end
+S
+S fn main()
+S     k = K{id: 1, note: "a"}
+S     both = Both{k:}
+S     derived = Derived{id: 1}
+S     only = OnlyHash{id: 1}
+S     named: Named = k
+S     _ = (k, both, derived, only, named)
+S     _ = Set[Some(k)]
+S end
+S
+S
+T --- stderr ---
+T error: `Option<K>` cannot be a Set element: it holds `K`, which has its own `Equatable` and no `Hashable`, so equal elements could not be found by hash
+T   --> main.nomi:97:9
+T    |
+T 97 |     _ = Set[Some(k)]
+T    |         ^^^
+T    = help: write `impl Hashable for K` whose `hash` reads only what `equal?` compares
+T
+C TestKeyNeedsHashable_IsRejectedWhereTheCollectionIsBuilt@b36840cd
+A check main.nomi
+E 1
+N 0
+H fef72965f458ab7c8182e4c4a83ee60f5bf3a095f5cf6f951ca5f61a2d17b2e5
+S -- main.nomi 1291 --
+S struct K
+S     id: Int
+S     note: String
+S end
+S
+S impl Equatable for K
+S     fn equal?(a: K, b: K) -> Bool
+S         a.id == b.id
+S     end
+S end
+S
+S struct Pair<P>
+S     id: Int
+S     extra: P
+S end
+S
+S impl Equatable for Pair<P>
+S     fn equal?(a: Pair<P>, b: Pair<P>) -> Bool
+S         a.id == b.id
+S     end
+S end
+S
+S struct W
+S     k: K
+S end
+S
+S struct D
+S     k: K
+S end
+S
+S derive Equatable for D
+S
+S struct Both
+S     k: K
+S end
+S
+S impl Equatable for Both
+S     fn equal?(a: Both, b: Both) -> Bool
+S         a.k == b.k
+S     end
+S end
+S
+S impl Hashable for Both
+S     fn hash(b: Both) -> Int
+S         b.k.id
+S     end
+S end
+S
+S struct Derived
+S     id: Int
+S end
+S
+S derive Equatable for Derived
+S derive Hashable for Derived
+S
+S struct OnlyHash
+S     id: Int
+S end
+S
+S impl Hashable for OnlyHash
+S     fn hash(o: OnlyHash) -> Int
+S         o.id
+S     end
+S end
+S
+S interface Named
+S     fn name(x: self) -> String
+S end
+S
+S impl Named for K
+S     fn name(x: K) -> String
+S         x.note
+S     end
+S end
+S
+S type Ks Set<K> end
+S
+S fn single<T>(x: T) -> Set<T>
+S     Set[x]
+S end
+S
+S fn key<T>(a: T) -> Int where T: Hashable
+S     Hashable.hash(a)
+S end
+S
+S fn held(h: Hashable) -> Int
+S     Hashable.hash(h)
+S end
+S
+S fn main()
+S     k = K{id: 1, note: "a"}
+S     both = Both{k:}
+S     derived = Derived{id: 1}
+S     only = OnlyHash{id: 1}
+S     named: Named = k
+S     _ = (k, both, derived, only, named)
+S     _ = Iter.group_by([1], fn _ -> k)
+S end
+S
+S
+T --- stderr ---
+T error: `K` cannot be a Map key: it has its own `Equatable` and no `Hashable`, so equal keys could not be found by hash
+T   --> main.nomi:97:22
+T    |
+T 97 |     _ = Iter.group_by([1], fn _ -> k)
+T    |                      ^
+T    = help: write `impl Hashable for K` whose `hash` reads only what `equal?` compares
+T
+C TestKeyNeedsHashable_IsRejectedWhereTheCollectionIsBuilt@b4b01c55
+A check main.nomi
+E 1
+N 0
+H b5a99f9e9556070e0690fe9cd0a4b5fb244f2f62381067b04c3a5d4e4dff40de
+S -- main.nomi 1279 --
+S struct K
+S     id: Int
+S     note: String
+S end
+S
+S impl Equatable for K
+S     fn equal?(a: K, b: K) -> Bool
+S         a.id == b.id
+S     end
+S end
+S
+S struct Pair<P>
+S     id: Int
+S     extra: P
+S end
+S
+S impl Equatable for Pair<P>
+S     fn equal?(a: Pair<P>, b: Pair<P>) -> Bool
+S         a.id == b.id
+S     end
+S end
+S
+S struct W
+S     k: K
+S end
+S
+S struct D
+S     k: K
+S end
+S
+S derive Equatable for D
+S
+S struct Both
+S     k: K
+S end
+S
+S impl Equatable for Both
+S     fn equal?(a: Both, b: Both) -> Bool
+S         a.k == b.k
+S     end
+S end
+S
+S impl Hashable for Both
+S     fn hash(b: Both) -> Int
+S         b.k.id
+S     end
+S end
+S
+S struct Derived
+S     id: Int
+S end
+S
+S derive Equatable for Derived
+S derive Hashable for Derived
+S
+S struct OnlyHash
+S     id: Int
+S end
+S
+S impl Hashable for OnlyHash
+S     fn hash(o: OnlyHash) -> Int
+S         o.id
+S     end
+S end
+S
+S interface Named
+S     fn name(x: self) -> String
+S end
+S
+S impl Named for K
+S     fn name(x: K) -> String
+S         x.note
+S     end
+S end
+S
+S type Ks Set<K> end
+S
+S fn single<T>(x: T) -> Set<T>
+S     Set[x]
+S end
+S
+S fn key<T>(a: T) -> Int where T: Hashable
+S     Hashable.hash(a)
+S end
+S
+S fn held(h: Hashable) -> Int
+S     Hashable.hash(h)
+S end
+S
+S fn main()
+S     k = K{id: 1, note: "a"}
+S     both = Both{k:}
+S     derived = Derived{id: 1}
+S     only = OnlyHash{id: 1}
+S     named: Named = k
+S     _ = (k, both, derived, only, named)
+S     _ = Map.put({}, k, 1)
+S end
+S
+S
+T --- stderr ---
+T error: `K` cannot be a Map key: it has its own `Equatable` and no `Hashable`, so equal keys could not be found by hash
+T   --> main.nomi:97:16
+T    |
+T 97 |     _ = Map.put({}, k, 1)
+T    |                ^
+T    = help: write `impl Hashable for K` whose `hash` reads only what `equal?` compares
+T
+C TestKeyNeedsHashable_IsRejectedWhereTheCollectionIsBuilt@e1a2ac50
+A check main.nomi
+E 1
+N 0
+H 9c8c551a2676c6d7247af50d3ac10e56ae8c1513c59b29027827a1c594098b98
+S -- main.nomi 1271 --
+S struct K
+S     id: Int
+S     note: String
+S end
+S
+S impl Equatable for K
+S     fn equal?(a: K, b: K) -> Bool
+S         a.id == b.id
+S     end
+S end
+S
+S struct Pair<P>
+S     id: Int
+S     extra: P
+S end
+S
+S impl Equatable for Pair<P>
+S     fn equal?(a: Pair<P>, b: Pair<P>) -> Bool
+S         a.id == b.id
+S     end
+S end
+S
+S struct W
+S     k: K
+S end
+S
+S struct D
+S     k: K
+S end
+S
+S derive Equatable for D
+S
+S struct Both
+S     k: K
+S end
+S
+S impl Equatable for Both
+S     fn equal?(a: Both, b: Both) -> Bool
+S         a.k == b.k
+S     end
+S end
+S
+S impl Hashable for Both
+S     fn hash(b: Both) -> Int
+S         b.k.id
+S     end
+S end
+S
+S struct Derived
+S     id: Int
+S end
+S
+S derive Equatable for Derived
+S derive Hashable for Derived
+S
+S struct OnlyHash
+S     id: Int
+S end
+S
+S impl Hashable for OnlyHash
+S     fn hash(o: OnlyHash) -> Int
+S         o.id
+S     end
+S end
+S
+S interface Named
+S     fn name(x: self) -> String
+S end
+S
+S impl Named for K
+S     fn name(x: K) -> String
+S         x.note
+S     end
+S end
+S
+S type Ks Set<K> end
+S
+S fn single<T>(x: T) -> Set<T>
+S     Set[x]
+S end
+S
+S fn key<T>(a: T) -> Int where T: Hashable
+S     Hashable.hash(a)
+S end
+S
+S fn held(h: Hashable) -> Int
+S     Hashable.hash(h)
+S end
+S
+S fn main()
+S     k = K{id: 1, note: "a"}
+S     both = Both{k:}
+S     derived = Derived{id: 1}
+S     only = OnlyHash{id: 1}
+S     named: Named = k
+S     _ = (k, both, derived, only, named)
+S     _ = single(k)
+S end
+S
+S
+T --- stderr ---
+T error: `K` cannot be a Set element: it has its own `Equatable` and no `Hashable`, so equal elements could not be found by hash
+T   --> main.nomi:97:15
+T    |
+T 97 |     _ = single(k)
+T    |               ^
+T    = help: write `impl Hashable for K` whose `hash` reads only what `equal?` compares
+T
+C TestKeyNeedsHashable_IsRejectedWhereTheCollectionIsBuilt@f73c614f
+A check main.nomi
+E 1
+N 0
+H a482f8bbc2c109855d0da6970425f473d4dfdafce5da4a4e80c9933faa54f51f
+S -- main.nomi 1288 --
+S struct K
+S     id: Int
+S     note: String
+S end
+S
+S impl Equatable for K
+S     fn equal?(a: K, b: K) -> Bool
+S         a.id == b.id
+S     end
+S end
+S
+S struct Pair<P>
+S     id: Int
+S     extra: P
+S end
+S
+S impl Equatable for Pair<P>
+S     fn equal?(a: Pair<P>, b: Pair<P>) -> Bool
+S         a.id == b.id
+S     end
+S end
+S
+S struct W
+S     k: K
+S end
+S
+S struct D
+S     k: K
+S end
+S
+S derive Equatable for D
+S
+S struct Both
+S     k: K
+S end
+S
+S impl Equatable for Both
+S     fn equal?(a: Both, b: Both) -> Bool
+S         a.k == b.k
+S     end
+S end
+S
+S impl Hashable for Both
+S     fn hash(b: Both) -> Int
+S         b.k.id
+S     end
+S end
+S
+S struct Derived
+S     id: Int
+S end
+S
+S derive Equatable for Derived
+S derive Hashable for Derived
+S
+S struct OnlyHash
+S     id: Int
+S end
+S
+S impl Hashable for OnlyHash
+S     fn hash(o: OnlyHash) -> Int
+S         o.id
+S     end
+S end
+S
+S interface Named
+S     fn name(x: self) -> String
+S end
+S
+S impl Named for K
+S     fn name(x: K) -> String
+S         x.note
+S     end
+S end
+S
+S type Ks Set<K> end
+S
+S fn single<T>(x: T) -> Set<T>
+S     Set[x]
+S end
+S
+S fn key<T>(a: T) -> Int where T: Hashable
+S     Hashable.hash(a)
+S end
+S
+S fn held(h: Hashable) -> Int
+S     Hashable.hash(h)
+S end
+S
+S fn main()
+S     k = K{id: 1, note: "a"}
+S     both = Both{k:}
+S     derived = Derived{id: 1}
+S     only = OnlyHash{id: 1}
+S     named: Named = k
+S     _ = (k, both, derived, only, named)
+S     _ = Set[Pair{id: 1, extra: 2}]
+S end
+S
+S
+T --- stderr ---
+T error: `Pair<Int>` cannot be a Set element: it has its own `Equatable` and no `Hashable`, so equal elements could not be found by hash
+T   --> main.nomi:97:9
+T    |
+T 97 |     _ = Set[Pair{id: 1, extra: 2}]
+T    |         ^^^
+T    = help: write `impl Hashable for Pair<P>` whose `hash` reads only what `equal?` compares
+T
+C TestKeyNeedsHashable_IsRejectedWhereTheCollectionIsBuilt@f7efb68e
+A check main.nomi
+E 1
+N 0
+H 3fe1b952fe248a50278cedefc4cb0eda70f985bfd31792aab89a0989d347bddc
+S -- main.nomi 1282 --
+S struct K
+S     id: Int
+S     note: String
+S end
+S
+S impl Equatable for K
+S     fn equal?(a: K, b: K) -> Bool
+S         a.id == b.id
+S     end
+S end
+S
+S struct Pair<P>
+S     id: Int
+S     extra: P
+S end
+S
+S impl Equatable for Pair<P>
+S     fn equal?(a: Pair<P>, b: Pair<P>) -> Bool
+S         a.id == b.id
+S     end
+S end
+S
+S struct W
+S     k: K
+S end
+S
+S struct D
+S     k: K
+S end
+S
+S derive Equatable for D
+S
+S struct Both
+S     k: K
+S end
+S
+S impl Equatable for Both
+S     fn equal?(a: Both, b: Both) -> Bool
+S         a.k == b.k
+S     end
+S end
+S
+S impl Hashable for Both
+S     fn hash(b: Both) -> Int
+S         b.k.id
+S     end
+S end
+S
+S struct Derived
+S     id: Int
+S end
+S
+S derive Equatable for Derived
+S derive Hashable for Derived
+S
+S struct OnlyHash
+S     id: Int
+S end
+S
+S impl Hashable for OnlyHash
+S     fn hash(o: OnlyHash) -> Int
+S         o.id
+S     end
+S end
+S
+S interface Named
+S     fn name(x: self) -> String
+S end
+S
+S impl Named for K
+S     fn name(x: K) -> String
+S         x.note
+S     end
+S end
+S
+S type Ks Set<K> end
+S
+S fn single<T>(x: T) -> Set<T>
+S     Set[x]
+S end
+S
+S fn key<T>(a: T) -> Int where T: Hashable
+S     Hashable.hash(a)
+S end
+S
+S fn held(h: Hashable) -> Int
+S     Hashable.hash(h)
+S end
+S
+S fn main()
+S     k = K{id: 1, note: "a"}
+S     both = Both{k:}
+S     derived = Derived{id: 1}
+S     only = OnlyHash{id: 1}
+S     named: Named = k
+S     _ = (k, both, derived, only, named)
+S     _ = Set.insert(Set[], k)
+S end
+S
+S
+T --- stderr ---
+T error: `K` cannot be a Set element: it has its own `Equatable` and no `Hashable`, so equal elements could not be found by hash
+T   --> main.nomi:97:19
+T    |
+T 97 |     _ = Set.insert(Set[], k)
+T    |                   ^
+T    = help: write `impl Hashable for K` whose `hash` reads only what `equal?` compares
+T
+C TestKeyNeedsHashable_TheTypeIsNotHashable@0b313965
+A check main.nomi
+E 1
+N 0
+H 480fa04ca7c55921a95072a96d581ee97e6d3d72cd965d78e97692bfa60cb889
+S -- main.nomi 1276 --
+S struct K
+S     id: Int
+S     note: String
+S end
+S
+S impl Equatable for K
+S     fn equal?(a: K, b: K) -> Bool
+S         a.id == b.id
+S     end
+S end
+S
+S struct Pair<P>
+S     id: Int
+S     extra: P
+S end
+S
+S impl Equatable for Pair<P>
+S     fn equal?(a: Pair<P>, b: Pair<P>) -> Bool
+S         a.id == b.id
+S     end
+S end
+S
+S struct W
+S     k: K
+S end
+S
+S struct D
+S     k: K
+S end
+S
+S derive Equatable for D
+S
+S struct Both
+S     k: K
+S end
+S
+S impl Equatable for Both
+S     fn equal?(a: Both, b: Both) -> Bool
+S         a.k == b.k
+S     end
+S end
+S
+S impl Hashable for Both
+S     fn hash(b: Both) -> Int
+S         b.k.id
+S     end
+S end
+S
+S struct Derived
+S     id: Int
+S end
+S
+S derive Equatable for Derived
+S derive Hashable for Derived
+S
+S struct OnlyHash
+S     id: Int
+S end
+S
+S impl Hashable for OnlyHash
+S     fn hash(o: OnlyHash) -> Int
+S         o.id
+S     end
+S end
+S
+S interface Named
+S     fn name(x: self) -> String
+S end
+S
+S impl Named for K
+S     fn name(x: K) -> String
+S         x.note
+S     end
+S end
+S
+S type Ks Set<K> end
+S
+S fn single<T>(x: T) -> Set<T>
+S     Set[x]
+S end
+S
+S fn key<T>(a: T) -> Int where T: Hashable
+S     Hashable.hash(a)
+S end
+S
+S fn held(h: Hashable) -> Int
+S     Hashable.hash(h)
+S end
+S
+S fn main()
+S     k = K{id: 1, note: "a"}
+S     both = Both{k:}
+S     derived = Derived{id: 1}
+S     only = OnlyHash{id: 1}
+S     named: Named = k
+S     _ = (k, both, derived, only, named)
+S end
+S
+S derive Hashable for W
+S
+S
+T --- stderr ---
+T error: no impl of `Hashable` for `K` (required via `derive Hashable for W`, field `k`)
+T   --> main.nomi:24:5
+T    |
+T 24 |     k: K
+T    |     ^
+T    = help: `K` has its own `Equatable` and no `Hashable`; write `impl Hashable for K` whose `hash` reads only what `equal?` compares; write an `impl Hashable for W` that leaves the field out
+T
+C TestKeyNeedsHashable_TheTypeIsNotHashable@a04e886d
+A check main.nomi
+E 1
+N 0
+H 0271587bb97b10ab20fdb743c82a97d06c8d44d80995ed5da9b2d957702d4045
+S -- main.nomi 1283 --
+S struct K
+S     id: Int
+S     note: String
+S end
+S
+S impl Equatable for K
+S     fn equal?(a: K, b: K) -> Bool
+S         a.id == b.id
+S     end
+S end
+S
+S struct Pair<P>
+S     id: Int
+S     extra: P
+S end
+S
+S impl Equatable for Pair<P>
+S     fn equal?(a: Pair<P>, b: Pair<P>) -> Bool
+S         a.id == b.id
+S     end
+S end
+S
+S struct W
+S     k: K
+S end
+S
+S struct D
+S     k: K
+S end
+S
+S derive Equatable for D
+S
+S struct Both
+S     k: K
+S end
+S
+S impl Equatable for Both
+S     fn equal?(a: Both, b: Both) -> Bool
+S         a.k == b.k
+S     end
+S end
+S
+S impl Hashable for Both
+S     fn hash(b: Both) -> Int
+S         b.k.id
+S     end
+S end
+S
+S struct Derived
+S     id: Int
+S end
+S
+S derive Equatable for Derived
+S derive Hashable for Derived
+S
+S struct OnlyHash
+S     id: Int
+S end
+S
+S impl Hashable for OnlyHash
+S     fn hash(o: OnlyHash) -> Int
+S         o.id
+S     end
+S end
+S
+S interface Named
+S     fn name(x: self) -> String
+S end
+S
+S impl Named for K
+S     fn name(x: K) -> String
+S         x.note
+S     end
+S end
+S
+S type Ks Set<K> end
+S
+S fn single<T>(x: T) -> Set<T>
+S     Set[x]
+S end
+S
+S fn key<T>(a: T) -> Int where T: Hashable
+S     Hashable.hash(a)
+S end
+S
+S fn held(h: Hashable) -> Int
+S     Hashable.hash(h)
+S end
+S
+S fn main()
+S     k = K{id: 1, note: "a"}
+S     both = Both{k:}
+S     derived = Derived{id: 1}
+S     only = OnlyHash{id: 1}
+S     named: Named = k
+S     _ = (k, both, derived, only, named)
+S     _ = Hashable.hash((k, 1))
+S end
+S
+S
+T --- stderr ---
+T error: (K, Int) does not implement Hashable (required by `Hashable.hash`)
+T   --> main.nomi:97:22
+T    |
+T 97 |     _ = Hashable.hash((k, 1))
+T    |                      ^
+T    = help: `(K, Int)` holds `K`, which has its own `Equatable` and no `Hashable`; write `impl Hashable for K` whose `hash` reads only what `equal?` compares
+T
+C TestKeyNeedsHashable_TheTypeIsNotHashable@b3980c08
+A check main.nomi
+E 1
+N 0
+H fc8f6c33a64ad58f0f0532c495344593309322e70c7246fbbab68aa0d491acc3
+S -- main.nomi 1278 --
+S struct K
+S     id: Int
+S     note: String
+S end
+S
+S impl Equatable for K
+S     fn equal?(a: K, b: K) -> Bool
+S         a.id == b.id
+S     end
+S end
+S
+S struct Pair<P>
+S     id: Int
+S     extra: P
+S end
+S
+S impl Equatable for Pair<P>
+S     fn equal?(a: Pair<P>, b: Pair<P>) -> Bool
+S         a.id == b.id
+S     end
+S end
+S
+S struct W
+S     k: K
+S end
+S
+S struct D
+S     k: K
+S end
+S
+S derive Equatable for D
+S
+S struct Both
+S     k: K
+S end
+S
+S impl Equatable for Both
+S     fn equal?(a: Both, b: Both) -> Bool
+S         a.k == b.k
+S     end
+S end
+S
+S impl Hashable for Both
+S     fn hash(b: Both) -> Int
+S         b.k.id
+S     end
+S end
+S
+S struct Derived
+S     id: Int
+S end
+S
+S derive Equatable for Derived
+S derive Hashable for Derived
+S
+S struct OnlyHash
+S     id: Int
+S end
+S
+S impl Hashable for OnlyHash
+S     fn hash(o: OnlyHash) -> Int
+S         o.id
+S     end
+S end
+S
+S interface Named
+S     fn name(x: self) -> String
+S end
+S
+S impl Named for K
+S     fn name(x: K) -> String
+S         x.note
+S     end
+S end
+S
+S type Ks Set<K> end
+S
+S fn single<T>(x: T) -> Set<T>
+S     Set[x]
+S end
+S
+S fn key<T>(a: T) -> Int where T: Hashable
+S     Hashable.hash(a)
+S end
+S
+S fn held(h: Hashable) -> Int
+S     Hashable.hash(h)
+S end
+S
+S fn main()
+S     k = K{id: 1, note: "a"}
+S     both = Both{k:}
+S     derived = Derived{id: 1}
+S     only = OnlyHash{id: 1}
+S     named: Named = k
+S     _ = (k, both, derived, only, named)
+S     _ = Hashable.hash(k)
+S end
+S
+S
+T --- stderr ---
+T error: K does not implement Hashable (required by `Hashable.hash`)
+T   --> main.nomi:97:22
+T    |
+T 97 |     _ = Hashable.hash(k)
+T    |                      ^
+T    = help: `K` has its own `Equatable` and no `Hashable`; write `impl Hashable for K` whose `hash` reads only what `equal?` compares
+T
+C TestKeyNeedsHashable_TheTypeIsNotHashable@c69562b4
+A check main.nomi
+E 1
+N 0
+H fc352e2bebf545e2cee11599272c9048d8b82ddf23c1c10ff34c21563990c2b2
+S -- main.nomi 1269 --
+S struct K
+S     id: Int
+S     note: String
+S end
+S
+S impl Equatable for K
+S     fn equal?(a: K, b: K) -> Bool
+S         a.id == b.id
+S     end
+S end
+S
+S struct Pair<P>
+S     id: Int
+S     extra: P
+S end
+S
+S impl Equatable for Pair<P>
+S     fn equal?(a: Pair<P>, b: Pair<P>) -> Bool
+S         a.id == b.id
+S     end
+S end
+S
+S struct W
+S     k: K
+S end
+S
+S struct D
+S     k: K
+S end
+S
+S derive Equatable for D
+S
+S struct Both
+S     k: K
+S end
+S
+S impl Equatable for Both
+S     fn equal?(a: Both, b: Both) -> Bool
+S         a.k == b.k
+S     end
+S end
+S
+S impl Hashable for Both
+S     fn hash(b: Both) -> Int
+S         b.k.id
+S     end
+S end
+S
+S struct Derived
+S     id: Int
+S end
+S
+S derive Equatable for Derived
+S derive Hashable for Derived
+S
+S struct OnlyHash
+S     id: Int
+S end
+S
+S impl Hashable for OnlyHash
+S     fn hash(o: OnlyHash) -> Int
+S         o.id
+S     end
+S end
+S
+S interface Named
+S     fn name(x: self) -> String
+S end
+S
+S impl Named for K
+S     fn name(x: K) -> String
+S         x.note
+S     end
+S end
+S
+S type Ks Set<K> end
+S
+S fn single<T>(x: T) -> Set<T>
+S     Set[x]
+S end
+S
+S fn key<T>(a: T) -> Int where T: Hashable
+S     Hashable.hash(a)
+S end
+S
+S fn held(h: Hashable) -> Int
+S     Hashable.hash(h)
+S end
+S
+S fn main()
+S     k = K{id: 1, note: "a"}
+S     both = Both{k:}
+S     derived = Derived{id: 1}
+S     only = OnlyHash{id: 1}
+S     named: Named = k
+S     _ = (k, both, derived, only, named)
+S     _ = held(k)
+S end
+S
+S
+T --- stderr ---
+T error: argument 1: expected Hashable, got K
+T   --> main.nomi:97:14
+T    |
+T 97 |     _ = held(k)
+T    |              ^
+T    = help: `K` has its own `Equatable` and no `Hashable`; write `impl Hashable for K` whose `hash` reads only what `equal?` compares
+T
+C TestKeyNeedsHashable_TheTypeIsNotHashable@cb3afb1f
+A check main.nomi
+E 1
+N 0
+H e2b6a2f1f98c5eb6b053a60d81a5fcca52ff63b4684a495a20957f916d083769
+S -- main.nomi 1270 --
+S struct K
+S     id: Int
+S     note: String
+S end
+S
+S impl Equatable for K
+S     fn equal?(a: K, b: K) -> Bool
+S         a.id == b.id
+S     end
+S end
+S
+S struct Pair<P>
+S     id: Int
+S     extra: P
+S end
+S
+S impl Equatable for Pair<P>
+S     fn equal?(a: Pair<P>, b: Pair<P>) -> Bool
+S         a.id == b.id
+S     end
+S end
+S
+S struct W
+S     k: K
+S end
+S
+S struct D
+S     k: K
+S end
+S
+S derive Equatable for D
+S
+S struct Both
+S     k: K
+S end
+S
+S impl Equatable for Both
+S     fn equal?(a: Both, b: Both) -> Bool
+S         a.k == b.k
+S     end
+S end
+S
+S impl Hashable for Both
+S     fn hash(b: Both) -> Int
+S         b.k.id
+S     end
+S end
+S
+S struct Derived
+S     id: Int
+S end
+S
+S derive Equatable for Derived
+S derive Hashable for Derived
+S
+S struct OnlyHash
+S     id: Int
+S end
+S
+S impl Hashable for OnlyHash
+S     fn hash(o: OnlyHash) -> Int
+S         o.id
+S     end
+S end
+S
+S interface Named
+S     fn name(x: self) -> String
+S end
+S
+S impl Named for K
+S     fn name(x: K) -> String
+S         x.note
+S     end
+S end
+S
+S type Ks Set<K> end
+S
+S fn single<T>(x: T) -> Set<T>
+S     Set[x]
+S end
+S
+S fn key<T>(a: T) -> Int where T: Hashable
+S     Hashable.hash(a)
+S end
+S
+S fn held(h: Hashable) -> Int
+S     Hashable.hash(h)
+S end
+S
+S fn main()
+S     k = K{id: 1, note: "a"}
+S     both = Both{k:}
+S     derived = Derived{id: 1}
+S     only = OnlyHash{id: 1}
+S     named: Named = k
+S     _ = (k, both, derived, only, named)
+S     _ = key([k])
+S end
+S
+S
+T --- stderr ---
+T error: List<K> does not implement Hashable (required by `where T: Hashable`)
+T   --> main.nomi:97:9
+T    |
+T 97 |     _ = key([k])
+T    |         ^^^
+T    = help: `List<K>` holds `K`, which has its own `Equatable` and no `Hashable`; write `impl Hashable for K` whose `hash` reads only what `equal?` compares
+T
+C TestKeyNeedsHashable_TheTypeIsNotHashable@f55f1a25
+A check main.nomi
+E 1
+N 0
+H fc8989ee606649f1559d1a9915593f92897d4acd7c6373ce0f89747e31d0623b
+S -- main.nomi 1282 --
+S struct K
+S     id: Int
+S     note: String
+S end
+S
+S impl Equatable for K
+S     fn equal?(a: K, b: K) -> Bool
+S         a.id == b.id
+S     end
+S end
+S
+S struct Pair<P>
+S     id: Int
+S     extra: P
+S end
+S
+S impl Equatable for Pair<P>
+S     fn equal?(a: Pair<P>, b: Pair<P>) -> Bool
+S         a.id == b.id
+S     end
+S end
+S
+S struct W
+S     k: K
+S end
+S
+S struct D
+S     k: K
+S end
+S
+S derive Equatable for D
+S
+S struct Both
+S     k: K
+S end
+S
+S impl Equatable for Both
+S     fn equal?(a: Both, b: Both) -> Bool
+S         a.k == b.k
+S     end
+S end
+S
+S impl Hashable for Both
+S     fn hash(b: Both) -> Int
+S         b.k.id
+S     end
+S end
+S
+S struct Derived
+S     id: Int
+S end
+S
+S derive Equatable for Derived
+S derive Hashable for Derived
+S
+S struct OnlyHash
+S     id: Int
+S end
+S
+S impl Hashable for OnlyHash
+S     fn hash(o: OnlyHash) -> Int
+S         o.id
+S     end
+S end
+S
+S interface Named
+S     fn name(x: self) -> String
+S end
+S
+S impl Named for K
+S     fn name(x: K) -> String
+S         x.note
+S     end
+S end
+S
+S type Ks Set<K> end
+S
+S fn single<T>(x: T) -> Set<T>
+S     Set[x]
+S end
+S
+S fn key<T>(a: T) -> Int where T: Hashable
+S     Hashable.hash(a)
+S end
+S
+S fn held(h: Hashable) -> Int
+S     Hashable.hash(h)
+S end
+S
+S fn main()
+S     k = K{id: 1, note: "a"}
+S     both = Both{k:}
+S     derived = Derived{id: 1}
+S     only = OnlyHash{id: 1}
+S     named: Named = k
+S     _ = (k, both, derived, only, named)
+S     _ = Hashable.hash(W{k:})
+S end
+S
+S
+T --- stderr ---
+T error: W does not implement Hashable (required by `Hashable.hash`)
+T   --> main.nomi:97:22
+T    |
+T 97 |     _ = Hashable.hash(W{k:})
+T    |                      ^
+T    = help: `W` holds `K`, which has its own `Equatable` and no `Hashable`; write `impl Hashable for K` whose `hash` reads only what `equal?` compares
+T
+C TestKeyNeedsHashable_TheTypeIsNotHashable@f6ae2ec4
+A check main.nomi
+E 1
+N 0
+H 3c3d276704b4f6166ca0c3c1512b22f69b6dff4319ac11fe7681cf2cd3f141e2
+S -- main.nomi 1268 --
+S struct K
+S     id: Int
+S     note: String
+S end
+S
+S impl Equatable for K
+S     fn equal?(a: K, b: K) -> Bool
+S         a.id == b.id
+S     end
+S end
+S
+S struct Pair<P>
+S     id: Int
+S     extra: P
+S end
+S
+S impl Equatable for Pair<P>
+S     fn equal?(a: Pair<P>, b: Pair<P>) -> Bool
+S         a.id == b.id
+S     end
+S end
+S
+S struct W
+S     k: K
+S end
+S
+S struct D
+S     k: K
+S end
+S
+S derive Equatable for D
+S
+S struct Both
+S     k: K
+S end
+S
+S impl Equatable for Both
+S     fn equal?(a: Both, b: Both) -> Bool
+S         a.k == b.k
+S     end
+S end
+S
+S impl Hashable for Both
+S     fn hash(b: Both) -> Int
+S         b.k.id
+S     end
+S end
+S
+S struct Derived
+S     id: Int
+S end
+S
+S derive Equatable for Derived
+S derive Hashable for Derived
+S
+S struct OnlyHash
+S     id: Int
+S end
+S
+S impl Hashable for OnlyHash
+S     fn hash(o: OnlyHash) -> Int
+S         o.id
+S     end
+S end
+S
+S interface Named
+S     fn name(x: self) -> String
+S end
+S
+S impl Named for K
+S     fn name(x: K) -> String
+S         x.note
+S     end
+S end
+S
+S type Ks Set<K> end
+S
+S fn single<T>(x: T) -> Set<T>
+S     Set[x]
+S end
+S
+S fn key<T>(a: T) -> Int where T: Hashable
+S     Hashable.hash(a)
+S end
+S
+S fn held(h: Hashable) -> Int
+S     Hashable.hash(h)
+S end
+S
+S fn main()
+S     k = K{id: 1, note: "a"}
+S     both = Both{k:}
+S     derived = Derived{id: 1}
+S     only = OnlyHash{id: 1}
+S     named: Named = k
+S     _ = (k, both, derived, only, named)
+S     _ = key(k)
+S end
+S
+S
+T --- stderr ---
+T error: K does not implement Hashable (required by `where T: Hashable`)
+T   --> main.nomi:97:9
+T    |
+T 97 |     _ = key(k)
+T    |         ^^^
+T    = help: `K` has its own `Equatable` and no `Hashable`; write `impl Hashable for K` whose `hash` reads only what `equal?` compares
+T

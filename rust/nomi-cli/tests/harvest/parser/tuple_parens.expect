@@ -1,0 +1,42 @@
+# Programs that tests of the Go compiler and engine ran, and what each prints.
+# rust/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 1
+declared-cases 0
+failing 0
+C TestParenOnTheNextLineIsNotACall@b9945eb5
+A check main.nomi
+E 1
+N 0
+H 772ba48075631d021be6a125d4ed472c93f9e0881c964e98af86f7c1442a28ce
+S -- main.nomi 46 --
+S fn main()
+S     x = must f()
+S     (a, b) = x
+S end
+S
+S
+T --- stderr ---
+T error: binding 'a' is never read
+T  --> main.nomi:3:6
+T   |
+T 3 |     (a, b) = x
+T   |      ^
+T   = help: prefix it with '_' if the value is intentionally ignored
+T
+T error: binding 'b' is never read
+T  --> main.nomi:3:9
+T   |
+T 3 |     (a, b) = x
+T   |         ^
+T   = help: prefix it with '_' if the value is intentionally ignored
+T
+T error: undefined variable 'f'
+T  --> main.nomi:2:14
+T   |
+T 2 |     x = must f()
+T   |              ^
+T   = help: did you mean 'x'?
+T

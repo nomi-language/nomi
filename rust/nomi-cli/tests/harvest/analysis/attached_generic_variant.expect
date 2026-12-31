@@ -1,0 +1,739 @@
+# Programs that tests of the Go compiler and engine ran, and what each prints.
+# rust/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 20
+declared-cases 0
+failing 0
+C TestAttachedGenericVariant_InfersInEverySpelling@0328b606
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 89 --
+S import shapes
+S
+S
+S fn main()
+S     b = shapes.Bag.Named{"a" => 4}
+S     _ = shapes.count(b)
+S end
+S
+S -- shapes.nomi 226 --
+S pub enum Bag<T>
+S     Items List<T>
+S     Named Map<String, T>
+S     Nothing
+S end
+S
+S pub fn count(b: Bag<Int>) -> Int
+S     case b
+S         .Items(xs) -> Iter.count(xs)
+S         .Named(m) -> Iter.count(m)
+S         .Nothing -> 0
+S     end
+S end
+S
+S
+T ok main.nomi
+T
+C TestAttachedGenericVariant_InfersInEverySpelling@4dcb69c5
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 103 --
+S import shapes
+S import shapes.Bag.{Named}
+S
+S fn main()
+S     b = Named{"a" => 4}
+S     _ = shapes.count(b)
+S end
+S
+S -- shapes.nomi 226 --
+S pub enum Bag<T>
+S     Items List<T>
+S     Named Map<String, T>
+S     Nothing
+S end
+S
+S pub fn count(b: Bag<Int>) -> Int
+S     case b
+S         .Items(xs) -> Iter.count(xs)
+S         .Named(m) -> Iter.count(m)
+S         .Nothing -> 0
+S     end
+S end
+S
+S
+T ok main.nomi
+T
+C TestAttachedGenericVariant_InfersInEverySpelling@5412d080
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 176 --
+S import shapes
+S import shapes.Bag.{Items, Named}
+S
+S fn main()
+S     b: shapes.Bag<Int> = Items[]
+S     c: shapes.Bag<String> = shapes.Bag.Named{}
+S     _ = shapes.count(b)
+S     _ = c
+S end
+S
+S -- shapes.nomi 226 --
+S pub enum Bag<T>
+S     Items List<T>
+S     Named Map<String, T>
+S     Nothing
+S end
+S
+S pub fn count(b: Bag<Int>) -> Int
+S     case b
+S         .Items(xs) -> Iter.count(xs)
+S         .Named(m) -> Iter.count(m)
+S         .Nothing -> 0
+S     end
+S end
+S
+S
+T ok main.nomi
+T
+C TestAttachedGenericVariant_InfersInEverySpelling@62d1bf73
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 85 --
+S import shapes
+S
+S
+S fn main()
+S     b = shapes.Bag.Items[1, 2]
+S     _ = shapes.count(b)
+S end
+S
+S -- shapes.nomi 226 --
+S pub enum Bag<T>
+S     Items List<T>
+S     Named Map<String, T>
+S     Nothing
+S end
+S
+S pub fn count(b: Bag<Int>) -> Int
+S     case b
+S         .Items(xs) -> Iter.count(xs)
+S         .Named(m) -> Iter.count(m)
+S         .Nothing -> 0
+S     end
+S end
+S
+S
+T ok main.nomi
+T
+C TestAttachedGenericVariant_InfersInEverySpelling@71a03e37
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 133 --
+S import shapes
+S import shapes.Bag.{Items as I, Named as N}
+S
+S fn main()
+S     _ = shapes.count(I[1])
+S     _ = shapes.count(N{"a" => 2})
+S end
+S
+S -- shapes.nomi 226 --
+S pub enum Bag<T>
+S     Items List<T>
+S     Named Map<String, T>
+S     Nothing
+S end
+S
+S pub fn count(b: Bag<Int>) -> Int
+S     case b
+S         .Items(xs) -> Iter.count(xs)
+S         .Named(m) -> Iter.count(m)
+S         .Nothing -> 0
+S     end
+S end
+S
+S
+T ok main.nomi
+T
+C TestAttachedGenericVariant_InfersInEverySpelling@71baf563
+A check main.nomi
+E 1
+N 0
+H cb16a10dde0091868aa4924c02eb893c58b5d9d0188bbb1cec74bcf5fa598c0f
+S -- main.nomi 178 --
+S import shapes
+S import shapes.Bag.{Items, Named}
+S
+S fn main()
+S     b = Items[1, 2]
+S     _ = case b
+S         Items[x, y] -> x + y
+S         Named{"k" => v} -> v
+S         _ -> 0
+S     end
+S end
+S
+S -- shapes.nomi 226 --
+S pub enum Bag<T>
+S     Items List<T>
+S     Named Map<String, T>
+S     Nothing
+S end
+S
+S pub fn count(b: Bag<Int>) -> Int
+S     case b
+S         .Items(xs) -> Iter.count(xs)
+S         .Named(m) -> Iter.count(m)
+S         .Nothing -> 0
+S     end
+S end
+S
+S
+T --- stderr ---
+T error: imported module 'shapes' is unused — remove the import
+T  --> main.nomi:1:8
+T   |
+T 1 | import shapes
+T   |        ^^^^^^
+T
+C TestAttachedGenericVariant_InfersInEverySpelling@7817ae9a
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 179 --
+S import shapes
+S
+S
+S fn main()
+S     b = shapes.Bag.Items[1, 2]
+S     _ = case b
+S         shapes.Bag.Items[x, y] -> x + y
+S         shapes.Bag.Named{"k" => v} -> v
+S         _ -> 0
+S     end
+S end
+S
+S -- shapes.nomi 226 --
+S pub enum Bag<T>
+S     Items List<T>
+S     Named Map<String, T>
+S     Nothing
+S end
+S
+S pub fn count(b: Bag<Int>) -> Int
+S     case b
+S         .Items(xs) -> Iter.count(xs)
+S         .Named(m) -> Iter.count(m)
+S         .Nothing -> 0
+S     end
+S end
+S
+S
+T ok main.nomi
+T
+C TestAttachedGenericVariant_InfersInEverySpelling@7a1a276d
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 99 --
+S import shapes
+S import shapes.Bag.{Items}
+S
+S fn main()
+S     b = Items[1, 2]
+S     _ = shapes.count(b)
+S end
+S
+S -- shapes.nomi 226 --
+S pub enum Bag<T>
+S     Items List<T>
+S     Named Map<String, T>
+S     Nothing
+S end
+S
+S pub fn count(b: Bag<Int>) -> Int
+S     case b
+S         .Items(xs) -> Iter.count(xs)
+S         .Named(m) -> Iter.count(m)
+S         .Nothing -> 0
+S     end
+S end
+S
+S
+T ok main.nomi
+T
+C TestAttachedGenericVariant_InfersInEverySpelling@858373f0
+A check main.nomi
+E 1
+N 0
+H cb16a10dde0091868aa4924c02eb893c58b5d9d0188bbb1cec74bcf5fa598c0f
+S -- main.nomi 210 --
+S import shapes
+S import shapes.Bag.{Items, Named}
+S
+S fn main()
+S     b = Items[[1], [2, 3]]
+S     c = Named{"a" => Items["x"]}
+S     _ = case b
+S         Items[xs, ..] -> Iter.count(xs)
+S         _ -> 0
+S     end
+S     _ = c
+S end
+S
+S -- shapes.nomi 226 --
+S pub enum Bag<T>
+S     Items List<T>
+S     Named Map<String, T>
+S     Nothing
+S end
+S
+S pub fn count(b: Bag<Int>) -> Int
+S     case b
+S         .Items(xs) -> Iter.count(xs)
+S         .Named(m) -> Iter.count(m)
+S         .Nothing -> 0
+S     end
+S end
+S
+S
+T --- stderr ---
+T error: imported module 'shapes' is unused — remove the import
+T  --> main.nomi:1:8
+T   |
+T 1 | import shapes
+T   |        ^^^^^^
+T
+C TestAttachedGenericVariant_InfersInEverySpelling@bbaf7c54
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 85 --
+S import shapes
+S import shapes.Bag.{Items}
+S
+S fn main()
+S     _ = shapes.count(Items[])
+S end
+S
+S -- shapes.nomi 226 --
+S pub enum Bag<T>
+S     Items List<T>
+S     Named Map<String, T>
+S     Nothing
+S end
+S
+S pub fn count(b: Bag<Int>) -> Int
+S     case b
+S         .Items(xs) -> Iter.count(xs)
+S         .Named(m) -> Iter.count(m)
+S         .Nothing -> 0
+S     end
+S end
+S
+S
+T ok main.nomi
+T
+C TestAttachedGenericVariant_InfersInEverySpelling@c518ab1b
+A check main.nomi
+E 1
+N 0
+H cb16a10dde0091868aa4924c02eb893c58b5d9d0188bbb1cec74bcf5fa598c0f
+S -- main.nomi 176 --
+S import shapes
+S import shapes.Bag.{Items as I, Named as N}
+S
+S fn main()
+S     b = N{"k" => "v"}
+S     _ = case b
+S         I[s] -> s
+S         N{"k" => v} -> v
+S         _ -> ""
+S     end
+S end
+S
+S -- shapes.nomi 226 --
+S pub enum Bag<T>
+S     Items List<T>
+S     Named Map<String, T>
+S     Nothing
+S end
+S
+S pub fn count(b: Bag<Int>) -> Int
+S     case b
+S         .Items(xs) -> Iter.count(xs)
+S         .Named(m) -> Iter.count(m)
+S         .Nothing -> 0
+S     end
+S end
+S
+S
+T --- stderr ---
+T error: imported module 'shapes' is unused — remove the import
+T  --> main.nomi:1:8
+T   |
+T 1 | import shapes
+T   |        ^^^^^^
+T
+C TestAttachedGenericVariant_InfersInEverySpelling@cc04808d
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 131 --
+S import shapes
+S import shapes.Bag.{Items, Named}
+S
+S fn main()
+S     _ = shapes.count(Items[1])
+S     _ = shapes.count(Named{"a" => 1})
+S end
+S
+S -- shapes.nomi 226 --
+S pub enum Bag<T>
+S     Items List<T>
+S     Named Map<String, T>
+S     Nothing
+S end
+S
+S pub fn count(b: Bag<Int>) -> Int
+S     case b
+S         .Items(xs) -> Iter.count(xs)
+S         .Named(m) -> Iter.count(m)
+S         .Nothing -> 0
+S     end
+S end
+S
+S
+T ok main.nomi
+T
+C TestAttachedGenericVariant_InfersInEverySpelling@e685ef77
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 113 --
+S import shapes
+S import shapes.Bag.{Items}
+S
+S fn main()
+S     b: shapes.Bag<Int> = Items[1]
+S     _ = shapes.count(b)
+S end
+S
+S -- shapes.nomi 226 --
+S pub enum Bag<T>
+S     Items List<T>
+S     Named Map<String, T>
+S     Nothing
+S end
+S
+S pub fn count(b: Bag<Int>) -> Int
+S     case b
+S         .Items(xs) -> Iter.count(xs)
+S         .Named(m) -> Iter.count(m)
+S         .Nothing -> 0
+S     end
+S end
+S
+S
+T ok main.nomi
+T
+C TestAttachedGenericVariant_LiteralIsAUseOfTheImport@223ed0ea
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 214 --
+S import shapes
+S import shapes.Bag.{Items, Named}
+S
+S fn f(b: shapes.Bag<Int>) -> Int
+S     case b
+S         Items[x] -> x
+S         Named{"k" => v} -> v
+S         _ -> 0
+S     end
+S end
+S
+S fn main()
+S     _ = f(shapes.Bag.Nothing)
+S end
+S
+S -- shapes.nomi 226 --
+S pub enum Bag<T>
+S     Items List<T>
+S     Named Map<String, T>
+S     Nothing
+S end
+S
+S pub fn count(b: Bag<Int>) -> Int
+S     case b
+S         .Items(xs) -> Iter.count(xs)
+S         .Named(m) -> Iter.count(m)
+S         .Nothing -> 0
+S     end
+S end
+S
+S
+T ok main.nomi
+T
+C TestAttachedGenericVariant_Rejections@0684dcec
+A check main.nomi
+E 1
+N 0
+H 4ecb295669dad7277e7e6a0ea615ddb6f50435f9eb34b24c534b7c1e712e96a3
+S -- main.nomi 142 --
+S enum Bag<T>
+S     Items List<T>
+S     Nothing
+S end
+S
+S fn main()
+S     b = Bag.Items[1]
+S     _ = case b
+S         Items[x] -> x
+S         _ -> 0
+S     end
+S end
+S
+S -- shapes.nomi 226 --
+S pub enum Bag<T>
+S     Items List<T>
+S     Named Map<String, T>
+S     Nothing
+S end
+S
+S pub fn count(b: Bag<Int>) -> Int
+S     case b
+S         .Items(xs) -> Iter.count(xs)
+S         .Named(m) -> Iter.count(m)
+S         .Nothing -> 0
+S     end
+S end
+S
+S
+T --- stderr ---
+T error: bare variant 'Items' in pattern position; use '.Items' (or 'Bag.Items')
+T  --> main.nomi:9:9
+T   |
+T 9 |         Items[x] -> x
+T   |         ^^^^^
+T
+C TestAttachedGenericVariant_Rejections@08b1071f
+A check main.nomi
+E 1
+N 0
+H 61cfce9de5505246584be7cb0997640c3decb77aa9495fb59d34caf6189f66cd
+S -- main.nomi 87 --
+S import shapes
+S import shapes.Bag.{Items}
+S
+S fn main()
+S     b = Items[1, "a"]
+S     _ = b
+S end
+S
+S -- shapes.nomi 226 --
+S pub enum Bag<T>
+S     Items List<T>
+S     Named Map<String, T>
+S     Nothing
+S end
+S
+S pub fn count(b: Bag<Int>) -> Int
+S     case b
+S         .Items(xs) -> Iter.count(xs)
+S         .Named(m) -> Iter.count(m)
+S         .Nothing -> 0
+S     end
+S end
+S
+S
+T --- stderr ---
+T error: Items element type: expected Int, got String
+T  --> main.nomi:5:18
+T   |
+T 5 |     b = Items[1, "a"]
+T   |                  ^^^
+T
+T error: imported module 'shapes' is unused — remove the import
+T  --> main.nomi:1:8
+T   |
+T 1 | import shapes
+T   |        ^^^^^^
+T
+C TestAttachedGenericVariant_Rejections@3aa9b57d
+A check main.nomi
+E 1
+N 0
+H 237a1a0da9d8e84f85d5dc0b2c47c3148318fe50213f6572814d9b5aefd5fe25
+S -- main.nomi 81 --
+S import shapes
+S import shapes.Bag.{Items}
+S
+S fn main()
+S     b = Items[]
+S     _ = b
+S end
+S
+S -- shapes.nomi 226 --
+S pub enum Bag<T>
+S     Items List<T>
+S     Named Map<String, T>
+S     Nothing
+S end
+S
+S pub fn count(b: Bag<Int>) -> Int
+S     case b
+S         .Items(xs) -> Iter.count(xs)
+S         .Named(m) -> Iter.count(m)
+S         .Nothing -> 0
+S     end
+S end
+S
+S
+T --- stderr ---
+T error: binding 'b' type is not locally determined: it has unsolved type parameter(s) — add an annotation (`b: T = …`) or a type argument (`f<T>(…)`)
+T  --> main.nomi:5:5
+T   |
+T 5 |     b = Items[]
+T   |     ^
+T
+T error: imported module 'shapes' is unused — remove the import
+T  --> main.nomi:1:8
+T   |
+T 1 | import shapes
+T   |        ^^^^^^
+T
+C TestAttachedGenericVariant_Rejections@4848a048
+A check main.nomi
+E 1
+N 0
+H 3377398b3ab1e4c2668d8c768318667a90b33bdb12b966d1e43d390c65e1cc27
+S -- main.nomi 163 --
+S enum Bag<T>
+S     Named Map<String, T>
+S     Nothing
+S end
+S
+S fn main()
+S     b = Bag.Named{"k" => 1}
+S     _ = case b
+S         Named{"k" => v} -> v
+S         _ -> 0
+S     end
+S end
+S
+S -- shapes.nomi 226 --
+S pub enum Bag<T>
+S     Items List<T>
+S     Named Map<String, T>
+S     Nothing
+S end
+S
+S pub fn count(b: Bag<Int>) -> Int
+S     case b
+S         .Items(xs) -> Iter.count(xs)
+S         .Named(m) -> Iter.count(m)
+S         .Nothing -> 0
+S     end
+S end
+S
+S
+T --- stderr ---
+T error: bare variant 'Named' in pattern position; use '.Named' (or 'Bag.Named')
+T  --> main.nomi:9:9
+T   |
+T 9 |         Named{"k" => v} -> v
+T   |         ^^^^^
+T
+C TestAttachedGenericVariant_Rejections@8238afa0
+A check main.nomi
+E 1
+N 0
+H dd8e21c0812445afd3abad464b8e9071de3dbdec4771628343395217e865ffaa
+S -- main.nomi 87 --
+S import shapes
+S
+S fn main()
+S     b: shapes.Bag<String> = shapes.Bag.Items[1]
+S     _ = b
+S end
+S
+S -- shapes.nomi 226 --
+S pub enum Bag<T>
+S     Items List<T>
+S     Named Map<String, T>
+S     Nothing
+S end
+S
+S pub fn count(b: Bag<Int>) -> Int
+S     case b
+S         .Items(xs) -> Iter.count(xs)
+S         .Named(m) -> Iter.count(m)
+S         .Nothing -> 0
+S     end
+S end
+S
+S
+T --- stderr ---
+T error: shapes.Bag.Items element type: expected String, got Int
+T  --> main.nomi:4:46
+T   |
+T 4 |     b: shapes.Bag<String> = shapes.Bag.Items[1]
+T   |                                              ^
+T
+C TestAttachedGenericVariant_Rejections@b69b9ce5
+A check main.nomi
+E 1
+N 0
+H e81e255c3dc66e1bbc2dc0ccf76609ce6a94028abf72928f8c4bc864290b0870
+S -- main.nomi 109 --
+S import shapes
+S import shapes.Bag.{Named}
+S
+S fn main()
+S     b: shapes.Bag<String> = Named{"a" => 1}
+S     _ = b
+S end
+S
+S -- shapes.nomi 226 --
+S pub enum Bag<T>
+S     Items List<T>
+S     Named Map<String, T>
+S     Nothing
+S end
+S
+S pub fn count(b: Bag<Int>) -> Int
+S     case b
+S         .Items(xs) -> Iter.count(xs)
+S         .Named(m) -> Iter.count(m)
+S         .Nothing -> 0
+S     end
+S end
+S
+S
+T --- stderr ---
+T error: Named value type: expected String, got Int
+T  --> main.nomi:5:42
+T   |
+T 5 |     b: shapes.Bag<String> = Named{"a" => 1}
+T   |                                          ^
+T

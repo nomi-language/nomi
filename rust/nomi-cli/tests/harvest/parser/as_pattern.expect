@@ -1,0 +1,138 @@
+# Programs that tests of the Go compiler and engine ran, and what each prints.
+# rust/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 6
+declared-cases 0
+failing 0
+C TestAsPattern_NameMustBeABindingName@37a3e043
+A check main.nomi
+E 1
+N 0
+H 9fb50492642f435dce6033d5f7ad12b297e40408b310e03c5b8f2907261ad3be
+S -- main.nomi 32 --
+S case v
+S     Ok(x) as Big -> 0
+S end
+S
+T --- stderr ---
+T error: expected a binding name after `as` in a pattern, got "Big"; `P as name` binds the whole matched value to name
+T  --> main.nomi:2:11
+T   |
+T 2 |     Ok(x) as Big -> 0
+T   |           ^^
+T
+C TestAsPattern_NameMustBeABindingName@a1ef2f24
+A check main.nomi
+E 1
+N 0
+H 91bedcf93881a54cc9af43f7896d6dc5d4af18339c51cba02d9076414fb13601
+S -- main.nomi 32 --
+S case v
+S     Ok(x) as (r) -> 0
+S end
+S
+T --- stderr ---
+T error: expected a binding name after `as` in a pattern, got "("; `P as name` binds the whole matched value to name
+T  --> main.nomi:2:11
+T   |
+T 2 |     Ok(x) as (r) -> 0
+T   |           ^^
+T
+C TestAsPattern_NameMustBeABindingName@bdce6fd3
+A check main.nomi
+E 1
+N 0
+H 2890e0718767653fa990056697094f38527f97e23fff96f54668e2bde0aff0a4
+S -- main.nomi 30 --
+S case v
+S     Ok(x) as _ -> 0
+S end
+S
+T --- stderr ---
+T error: expected a binding name after `as` in a pattern, got "_"; `P as name` binds the whole matched value to name
+T  --> main.nomi:2:11
+T   |
+T 2 |     Ok(x) as _ -> 0
+T   |           ^^
+T
+C TestAsPattern_NameMustBeABindingName@f3c2222c
+A check main.nomi
+E 1
+N 0
+H 6a0a7663ce3060953934d234b04bc6067fd7adafc8b56770b9a8cb9e6a4ee60f
+S -- main.nomi 28 --
+S case v
+S     Ok(x) as -> 0
+S end
+S
+T --- stderr ---
+T error: expected a binding name after `as` in a pattern, got "->"; `P as name` binds the whole matched value to name
+T  --> main.nomi:2:11
+T   |
+T 2 |     Ok(x) as -> 0
+T   |           ^^
+T
+C TestAsPattern_StatementAndParameterPositions@0cb1fb42
+A check main.nomi
+E 1
+N 0
+H ab3d43c38764f4fab1f950a48cdf1f8b7d3626b22cfb6416676d2b358c5718dd
+S -- main.nomi 45 --
+S test "t"
+S     assert Some(n) as m = find()
+S end
+S
+T --- stderr ---
+T error: binding 'n' is never read
+T  --> main.nomi:2:17
+T   |
+T 2 |     assert Some(n) as m = find()
+T   |                 ^
+T   = help: prefix it with '_' if the value is intentionally ignored
+T
+T error: binding 'm' is never read
+T  --> main.nomi:2:23
+T   |
+T 2 |     assert Some(n) as m = find()
+T   |                       ^
+T   = help: prefix it with '_' if the value is intentionally ignored
+T
+T error: undefined variable 'find'
+T  --> main.nomi:2:27
+T   |
+T 2 |     assert Some(n) as m = find()
+T   |                           ^^^^
+T
+C TestAsPattern_StatementAndParameterPositions@5d2c0ff9
+A check main.nomi
+E 1
+N 0
+H 9a84bf3405928ffe0ea2e1a678f9220e59a40fbbd16e036422cf625fcff0e14f
+S -- main.nomi 48 --
+S fn f(Point{x:, y:} as p: Point) -> Int
+S     x
+S end
+S
+T --- stderr ---
+T error: parameter 'y' is never read
+T  --> main.nomi:1:16
+T   |
+T 1 | fn f(Point{x:, y:} as p: Point) -> Int
+T   |                ^
+T   = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'p' is never read
+T  --> main.nomi:1:23
+T   |
+T 1 | fn f(Point{x:, y:} as p: Point) -> Int
+T   |                       ^
+T   = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: unknown type "Point"
+T  --> main.nomi:1:26
+T   |
+T 1 | fn f(Point{x:, y:} as p: Point) -> Int
+T   |                          ^^^^^
+T

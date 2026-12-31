@@ -1,0 +1,198 @@
+# Programs that tests of the Go compiler and engine ran, and what each prints.
+# rust/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 7
+declared-cases 0
+failing 0
+C TestImplFinalDefaultOmittedOk@176e9da4
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 246 --
+S pub interface MyIface
+S   fn required_method(value: self) -> Int
+S   fn final_default(_value: self) -> String
+S       "fixed"
+S   end
+S end
+S
+S pub struct User
+S     name: String
+S end
+S
+S impl MyIface for User
+S   fn required_method(_u: User) -> Int
+S       1
+S   end
+S end
+S
+T ok main.nomi
+T
+C TestImplOnRequiredMethodUnchanged@a9fdb10d
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 183 --
+S pub interface MyIface
+S   fn required_method(value: self) -> Int
+S end
+S
+S pub struct User
+S     name: String
+S end
+S
+S impl MyIface for User
+S   fn required_method(_u: User) -> Int
+S       1
+S   end
+S end
+S
+T ok main.nomi
+T
+C TestImplOverridesFinalDefaultErrors@d2723132
+A check main.nomi
+E 1
+N 0
+H bbc1287ddeb2a7fd656d0eb268a12e3ae49ba28a49d15762acea31ce6a3f64a6
+S -- main.nomi 307 --
+S pub interface MyIface
+S   fn required_method(value: self) -> Int
+S   fn final_default(_value: self) -> String
+S       "fixed"
+S   end
+S end
+S
+S pub struct User
+S     name: String
+S end
+S
+S impl MyIface for User
+S   fn required_method(_u: User) -> Int
+S       1
+S   end
+S
+S   fn final_default(_u: User) -> String
+S       "custom"
+S   end
+S end
+S
+T --- stderr ---
+T error: impl function 'final_default': 'final_default' is a final default on interface 'MyIface'; mark it `open` on the interface to allow overriding
+T   --> main.nomi:17:6
+T    |
+T 17 |   fn final_default(_u: User) -> String
+T    |      ^^^^^^^^^^^^^
+T
+C TestImplOverridesOpenDefaultOk@b4f314b3
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 310 --
+S pub interface MyIface
+S   fn required_method(value: self) -> Int
+S   open fn extension_point(_value: self) -> String
+S       "hi"
+S   end
+S end
+S
+S pub struct User
+S     name: String
+S end
+S
+S impl MyIface for User
+S   fn required_method(_u: User) -> Int
+S       1
+S   end
+S
+S   fn extension_point(u: User) -> String
+S       u.name
+S   end
+S end
+S
+T ok main.nomi
+T
+C TestImplStructOnMethodsOnlyInterfaceRedundantButOk@f600c352
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 175 --
+S pub interface Greeter
+S   fn greet(value: self) -> String
+S end
+S
+S struct User
+S     name: String
+S end
+S
+S impl Greeter for User
+S   fn greet(user: User) -> String
+S       user.name
+S   end
+S end
+S
+T ok main.nomi
+T
+C TestImplStructOnNonInterfaceErrors@8f5573bf
+A check main.nomi
+E 1
+N 0
+H 5b5c5aaf3fc27ff131a1f9eb751e80a0c914f37051c43f134f2e0c9d7a41fa91
+S -- main.nomi 88 --
+S pub struct other
+S     x: Int
+S end
+S
+S struct AppEnv
+S     x: Int
+S end
+S
+S impl other for AppEnv end
+S
+T --- stderr ---
+T error: impl block: 'other' is not an interface
+T  --> main.nomi:9:1
+T   |
+T 9 | impl other for AppEnv end
+T   | ^^^^
+T
+T error: struct name "other" must be PascalCase
+T  --> main.nomi:1:12
+T   |
+T 1 | pub struct other
+T   |            ^^^^^
+T
+C TestOpenErrorPointsAtDecorator@346ba1e9
+A check main.nomi
+E 1
+N 0
+H c20d38e0df1545fb378ec1bbd8f67a522b9f8d8ffbb5518663b50dfa451e407c
+S -- main.nomi 213 --
+S pub interface MyIface
+S   fn final_default(_value: self) -> String
+S       "fixed"
+S   end
+S end
+S
+S pub struct User
+S     name: String
+S end
+S
+S impl MyIface for User
+S   fn final_default(_u: User) -> String
+S       "custom"
+S   end
+S end
+S
+T --- stderr ---
+T error: impl function 'final_default': 'final_default' is a final default on interface 'MyIface'; mark it `open` on the interface to allow overriding
+T   --> main.nomi:12:6
+T    |
+T 12 |   fn final_default(_u: User) -> String
+T    |      ^^^^^^^^^^^^^
+T

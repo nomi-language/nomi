@@ -1,0 +1,438 @@
+# Programs that tests of the Go compiler and engine ran, and what each prints.
+# rust/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 21
+declared-cases 0
+failing 0
+C TestUnusedBinding_ArmPatternBindingNeverRead@71fa685a
+A check main.nomi
+E 1
+N 0
+H 5c9b22d3b3e8faddba018608c5131818af66b5a46268107c245baf220ff910fd
+S -- main.nomi 79 --
+S
+S fn f(m: Option<Int>) -> Int
+S   case m
+S     Some(v) -> 1
+S     None -> 0
+S   end
+S end
+S
+S
+T --- stderr ---
+T error: binding 'v' is never read
+T  --> main.nomi:4:10
+T   |
+T 4 |     Some(v) -> 1
+T   |          ^
+T   = help: prefix it with '_' if the value is intentionally ignored
+T
+C TestUnusedBinding_ArmPatternBindingNeverRead@918c4890
+A check main.nomi
+E 1
+N 0
+H 1cc15f4140b472d24511c16351904acdb746d7174fe81055ccb07ce52fecbcca
+S -- main.nomi 84 --
+S
+S fn f(r: Result<Int, String>) -> Int
+S   Ok(n) = r else
+S     Err(e) -> 0
+S   end
+S   n
+S end
+S
+S
+T --- stderr ---
+T error: binding 'e' is never read
+T  --> main.nomi:4:9
+T   |
+T 4 |     Err(e) -> 0
+T   |         ^
+T   = help: prefix it with '_' if the value is intentionally ignored
+T
+C TestUnusedBinding_ArmPatternBindingNeverRead@b3d864e5
+A check main.nomi
+E 1
+N 0
+H d003d19f80baaa1e7d9152c89ae824886567351e1ed3023a49dcfacf1d1c530c
+S -- main.nomi 81 --
+S
+S fn f(xs: List<Int>) -> Int
+S   case xs
+S     [x, ..rest] -> x
+S     [] -> 0
+S   end
+S end
+S
+S
+T --- stderr ---
+T error: binding 'rest' is never read
+T  --> main.nomi:4:11
+T   |
+T 4 |     [x, ..rest] -> x
+T   |           ^^^^
+T   = help: prefix it with '_' if the value is intentionally ignored
+T
+C TestUnusedBinding_ArmPatternBindingNeverRead@f7c8209f
+A check main.nomi
+E 1
+N 0
+H 015467c414cbcb9a23ed89a00a379170346229b9cdb4b7fbb08d9b77c9650bb2
+S -- main.nomi 80 --
+S
+S fn f(m: Option<Int>) -> Int
+S   if Some(v) = m then
+S     1
+S   else
+S     0
+S   end
+S end
+S
+S
+T --- stderr ---
+T error: binding 'v' is never read
+T  --> main.nomi:3:11
+T   |
+T 3 |   if Some(v) = m then
+T   |           ^
+T   = help: prefix it with '_' if the value is intentionally ignored
+T
+C TestUnusedBinding_AssertPatternBindingNeverRead@68213a02
+A check main.nomi
+E 1
+N 0
+H 7f85b8275f29d6a840290b5b91c40bd6b2aa9e17ff2c9dcceb61b1806a05e4e5
+S -- main.nomi 69 --
+S
+S test "pattern binding is unused"
+S   assert Some(value) = Some(1)
+S end
+S
+S
+T --- stderr ---
+T error: binding 'value' is never read
+T  --> main.nomi:3:15
+T   |
+T 3 |   assert Some(value) = Some(1)
+T   |               ^^^^^
+T   = help: prefix it with '_' if the value is intentionally ignored
+T
+C TestUnusedBinding_AssertPatternBindingReadIsAccepted@c94e559d
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 87 --
+S
+S test "pattern binding is used"
+S   assert Some(value) = Some(1)
+S   assert value == 1
+S end
+S
+S
+T ok main.nomi
+T
+C TestUnusedBinding_DestructuredParameterNeverRead@64e5663a
+A check main.nomi
+E 1
+N 0
+H 64a4b2836e609005a03c8fe4d46eb0688db82dad1a1b94298c9c31ccddfb9722
+S -- main.nomi 114 --
+S
+S struct P
+S   x: Int
+S   y: Int
+S end
+S fn main()
+S   _ = Iter.map([P{x: 1, y: 2}], fn {x:, y:} -> x) |> Iter.to_list()
+S end
+S
+S
+T --- stderr ---
+T error: parameter 'y' is never read
+T  --> main.nomi:7:41
+T   |
+T 7 |   _ = Iter.map([P{x: 1, y: 2}], fn {x:, y:} -> x) |> Iter.to_list()
+T   |                                         ^
+T   = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+C TestUnusedBinding_DestructuredParameterNeverRead@b577ba9c
+A check main.nomi
+E 1
+N 0
+H 1b6378becf90788ed18bd4d4f3be211ccc70e8c0ed91a9ed142d9f1f60f17d32
+S -- main.nomi 79 --
+S
+S fn first((a, b): (Int, Int)) -> Int
+S   a
+S end
+S fn main()
+S   _ = first((1, 2))
+S end
+S
+S
+T --- stderr ---
+T error: parameter 'b' is never read
+T  --> main.nomi:2:14
+T   |
+T 2 | fn first((a, b): (Int, Int)) -> Int
+T   |              ^
+T   = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+C TestUnusedBinding_DestructuredParameterNeverRead@cf3aa268
+A check main.nomi
+E 1
+N 0
+H 1260b01fd59990a5c09ae487eddd900c86bece5eae95060294c66512d919be04
+S -- main.nomi 87 --
+S
+S fn main()
+S   _ = Iter.map([("a", 1)], fn (word, count) -> count) |> Iter.to_list()
+S end
+S
+S
+T --- stderr ---
+T error: parameter 'word' is never read
+T  --> main.nomi:3:32
+T   |
+T 3 |   _ = Iter.map([("a", 1)], fn (word, count) -> count) |> Iter.to_list()
+T   |                                ^^^^
+T   = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+C TestUnusedBinding_DiscardBindingDoesNotEnterScope@828324d5
+A check main.nomi
+E 1
+N 0
+H d1f877707eab74d6a789b50b89f987cef3c9c756133cd2f782d91401fe36da28
+S -- main.nomi 44 --
+S
+S fn demo() -> Int
+S   _total = 5
+S   _total
+S end
+S
+S
+T --- stderr ---
+T error: undefined variable '_total'
+T  --> main.nomi:4:3
+T   |
+T 4 |   _total
+T   |   ^^^^^^
+T
+C TestUnusedBinding_DiscardParameterDoesNotEnterScope@a5f4e5c3
+A check main.nomi
+E 1
+N 0
+H 21bba9b45a63a69b35fbc4a328c7365b477e1a59e1f71220bf1cdedf5ea257bf
+S -- main.nomi 44 --
+S
+S fn ignore(_value: Int) -> Int
+S   _value
+S end
+S
+S
+T --- stderr ---
+T error: undefined variable '_value'
+T  --> main.nomi:3:3
+T   |
+T 3 |   _value
+T   |   ^^^^^^
+T
+C TestUnusedBinding_DoubleUnderscoreBindingEntersScope@d67e9215
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 52 --
+S
+S fn demo() -> Int
+S   __internal = 5
+S   __internal
+S end
+S
+S
+T ok main.nomi
+T
+C TestUnusedBinding_LocalBindingNeverRead@018bb9da
+A check main.nomi
+E 1
+N 0
+H f6d330c4bf4dfefbe845d59d263811eecc1e5d20b4f73e20857acce86cc577d1
+S -- main.nomi 49 --
+S
+S fn main()
+S   total =
+S     5
+S     |> dbg
+S   Unit
+S end
+S
+S
+T --- stderr ---
+T error: binding 'total' is never read
+T  --> main.nomi:3:3
+T   |
+T 3 |   total =
+T   |   ^^^^^
+T   = help: prefix it with '_' if the value is intentionally ignored
+T
+C TestUnusedBinding_MapPatternKeyReadsBinding@0384eb76
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 133 --
+S
+S fn demo() -> String
+S   base = 1
+S   numbers = {2 => "computed"}
+S   case numbers
+S     {base + 1 => value} -> value
+S     _ -> "?"
+S   end
+S end
+S
+S
+T ok main.nomi
+T
+C TestUnusedBinding_PatternBindingAcceptedForms@74a2d83f
+A check main.nomi
+E 1
+N 0
+H 65df0661ca0e7bce97459d3abe2b252b63265f2d86e59463dadf875b5b1747f4
+S -- main.nomi 391 --
+S
+S struct P
+S   x: Int
+S   y: Int
+S end
+S fn f(m: Option<Int>, xs: List<Int>, p: (Int, Int)) -> Int
+S   _ = Iter.map([("a", 1)], fn (_word, count) -> count) |> Iter.to_list()
+S   _ = Iter.map([P{x: 1, y: 2}], fn {x:} -> x) |> Iter.to_list()
+S   _ = case xs
+S     [_, .._rest] -> 1
+S     [] -> 0
+S   end
+S   _ = case p
+S     (a, b) when a > b -> 1
+S     _ -> 0
+S   end
+S   case m
+S     Some(v) -> todo
+S     None -> 0
+S   end
+S end
+S
+S
+T --- stderr ---
+T error: this struct pattern leaves out the field 'y'
+T  --> main.nomi:8:36
+T   |
+T 8 |   _ = Iter.map([P{x: 1, y: 2}], fn {x:} -> x) |> Iter.to_list()
+T   |                                    ^^^^
+T   = help: name each field it leaves out (`y: _` matches one without binding it), or end the pattern with `..` to leave the rest unmatched
+T
+C TestUnusedBinding_ReadBindingIsAccepted@28f67c7c
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 46 --
+S
+S fn demo() -> Int
+S   total = 5
+S   dbg total
+S end
+S
+S
+T ok main.nomi
+T
+C TestUnusedBinding_ShadowedBindingMustBeReadBeforeShadow@e6fd1a9a
+A check main.nomi
+E 1
+N 0
+H 7d69f52c731249514a82f630d9e5e09762fc7e7b634a19ee89d2e5a0fd532210
+S -- main.nomi 68 --
+S
+S fn demo() -> String
+S   name = "Jane"
+S   name = "John"
+S   dbg name
+S end
+S
+S
+T --- stderr ---
+T error: binding 'name' is never read
+T  --> main.nomi:3:3
+T   |
+T 3 |   name = "Jane"
+T   |   ^^^^
+T   = help: prefix it with '_' if the value is intentionally ignored
+T
+C TestUnusedBinding_ShortDiscardBindingDoesNotEnterScope@d86c15c8
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 23 --
+S
+S fn main()
+S   _ = 5
+S end
+S
+S
+T ok main.nomi
+T
+C TestUnusedBinding_SubtypeShadowingIsAccepted@c6281612
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 115 --
+S
+S fn demo() -> String
+S   name = "  JANE  "
+S   name = String.trim(name)
+S   name = String.lowercase(name)
+S   dbg name
+S end
+S
+S
+T ok main.nomi
+T
+C TestUnusedBinding_WildcardPatternIsIgnored@eff44e6b
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 49 --
+S
+S fn main()
+S   (_, value) = (1, 2)
+S   dbg value
+S end
+S
+S
+T ok main.nomi
+T
+C TestUnusedBindings_AComparisonWrittenAsAPatternReportsOnlyItsHelp@4dd2b3de
+A check main.nomi
+E 1
+N 0
+H f1a054750af11db0735e21b773284df029a3b147d54393a2b1b8ae0deab0f6a0
+S -- main.nomi 60 --
+S fn f?(n: Int) -> Bool
+S     if n = 1 then True else False
+S end
+S
+S
+T --- stderr ---
+T error: this pattern always matches a value of type Int, so the `if` has nothing to test; bind it on its own line with `pattern = value`
+T  --> main.nomi:2:8
+T   |
+T 2 |     if n = 1 then True else False
+T   |        ^
+T   = help: `if n = ...` binds a new `n`; to compare the existing `n` with the value, write `if n == ...`
+T
