@@ -66,6 +66,7 @@ impl Type {
     }
 
     /// As wazero names it in a trace, where it knows fewer.
+    #[cfg(not(target_family = "wasm"))]
     fn traced(self) -> &'static str {
         match self {
             Type::EXTERNREF => "externref",
@@ -92,7 +93,9 @@ impl Signature {
         format!("{}_{}", names(&self.params), names(&self.results))
     }
 
-    /// As wazero writes it after a function's name in a trace.
+    /// As wazero writes it after a function's name in a trace. A page's engine
+    /// gives none.
+    #[cfg(not(target_family = "wasm"))]
     pub(crate) fn traced(&self) -> String {
         let names = |types: &[Type]| {
             let names: Vec<_> = types.iter().map(|t| t.traced()).collect();
@@ -114,8 +117,10 @@ pub struct Import {
     pub signature: Signature,
 }
 
-/// What a module holds.
+/// What a module holds. A page's engine names what failed by itself, and so
+/// reads less of it.
 #[derive(Default)]
+#[cfg_attr(target_family = "wasm", expect(dead_code))]
 pub struct Contents {
     /// The functions it imports, in order.
     pub imports: Vec<Import>,

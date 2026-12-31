@@ -2,10 +2,8 @@ package vmhost_test
 
 import (
 	"bytes"
-	"compress/gzip"
 	"context"
 	"crypto/sha256"
-	"encoding/binary"
 	"encoding/hex"
 	"encoding/json"
 	"fmt"
@@ -13,7 +11,6 @@ import (
 	"github.com/nomi-language/nomi/internal/nodeenv"
 	"github.com/nomi-language/nomi/internal/stdcanvas"
 	"github.com/nomi-language/nomi/internal/tourpackages"
-	"github.com/nomi-language/nomi/internal/wasmmem"
 	"github.com/nomi-language/nomi/vmhost"
 	"io/fs"
 	"os"
@@ -37,10 +34,8 @@ import (
 //
 // The two tests below ask the two questions a stale bundle raises:
 //
-//   - TestTourWasmBundleIsTheCurrentSources asks whether the staged bundle can
-//     be what this source tree produces. It answers by rebuilding, not by
-//     reading an mtime (mtimes move for reasons unrelated to content, and a
-//     `cp` of a stale file forward defeats them entirely).
+//   - TestTourWasmBundleIsTheCurrentSources asks whether the staged scripts,
+//     grammar and queries are this source tree's, by their contents.
 //   - TestTourWasmAnswersTheTourBlocks asks what the staged wasm actually
 //     says, by running it under node the way the browser does and comparing
 //     against the same committed `<!-- expect -->` blocks TestTourDoctests
@@ -88,7 +83,7 @@ const requireEnv = "NOMI_REQUIRE_TOUR_WASM"
 // directory scripts/build-tour-wasm.sh stages into.
 const stagedDir = "../tour/public/nomi"
 
-const rebuildInstruction = "run ./scripts/build-tour-wasm.sh (about 4 seconds) and re-run this test"
+const rebuildInstruction = "run ./scripts/build-tour-wasm.sh and re-run this test"
 
 // stagedFileMissing routes an absent staged file through the split argued
 // above: silent only when the staging directory itself is absent.
@@ -120,40 +115,20 @@ directory missing one of them was assembled some other way. Fix: %s`,
 // Every file the build script stages has a source of truth in this repository,
 // and each is compared against it rather than against its own timestamp:
 //
-//	nomi.wasm.gz          a fresh GOOS=js GOARCH=wasm build of ./cmd/nomi-wasm,
-//	                      compared after decompressing the staged file
-//	nomi-draw.wasm.gz     the same for ./cmd/nomi-draw, the drawing runner
-//	wasm_exec.js          $(go env GOROOT)/lib/wasm/wasm_exec.js
 //	tree-sitter-nomi.wasm ../tree-sitter-nomi/tree-sitter-nomi.wasm
 //	highlights.scm        ../tree-sitter-nomi/queries/highlights.scm
 //	highlight.mjs         ../tour/src/lib/highlight.mjs
 //	run-worker.js         ../tour/src/lib/run-worker.js
-//	go-memfs.js           ../tour/src/lib/go-memfs.js
+//	engine/*.mjs          ../tour/src/lib/engine/*.mjs
 //	tour-client.mjs       ../tour/src/lib/tour-client.mjs
 //	sound.mjs             ../tour/src/lib/sound.mjs
 //	sound-player.mjs      ../tour/src/lib/sound-player.mjs
 //
-// The wasm is staged gzipped because Cloudflare Pages refuses files over
-// 25 MiB (scripts/build-tour-wasm.sh). The row decompresses it and compares
-// the module's bytes, so a gzip of a stale wasm fails exactly as a stale wasm
-// did. An uncompressed nomi.wasm left beside it fails too: nothing serves it,
-// and a stale one would sit there unread by every row.
-//
-// The one input the rebuild takes from the staged wasm is the stdlib's
-// base modules' state it embeds (std/state.go), since no two processes
-// write it alike: its encoding walks maps in Go's random order. The script
-// makes it with the bundle and the interfaces, from the same tree, so a
-// rebuild over the staged state that equals the staged wasm is this tree's
-// code, and the state is that code's. Its key (the artifact it was built
-// from and its codec's digest) is in it, so a state another tree made does
-// not equal either.
-//
-// Rebuilding is what makes the nomi.wasm row exact rather than a heuristic:
-// Go's output for a given source tree, toolchain and module directory is
-// deterministic, verified here by building twice into different paths and
-// requiring byte equality before the staged file is judged at all. So an
-// equal hash means the staged binary is what this source builds, and the
-// check needs no guess about which strings a current analyzer must emit.
+// The module itself, nomi-web.wasm.gz, is not among them. It is a release build
+// of rust/nomi-web, which takes minutes, so what holds it is
+// TestTourWasmAnswersTheTourBlocks, which runs it over every block.
+// An uncompressed module beside it fails: nothing serves it, and Cloudflare
+// Pages refuses a file over 25 MiB.
 //
 // The four npm-vendored files (web-tree-sitter.js/.wasm, marked.esm.js,
 // purify.es.mjs) are deliberately not checked: their source of truth is a
@@ -161,44 +136,33 @@ directory missing one of them was assembled some other way. Fix: %s`,
 // here would make the test need npm. They also carry a different risk —
 // a pinned third-party file does not drift when Nomi's source changes.
 func TestTourWasmBundleIsTheCurrentSources(t *testing.T) {
-	if stagedFileMissing(t, "nomi.wasm.gz") {
+	if stagedFileMissing(t, "nomi-web.wasm.gz") {
 		return
 	}
-	if _, err := os.Stat(filepath.Join(stagedDir, "nomi.wasm")); err == nil {
-		t.Errorf("%s/nomi.wasm is staged beside nomi.wasm.gz. The site serves only the .gz, and Cloudflare Pages refuses the raw module (over 25 MiB). Fix: %s",
+	if _, err := os.Stat(filepath.Join(stagedDir, "nomi-web.wasm")); err == nil {
+		t.Errorf("%s/nomi-web.wasm is staged beside nomi-web.wasm.gz. The site serves only the .gz. Fix: %s",
 			stagedDir, rebuildInstruction)
 	}
-
-	t.Run("nomi.wasm.gz", func(t *testing.T) {
-		staged := gunzipStaged(t, "nomi.wasm.gz")
-		fresh := buildTourWasmTwice(t, stagedStdState(t, staged))
-		compareStaged(t, staged, fresh,
-			"a fresh GOOS=js GOARCH=wasm build of ./cmd/nomi-wasm")
-	})
-	t.Run("nomi-draw.wasm.gz", func(t *testing.T) {
-		if stagedFileMissing(t, "nomi-draw.wasm.gz") {
-			return
-		}
-		staged := gunzipStaged(t, "nomi-draw.wasm.gz")
-		fresh := filepath.Join(t.TempDir(), "nomi-draw.wasm")
-		buildDrawingRunner(t, fresh)
-		compareStaged(t, staged, fresh,
-			"a fresh GOOS=js GOARCH=wasm build of ./cmd/nomi-draw")
-	})
-	for _, c := range []struct{ staged, source, what string }{
-		{"wasm_exec.js", gorootWasmExec(t), "the Go toolchain's wasm glue"},
+	type file struct{ staged, source, what string }
+	files := []file{
 		{"tree-sitter-nomi.wasm", "../tree-sitter-nomi/tree-sitter-nomi.wasm", "the committed grammar wasm"},
 		{"highlights.scm", "../tree-sitter-nomi/queries/highlights.scm", "the committed highlight queries"},
 		{"highlight.mjs", "../tour/src/lib/highlight.mjs", "the committed client highlighter"},
 		{"run-worker.js", "../tour/src/lib/run-worker.js", "the committed run worker"},
-		{"go-memfs.js", "../tour/src/lib/go-memfs.js", "the committed file system the worker gives Go"},
 		{"tour-client.mjs", "../tour/src/lib/tour-client.mjs", "the committed tour client"},
 		{"sound.mjs", "../tour/src/lib/sound.mjs", "the committed tour synthesizer"},
 		{"sound-player.mjs", "../tour/src/lib/sound-player.mjs", "the committed sound player"},
-	} {
-		c := c
+	}
+	engine, err := filepath.Glob("../tour/src/lib/engine/*.mjs")
+	if err != nil || len(engine) == 0 {
+		t.Fatalf("no scripts under ../tour/src/lib/engine: %v", err)
+	}
+	for _, source := range engine {
+		files = append(files, file{"engine/" + filepath.Base(source), source, "the committed script that loads the module"})
+	}
+	for _, c := range files {
 		t.Run(c.staged, func(t *testing.T) {
-			// Not a skip: the directory is here (nomi.wasm was found
+			// Not a skip: the directory is here (the module was found
 			// above), so a missing row is an incomplete bundle.
 			if stagedFileMissing(t, c.staged) {
 				return
@@ -209,30 +173,6 @@ func TestTourWasmBundleIsTheCurrentSources(t *testing.T) {
 			compareStaged(t, filepath.Join(stagedDir, c.staged), c.source, c.what)
 		})
 	}
-}
-
-// gunzipStaged decompresses a gzipped staged file into a temporary file named
-// after it (nomi.wasm.gz -> nomi.wasm) and returns that file's path.
-func gunzipStaged(t *testing.T, name string) string {
-	t.Helper()
-	f, err := os.Open(filepath.Join(stagedDir, name))
-	if err != nil {
-		t.Fatalf("open staged %s: %v", name, err)
-	}
-	defer f.Close()
-	zr, err := gzip.NewReader(f)
-	if err != nil {
-		t.Fatalf("staged %s is not gzip: %v. Fix: %s", name, err, rebuildInstruction)
-	}
-	var buf bytes.Buffer
-	if _, err := buf.ReadFrom(zr); err != nil {
-		t.Fatalf("decompress staged %s: %v. Fix: %s", name, err, rebuildInstruction)
-	}
-	out := filepath.Join(t.TempDir(), strings.TrimSuffix(name, ".gz"))
-	if err := os.WriteFile(out, buf.Bytes(), 0o644); err != nil {
-		t.Fatalf("write %s: %v", out, err)
-	}
-	return out
 }
 
 // compareStaged reports whether two files have identical contents, naming the
@@ -262,278 +202,6 @@ Fix: %s`,
 		rebuildInstruction)
 }
 
-// buildTourWasmTwice builds ./cmd/nomi-wasm for js/wasm twice, into different
-// output paths, and fails unless the two are byte-identical.
-//
-// The second build is the gate's own control. Comparing a staged binary
-// against a rebuild is only meaningful if the rebuild is reproducible; if it
-// were not, an unequal hash would be uninformative and this test would be a
-// flake generator rather than a gate. Cached, the pair costs well under a
-// second.
-func buildTourWasmTwice(t *testing.T, state []byte) string {
-	t.Helper()
-	dir := t.TempDir()
-	first := filepath.Join(dir, "first.wasm")
-	second := filepath.Join(dir, "second.wasm")
-	buildTourWasm(t, first, state)
-	buildTourWasm(t, second, state)
-	firstSum, _ := hashFile(t, first)
-	secondSum, _ := hashFile(t, second)
-	if firstSum != secondSum {
-		t.Fatalf(`two builds of ./cmd/nomi-wasm from the same tree differ (%s vs %s).
-
-This test compares the staged wasm against a rebuild, which assumes the
-rebuild is reproducible. It is not here, so the comparison below would be
-meaningless and the gate is reporting that instead of a false verdict.`,
-			firstSum[:16], secondSum[:16])
-	}
-	return first
-}
-
-// buildTourWasm builds the tour's wasm as the script does, embedding state
-// as the stdlib's base modules' state instead of the one stdbundlegen
-// writes (TestTourWasmBundleIsTheCurrentSources says why).
-func buildTourWasm(t *testing.T, out string, state []byte) {
-	t.Helper()
-	// -C first, and an absolute -o, because -C changes the working
-	// directory for everything after it.
-	//
-	// The flag set must match scripts/build-tour-wasm.sh's wasm build.
-	//
-	// -buildvcs=false is load-bearing on both sides. Without it Go stamps
-	// vcs.revision and vcs.modified into the binary, so the bytes move on
-	// every commit and on every clean<->dirty transition even when no
-	// source the build reads has changed, and this test, which compares
-	// the staged file against a rebuild, would go red after every commit.
-	//
-	// -trimpath is on both sides as well. Without it the bundle embeds the
-	// absolute path of every linked Go source file, the build machine's
-	// home directory included, and the site publishes them. With it the
-	// build is also path-independent: one commit built in two
-	// differently-named directories gives identical bytes. Passing either
-	// flag on one side only leaves this test permanently red on a freshly
-	// built bundle.
-	abs, err := filepath.Abs(out)
-	if err != nil {
-		t.Fatalf("abs(%s): %v", out, err)
-	}
-	// The std bundle the script embeds, made the script's way
-	// (internal/irbuild/stdbundlegen), each build its own.
-	bundle := t.TempDir()
-	gen := exec.Command("go", "run", "-C", "..", "./internal/irbuild/stdbundlegen", bundle)
-	if output, err := gen.CombinedOutput(); err != nil {
-		t.Fatalf("go run ./internal/irbuild/stdbundlegen: %v\n%s", err, output)
-	}
-	if err := os.WriteFile(filepath.Join(bundle, "stdstate.bin"), state, 0o644); err != nil {
-		t.Fatal(err)
-	}
-	cmd := exec.Command("go", "build", "-C", "..", "-trimpath", "-buildvcs=false",
-		"-tags", "nomi_stdbundle", "-overlay", filepath.Join(bundle, "overlay.json"), "-o", abs, "./cmd/nomi-wasm")
-	cmd.Env = append(os.Environ(), "GOOS=js", "GOARCH=wasm")
-	if output, err := cmd.CombinedOutput(); err != nil {
-		t.Fatalf("GOOS=js GOARCH=wasm go build -trimpath -buildvcs=false -tags nomi_stdbundle ./cmd/nomi-wasm: %v\n%s", err, output)
-	}
-	// The script caps the module's memory after building it (internal/wasmmem),
-	// so the rebuild must too or it can never equal the staged file.
-	if err := wasmmem.CapFile(abs); err != nil {
-		t.Fatalf("cap the rebuilt wasm's memory: %v", err)
-	}
-}
-
-// buildDrawingRunner builds the tour's drawing runner as the script does:
-// with the flags the compiler's module is built with
-// (buildTourWasm says why each), and its memory capped. It embeds no std
-// bundle, since it links no front end.
-func buildDrawingRunner(t *testing.T, out string) {
-	t.Helper()
-	cmd := exec.Command("go", "build", "-C", "..", "-trimpath", "-buildvcs=false", "-o", out, "./cmd/nomi-draw")
-	cmd.Env = append(os.Environ(), "GOOS=js", "GOARCH=wasm")
-	if output, err := cmd.CombinedOutput(); err != nil {
-		t.Fatalf("GOOS=js GOARCH=wasm go build -trimpath -buildvcs=false ./cmd/nomi-draw: %v\n%s", err, output)
-	}
-	if err := wasmmem.CapFile(out); err != nil {
-		t.Fatalf("cap the rebuilt runner's memory: %v", err)
-	}
-}
-
-// stagedStdState is the stdlib's base modules' state the wasm at path
-// embeds: in its memory as its data segments lay it out, the bytes from
-// std/state.go's magic, followed by their length and the artifact's magic,
-// to the end of that length.
-func stagedStdState(t *testing.T, path string) []byte {
-	t.Helper()
-	module, err := os.ReadFile(path)
-	if err != nil {
-		t.Fatal(err)
-	}
-	mem, err := wasmDataImage(module)
-	if err != nil {
-		t.Fatalf("the staged wasm's data: %v", err)
-	}
-	const magic, artifactMagic = "NOMISTDS", "NOMISTDI"
-	for from := 0; ; {
-		i := bytes.Index(mem[from:], []byte(magic))
-		if i < 0 {
-			break
-		}
-		i += from
-		from = i + 1
-		head := i + len(magic) + 4
-		if head+len(artifactMagic) > len(mem) || string(mem[head:head+len(artifactMagic)]) != artifactMagic {
-			continue
-		}
-		n := int(binary.LittleEndian.Uint32(mem[i+len(magic):]))
-		if head+n > len(mem) {
-			continue
-		}
-		return mem[i : head+n]
-	}
-	t.Fatalf("the staged wasm embeds no std state. Fix: %s", rebuildInstruction)
-	return nil
-}
-
-// wasmDataImage lays a wasm module's active data segments out at their
-// offsets in one memory image.
-func wasmDataImage(module []byte) ([]byte, error) {
-	if len(module) < 8 || string(module[:4]) != "\x00asm" {
-		return nil, fmt.Errorf("not a wasm module")
-	}
-	r := &wasmReader{b: module[8:]}
-	for len(r.b) > 0 && r.err == nil {
-		id := r.byte()
-		section := r.bytes(r.uleb())
-		if id != 11 || r.err != nil {
-			continue
-		}
-		return dataSegmentsImage(&wasmReader{b: section})
-	}
-	if r.err != nil {
-		return nil, r.err
-	}
-	return nil, fmt.Errorf("no data section")
-}
-
-func dataSegmentsImage(r *wasmReader) ([]byte, error) {
-	var mem []byte
-	for count := r.uleb(); count > 0 && r.err == nil; count-- {
-		flags := r.uleb()
-		if flags == 2 {
-			r.uleb() // the memory's index
-		}
-		var offset int64
-		if flags != 1 {
-			if r.byte() != 0x41 { // i32.const
-				return nil, fmt.Errorf("a data segment's offset is not a constant")
-			}
-			offset = r.sleb()
-			if r.byte() != 0x0b { // end
-				return nil, fmt.Errorf("a data segment's offset does not end")
-			}
-		}
-		data := r.bytes(r.uleb())
-		if flags == 1 || r.err != nil {
-			continue // passive
-		}
-		if end := int(offset) + len(data); end > len(mem) {
-			mem = append(mem, make([]byte, end-len(mem))...)
-		}
-		copy(mem[offset:], data)
-	}
-	return mem, r.err
-}
-
-// wasmReader reads a wasm module's encoding, failing on the first
-// malformed value.
-type wasmReader struct {
-	b   []byte
-	err error
-}
-
-func (r *wasmReader) fail() {
-	if r.err == nil {
-		r.err = fmt.Errorf("malformed wasm")
-	}
-	r.b = nil
-}
-
-func (r *wasmReader) byte() byte {
-	if len(r.b) == 0 {
-		r.fail()
-		return 0
-	}
-	c := r.b[0]
-	r.b = r.b[1:]
-	return c
-}
-
-func (r *wasmReader) bytes(n uint64) []byte {
-	if n > uint64(len(r.b)) {
-		r.fail()
-		return nil
-	}
-	v := r.b[:n]
-	r.b = r.b[n:]
-	return v
-}
-
-func (r *wasmReader) uleb() uint64 {
-	var v uint64
-	for shift := 0; shift < 64 && r.err == nil; shift += 7 {
-		c := r.byte()
-		v |= uint64(c&0x7f) << shift
-		if c&0x80 == 0 {
-			return v
-		}
-	}
-	r.fail()
-	return 0
-}
-
-func (r *wasmReader) sleb() int64 {
-	var v int64
-	for shift := 0; shift < 64 && r.err == nil; shift += 7 {
-		c := r.byte()
-		v |= int64(c&0x7f) << shift
-		if c&0x80 == 0 {
-			if shift+7 < 64 && c&0x40 != 0 {
-				v |= -1 << (shift + 7)
-			}
-			return v
-		}
-	}
-	r.fail()
-	return 0
-}
-
-func goEnv(t *testing.T, name string) string {
-	t.Helper()
-	out, err := exec.Command("go", "env", name).Output()
-	if err != nil {
-		t.Fatalf("go env %s: %v", name, err)
-	}
-	return strings.TrimSpace(string(out))
-}
-
-// gorootWasmExec resolves the glue the build script copies, with the same
-// two candidates in the same order — `lib/wasm` on current toolchains,
-// `misc/wasm` on older ones. Reading only the first would make this row pass
-// vacuously on a toolchain that keeps the file in the second place.
-func gorootWasmExec(t *testing.T) string {
-	t.Helper()
-	goroot := goEnv(t, "GOROOT")
-	candidates := []string{
-		filepath.Join(goroot, "lib", "wasm", "wasm_exec.js"),
-		filepath.Join(goroot, "misc", "wasm", "wasm_exec.js"),
-	}
-	for _, c := range candidates {
-		if _, err := os.Stat(c); err == nil {
-			return c
-		}
-	}
-	t.Fatalf("no wasm_exec.js under GOROOT %s (tried %v)", goroot, candidates)
-	return ""
-}
-
 func hashFile(t *testing.T, path string) (string, int64) {
 	t.Helper()
 	data, err := os.ReadFile(path)
@@ -558,13 +226,8 @@ func modTime(t *testing.T, path string) string {
 // and holds it to the same committed `<!-- expect -->` output that
 // TestTourDoctests holds the in-process VM to.
 //
-// This is the only thing in the repository that executes the staged artifact.
-// Its value beyond the byte comparison above is that byte-equality cannot see
-// a bundle whose files are each current but do not work together: nomi.wasm
-// and wasm_exec.js are produced by the same Go toolchain and a mismatched pair
-// loads in neither the browser nor here. It also states the failure in the
-// terms the user reported it in — this block, this expected output, this
-// actual output — rather than as two hashes.
+// With the tests after it, this is what executes the staged module, so it is
+// what notices a stale one, and one that the scripts beside it cannot load.
 //
 // It also times each block's run, as the page's run budget does, and logs
 // the slowest. With NOMI_TOUR_RUN_BUDGET=1, which make check-full sets, it
@@ -584,18 +247,15 @@ func modTime(t *testing.T, path string) string {
 // page's Run does.
 func TestTourWasmAnswersTheTourBlocks(t *testing.T) {
 	if testing.Short() {
-		t.Skip("integration; loads a 25MB wasm under node; -short")
+		t.Skip("integration; loads the staged module under node; -short")
 	}
-	if stagedFileMissing(t, "nomi.wasm.gz") || stagedFileMissing(t, "wasm_exec.js") {
+	if stagedFileMissing(t, "nomi-web.wasm.gz") {
 		return
 	}
 	node, err := exec.LookPath("node")
 	if err != nil {
-		// The one silent condition this test cannot narrow away. It is
-		// tolerable because TestTourWasmBundleIsTheCurrentSources needs
-		// no JS host and covers the same staleness by rebuilding: a
-		// machine without node still gets the verdict, just not the
-		// user-facing wording.
+		// The one silent condition this test cannot narrow away. The
+		// publish path sets requireEnv.
 		if os.Getenv(requireEnv) == "1" {
 			t.Fatalf("node is not on PATH, so the staged wasm cannot be run the way the browser runs it (%s=1 makes this a failure)", requireEnv)
 		}
@@ -809,9 +469,9 @@ TestTourDoctests holds the in-process VM to. Fix: %s`,
 // `error: ` line, which the playground shows the way it shows a fault.
 func TestTourWasmReportsAFailedMain(t *testing.T) {
 	if testing.Short() {
-		t.Skip("integration; loads a 25MB wasm under node; -short")
+		t.Skip("integration; loads the staged module under node; -short")
 	}
-	if stagedFileMissing(t, "nomi.wasm.gz") || stagedFileMissing(t, "wasm_exec.js") {
+	if stagedFileMissing(t, "nomi-web.wasm.gz") {
 		return
 	}
 	node, err := exec.LookPath("node")
@@ -836,19 +496,18 @@ func TestTourWasmReportsAFailedMain(t *testing.T) {
 	}
 }
 
-// TestTourWasmDrawsAndStops runs a game through the staged modules as
-// run-worker.js runs a block that draws: the compiler compiles it
-// (nomiBuildPicture), the drawing runner's draw returns while the game
-// waits for its next tick, each frame it presents tells the page, and stop
-// ends the game, after which the compiler runs its tests (nomiPictureEnd)
-// and their report comes back with the run's end. It also draws a recorded
-// frame (the runner's still), as the page draws a block's picture before
+// TestTourWasmDrawsAndStops runs a game through the staged module as
+// run-worker.js runs a block that draws: nomiBuildPicture compiles it,
+// nomiDrawRunner's draw returns while the game waits for its next tick, each
+// frame it presents tells the page, and stop ends the game, after which
+// nomiPictureEnd runs its tests and their report comes back with the run's
+// end. It also draws a recorded frame (still), as the page draws a block's picture before
 // any run.
 func TestTourWasmDrawsAndStops(t *testing.T) {
 	if testing.Short() {
-		t.Skip("integration; loads a 25MB wasm under node; -short")
+		t.Skip("integration; loads the staged module under node; -short")
 	}
-	if stagedFileMissing(t, "nomi.wasm.gz") || stagedFileMissing(t, "nomi-draw.wasm.gz") || stagedFileMissing(t, "wasm_exec.js") {
+	if stagedFileMissing(t, "nomi-web.wasm.gz") {
 		return
 	}
 	node, err := exec.LookPath("node")
@@ -989,9 +648,9 @@ entry_points = ["main"]
 // lambda's `fn` answers with its keyword hover.
 func TestTourWasmHoversAcrossTabs(t *testing.T) {
 	if testing.Short() {
-		t.Skip("integration; loads a 25MB wasm under node; -short")
+		t.Skip("integration; loads the staged module under node; -short")
 	}
-	if stagedFileMissing(t, "nomi.wasm.gz") || stagedFileMissing(t, "wasm_exec.js") {
+	if stagedFileMissing(t, "nomi-web.wasm.gz") {
 		return
 	}
 	node, err := exec.LookPath("node")
@@ -1084,9 +743,9 @@ func TestTourWasmHoversAcrossTabs(t *testing.T) {
 // Each item's from and to are 0-based offsets into the cursor's line.
 func TestTourWasmCompletesInATab(t *testing.T) {
 	if testing.Short() {
-		t.Skip("integration; loads a 25MB wasm under node; -short")
+		t.Skip("integration; loads the staged module under node; -short")
 	}
-	if stagedFileMissing(t, "nomi.wasm.gz") || stagedFileMissing(t, "wasm_exec.js") {
+	if stagedFileMissing(t, "nomi-web.wasm.gz") {
 		return
 	}
 	node, err := exec.LookPath("node")
@@ -1186,15 +845,15 @@ func TestTourWasmCompletesInATab(t *testing.T) {
 // test file (sqlite_test.nomi: std/sql/testing's conformance suite, every
 // value read back, the constraint names) through the staged wasm, as the
 // page runs a block whose nomi.toml names sqlite: the driver's SQLite engine, a
-// WebAssembly module, run on Node's own engine by the browser build's
-// std::wasm, over the page's in-memory files. cmd/nomi's TestLibModules
+// WebAssembly module, run on Node's own engine by the page's std::wasm
+// (engine/webassembly.mjs), over the page's in-memory files. cmd/nomi's TestLibModules
 // runs the same file (lib/sql/sqlite/sqlite_test.nomi) natively, so the two
 // builds answer it alike.
 func TestTourWasmRunsTheSqliteDriversTests(t *testing.T) {
 	if testing.Short() {
-		t.Skip("integration; loads a 25MB wasm under node; -short")
+		t.Skip("integration; loads the staged module under node; -short")
 	}
-	if stagedFileMissing(t, "nomi.wasm.gz") || stagedFileMissing(t, "wasm_exec.js") {
+	if stagedFileMissing(t, "nomi-web.wasm.gz") {
 		return
 	}
 	node, err := exec.LookPath("node")
@@ -1239,18 +898,16 @@ func TestTourWasmRunsTheSqliteDriversTests(t *testing.T) {
 }
 
 // TestTourWasmRunsTestsUnderAVirtualClock runs, through the staged wasm,
-// tests in a `clock Clock.Virtual` group whose code crosses into Go that
-// calls JavaScript inside the group's bubble: a zone loaded by name, which
-// Go looks for in the file system first; a std::wasm import, which the
-// instance's code calls during the call, sleeping on the group's clock; and
-// the sqlite driver, whose engine is an embedded file read from the page's
-// files and a module whose imports its calls reach (rt package doc, "A
-// virtual-clock bubble on js/wasm").
+// tests in a `clock Clock.Virtual` group that reach the page's script: a
+// zone loaded by name; a std::wasm import, which the instance's code calls
+// during the call, sleeping on the group's clock; and the sqlite driver, whose
+// engine is an embedded file read from the page's files and a module whose
+// imports its calls reach.
 func TestTourWasmRunsTestsUnderAVirtualClock(t *testing.T) {
 	if testing.Short() {
-		t.Skip("integration; loads a 25MB wasm under node; -short")
+		t.Skip("integration; loads the staged module under node; -short")
 	}
-	if stagedFileMissing(t, "nomi.wasm.gz") || stagedFileMissing(t, "wasm_exec.js") {
+	if stagedFileMissing(t, "nomi-web.wasm.gz") {
 		return
 	}
 	node, err := exec.LookPath("node")
@@ -1457,7 +1114,7 @@ type nodeAnswer struct {
 	Name   string `json:"name"`
 	Output string `json:"output"`
 	Error  string `json:"error"`
-	// Stage is where the run failed, as cmd/nomi-wasm names it
+	// Stage is where the run failed, as the module names it
 	// ("compile", "run", "tests"), or "".
 	Stage string `json:"stage"`
 	// Ms is how long the block's nomiRun took, in milliseconds: the
@@ -1487,7 +1144,7 @@ type nodeAnswer struct {
 // runUnderNode loads the staged bundle in one node process and calls its
 // nomiRun for each probe, returning the answers in order.
 //
-// One process for the whole population: instantiating a 25MB wasm dominates
+// One process for the whole population: instantiating the module dominates
 // the cost, and the browser reuses one instance across runs too (see
 // run-worker.js), so this also matches how the tour actually drives it.
 func runUnderNode(t *testing.T, node string, probes any) []nodeAnswer {
@@ -1525,16 +1182,8 @@ func runUnderNode(t *testing.T, node string, probes any) []nodeAnswer {
 		// the one it was on.
 		t.Fatalf("node driver over %s failed: %v\nstderr:\n%s", staged, err, stderr.String())
 	}
-	// The driver's answers are the last line it writes. A line before it is
-	// the runtime's own report of a trap nobody waits for (rt.ReportFailure):
-	// Go's wasm_exec.js writes the process's standard error through
-	// console.log, so under node it arrives on this stream.
-	out := bytes.TrimRight(stdout.Bytes(), "\n")
-	if i := bytes.LastIndexByte(out, '\n'); i >= 0 {
-		out = out[i+1:]
-	}
 	var answers []nodeAnswer
-	if err := json.Unmarshal(out, &answers); err != nil {
+	if err := json.Unmarshal(stdout.Bytes(), &answers); err != nil {
 		t.Fatalf("decode driver output: %v\nstdout:\n%s\nstderr:\n%s", err, stdout.String(), stderr.String())
 	}
 	progress := regexp.MustCompile(`(?m)driver: .* \d+ ms\n`)
@@ -1544,54 +1193,24 @@ func runUnderNode(t *testing.T, node string, probes any) []nodeAnswer {
 	return answers
 }
 
-// nodeDriver is the JS host. It is the same three steps run-worker.js performs
-// — load wasm_exec.js, decompress and instantiate nomi.wasm.gz, go.run() to
-// register the globals, and for probes that draw the same for the drawing
-// runner, nomi-draw.wasm.gz; kept here rather than committed as a file so it
+// nodeDriver is the JS host. It loads the module as run-worker.js does, by the
+// staged engine/page.mjs; kept here rather than committed as a file so it
 // cannot drift from the test that uses it, and so the test needs nothing
 // staged but the bundle itself.
 const nodeDriver = `
 const fs = require("fs");
 const path = require("path");
 const zlib = require("zlib");
-const { webcrypto } = require("node:crypto");
-// wasm_exec.js aborts at load without globalThis.crypto, which browsers
-// provide natively and older node builds do not. internal/wasmsmoke's
-// harness documents the same hazard.
-if (!globalThis.crypto) globalThis.crypto = webcrypto;
+const { pathToFileURL } = require("node:url");
 const dir = process.argv[2];
-require(path.join(dir, "wasm_exec.js")); // sets globalThis.Go
-require(path.join(dir, "go-memfs.js")); // the worker's file system for Go, as run-worker.js loads it
-const go = new Go();
-// Stop-the-world collections, as run-worker.js runs the wasm: with
-// concurrent marking a run under a busy machine grows its heap past the
-// 1 GiB cap (run-worker.js says why).
-go.env = { GODEBUG: "gcstoptheworld=1" };
 (async () => {
-  const wasm = zlib.gunzipSync(fs.readFileSync(path.join(dir, "nomi.wasm.gz")));
-  const { instance } = await WebAssembly.instantiate(wasm, go.importObject);
-  go.run(instance); // registers nomiRun etc., then parks on select{}
-  if (typeof globalThis.nomiRun !== "function") {
-    throw new Error("nomi.wasm did not register nomiRun");
-  }
-  // The page's worker lowers the standard library before its first run's
-  // budget starts (nomiWarm); so does this harness, before it times a run.
+  const { install } = await import(pathToFileURL(path.join(dir, "engine/page.mjs")));
+  await install(zlib.gunzipSync(fs.readFileSync(path.join(dir, "nomi-web.wasm.gz"))));
+  // The page's worker has std ready before its first run's budget starts
+  // (nomiWarm); so does this harness, before it times a run.
   globalThis.nomiWarm();
   const probes = JSON.parse(fs.readFileSync(process.argv[3], "utf8"));
-  // The drawing runner, a second Go instance, loaded as run-worker.js
-  // loads it the first time a page draws: only for probes that draw.
-  let runner = null;
-  if (probes.some((p) => p.draw || p.still !== undefined)) {
-    const rgo = new Go();
-    rgo.env = { GODEBUG: "gcstoptheworld=1" };
-    const module = zlib.gunzipSync(fs.readFileSync(path.join(dir, "nomi-draw.wasm.gz")));
-    const loaded = await WebAssembly.instantiate(module, rgo.importObject);
-    rgo.run(loaded.instance);
-    runner = globalThis.nomiDrawRunner;
-    if (!runner || typeof runner.draw !== "function") {
-      throw new Error("nomi-draw.wasm did not register nomiDrawRunner");
-    }
-  }
+  const runner = globalThis.nomiDrawRunner;
   const answers = [];
   // A run's time is the lesser of its wall time and the process's CPU
   // time over it. On a loaded machine the wall time counts the time other
@@ -1626,7 +1245,7 @@ go.env = { GODEBUG: "gcstoptheworld=1" };
   }
   // A block that draws, run as run-worker.js runs one (a "draw" message's
   // pictures: nomiBuildPicture, the runner's draw, then nomiPictureEnd for
-  // each run that ends): the probe's program, and with p.draw.beside the
+  // a run that ends and has tests): the probe's program, and with p.draw.beside the
   // goal's program on a second picture on the same clock, as a goal
   // lesson whose goal moves runs them. It stops the pictures after the
   // probe's program draws p.draw.stopAfter frames and answers when every
@@ -1660,7 +1279,7 @@ go.env = { GODEBUG: "gcstoptheworld=1" };
         held[i] = tick;
         if (pictures.every((_, j) => held[j] === seekTo)) stop();
       };
-      // The compiler's image of each program; one that does not compile is
+      // The image of each program; one that does not compile is
       // the probe's answer.
       const built = [p.source, p.draw.beside].filter(Boolean).map((src) => globalThis.nomiBuildPicture(src));
       const failed = built.find((b) => !b.image);
@@ -1668,7 +1287,7 @@ go.env = { GODEBUG: "gcstoptheworld=1" };
         resolve({ name: p.name, output: failed.output, error: failed.error, stage: failed.stage || "" });
         return;
       }
-      const image = (b) => ({ image: b.image, files: b.files, dir: b.dir });
+      const image = (b) => ({ image: b.image });
       const pictures = [{
         ...image(built[0]), context: fakeContext(calls), goal: p.draw.goal, later: p.draw.later || "",
         page: {
@@ -1696,15 +1315,14 @@ go.env = { GODEBUG: "gcstoptheworld=1" };
             }
           },
           done(ran) {
-            // The runner releases the picture's functions with its end.
             stop();
             ends[0] = true;
-            // The compiler runs the tests once the runner's call has
-            // returned, as run-worker.js does.
+            // The tests run once the module's call has returned, as in
+            // run-worker.js.
             setTimeout(() => {
-              const r = globalThis.nomiPictureEnd(built[0].key, ran.output, ran.error);
+              const r = built[0].tests ? globalThis.nomiPictureEnd(built[0].key, ran.output, ran.error) : ran;
               result = {
-                name: p.name, output: r.output, error: r.error, stage: r.stage || "", frames, drawn: mainReturned, calls: calls.length,
+                name: p.name, output: r.output, error: r.error || "", stage: r.stage || "", frames, drawn: mainReturned, calls: calls.length,
               compares, frame: compared.frame || "", matches: !!compared.matches, difference: compared.difference || "",
                 tick: compared.tick || 0, held: held.map((t) => (t === undefined ? -1 : t)),
               };
@@ -1718,7 +1336,7 @@ go.env = { GODEBUG: "gcstoptheworld=1" };
           ...image(built[1]), context: fakeContext([]),
           page: {
             presented(tick) { shown(1, tick); }, drawn() {}, compared() {},
-            done(ran) { globalThis.nomiPictureEnd(built[1].key, ran.output, ran.error); ended(1); },
+            done() { ended(1); },
           },
         });
       }

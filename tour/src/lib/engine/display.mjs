@@ -22,6 +22,9 @@ function fit({ width, height }, stage) {
 
 /** Draws a frame on a context, the whole of its canvas. */
 export function draw(ctx, { stage, steps }) {
+  const none = steps.findIndex((step) => !Object.hasOwn(STEPS, step.is));
+  // The stage is the first line.
+  if (none >= 0) throw new Error(`line ${none + 2}: "${steps[none].is}" is no step`);
   const { width, height } = ctx.canvas;
   const { scale, x, y } = fit(ctx.canvas, stage);
   ctx.save();

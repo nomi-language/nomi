@@ -11,8 +11,8 @@ import (
 	"time"
 )
 
-// A JavaScript function that calls back before it returns, as the tour's
-// go-memfs.js answers Go's file calls, works from a virtual-clock bubble
+// A JavaScript function that calls back before it returns, as
+// cmd/nomi-wasm/go-memfs.js answers Go's file calls, works from a virtual-clock bubble
 // through OutsideBubble. Called from the bubble's goroutine directly, the
 // callback panics "goroutine is already bubbled".
 func TestOutsideBubble_ACallbackJavaScriptAnswersAtOnce(t *testing.T) {

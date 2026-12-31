@@ -16,8 +16,7 @@
 // The files are never written into the source tree, so a build with the
 // tag and no overlay fails to compile rather than embedding a stale bundle. The
 // bundle must come from the sources the build compiles;
-// scripts/build-tour-wasm.sh and scripts/release.sh write it just before
-// their builds.
+// scripts/release.sh writes it just before its builds.
 package main
 
 import (

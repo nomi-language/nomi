@@ -453,7 +453,8 @@ rows of the export that differ for it:
 - **A request from `std::http` stops the site's worker.** `nomiRun` holds the
   worker until the program ends, so the `fetch` that the request waits for
   never answers, and Go ends with `all goroutines are asleep - deadlock!`.
-  (`nomi-web` refuses the request and goes on.)
+  (`nomi-web` answers the request with an `Err`, a `Connect` whose reason
+  says that a program in a browser has no sockets, and goes on.)
 - **Inline values show `subtype literal`,** the name of the function that the
   compiler makes for a subtype's rule, and a type that a `case` names.
 

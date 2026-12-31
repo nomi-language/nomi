@@ -371,32 +371,11 @@ func sortedKeys(m map[string]bool) []string {
 	return out
 }
 
-// TestTourRunWorkerImportsAreExplicitlyRelative pins one defect. It is not
-// coverage of the class the defect belongs to, and it should not be read as
-// such.
-//
-// The class is "browser-only loading semantics that no host in this
-// repository exercises". run-worker.js is a classic Web Worker; the only
-// thing that ever executes its `importScripts` is a browser.
-// TestTourWasmAnswersTheTourBlocks loads the same staged bundle under node
-// and reaches nomi.wasm without going through importScripts at all. When
-// Chromium rejects `importScripts("wasm_exec.js")` as an invalid bare
-// specifier, every runnable block in the dev server and in the built dist
-// stops working, and every other test in the repository stays green. Covering the class
-// needs a browser, and a browser dependency is not worth it for a page with
-// one worker.
-//
-// What is worth it is making that one specifier unable to regress. The rule
-// is a real requirement rather than a photograph of the current text: a
-// worker's importScripts argument is resolved as a URL, and a bare word is
-// not a valid relative URL in Chromium.
-//
-// Comments are stripped first. run-worker.js explains the defect by quoting
-// it: `importScripts("wasm_exec.js")` appears in the explanatory comment two
-// lines above the fixed call, and a plain scan of the file text would report
-// that comment as the violation against a file that is correct. Stripping
-// first also removes the opposite error, where a fix commented out still
-// reads as present.
+// TestTourRunWorkerImportsAreExplicitlyRelative holds the import specifiers of
+// run-worker.js, which only a browser resolves: a module worker's specifier is
+// a URL, and a bare word is none, so with one no runnable block works while
+// every other test here stays green. Comments are stripped first, so an import
+// in one is neither a violation nor a pass.
 func TestTourRunWorkerImportsAreExplicitlyRelative(t *testing.T) {
 	const worker = "../tour/src/lib/run-worker.js"
 	raw, err := os.ReadFile(worker)
@@ -404,32 +383,14 @@ func TestTourRunWorkerImportsAreExplicitlyRelative(t *testing.T) {
 		t.Fatalf("reading %s: %v", worker, err)
 	}
 	src := stripJSComments(string(raw))
-	calls := regexp.MustCompile(`importScripts\(\s*"([^"]*)"`).FindAllStringSubmatch(src, -1)
-	if len(calls) == 0 {
-		t.Fatalf("%s has no importScripts call outside its comments. If the worker stopped being a classic worker this test is obsolete; delete it deliberately rather than leaving it matching nothing.", worker)
+	imports := regexp.MustCompile(`(?m)^import\b[^"]*"([^"]*)"`).FindAllStringSubmatch(src, -1)
+	if len(imports) == 0 {
+		t.Fatalf("%s imports nothing, so this test holds nothing", worker)
 	}
-	bad := 0
-	for _, c := range calls {
-		spec := c[1]
-		if strings.HasPrefix(spec, "./") || strings.HasPrefix(spec, "../") || strings.HasPrefix(spec, "/") || strings.Contains(spec, "://") {
-			continue
+	for _, m := range imports {
+		if spec := m[1]; !strings.HasPrefix(spec, "./") && !strings.HasPrefix(spec, "../") {
+			t.Errorf(`%s imports the bare specifier %q, which a browser rejects. Write it as "./%s".`, worker, spec, spec)
 		}
-		bad++
-		t.Errorf(`WORKER IMPORT IS A BARE SPECIFIER.
-
-  %s: importScripts(%q)
-
-Chromium resolves this argument as a URL and rejects a bare word:
-`+"`SyntaxError: The URL '%s' is invalid`"+`. The worker then fails to load and
-every runnable tour block shows "worker error:" instead of its output, in the
-dev server and in the built dist alike. Nothing else in this repository can
-see it: the bundle tests load the same files under node, which never goes
-through importScripts.
-
-Fix: write it as "./%s".`, worker, spec, spec, spec)
-	}
-	if bad == 0 {
-		t.Logf("%d importScripts specifier(s) in %s, all explicitly relative", len(calls), filepath.Base(worker))
 	}
 }
 

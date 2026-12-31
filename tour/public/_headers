@@ -20,7 +20,7 @@
 #   `<script type="module" src="/nomi/tour-client.mjs">`, so it is covered by
 #   `'self'`. The bodies carry no per-page or content-hashed text, so the
 #   nine hashes cover all 69 pages.
-# - `script-src 'wasm-unsafe-eval'` is required by the Go interpreter wasm,
+# - `script-src 'wasm-unsafe-eval'` is required by the Nomi wasm,
 #   the modules a program runs with std::wasm (compiled in the worker by
 #   the browser's engine), the tree-sitter wasm, and Pagefind's search wasm. `'unsafe-eval'` is NOT
 #   required: the only `eval` in the vendored `web-tree-sitter.js` is
@@ -48,8 +48,8 @@
 # - `connect-src 'self'` blocks data exfiltration if the worker or wasm
 #   ever fetches an attacker URL. The only legitimate fetches are
 #   same-origin loads of /nomi/*.{wasm,js,scm,mjs}, the analyzer answers,
-#   program images and large still lists the build staged
-#   (/nomi/sem/*.json, /nomi/image/*.gz, /nomi/still/*.json) and Pagefind's
+#   large still lists and large sounds the build staged
+#   (/nomi/sem/*.json, /nomi/still/*.json, /nomi/sound/*.json) and Pagefind's
 #   index fragments.
 # - `base-uri 'none'`, `form-action 'none'`, `frame-src 'none'`: the build
 #   contains zero <base>, <form>, <iframe>, <object> and <embed> elements
@@ -60,19 +60,19 @@
 #   embed iframes), expand the relevant directive.
 #
 # What a visitor's program can reach, audited 2026-09-29 (roadmap "Tour
-# public-deployment hardening"): nothing outside its worker. The stdlib has no
-# networking module, and io.read_file/io.write_file are refused by the browser
-# build itself (internal/stdio/file_browser.go, held by cmd/nomi-wasm's
-# browser_build_test.go), so `connect-src 'self'` is a second wall rather
-# than the only one. The wasm's memory is capped at 1 GiB
-# (internal/wasmmem) and the page kills a run after 6 s.
+# public-deployment hardening"): nothing outside its worker. The module imports
+# WASI alone, which src/lib/engine/wasi.mjs answers from memory: it has no
+# socket, no process and no file but those of the block, so `connect-src
+# 'self'` is a second wall rather than the only one. The wasm's memory is
+# capped at 1 GiB (scripts/build-tour-wasm.sh) and the page kills a run after
+# 6 s.
 #
 # The other headers:
 # - `frame-ancestors 'none'` plus `X-Frame-Options: DENY` for browsers that
 #   predate CSP 2: the tour has no reason to be framed, and editable code
 #   boxes are a clickjacking target.
 # - `Cross-Origin-Resource-Policy: same-origin`: no other site may embed the
-#   Nomi wasm (nomi.wasm.gz) or any other asset. Every fetch the site makes is
+#   Nomi wasm (nomi-web.wasm.gz) or any other asset. Every fetch the site makes is
 #   same-origin, so nothing here is affected.
 # - `Cross-Origin-Opener-Policy: same-origin` severs window.opener from
 #   cross-origin openers. COEP is deliberately NOT set: `require-corp` would

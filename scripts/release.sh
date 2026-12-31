@@ -145,8 +145,8 @@ wasip1_reactor="nomi-vm-reactor:./cmd/nomi-vm-reactor"
 wasip1_reactor_nonet="nomi-vm-reactor-nonet:./cmd/nomi-vm-reactor"
 
 # The binaries, the runners first, since `nomi` carries them. `nomi-wasm`
-# and `nomi-docgen` are deliberately absent: nomi-wasm is a browser artifact
-# built by scripts/build-tour-wasm.sh for the tour, and nomi-docgen
+# and `nomi-docgen` are deliberately absent: nomi-wasm is a module for a
+# browser, and nomi-docgen
 # generates reference pages at build time and is never installed by a user.
 binaries=(
 	"nomi-vm:./cmd/nomi-vm"

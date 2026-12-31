@@ -487,8 +487,8 @@ function staticView(pre, code, sections, record, frame, lesson, seconds = null) 
   const shown = shownFile(sections, first);
   code.children = [...view(shown.before), text(shown.text), ...view(shown.after)];
   // A frame block's pre stays marked too, and so does one that draws or
-  // sounds: prehighlight.mjs mutes the frame of the file it shows, stages
-  // the image of a program that draws, and the voices of one that sounds.
+  // sounds: prehighlight.mjs mutes the frame of the file it shows, and stages
+  // the voices of one that sounds.
   pre.properties = {
     className: "nomi-tour nomi-code-nomi",
     ...(data.dataNomiFramed ? { dataNomiFramed: "1" } : {}),
@@ -691,8 +691,7 @@ export default function rehypeShiki() {
             // the wrapper carries as data-nomi-goal, and a goal that moves
             // its later frame, carried as data-nomi-goal-later. The page
             // plays a goal that moves on the goal's picture, so its block
-            // is marked data-nomi-draws, for prehighlight.mjs to stage its
-            // image.
+            // is marked data-nomi-draws.
             code.properties = { ...(code.properties || {}), className: ["language-nomi"] };
             setCodeLabel(child, "Nomi");
             if (framedLesson) child.properties = { ...(child.properties || {}), dataNomiFramed: "1" };

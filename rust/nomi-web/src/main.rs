@@ -14,6 +14,8 @@
 //!
 //! # The page's script
 //!
+//! `tour/src/lib/engine` has it:
+//!
 //! - `page.mjs` has the functions that the site's worker calls, with the names
 //!   and the answers of cmd/nomi-wasm and cmd/nomi-draw.
 //! - `module.mjs` asks the module, and `wasi.mjs` has the calls of WASI, with
@@ -34,9 +36,10 @@
 //!
 //! # What there is not
 //!
-//! There are no sockets, no processes and no threads: a wait of the program's holds up the
-//! worker that the module is in, but for a picture's, which the page's script
-//! steps ([`picture`]).
+//! There are no sockets and no processes, and a program that asks for one gets
+//! an `Err`. There are no threads: a wait of the program's holds up the worker
+//! that the module is in, but for a picture's, which the page's script steps
+//! ([`picture`]).
 mod block;
 mod editor;
 mod format;

@@ -1,4 +1,4 @@
-// Command nomi-draw is the tour's drawing runner: the small WebAssembly
+// Command nomi-draw is a drawing runner for the tour: the small WebAssembly
 // module that runs a block's programs that draw on the page's canvases,
 // and those that hand the page one sound (std::sound's `play`), which it
 // passes on to the page as the program hands it over.
@@ -8,7 +8,7 @@
 //	nomiDrawRunner.draw(pictures) -> [{ key, pointer, button, ... }, ...] // start a block's pictures (draw.go)
 //	nomiDrawRunner.still(context, frame) -> string (error)             // draw a recorded frame
 //
-// The page's worker (tour/src/lib/run-worker.js) holds two Go instances.
+// A worker holds two Go instances.
 // The compiler (cmd/nomi-wasm) checks, lowers and runs every block, and
 // holds the stdlib's analysis and lowering, about 300 MB of heap. A js/wasm
 // program has one thread, so a program that drew there and allocated as it
@@ -21,9 +21,8 @@
 //
 // The worker loads it the first time a page draws, so a page that is only
 // read never fetches it. A page draws a recorded frame from a list of what
-// still did to draw it, which the site's build records by calling still
-// under Node on a context that keeps each call (tour/prehighlight.mjs);
-// the worker calls still itself only for a frame with no list, as under
+// still did to draw it, which a build records by calling still
+// under Node on a context that keeps each call; the worker calls still itself only for a frame with no list, as under
 // the dev server. For each picture
 // the compiler compiles the block to the image `nomi build` would append
 // to a runner (its nomiBuildPicture, vmhost.Program.RunImage) and hands it
@@ -37,6 +36,6 @@
 //
 //	GOOS=js GOARCH=wasm go build -o nomi-draw.wasm ./cmd/nomi-draw
 //
-// scripts/build-tour-wasm.sh builds it so, and stages it gzipped beside
-// the compiler's module as nomi-draw.wasm.gz.
+// The tour runs the Rust module (rust/nomi-web), which draws too, and not
+// this one, whose answers the Rust one's are compared with.
 package main
