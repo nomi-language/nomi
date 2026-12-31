@@ -574,7 +574,7 @@ fn allowed(
 pub fn effect_problem(name: &str) -> Option<&'static str> {
     if name.starts_with("host:") {
         return Some(
-            "names a function an embedding Go program supplies, which only that program can allow",
+            "names a function the host that loads the program supplies, which only that host can allow",
         );
     }
     let module = name.strip_prefix("std::").unwrap_or_default();
