@@ -820,7 +820,7 @@ impl Infer {
 
     /// Whether what a type parameter was solved as implements what the
     /// parameter asks for.
-    fn meets_bounds(&mut self, program: &mut Program, var: TypeId) -> bool {
+    pub(crate) fn meets_bounds(&mut self, program: &mut Program, var: TypeId) -> bool {
         let TypeKind::Var(id) = *program.types.kind(var) else {
             return true;
         };
@@ -830,8 +830,22 @@ impl Infer {
             let Some((interface, _)) = program.as_interface(bound) else {
                 return true;
             };
-            self.implements(program, ty, interface, &mut Vec::new())
+            self.meets(program, ty, interface, &mut Vec::new())
         })
+    }
+
+    /// Whether `ty` is what a bound of `interface` asks for: it implements it,
+    /// or has it by its shape, which makes no value of the interface.
+    fn meets(
+        &mut self,
+        program: &mut Program,
+        ty: TypeId,
+        interface: DeclId,
+        trying: &mut Vec<TypeId>,
+    ) -> bool {
+        let named = !matches!(program.types.kind(ty), TypeKind::Param(_));
+        self.implements(program, ty, interface, trying)
+            || named && program.has_by_shape(ty, program.known.item(interface))
     }
 
     fn parts_do(&mut self, program: &mut Program, parts: Needs, trying: &mut Vec<TypeId>) -> bool {
@@ -881,9 +895,11 @@ impl Infer {
             return false;
         };
         program.demanded.insert((decl, interface));
-        let ids = program.answers.get(&(decl, interface)).cloned();
+        let Some(ids) = program.answers.get(&(decl, interface)).cloned() else {
+            return false;
+        };
         trying.push(ty);
-        let found = ids.unwrap_or_default().into_iter().any(|id| {
+        let found = ids.into_iter().any(|id| {
             let Some(head) = program.head(id).cloned() else {
                 return true;
             };
@@ -896,8 +912,8 @@ impl Infer {
                 let solved = self.resolved(program, var);
                 for bound in program.types.params[param].bounds.clone() {
                     let asked = program.as_interface(bound);
-                    is_for = is_for
-                        && asked.is_none_or(|x| self.implements(program, solved, x.0, trying));
+                    is_for =
+                        is_for && asked.is_none_or(|x| self.meets(program, solved, x.0, trying));
                 }
             }
             self.rollback(before);

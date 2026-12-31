@@ -958,10 +958,26 @@ impl<'a> Scoping<'a> {
             true => self.type_named(scope, written).is_some(),
             false => name.is_some_and(|x| self.program.lookup(scope, x).is_some()),
         };
+        let module = ITEMS.iter().find(|x| x.0 == item).map_or("", |x| x.1);
+        let named = self.type_named(scope, written);
+        let named = named.filter(|&x| self.program.decls[x].kind == DeclKind::Interface);
+        let other = named.filter(|&x| self.program.known.get(item) != Some(x));
+        if let (Some(other), Some(receiver)) = (other, receiver) {
+            let home = self.program.decls[other].file;
+            let home = &self.program.files[home].module;
+            let problem = Problem::DerivedOther {
+                written: spelled(written).into(),
+                ty: self.program.decls[receiver].name,
+                home: (self.program.decls[other].file != file)
+                    .then(|| home.replace('/', "::").into()),
+                name: known_name(item).into(),
+                std: module.replace('/', "::").into(),
+            };
+            return self.report(file, written.head.pos, 0, problem);
+        }
         if seen || item == Item::Debug && !qualified {
             return;
         }
-        let module = ITEMS.iter().find(|x| x.0 == item).map_or("", |x| x.1);
         let mut import = module.replace('/', "::");
         if !qualified {
             import = format!("{import}.{}", known_name(item));
@@ -1276,16 +1292,17 @@ impl<'a> Scoping<'a> {
                 pos: import.head.pos,
             });
         }
+        let binds = self.takes_module(file, scope, name, pos, target, spelled);
+        if binds {
+            self.set(scope, name, pos, target, Visibility::Internal);
+        }
         self.program.files[file].imported.push(ImportedName {
             name,
             pos,
             listed: None,
-            target,
+            target: if binds { target } else { Target::Unresolved },
             visibility: Visibility::Internal,
         });
-        if self.takes_module(file, scope, name, pos, target, spelled) {
-            self.set(scope, name, pos, target, Visibility::Internal);
-        }
         // `fs::testing` below an import of `fs` names the file under that
         // path. One that names no file stays unbound, and each use reports it.
         for used in &import.stmt.path_uses {
@@ -1504,6 +1521,13 @@ impl<'a> Scoping<'a> {
                         };
                         self.report(file, node.head.pos, 0, problem);
                     }
+                }
+                Some(Target::Module(of)) if owners.is_empty() && of != home => {
+                    let problem = Problem::ImportedFile {
+                        name: written.into(),
+                        module: path.join("::").into(),
+                    };
+                    self.report(file, node.head.pos, 0, problem);
                 }
                 Some(_) => {}
                 None => {

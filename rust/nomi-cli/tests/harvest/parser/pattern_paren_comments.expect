@@ -68,7 +68,7 @@ C TestPatternParenComments_AreRecordedAtEveryPatternSite@0c74c092
 A check main.nomi
 E 1
 N 0
-H 26d312a86acedde1e5a6521afdf1b34d7c773a6098b6440cdf3f7f07e1c31654
+H 8bca8a1b006a8ef189a291b58c7188a16a558f646fb5e9872a42a35edcd223e0
 S -- main.nomi 42 --
 S fn f()
 S     (Pair(a, b) // c
@@ -96,12 +96,13 @@ T  --> main.nomi:3:9
 T   |
 T 3 |     ) = p
 T   |         ^
+T   = help: did you mean 'f'?
 T
 C TestPatternParenComments_AreRecordedAtEveryPatternSite@0d590cb0
 A check main.nomi
 E 1
 N 0
-H 1d65431e554ada66c01aea2a207efae76bc52b34a678ab104599478c6250c34e
+H ee5f099467a5d7eb3005239d363d946fafaf373d2b28dc076a3940e2da0fc6bb
 S -- main.nomi 56 --
 S fn f()
 S     b = o is ( // c
@@ -122,6 +123,7 @@ T  --> main.nomi:2:9
 T   |
 T 2 |     b = o is ( // c
 T   |         ^
+T   = help: did you mean 'f'?
 T
 C TestPatternParenComments_AreRecordedAtEveryPatternSite@1ebc21f3
 A check main.nomi
@@ -216,7 +218,7 @@ C TestPatternParenComments_AreRecordedAtEveryPatternSite@32cca429
 A check main.nomi
 E 1
 N 0
-H c15b0aa8775d4c82bd3d1153eed5e7a1e04a45bb038246060ba441b9eac99c60
+H 39cbfff8c4f36d857621131b9c138d8a44119e7d46533ac903bddd96215bbd9a
 S -- main.nomi 41 --
 S fn f()
 S     b = o is (None // c
@@ -237,6 +239,7 @@ T  --> main.nomi:2:9
 T   |
 T 2 |     b = o is (None // c
 T   |         ^
+T   = help: did you mean 'f'?
 T
 C TestPatternParenComments_AreRecordedAtEveryPatternSite@32da9b0e
 A check main.nomi
@@ -263,7 +266,7 @@ C TestPatternParenComments_AreRecordedAtEveryPatternSite@3e8454eb
 A check main.nomi
 E 1
 N 0
-H c291611d33e9e69553f4b31f5f7b959e32aea1be21ed44d2eb816579d9626357
+H f09f373b0061b5fc99730979ad5ec115e7c01986298a2beb32ce3f98620f1543
 S -- main.nomi 42 --
 S fn f()
 S     {x: (m // c
@@ -291,12 +294,13 @@ T  --> main.nomi:3:14
 T   |
 T 3 |     ), y:} = p
 T   |              ^
+T   = help: did you mean 'f'?
 T
 C TestPatternParenComments_AreRecordedAtEveryPatternSite@53394776
 A check main.nomi
 E 1
 N 0
-H 790bc7ab1a83dee156dbdeef6c5d499a16710dc4c8934c630a8da747dc1de84d
+H 70cc8743f79904b364ed5b81853350b6ea8d2da710b56b2a8f5a701574ba4b8c
 S -- main.nomi 33 --
 S fn f()
 S     (a // c
@@ -317,6 +321,7 @@ T  --> main.nomi:3:9
 T   |
 T 3 |     ) = p
 T   |         ^
+T   = help: did you mean 'f'?
 T
 C TestPatternParenComments_AreRecordedAtEveryPatternSite@566fed96
 A check main.nomi
@@ -362,7 +367,7 @@ C TestPatternParenComments_AreRecordedAtEveryPatternSite@5b79c41f
 A check main.nomi
 E 1
 N 0
-H ff589759867842aac5a48f92c190e2fe605c802904482792697714157f23eee0
+H 228e7fa2f89f7a7d1442e27e2d7e6c19f7a22fd3ef561ae74dc351e8a2c61839
 S -- main.nomi 50 --
 S fn f()
 S     ((a // c
@@ -391,6 +396,7 @@ T  --> main.nomi:4:11
 T   |
 T 4 |     b)) = p
 T   |           ^
+T   = help: did you mean 'f'?
 T
 C TestPatternParenComments_AreRecordedAtEveryPatternSite@602a0c02
 A check main.nomi
@@ -470,7 +476,7 @@ C TestPatternParenComments_AreRecordedAtEveryPatternSite@6c1a3dc8
 A check main.nomi
 E 1
 N 0
-H 4a9ed076611dffce63f49f5c78f4bf7ea00f62f7139a1762e5683a8ef89cf7ab
+H ff60844718d7a0ca6e6401d8482f8f5eeaf5df0f88264f7f0b115f11a8707a6b
 S -- main.nomi 45 --
 S fn f()
 S     ((a // c
@@ -491,6 +497,7 @@ T  --> main.nomi:3:13
 T   |
 T 3 |     ), 2) = p else 0
 T   |             ^
+T   = help: did you mean 'f'?
 T
 T error: this pattern has no single payload a fallback could stand in for; every path through `else` must return, break or continue
 T  --> main.nomi:3:20
@@ -581,7 +588,7 @@ C TestPatternParenComments_AreRecordedAtEveryPatternSite@7fbba719
 A check main.nomi
 E 1
 N 0
-H d17b2accb2e704a199f0f82e357f2de96e19faff3a2bb348e6c2810789d63181
+H 6a9829a0a53485eeb27c8af6f9a684d40722a9037f2a829b14ad27c76de4fa2c
 S -- main.nomi 113 --
 S fn f()
 S     if b then
@@ -608,6 +615,7 @@ T  --> main.nomi:5:9
 T   |
 T 5 |     ) = o then
 T   |         ^
+T   = help: did you mean 'f'?
 T
 T error: return type mismatch: expected Unit, got Int
 T  --> main.nomi:1:4
@@ -709,7 +717,7 @@ C TestPatternParenComments_AreRecordedAtEveryPatternSite@cb9482c2
 A check main.nomi
 E 1
 N 0
-H c6ea72961afec51aea5aa5e18c3e7a30dfe96c67d0debca0b7157df811de9e2d
+H d62ca42bc08d7451cb446d29b9aad9a9cb88f914b6711faab24f02a4782e7900
 S -- main.nomi 38 --
 S fn f()
 S     ((_ // c
@@ -730,6 +738,7 @@ T  --> main.nomi:3:13
 T   |
 T 3 |     ), b) = p
 T   |             ^
+T   = help: did you mean 'f'?
 T
 C TestPatternParenComments_AreRecordedAtEveryPatternSite@d0e23159
 A check main.nomi
@@ -907,7 +916,7 @@ C TestPatternParenComments_AreRecordedAtEveryPatternSite@dfd8df40
 A check main.nomi
 E 1
 N 0
-H 18c3020f721481545ebb527bb877234a6a856021cdb1c24cb0ac7a2017512980
+H e6d6ee1ae95fa35263c4870ae1e81a92334f04824b9341e5023a656012ab5dff
 S -- main.nomi 46 --
 S fn f()
 S     (Some(n) // c
@@ -928,6 +937,7 @@ T  --> main.nomi:3:9
 T   |
 T 3 |     ) = o else 0
 T   |         ^
+T   = help: did you mean 'f'?
 T
 T error: this pattern has no single payload a fallback could stand in for; every path through `else` must return, break or continue
 T  --> main.nomi:3:16
@@ -1145,7 +1155,7 @@ C TestPatternParenComments_AreRecordedForNothingElse@1fb7a6e9
 A check main.nomi
 E 1
 N 0
-H 2fe3e87df455567a413f37c2074ed31cb67fba48ad9cfaa936cee697046c59ee
+H 06cba1f37eb3f4a243b4f4053e2e40b7f71f8a585d07bb595e1ca2ba35a0f2d6
 S -- main.nomi 46 --
 S fn f()
 S     ( // c
@@ -1174,6 +1184,7 @@ T  --> main.nomi:4:9
 T   |
 T 4 |     ) = p
 T   |         ^
+T   = help: did you mean 'f'?
 T
 C TestPatternParenComments_AreRecordedForNothingElse@7cc12331
 A check main.nomi
@@ -1254,7 +1265,7 @@ C TestPatternParenComments_AreRecordedForNothingElse@a589077e
 A check main.nomi
 E 1
 N 0
-H a70ae03fccb6ba4c03c4cfce2710525f8657c1d385e7843cea48193e54e79446
+H d660003c02d3c72f657196bcc9f11e0d86b30fa9a2ca7aa57f4856920ae6c893
 S -- main.nomi 39 --
 S fn f()
 S     {x: m, // c
@@ -1282,6 +1293,7 @@ T  --> main.nomi:3:11
 T   |
 T 3 |     y:} = p
 T   |           ^
+T   = help: did you mean 'f'?
 T
 C TestPatternParenComments_AreRecordedForNothingElse@b4999d46
 A check main.nomi
@@ -1386,7 +1398,7 @@ C TestPatternParenComments_AreRecordedForNothingElse@ffe7d628
 A check main.nomi
 E 1
 N 0
-H 70b3627a800c7340f3bbf3c0f7cd90d7d552608d9e682999883764d24d5fb50f
+H 27b91643cbe27cd00cdd97cc7b44d72603bb9ffa8897a57ca8a93724bc5962b0
 S -- main.nomi 139 --
 S fn f()
 S     case o
@@ -1453,6 +1465,7 @@ T  --> main.nomi:6:18
 T   |
 T 6 |     ((a), (b)) = p
 T   |                  ^
+T   = help: did you mean 'f'?
 T
 T error: undefined variable 'q'
 T  --> main.nomi:7:16

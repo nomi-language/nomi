@@ -6,7 +6,7 @@
 //! are equal: `0xFF` and `255`, `1.0` and `1.00`. A variant of an enum that
 //! says itself what is equal is no constant.
 
-use nomi_syntax::ast::{ListLit, ListPattern, MapLit, MapPattern, Node, NodeKind, TypeExpr};
+use nomi_syntax::ast::{Head, ListLit, ListPattern, MapLit, MapPattern, Node, NodeKind, TypeExpr};
 
 use crate::arena::{DeclId, TypeId};
 use crate::body::literal::literal_form;
@@ -83,7 +83,10 @@ impl<'a> Rules<'_, 'a> {
                 (Collection::MapPattern, keys.collect())
             } else if let Some(x) = at.cast::<ListLit>().filter(|x| is_set(&x.type_name)) {
                 (Collection::Set, x.items.iter().collect())
-            } else if let Some(x) = at.cast::<ListPattern>().filter(|x| is_set(&x.type_name)) {
+            } else if let Some(x) = at
+                .cast::<ListPattern>()
+                .filter(|_| self.takes_set(at.head()))
+            {
                 (Collection::SetPattern, x.heads.iter().collect())
             } else {
                 return;
@@ -107,6 +110,13 @@ impl<'a> Rules<'_, 'a> {
             let found = found.beside(self.file, first, Beside::FirstGiven);
             self.declared.program.diagnostics.push(found);
         }
+    }
+
+    /// Whether the pattern at `head` takes a set apart.
+    fn takes_set(&self, head: Option<&Head>) -> bool {
+        let patterns = &self.program().elaboration.patterns;
+        let of = head.and_then(|x| patterns.get(&(self.file, x.id)));
+        of.is_some_and(|x| self.program().is_item(x.ty, Item::Set))
     }
 
     fn constant(&self, node: &Node) -> Option<Constant> {

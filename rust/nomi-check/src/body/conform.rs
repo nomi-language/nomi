@@ -256,9 +256,17 @@ impl<'a> Checker<'_, 'a> {
             let on_self = is_self(self, member.params[i]);
             if !on_self {
                 self.named_alike(of, decl, &member, i, &written[i]);
-                if !self.matches(want, have, &vars, &own) {
+                let differs = !self.matches(want, have, &vars, &own);
+                // What the interface's caller gives goes in as a `have`.
+                let narrows = self.narrower(have, want).filter(|_| !differs);
+                if differs || narrows.is_some() {
                     let want = shown.params[i];
-                    let how = Nonconformity::Param { at, have, want };
+                    let how = Nonconformity::Param {
+                        at,
+                        have,
+                        want,
+                        narrows,
+                    };
                     self.unlike_asked(of, (pos, decl), &member, how);
                 }
             } else if !self.attempt(Mode::Strict, of.head.receiver, have) {
@@ -273,9 +281,15 @@ impl<'a> Checker<'_, 'a> {
             true => self.unit(),
             false => has.ret,
         };
-        if !self.matches(asked.ret, have, &vars, &own) {
+        let differs = !self.matches(asked.ret, have, &vars, &own);
+        let narrows = self.narrower(asked.ret, have).filter(|_| !differs);
+        if differs || narrows.is_some() {
             let want = shown.ret;
-            let how = Nonconformity::Return { have, want };
+            let how = Nonconformity::Return {
+                have,
+                want,
+                narrows,
+            };
             self.unlike_asked(of, (pos, decl), &member, how);
         }
         let stands = member.type_params.iter().zip(&vars);
@@ -319,7 +333,7 @@ impl<'a> Checker<'_, 'a> {
         let fits = self.unify(Mode::Same, want, have) && {
             let mut seen = Vec::new();
             vars.iter().all(|&var| {
-                if self.unsolved(Some(var)) {
+                if self.open(var) {
                     return true;
                 }
                 let of = self.stands_for(var, own);

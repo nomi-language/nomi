@@ -44,8 +44,8 @@ impl Program {
     /// What runs when `member`, a function of an interface, is called for a
     /// value of `ty`. `args` are the interface's arguments, or its first
     /// ones, and may have a subtype's base for the subtype. No type may hold
-    /// a parameter. None when the type has no impl, or two that differ in the
-    /// subtype.
+    /// a parameter. None when the type has no impl, one whose bounds it does
+    /// not meet, or two that differ in the subtype.
     pub fn answer(&mut self, member: DeclId, args: &[TypeId], ty: TypeId) -> Option<Runs> {
         self.answer_exactly(member, args, ty).or_else(|| {
             let args = self.unerased(member, args, ty)?;
@@ -107,6 +107,9 @@ impl Program {
         infer
             .take_answer(self, Mode::Same, &found, &through.args)
             .ok()?;
+        if !found.vars.iter().all(|&x| infer.meets_bounds(self, x)) {
+            return None;
+        }
         let decl = self.runs(by, member);
         let of: Vec<(ParamId, TypeId)> = match decl == member {
             true => {

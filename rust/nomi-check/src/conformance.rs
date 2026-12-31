@@ -38,14 +38,18 @@ pub enum Nonconformity {
         have: TypeId,
         want: TypeId,
     },
+    /// `narrows` is an enum that would have to be a type it embeds, with that
+    /// type, where that is all that differs.
     Param {
         at: usize,
         have: TypeId,
         want: TypeId,
+        narrows: Option<(TypeId, TypeId)>,
     },
     Return {
         have: TypeId,
         want: TypeId,
+        narrows: Option<(TypeId, TypeId)>,
     },
     /// One that asks more of a type parameter than the interface does.
     Asks {
@@ -85,6 +89,14 @@ impl Nonconforming {
         let all = |of: &[TypeId]| {
             let of: Vec<String> = of.iter().map(|&x| program.display(x)).collect();
             of.join(" and ")
+        };
+        let but_narrows = |narrows: &Option<(TypeId, TypeId)>| match *narrows {
+            Some((whole, part)) => format!(
+                ", and {} may hold a variant other than {}",
+                program.display(whole),
+                program.display(part)
+            ),
+            None => String::new(),
         };
         match &self.how {
             Nonconformity::Extra => format!(
@@ -129,18 +141,29 @@ impl Nonconforming {
                      for `self`, which this block implements for {want}"
                 )
             }
-            Nonconformity::Param { at, have, want } => {
+            Nonconformity::Param {
+                at,
+                have,
+                want,
+                narrows,
+            } => {
+                let but = but_narrows(narrows);
                 let (have, want) = program.display_both(*have, *want);
                 format!(
                     "impl function '{function}': parameter {at} has type {have}, but interface \
-                     '{interface}' declares {want}"
+                     '{interface}' declares {want}{but}"
                 )
             }
-            Nonconformity::Return { have, want } => {
+            Nonconformity::Return {
+                have,
+                want,
+                narrows,
+            } => {
+                let but = but_narrows(narrows);
                 let (have, want) = program.display_both(*have, *want);
                 format!(
                     "impl function '{function}': return type {have} does not match interface \
-                     '{interface}' return type {want}"
+                     '{interface}' return type {want}{but}"
                 )
             }
             Nonconformity::Asks {

@@ -66,7 +66,7 @@ C TestMark_AfterAnExpressionIsAnErrorWithAFix@12955626
 A check main.nomi
 E 1
 N 0
-H 1113052268de33b2fe2c9bae54257fe6c995f1a652057f83089f0e031454cdd6
+H 60077b5f8021e0b97d0094efd881298113caff2affe25ee423c382397b49f437
 S -- main.nomi 46 --
 S fn f() -> Option<Int>
 S     x = must y == z
@@ -86,12 +86,14 @@ T  --> main.nomi:2:14
 T   |
 T 2 |     x = must y == z
 T   |              ^
+T   = help: did you mean 'f'?
 T
 T error: undefined variable 'z'
 T  --> main.nomi:2:19
 T   |
 T 2 |     x = must y == z
 T   |                   ^
+T   = help: did you mean 'f'?
 T
 T error: return type mismatch: expected Option<Int>, got Unit
 T  --> main.nomi:2:5
@@ -104,7 +106,7 @@ C TestMark_AfterAnExpressionIsAnErrorWithAFix@1ef5b545
 A check main.nomi
 E 1
 N 0
-H 0b115c3d56f45f0044709b985ccfcbbd2ccc9f5da02d8c6b282ddfb23cccb392
+H 3beb3ee9ef867c65d98188ef200cc7a90015ee15befd54ad6abfbc00ef7a7116
 S -- main.nomi 51 --
 S fn f() -> Option<Int>
 S     x = s |> try parse()
@@ -131,6 +133,7 @@ T  --> main.nomi:2:9
 T   |
 T 2 |     x = s |> try parse()
 T   |         ^
+T   = help: did you mean 'f'?
 T
 T error: return type mismatch: expected Option<Int>, got Unit
 T  --> main.nomi:2:5
@@ -243,7 +246,7 @@ C TestMark_AfterAnExpressionIsAnErrorWithAFix@3d4fac2c
 A check main.nomi
 E 1
 N 0
-H a27c3c8388cc86f33f6fbca7e956a87fecf79db2857d8bd05fdafebe34f03d7d
+H d82e4598d76240878d1c5876e3499a8bf9780e070c6b535657439a969365842e
 S -- main.nomi 48 --
 S fn f() -> Option<Int>
 S     x = must parse(s)
@@ -270,6 +273,7 @@ T  --> main.nomi:2:20
 T   |
 T 2 |     x = must parse(s)
 T   |                    ^
+T   = help: did you mean 'f'?
 T
 T error: return type mismatch: expected Option<Int>, got Unit
 T  --> main.nomi:2:5
@@ -308,7 +312,7 @@ C TestMark_AfterAnExpressionIsAnErrorWithAFix@4713de1d
 A check main.nomi
 E 1
 N 0
-H 1de88364d6e524dbf168a48d0a7ebcf0d94edd14aea67f2e5b95f764e24f4f3f
+H 9d03715f0425bf008c32d6b2455fa455b3c93338925155ebf86f8fd4c2f9ed75
 S -- main.nomi 47 --
 S fn f() -> Option<Int>
 S     x = try parse(s)
@@ -335,6 +339,7 @@ T  --> main.nomi:2:19
 T   |
 T 2 |     x = try parse(s)
 T   |                   ^
+T   = help: did you mean 'f'?
 T
 T error: return type mismatch: expected Option<Int>, got Unit
 T  --> main.nomi:2:5
@@ -347,7 +352,7 @@ C TestMark_AfterAnExpressionIsAnErrorWithAFix@47d8b470
 A check main.nomi
 E 1
 N 0
-H d826cb22d68a9b437ae8e7ac96c86556313579bf0c461ff97756a96636536701
+H a09413cbb4f0122e1ee9077fab8f244f066a59073a94cfef9b9bf0cfd6c6e414
 S -- main.nomi 65 --
 S fn f() -> Option<Int>
 S     x = s |> try then fn v -> parse(v)
@@ -367,6 +372,7 @@ T  --> main.nomi:2:9
 T   |
 T 2 |     x = s |> try then fn v -> parse(v)
 T   |         ^
+T   = help: did you mean 'f'?
 T
 T error: undefined variable 'parse'
 T  --> main.nomi:2:31
@@ -689,7 +695,7 @@ C TestMark_AfterAnExpressionIsAnErrorWithAFix@c44db619
 A check main.nomi
 E 1
 N 0
-H 1f5838d5561538fbcd57ae732fdfc1348a244f2d447d0d30dac942396a7b2d7b
+H 6fb34b7252ade67935a60603258bfb02a687a78a36bc50fc2692d889331e62bc
 S -- main.nomi 59 --
 S fn f() -> Option<Int>
 S     x = s |> must parse() |> g()
@@ -709,6 +715,7 @@ T  --> main.nomi:2:30
 T   |
 T 2 |     x = s |> must parse() |> g()
 T   |                              ^
+T   = help: did you mean 'f'?
 T
 T error: undefined variable 'parse'
 T  --> main.nomi:2:19
@@ -722,6 +729,7 @@ T  --> main.nomi:2:9
 T   |
 T 2 |     x = s |> must parse() |> g()
 T   |         ^
+T   = help: did you mean 'f'?
 T
 T error: return type mismatch: expected Option<Int>, got Unit
 T  --> main.nomi:2:5
@@ -752,7 +760,7 @@ C TestMark_AfterAnExpressionIsAnErrorWithAFix@d5a0f50a
 A check main.nomi
 E 1
 N 0
-H 7f6e2cdcbb82a6e99f856b13fb58725ea259de1204d6d831ffe06b5da2c0ab82
+H d1c97dded7bdfe45ab54ae23b0bbe2c88edef15b93ca1e794e2ec8ba6c2cec0d
 S -- main.nomi 75 --
 S fn f() -> Option<Int>
 S     x = try case s
@@ -774,6 +782,7 @@ T  --> main.nomi:2:18
 T   |
 T 2 |     x = try case s
 T   |                  ^
+T   = help: did you mean 'f'?
 T
 T error: undefined variable 'parse'
 T  --> main.nomi:3:14
@@ -787,6 +796,7 @@ T  --> main.nomi:3:20
 T   |
 T 3 |         _ -> parse(s)
 T   |                    ^
+T   = help: did you mean 'f'?
 T
 T error: return type mismatch: expected Option<Int>, got Unit
 T  --> main.nomi:1:4
@@ -853,7 +863,7 @@ C TestMark_AfterAnExpressionIsAnErrorWithAFix@f559024d
 A check main.nomi
 E 1
 N 0
-H a9dc78e4636535ceb2f41e46ab9782d05f54add3a105091213dd3cb53b172255
+H a8b0a7eb6059712a9f92e7a250c117072489bbcd1a4fb78fb21dd134db9174c4
 S -- main.nomi 48 --
 S fn f() -> Option<Int>
 S     x = try a() + b()
@@ -873,12 +883,14 @@ T  --> main.nomi:2:13
 T   |
 T 2 |     x = try a() + b()
 T   |             ^
+T   = help: did you mean 'f'?
 T
 T error: undefined variable 'b'
 T  --> main.nomi:2:19
 T   |
 T 2 |     x = try a() + b()
 T   |                   ^
+T   = help: did you mean 'f'?
 T
 T error: return type mismatch: expected Option<Int>, got Unit
 T  --> main.nomi:2:5

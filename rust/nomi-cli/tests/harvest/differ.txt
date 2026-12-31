@@ -16,17 +16,15 @@ vmhost/infinite_iter_agreement/TestInfiniteIterCheckAgreesWithTheRuntime@f1cc04b
 vmhost/refused_form/TestOpaque_ARefusedConstructionOfATypeWithARuleIsOneDiagnostic@e5c67b98 :: Go is wrong: the error of a call form in a dbg statement has the place of the statement
 vmhost/written_impl_bound/TestWrittenImplBound_StillAsksItsWhereClause@f95659c9 :: Go is wrong: the error has a note that points at the error itself
 vmhost/display_records/TestDisplayRecord_ATypedLiteralsFailureRendersByItsRecord@32a3b72c :: Go is wrong: a bad literal in a generic function is said after those below it
-irbuild/cotenant/TestCoTenant_APrivateIfaceFieldOfAPublicStructIsAFrontEndError@4b3bc2d7 :: of two files that import each other, the unused import of one is said before the exposed type of the other
 
 # The words of an error.
 vmhost/containercompare/TestLoad_OrderingOverAnAnonymousStructIsACompileError@60df2c00 :: says that an anonymous struct lacks Comparable as it does of any other type, and at the function's name
-vmhost/generic_chain/TestSubtype_AGenericRefusalNamesTheInstance@dcdcedaf :: shows a type parameter that nothing settles as _ and not by its name
+vmhost/generic_chain/TestSubtype_AGenericRefusalNamesTheInstance@dcdcedaf :: Go is wrong: a type that nothing says is written `T`, where it should be `_`
 vmhost/secret_debug/TestSecretDebug_ACipherKeyHasNoDisplayAndNoToJson@6037ab58 :: names the module of PrivateKey, since another module of std, which the program does not load, has a type of the name with the impl
 vmhost/seeded_hash/TestSeededHash_CompileTimeChecksDoNotReadAHash@b6cb6a7a :: shows a rule of several lines as it is written and not as nomi fmt lays it out
 
 # An error that is not said.
 vmhost/lowering_gaps/TestFrontEndAcceptsSoItLowersRotating@cedde383 :: a binding whose type nothing settles is one error, and Go says a second one where it is read
-vmhost/subtype_checks/TestSubtype_AGenericSubtypesLiteralNeedsNoNameInScope@8c06df21 :: a literal of a generic subtype does not ask the type's where clause, so its rule has no body to run
 
 # What a program prints.
 vmhost/embeds_display/TestEmbedsEnum_AWrittenImplRendersItsEmbeddedValuesByPosition@aa82450b :: an embedded value inside a value held as Display or Debug is shown by its own type and not by the enum of its place
@@ -35,88 +33,343 @@ vmhost/catalog_load/TestCatalogLoad_ABuiltProgramChecksAsTheProgramDoes@64b0ffa8
 # A module that only Go's tests have.
 vmhost/programstd/TestProgramStd_AStructHoldsAnActorOverItsFilesInterface@af83a7b7 :: std::_fixtures::actors is a module that Go's tests add to std, and nomi has none of the name
 
-analysis/main_params/TestCheckMainParams_RejectsParameters@6a4bbe93 :: `main` with parameters is not refused
-analysis/main_params/TestCheckMainParams_RejectsParameters@6b0d6bd1 :: `main` with parameters is not refused
-analysis/main_params/TestCheckMainParams_RejectsParameters@953cb21e :: `main` with parameters is not refused
-analysis/checker_try_error_inference/TestTryErrInference_ConflictingTryErrTypes_Rejected@9afafad0 :: `try` on two types of error in one function is not refused
-analysis/checker_typed_literal/TestTypedLiteral_TwoImplsForASqlModulesTypeAreADuplicate@d86b3f64 :: a call of a type that has no fields gets another message
 frontend/phrases/TestPhrases_EachCheckRefuses@e587143b :: a catalog that nothing reads is not refused
 frontend/phrases/TestPhrases_EachCheckRefuses@fd05fde7 :: a catalog that nothing reads is not refused
 frontend/phrases/TestPhrases_EachCheckRefuses@fd854b0a :: a catalog that nothing reads is not refused
-analysis/embed_paths_interface/TestEmbeddedPathsCheckTheSameAgainstInterfaces@d559aebb :: a literal path is not checked against the files of an `embed`
-frontend/embed_paths/TestEmbedPaths_ALiteralNamingWhatIsNotEmbeddedIsRefused@17be0e43 :: a literal path is not checked against the files of an `embed`
-frontend/embed_paths/TestEmbedPaths_ALiteralNamingWhatIsNotEmbeddedIsRefused@1a951776 :: a literal path is not checked against the files of an `embed`
-frontend/embed_paths/TestEmbedPaths_ALiteralNamingWhatIsNotEmbeddedIsRefused@2b7b5b7a :: a literal path is not checked against the files of an `embed`
-frontend/embed_paths/TestEmbedPaths_ALiteralNamingWhatIsNotEmbeddedIsRefused@307875b3 :: a literal path is not checked against the files of an `embed`
-frontend/embed_paths/TestEmbedPaths_ALiteralNamingWhatIsNotEmbeddedIsRefused@4d7a30c6 :: a literal path is not checked against the files of an `embed`
-frontend/embed_paths/TestEmbedPaths_ALiteralNamingWhatIsNotEmbeddedIsRefused@568aed5b :: a literal path is not checked against the files of an `embed`
-frontend/embed_paths/TestEmbedPaths_ALiteralNamingWhatIsNotEmbeddedIsRefused@6a9c9aea :: a literal path is not checked against the files of an `embed`
-frontend/embed_paths/TestEmbedPaths_ALiteralNamingWhatIsNotEmbeddedIsRefused@84c20527 :: a literal path is not checked against the files of an `embed`
-frontend/embed_paths/TestEmbedPaths_ALiteralNamingWhatIsNotEmbeddedIsRefused@899b64d5 :: a literal path is not checked against the files of an `embed`
-frontend/embed_paths/TestEmbedPaths_ALiteralNamingWhatIsNotEmbeddedIsRefused@9c601ac8 :: a literal path is not checked against the files of an `embed`
-frontend/embed_paths/TestEmbedPaths_ALiteralNamingWhatIsNotEmbeddedIsRefused@a3a7884a :: a literal path is not checked against the files of an `embed`
-frontend/embed_paths/TestEmbedPaths_ALiteralNamingWhatIsNotEmbeddedIsRefused@a74aec5d :: a literal path is not checked against the files of an `embed`
-frontend/embed_paths/TestEmbedPaths_ALiteralNamingWhatIsNotEmbeddedIsRefused@a7c25f82 :: a literal path is not checked against the files of an `embed`
-frontend/embed_paths/TestEmbedPaths_ALiteralNamingWhatIsNotEmbeddedIsRefused@d1f737d0 :: a literal path is not checked against the files of an `embed`
-frontend/embed_paths/TestEmbedPaths_ALiteralNamingWhatIsNotEmbeddedIsRefused@db67e1bd :: a literal path is not checked against the files of an `embed`
-frontend/embed_paths/TestEmbedPaths_APathUnderABaseThatDoesNotExistIsNotChecked@174c8a52 :: a literal path is not checked against the files of an `embed`
-frontend/embed_paths/TestEmbedPaths_APathUnderABaseThatDoesNotExistIsNotChecked@96ab58c8 :: a literal path is not checked against the files of an `embed`
-frontend/embed_paths/TestEmbedPaths_APathUnderABaseThatDoesNotExistIsNotChecked@993f19f1 :: a literal path is not checked against the files of an `embed`
-analysis/scoped_values/TestAppFieldsTypeMayNotShadowAField@3b5f1837 :: a member or a `with` that clashes with an application field gets no error, or another one
-analysis/scoped_values/TestAppFieldsWithTargetsAnApplicationField@8f12e040 :: a member or a `with` that clashes with an application field gets no error, or another one
-analysis/project_build/TestBuildProject_MalformedManifestSurfacesAsTypeError@cd907001 :: a nomi.toml that cannot be read gets another message and place
-frontend/html_template/TestHtmlTemplate_ElementContentRefusesAValueKnownOnlyAsDisplay@3288c561 :: a slot of a typed literal that takes another interface gets the message of `in`
-frontend/html_template/TestHtmlTemplate_ElementContentRefusesAValueKnownOnlyAsDisplay@7181478e :: a slot of a typed literal that takes another interface gets the message of `in`
-frontend/html_template/TestHtmlTemplate_ElementContentRefusesAValueKnownOnlyAsDisplay@73143737 :: a slot of a typed literal that takes another interface gets the message of `in`
-frontend/html_template/TestHtmlTemplate_ElementContentRefusesAValueKnownOnlyAsDisplay@c76c356a :: a slot of a typed literal that takes another interface gets the message of `in`
-frontend/html_template/TestHtmlTemplate_ElementContentRefusesAValueKnownOnlyAsDisplay@d7c39f0e :: a slot of a typed literal that takes another interface gets the message of `in`
-frontend/html_template/TestHtmlTemplate_SlotTypeErrorsSayWhatTheContextTakes@0c72d596 :: a slot of a typed literal that takes another interface gets the message of `in`
-frontend/html_template/TestHtmlTemplate_SlotTypeErrorsSayWhatTheContextTakes@2255589a :: a slot of a typed literal that takes another interface gets the message of `in`
-frontend/html_template/TestHtmlTemplate_SlotTypeErrorsSayWhatTheContextTakes@246a3d70 :: a slot of a typed literal that takes another interface gets the message of `in`
-frontend/html_template/TestHtmlTemplate_SlotTypeErrorsSayWhatTheContextTakes@4041ee9c :: a slot of a typed literal that takes another interface gets the message of `in`
-frontend/html_template/TestHtmlTemplate_SlotTypeErrorsSayWhatTheContextTakes@4dacc1ae :: a slot of a typed literal that takes another interface gets the message of `in`
-frontend/html_template/TestHtmlTemplate_SlotTypeErrorsSayWhatTheContextTakes@4f78b3d6 :: a slot of a typed literal that takes another interface gets the message of `in`
-frontend/html_template/TestHtmlTemplate_SlotTypeErrorsSayWhatTheContextTakes@92c3bdaf :: a slot of a typed literal that takes another interface gets the message of `in`
-frontend/html_template/TestHtmlTemplate_SlotTypeErrorsSayWhatTheContextTakes@d3422158 :: a slot of a typed literal that takes another interface gets the message of `in`
-frontend/html_template/TestHtmlTemplate_SlotTypeErrorsSayWhatTheContextTakes@d78dce22 :: a slot of a typed literal that takes another interface gets the message of `in`
-frontend/interface_position/TestInterfacePosition_OneErrorPerCause@3d50e0a1 :: a slot of a typed literal that takes another interface gets the message of `in`
-frontend/interface_position/TestInterfacePosition_OneErrorPerCause@3ee53f23 :: a slot of a typed literal that takes another interface gets the message of `in`
-frontend/interface_position/TestInterfacePosition_OneErrorPerCause@6128398e :: a slot of a typed literal that takes another interface gets the message of `in`
-frontend/interface_position/TestInterfacePosition_OneErrorPerCause@8e97cc8a :: a slot of a typed literal that takes another interface gets the message of `in`
-frontend/interface_position/TestInterfacePosition_OneErrorPerCause@92ce0a77 :: a slot of a typed literal that takes another interface gets the message of `in`
-frontend/interface_position/TestInterfacePosition_OneErrorPerCause@d9d3b2c4 :: a slot of a typed literal that takes another interface gets the message of `in`
-frontend/interface_position/TestInterfacePosition_OneErrorPerCause@df7a781a :: a slot of a typed literal that takes another interface gets the message of `in`
-frontend/interface_position/TestInterfacePosition_OneErrorPerCause@f07f7829 :: a slot of a typed literal that takes another interface gets the message of `in`
-analysis/is/TestIs_Errors@47602a3a :: a type that is not known is written `_`, and Go writes `?`
-parser/hash_syntax/TestDeclarationOrLambda@edb72f0c :: a type that is not known is written `_`, and Go writes `?`
-analysis/checker_typed_literal/TestTypedLiteral_SlotOfAnotherInterfaceTypeIsRefused@d7f1667f :: a value of an interface's type in a slot gets another message
-frontend/interface_position/TestInterfacePosition_OneErrorPerCause@9e1e51d8 :: an error of the checker's is missing, and the builder then stops at a body
-frontend/nouns/TestNouns_EachCheckRefuses@2c1bc865 :: an error of the checker's is missing, and the builder then stops at a body
-analysis/file_paths/TestShortName_ADeclarationTakesTheName@6056a0e8 :: an import whose name a declaration takes is also said to be unused
-analysis/file_paths/TestShortName_ADeclarationTakesTheName@f0cc5389 :: an import whose name a declaration takes is also said to be unused
-frontend/import_name_collision/TestDeclarationNamedLikeAFileImportTakesTheName@45332c55 :: an import whose name a declaration takes is also said to be unused
-frontend/import_name_collision/TestDeclarationNamedLikeAFileImportTakesTheName@5e1aabb5 :: an import whose name a declaration takes is also said to be unused
-frontend/import_name_collision/TestDeclarationNamedLikeAFileImportTakesTheName@6f7471c1 :: an import whose name a declaration takes is also said to be unused
-frontend/import_name_collision/TestDeclarationNamedLikeAFileImportTakesTheName@a7e00fef :: an import whose name a declaration takes is also said to be unused
-frontend/import_name_collision/TestDeclarationNamedLikeAFileImportTakesTheName@e67071f4 :: an import whose name a declaration takes is also said to be unused
-frontend/import_name_collision/TestDeclarationNamedLikeAFileImportTakesTheName@f9c7e9ae :: an import whose name a declaration takes is also said to be unused
-analysis/project_build/TestImplCollision_CrossModuleRejected@03eebce6 :: the same errors come out in another order, and an import of a module whose impl is refused is also said to be unused
-frontend/interface_position/TestInterfacePosition_OneErrorPerCause@12ca206e :: the bounds of an impl are not checked for a slot of a typed literal
-frontend/interface_position/TestInterfacePosition_OneErrorPerCause@c63303de :: the bounds of an impl are not checked for a slot of a typed literal
-analysis/manifest_workspace/TestWorkspaceFile_AProblemStopsAMembersBuild@043f9900 :: the caret of an error in nomi-workspace.toml has another length
-frontend/derive_equality_across_files/TestDeriveEqualityOfAnotherFilesEmbedsEnum@4818e7ac :: the hint about a field with no equality names the other type
-frontend/html_template/TestHtmlTemplate_SlotTypeErrorsSayWhatTheContextTakes@b8f01562 :: the hint about an `Option` in an `Option` in a slot is missing
-frontend/itercallback/TestIterCallback_AFoldTakesItsStartingValueAsAnArgument@a01688cd :: the hint about the state of a loop's callback is missing
-analysis/type_argument_variance/TestTypeArgumentVariance_LiteralOperandMismatchIsRefused@23107312 :: the hint to annotate the binding is missing
-analysis/type_argument_variance/TestTypeArgumentVariance_LiteralOperandMismatchIsRefused@8ff0d597 :: the hint to annotate the binding is missing
-frontend/interface_position/TestInterfacePosition_OneErrorPerCause@2384a55b :: the builder does not lower a body that Go lowers
-frontend/interface_position/TestInterfacePosition_OneErrorPerCause@3a874c87 :: the builder does not lower a body that Go lowers
-frontend/interface_position/TestInterfacePosition_OneErrorPerCause@405c4e63 :: the builder does not lower a body that Go lowers
-frontend/interface_position/TestInterfacePosition_OneErrorPerCause@b0f66383 :: the builder does not lower a body that Go lowers
-frontend/html_template/TestHtmlTemplate_MarkupErrorsAreAtTheirCharacter@135ce96f :: the same errors come out in another order
-frontend/html_template/TestHtmlTemplate_MarkupErrorsAreAtTheirCharacter@2c991791 :: the same errors come out in another order
-frontend/html_template/TestHtmlTemplate_MarkupErrorsAreAtTheirCharacter@925486ed :: the same errors come out in another order
-frontend/html_template/TestHtmlTemplate_MarkupErrorsAreAtTheirCharacter@9dd96e2e :: the same errors come out in another order
-frontend/html_template/TestHtmlTemplate_MarkupErrorsAreAtTheirCharacter@c6e3b212 :: the same errors come out in another order
-frontend/html_template/TestHtmlTemplate_MarkupErrorsAreAtTheirCharacter@d3981f3f :: the same errors come out in another order
-frontend/html_template/TestHtmlTemplate_MarkupErrorsAreAtTheirCharacter@eb67903f :: the same errors come out in another order
+analysis/project_build/TestBuildProject_MalformedManifestSurfacesAsTypeError@cd907001 :: Go is wrong: a table's name that nothing closes is said at the line below it
+analysis/is/TestIs_Errors@47602a3a :: Go is wrong: a type that nothing says is written `?1`, where it should be `_`
+parser/hash_syntax/TestDeclarationOrLambda@edb72f0c :: Go is wrong: a type that nothing says is written `?`, where it should be `_`
+
+# From the whole tests of the checker, the parser and the front end.
+parser/ascription/TestAscriptionPrecedence@2f0a0591 :: Go is wrong: the names near the one that is missing include those that its own binding defines
+parser/ascription/TestAscriptionPrecedence@590fb513 :: Go is wrong: the names near the one that is missing include those that its own binding defines
+parser/ascription/TestAscriptionPrecedence@e80622d1 :: Go is wrong: the names near the one that is missing include those that its own binding defines
+parser/confusion/TestConfusion_ParserNamesNomisSpelling@831ff7f1 :: Go is wrong: the names near the one that is missing include those that its own binding defines
+parser/dbg/TestDbg_OverAPipeIsAnError@4b1de2d3 :: Go is wrong: the names near the one that is missing include those that its own binding defines
+parser/dbg/TestDbg_OverAPipeIsAnError@a7a39155 :: Go is wrong: the names near the one that is missing include those that its own binding defines
+parser/dbg/TestDbg_OverAPipeIsAnError@ddaf3531 :: Go is wrong: the names near the one that is missing include those that its own binding defines
+parser/line_start_operator/TestComparisonOrBooleanOperatorContinuesALine@1b20a939 :: Go is wrong: the names near the one that is missing include those that its own binding defines
+parser/line_start_operator/TestComparisonOrBooleanOperatorContinuesALine@1c0da40d :: Go is wrong: the names near the one that is missing include those that its own binding defines
+parser/line_start_operator/TestComparisonOrBooleanOperatorContinuesALine@43370975 :: Go is wrong: the names near the one that is missing include those that its own binding defines
+parser/line_start_operator/TestComparisonOrBooleanOperatorContinuesALine@4491039f :: Go is wrong: the names near the one that is missing include those that its own binding defines
+parser/line_start_operator/TestComparisonOrBooleanOperatorContinuesALine@6b8214fa :: Go is wrong: the names near the one that is missing include those that its own binding defines
+parser/line_start_operator/TestComparisonOrBooleanOperatorContinuesALine@7221dc3c :: Go is wrong: the names near the one that is missing include those that its own binding defines
+parser/line_start_operator/TestComparisonOrBooleanOperatorContinuesALine@7b00359b :: Go is wrong: the names near the one that is missing include those that its own binding defines
+parser/line_start_operator/TestComparisonOrBooleanOperatorContinuesALine@83c8f8a5 :: Go is wrong: the names near the one that is missing include those that its own binding defines
+parser/line_start_operator/TestComparisonOrBooleanOperatorContinuesALine@9abff7cf :: Go is wrong: the names near the one that is missing include those that its own binding defines
+parser/line_start_operator/TestComparisonOrBooleanOperatorContinuesALine@9e86dfda :: Go is wrong: the names near the one that is missing include those that its own binding defines
+parser/line_start_operator/TestComparisonOrBooleanOperatorContinuesALine@b05227b6 :: Go is wrong: the names near the one that is missing include those that its own binding defines
+parser/line_start_operator/TestComparisonOrBooleanOperatorContinuesALine@b47527cb :: Go is wrong: the names near the one that is missing include those that its own binding defines
+parser/line_start_operator/TestComparisonOrBooleanOperatorContinuesALine@bb22dd8a :: Go is wrong: the names near the one that is missing include those that its own binding defines
+parser/line_start_operator/TestComparisonOrBooleanOperatorContinuesALine@bea53df8 :: Go is wrong: the names near the one that is missing include those that its own binding defines
+parser/line_start_operator/TestComparisonOrBooleanOperatorContinuesALine@e6d65e3a :: Go is wrong: the names near the one that is missing include those that its own binding defines
+parser/line_start_operator/TestComparisonOrBooleanOperatorContinuesALine@f24f02c2 :: Go is wrong: the names near the one that is missing include those that its own binding defines
+parser/line_start_operator/TestNameStartingWithAndOrOrStartsAStatement@a82afda5 :: Go is wrong: the names near the one that is missing include those that its own binding defines
+parser/parser_concurrent/TestParseConcurrent_IsANameElsewhere@acac480d :: Go is wrong: the names near the one that is missing include those that its own binding defines
+parser/pattern_paren_comments/TestPatternParenComments_AreRecordedAtEveryPatternSite@0c74c092 :: Go is wrong: the names near the one that is missing include those that its own binding defines
+parser/pattern_paren_comments/TestPatternParenComments_AreRecordedAtEveryPatternSite@0d590cb0 :: Go is wrong: the names near the one that is missing include those that its own binding defines
+parser/pattern_paren_comments/TestPatternParenComments_AreRecordedAtEveryPatternSite@32cca429 :: Go is wrong: the names near the one that is missing include those that its own binding defines
+parser/pattern_paren_comments/TestPatternParenComments_AreRecordedAtEveryPatternSite@3e8454eb :: Go is wrong: the names near the one that is missing include those that its own binding defines
+parser/pattern_paren_comments/TestPatternParenComments_AreRecordedAtEveryPatternSite@53394776 :: Go is wrong: the names near the one that is missing include those that its own binding defines
+parser/pattern_paren_comments/TestPatternParenComments_AreRecordedAtEveryPatternSite@5b79c41f :: Go is wrong: the names near the one that is missing include those that its own binding defines
+parser/pattern_paren_comments/TestPatternParenComments_AreRecordedAtEveryPatternSite@6c1a3dc8 :: Go is wrong: the names near the one that is missing include those that its own binding defines
+parser/pattern_paren_comments/TestPatternParenComments_AreRecordedAtEveryPatternSite@7fbba719 :: Go is wrong: the names near the one that is missing include those that its own binding defines
+parser/pattern_paren_comments/TestPatternParenComments_AreRecordedAtEveryPatternSite@cb9482c2 :: Go is wrong: the names near the one that is missing include those that its own binding defines
+parser/pattern_paren_comments/TestPatternParenComments_AreRecordedAtEveryPatternSite@dfd8df40 :: Go is wrong: the names near the one that is missing include those that its own binding defines
+parser/pattern_paren_comments/TestPatternParenComments_AreRecordedForNothingElse@1fb7a6e9 :: Go is wrong: the names near the one that is missing include those that its own binding defines
+parser/pattern_paren_comments/TestPatternParenComments_AreRecordedForNothingElse@a589077e :: Go is wrong: the names near the one that is missing include those that its own binding defines
+parser/pattern_paren_comments/TestPatternParenComments_AreRecordedForNothingElse@ffe7d628 :: Go is wrong: the names near the one that is missing include those that its own binding defines
+parser/question/TestMark_AfterAnExpressionIsAnErrorWithAFix@12955626 :: Go is wrong: the names near the one that is missing include those that its own binding defines
+parser/question/TestMark_AfterAnExpressionIsAnErrorWithAFix@1ef5b545 :: Go is wrong: the names near the one that is missing include those that its own binding defines
+parser/question/TestMark_AfterAnExpressionIsAnErrorWithAFix@3d4fac2c :: Go is wrong: the names near the one that is missing include those that its own binding defines
+parser/question/TestMark_AfterAnExpressionIsAnErrorWithAFix@4713de1d :: Go is wrong: the names near the one that is missing include those that its own binding defines
+parser/question/TestMark_AfterAnExpressionIsAnErrorWithAFix@47d8b470 :: Go is wrong: the names near the one that is missing include those that its own binding defines
+parser/question/TestMark_AfterAnExpressionIsAnErrorWithAFix@c44db619 :: Go is wrong: the names near the one that is missing include those that its own binding defines
+parser/question/TestMark_AfterAnExpressionIsAnErrorWithAFix@d5a0f50a :: Go is wrong: the names near the one that is missing include those that its own binding defines
+parser/question/TestMark_AfterAnExpressionIsAnErrorWithAFix@f559024d :: Go is wrong: the names near the one that is missing include those that its own binding defines
+parser/struct_sigil/TestStructSigil_ALineStartIsANewStatement@0b5476ba :: Go is wrong: the names near the one that is missing include those that its own binding defines
+parser/tuple_parens/TestParenOnTheNextLineIsNotACall@b9945eb5 :: Go is wrong: the names near the one that is missing include those that its own binding defines
+analysis/block_local_operator/TestMissingImpls_ABlockLocalTypeHasNoStdTypesImpl@09e5a76f :: Go is wrong: a type of a body with the name of one of std's lacks an impl in other words, at the parenthesis
+analysis/block_local_operator/TestMissingImpls_ABlockLocalTypeHasNoStdTypesImpl@0c6f6b0e :: Go is wrong: a type of a body with the name of one of std's lacks an impl in other words, at the parenthesis
+analysis/block_local_operator/TestMissingImpls_ABlockLocalTypeHasNoStdTypesImpl@2eb49e00 :: Go is wrong: a type of a body with the name of one of std's lacks an impl in other words, at the parenthesis
+analysis/block_local_operator/TestMissingImpls_ABlockLocalTypeHasNoStdTypesImpl@30658d2f :: Go is wrong: a type of a body with the name of one of std's lacks an impl in other words, at the parenthesis
+analysis/block_local_operator/TestMissingImpls_ABlockLocalTypeHasNoStdTypesImpl@3c7f580f :: Go is wrong: a type of a body with the name of one of std's lacks an impl in other words, at the parenthesis
+analysis/block_local_operator/TestMissingImpls_ABlockLocalTypeHasNoStdTypesImpl@5a076d04 :: Go is wrong: a type of a body with the name of one of std's lacks an impl in other words, at the parenthesis
+analysis/block_local_operator/TestMissingImpls_ABlockLocalTypeHasNoStdTypesImpl@5a422ded :: Go is wrong: a type of a body with the name of one of std's lacks an impl in other words, at the parenthesis
+analysis/block_local_operator/TestMissingImpls_ABlockLocalTypeHasNoStdTypesImpl@5b2faf20 :: Go is wrong: a type of a body with the name of one of std's lacks an impl in other words, at the parenthesis
+analysis/block_local_operator/TestMissingImpls_ABlockLocalTypeHasNoStdTypesImpl@838f9c30 :: Go is wrong: a type of a body with the name of one of std's lacks an impl in other words, at the parenthesis
+analysis/block_local_operator/TestMissingImpls_ABlockLocalTypeHasNoStdTypesImpl@93149ed0 :: Go is wrong: a type of a body with the name of one of std's lacks an impl in other words, at the parenthesis
+analysis/block_local_operator/TestMissingImpls_ABlockLocalTypeHasNoStdTypesImpl@996fe0dc :: Go is wrong: a type of a body with the name of one of std's lacks an impl in other words, at the parenthesis
+analysis/block_local_operator/TestMissingImpls_ABlockLocalTypeHasNoStdTypesImpl@a0fe6030 :: Go is wrong: a type of a body with the name of one of std's lacks an impl in other words, at the parenthesis
+analysis/block_local_operator/TestMissingImpls_ABlockLocalTypeHasNoStdTypesImpl@a831f843 :: Go is wrong: a type of a body with the name of one of std's lacks an impl in other words, at the parenthesis
+analysis/block_local_operator/TestMissingImpls_ABlockLocalTypeHasNoStdTypesImpl@b7bad2f1 :: Go is wrong: a type of a body with the name of one of std's lacks an impl in other words, at the parenthesis
+analysis/block_local_operator/TestMissingImpls_ABlockLocalTypeHasNoStdTypesImpl@daec7f7c :: Go is wrong: a type of a body with the name of one of std's lacks an impl in other words, at the parenthesis
+analysis/block_local_operator/TestMissingImpls_ABlockLocalTypeHasNoStdTypesImpl@e365db0b :: Go is wrong: a type of a body with the name of one of std's lacks an impl in other words, at the parenthesis
+analysis/block_local_operator/TestMissingImpls_ABlockLocalTypeHasNoStdTypesImpl@e406cff3 :: Go is wrong: a type of a body with the name of one of std's lacks an impl in other words, at the parenthesis
+analysis/block_local_operator/TestMissingImpls_ABlockLocalTypeHasNoStdTypesImpl@ebf80e17 :: Go is wrong: a type of a body with the name of one of std's lacks an impl in other words, at the parenthesis
+analysis/infinite_iter/TestInfiniteIter_Rejected@13277809 :: Go is wrong: the note names Range.step_by and has the place of the pipe's first stage
+analysis/infinite_iter/TestInfiniteIter_Rejected@276fb7bd :: Go is wrong: the note names Range.step_by and has the place of the pipe's first stage
+analysis/infinite_iter/TestInfiniteIter_Rejected@362e366d :: Go is wrong: the note names Range.step_by and has the place of the pipe's first stage
+analysis/infinite_iter/TestInfiniteIter_Rejected@3ba39444 :: Go is wrong: the note names Range.step_by and has the place of the pipe's first stage
+analysis/infinite_iter/TestInfiniteIter_Rejected@d73a39a0 :: Go is wrong: the note names Range.step_by and has the place of the pipe's first stage
+analysis/generic_chain_literal/TestGenericChain_ARefusalNamesTheInstanceWritten@0653bce1 :: Go is wrong: a type that nothing says is written `T`, where it should be `_`
+analysis/generic_chain_literal/TestGenericChain_ARefusalNamesTheInstanceWritten@48b19e3e :: Go is wrong: a type that nothing says is written `T`, where it should be `_`
+analysis/generic_chain_literal/TestGenericChain_ARefusalNamesTheInstanceWritten@4c82f8e9 :: Go is wrong: a type that nothing says is written `T`, where it should be `_`
+analysis/generic_chain_literal/TestGenericChain_ARefusalNamesTheInstanceWritten@d8ee9118 :: Go is wrong: a type that nothing says is written `T`, where it should be `_`
+analysis/checker/TestCheckBinding_LambdaWithNonFunctionAnnotationErrors@a0b64c32 :: Go is wrong: a type that nothing says is written `?`, where it should be `_`
+analysis/checker_try_boundary/TestTryBoundary_LambdaFlavorDisagreement@ed8ec310 :: Go is wrong: a type that nothing says is written `?`, where it should be `_`
+analysis/positional_struct_lit/TestPositionalStructLit_Errors@5387e4e5 :: Go is wrong: the names of a lambda are not found in a positional literal inside it
+analysis/bound_type_args/TestBoundTypeArgs_StepByRejectsAStepOfAnotherNumericType@01401486 :: the help is another, or none
+analysis/bound_type_args/TestBoundTypeArgs_StepByRejectsAStepOfAnotherNumericType@33491958 :: the help is another, or none
+analysis/bound_type_args/TestBoundTypeArgs_StepByRejectsAStepOfAnotherNumericType@47972b4e :: the help is another, or none
+analysis/bound_type_args/TestBoundTypeArgs_StepByRejectsAStepOfAnotherNumericType@a85af80b :: the help is another, or none
+analysis/case_exhaustive_compound/TestCaseExhaustive_CompoundScrutineesRejected@a9e7fe77 :: the help is another, or none
+analysis/case_exhaustive_compound/TestCaseExhaustive_CompoundScrutineesRejected@dd45c627 :: the help is another, or none
+analysis/discard_value/TestDiscard_AnArgumentsHelpWritesALambda@1dd44922 :: the help is another, or none
+analysis/discard_value/TestDiscard_AnArgumentsHelpWritesALambda@4ebe7f84 :: the help is another, or none
+analysis/discard_value/TestDiscard_AnArgumentsHelpWritesALambda@9a7aa4a1 :: the help is another, or none
+analysis/discard_value/TestDiscard_AnArgumentsHelpWritesALambda@fb1d8761 :: the help is another, or none
+analysis/embed_downcast/TestEmbedDowncast_DeclarationsRefuseTheEnum@4068af5c :: the help is another, or none
+analysis/func_type_assign/TestFuncTypeAssign_UnsoundIsRejected@bd1e6577 :: the help is another, or none
+analysis/func_type_assign/TestFuncTypeAssign_UnsoundIsRejected@cd60f81d :: the help is another, or none
+analysis/func_type_assign/TestFuncTypeAssign_UnsoundIsRejected@f4f21001 :: the help is another, or none
+analysis/func_value_defaults/TestFuncValueDefaults_RejectedWhereADefaultCannotFill@17dc6fb0 :: the help is another, or none
+analysis/func_value_defaults/TestFuncValueDefaults_RejectedWhereADefaultCannotFill@c7c6e47e :: the help is another, or none
+analysis/func_value_defaults/TestFuncValueDefaults_TheHintWritesALambdaOfNoParameters@0480e7ba :: the help is another, or none
+analysis/missing_import/TestMissingImport_CrossPackageRootIsNotAFile@2965a447 :: the help is another, or none
+analysis/named_collection_lit/TestNamedCollectionLit_IsRefusedAtTheName@94da165f :: the help is another, or none
+analysis/named_collection_lit/TestNamedCollectionLit_IsRefusedAtTheName@b82261e4 :: the help is another, or none
+analysis/opaque_build_help/TestOpaqueHelp_NamesOnlyFormsTheFileCanWrite@947e18e3 :: the help is another, or none
+analysis/opaque_struct_update/TestOpaqueUpdate_BareStructLiteralUnderAModuleImportIsRefused@f33194f7 :: the help is another, or none
+analysis/operand_subtype/TestOperandSubtype_GenericBound@4c05def8 :: the help is another, or none
+analysis/option_from/TestOptionFrom_NoImplIsTheMismatch@de8f8232 :: the help is another, or none
+analysis/pattern_qualifier/TestPatternQualifier_ImportedSpellings@d04072b6 :: the help is another, or none
+analysis/pipe_tap_name/TestPipeTapStage_FunctionByNameRejections@3e64dcee :: the help is another, or none
+analysis/struct_pattern_name/TestStructPatternName_ANameThatIsNotTheValuesStructIsRejected@65667977 :: the help is another, or none
+analysis/type_name_value/TestConstructorValue_RejectedForms@e28feb73 :: the help is another, or none
+analysis/type_name_value/TestTypeName_AsATestBodysLastStatementIsRejected@cf3635c6 :: the help is another, or none
+analysis/type_name_value/TestTypeName_AsAValueIsRejected@5673e51f :: the help is another, or none
+analysis/type_name_value/TestTypeName_AsAValueIsRejected@c6e21a7e :: the help is another, or none
+analysis/type_name_value/TestTypeName_AsAValueIsRejected@cc3427bc :: the help is another, or none
+analysis/variant_as_type/TestVariantAsTypeIsRefusedWithAHint@1b73b84c :: the help is another, or none
+analysis/variant_as_type/TestVariantAsTypeIsRefusedWithAHint@a41bfdf1 :: the help is another, or none
+analysis/attached_generic_variant/TestAttachedGenericVariant_Rejections@8238afa0 :: the error has other words
+analysis/bound_help/TestOptionIsNoIter@20c62a78 :: the error has other words
+analysis/bracket_literals/TestBracketPattern_KindFromSubject@7959c221 :: the error has other words
+analysis/constructor_type_args/TestCallTypeArgs_EveryConstructorChecksItsTypeArguments@06a5d309 :: the error has other words
+analysis/constructor_type_args/TestCallTypeArgs_EveryConstructorChecksItsTypeArguments@884db2be :: the error has other words
+analysis/derive_hashable/TestDeriveHashable_BesideAWrittenEquatableIsAnError@c6759dc9 :: the error has other words
+analysis/distinct_construction/TestDistinctCtor_RejectionsNameTheMistakeAndTheForm@421e0dcd :: the error has other words
+analysis/distinct_construction/TestDistinctCtor_RejectionsNameTheMistakeAndTheForm@ed3b005f :: the error has other words
+analysis/interface_value_hint/TestStringIsNoIter@661febce :: the error has other words
+analysis/json_derive_gaps/TestJsonRejectsTuplesAndMapsWithOtherKeys@e422dfbe :: the error has other words
+analysis/key_needs_hashable/TestKeyNeedsHashable_TheTypeIsNotHashable@b3980c08 :: the error has other words
+analysis/key_needs_hashable/TestKeyNeedsHashable_TheTypeIsNotHashable@f55f1a25 :: the error has other words
+analysis/named_under_call_form/TestSubtypeLiteral_TheCallFormSpellingIsRefusedAsTheNamedLiteral@e6def831 :: the error has other words
+analysis/nested_call_form/TestNestedCallForm_ARefusalStandsOnTheWholeArgument@f7641bbc :: the error has other words
+analysis/occurs_typevar/TestTypeVarIsNotBoundToATypeContainingIt@ad51c2aa :: the error has other words
+analysis/pipe_stage_call/TestPipeStage_GroupedDbgIsRejected@ac47b8ea :: the error has other words
+analysis/pipe_stage_call/TestPipeStage_GroupedDbgIsRejected@e922c072 :: the error has other words
+analysis/piped_call_form/TestPipedCallForm_AValidatedStructsStageWithMoreArgumentsStillChecksItsHead@b2c7e1f1 :: the error has other words
+analysis/subtype_base_forms/TestSubtypeBase_ANamedStructPatternIsTheSubtypesPattern@b1377d47 :: the error has other words
+analysis/subtype_base_forms/TestSubtypeBase_ErrorsAreTheBases@978d3aad :: the error has other words
+analysis/subtype_impls/TestSubtypeImpls_AnInterfaceThatMakesAValueIsNotInherited@042b284a :: the error has other words
+analysis/subtype_impls/TestSubtypeImpls_AnInterfaceThatMakesAValueIsNotInherited@1cafa51b :: the error has other words
+analysis/subtype_named_lit/TestSubtypeNamedLit_IsCheckedAsTheLiteralWhereTheSubtypeIsExpected@2343473c :: the error has other words
+analysis/subtype_of_type/TestSubtypeOfType_WhatIsNoLiteralOfTheTypeIsRefused@fdfe9ab7 :: the error has other words
+analysis/tuple_ordinal/TestTupleOrdinal_PastTheLastItem@8ea4183e :: the error has other words
+analysis/tuple_ordinal/TestTupleOrdinal_PastTheLastItem@c71b2c32 :: the error has other words
+analysis/validated_over_validated/TestValidatedOverValidated_OtherValuesAreRefused@e058738d :: the error has other words
+analysis/variant_construction/TestVariantCtor_RejectedFormsNameTheWorkingOnes@6610445f :: the error has other words
+analysis/variant_construction/TestVariantCtor_RejectedFormsNameTheWorkingOnes@93503e11 :: the error has other words
+parser/param_destructure/TestFuncParam_QualifiedEnumVariant@27f0c8f4 :: the error has other words
+parser/type_only_param/TestFuncParam_TypeOnlyLeavesPatterns@17a8c91f :: the error has other words
+parser/type_only_param/TestFuncParam_TypeOnlyLeavesPatterns@b5dc6527 :: the error has other words
+analysis/block_local_operator/TestMissingImpls_ABlockLocalTypeHasNoStdTypesImpl@079ec40f :: names the module of a type of a body, since a module of std that the program does not load has a type of the name
+analysis/block_local_operator/TestMissingImpls_ABlockLocalTypeHasNoStdTypesImpl@115e1b12 :: names the module of a type of a body, since a module of std that the program does not load has a type of the name
+analysis/block_local_operator/TestMissingImpls_ABlockLocalTypeHasNoStdTypesImpl@193c688e :: names the module of a type of a body, since a module of std that the program does not load has a type of the name
+analysis/block_local_operator/TestMissingImpls_ABlockLocalTypeHasNoStdTypesImpl@1b2e4e38 :: names the module of a type of a body, since a module of std that the program does not load has a type of the name
+analysis/block_local_operator/TestMissingImpls_ABlockLocalTypeHasNoStdTypesImpl@3f103d60 :: names the module of a type of a body, since a module of std that the program does not load has a type of the name
+analysis/block_local_operator/TestMissingImpls_ABlockLocalTypeHasNoStdTypesImpl@543ac724 :: names the module of a type of a body, since a module of std that the program does not load has a type of the name
+analysis/block_local_operator/TestMissingImpls_ABlockLocalTypeHasNoStdTypesImpl@5da9e142 :: names the module of a type of a body, since a module of std that the program does not load has a type of the name
+analysis/block_local_operator/TestMissingImpls_ABlockLocalTypeHasNoStdTypesImpl@613958f2 :: names the module of a type of a body, since a module of std that the program does not load has a type of the name
+analysis/block_local_operator/TestMissingImpls_ABlockLocalTypeHasNoStdTypesImpl@6c84274f :: names the module of a type of a body, since a module of std that the program does not load has a type of the name
+analysis/block_local_operator/TestMissingImpls_ABlockLocalTypeHasNoStdTypesImpl@768498b8 :: names the module of a type of a body, since a module of std that the program does not load has a type of the name
+analysis/block_local_operator/TestMissingImpls_ABlockLocalTypeHasNoStdTypesImpl@8295bd81 :: names the module of a type of a body, since a module of std that the program does not load has a type of the name
+analysis/block_local_operator/TestMissingImpls_ABlockLocalTypeHasNoStdTypesImpl@89c80580 :: names the module of a type of a body, since a module of std that the program does not load has a type of the name
+analysis/block_local_operator/TestMissingImpls_ABlockLocalTypeHasNoStdTypesImpl@9f940953 :: names the module of a type of a body, since a module of std that the program does not load has a type of the name
+analysis/block_local_operator/TestMissingImpls_ABlockLocalTypeHasNoStdTypesImpl@a2f9629d :: names the module of a type of a body, since a module of std that the program does not load has a type of the name
+analysis/block_local_operator/TestMissingImpls_ABlockLocalTypeHasNoStdTypesImpl@cb708ce2 :: names the module of a type of a body, since a module of std that the program does not load has a type of the name
+analysis/block_local_operator/TestMissingImpls_ABlockLocalTypeHasNoStdTypesImpl@cfce2643 :: names the module of a type of a body, since a module of std that the program does not load has a type of the name
+analysis/block_local_operator/TestMissingImpls_ABlockLocalTypeHasNoStdTypesImpl@f298ec7a :: names the module of a type of a body, since a module of std that the program does not load has a type of the name
+analysis/block_local_operator/TestMissingImpls_ABlockLocalTypeHasNoStdTypesImpl@fc9ee9ae :: names the module of a type of a body, since a module of std that the program does not load has a type of the name
+analysis/derive_bounds/TestDeriveEquatableOnFieldWithoutImplErrors@b9015348 :: the module is not before the name of each of two types of one name
+analysis/impl_selection/TestImplSelection_AnArgumentNoImplTakesIsNamedBesideTheCandidates@892c3c7e :: the module is not before the name of each of two types of one name
+analysis/impl_selection/TestImplSelection_AnUnmetBoundNamesSameNamedTypesByTheirFiles@760cad41 :: the module is not before the name of each of two types of one name
+analysis/impl_selection/TestImplSelection_AnUnmetBoundNamesSameNamedTypesByTheirFiles@ff66332a :: the module is not before the name of each of two types of one name
+analysis/impl_selection/TestImplSelection_TypesThatPrintAlikeAreNamedByTheirFiles@2ca6fcbf :: the module is not before the name of each of two types of one name
+analysis/impl_selection/TestImplSelection_TypesThatPrintAlikeAreNamedByTheirFiles@30c12cb2 :: the module is not before the name of each of two types of one name
+analysis/impl_selection/TestImplSelection_TypesThatPrintAlikeAreNamedByTheirFiles@49e5129f :: the module is not before the name of each of two types of one name
+analysis/interface_demand_identity/TestMissingImpl_ACallFindsOnlyItsInterfacesImpl@456e5a02 :: the module is not before the name of each of two types of one name
+analysis/interface_demand_identity/TestMissingImpl_ACallFindsOnlyItsInterfacesImpl@689dc5f7 :: the module is not before the name of each of two types of one name
+analysis/interface_demand_identity/TestMissingImpl_AGenericInterfaceHelpNamesItsParameters@2e99fb04 :: the module is not before the name of each of two types of one name
+analysis/missing_impl_identity/TestMissingImpl_AGenericInterfacesImplIsItsReceiversOwn@a2709286 :: the module is not before the name of each of two types of one name
+analysis/missing_impl_identity/TestMissingImpl_AGenericInterfacesImplIsItsReceiversOwn@f2e551aa :: the module is not before the name of each of two types of one name
+analysis/qualified_distinct_pattern/TestQualifiedDistinctPrefix_SameNameOtherModuleRejected@2c3ff78e :: the module is not before the name of each of two types of one name
+analysis/qualified_distinct_pattern/TestQualifiedDistinctPrefix_SameNameOtherModuleRejected@33d28280 :: the module is not before the name of each of two types of one name
+analysis/qualified_distinct_pattern/TestQualifiedDistinctPrefix_SameNameOtherModuleRejected@42bb82b0 :: the module is not before the name of each of two types of one name
+analysis/qualified_distinct_pattern/TestQualifiedDistinctPrefix_SameNameOtherModuleRejected@4dabaec8 :: the module is not before the name of each of two types of one name
+analysis/qualified_distinct_pattern/TestQualifiedDistinctPrefix_SameNameOtherModuleRejected@b481fe6e :: the module is not before the name of each of two types of one name
+analysis/dot_variant_earlier_element/TestDotVariant_AnUnresolvedFirstRowOfASubtestsTableIsReportedOnce@e2f7f20a :: a file called `.nomi` is not one that the command checks
+analysis/reserved_name_synth/TestReservedName_OneErrorWordedForTheDeclaration@1675a2a4 :: a file called `.nomi` is not one that the command checks
+analysis/reserved_name_synth/TestReservedName_OneErrorWordedForTheDeclaration@1c609138 :: a file called `.nomi` is not one that the command checks
+analysis/reserved_name_synth/TestReservedName_OneErrorWordedForTheDeclaration@2548f476 :: a file called `.nomi` is not one that the command checks
+analysis/reserved_name_synth/TestReservedName_OneErrorWordedForTheDeclaration@2d0e74b4 :: a file called `.nomi` is not one that the command checks
+analysis/reserved_name_synth/TestReservedName_OneErrorWordedForTheDeclaration@3885dd0f :: a file called `.nomi` is not one that the command checks
+analysis/reserved_name_synth/TestReservedName_OneErrorWordedForTheDeclaration@6e2590c8 :: a file called `.nomi` is not one that the command checks
+analysis/reserved_name_synth/TestReservedName_OneErrorWordedForTheDeclaration@9c15a4f6 :: a file called `.nomi` is not one that the command checks
+analysis/reserved_name_synth/TestReservedName_OneErrorWordedForTheDeclaration@ac0a6cbb :: a file called `.nomi` is not one that the command checks
+analysis/reserved_name_synth/TestReservedName_OneErrorWordedForTheDeclaration@af2d43d6 :: a file called `.nomi` is not one that the command checks
+analysis/reserved_name_synth/TestReservedName_OneErrorWordedForTheDeclaration@dcfe8923 :: a file called `.nomi` is not one that the command checks
+analysis/std_base/TestStdBase_ABuildOverTheBaseMatchesOneThatFoldsEveryFile@a6277149 :: a file called `.nomi` is not one that the command checks
+analysis/std_base/TestStdBase_AProgramDeclaringAPrimitiveUnderAStdlibNameFoldsEveryFile@4075d509 :: a file called `.nomi` is not one that the command checks
+analysis/std_base/TestStdBase_AProgramDeclaringAPrimitiveUnderAStdlibNameFoldsEveryFile@cf448816 :: a file called `.nomi` is not one that the command checks
+analysis/resources_identity/TestResourceIdentity_AProgramCloseIsNoCommit@f3660a11 :: an import that nothing uses is not said beside another error
+analysis/type_qualified_ambiguity/TestTypeQualifiedCall_ATypesOwnFunctionBeatsAProgramsImpl@1d637d6a :: an import that nothing uses is not said beside another error
+analysis/type_qualified_ambiguity/TestTypeQualifiedCall_ATypesOwnFunctionBeatsAProgramsImpl@30c9678f :: an import that nothing uses is not said beside another error
+analysis/type_qualified_ambiguity/TestTypeQualifiedCall_ATypesOwnFunctionBeatsAProgramsImpl@5b98ee4f :: an import that nothing uses is not said beside another error
+analysis/type_qualified_ambiguity/TestTypeQualifiedCall_ATypesOwnFunctionBeatsAProgramsImpl@609bd398 :: an import that nothing uses is not said beside another error
+analysis/type_qualified_ambiguity/TestTypeQualifiedCall_ATypesOwnFunctionBeatsAProgramsImpl@75748429 :: an import that nothing uses is not said beside another error
+analysis/type_qualified_ambiguity/TestTypeQualifiedCall_ATypesOwnFunctionBeatsAProgramsImpl@a9b3d1dc :: an import that nothing uses is not said beside another error
+analysis/type_qualified_ambiguity/TestTypeQualifiedCall_ATypesOwnFunctionBeatsAProgramsImpl@d80c2cbe :: an import that nothing uses is not said beside another error
+analysis/undetermined/TestUndeterminedTypeArgs_Rejected@2ece5703 :: what a call with an empty literal does not say is its type argument, and not the literal's element
+analysis/undetermined/TestUndeterminedTypeArgs_Rejected@3a498bc6 :: what a call with an empty literal does not say is its type argument, and not the literal's element
+analysis/undetermined/TestUndeterminedTypeArgs_Rejected@5757a8fd :: what a call with an empty literal does not say is its type argument, and not the literal's element
+analysis/undetermined/TestUndeterminedTypeArgs_ResultMakesAValue@0f5c0603 :: what a call with an empty literal does not say is its type argument, and not the literal's element
+analysis/undetermined/TestUndeterminedTypeArgs_ResultMakesAValue@8789d46c :: what a call with an empty literal does not say is its type argument, and not the literal's element
+analysis/undetermined/TestUndeterminedTypeArgs_ResultMakesAValue@9519a02d :: what a call with an empty literal does not say is its type argument, and not the literal's element
+analysis/undetermined/TestUndeterminedTypeArgs_ResultMakesAValue@ad2b7af6 :: what a call with an empty literal does not say is its type argument, and not the literal's element
+analysis/undetermined/TestUndeterminedTypeArgs_ResultMakesAValue@e3dceeec :: what a call with an empty literal does not say is its type argument, and not the literal's element
+analysis/annotation_help/TestAnnotationHelp_NoneWithoutOneCommonType@a63ba710 :: has a help that Go leaves out
+analysis/checker_stdlib/TestCheckerRejectsOwnerCollectionConversions@ab17e1db :: has a help that Go leaves out
+analysis/embed_downcast/TestEmbedDowncast_EveryPositionRefusesTheEnum@87d5eea0 :: has a help that Go leaves out
+analysis/literal_pattern_check/TestLiteralPatternMustMatchTheValuesType@44152328 :: has a help that Go leaves out
+analysis/pipe_head_mismatch/TestPipeHeadMismatch_IsReportedAtTheStage@968a2205 :: has a help that Go leaves out
+analysis/try_conversion_hint/TestTryMismatch_WritesTheConversion@a5d0b68c :: has a help that Go leaves out
+analysis/try_conversion_hint/TestTryMismatch_WritesTheConversion@ddc9eff4 :: has a help that Go leaves out
+analysis/checker/TestCheckBareVariantParam@2faaa1c1 :: a variant's name alone as a parameter is read as the type of a parameter
+analysis/checker/TestCheckBareVariantParam@a52903c6 :: a variant's name alone as a parameter is read as the type of a parameter
+analysis/checker/TestCheckBareVariantParam@a98f6d0f :: a variant's name alone as a parameter is read as the type of a parameter
+analysis/checker/TestCheckBareVariantParam@b430a2f5 :: a variant's name alone as a parameter is read as the type of a parameter
+analysis/checker/TestCheckBareVariantParam@b48f7a46 :: a variant's name alone as a parameter is read as the type of a parameter
+analysis/checker/TestCheckBareVariantParam@b501790a :: a variant's name alone as a parameter is read as the type of a parameter
+analysis/generic_chain_literal/TestGenericChain_ACallFormIsSolvedFromAValueAlreadyChecked@c3cfb3fe :: the parameters of a generic type over a subtype are not read from the value
+analysis/generic_chain_literal/TestGenericChain_ACallFormIsSolvedFromAValueAlreadyChecked@d92c454c :: the parameters of a generic type over a subtype are not read from the value
+analysis/generic_chain_literal/TestGenericChain_ARefusalNamesTheInstanceWritten@62fdd0bf :: the parameters of a generic type over a subtype are not read from the value
+analysis/generic_chain_literal/TestGenericChain_ARefusalNamesTheInstanceWritten@781618ad :: the parameters of a generic type over a subtype are not read from the value
+analysis/generic_chain_literal/TestGenericChain_ARefusalNamesTheInstanceWritten@8d4cd9f0 :: the parameters of a generic type over a subtype are not read from the value
+analysis/generic_chain_literal/TestGenericChain_ARefusalNamesTheInstanceWritten@b65e8675 :: the parameters of a generic type over a subtype are not read from the value
+analysis/checker_stdlib/TestCheckerBreakAtTopLevel@8632accf :: the same errors come out in another order
+analysis/interface_demand_identity/TestMissingImpl_ACallFindsOnlyItsInterfacesImpl@9a78a838 :: the same errors come out in another order
+analysis/pattern_once_shadow/TestPatternNameThatNamesAnImportedOnceIsRefused@95c4278d :: the same errors come out in another order
+analysis/refused_form/TestOpaque_ARefusedConstructionHasNoTypeAndItsOperandsAreChecked@3a394823 :: the same errors come out in another order
+analysis/unknown_type_cascade/TestUnknownType_AHealthyTypeBesideItStillReports@8f1e7406 :: the same errors come out in another order
+parser/parser_concurrent/TestParseConcurrentBlock_BindsAScopeName@1d284c65 :: the same errors come out in another order
+analysis/resources_identity/TestResourceIdentity_AProgramErrVariantIsNoFailure@0ebcbc26 :: an error at a line has a column too
+analysis/shape_patterns/TestSetPatternsCheck@1bd57235 :: an error at a line has a column too
+analysis/shape_patterns/TestVectorPatternsCheck@788ddf12 :: an error at a line has a column too
+analysis/task_lifetime/TestTaskLifetime_BindingReferencedInNestedConcurrent_OK@cc3b049d :: an error at a line has a column too
+analysis/task_lifetime_positions/TestTaskLifetime_AwaitIsFoundInEveryPosition@2ed08c21 :: an error at a line has a column too
+analysis/embed_downcast/TestEmbedDowncast_AFunctionOverTheEmbeddedTypeIsRefusedAsACallback@44caa3d5 :: a binding of a refused call is said to have no type of its own
+analysis/impl_conformance/TestImplHeader_UnknownInterfaceTypeArgument@ab5f9fe5 :: a binding of a refused call is said to have no type of its own
+analysis/opaque_variant/TestOpaque_AnEmbeddingEnumBuildsNoOpaqueTypeOutsideItsFile@e7482402 :: a binding of a refused call is said to have no type of its own
+analysis/opaque_variant/TestOpaque_EveryVariantSpellingIsConstruction@9ee7cd18 :: a binding of a refused call is said to have no type of its own
+analysis/dropped_result/TestDroppedResult_EveryCalleeTakesOnlyAUnitFunction@375d6945 :: a function whose result a generic callee drops is said as a type that differs
+analysis/dropped_result/TestDroppedResult_EveryCalleeTakesOnlyAUnitFunction@8aa44837 :: a function whose result a generic callee drops is said as a type that differs
+analysis/dropped_result/TestDroppedResult_EveryCalleeTakesOnlyAUnitFunction@e5c15b9c :: a function whose result a generic callee drops is said as a type that differs
+analysis/dropped_result/TestDroppedResult_EveryCalleeTakesOnlyAUnitFunction@e6a459e5 :: a function whose result a generic callee drops is said as a type that differs
+analysis/checker_stdlib/TestCheckerBreakAtTopLevel@a91f46f0 :: a `break` outside a loop is accepted, and Go fails with an internal error
+analysis/checker_stdlib/TestCheckerBreakAtTopLevel@f4738a94 :: a `break` outside a loop is accepted, and Go fails with an internal error
+parser/parser/TestParseBareControlFollowedByComment@a6d75375 :: a `break` outside a loop is accepted, and Go fails with an internal error
+analysis/undetermined_pattern/TestUndeterminedDestructure_Rejected@0834cdd2 :: a name that a pattern binds is decided by what is written below it
+analysis/undetermined_pattern/TestUndeterminedDestructure_Rejected@0fd26dd9 :: a name that a pattern binds is decided by what is written below it
+analysis/undetermined_pattern/TestUndeterminedDestructure_Rejected@3bf83868 :: a name that a pattern binds is decided by what is written below it
+analysis/subtype_wording/TestSubtypeWording_ASubtypeIsASubtypeAndATypeWraps@07b9ca72 :: a pattern that a subtype's base does not take is said of the base
+analysis/subtype_wording/TestSubtypeWording_ASubtypeIsASubtypeAndATypeWraps@44e50978 :: a pattern that a subtype's base does not take is said of the base
+analysis/subtype_wording/TestSubtypeWording_ASubtypeIsASubtypeAndATypeWraps@d183c025 :: a pattern that a subtype's base does not take is said of the base
+analysis/qualified_visibility/TestQualifiedPrivateTypeIsRejected@96ed8c0c :: a private type and what it holds are said at another name
+analysis/qualified_visibility/TestQualifiedPrivateTypeIsRejected@b2c8f910 :: a private type and what it holds are said at another name
+analysis/qualified_visibility/TestQualifiedPrivateTypeIsRejected@f6ca4b6a :: a private type and what it holds are said at another name
+analysis/refused_literal/TestRefusedLiteral_ACallFormThatRefusesItsArgumentIsOneError@790c0ad0 :: a refused call form is also said to be of another type
+analysis/refused_literal/TestRefusedLiteral_AnEmbeddedCallFormThatRefusesItsArgumentIsOneError@b0b804ef :: a refused call form is also said to be of another type
+analysis/refused_literal/TestRefusedLiteral_AnEmbeddedCallFormThatRefusesItsArgumentIsOneError@b7ad294f :: a refused call form is also said to be of another type
+parser/parser_subtests/TestParseSubtestsRowsAndPatterns@53bffd05 :: a table of tests whose rows have an error is said to have others
+parser/parser_subtests/TestParseSubtestsStage@a8fe6631 :: a table of tests whose rows have an error is said to have others
+parser/parser_subtests/TestParseSubtestsStageTakesAMapOrSetPattern@9f1c856e :: a table of tests whose rows have an error is said to have others
+analysis/derive_component_impl/TestDeriveOverAStdComponentWithoutTheImplIsRefused@2d21695a :: a type inside another is named without its owner
+analysis/derive_component_impl/TestDeriveOverAStdComponentWithoutTheImplIsRefused@573b6851 :: a type inside another is named without its owner
+analysis/derive_component_impl/TestDeriveOverAStdComponentWithoutTheImplIsRefused@d3f05aa3 :: a type inside another is named without its owner
+analysis/regex_literal/TestRegexLiteral_TypeNamesItsCaptureGroups@06208e9b :: the groups of a Regex are written as a record and not as a tuple
+analysis/regex_literal/TestRegexLiteral_TypeNamesItsCaptureGroups@eb92e81a :: the groups of a Regex are written as a record and not as a tuple
+analysis/regex_literal/TestRegexLiteral_TypeNamesItsCaptureGroups@f090a05b :: the groups of a Regex are written as a record and not as a tuple
+analysis/document_project/TestDocumentManager_ADependencyManifestInErrorIsOneError@bda23ecc :: the manifest's reader says a bad table in other words
+analysis/document_project/TestDocumentManager_AManifestInErrorIsOneError@8e2a1dba :: the manifest's reader says a bad table in other words
+analysis/document_project/TestDocumentManager_AManifestInErrorIsOneError@d001f499 :: the manifest's reader says a bad table in other words
+analysis/literal_parts/TestLiteralParts_APartThatIsNoLiteralIsNamed@a3580136 :: the mark is on the call and not on its part
+analysis/literal_parts/TestLiteralParts_APartThatIsNoLiteralIsNamed@cd2684de :: the mark is on the call and not on its part
+analysis/open_literal/TestOpenLiteral_ATypeParameterInALiteralsTypeIsOneError@1f403f8f :: the mark is on the call and not on its part
+analysis/written_impl_route/TestWrittenImplRoute_EveryRouteAsksTheWhereClause@29c9a6da :: what an impl lacks inside a type is said of the whole type
+analysis/written_impl_route/TestWrittenImplRoute_EveryRouteAsksTheWhereClause@a016a104 :: what an impl lacks inside a type is said of the whole type
+analysis/written_impl_route/TestWrittenImplRoute_EveryRouteAsksTheWhereClause@e24aa6d0 :: what an impl lacks inside a type is said of the whole type
+analysis/checker_pattern_typevar/TestChecker_PatternMismatchThroughATypeVariableIsRejected@7e7e2cca :: a case with a pattern in error is also said to be missing a variant
+analysis/checker_pattern_typevar/TestChecker_PatternMismatchThroughATypeVariableIsRejected@901673eb :: a case with a pattern in error is also said to be missing a variant
+analysis/piped_call_form/TestPipedCallForm_AValidatedStructRefusesPipedWhatItsPrefixCallRefuses@2234141c :: a field of a piped record is said of the struct, at another place
+analysis/piped_call_form/TestPipedCallForm_AValidatedStructRefusesPipedWhatItsPrefixCallRefuses@3b54ec9d :: a field of a piped record is said of the struct, at another place
+parser/parser/TestInterfaceMethodWhereClause@7c43934e :: a parameter list whose function has an error is marked in its body and not at its name
+parser/parser/TestInterfaceMethodWhereClauseMultiple@54a854da :: a parameter list whose function has an error is marked in its body and not at its name
+analysis/interface_demand_identity/TestMissingImpl_AGenericInterfaceHelpNamesItsParameters@1615b4a3 :: an impl that a call of a generic interface lacks is not said, and the body does not lower
+analysis/interface_demand_identity/TestMissingImpl_AGenericInterfaceHelpNamesItsParameters@837bb27f :: an impl that a call of a generic interface lacks is not said, and the body does not lower
+analysis/pattern_qualifier/TestPatternQualifier_ImportedNamesThatAreNotTypesAreRejected@2f36257b :: an import whose name is in error is also said to be unused
+analysis/pattern_qualifier/TestPatternQualifier_ImportedNamesThatAreNotTypesAreRejected@ca6e63a9 :: an import whose name is in error is also said to be unused
+analysis/self_recursion_cost/TestSelfRecursion_VisitsEachNodeOnce@c7f5f5ce :: code this deep is refused before its recursion is looked at
+analysis/self_recursion_cost/TestSelfRecursion_VisitsEachNodeOnce@df203a29 :: code this deep is refused before its recursion is looked at
+analysis/block_import_members/TestBlockImport_UnknownMemberRejectedAsAtFileLevel@10481db5 :: the mark is on the name and not on the module
+analysis/block_import_members/TestBlockImport_UnknownMemberRejectedAsAtFileLevel@df1a7e45 :: the mark is on the name and not on the module
+analysis/subtype_generic/TestGenericSubtype_Rejected@19a72a1d :: the mark is on the whole value
+analysis/subtype_generic/TestGenericSubtype_Rejected@b5ad4bf9 :: the mark is on the whole value
+analysis/operator_type_args/TestCallTypeArgs_AnOperatorCallsImplementorIsItsLeftOperand@355445e5 :: what an operator of given type arguments takes is said of what it gives
+analysis/operator_type_args/TestCallTypeArgs_AnOperatorCallsImplementorIsItsLeftOperand@61b139ff :: what an operator of given type arguments takes is said of what it gives
+analysis/checker/TestEqualityBoolSingletonVariantsOk@5ed27020 :: `True` and `False` are said to be types, where Go reads them as values
+parser/parser/TestParseBareControlFollowedByComment@101a4eca :: a `continue` outside a loop is accepted, and Go fails with an internal error
+analysis/checker_stdlib/TestCheckerBreakAtTopLevel@91036dc5 :: a `pub` function over an internal type is not refused
+analysis/type_name_value/TestTypeName_PipedIntoAStructIsTheCallForm@93197963 :: a call form given more than the piped record has other words and another place
+analysis/validated_over_validated/TestValidatedOverType_WhatIsNoLiteralOfTheTypeIsRefused@9ee157da :: a call form over a tuple takes its elements through two types
+analysis/call_receiver/TestCallReceiver_EveryInterfaceCallRecordsItsReceiverAndForm@db28f8f6 :: a call of an interface's function on a type that lacks the impl is accepted
+analysis/type_name_value/TestTypeName_AsAValueIsRejected@e0191ed0 :: a generic constructor bound as a value is not refused
+analysis/case_narrowing/TestNarrowing_ACasePatternProvesNoMoreThanItsCheck@fa37d731 :: a list in a case that proves it has an element is taken as a NonEmptyList
+analysis/subtype_of_type/TestSubtypeOfType_WhatIsNoLiteralOfTheTypeIsRefused@d3c74d92 :: a literal is taken for a subtype of a type over its collection
+parser/paths/TestFullPath_TypesLiteralsPatterns@3a1ccb78 :: a pattern of a module that is not imported is not refused
+analysis/repeated_keys/TestRepeatedKeys_RejectedAtTheSecondKey@4c3e0dc3 :: a raw string key is shown as it is written
+parser/type_body_items/TestParseStructBody_Items@fb9c6fa0 :: a rule that names a field alone has other errors
+analysis/distinct_collection_spread/TestDistinctCollectionSpread_IsRejected@e9079884 :: a spread under a variant's name is not refused
+analysis/subtype_base_forms/TestSubtypeBase_ErrorsAreTheBases@ae6ed766 :: a string pattern over a number is not refused
+analysis/app_fields_recursion/TestAppFields_ReadThroughAStdlibFunction@708d737e :: a test without a boot is refused when an impl of the program that std calls reads the application
+analysis/unknown_type_cascade/TestUnknownType_IsTheOneError@7e18a1ec :: a type with an error is also said to lack an impl
+analysis/dot_variant_earlier_element/TestDotVariant_AVariantAgainstANonEnumIsStillReported@b87fdbf6 :: a variant's short form where a number is asked for is not refused there
+analysis/generic_alias/TestGenericAlias_Rejected@0ed3e5ba :: an alias of two types joined by `and` is not refused
+analysis/file_level_statement/TestFileLevelStatement_IsAnErrorAtTheStatement@211066ea :: an assertion at the top of a file has a second error
+parser/parser/TestParseAttachedTestOnTypeBodyExternFunction@94089638 :: an impl of std's interface for std's type is said to be an orphan and a duplicate
+analysis/subtype_rule_call/TestNarrowing_ACallOfASubtypesRuleUsesItsImport@57e552f6 :: an import that only another module's rule names is not said to be unused
+parser/parser/TestParseImplHeader_HostFn@996dc3a4 :: an orphan impl of std's interface for std's type is not refused
+analysis/default_type_args_endless/TestDefaultTypeArgs_EndlessDefaultsAcrossFiles@749153b8 :: defaults that never end are said at the other type
+analysis/annotation_help/TestAnnotationHelp_NamesTheAnnotation@81e4e820 :: function types that differ in what they give join in a list
+analysis/subtype_intersection_proof/TestSubtypeIntersection_AValueConvertsMemberByMember@1b8371ef :: has an error that Go leaves out: a subtype does not fit an intersection
+analysis/generic_alias/TestGenericAlias_Rejected@baaa514a :: the bounds of a generic alias are not held to its arguments
+analysis/diagnostic_shape/TestDiagnosticShape_UndeterminedLambdaParameter@573ecf63 :: the errors of a lambda whose parameter nothing says are not said
+analysis/or_pattern/TestOrPattern_Errors@fc015068 :: the mark is on one character of the pattern
+analysis/derive_identity/TestDeriveIdentity_ADeriveBesideAHandWrittenImpl@98294c38 :: the note of a derive has the place of the statement
+analysis/subtype_check/TestSubtype_SeveralParentsRejections@3d8fc38c :: the parents of a subtype on a cycle are also said to differ
+analysis/collection_spreads/TestCheck_CollectionSpreads_Refuses@3e840eed :: the types of a map's spreads are said by their values alone
+analysis/checker_stdlib/TestNonIntRangeDoesNotMaterializeToList@e710a829 :: the mark of a range that lacks an impl is on its first value and not on its dots
+analysis/pattern_qualifier/TestPatternQualifier_ANameThatIsNotATypeIsRejected@1c7f0069 :: a struct-shaped variant with a field read from it is said to be no function, and not to lack the field
+analysis/zero_sized_payload/TestZeroSizedPositionalPayload_IsAPayload@414c43ae :: the mark of a variant without its payload is on the whole name and not on its first word

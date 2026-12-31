@@ -48,8 +48,8 @@ pub enum Misfit {
     /// What a lambda leaves with, beside what it ends with.
     Leaves,
     Breaks,
-    /// `and` or `or`
-    Operands(&'static str),
+    /// An operand of `and` or `or`, with what to write when it is a pattern.
+    Operands(&'static str, Option<Box<str>>),
     Not,
     /// The right operand of an operator.
     Operand {
@@ -63,7 +63,8 @@ pub enum Misfit {
         converts: bool,
     },
     /// An `if`'s.
-    Condition,
+    /// A condition, which is of an `if`, of an arm or a guard.
+    Condition(&'static str),
     /// A literal in a pattern.
     Pattern {
         literal: Box<str>,
@@ -117,7 +118,7 @@ impl Misfit {
         }
     }
 
-    fn label(&self, program: &Program) -> String {
+    pub(crate) fn label(&self, program: &Program) -> String {
         match self {
             Misfit::Argument(at) | Misfit::OfOperator(at) => format!("argument {at}"),
             Misfit::NamedArgument(name) => format!("argument '{}'", program.text(*name)),
@@ -133,7 +134,7 @@ impl Misfit {
         let text = |name: &Name| program.text(*name);
         match self {
             Misfit::At(what) => expected(what),
-            Misfit::Condition => format!("if condition must be {want}, got {have}"),
+            Misfit::Condition(what) => format!("{what} must be {want}, got {have}"),
             Misfit::Argument(_)
             | Misfit::NamedArgument(_)
             | Misfit::OfOperator(_)
@@ -171,7 +172,7 @@ impl Misfit {
             Misfit::Breaks => {
                 format!("break value type mismatch: the callback's result is {want}, got {have}")
             }
-            Misfit::Operands(op) => format!("'{op}' operands must be Bool, got {have}"),
+            Misfit::Operands(op, _) => format!("'{op}' operands must be Bool, got {have}"),
             Misfit::Not => format!("`not` takes a Bool, got {have}"),
             Misfit::Operand { op, interface } => format!(
                 "binary {op} right operand mismatch: {} expects {want}, got {have}",

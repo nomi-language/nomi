@@ -111,7 +111,7 @@ impl<'a> Checker<'_, 'a> {
                 let found = self.reference(node, false);
                 self.instantiated(node, found)
             }
-            NodeKind::DotVariant(x) => self.dot_variant(pos, &x.name),
+            NodeKind::DotVariant(x) => self.dot_variant(pos, &x.name, false),
             NodeKind::SelfExpr(_) => self.self_value(pos),
             NodeKind::Unary(x) => self.unary(node, x, None),
             NodeKind::Binary(x) => self.binary(node, x, None),
@@ -338,7 +338,7 @@ impl<'a> Checker<'_, 'a> {
         let is_form = self.program().is_subtype(want) && self.is_form_of(node, want);
         let before = self.program().diagnostics.len();
         let ty = match &node.kind {
-            NodeKind::DotVariant(x) => self.dot_variant(node.head.pos, &x.name),
+            NodeKind::DotVariant(x) => self.dot_variant(node.head.pos, &x.name, false),
             NodeKind::Ident(x) if *x.name == *"_" => self.hole_in(node, Some(want)),
             NodeKind::Ident(_) | NodeKind::TypeIdent(_) | NodeKind::FieldAccess(_) => {
                 self.reference_as(node, want)

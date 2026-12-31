@@ -14,6 +14,7 @@ use crate::program::{DeclKind, Means, Shape};
 use crate::rules::exits::leaves;
 use crate::types::TypeKind;
 
+use super::annotate::Joined;
 use super::block::{ends_in_dbg, tail, ungrouped, value_of};
 use super::cover::Covers;
 use super::instead::Compared;
@@ -103,7 +104,7 @@ impl<'a> Checker<'_, 'a> {
         want: Ty,
     ) -> Ty {
         if let (Some(cond), None, Some(ty)) = (cond, &x.cond_pattern, subject) {
-            self.must_be_bool(Misfit::Condition, cond, ty);
+            self.must_be_bool(Misfit::Condition("if condition"), cond, ty);
         }
         let id = node.head.id;
         if self.elseless_link(id).is_some() || !lacks_else(x) {
@@ -305,7 +306,11 @@ impl<'a> Checker<'_, 'a> {
             return None;
         }
         let at = value_of(otherwise);
+        let said = self.program().diagnostics.len();
         self.mismatch(Misfit::Branches, at, have, next);
+        if want.is_none() {
+            self.help_to_annotate(said, &Joined::Branches(node), have, next);
+        }
         Some(have)
     }
 
@@ -464,7 +469,7 @@ impl<'a> Checker<'_, 'a> {
 
     pub(super) fn arms(
         &mut self,
-        node: &'a Node,
+        whole: &'a Node,
         x: &'a Case,
         value: Option<&'a Node>,
         subject: Ty,
@@ -474,7 +479,7 @@ impl<'a> Checker<'_, 'a> {
         let mut widened = false;
         let mut arms = Vec::new();
         let mut above = Above::default();
-        self.has_every_arm(node, x, value.is_some(), subject);
+        self.has_every_arm(whole, x, value.is_some(), subject);
         for branch in &x.branches {
             let asked = self.after_arms(want, result, &branch.kind.body);
             let ty = self.arm(branch, value, subject, asked, &mut above);
@@ -507,7 +512,11 @@ impl<'a> Checker<'_, 'a> {
                 widened = true;
             } else {
                 let node = value_of(&branch.kind.body);
+                let said = self.program().diagnostics.len();
                 self.mismatch("case branch type mismatch", node, have, next);
+                if want.is_none() {
+                    self.help_to_annotate(said, &Joined::Branches(whole), have, next);
+                }
             }
         }
         if let (true, Some(joined)) = (widened, result) {
@@ -540,7 +549,7 @@ impl<'a> Checker<'_, 'a> {
                 Some(value) => c.arm_pattern(arm, value, subject, above),
                 None => c.in_scope(Span::default(), None, |c| {
                     c.narrow(&above.facts);
-                    c.condition(&arm.pattern);
+                    c.condition(&arm.pattern, "case condition");
                 }),
             }
             let facts = c.facts_where(above.facts.clone(), |c| proves(c, true));
@@ -558,7 +567,7 @@ impl<'a> Checker<'_, 'a> {
             }
             c.narrow(&facts);
             if let Some(guard) = &arm.guard {
-                c.condition(guard);
+                c.condition(guard, "`when` guard");
                 let facts = c.condition_facts(guard, true);
                 c.narrow(&facts);
             }
@@ -592,14 +601,18 @@ impl<'a> Checker<'_, 'a> {
         }
     }
 
-    fn condition(&mut self, node: &'a Node) {
+    /// Checks `node`, which `what` names, as a condition.
+    fn condition(&mut self, node: &'a Node, what: &'static str) {
         if matches!(node.kind, NodeKind::WildcardPattern(_)) {
             return;
         }
-        match self.std(Item::Bool, &[]) {
+        let ty = match self.std(Item::Bool, &[]) {
             Some(bool) => self.expr_as(node, bool),
             None => self.expr(node),
         };
+        if let Some(ty) = ty.filter(|_| !self.nothing_left(ty)) {
+            self.must_be_bool(Misfit::Condition(what), node, ty);
+        }
     }
 
     // What a test proves of a local.
