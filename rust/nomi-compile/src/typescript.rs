@@ -1,7 +1,7 @@
 //! The TypeScript declarations of the types that cross as JSON, with every type
-//! that they reach (internal/webtypes): the types of a program's files, which
-//! `nomi types` writes, and those of the functions that a page calls, which are
-//! in the `nomi.d.ts` of `nomi build --web` ([`for_page`]).
+//! that they reach: the types of a program's files, which `nomi types` writes,
+//! and those of the functions that a page calls, which are in the `nomi.d.ts`
+//! of `nomi build --web` ([`for_page`]).
 //!
 //! It goes over the declarations twice. The first time finds what they reach
 //! and which type parameters some use of a type gives a `Presence`. The second

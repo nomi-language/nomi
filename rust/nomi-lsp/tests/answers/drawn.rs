@@ -2,7 +2,6 @@
 //! each name, the inlay hints, and the values beside the code of a paused
 //! program.
 
-
 use nomi_lsp::uri;
 use serde_json::{json, Value};
 

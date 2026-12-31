@@ -1,16 +1,13 @@
-//! The text `nomi test` prints: a line for each test, the block under a
-//! failed one, and the `test result:` line, as the Go runtime (rt) writes
-//! them.
+//! The text `nomi test` prints: a line for each test, the block under a failed
+//! one, and the `test result:` line.
 //!
 //! Plain data goes in and text comes out. The crate holds no Nomi value: an
-//! operand, a row or a returned value arrives as the text it reads as, which
-//! is where rt draws the line too (rt/assertion.go). So the caller renders
-//! each value, and this crate decides which reason a failure gives, which
-//! rows are worth showing, and the layout.
+//! operand, a row or a returned value arrives as the text it reads as. So the
+//! caller renders each value, and this crate decides which reason a failure
+//! gives, which rows are worth showing, and the layout.
 //!
-//! * [`Site`] judges an assertion and builds its [`AssertionFailure`]
-//!   (rt/assertion.go, rt/assertable.go).
-//! * [`Reporter`] writes and counts the outcomes (rt/testreport.go).
+//! * [`Site`] judges an assertion and builds its [`AssertionFailure`].
+//! * [`Reporter`] writes and counts the outcomes.
 //! * [`format_assertion_failure`] is the report as `AssertionFailure.format`
 //!   answers it.
 //!

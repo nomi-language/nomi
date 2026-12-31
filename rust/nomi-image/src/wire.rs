@@ -25,8 +25,8 @@ impl std::error::Error for DecodeError {}
 
 pub(crate) type Result<T> = std::result::Result<T, DecodeError>;
 
-/// A Go slice. Nil and empty are two values on the wire, and an image keeps
-/// which one it held; a reader of the program treats both as no elements.
+/// A list. Nil and empty are two values on the wire, and an image keeps which
+/// one it held; a reader of the program treats both as no elements.
 #[derive(Clone, Debug, PartialEq)]
 pub struct List<T>(Option<Vec<T>>);
 
@@ -334,7 +334,7 @@ impl<T: Wire> Wire for Option<T> {
     }
 }
 
-/// Go's `count`: the length, then the elements.
+/// The length, then the elements.
 impl<T: Wire> Wire for Vec<T> {
     fn read(r: &mut Reader) -> Result<Self> {
         let at = r.at;
@@ -350,7 +350,7 @@ impl<T: Wire> Wire for Vec<T> {
     }
 }
 
-/// Go's `slen`: 0 for nil, else the length plus one, then the elements.
+/// 0 for nil, else the length plus one, then the elements.
 impl<T: Wire> Wire for List<T> {
     fn read(r: &mut Reader) -> Result<Self> {
         let at = r.at;
@@ -455,7 +455,7 @@ impl Wire for Pos {
             return r.error(at, "the first position names no file");
         };
         let line = delta(r, r.last.line)?;
-        // Go writes the column's 32 bits unsigned.
+        // The column's 32 bits are written unsigned.
         let col = r.u32("column")? as i32;
         let pos = Pos {
             file,
@@ -530,7 +530,7 @@ macro_rules! record {
     };
 }
 
-/// An enum of Go's named numbers, written as one byte.
+/// An enum, written as one byte.
 macro_rules! codes {
     ($(#[$meta:meta])* $name:ident { $($(#[$vmeta:meta])* $variant:ident = $code:literal,)* }) => {
         $(#[$meta])*

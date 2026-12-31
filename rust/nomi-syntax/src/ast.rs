@@ -260,7 +260,7 @@ macro_rules! shapes {
     };
 }
 
-/// Declares the records nodes hold, and lists them.
+/// Declares the records nodes hold.
 macro_rules! records {
     ($(
         $(#[$meta:meta])*
@@ -276,15 +276,13 @@ macro_rules! records {
                 Shape::nodes_mut(self, visit);
             }
         })*
-
-        const RECORDS: &[ShapeFields] = &[ $( (stringify!($name), &[$( stringify!($field) ),*]) ),* ];
     };
 }
 
 /// Declares node types and the enum over them. `boxed` before a type keeps
 /// a rare large one out of line, so that it does not size every node.
 macro_rules! nodes {
-    ($(#[$enum_meta:meta])* $kinds:ident, $list:ident; $(
+    ($(#[$enum_meta:meta])* $kinds:ident; $(
         $(#[$meta:meta])*
         $([$boxed:ident])? $name:ident { $( $(#[$fmeta:meta])* $field:ident: $ty:ty, )* }
     )*) => {
@@ -320,22 +318,12 @@ macro_rules! nodes {
                 match self { $( $kinds::$name(x) => x.inner_mut(), )* }
             }
         }
-
-        const $list: &[ShapeFields] = &[ $( (stringify!($name), &[$( stringify!($field) ),*]) ),* ];
     };
 }
 
 macro_rules! payload {
     ($name:ident) => { $name };
     ($name:ident boxed) => { Box<$name> };
-}
-
-type ShapeFields = (&'static str, &'static [&'static str]);
-
-/// Every type of the tree with its fields' names, for the test that holds
-/// them to the Go compiler's.
-pub fn declared() -> impl Iterator<Item = &'static ShapeFields> {
-    RECORDS.iter().chain(TYPES).chain(NODES)
 }
 
 type NodeBox = Box<Node>;
@@ -462,7 +450,7 @@ impl Field for StringPart {
 
 nodes! {
     /// The kinds of type annotation.
-    TypeKind, TYPES;
+    TypeKind;
     SimpleType { name: Text, }
     /// `db::posts.Post`: the node's position is the file path's.
     QualifiedType { module: Text, path: Vec<PathSegment>, member: TypeBox, }
@@ -485,7 +473,7 @@ nodes! {
 
 nodes! {
     /// The kinds of declaration, statement, expression and pattern.
-    NodeKind, NODES;
+    NodeKind;
 
     // Expressions.
 

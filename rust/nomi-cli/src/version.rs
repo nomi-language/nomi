@@ -1,9 +1,8 @@
-//! `nomi version` (cmd/nomi/version.go, internal/buildversion).
+//! `nomi version`.
 //!
-//! Go stamps the commit that it builds a binary from into the binary, and the
-//! tag of it. Cargo stamps neither, so `build.rs` does. A build outside a
-//! checkout has no commit and is called `unknown`. The build of a release's
-//! archive is told which release it is too.
+//! `build.rs` stamps the commit that a binary is built from into it, and the
+//! tag of that commit. A build outside a checkout has no commit and is called
+//! `unknown`. The build of a release's archive is told which release it is too.
 
 use nomi_cache::version::is_release;
 use nomi_compile::command::{say, Ended};

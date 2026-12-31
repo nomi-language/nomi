@@ -1,10 +1,13 @@
-# Go behavior the engine copies and should not keep
+# Defects of the earlier engine
 
-The recorded output that holds the engine is that of an engine written in Go.
-Where that one, "the Go engine" below, or a Go library it used was wrong, the
-Rust code is wrong the same way on purpose. Each such place is listed here with
-what the right behavior is. Fix an entry together with the records that it moves,
-then delete it.
+These are behaviors of an earlier engine of Nomi, written in Go ("the Go engine"
+below), and of the Go libraries it used, that were wrong. An entry that says what
+the Rust engine does instead is one that the Rust engine deliberately does not
+copy. In every other the Rust code is wrong in the same way, since the recorded
+output has that behavior, and the entry says what the right one is. The Go files
+an entry names are in the repository's history alone.
+
+Fix an entry together with the records that it moves, then delete it.
 
 ## HTTP (`nomi-host`)
 

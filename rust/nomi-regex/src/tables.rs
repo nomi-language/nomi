@@ -1,6 +1,5 @@
-//! Unicode classes and case orbits, written by TestRegexTables
-//! (internal/stdstrings/regexexport_test.go). Do not edit:
-//! docs/contributing/harnesses.md ("Regex") says how to write them again.
+//! Unicode classes and case orbits. The table is committed and nothing in the
+//! tree writes it (docs/contributing/harnesses.md, "Data that is generated").
 //!
 //! They are Go's unicode package's: go1.27.0, Unicode 17.0.0.
 //!

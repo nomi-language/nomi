@@ -244,7 +244,7 @@ fn below_import(
     };
     let (parent, leaf) = whole.rsplit_once("::").unwrap_or((import, below));
     let within = below.contains("::");
-    // Go lists no directory of std's.
+    // No directory of std's is listed.
     let is_there = || !std && sources.is_directory(from, &all[..all.len() - 1]);
     if within && !is_there() {
         let dir = parent.replace("::", "/").into();

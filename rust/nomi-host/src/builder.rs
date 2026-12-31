@@ -1,5 +1,4 @@
-//! `bytes.Builder` (rt/bytesbuilder.go): bytes built by appending, as a
-//! value.
+//! `bytes.Builder`: bytes built by appending, as a value.
 
 use std::sync::{Mutex, MutexGuard, PoisonError};
 

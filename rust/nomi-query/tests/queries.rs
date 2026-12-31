@@ -1,7 +1,7 @@
 //! What each query answers over small programs, beside std.
 //!
-//! The answers for every program of the repository are held to Go's by
-//! `nomi-check/tests/std/editor.rs`. These say what a query is for.
+//! These say what a query is for. The answers over whole programs are in
+//! `nomi-lsp/tests/answers`.
 
 use std::fs;
 use std::path::Path;

@@ -1,4 +1,4 @@
-//! The `Iter` instruction (internal/vm/iter.go).
+//! The `Iter` instruction.
 //!
 //! A source or a stage answers a sequence and runs nothing. A terminal is a
 //! native operation, [`Drive`]: it asks what the sequence says of itself

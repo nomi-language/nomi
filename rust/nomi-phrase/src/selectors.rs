@@ -1,5 +1,4 @@
-//! What the selectors of a text choose by, for a text that is being written
-//! (internal/mf2, arms.go).
+//! What the selectors of a text choose by, for a text that is being written.
 
 use crate::check::{needed, Binding, Checker, Keys, Language};
 use crate::entry::cases;

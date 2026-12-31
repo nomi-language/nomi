@@ -1,5 +1,4 @@
-//! The report of a run: a line for each test and the counts
-//! (rt/testreport.go).
+//! The report of a run: a line for each test and the counts.
 
 use nomi_text::color::{paint, BOLD_RED};
 

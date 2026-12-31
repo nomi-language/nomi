@@ -1,5 +1,4 @@
-//! A program under a debugger (internal/vm/debug.go): where it stops, and
-//! what it looks like there.
+//! A program under a debugger: where it stops, and what it looks like there.
 //!
 //! [`Debugger::new`] prepares a program. Its functions are then linked with a
 //! step before each statement the compiler marked, and without what would

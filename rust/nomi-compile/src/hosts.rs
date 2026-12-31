@@ -1,6 +1,5 @@
-//! The `host fn`s of a program that nothing answers
-//! (internal/frontend/hosts.go). A command has the host functions of std
-//! alone. A program that embeds Nomi answers its own.
+//! The `host fn`s of a program that nothing answers. A command has the host
+//! functions of std alone. A program that embeds Nomi answers its own.
 
 use nomi_syntax::ast::{Node, NodeKind};
 

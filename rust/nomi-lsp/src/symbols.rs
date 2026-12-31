@@ -203,7 +203,7 @@ fn symbol(node: &Node) -> Option<Symbol> {
     Some(match &node.kind {
         NodeKind::FuncDef(_) | NodeKind::ExternFunc(_) => out.detailed(signature(node)?),
         NodeKind::KeywordDecl(x) if kind == Kind::Function => {
-            // The type as Go's server writes it (`go-defects.md`).
+            // The type as it is written (`go-defects.md`).
             out.detailed(format!("({}) -> phrase$.Phrase", parameters(&x.params)))
         }
         NodeKind::TypeAlias(x) => {
@@ -282,7 +282,7 @@ fn signature(node: &Node) -> Option<String> {
 fn parameters(params: &[Param]) -> String {
     let one = |x: &Param| {
         let name = match x.destructure {
-            // The name Go's server gives it (`go-defects.md`).
+            // Its name (`go-defects.md`).
             Some(_) => format!("__destr_{}_{}", x.pos.line, x.pos.col),
             None => x.name.to_string(),
         };

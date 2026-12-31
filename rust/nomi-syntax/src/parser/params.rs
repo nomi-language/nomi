@@ -213,7 +213,7 @@ impl<'t> Parser<'t> {
                 param
             }
             kind => {
-                // The column of a literal is its line, as in Go.
+                // The column of a literal is its line.
                 let has_col = matches!(
                     kind,
                     NodeKind::TuplePattern(_)

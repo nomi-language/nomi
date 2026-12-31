@@ -300,7 +300,7 @@ pub fn beside(entry: &Path) -> Vec<PathBuf> {
             continue;
         };
         let nodes = parse_sound(&lex(text.as_bytes()));
-        // The Go command takes one that nothing is read of for no file.
+        // One that nothing is read of is taken for no file.
         if nodes.is_empty() {
             continue;
         }
@@ -455,7 +455,7 @@ fn of_syntax(path: &Path, text: &str, all: &[ParseError]) -> Vec<Report> {
 
 /// The errors of a text that does not parse, in the order they are in. The one
 /// it is refused with, `first`, stands for its line unless the parser finds it
-/// again when it goes on (`allSyntaxErrors` in internal/frontend).
+/// again when it goes on.
 pub(crate) fn every_error(text: &str, first: ParseError) -> Vec<ParseError> {
     let mut all = parse_all(&lex(text.as_bytes())).err().unwrap_or_default();
     if !all.iter().any(|x| x.repeats(&first)) {

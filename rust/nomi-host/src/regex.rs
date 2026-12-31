@@ -1,6 +1,5 @@
-//! `Regex`, and what `String.captures` makes of its groups
-//! (internal/stdregex, internal/stdstrings/captures.go,
-//! internal/vm/captureshape.go), over the crate `nomi-regex`.
+//! `Regex`, and what `String.captures` makes of its groups, over the crate
+//! `nomi-regex`.
 
 use nomi_regex::Regex;
 use nomi_rt::{tuple, Halt, List, Opaque, Record, Shared, Str, TypeDesc, Value};

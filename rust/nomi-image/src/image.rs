@@ -7,8 +7,7 @@ use std::ops::Index;
 use crate::model::*;
 use crate::wire::{record, Counts, DecodeError, Reader, Result, Wire, Writer};
 
-/// The one version [`decode`] reads and [`encode`] writes (Go's
-/// `ir.FormatVersion`).
+/// The one version [`decode`] reads and [`encode`] writes.
 pub const FORMAT_VERSION: u64 = 62;
 
 const MAGIC: &[u8] = b"NOMIIR\0";
@@ -20,8 +19,8 @@ const MAGIC: &[u8] = b"NOMIIR\0";
 /// relies on that. `image[id]` reads the entry.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Image {
-    /// Each distinct string once. They are Go strings: text a Nomi program
-    /// holds is UTF-8, and a file name is whatever its system allows.
+    /// Each distinct string once. They are octets: text a Nomi program holds is
+    /// UTF-8, and a file name is whatever its system allows.
     pub strings: Vec<Box<[u8]>>,
     pub symbols: Vec<Symbol>,
     /// How many type tables the types name as their owners. A table holds

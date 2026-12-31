@@ -1,7 +1,7 @@
-//# The Go-backed half of std::http and std::http::testing: Go's net/http
-//# client over a request's parts (internal/stdhttp), and the fake
-//# `std::http::testing.run` installs. It is internal; a program imports std::http,
-//# which builds its values from these and gives them their documentation.
+//# The host functions of std::http and std::http::testing: the client over a
+//# request's parts, the server, and the fake `std::http::testing.run` installs.
+//# It is internal; a program imports std::http, which builds its values from
+//# these and gives them their documentation.
 
 import
     bool.Bool
@@ -15,18 +15,18 @@ import
     unit.Unit
 end
 
-/// A client: Go's `http.Client` with its connection pool.
+/// A client with its connection pool.
 host type Client end
 
 /// A response a client received, its body read or open.
 host type Exchange end
 
-/// One of the Go values std::http keeps for a program: a TLS ClientHello, a
+/// One of the values that the machine keeps for std::http: a TLS ClientHello, a
 /// request tracer, a streaming multipart reader or writer.
 host type Handle end
 
-/// A client made from options. A duration is in nanoseconds and a count of
-/// 0 is Go's default; `redirects` is -1 to follow none, else the most to
+/// A client made from options. A duration is in nanoseconds and a count of 0
+/// is the default; `redirects` is -1 to follow none, else the most to
 /// follow; `proxy` is 0 for the environment's, 1 for none and 2 for
 /// `proxy_url`; `unix_socket`, "" for none, is the path every connection
 /// goes to.
@@ -61,7 +61,7 @@ host fn new_client(
 ) -> Client
 
 /// The client every program in the process shares, made with the default
-/// options once: Go's `DefaultClient` over its `DefaultTransport`.
+/// options once.
 host fn default_client() -> Client
 
 /// Closes the client's idle connections.
@@ -105,30 +105,30 @@ host fn closes?(exchange: Exchange) -> Bool
 host fn uncompressed?(exchange: Exchange) -> Bool
 host fn final_url(exchange: Exchange) -> String
 
-/// Go's `CanonicalHeaderKey`.
+/// A header's name in its canonical form.
 host fn canonical_key(name: String) -> String
 
-/// Go's `StatusText`: "" for a code it does not name.
+/// A status code's text: "" for a code that has none.
 host fn status_text(code: Int) -> String
 
-/// Go's `Header.WriteSubset` of `headers`, name and value alternating,
-/// leaving out the names in `except`.
+/// `headers` as a message has them, name and value alternating, leaving out the
+/// names in `except`.
 host fn headers_wire(headers: List<String>, except: List<String>) -> String
 
-/// Go's `ParseHTTPVersion`: `[major, minor]`, or `[]` for text it does not
-/// read.
+/// The version of HTTP that `text` names: `[major, minor]`, or `[]` for text it
+/// does not read.
 host fn parse_http_version(text: String) -> List<Int>
 
-/// Go's `Request.BasicAuth` of an `Authorization` value: `[user,
-/// password]`, or `[]`.
+/// The user and password of an `Authorization` value: `[user, password]`, or
+/// `[]`.
 host fn basic_auth(authorization: String) -> List<String>
 
-/// The `Cookie` header Go's `Request.AddCookie` leaves after adding
-/// `cookie` (as `cookie_text` takes it) to `existing`.
+/// The `Cookie` header that there is after adding `cookie` (as `cookie_text`
+/// takes it) to `existing`.
 host fn add_cookie(existing: String, cookie: List<String>) -> String
 
-/// Go's `CrossOriginProtection.Check` of a request, trusting `trusted` and
-/// with no bypass pattern: "" when it passes, else Go's reason.
+/// Whether a request is from another origin, trusting `trusted` and with no
+/// bypass pattern: "" when it passes, else the reason.
 host fn cross_origin_check(
     method:  String,
     host:    String,
@@ -143,15 +143,15 @@ host type Listener end
 host type Incoming end
 
 /// Binds `address`, or takes `listener` when it is given, and starts
-/// serving. `durations` are the read,
-/// read-header, write, idle and shutdown timeouts in nanoseconds, 0 for
-/// Go's default (none); `limits` the most header bytes and header values,
-/// 0 for Go's; `flags` keep-alives, responding to `OPTIONS *`, and client
-/// priority; `protocols` HTTP/1, HTTP/2 and unencrypted HTTP/2, when
-/// `has_protocols`; `http2` and `http2_flags` an Http2Options' parts. Each
-/// hook runs on the task waiting in `next`. When the program starts
-/// to shut down, the server shuts down as `shutdown` does. An
-/// `Err` is an `http.Error` variant's name and its fields.
+/// serving. `durations` are the read, read-header, write, idle and shutdown
+/// timeouts in nanoseconds, 0 for the default (none); `limits` the most
+/// header bytes and header values, 0 for the default; `flags` keep-alives,
+/// responding to `OPTIONS *`, and client priority; `protocols` HTTP/1,
+/// HTTP/2 and unencrypted HTTP/2, when `has_protocols`; `http2` and
+/// `http2_flags` an Http2Options' parts. Each hook runs on the task waiting
+/// in `next`. When the program starts to shut down, the server shuts down as
+/// `shutdown` does. An `Err` is an `http.Error` variant's name and its
+/// fields.
 host fn listen(
     address:            String,
     listener:           Option<TcpListener>,
@@ -179,7 +179,7 @@ host fn address(listener: Listener) -> String
 /// is stopped.
 host fn next(listener: Listener) -> Option<Incoming>
 
-/// Go's `Server.Shutdown`, waiting up to `timeout` nanoseconds.
+/// Shuts the server down, waiting up to `timeout` nanoseconds.
 host fn shutdown(listener: Listener, timeout: Int) -> Unit
 
 host fn in_method(incoming: Incoming) -> String
@@ -200,12 +200,12 @@ host fn in_local(incoming: Incoming) -> String
 /// The connection's TLS state, as `tls_state_parts` returns it.
 host fn in_tls(incoming: Incoming) -> Option<List<List<String>>>
 
-/// Go's `ResponseController.SetReadDeadline`, `by` nanoseconds from now,
-/// 0 for none.
+/// Sets the deadline of a read of the body, `by` nanoseconds from now, 0 for
+/// none.
 host fn extend_read_deadline(incoming: Incoming, by: Int) -> Result<Unit, String>
 
 /// Sends `status` and `headers`, then takes the connection from the
-/// server (Go's `Hijack`).
+/// server.
 host fn upgrade(
     incoming: Incoming,
     status:   Int,
@@ -243,27 +243,27 @@ host fn produce(
 /// nothing was written.
 host fn finish(incoming: Incoming, trailers: List<String>) -> Unit
 
-/// Go's `ServeMux` over a router's patterns.
+/// A router's patterns, registered.
 host type Mux end
 
-/// Why Go's `ServeMux` refuses `pattern`, or `""` when it takes it. It
-/// reads and changes nothing outside its own mux, so a typed literal may
-/// call it.
+/// Why no router takes `pattern`, or `""` when one does. It reads and
+/// changes nothing outside its own mux, so a typed literal may call
+/// it.
 host fn check_pattern(pattern: String) -> String
 
-/// A mux with `patterns` registered in order. An `Err` is `["Pattern",
-/// pattern, reason]` for a pattern Go refuses or one that conflicts.
+/// A mux with `patterns` registered in order. An `Err` is `["Pattern", pattern,
+/// reason]` for a pattern that is refused or one that conflicts.
 host fn new_mux(patterns: List<String>) -> Result<Mux, List<String>>
 
-/// Matches a request as the mux's `ServeHTTP` does: `["match", index,
-/// pattern, name, value, ...]`, or `["answer", status, body, name, value,
-/// ...]` for a response the mux makes itself. Headers crossing from Go come
-/// sorted by name, each name's values in order.
+/// Matches a request as the mux's `ServeHTTP` does: `["match", index, pattern,
+/// name, value, ...]`, or `["answer", status, body, name, value, ...]` for a
+/// response the mux makes itself. Headers come sorted by name, each name's
+/// values in order.
 host fn route(mux: Mux, method: String, host: String, target: String) -> List<String>
 
-/// Go's `ServeContent` for `data` named `name`, modified at `modified`
-/// nanoseconds (negative for unknown), with the response headers `set`
-/// (name and value alternating) in place first: `["answer", status, body,
+/// The answer with a file's content, for `data` named `name`, modified at
+/// `modified` nanoseconds (negative for unknown), with the response headers
+/// `set` (name and value alternating) in place first: `["answer", status, body,
 /// name, value, ...]`.
 host fn answer_content(
     method:   String,
@@ -275,7 +275,7 @@ host fn answer_content(
     data:     Bytes,
 ) -> List<String>
 
-/// Go's `Redirect` to `to`, as `answer_content` returns.
+/// A redirect to `to`, as `answer_content` returns.
 host fn answer_redirect(
     method:  String,
     target:  String,
@@ -284,7 +284,7 @@ host fn answer_redirect(
     status:  Int,
 ) -> List<String>
 
-/// Go's `TimeFormat` of an instant in nanoseconds.
+/// The text HTTP has for an instant in nanoseconds.
 host fn format_time(nanos: Int) -> String
 
 /// An HTTP-date in any of its three forms, read as GMT, in nanoseconds.
@@ -298,7 +298,7 @@ host fn limit_body(r: Reader, max: NonNegativeInt) -> Reader
 /// then.
 host fn read_at_most(r: Reader, max: Int) -> (Bytes, Option<Error>)
 
-/// A cookie jar: Go's net/http/cookiejar.
+/// A cookie jar.
 host type Jar end
 
 /// A cookie crosses as its fields as strings: name, value, quoted, path,
@@ -316,7 +316,7 @@ host fn jar_cookies(jar: Jar, target: String) -> List<List<String>>
 host fn jar_set(jar: Jar, target: String, cookies: List<List<String>>) -> Unit
 host fn with_jar(client: Client, jar: Jar) -> Client
 
-/// Go's `DetectContentType`.
+/// The content type that octets look like.
 host fn detect_content_type(data: Bytes) -> String
 
 /// Runs `body` as the answer to `incoming`, on a frame that stops when the
@@ -359,13 +359,13 @@ host fn parse_multipart(content_type: String, data: Bytes) -> Result<List<Bytes>
 /// content), as its `Content-Type` and its bytes.
 host fn encode_multipart(parts: List<Bytes>) -> List<Bytes>
 
-/// Go's `multipart.FileContentDisposition`.
+/// The `Content-Disposition` of a file in a form.
 host fn file_content_disposition(field: String, filename: String) -> String
 
 /// A certificate chain and its private key, for std::tls.
 host type Certificate end
 
-/// Go's TLS configuration, built from a std::tls config for one use.
+/// A TLS configuration, built from a std::tls config for one use.
 host type TlsConfig end
 
 /// A socket: a stream connection, TCP, Unix or TLS over either, for
@@ -375,19 +375,19 @@ host type Conn end
 /// A listening TCP or Unix socket, for std::net.
 host type TcpListener end
 
-/// Go's `X509KeyPair`. An `Err` is a `tls.Error` variant's name and fields.
+/// From PEM text. An `Err` is a `tls.Error` variant's name and fields.
 host fn certificate_from_pem(cert: String, key: String) -> Result<Certificate, List<String>>
 
-/// Go's `LoadX509KeyPair`.
+/// From files.
 host fn certificate_load(cert_path: String, key_path: String) -> Result<Certificate, List<String>>
 
 /// The leaf's subject, issuer, serial, validity (Unix nanoseconds) and DNS
 /// names, in that order.
 host fn certificate_info(certificate: Certificate) -> List<String>
 
-/// Go's configuration for one side. Versions are 10 to 13, 0 for Go's
-/// default; `roots_kind` is 0 for the system's, 1 for `roots_pem`, 2 for
-/// `roots_files`; renegotiation is 0, 1 or 2, client_auth Go's in order.
+/// The configuration for one side. Versions are 10 to 13, 0 for the default;
+/// `roots_kind` is 0 for the system's, 1 for `roots_pem`, 2 for `roots_files`;
+/// renegotiation is 0, 1 or 2, client_auth its variants in order.
 host fn tls_config(
     server:              Bool,
     roots_kind:          Int,
@@ -417,17 +417,17 @@ host fn tls_config(
 /// Adds a certificate the configuration presents.
 host fn tls_with_certificate(config: TlsConfig, certificate: Certificate) -> TlsConfig
 
-/// Go's `CipherSuites`, or `InsecureCipherSuites`: each suite's ID, name,
-/// whether it is insecure, then its versions.
+/// The cipher suites, or the insecure ones: each suite's ID, name, whether it
+/// is insecure, then its versions.
 host fn cipher_suites(insecure: Bool) -> List<List<String>>
 
-/// Go's `CipherSuiteName`.
+/// A cipher suite's name.
 host fn cipher_suite_name(id: Int) -> String
 
-/// A stream connection on `network` ("tcp", or "unix" for a Unix socket's
-/// path) to `address`, with std::net's DialOptions. A duration is in
-/// nanoseconds, 0 Go's default; `local` is "" for any. An `Err` is a
-/// `net.Error` variant's name and fields.
+/// A stream connection on `network` ("tcp", or "unix" for a Unix socket's path)
+/// to `address`, with std::net's DialOptions. A duration is in nanoseconds, 0
+/// the default; `local` is "" for any. An `Err` is a `net.Error` variant's name
+/// and fields.
 host fn dial_with(
     network:             String,
     address:             String,
@@ -488,7 +488,7 @@ host fn tls_wrap_listener(listener: TcpListener, config: TlsConfig) -> TcpListen
 /// The response's TLS state, as `tls_state_parts` returns it.
 host fn exchange_tls(exchange: Exchange) -> Option<List<List<String>>>
 
-/// A recorder of what Go's httptrace reports.
+/// A recorder of what a request goes through.
 host fn new_tracer() -> Handle
 
 /// Each event's name and fields, then for a finished TLS handshake its
@@ -592,7 +592,7 @@ host fn udp_send(conn: Conn, data: Bytes, unix: Bool, address: String) -> Result
 /// `udp_receive` gives a sender's; none for an unconnected socket's peer.
 host fn udp_address(conn: Conn, remote: Bool) -> List<String>
 
-/// Two connected ends in memory: Go's `net.Pipe`.
+/// Two connected ends in memory.
 host fn pipe() -> List<Conn>
 
 /// `[host, port]`, or an `Err`'s parts.
@@ -646,11 +646,11 @@ host fn with_tls(client: Client, config: TlsConfig) -> Client
 /// key, as PEM text: what `std::http::testing.with_server` serves TLS with.
 host fn test_certificate() -> List<String>
 
-/// Go's `ReadRequest` over `r`, its body read whole. An `Err` is Go's
-/// reason.
+/// A request read from `r`, its body whole. An `Err` is the reason it is
+/// none.
 host fn wire_read_request(r: Reader) -> Result<Handle, String>
 
-/// Go's `ReadResponse` over `r` for a request of `method`, its body read
+/// A response read from `r` for a request of `method`, its body
 /// whole.
 host fn wire_read_response(r: Reader, method: String) -> Result<Handle, String>
 
@@ -700,7 +700,7 @@ host fn chunked_reader(r: Reader) -> Reader
 
 host fn chunked_writer(w: Writer) -> Writer
 
-/// Go's `multipart.Reader` over `r`; `raw` leaves parts undecoded.
+/// A reader of a form's parts over `r`; `raw` leaves parts undecoded.
 host fn multipart_reader(r: Reader, boundary: String, raw: Bool) -> Handle
 
 /// The next part, `None` after the last.

@@ -1,6 +1,5 @@
-//! The files that an install writes, held as the Go command holds them
-//! (`build.rs` lists them). `VSIX` and `ZED_WASM` are None but in the `nomi` of a
-//! release.
+//! The files that an install writes, held in the command (`build.rs` lists
+//! them). `VSIX` and `ZED_WASM` are None but in the `nomi` of a release.
 
 pub struct File {
     /// Where it is below its directory in the repository, `src/parser.c`.

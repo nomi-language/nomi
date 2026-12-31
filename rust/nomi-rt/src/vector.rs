@@ -1,4 +1,4 @@
-//! Nomi's `Vector` (rt/vector.go).
+//! Nomi's `Vector`.
 
 use crate::value::{release, Value};
 use crate::Shared;

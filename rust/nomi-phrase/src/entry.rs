@@ -1,7 +1,6 @@
 //! Whether an entry of a catalog is right for the declaration it translates,
-//! and whether the phrases and the nouns of a program agree
-//! (internal/catalogcheck). The compiler asks it of the catalogs it reads, and
-//! `Catalog.load` of one a program is handed.
+//! and whether the phrases and the nouns of a program agree. The compiler asks
+//! it of the catalogs it reads, and `Catalog.load` of one a program is handed.
 
 use crate::catalog::{literal, Entry, Value};
 use crate::check::{check, Checker, Language, NOMINATIVE};

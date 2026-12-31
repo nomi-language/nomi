@@ -1,8 +1,8 @@
-//! Reading a catalog (internal/catalog): the part of TOML that one is written
-//! in. It holds comments, a table for each phrase or noun, named by its file
-//! and its declaration (`[cart.cart_items]`) or, in the catalog of one file, by
-//! its declaration alone, and keys whose values are strings of any of TOML's
-//! four kinds.
+//! Reading a catalog: the part of TOML that one is written in. It holds
+//! comments, a table for each phrase or noun, named by its file and its
+//! declaration (`[cart.cart_items]`) or, in the catalog of one file, by its
+//! declaration alone, and keys whose values are strings of any of TOML's four
+//! kinds.
 
 use crate::problem::{Problem, Span};
 

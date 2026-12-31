@@ -949,7 +949,7 @@ impl<'a> Checker<'_, 'a> {
         let route = arg.name().is_none();
         let route = route.then(|| self.other_route(callee, want, have));
         if lacks {
-            // As in Go, at the `.` or the `(` of what is written.
+            // At the `.` or the `(` of what is written.
             let at = (node.head.pos, node);
             self.mismatch(Misfit::Lacks(label.into()), at, want, have);
         } else {
@@ -1087,7 +1087,7 @@ impl<'a> Checker<'_, 'a> {
         want: TypeId,
         have: TypeId,
     ) -> (Vec<String>, Option<Fix>) {
-        // As in Go, only a function that is piped is read for a help.
+        // Only a function that is piped is read for a help.
         let is_func = matches!(self.kind(have), TypeKind::Func(_));
         let mut help = self.unfit(what, Some(value).filter(|_| is_func), want, have);
         let (before, shows) = self.stage_before(value, want, have);

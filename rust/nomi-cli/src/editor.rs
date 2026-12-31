@@ -1,5 +1,5 @@
-//! `nomi editor` (cmd/nomi/editor_cmd.go and internal/editors): what each
-//! editor has of Nomi's support, and what writes and removes it.
+//! `nomi editor`: what each editor has of Nomi's support, and what writes and
+//! removes it.
 //!
 //! Each is installed from the files that this command holds ([`files`]). A part
 //! of what Zed gets, and all that VS Code does, is built with cargo and Node for

@@ -1,5 +1,4 @@
-//! An image without the functions that nothing runs, as a build writes one
-//! (`PruneImage` in internal/vm).
+//! An image without the functions that nothing runs, as a build writes one.
 
 use std::collections::{HashMap, HashSet};
 

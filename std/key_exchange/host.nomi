@@ -1,8 +1,8 @@
-//# The Go-backed half of std::key_exchange: elliptic-curve Diffie-Hellman
-//# over Go's crypto/ecdh (internal/stdcipher). A curve is 0 for X25519, 1
-//# for P-256, 2 for P-384 and 3 for P-521. A private key crosses as its
-//# scalar and a public key in its curve's standard encoding. It is
-//# internal; a program imports std::key_exchange.
+//# The host functions of std::key_exchange: elliptic-curve
+//# Diffie-Hellman. A curve is 0 for X25519, 1 for P-256, 2 for P-384 and
+//# 3 for P-521. A private key crosses as its scalar and a public key in
+//# its curve's standard encoding. It is internal; a program imports
+//# std::key_exchange.
 
 import
     bool.Bool

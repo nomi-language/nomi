@@ -1,10 +1,10 @@
 //! Types of which no value can be made, since each would hold another.
 //!
 //! A struct's value holds its fields that have no default, a `type`'s holds
-//! what it is over, and an enum's holds one of its variants, so an enum is
-//! such a type only when every variant leads back to it. A list or a function
-//! holds nothing it cannot be made without. As in Go, the declaration that
-//! closes a cycle, the last of it, has the error.
+//! what it is over, and an enum's holds one of its variants, so an enum is such
+//! a type only when every variant leads back to it. A list or a function holds
+//! nothing it cannot be made without. The declaration that closes a cycle, the
+//! last of it, has the error.
 
 use crate::arena::{DeclId, TypeId};
 use crate::diagnostic::Problem;

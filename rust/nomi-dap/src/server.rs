@@ -1,5 +1,4 @@
-//! The session's loop, and the requests that need no program
-//! (internal/dap/server.go).
+//! The session's loop, and the requests that need no program.
 
 use std::io::{Read, Write};
 use std::path::Path;

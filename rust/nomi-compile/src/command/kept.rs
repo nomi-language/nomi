@@ -1,5 +1,5 @@
 //! The programs that a command finds nothing wrong with, kept so that no
-//! command checks and lowers one again while it is the same (vmhost/cache.go).
+//! command checks and lowers one again while it is the same.
 //!
 //! A program is read on every run. A record of the artifact cache is named by
 //! all that was read ([`key`]) and by this build of the command, so a change to

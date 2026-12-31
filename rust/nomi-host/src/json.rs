@@ -1,4 +1,4 @@
-//! `Json.decode` and `Json.encode` (rt/json.go, over Go's `encoding/json`).
+//! `Json.decode` and `Json.encode` (Go's `encoding/json`).
 //!
 //! Both walks keep what is left to do in a `Vec`, so a text nested as deep as
 //! the depth limit needs no Rust stack.

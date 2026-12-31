@@ -1,6 +1,5 @@
 //! What the editors on the site's pages show of a block: the colors of names,
-//! what is under the pointer and what can be typed (`nomiSemTokens`,
-//! `nomiHover` and `nomiCompleteIn` in cmd/nomi-wasm).
+//! what is under the pointer and what can be typed.
 //!
 //! A block is checked for what the parser reads of it. A file that its program
 //! does not reach is checked as a program of its own. The last block stays,

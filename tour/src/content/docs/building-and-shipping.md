@@ -113,10 +113,10 @@ const report = new TextDecoder().decode(files["report.txt"]);
 ```
 
 `nomi build --web` notes when a program uses files, since in the browser it
-sees only the ones `files` gives it. A program built with `--target
-js/wasm` and run under Node starts with no files, and a command-line
-program that reads real files belongs on `--target wasip1/wasm`, which has
-the directories its runner opens for it. Every option `run` takes, and what
+sees only the ones `files` gives it. A command-line program that reads
+real files belongs on `--target wasip1/wasm`, which has the directories
+its runner opens for it, and which Node, wasmtime and other WASI runners
+run. Every option `run` takes, and what
 the folder holds, is in [A program in the browser](/tooling/building/#a-program-in-the-browser).
 
 ## Calling Nomi from a page

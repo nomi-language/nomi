@@ -1,6 +1,6 @@
-//# The Go-backed half of std::embed: reading an embedded file's contents
-//# through the handle the machine gave it (rt.EmbeddedRead). It is
-//# internal; a program reads embedded files through std::embed's `Files`.
+//# The host functions of std::embed: reading an embedded file's contents
+//# through the handle the machine gave it. It is internal; a program reads
+//# embedded files through std::embed's `Files`.
 
 import
     bytes.Bytes

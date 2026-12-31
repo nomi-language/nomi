@@ -1,5 +1,4 @@
-//! `Byte`'s and `Bytes`'s functions (rt/bytes.go, rt/bytesread.go,
-//! rt/bytesbulk.go).
+//! `Byte`'s and `Bytes`'s functions.
 
 use nomi_num::Int;
 use nomi_rt::{Bytes, Halt};

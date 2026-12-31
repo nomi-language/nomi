@@ -1,5 +1,4 @@
-//! The queue between tasks: a stream's values and an actor's messages
-//! (rt/queue.go, with rt/streamqueue.go and rt/actorinbox.go over it).
+//! The queue between tasks: a stream's values and an actor's messages.
 //!
 //! Values leave in the order they were put. A put into a full queue and a take
 //! from an empty one stand in line under the number the scheduler holds their

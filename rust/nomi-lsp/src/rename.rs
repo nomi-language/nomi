@@ -5,8 +5,8 @@
 //! that an import gives with `as` is the file's own, and is renamed there
 //! alone.
 //!
-//! The Go server renames to a name that is taken. This one refuses, with the
-//! place that has the name (`taken`).
+//! It refuses to rename to a name that is taken, with the place that has the
+//! name (`taken`).
 
 use std::collections::{BTreeMap, HashSet};
 use std::path::Path;

@@ -79,10 +79,8 @@ impl Library {
         out
     }
 
-    /// The name of this version's directory: a hash of its files, made as the
-    /// Go server makes its own (`internal/stdcache`). `nomi cache` knows the
-    /// directory by it. The Go server's std has the fixtures of std's tests
-    /// too, so the two never have the same name.
+    /// The name of this version's directory: a hash of its files. `nomi cache`
+    /// knows the directory by it.
     fn version(&self) -> String {
         let files = self.files().into_iter();
         let all: Vec<u8> = files

@@ -1,6 +1,5 @@
-//! Unicode tables, written by TestTextTables (rt/texttables_test.go). Do not
-//! edit: docs/contributing/harnesses.md ("The Rust engine") says how to write
-//! them again.
+//! Unicode tables. The table is committed and nothing in the tree writes it
+//! (docs/contributing/harnesses.md, "Data that is generated").
 //!
 //! The categories are Go's unicode package's: go1.27.0, Unicode 17.0.0.
 //! The grapheme cluster properties are github.com/rivo/uniseg v0.4.7's,

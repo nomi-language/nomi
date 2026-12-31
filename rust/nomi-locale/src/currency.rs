@@ -1,5 +1,4 @@
-//! std's currency functions that read ISO 4217 (internal/stdformat,
-//! money.go).
+//! std's currency functions that read ISO 4217.
 
 use crate::data::{Data, DEFAULT_CURRENCY_DIGITS};
 

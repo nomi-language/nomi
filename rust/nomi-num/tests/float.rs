@@ -1,4 +1,4 @@
-//! The cases of rt/convert_test.go, and the layouts of a Float's text.
+//! Conversions between Float and Int, and the layouts of a Float's text.
 
 use nomi_num::{float, Int};
 

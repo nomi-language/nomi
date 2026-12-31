@@ -1,5 +1,4 @@
-//! Tests that do not end by themselves (cmd/nomi/test_timeout_cli_test.go,
-//! cmd/nomi/deadlock_cli_test.go).
+//! Tests that do not end by themselves.
 
 use std::time::{Duration, Instant};
 

@@ -1,15 +1,15 @@
-//# The Go-backed half of std::mail: the encodings its renderer takes from
-//# Go's `mime/quotedprintable` and `time` (rt/mail.go). It is internal; a
-//# program imports std::mail.
+//# The host functions of std::mail: the encodings its renderer writes
+//# a body and a date with. It is internal; a program imports
+//# std::mail.
 
 import
     int.Int
     strings.String
 end
 
-/// `text` as Go's `quotedprintable.Writer` writes text.
+/// `text` in quoted-printable.
 host fn quoted_printable(text: String) -> String
 
-/// The instant `nanos` nanoseconds after the Unix epoch in Go's `RFC1123Z`
+/// The instant `nanos` nanoseconds after the Unix epoch in the `RFC1123Z`
 /// layout, in UTC.
 host fn date(nanos: Int) -> String

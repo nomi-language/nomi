@@ -1,6 +1,5 @@
-;; A function of each value type, the traps, memory growth, and an
-;; `_initialize` that sets the global `ready` reads. values.wasm is this
-;; module as internal/stdwasm/fixtures_test.go assembles it.
+;; A function of each value type, the traps, memory growth, and an `_initialize`
+;; that sets the global `ready` reads. values.wasm is this module, assembled.
 (module
   (memory (export "memory") 1)
   (global $ready (mut i32) (i32.const 0))

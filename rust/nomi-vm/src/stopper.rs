@@ -1,5 +1,5 @@
 //! How whoever started a run ends it early, as `nomi run --watch` does when a
-//! file changes (`StopOn` in internal/vm/evaluate.go).
+//! file changes.
 //!
 //! It cancels the main line, as the program cancels a task: a wait ends at
 //! once, a computation stops at its next call or turn of a loop, and each call

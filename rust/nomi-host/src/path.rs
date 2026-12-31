@@ -1,5 +1,4 @@
-//! std's `path/host`: Go's `path`, whose paths have slashes on every system
-//! (rt/path.go).
+//! std's `path/host`: Go's `path`, whose paths have slashes on every system.
 
 /// The shortest path to the same place, without looking at a file system.
 pub(crate) fn clean(path: &str) -> String {

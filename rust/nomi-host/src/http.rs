@@ -1,6 +1,5 @@
 //! The functions of std's `http/host` that open no connection, as Go's
-//! `net/http`, `net`, `crypto/tls` and `mime/multipart` answer them
-//! (internal/stdhttp).
+//! `net/http`, `net`, `crypto/tls` and `mime/multipart` answer them.
 
 use std::collections::{BTreeMap, BTreeSet};
 

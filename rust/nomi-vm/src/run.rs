@@ -1,4 +1,4 @@
-//! A program's start and its end (internal/vm/main.go, boot.go and exit.go).
+//! A program's start and its end.
 
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
@@ -233,13 +233,12 @@ impl Ending {
 }
 
 /// Runs a program's boot and its `main`, shuts its scope down, and runs what
-/// the boot deferred (`entry` in internal/vm/main.go). A program
-/// that stopped where the engine cannot go on runs none of that.
+/// the boot deferred. A program that stopped where the engine cannot go on runs
+/// none of that.
 ///
-/// A signal that stops the program shuts its scope down while `main` goes on
-/// (`InstallShutdownSignals` in rt/shutdown.go). Once that is done, `main` is
-/// given up where it stands. One that its stopper stops has unwound by then,
-/// and all of the rest is done for it too.
+/// A signal that stops the program shuts its scope down while `main` goes on.
+/// Once that is done, `main` is given up where it stands. One that its stopper
+/// stops has unwound by then, and all of the rest is done for it too.
 pub(crate) async fn run_main(line: &mut MainLine) -> Result<Ending, Stop> {
     let world = line.world.clone();
     let ran = boot_and_main(line).await;
@@ -254,7 +253,7 @@ pub(crate) async fn run_main(line: &mut MainLine) -> Result<Ending, Stop> {
                 line.answer_of(task).await?;
             }
             world.abandon_tasks();
-            // Go says nothing of how `main` ended (rust/go-defects.md).
+            // Nothing is said of how `main` ended (rust/go-defects.md).
             ending = None;
         }
     }
@@ -435,8 +434,7 @@ async fn failed(line: &mut MainLine, payload: Value, failure: &Failure) -> Resul
     }
 }
 
-/// Runs what the last boot deferred, the last first, and answers how it
-/// failed (`RunBootCleanup` in rt/startup.go).
+/// Runs what the last boot deferred, the last first, and answers how it failed.
 pub(crate) async fn clean_up(line: &mut MainLine) -> Result<Option<String>, Stop> {
     let mut failures = Vec::new();
     loop {

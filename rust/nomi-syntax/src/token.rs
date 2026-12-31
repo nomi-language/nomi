@@ -27,10 +27,10 @@ impl Pos {
     }
 }
 
-/// Declares [`TokenKind`] from one list: each kind's name here, the name its
-/// constant has in Go (`internal/token`), and what it is.
+/// Declares [`TokenKind`] from one list: each kind's name here, the name it
+/// is shown by, and what it is.
 macro_rules! token_kinds {
-    ($($(#[$doc:meta])* $name:ident $go:literal,)*) => {
+    ($($(#[$doc:meta])* $name:ident $shown:literal,)*) => {
         /// What a token is.
         #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
         pub enum TokenKind {
@@ -38,10 +38,10 @@ macro_rules! token_kinds {
         }
 
         impl TokenKind {
-            /// The kind's name in the Go front end.
-            pub fn go_name(self) -> &'static str {
+            /// The name the kind is shown by.
+            pub fn name(self) -> &'static str {
                 match self {
-                    $(TokenKind::$name => $go,)*
+                    $(TokenKind::$name => $shown,)*
                 }
             }
         }
@@ -305,7 +305,7 @@ impl<'s> Token<'s> {
 
 impl fmt::Display for TokenKind {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        f.write_str(self.go_name())
+        f.write_str(self.name())
     }
 }
 

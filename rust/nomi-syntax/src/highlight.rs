@@ -1,5 +1,5 @@
 //! Source in the colors of a terminal, as the lines under a diagnostic and in a
-//! test's report are (internal/termcolor).
+//! test's report are.
 
 use nomi_text::color::{painted, BLUE, CYAN, DIM, GREEN, MAGENTA, YELLOW};
 

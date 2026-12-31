@@ -1,4 +1,4 @@
-//! Equality: `rt.Keys.Equal` as a resumable walk.
+//! Equality, as a resumable walk.
 //!
 //! A NaN equals a NaN, `-0.0` equals `0.0`, a Decimal compares by its value,
 //! and a type is told by its short name. A function equals nothing, itself

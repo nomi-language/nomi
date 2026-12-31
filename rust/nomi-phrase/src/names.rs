@@ -1,7 +1,5 @@
-//! The languages' English names, written by TestLanguageNamesTable
-//! (internal/catalogcheck/langnamesexport_test.go). Do not edit:
-//! docs/contributing/harnesses.md ("The Rust engine") says how to write them
-//! again.
+//! The languages' English names. The table is committed and nothing in the tree
+//! writes it (docs/contributing/harnesses.md, "Data that is generated").
 
 /// Each language's English name by its tag, in the order of the tags.
 pub(crate) const LANGUAGE_NAMES: &[(&str, &str)] = &[

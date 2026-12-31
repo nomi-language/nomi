@@ -213,8 +213,8 @@ impl Literal for Uuid
 end
 
 // JSON: here rather than in std/json because uuid is lowered with each
-// program (internal/irbuild/programstd.go), and std/json, lowered once for
-// the process, may not import it.
+// program, and std/json, lowered once for the process, may not import
+// it.
 impl ToJson for Uuid
     /// Writes the canonical lowercase text, 8-4-4-4-12 hex digits.
     //! id = Uuid"6BA7B810-9DAD-11D1-80B4-00C04FD430C8"

@@ -1,9 +1,9 @@
 //! The parser of tags (x/text's internal/language, parse.go).
 //!
-//! It rewrites the text it reads: a subtag is replaced, removed or put in
-//! order in place, and later steps read what earlier ones left. The port
-//! keeps each step and each position. Where Go recovers from a panic on an
-//! index past the text and calls the tag malformed, a step here answers
+//! It rewrites the text it reads: a subtag is replaced, removed or put in order
+//! in place, and later steps read what earlier ones left. The port keeps each
+//! step and each position. Where x/text recovers from a panic on an index past
+//! the text and calls the tag malformed, a step here answers
 //! [`TagError::Syntax`].
 
 use std::ops::Range;

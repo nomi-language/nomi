@@ -1,4 +1,4 @@
-//! Writing numbers as a locale does (internal/stdformat, number.go).
+//! Writing numbers as a locale does.
 
 use nomi_num::{float, Int, MAX_SHIFT};
 
@@ -393,8 +393,7 @@ pub struct NumberStyle {
     pub max_fraction: Option<usize>,
 }
 
-/// Writes a decimal text (`-1234.5`) as a message does
-/// (internal/stdformat's Number).
+/// Writes a decimal text (`-1234.5`) as a message does.
 pub fn number_format(data: &Data, locale: &str, text: &str, style: &NumberStyle) -> String {
     let numbers = Numbers::of(data, locale);
     let pattern = if style.percent {

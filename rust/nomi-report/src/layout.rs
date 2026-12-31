@@ -1,4 +1,4 @@
-//! The block under a failed test (the failure half of rt/testreport.go).
+//! The block under a failed test.
 
 use std::collections::HashMap;
 
@@ -116,7 +116,7 @@ pub fn format_early_return_failure(failure: &EarlyReturnFailure) -> String {
 }
 
 /// What `dbg` says of the expression `source`, on the line `at`, whose value is
-/// `value` (`DbgText` in rt/dbg.go).
+/// `value`.
 pub fn dbg_text(at: i32, source: &str, value: &str, looks: &Looks) -> String {
     let dbg = if looks.is_colored() { CYAN } else { "" };
     let place = format!("line {at}:");

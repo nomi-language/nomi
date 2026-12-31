@@ -1,4 +1,4 @@
-//! The cases of rt/bigint_test.go.
+//! Examples of Int past 64 bits.
 
 use std::cmp::Ordering;
 

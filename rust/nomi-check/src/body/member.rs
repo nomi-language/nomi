@@ -1143,8 +1143,8 @@ impl<'a> Checker<'_, 'a> {
         own && !program.sees(self.declared.sources, self.file(), of.visibility, of.file)
     }
 
-    /// The error for `owner.member`, which this file does not see. As in Go,
-    /// a type of std has no such member instead.
+    /// The error for `owner.member`, which this file does not see. A type of
+    /// std has no such member instead.
     fn unseen(&mut self, member: DeclId, owner: &str) -> Option<Unseen> {
         let sources = self.declared.sources;
         let of = &self.program().decls[member];
@@ -1396,7 +1396,7 @@ impl<'a> Checker<'_, 'a> {
                     self.no_field_help((at, pos), object, ty, text, &fields)
                 }
             };
-            // As in Go, a record's has one only when a `try` is the fix.
+            // A record's has one only when a `try` is the fix.
             let code = is_struct || is_record && fix.is_some();
             self.problem_helped(pos, Problem::NoField { ty, name, code }, help, fix);
         }

@@ -19,8 +19,8 @@
 //! A program with syntax errors is asked like any other. What the parser
 //! passed over has no node and no name.
 //!
-//! The checker's tests compare the answers with those of the Go checker for
-//! every program of its export (`nomi-check/tests/std/editor.rs`).
+//! `tests/queries.rs` says what each query is for, and `nomi-lsp/tests/answers`
+//! holds the answers over whole programs.
 //!
 //! A question looks through a whole table when no key leads to its answer.
 //! The largest has some ten thousand entries, so that takes well under a

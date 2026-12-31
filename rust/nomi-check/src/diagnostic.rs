@@ -1911,7 +1911,7 @@ impl Problem {
                     Some(Shape::Subtype { .. }) => {
                         format!("a subtype of {}", program.display(*base))
                     }
-                    // As in Go, one with parameters is a type over another.
+                    // One with parameters is a type over another.
                     _ if *opaque => "a distinct type".to_string(),
                     _ => "a host type".to_string(),
                 };

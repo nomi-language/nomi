@@ -1,5 +1,4 @@
-//! Loading a catalog while a program runs (internal/stdphraseformat, load.go,
-//! and internal/catalogcheck).
+//! Loading a catalog while a program runs.
 
 use std::borrow::Cow;
 use std::collections::{BTreeMap, BTreeSet};

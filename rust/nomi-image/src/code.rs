@@ -1,5 +1,5 @@
-//! What a function is, without where it is: what says that two functions of
-//! two images are the same code (Go's `ir.BodySum`).
+//! What a function is, without where it is: what says that two functions of two
+//! images are the same code.
 
 use std::collections::{HashMap, HashSet};
 

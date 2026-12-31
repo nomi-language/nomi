@@ -1,4 +1,4 @@
-//! std's `mail/host`: the encodings a message is written in (rt/mail.go).
+//! std's `mail/host`: the encodings a message is written in.
 
 use nomi_num::Int;
 

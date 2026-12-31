@@ -303,7 +303,7 @@ fn drop_front<T>(list: List<T>, n: Int) -> List<T>
 end
 
 impl Iter for List<T>
-    // Host-side because walking the cons chain in Go beats one Nomi frame per
+    // Host-side because a walk of the cons chain there beats one Nomi frame per
     // element, and a List is the single most-iterated source in the language.
     host fn each_while?(list: List<T>, yield: (T) -> Bool) -> Bool
 

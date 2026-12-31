@@ -271,7 +271,7 @@ const CHECKS: &[(&str, Check)] = &[
         c.same(locale_language(&c.text(0)), text)
     }),
     ("locale.locale_load_raw", |c| {
-        // The Go runner of these loads no locale files.
+        // These load no locale files.
         let why = not_loaded(c.data(), &c.text(0))
             .map(|tag| format!("unreachable\t{tag}\tthis runner loads no locale files"));
         c.same(why.unwrap_or_default(), text)
@@ -387,7 +387,7 @@ impl Case<'_> {
             return Ok(());
         }
         let args: Vec<String> = self.args.iter().map(shown).collect();
-        let why = format!("{}: {got:?}, and Go {want:?}", args.join(", "));
+        let why = format!("{}: {got:?}, and not {want:?}", args.join(", "));
         Err((why, got.written()))
     }
 }

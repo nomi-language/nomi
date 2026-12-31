@@ -1,5 +1,5 @@
 //! `nomi build-vm`: writes the engine with no program in it, which runs the
-//! compiled one (`.nomic`) that it is given (cmd/nomi/build_vm.go).
+//! compiled one (`.nomic`) that it is given.
 
 use std::path::{Path, PathBuf};
 

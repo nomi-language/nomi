@@ -1,7 +1,7 @@
-//! `nomi types`: TypeScript declarations of the JSON that types become
-//! (cmd/nomi/types_cmd.go). [`nomi_compile::typescript`] writes them
-//! from what the checker recorded of the types, and this chooses the files and the programs that they
-//! are checked in.
+//! `nomi types`: TypeScript declarations of the JSON that types become.
+//! [`nomi_compile::typescript`] writes them from what the checker recorded of
+//! the types, and this chooses the files and the programs that they are checked
+//! in.
 
 use std::collections::{BTreeMap, BTreeSet, HashSet};
 use std::path::{Path, PathBuf};

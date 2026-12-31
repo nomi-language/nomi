@@ -1,6 +1,6 @@
 //! `Locale.load`: the locales whose records and texts a build for a browser
 //! left out of the image, each in a file that the page fetches when a program
-//! first loads its locale (internal/localefiles).
+//! first loads its locale.
 //!
 //! A load parks its task as a read of a page's standard input does. The page
 //! asks which files are [wanted](LocaleFiles::wanted) after each step, and hands

@@ -1,4 +1,4 @@
-//! Writes the site's generated pages (`cmd/nomi-docgen`).
+//! Writes the site's generated pages.
 //!
 //! * [`mod@reference`] is a page for each module of std, from the declarations
 //!   that the checker has of it and their doc comments. [`entries`] says what a

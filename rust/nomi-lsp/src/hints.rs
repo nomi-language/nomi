@@ -364,8 +364,8 @@ fn value_of(statement: &Node) -> NodeId {
     }
 }
 
-/// Where the name of a parameter goes before an argument. The Go server has
-/// none before the kinds that are left out.
+/// Where the name of a parameter goes before an argument. The kinds that are
+/// left out have none.
 fn starts(arg: &Node) -> Option<Pos> {
     match &arg.kind {
         NodeKind::Call(x) => starts(&x.func),

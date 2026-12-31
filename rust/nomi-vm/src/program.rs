@@ -484,8 +484,8 @@ pub(crate) fn impl_of(impls: &Impls, record: &Record) -> Option<SymbolId> {
     instance.or_else(|| impls.get(&*desc.name)).copied()
 }
 
-/// The declared type a value names for itself, or "" when only its enum or
-/// its static type does (`runtimeTypeName` in internal/vm/values.go).
+/// The declared type a value names for itself, or "" when only its enum or its
+/// static type does.
 pub(crate) fn run_time_name(value: &Value) -> &str {
     match value {
         Value::Int(_) => "Int",

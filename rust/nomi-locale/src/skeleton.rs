@@ -1,6 +1,5 @@
 //! CLDR's date patterns (UTS #35 Part 4, "Date Format Patterns"), and the
-//! pattern a skeleton of fields takes in a locale (internal/cldrdata's
-//! date.go and internal/stdformat's skeleton.go).
+//! pattern a skeleton of fields takes in a locale.
 
 use std::collections::BTreeMap;
 

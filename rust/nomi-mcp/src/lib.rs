@@ -1,8 +1,7 @@
 //! The Model Context Protocol server, by which a coding agent asks the
 //! compiler what an editor asks it.
 //!
-//! It reads and writes JSON-RPC 2.0, one message to a line. The Go server
-//! (`internal/mcp`) is the specification of what a client sees.
+//! It reads and writes JSON-RPC 2.0, one message to a line.
 //!
 //! Nothing here works out an answer that another crate has. [`command`] runs
 //! `nomi check` and `nomi test` as processes of the same binary and reads

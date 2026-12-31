@@ -1,5 +1,5 @@
 //! What the module imports beside WASI: `nomi.host_call`, by which its host
-//! answers the program's own `host fn`s (vmrunner/reactor/reactor_wasip1.go).
+//! answers the program's own `host fn`s.
 //!
 //! The host gets the function's key and the JSON array of its arguments. It
 //! writes `{"ok": value}` or `{"error": "message"}` in memory from

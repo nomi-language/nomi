@@ -1,5 +1,4 @@
-//! What a project lacks for an import that names no file (`ImportProblem` and
-//! `MissingHint` in internal/pkgcache).
+//! What a project lacks for an import that names no file.
 
 use std::path::{Path, PathBuf};
 

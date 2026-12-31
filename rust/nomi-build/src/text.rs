@@ -58,8 +58,8 @@ fn printable(c: char) -> bool {
     !escaped || mark
 }
 
-/// A type as Nomi writes it, without the module of a declared one's
-/// arguments' interfaces: `rt`'s spelling, which a program can print.
+/// A type as Nomi writes it, without the module of a declared one's arguments'
+/// interfaces. A program can print it.
 pub fn val_type(image: &Image, ty: Option<ValTypeId>) -> String {
     let mut out = String::new();
     match ty {

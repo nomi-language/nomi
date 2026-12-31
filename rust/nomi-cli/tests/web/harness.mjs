@@ -1,10 +1,8 @@
-// Drives `nomi build --web`'s nomi.js under Node for
-// TestBuildWeb_RunsUnderNode (cmd/nomi/build_web_test.go).
+// Drives `nomi build --web`'s nomi.js under Node for tests/web/main.rs.
 //
 // browser.mjs gives Node a browser's Worker and a fetch that reads files.
-// Everything else (compiling the module, posting it to the worker, Go's
-// wasm_exec.js, the fs shim, stdin, exit codes, timeouts) is the code the
-// browser runs.
+// Everything else (compiling the module, posting it to the worker, the file
+// system, stdin, exit codes, timeouts) is the code the browser runs.
 //
 // usage: node harness.mjs '<json>' where json is
 //   { runs: [{ folder, contentType?, stdin?, stdinLines?, args?, env?,

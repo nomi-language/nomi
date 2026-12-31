@@ -1,5 +1,5 @@
-//! Whether a program reads what is held at a tick, as a game does (`ReadsInput`
-//! in vmhost/display.go). The picture of a game has no grid and no slider.
+//! Whether a program reads what is held at a tick, as a game does. The picture
+//! of a game has no grid and no slider.
 
 use nomi_check::arena::FileId;
 use nomi_check::program::{Means, Program};

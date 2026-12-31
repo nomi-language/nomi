@@ -1,6 +1,5 @@
-//! What stands for what a Unix system has and a WASI host has not
-//! (internal/stdio's `_wasip1.go` files). A program there reaches only the
-//! directories that its runtime gives it.
+//! What stands for what a Unix system has and a WASI host has not. A program
+//! there reaches only the directories that its runtime gives it.
 
 use std::collections::BTreeMap;
 use std::fs::File;

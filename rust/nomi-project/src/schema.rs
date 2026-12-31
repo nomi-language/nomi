@@ -221,7 +221,7 @@ impl<'t> Document<'t> {
             [] => &self.root,
             _ => self.find(above)?.as_table()?,
         };
-        // The Go decoder takes a key in another case too.
+        // A key in another case is taken too.
         let is = |of: fn(&str, &str) -> bool| table.iter().find(|x| of(x.0.get_ref(), last));
         let found = is(|x, y| x == y).or_else(|| is(str::eq_ignore_ascii_case));
         found.map(|x| x.1.get_ref())
@@ -410,7 +410,7 @@ impl Walk<'_> {
                 }
                 return Ok(());
             }
-            // The Go decoder reads a map that is no table as an empty one
+            // A map that is no table is read as an empty one
             // (rust/go-defects.md).
             (Shape::Entries(_), _) => return Ok(()),
             (Shape::Texts, DeValue::Array(list)) => {
@@ -456,7 +456,7 @@ impl Walk<'_> {
     }
 }
 
-/// What the Go decoder calls the type of a value.
+/// What a message calls the type of a value.
 fn go_type(of: &DeValue) -> &'static str {
     match of {
         DeValue::String(_) => "string",

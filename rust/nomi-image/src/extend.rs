@@ -1,5 +1,5 @@
 //! One image read onto another, as a session's next input is onto the inputs
-//! before it (`vm.Machine.Extend` in the Go tree).
+//! before it.
 
 use std::collections::{HashMap, HashSet};
 use std::hash::Hash;

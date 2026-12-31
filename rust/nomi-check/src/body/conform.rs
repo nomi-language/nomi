@@ -275,7 +275,7 @@ impl<'a> Checker<'_, 'a> {
                 self.unlike_asked(of, (pos, decl), &member, how);
             }
         }
-        // As in Go, a return type that nothing declares is read as Unit
+        // A return type that nothing declares is read as Unit
         // (rust/go-defects.md).
         let have = match self.is_refused(has.ret) {
             true => self.unit(),

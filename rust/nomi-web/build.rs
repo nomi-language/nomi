@@ -1,6 +1,5 @@
-//! Lists the packages that the site links, for `src/packages.rs`, each with
-//! the files that a program which imports it reads
-//! (internal/tourpackages/packages.go).
+//! Lists the packages that the site links, for `src/packages.rs`, each with the
+//! files that a program which imports it reads.
 
 use std::error::Error;
 use std::fmt::Write;

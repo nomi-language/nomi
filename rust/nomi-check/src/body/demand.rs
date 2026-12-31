@@ -217,7 +217,7 @@ impl<'a> Checker<'_, 'a> {
                 || self.program().interfaces_of(ty).is_some();
             let found = self.lacking(ty, interface, false);
             if let Some(site) = self.site(at).filter(|_| !abstracts && !found.is_empty()) {
-                // As in Go, at the start of the line.
+                // At the start of the line.
                 let pos = Pos { col: 1, ..site.pos };
                 let by = site.by;
                 self.lack(pos, Lack::NoStruct { ty, by });
@@ -260,7 +260,7 @@ impl<'a> Checker<'_, 'a> {
                     }
                 }
                 asks => {
-                    // As in Go, a stage that lacks this is marked at its `|>`.
+                    // A stage that lacks this is marked at its `|>`.
                     pos = self.stage_of(at).unwrap_or(pos);
                     self.lack_of(of, asks, whole)
                 }
@@ -502,7 +502,7 @@ impl<'a> Checker<'_, 'a> {
                 direct.contains(&of.ty) && matches!(self.kind(of.ty), TypeKind::Record(_));
             of_records &= is_record && self.program().without_equality(of.ty, true).is_none();
         }
-        // As in Go, the call is what asks this of the parts.
+        // The call is what asks this of the parts.
         if of_records {
             for of in found {
                 let lack = self.lack_of(of, &Asks::Bound, false);
@@ -556,8 +556,8 @@ impl<'a> Checker<'_, 'a> {
             asked,
             has,
         });
-        // As in Go, the whole of the function's name is marked for the one
-        // and its first word for the other.
+        // The whole of the function's name is marked for the one and its first
+        // word for the other.
         match own {
             true => self.lack(site.start, lack),
             false => self.lack(site.start.start, lack),
@@ -565,8 +565,8 @@ impl<'a> Checker<'_, 'a> {
         false
     }
 
-    /// Reports each bound of `call` that what is known of the types at the
-    /// call leaves unanswered. As in Go, a later statement is no answer.
+    /// Reports each bound of `call` that what is known of the types at the call
+    /// leaves unanswered. A later statement is no answer.
     pub(super) fn open_bounds(&mut self, at: NodeId, call: &Call) {
         let (params, types): (Vec<ParamId>, Vec<TypeId>) = call.instance.iter().copied().unzip();
         let types: Vec<TypeId> = types.into_iter().map(|x| self.resolved(x)).collect();

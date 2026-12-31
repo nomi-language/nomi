@@ -1,5 +1,5 @@
-//! Dates, times of day, and moments at a fixed offset from UTC, as
-//! internal/stdcalendar computes, writes and reads them.
+//! Dates, times of day, and moments at a fixed offset from UTC: how they
+//! compute, write and read.
 //!
 //! The calendar is the proleptic Gregorian one, and a year is an Int of any
 //! size. A cycle of 400 years has a whole number of days, so a date is

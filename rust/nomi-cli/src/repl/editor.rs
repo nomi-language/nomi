@@ -1,5 +1,5 @@
 //! The line that is typed at the REPL's prompt. The keys and what each does are
-//! those of the Go command, whose editor is github.com/chzyer/readline.
+//! those of github.com/chzyer/readline.
 
 use std::io::Read;
 use std::ops::Range;
@@ -198,7 +198,8 @@ impl Editor {
                 self.kill(self.at..to);
             }
             Key::KillWordBack if self.at > 0 => match self.word_before() {
-                // Go does this at the first word (rust/go-defects.md).
+                // At the first word this takes the whole line
+                // (rust/go-defects.md).
                 0 => {
                     self.text.clear();
                     self.at = 0;

@@ -1,7 +1,6 @@
-//! A value as a debugger's tree of variables shows it (rt/inspect.go): one
-//! line of text, the name of its type, and its parts, which are read when
-//! somebody asks for them. It is made of the value alone and runs no code of
-//! the program.
+//! A value as a debugger's tree of variables shows it: one line of text, the
+//! name of its type, and its parts, which are read when somebody asks for them.
+//! It is made of the value alone and runs no code of the program.
 
 use std::fmt;
 

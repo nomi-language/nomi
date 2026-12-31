@@ -1,7 +1,7 @@
 //! The records of the tour's blocks, each run as the site runs it: the program
-//! and then its tests, over files in memory and a display with no window
-//! (`internal/doctest` and `vmhost/marked.go`). `nomi_web::run` compiles a
-//! block, with the packages of the site's that it names.
+//! and then its tests, over files in memory and a display with no window.
+//! `nomi_web::run` compiles a block, with the packages of the site's that it
+//! names.
 //!
 //! What a block draws is no part of its record, which has what goes to the
 //! standard error apart. The page's own text has the rest

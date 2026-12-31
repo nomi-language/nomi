@@ -1,6 +1,5 @@
-//! `http/host`'s server: connections, the requests that come over them, and
-//! the answers a program gives (internal/stdhttp/server.go and Go's
-//! net/http/server.go).
+//! `http/host`'s server: connections, the requests that come over them, and the
+//! answers a program gives (Go's net/http/server.go).
 //!
 //! No thread serves a connection. Each has a [`Bell`], which is woken when
 //! what the connection waits for may be there: something of its socket, or its

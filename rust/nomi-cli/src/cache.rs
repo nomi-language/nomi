@@ -1,12 +1,8 @@
 //! `nomi cache`: where each cache of `nomi` is, how large it is, and its
-//! removal, whole or of what is old (cmd/nomi/cache_cmd.go).
+//! removal, whole or of what is old.
 //!
 //! This command fills the package cache, and keeps the passes of `nomi test` in
-//! `artifacts`, beside what the Go command on the same machine has there
-//! (internal/artifactcache, internal/progcache, internal/stdwasm). In `runners`
-//! it keeps the engines that it downloads, beside the runners that the Go
-//! command builds (internal/runners). `std` (internal/stdcache) is the Go
-//! command's alone.
+//! `artifacts`. In `runners` it keeps the engines that it downloads.
 
 use std::fs;
 use std::io;

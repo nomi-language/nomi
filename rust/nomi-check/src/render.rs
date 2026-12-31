@@ -245,7 +245,7 @@ fn line_of(text: &str, at: Pos) -> Option<String> {
     Some(line.to_string()).filter(|x| !x.is_empty())
 }
 
-/// `hint` with its lines joined (`OneLineHint` in internal/frontend).
+/// `hint` with its lines joined.
 fn one_line(hint: &str) -> String {
     let mut out = String::new();
     for line in hint.lines().map(str::trim).filter(|x| !x.is_empty()) {

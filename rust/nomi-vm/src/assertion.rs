@@ -1,4 +1,4 @@
-//! `assert`, `refute` and `testing.check` (internal/vm/assert.go).
+//! `assert`, `refute` and `testing.check`.
 //!
 //! The instruction judges its subject. A failure's report shows the operands
 //! that `Record` instructions observed before it, each value as a row

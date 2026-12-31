@@ -1,5 +1,5 @@
-//! std's `html/host`: text escaped for a page and read back from one
-//! (rt/html.go, and Go's `html`).
+//! std's `html/host`: text escaped for a page and read back from one (Go's
+//! `html`).
 
 use crate::text_tables::ENTITIES;
 

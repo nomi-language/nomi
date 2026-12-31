@@ -71,8 +71,7 @@ pub fn name(node: &Node) -> &str {
 }
 
 /// The file of std's module that the last name to name one does, and how many
-/// names lead to it. The name is looked up alone, as Go's server does
-/// (`go-defects.md`).
+/// names lead to it. The name is looked up alone (`go-defects.md`).
 fn module(library: &Library, names: &[&str]) -> Option<(PathBuf, usize)> {
     let counts = (2..=names.len()).rev();
     { counts }.find_map(|n| Some((library.file(names[n - 1])?, n)))

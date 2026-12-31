@@ -8,8 +8,8 @@
 //! it, the timers. The first of them to come takes the run back to the end of
 //! the queue, and the others find nothing under the number.
 //!
-//! So tasks take turns in the order they started and were woken. A program
-//! must not rely on that, and the Go engine gives it no order at all.
+//! So tasks take turns in the order they started and were woken. A program must
+//! not rely on that.
 //!
 //! A timer can also put a value on a queue, which no run waits for as such.
 //!
@@ -21,7 +21,7 @@
 //! another the worker is told how long that is. While a run waits for something
 //! outside the program a virtual clock stands still. With no timer either, no
 //! worker busy and no wait of that kind, every task waits for another, and the
-//! main line is told so (rt/deadlock.go).
+//! main line is told so.
 //!
 //! A test that ends gives up the runs it leaves, one of which another worker
 //! may be in the middle of. Each run is of an era, and one of an era that is
@@ -61,7 +61,7 @@ const SHORT_SLICE: u64 = 50;
 const TURN_AT_MOST: Duration = Duration::from_secs(2);
 
 /// How long a program that is over lets its tasks go on, and how long the
-/// canceled ones then have to end (rt/programscope.go).
+/// canceled ones then have to end.
 const SHUTDOWN: u64 = 5_000_000_000;
 const UNWINDING: u64 = 1_000_000_000;
 
@@ -588,8 +588,7 @@ impl Scheduler {
         self.parked.iter().find(main).map(|(&id, _)| id)
     }
 
-    /// What each task waits for, when they all wait for each other
-    /// (`reportLocked` in rt/deadlock.go).
+    /// What each task waits for, when they all wait for each other.
     pub(crate) fn deadlock(&self, program: &Program) -> String {
         let mut waits: Vec<_> = self.parked.values().collect();
         waits.sort_by_key(|(run, _)| run.task.id);
@@ -618,7 +617,7 @@ impl Scheduler {
 }
 
 /// A place as a message names it: the file, from the working directory when it
-/// is in there, and the line (`DisplayPath` in rt/trap.go).
+/// is in there, and the line.
 pub(crate) fn place(program: &Program, at: Pos) -> String {
     let file = &**program.str(at.file);
     let below = std::env::current_dir().ok().and_then(|dir| {
@@ -646,8 +645,8 @@ impl Stop {
         Stop::Halt(Halt::malformed("a run that nothing ended"))
     }
 
-    /// Why a call of the main line in `world` did not answer. Only the
-    /// world's stopper cancels one (`raiseCanceled` in rt/concurrent.go).
+    /// Why a call of the main line in `world` did not answer. Only the world's
+    /// stopper cancels one.
     pub(crate) fn of_main(world: &World, halt: Halt) -> Stop {
         Stop::Halt(match halt {
             Halt::Canceled if world.stopper.is_stopped() => return Stop::Asked,
@@ -752,8 +751,7 @@ impl MainLine {
     }
 }
 
-/// The call that shuts the program's scope down (`DrainProgram` in
-/// rt/programscope.go).
+/// The call that shuts the program's scope down.
 pub(crate) fn drain_call() -> Ready {
     let drain: crate::intrinsics::Intrinsic = Arc::new(|cx, _, _| {
         let scope = cx.world.scope();

@@ -1,5 +1,5 @@
-//! Plural categories: CLDR's rules (UTS #35 Part 3, "Language Plural
-//! Rules"), and std's plural functions (internal/stdplural).
+//! Plural categories: CLDR's rules (UTS #35 Part 3, "Language Plural Rules"),
+//! and std's plural functions.
 
 use nomi_num::Int;
 

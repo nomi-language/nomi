@@ -102,8 +102,8 @@ enum Reads {
     Percent,
 }
 
-/// What is read of the value at the place `what`. As in Go, which reads
-/// more at some places than at others.
+/// What is read of the value at the place `what`. It reads more at some places
+/// than at others.
 fn read_at(what: &Misfit) -> &'static [Reads] {
     use Reads::{Defaults, Literals, OneShort, Percent, Whole};
     match what {
@@ -184,7 +184,7 @@ impl<'a> Checker<'_, 'a> {
             out.extend(self.branches_as_one(want, have));
             return out;
         }
-        // As in Go, a default that does not fit has no help.
+        // A default that does not fit has no help.
         if let Misfit::Default(_) = what {
             return out;
         }

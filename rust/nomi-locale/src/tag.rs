@@ -479,7 +479,7 @@ fn next_extension(s: &[u8], mut p: usize) -> usize {
 
 /// The tag a whole tag is read as, when it is one of [`GRANDFATHERED`].
 ///
-/// The Go parser compares the low byte of each character, at the place where
+/// x/text's parser compares the low byte of each character, at the place where
 /// its UTF-8 starts, in 11 bytes that are 0 elsewhere. A character past ASCII
 /// thus reads as a letter when it is the last, and zeros at the end are not
 /// seen.

@@ -1,5 +1,5 @@
-//# The Go-backed half of std::wasm: WebAssembly modules compiled and run
-//# by an engine (internal/stdwasm). It is internal; a program imports
+//# The host functions of std::wasm: WebAssembly modules compiled
+//# and run by an engine. It is internal; a program imports
 //# std::wasm.
 //#
 //# A value crosses as two `Int64`s, its type and its bits: 0 for an
@@ -7,7 +7,7 @@
 //# std::wasm's `Value` holds them, an integer's signed value and a
 //# float's `Float.to_bits_32` or `Float.to_bits`. A failure crosses as a
 //# list of strings, its kind first, which std::wasm reads into its
-//# `Error` (internal/stdwasm's wasm.go, "Failures").
+//# `Error`.
 //#
 //# The state an instance holds is a type parameter `S`, which crosses as
 //# the machine holds it: into `instantiate`, through each import's

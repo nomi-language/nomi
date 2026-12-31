@@ -109,9 +109,9 @@ impl<'a> Declaring<'a> {
         }
     }
 
-    /// The arguments `written` of an impl of `interface`, one of which names
-    /// no type. As in Go, the impl is for any type there, as one of a type
-    /// parameter is: the interface's own, which joins `params`.
+    /// The arguments `written` of an impl of `interface`, one of which names no
+    /// type. The impl is for any type there, as one of a type parameter is: the
+    /// interface's own, which joins `params`.
     fn for_any(
         &mut self,
         env: &Env,
@@ -254,7 +254,7 @@ impl<'a> Declaring<'a> {
         };
         let name = self.program.decls[interface].name;
         let bound = self.program.types.named(interface, &[]);
-        // Go looks the bound up by its name in the file, so a file that does
+        // The bound is looked up by its name in the file, so a file that does
         // not import the interface gets a parameter without it
         // (rust/go-defects.md). It imports std/json for itself.
         let text = self.program.text(name).to_string();

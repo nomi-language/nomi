@@ -1,4 +1,4 @@
-//! `nomi` with no arguments: the REPL (`runReplVM` in cmd/nomi/repl_vm.go).
+//! `nomi` with no arguments: the REPL.
 //!
 //! The session itself is `nomi_compile::repl`. A script on a pipe is read with
 //! no prompt. At a terminal [`editor`] reads the lines, with a prompt and the

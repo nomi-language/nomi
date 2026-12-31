@@ -716,7 +716,7 @@ impl Link {
     }
 }
 
-/// The value of a type that has one (`boxNone` in internal/vm/values.go).
+/// The value of a type that has one.
 fn only_value(program: &Program, ty: Option<nomi_image::ValTypeId>) -> Option<Value> {
     let ty = &program.image[ty?];
     match ty.kind {
@@ -922,7 +922,7 @@ fn rendering(program: &Program, func: &Func, render: &Render) -> Result<Link, Ha
     }
 }
 
-/// A `Type<T>`: which type it names (rt/typewitness.go).
+/// A `Type<T>`: which type it names.
 struct Witness {
     name: Str,
     text: String,

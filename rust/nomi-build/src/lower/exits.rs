@@ -205,7 +205,7 @@ impl Last {
             match &s.kind {
                 StmtKind::Expr(e) => self.of(e, end && i + 1 == block.stmts.len(), waits),
                 StmtKind::Func(_, l) => self.block(&l.block, true, false),
-                // Go does not look in what is asserted.
+                // A call in what is asserted is no last call.
                 StmtKind::AssertMatch(_) => {}
                 _ => values_of(s)
                     .into_iter()
@@ -232,7 +232,7 @@ impl Last {
             ExprKind::Return(value) => {
                 return value.iter().for_each(|v| self.of(v, true, waits));
             }
-            // Go looks in none of these, so a function written in one has no
+            // None of these is looked in, so a function written in one has no
             // last call.
             ExprKind::Concurrent(..)
             | ExprKind::Assert(_)
@@ -246,7 +246,7 @@ impl Last {
         }
         for part in parts(e) {
             let ends = match &e.kind {
-                // Go does not look in the condition of an arm.
+                // The condition of an arm is not looked in.
                 ExprKind::Case(c) if c.arms.iter().any(|a| is_test(a, part)) => continue,
                 ExprKind::And(_, r) | ExprKind::Or(_, r) => std::ptr::eq(part, &**r),
                 ExprKind::If(i) => {

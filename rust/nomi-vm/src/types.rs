@@ -1,5 +1,4 @@
-//! The image's value types as run-time descriptors
-//! (`buildDescOfType` in internal/vm/values.go).
+//! The image's value types as run-time descriptors.
 
 use nomi_image::{Image, ValKind, ValType, ValTypeId, VariantForm};
 use nomi_rt::{Halt, Layout, Shared, Str, TypeDesc, VariantDesc};
@@ -92,8 +91,8 @@ impl Source<'_> {
         Some(Shared::new(desc))
     }
 
-    /// `ValType.InstanceKey` in internal/ir: what a generic type's values
-    /// say they are an instance of, and "" for any other type.
+    /// What a generic type's values say they are an instance of, and "" for any
+    /// other type.
     fn instance(&self, ty: &ValType) -> Result<Str, Halt> {
         let args = arguments(ty);
         if args.is_empty() || ty.sym.is_none() {
@@ -137,7 +136,7 @@ impl Source<'_> {
         Ok(())
     }
 
-    /// `ValType.String` in internal/ir.
+    /// The type as a message writes it.
     fn write(&self, out: &mut String, id: ValTypeId, depth: usize) -> Result<(), Halt> {
         if depth > MAX_NESTING || out.len() > MAX_NAME {
             return Err(Halt::malformed("a type's arguments do not end"));
@@ -202,7 +201,7 @@ fn arguments(ty: &ValType) -> &[ValTypeId] {
     }
 }
 
-/// A kind as Nomi writes it (`ValKind.String` in internal/ir).
+/// A kind as Nomi writes it.
 fn kind_name(kind: ValKind) -> &'static str {
     match kind {
         ValKind::Any => "Any",

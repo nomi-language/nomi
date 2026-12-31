@@ -1,5 +1,5 @@
 //! std's `fs/host`: each crossing into a file system, and the `io.File` one
-//! opens (internal/stdio, rt/filehandle.go).
+//! opens.
 //!
 //! A function acts through the [`FileSystem`] it is handed. That is the
 //! operating system's ([`disk`]), one in memory ([`memory`]), or either

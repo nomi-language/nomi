@@ -405,7 +405,7 @@ pub host type Decimal
         Decimal.lift(decimal_parse_percent_in(text, locale, lenient))
     end
 
-    // The Decimal of the number text the Go half read.
+    // The Decimal of the number text the host function read.
     fn lift(read: Result<String, NumberParseError>) -> Result<Decimal, NumberParseError>
         case read
             Err(e) ->
@@ -577,10 +577,10 @@ end
 
 impl Equatable for Decimal
     // Scale-insensitive Decimal equality — agrees with `hash`, so
-    // `1.50d == 1.5d` AND both hash equally. The host implementation is
-    // rt.EqDecimal, the runtime's equality of two Decimals, which `==` and
-    // map keys compare with too, so all three converge on one
-    // function.
+    // `1.50d == 1.5d` AND both hash equally. The host
+    // implementation is the runtime's equality of two Decimals,
+    // which `==` and map keys compare with too, so all three
+    // converge on one function.
     host fn equal?(a: Decimal, b: Decimal) -> Bool
 end
 

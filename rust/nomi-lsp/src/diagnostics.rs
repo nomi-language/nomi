@@ -364,7 +364,7 @@ pub fn of_compiler_panic(why: &Panic) -> Value {
 
 /// What the lowering of the program that starts in `file` says there. An error
 /// in another file is where this one leads to it, or at the top. The other
-/// places that one names are beside it for every editor, as Go has them.
+/// places that one names are beside it for every editor.
 pub fn of_lowering(view: &View, file: FileId, reports: &[Report]) -> Findings {
     let lines = Lines::new(view.text(file));
     let range = |x: &Place| lines.range(x.pos, end_of(x.pos, x.end));

@@ -135,7 +135,7 @@ impl Declaring<'_> {
             Written::QualifiedType(x) => {
                 let (name, args, pos) = match &x.member.kind {
                     Written::SimpleType(m) => (&m.name, None, pos),
-                    // An error about `shapes.Bag<Int>` is at `Bag`, as in Go.
+                    // An error about `shapes.Bag<Int>` is at `Bag`.
                     Written::GenericType(m) => (&m.name, Some(&m.params[..]), x.member.head.pos),
                     _ => return None,
                 };
@@ -300,8 +300,7 @@ impl Declaring<'_> {
             if env.in_body && name.contains("::") {
                 return None;
             }
-            // Go ends a type in a file at its first name, unless it has
-            // arguments.
+            // A type in a file ends at its first name, unless it has arguments.
             let width = match name.contains('.') && head.args.is_none() {
                 true => 0,
                 false => name.len(),
@@ -508,9 +507,9 @@ impl Declaring<'_> {
         self.report(file, head.pos, 0, problem);
     }
 
-    /// `A and B`, of interfaces or of subtypes of one type. As in Go, `each`
-    /// member that is neither is reported where an alias is of the whole, and
-    /// else the first.
+    /// `A and B`, of interfaces or of subtypes of one type. `each` member that
+    /// is neither is reported where an alias is of the whole, and else the
+    /// first.
     pub(crate) fn join(
         &mut self,
         env: &Env,

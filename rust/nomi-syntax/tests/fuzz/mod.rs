@@ -36,8 +36,7 @@ pub mod random;
 pub mod seeds;
 
 /// The directory that has the saved inputs, from the repository's root: a
-/// directory for each target. Go looks for those of a package's targets in its
-/// `testdata/fuzz`, which is a link to this one.
+/// directory for each target.
 const SAVED: &str = "rust/nomi-syntax/tests/fuzz/saved";
 
 const FUZZ: &str = "NOMI_FUZZ";
@@ -64,8 +63,7 @@ pub struct Input<T = Vec<u8>> {
 #[derive(Clone, Debug, PartialEq)]
 pub enum Value {
     Text(Vec<u8>),
-    /// A place in a list, with what is there now, in a comment. The place is
-    /// Go's to read, and the list grows.
+    /// A place in a list, with what is there now, in a comment. The list grows.
     Place(usize, String),
     Flag(bool),
 }
@@ -219,7 +217,8 @@ pub fn numbered(text: &str) -> String {
     lines.map(|(n, x)| format!("{:4} | {x}\n", n + 1)).collect()
 }
 
-/// What a saved input holds: after [`HEADER`], a Go expression on each line.
+/// What a saved input holds: after [`HEADER`], an expression on each line, in
+/// Go's syntax.
 fn decoded<T: Saved>(file: &str) -> Result<T, String> {
     let mut lines = file.lines();
     if lines.next() != Some(HEADER) {

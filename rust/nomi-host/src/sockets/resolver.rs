@@ -1,7 +1,7 @@
-//! The records of DNS that `net.lookup_…` asks for: the names of an address, the
-//! canonical name of a host, and its TXT, NS, MX and SRV records
+//! The records of DNS that `net.lookup_…` asks for: the names of an address,
+//! the canonical name of a host, and its TXT, NS, MX and SRV records
 //! (`net/dnsclient_unix.go`, `dnsconfig_unix.go` and `lookup.go` in Go's
-//! library, which internal/stdhttp/netconn.go calls).
+//! library).
 //!
 //! It asks the servers of `/etc/resolv.conf` over UDP, and over TCP when an
 //! answer is too long for a datagram, one name of the search list after another.
@@ -940,8 +940,7 @@ fn canonical_name(config: &Config, hosts_file: &str, host: &str) -> Result<Strin
     well_named(vec![name.clone()], host).map(|_| name)
 }
 
-/// The answer of `net.lookup_…` for one of the kinds of this module, as Go's
-/// adapter lists it.
+/// The answer of `net.lookup_…` for one of the kinds of this module.
 pub(super) fn look_up(kind: &str, name: &str) -> Result<Vec<String>, Parts> {
     look_up_with(&Config::of_the_system(), &hosts_file(), kind, name)
 }

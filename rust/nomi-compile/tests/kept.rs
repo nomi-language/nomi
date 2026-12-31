@@ -1,6 +1,6 @@
-//! What `check` and `test` do not check again. What they print is held to the
-//! Go command's by `nomi-cli`'s test of commands, whose lines repeat some. This
-//! counts the programs that were checked.
+//! What `check` and `test` do not check again. What they print is held by
+//! `nomi-cli`'s test of commands, whose lines repeat some. This counts the
+//! programs that were checked.
 //!
 //! It is one test, since the caches are of the process's environment and the
 //! count is of the process.

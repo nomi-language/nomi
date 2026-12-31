@@ -1,4 +1,4 @@
-//! Function values (`functionValue` in internal/vm/vm.go).
+//! Function values.
 
 use nomi_image::FuncId;
 use nomi_rt::{Body, Function, Halt, Shared, Step, Value, Values};

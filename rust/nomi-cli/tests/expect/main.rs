@@ -273,7 +273,9 @@ impl Run {
                     _ => None,
                 });
                 let names = golden.records.keys().chain(new);
-                let dir = self.repository.join("rust/nomi-cli/tests/fixtures/lowering");
+                let dir = self
+                    .repository
+                    .join("rust/nomi-cli/tests/fixtures/lowering");
                 Ok(commands::named(&dir, names))
             }
             HARVEST => Ok(harvest::sources(golden)),

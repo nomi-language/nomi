@@ -1,4 +1,4 @@
-//! The tasks that a reader finishes (`checkTourLesson` in vmhost).
+//! The tasks that a reader finishes.
 //!
 //! A lesson is a block that starts the task, and below it fences of its own:
 //! hints, the same files solved, and for some a bug. There are three kinds.

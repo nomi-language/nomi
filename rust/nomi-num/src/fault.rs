@@ -3,8 +3,8 @@ use std::fmt;
 /// A runtime fault of a number operation: a zero divisor, a scale past a
 /// Decimal's, a power too large to hold.
 ///
-/// Its text is the Go runtime's without the `line N: ` that opens a reported
-/// fault, since only the caller knows the line.
+/// Its text is without the `line N: ` that opens a reported fault, since only
+/// the caller knows the line.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Fault {
     message: String,

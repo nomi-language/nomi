@@ -1,5 +1,4 @@
-//! Calls the functions that a program exports, as a page and a WASI reactor do
-//! (vmrunner/exports_test.go).
+//! Calls the functions that a program exports, as a page and a WASI reactor do.
 
 use std::collections::BTreeMap;
 use std::sync::{Arc, Mutex};

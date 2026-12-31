@@ -1,5 +1,4 @@
-//! What is printed of a profile, and the file that pprof reads
-//! (`WriteTable` and `WritePprof` in internal/vm/profile.go).
+//! What is printed of a profile, and the file that pprof reads.
 
 use std::cmp::Reverse;
 use std::collections::{BTreeMap, HashMap, HashSet};

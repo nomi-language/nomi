@@ -459,8 +459,8 @@ impl<'a> Declaring<'a> {
     }
 
     /// Notes the names nothing declares, of the errors from `before`, for the
-    /// `option_from` that the type `decl` is given. As in Go, each is said
-    /// again at the type's name (rust/go-defects.md).
+    /// `option_from` that the type `decl` is given. Each is said again at the
+    /// type's name (rust/go-defects.md).
     fn said_again(&mut self, decl: DeclId, before: usize) {
         let made = match self.node(decl).map(|x| &x.kind) {
             Some(NodeKind::TypeDef(x)) => {
@@ -538,8 +538,8 @@ impl<'a> Declaring<'a> {
         self.working.pop();
     }
 
-    /// Reports the defaults on a cycle, `<T = Box>` on `Box` itself. As in Go,
-    /// those of the last type on it have the error.
+    /// Reports the defaults on a cycle, `<T = Box>` on `Box` itself. Those of
+    /// the last type on it have the error.
     fn endless_defaults(&mut self, cycle: &[Demand]) {
         let decls = cycle.iter().filter_map(|x| match x {
             Demand::Default(decl, _) => Some(*decl),
@@ -581,7 +581,7 @@ impl<'a> Declaring<'a> {
             for bound in &written.bounds {
                 let text = spelled(bound).into();
                 self.program.types.params[param].written.push(text);
-                // One that names nothing is no error here, as in Go.
+                // One that names nothing is no error here.
                 let before = self.program.diagnostics.len();
                 let ty = self.resolve(env, bound, Bare::Filled);
                 self.program.diagnostics.truncate(before);

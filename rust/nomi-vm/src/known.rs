@@ -1,5 +1,5 @@
 //! What a sequence says of itself before it runs: which source makes it
-//! endless, and how many elements it has (rt/seqendless.go).
+//! endless, and how many elements it has.
 
 use nomi_num::Int;
 use nomi_rt::{short_type_name, Halt, RecordKind, Seq, SeqKind, Shared, Stack, Step, Value};
@@ -259,8 +259,7 @@ pub(crate) fn pipeline(value: &Value) -> Result<&Shared<Seq>, Halt> {
     }
 }
 
-/// What a trap calls a source of a type of its own (`runtimeTypeName` in
-/// internal/vm/values.go).
+/// What a trap calls a source of a type of its own.
 fn type_name(source: &Value) -> Option<&str> {
     match source {
         Value::Int(_) => Some("Int"),

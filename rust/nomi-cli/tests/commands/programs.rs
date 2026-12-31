@@ -71,9 +71,8 @@ fn main() -> Result<Unit, AssertionFailure>
 end
 "#;
 
-/// Each path from the directory that a command line runs in, and its text.
-/// What the Go command alone refuses is in `dist`, which no command looks for
-/// programs in.
+/// Each path from the directory that a command line runs in, and its text. No
+/// command looks for programs in `dist`.
 pub const FILES: &[(&str, &str)] = &[
     ("hello.nomi", HELLO),
     ("args.nomi", ARGS),
@@ -1087,7 +1086,7 @@ fn main()
 end
 "#;
 
-/// The date is none, which the Go command finds as it loads the program.
+/// The date is none, which is found as the program loads.
 const DATED: &str = r#"import std::io
 import std::calendar.Date
 

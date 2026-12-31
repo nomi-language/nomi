@@ -851,8 +851,8 @@ impl Builder<'_> {
         self.args = args.to_vec();
         self.file = body.file;
         self.last = match code {
-            // Go does not look in an interface's default, in a test of a
-            // comment, or in the value of a parameter or a field.
+            // No last call is looked for in an interface's default, in a test
+            // of a comment, or in the value of a parameter or a field.
             Code::Function(id) => match self.tables.func(*id).home {
                 Home::Interface(_) => HashSet::new(),
                 _ => exits::last_calls(&body, true),

@@ -1,5 +1,4 @@
-//! Where a program's time goes, by function: `--profile` and `NOMI_PROFILE`
-//! (internal/vm/profile.go).
+//! Where a program's time goes, by function: `--profile` and `NOMI_PROFILE`.
 //!
 //! A thread adds a tick for each millisecond. The machine takes the ticks that
 //! have come and charges them to the calls in progress:
@@ -203,7 +202,7 @@ impl Standing {
                     calls.push(Called::Nomi(at.func));
                     calls.extend(at.entered.map(|(func, _)| Called::Nomi(func)));
                 }
-                // The Go engine does these in the function that asks for them.
+                // The time of these is that of the function that asks for them.
                 Shown::Native { name, .. } if name.starts_with("Iter.") => {}
                 Shown::Native { name, pos } => {
                     innermost.get_or_insert(pos);

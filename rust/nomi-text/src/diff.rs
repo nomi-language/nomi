@@ -207,8 +207,7 @@ impl<'a> StringDiff<'a> {
 }
 
 /// The unified diff that turns `before` into `after`, the texts of the file
-/// `name`, as `patch` reads one (rt/unifieddiff.go). Two that are equal have
-/// none.
+/// `name`, as `patch` reads one. Two that are equal have none.
 pub fn unified(name: &str, before: &[u8], after: &[u8]) -> Vec<u8> {
     if before == after {
         return Vec::new();
@@ -515,7 +514,7 @@ mod tests {
         range.map(|i| i.to_string()).collect()
     }
 
-    /// The cases of `TestUnifiedDiff` in rt.
+    /// Whole diffs, as a failed assertion shows them.
     #[test]
     fn a_unified_diff_is_what_patch_reads() {
         let thirty = |changed: &[usize]| -> String {

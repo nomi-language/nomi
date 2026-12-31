@@ -1,5 +1,5 @@
-//! App fields: the fields of the application struct the program's boot
-//! answers, which code reads by name (rt/scoped.go).
+//! App fields: the fields of the application struct the program's boot answers,
+//! which code reads by name.
 //!
 //! Every call reads them as an argument it was not given in writing. A call
 //! passes on its own, a function value can keep the ones in force where it

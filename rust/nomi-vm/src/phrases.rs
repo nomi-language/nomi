@@ -1,5 +1,5 @@
 //! The compiled `phrase` and `noun` tables of a program, which a catalog it
-//! loads while it runs is checked against (internal/vm/phrases.go).
+//! loads while it runs is checked against.
 
 use std::collections::BTreeSet;
 

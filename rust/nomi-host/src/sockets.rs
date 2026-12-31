@@ -1,6 +1,5 @@
 //! `http/host`'s sockets, as `std::net` and `std::udp` open them: streams over
-//! TCP and Unix sockets, their listeners, and datagrams
-//! (internal/stdhttp/netconn.go, datagram.go and sockopt.go).
+//! TCP and Unix sockets, their listeners, and datagrams.
 //!
 //! What waits for the operating system waits on a thread of its own: finding
 //! a name's addresses and connecting. An accept, a receive and a send wait for

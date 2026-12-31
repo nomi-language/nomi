@@ -5,12 +5,12 @@
 //!
 //! Each public function is the host function of its name, over plain data: a
 //! tag is a `&str`. [`pieces`] is not one: it reads a date's pattern, for
-//! `nomi-host`'s fixed patterns too. An `Err` that is a `String` is a fault's text. Tags follow
-//! golang.org/x/text/language, which the Go functions call
-//! (internal/stdlocale). `scan` and `tag` port its parser and its
-//! canonical form, `likely` its likely subtags and `matcher` its language
-//! matching. They keep its order of steps and its numbering, since the answer
-//! for an unusual tag depends on both. `tables` is generated from its source.
+//! `nomi-host`'s fixed patterns too. An `Err` that is a `String` is a fault's
+//! text. Tags follow golang.org/x/text/language. `scan` and `tag` port its
+//! parser and its canonical form, `likely` its likely subtags and `matcher` its
+//! language matching. They keep its order of steps and its numbering, since the
+//! answer for an unusual tag depends on both. `tables` is generated from its
+//! source.
 //!
 //! `nomi-phrase`, which writes messages, calls what is not a host function:
 //! [`number_format`], [`PluralRules`], [`grammar`], [`listed`],
@@ -27,11 +27,10 @@
 //! `skeleton` read the patterns that records hold, and `collation` the tables
 //! that `collator` orders text by.
 //!
-//! The answers differ from the Go functions' in one case. x/text sorts the
-//! attributes of a `-u-` extension by their first three letters, and
-//! extensions by their first letter, with a sort that does not keep the order
-//! of equals when there are more than 12. Here equals always keep their
-//! order.
+//! The answers differ from x/text's in one case. It sorts the attributes of a
+//! `-u-` extension by their first three letters, and extensions by their first
+//! letter, with a sort that does not keep the order of equals when there are
+//! more than 12. Here equals always keep their order.
 //!
 //! # A locale that the program does not carry
 //!

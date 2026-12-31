@@ -58,7 +58,7 @@
 // clocks, random bytes, stdin from the `stdin` option, stdout and stderr to
 // the output sinks, and a sleep for poll_oneoff. There are no files: no
 // directory is preopened, so path_open answers EBADF. An import this file
-// does not know answers ENOSYS, so a newer Go that imports more still
+// does not know answers ENOSYS, so a module that imports more still
 // instantiates.
 //
 // Everything runs on the calling thread, since a WASI call is synchronous.
@@ -283,7 +283,7 @@ class Host {
     const env = Object.entries(options.env ?? {}).map(([k, v]) => encoder.encode(`${k}=${v}\0`));
     const stdin = typeof options.stdin === "string" ? encoder.encode(options.stdin) : options.stdin ?? new Uint8Array();
     const wasi = wasiImports(host, { args, env, stdin, sinks: { 1: decoding(stdout), 2: decoding(stderr) } });
-    // Every function the module imports gets an answer, so a Go that
+    // Every function the module imports gets an answer, so a module that
     // imports one more still instantiates: ENOSYS for any not here.
     /** @type {Record<string, Record<string, Function>>} */
     const imports = {};
@@ -309,7 +309,7 @@ class Host {
   view() { return new DataView(this.x.memory.buffer); }
 
   /**
-   * Runs f in the module. A throw out of it (proc_exit, the Go runtime's
+   * Runs f in the module. A throw out of it (proc_exit, the runtime's
    * fatal error, a WebAssembly trap) leaves the instance unusable, so the
    * host closes it, and an exit becomes an Error saying so.
    * @template T
@@ -593,8 +593,8 @@ function wasiImports(host, { args, env, stdin, sinks }) {
 
     // Answers each subscription that is ready: a read or write on stdio at
     // once (stdin never waits; it is all here), and otherwise the clocks,
-    // after blocking until the soonest is due. Go's scheduler calls it with
-    // one clock when every goroutine waits on a timer.
+    // after blocking until the soonest is due. A program calls it with
+    // one clock when every task waits on a timer.
     poll_oneoff(/** @type {number} */ inPtr, /** @type {number} */ outPtr, /** @type {number} */ n, /** @type {number} */ nPtr) {
       const v = host.view();
       const start = clockNs(1);

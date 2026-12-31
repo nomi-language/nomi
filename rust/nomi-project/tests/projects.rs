@@ -16,10 +16,10 @@ use nomi_project::files::root_of;
 use nomi_project::{missing_hint, Manifest, Origin, Project, Settings};
 
 #[allow(dead_code)]
-mod reader;
-#[allow(dead_code)]
 #[path = "../../nomi-text/tests/json/mod.rs"]
 mod json;
+#[allow(dead_code)]
+mod reader;
 #[allow(dead_code)]
 #[path = "../../nomi-syntax/tests/sources/mod.rs"]
 mod sources;

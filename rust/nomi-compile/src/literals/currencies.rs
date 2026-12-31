@@ -1,5 +1,5 @@
 //! The custom currencies that a program names, each of which its package lists
-//! in `[money].custom_currencies` (vmhost/currencies.go).
+//! in `[money].custom_currencies`.
 
 use std::path::Path;
 

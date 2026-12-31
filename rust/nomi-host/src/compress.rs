@@ -1,5 +1,5 @@
-//! std's `compress`: gzip, zlib and raw deflate over `nomi-crypto`, whole or
-//! as streams (internal/stdcompress).
+//! std's `compress`: gzip, zlib and raw deflate over `nomi-crypto`, whole or as
+//! streams.
 //!
 //! A reader of either kind is a [`Stage`] over the reader it reads, and the
 //! writer is one that `writers` sends on through an [`Encoder`]. Each leaves

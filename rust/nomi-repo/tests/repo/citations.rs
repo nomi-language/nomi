@@ -43,8 +43,7 @@ fn unresolved(spec: &Spec, text: &str, is_style: bool, follows_spec: bool) -> Ve
 }
 
 /// What the `//` comment of a line of source says, or "" for a line with none.
-/// Two slashes in a string start none, and a line that opens a raw string of
-/// Go's has none.
+/// Two slashes in a string start none.
 fn comment(line: &str) -> &str {
     let mut quotes = 0;
     let mut before = ' ';

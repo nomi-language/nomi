@@ -1,6 +1,5 @@
 //! `http/host`'s `Conn`: two ends in memory, a stream socket or a datagram
-//! socket (internal/stdhttp/netconn.go, internal/websocket/pipe.go), or TLS
-//! over another connection (`tls`).
+//! socket, or TLS over another connection (`tls`).
 //!
 //! No read or write of a [`Line`] waits. One that cannot go on fails with
 //! `WouldBlock`, and the operation that made it is woken when it can

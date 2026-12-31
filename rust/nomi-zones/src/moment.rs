@@ -1,5 +1,4 @@
-//! std's `DateTime`: a moment and the zone its clock is read in
-//! (internal/stdcalendar/calendar.go and boundary.go).
+//! std's `DateTime`: a moment and the zone its clock is read in.
 
 use std::fmt;
 
@@ -15,8 +14,8 @@ const SECONDS_PER_DAY: i64 = 24 * 3600;
 
 /// A `DateTime`: a moment, in nanoseconds from 1970, and its zone's name.
 ///
-/// Each constructor answers one whose zone is in the database. One made by
-/// hand may name another, and then answers what Go does for it.
+/// Each constructor answers one whose zone is in the database. One made by hand
+/// may name another, and then answers what Go's `time` does for it.
 #[derive(Clone, Debug, PartialEq)]
 pub struct DateTime<'a> {
     pub instant: Int,
@@ -74,7 +73,7 @@ pub fn in_zone<'a>(naive: &Naive, name: &'a str, mode: i64) -> Result<DateTime<'
             reason: format!("{naive} {why}"),
         })
     };
-    // Go keeps the low 8 bits of the number.
+    // The low 8 bits of the number are kept.
     match (&valid[..], mode as u8) {
         ([], REJECT) => refused(4, format!("does not exist in {name} (DST gap)")),
         ([], EARLIER) => at(after),

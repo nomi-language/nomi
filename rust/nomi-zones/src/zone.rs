@@ -5,8 +5,8 @@
 use crate::civil::{Date, Naive};
 use nomi_num::Int;
 
-/// The database, written by `TestZoneTables`
-/// (internal/stdlibadapters/zoneexport_test.go).
+/// The database. It is committed and nothing in the tree writes it
+/// (docs/contributing/harnesses.md, "Data that is generated").
 ///
 /// It is the release's name in 8 octets, filled up with zeros, then how many
 /// names there are, then a row for each name in order: where the name begins,
@@ -87,7 +87,7 @@ const KIND: usize = 6;
 impl Zone {
     /// The zone of this name, which is of the letters' case the database has.
     /// Go reads the empty name as UTC and `Local` as the machine's zone. To
-    /// Nomi neither is a zone (`LoadZone`, internal/stdcalendar/calendar.go).
+    /// Nomi neither is a zone.
     pub fn load(name: &str) -> Option<Zone> {
         if name == "UTC" {
             // Go has this one apart from the database.

@@ -1,4 +1,4 @@
-//! The cases of rt/decimal_test.go and rt/decimalstd_test.go.
+//! Examples of Decimal.
 
 use std::cmp::Ordering;
 

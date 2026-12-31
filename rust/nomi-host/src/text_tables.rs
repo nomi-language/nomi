@@ -1,12 +1,9 @@
-//! Case mappings, the letters and digits, and the names HTML and XML have,
-//! written by TestHostTextTables
-//! (internal/stdlibadapters/hostexport_test.go). Do not edit:
-//! docs/contributing/harnesses.md ("The Rust engine") says how to write them
-//! again.
+//! Case mappings, the letters and digits, and the names HTML and XML have. The
+//! table is committed and nothing in the tree writes it
+//! (docs/contributing/harnesses.md, "Data that is generated").
 //!
-//! The mappings are internal/stdstrings' and Go's unicode package's, of
-//! Unicode 17.0.0, and the names those of Go's html and encoding/xml packages:
-//! go1.27.0.
+//! The mappings are those of Go's unicode package, of Unicode 17.0.0, and the
+//! names those of Go's html and encoding/xml packages: go1.27.0.
 //!
 //! Each table is sorted, and a range holds its last code point.
 

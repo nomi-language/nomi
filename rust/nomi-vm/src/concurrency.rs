@@ -1,5 +1,5 @@
-//! The calls that start tasks, wait for them and end blocks (internal/vm/tasks.go
-//! and internal/vm/taskscopes.go), and the program's clock.
+//! The calls that start tasks, wait for them and end blocks, and the program's
+//! clock.
 
 use std::sync::atomic::Ordering;
 use std::sync::{Arc, LazyLock};
@@ -179,8 +179,7 @@ struct Reading {
     goes_on: bool,
 }
 
-/// What a program is told whose main line awaits a canceled task
-/// (`AwaitedCanceledTaskText` in rt/concurrent.go).
+/// What a program is told whose main line awaits a canceled task.
 const AWAITED_CANCELED: &str =
     "task canceled: `main` awaited a task that was canceled, so the remaining work was not run; \
      use `Task.outcome` to read a cancellation you asked for";
@@ -242,10 +241,10 @@ pub(crate) fn outcome(ended: &Ended) -> Value {
     }
 }
 
-/// `concurrent.end`: the end of a block (`ScopeFinish` and `ScopeExit` in
-/// rt/concurrent.go). A block that nothing is failing first lets the tasks
-/// finish whose handles are discarded, and closes its streams and actors.
-/// Every block then cancels the tasks that still run and waits for them.
+/// `concurrent.end`: the end of a block. A block that nothing is failing first
+/// lets the tasks finish whose handles are discarded, and closes its streams
+/// and actors. Every block then cancels the tasks that still run and waits for
+/// them.
 pub(crate) fn end_block(cx: &mut Cx<'_>, at: Pos, of: &Value) -> Result<Answer, Halt> {
     cx.start(Closing {
         scope: scope(of)?,

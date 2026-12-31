@@ -548,8 +548,7 @@ impl World {
         *locked(&self.scope) = Shared::new(ConcurrentScope::program());
     }
 
-    /// Reports the failure of work that nothing waits for (`ReportFailure` in
-    /// rt/programscope.go). No capture takes it.
+    /// Reports the failure of work that nothing waits for. No capture takes it.
     pub(crate) fn report(&self, what: &str, panicked: bool, message: &str) {
         let how = if panicked { "panicked" } else { "trapped" };
         let text = format!("nomi: {what} {how}: {message}\n");
@@ -645,8 +644,7 @@ impl World {
         self.walks.fetch_add(1, Ordering::Relaxed)
     }
 
-    /// The handle of an embedded file: its place among those the run has
-    /// named (rt/embedded.go).
+    /// The handle of an embedded file: its place among those the run has named.
     pub(crate) fn embed(&self, file: EmbeddedFile) -> usize {
         let mut embedded = locked(&self.embedded);
         let known = embedded.iter().position(|f| *f == file);

@@ -211,8 +211,7 @@ impl Shown<'_> {
     }
 }
 
-/// Which temporaries of a function have a value wherever control can come
-/// from (internal/ir/debuginfo.go).
+/// Which temporaries of a function have a value wherever control can come from.
 pub(crate) struct Defined {
     /// By block: those that do where it starts.
     starts: Vec<Vec<bool>>,

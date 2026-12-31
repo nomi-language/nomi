@@ -1,6 +1,5 @@
-//! What a catalog of translations says in an editor (internal/lsp,
-//! catalogs.go, catalog_nouns.go and phrase_tokens.go): what each entry
-//! translates and whether it is current, and the parts of its texts.
+//! What a catalog of translations says in an editor: what each entry translates
+//! and whether it is current, and the parts of its texts.
 
 use nomi_complete::InCatalog;
 use nomi_hover::param_doc;

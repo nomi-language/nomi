@@ -1,6 +1,6 @@
 //! Host functions that wait: a read or a write of a stream whose bytes the
 //! program makes or takes, one of an Iter of chunks, a wait for some time and
-//! one for a socket (rt/pullreader.go, rt/pushwriter.go).
+//! one for a socket.
 //!
 //! The operation is `nomi-host`'s. It stops and says what it waits for, and
 //! this is what waits for that.

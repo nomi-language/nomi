@@ -1,5 +1,4 @@
-//! A program that stays loaded for a host to call what it exports (`Instance`
-//! in vmrunner/exports.go).
+//! A program that stays loaded for a host to call what it exports.
 //!
 //! Its boot runs once. What is asked of it after that runs in the world that
 //! the boot left, one thing at a time, so a call reads the app fields and the

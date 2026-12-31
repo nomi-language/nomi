@@ -311,7 +311,7 @@ pub fn recorded<'r>(lines: &'r [&'r str]) -> Recorded<'r> {
 }
 
 /// Each sound that did not sound when the program last said what does, with the
-/// tick (`sounds.say` in internal/stdcanvas, and `Sounds` in frame.mjs).
+/// tick (`Sounds` in frame.mjs).
 fn started(seen: &Seen) -> String {
     let mut out = String::new();
     let mut before: Vec<&str> = Vec::new();

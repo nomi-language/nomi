@@ -1259,9 +1259,8 @@ fn what_a_client_does_wrong() {
 }
 
 /// How long an edit's diagnostics take in a large project, which
-/// `NOMI_LSP_PROJECT` names. `TestWriteGeneratedProject`
-/// (`internal/projectgen`) writes it. The time is from the edit's being sent
-/// to the answer's being read, and has the 50 ms that an edit waits.
+/// `NOMI_LSP_PROJECT` names. The time is from the edit's being sent to the
+/// answer's being read, and has the 50 ms that an edit waits.
 #[test]
 fn what_an_edit_costs() {
     let Some(project) = std::env::var_os("NOMI_LSP_PROJECT") else {

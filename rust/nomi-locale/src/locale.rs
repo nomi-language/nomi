@@ -1,4 +1,4 @@
-//! std's locale functions (internal/stdlocale).
+//! std's locale functions.
 
 use crate::data::{tag_list, Data, Records};
 use crate::matcher::Matcher;
@@ -64,7 +64,7 @@ pub fn locale_from_posix_raw(value: &str) -> LocaleAttempt {
     if rest == "C" || rest == "POSIX" {
         return LocaleAttempt::ok("und".to_string());
     }
-    // Go's lower case of a dotted capital I is the letter alone.
+    // The lower case of a dotted capital I is the letter alone here.
     let modifier = modifier.replace('\u{130}', "i").to_ascii_lowercase();
     let (script, variant) = match modifier.as_str() {
         "latin" => (Some("Latn"), None),

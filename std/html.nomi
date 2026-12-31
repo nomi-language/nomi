@@ -380,9 +380,9 @@ impl OptionalAttribute for Option<String>
     end
 end
 
-// The functions an `Html` literal expands into (the compiler's
-// internal/analysis/html_template.go). Each slot is a call of the one its
-// context chose, so its parameter's interface is the slot's type rule.
+// The functions an `Html` literal expands into (nomi-check's `template`). Each
+// slot is a call of the one its context chose, so its parameter's interface is
+// the slot's type rule.
 fn assemble(parts: List<String>) -> Html
     Html{text: String.join(parts)}
 end

@@ -1,4 +1,4 @@
-//! Runs a call again from its first statement (internal/vm/debugrestart.go).
+//! Runs a call again from its first statement.
 //!
 //! The arguments are still in the frame's cells, or kept beside them, so the
 //! call starts again with the same ones. What it did outside the program

@@ -1,5 +1,5 @@
 //! A path written in a call of std's `Files`, held to the files of the `embed`
-//! it is read from (internal/analysis, embed_paths.go).
+//! it is read from.
 //!
 //! The tree is known when it is named by its declaration, or is a
 //! `Files.sub` of one with a directory that is written too. A path under a

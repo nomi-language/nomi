@@ -1,11 +1,9 @@
 //! The artifact cache: what a command keeps of a program, so that it need not
 //! work it out again.
 //!
-//! A record is one file, `<kind>/<the key's first two digits>/<key>`, and a
-//! key is a SHA-256 in lowercase hex. The Go command's records are laid out so
-//! too (internal/artifactcache, internal/progcache), in the same directory and
-//! under other kinds, and each command prunes and cleans both. One that this
-//! command cannot read or write is as good as none.
+//! A record is one file, `<kind>/<the key's first two digits>/<key>`, and a key
+//! is a SHA-256 in lowercase hex. One that this command cannot read or write is
+//! as good as none.
 
 use std::fs;
 use std::io::{ErrorKind, Write};
@@ -22,7 +20,7 @@ use crate::{
 pub const VARIABLE: &str = "NOMI_ARTIFACT_CACHE";
 
 /// The variable that is `1` to have what comes of each record said on standard
-/// error, as the Go command says it.
+/// error.
 pub const DEBUG: &str = "NOMI_DEBUG_ARTIFACT_CACHE";
 
 /// How long a program's record is kept that nothing uses.
@@ -105,9 +103,8 @@ impl Record {
     }
 }
 
-/// The directory of compiled WebAssembly. Each entry is a directory: the Go
-/// command has one for each module, and each build of this command has one,
-/// where wasmtime names what it keeps.
+/// The directory of compiled WebAssembly. Each entry is a directory: each build
+/// of this command has one, where wasmtime names what it keeps.
 const MODULES: &str = "wasm";
 
 /// The directory, whose path is absolute, where this build of the command keeps

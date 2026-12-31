@@ -512,8 +512,8 @@ impl Checker<'_, '_> {
         let package = |x: DeclId| &*sources[program.decls[x].file].package;
         let owner = decl.map_or("std", package);
         let here = &*sources[file].package;
-        // As in Go, a list's and a map's missing operator is offered as an
-        // impl that only std may write.
+        // A list's and a map's missing operator is offered as an impl that only
+        // std may write.
         let of = decl.and_then(|x| program.known.item(x));
         let builtin = bound.is_none() && matches!(of, Some(Item::List | Item::Map));
         if owner != here && package(interface) != here && !builtin {

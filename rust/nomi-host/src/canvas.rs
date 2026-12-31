@@ -1,5 +1,5 @@
 //! std's `canvas/host`: the display a program draws on, and the one sound
-//! `std::sound.play` hands it (internal/stdcanvas).
+//! `std::sound.play` hands it.
 //!
 //! A [`Display`] gives what a program shows to its [`Screen`], and asks it for
 //! the input of each tick. The one screen here has no window. It takes each
@@ -74,7 +74,7 @@ impl Display {
     }
 
     /// One without a window that closes after so many ticks, in which nothing
-    /// is held (`TourScreen` in internal/stdcanvas/tour.go).
+    /// is held.
     pub fn idle(ticks: u64) -> Shared<Display> {
         Display::on(Idle(Mutex::new(ticks)))
     }

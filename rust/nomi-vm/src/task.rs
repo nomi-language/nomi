@@ -1,4 +1,4 @@
-//! Tasks, and how one waits for another (rt/concurrent.go).
+//! Tasks, and how one waits for another.
 //!
 //! A [`Task`] is what a program's handle is of: who it is, how it is stopped
 //! and how it ended. What runs is a [`Run`], which one place owns at a time:
@@ -153,7 +153,7 @@ impl Opaque for Task {
         "tasks.Task"
     }
 
-    /// `TaskInspectText` in rt/concurrent.go.
+    /// What a task is shown as.
     fn text(&self) -> &str {
         "<task>"
     }
@@ -381,7 +381,7 @@ impl Wait {
     }
 }
 
-/// What a report of a deadlock says a task waits for (rt/deadlock.go).
+/// What a report of a deadlock says a task waits for.
 #[derive(Clone, Copy)]
 pub(crate) enum What {
     Task,
@@ -417,8 +417,7 @@ impl What {
         }
     }
 
-    /// Whether the report says where it waits. The Go engine has no place for
-    /// the others.
+    /// Whether the report says where it waits.
     pub(crate) fn has_place(self) -> bool {
         matches!(self, What::Task | What::Block | What::Once)
     }

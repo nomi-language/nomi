@@ -1,9 +1,6 @@
 //! What an editor says of the effects at each place of a program: over a
 //! call, the effects it has, and over a function's name, those it can have.
 //!
-//! The lines are those of the Go code (`internal/effects/effects.go`), and so
-//! is where each of them is (`reachedCalls` in vmhost/effects_report.go).
-//!
 //! What acts is more than what a list names: a call that writes through a
 //! value it is given has an effect that the list names where the value was
 //! made, and here it says so without a name.

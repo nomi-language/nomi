@@ -2,11 +2,11 @@
 //! or a cell of the frame.
 //!
 //! A temporary that one instruction writes, and writes a constant or another
-//! temporary to, needs no cell. What reads it reads the constant, or the
-//! other temporary when that has one writer too. Every read of a temporary
-//! comes after its writer (`Lint` in internal/ir holds the compiler to
-//! that), so nothing can change the other between the two. A temporary of a
-//! type with one value is that value, since the compiler does not write it.
+//! temporary to, needs no cell. What reads it reads the constant, or the other
+//! temporary when that has one writer too. Every read of a temporary comes
+//! after its writer, so nothing can change the other between the two. A
+//! temporary of a type with one value is that value, since the compiler does
+//! not write it.
 //!
 //! A tuple that only its own slots are read of, as `case (x, y)` makes one, is
 //! never made. The read of a slot gives a name to what the slot was made from,

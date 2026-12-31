@@ -17,9 +17,9 @@
 //# `compile` checks and compiles a module. A `Module` is a value: it
 //# depends only on its bytes, and the same bytes compile once a process.
 //# The compiled code is kept in the artifact cache, so a later process
-//# reads it back instead of compiling again. It runs as machine code on
-//# amd64 and arm64 and, in a `js/wasm` build, on the host's own engine;
-//# other architectures interpret it, 20 to 50 times slower.
+//# reads it back instead of compiling again. It runs as machine code, and
+//# in a program built with `nomi build --web` on the browser's own
+//# engine.
 //#
 //# An `Instance` is a module made ready to run, with its own memory, which
 //# its calls change. `instantiate` and `instantiate_with` make one, and

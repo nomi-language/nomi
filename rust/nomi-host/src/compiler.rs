@@ -5,8 +5,6 @@
 //! cannot name it. A binary that has both calls [`compile_with`] before it
 //! runs a program. In one that has none, each function is a thing the engine
 //! does not run.
-//!
-//! What each answers is what `internal/compilerhosts` answers.
 
 use std::collections::BTreeMap;
 use std::sync::OnceLock;

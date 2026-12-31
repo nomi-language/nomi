@@ -599,12 +599,12 @@ fn multipart_of(flat: List<Bytes>, form: MultipartForm) -> MultipartForm
     end
 end
 
-/// The most a URL-encoded form read takes without a request limit: Go's
-/// `ParseForm` limit, 10 MB.
+/// The most a URL-encoded form read takes when its request sets no limit of its
+/// own: 10 MB.
 once max_form_body = 10_485_760
 
-/// The most a multipart form read takes without a request limit: Go's
-/// `defaultMaxMemory`, 32 MB.
+/// The most a multipart form read takes when its request sets no limit of its
+/// own: 32 MB.
 once max_multipart_body = 33_554_432
 
 /// At most `max` bytes of `body`, or `Error.BodyTooLarge`: it reads one byte
@@ -2350,7 +2350,7 @@ fn pairs(flat: List<String>) -> List<(String, String)>
 end
 
 /// Sends `request`, and with `Redirects.Decide` follows its redirects here,
-/// asking the function before each. Go follows the others itself.
+/// asking the function before each. The machine follows the others itself.
 fn send_following(
     handle:    host.Client,
     request:   Request,
@@ -2389,12 +2389,12 @@ fn send_following(
     end
 end
 
-/// The request a redirect response sends next, by Go's rules: a 301 or
-/// 302 turns a `POST` into a `GET`, a 303 turns anything but `GET` and
-/// `HEAD` into a `GET`, and either drops the body; a 307 or 308 sends the
-/// same method and body again, unless the body is a stream, which cannot
-/// be sent twice. Headers that carry credentials are dropped when the host
-/// changes. `None` for any other response, as for one with no `Location`.
+/// The request a redirect response sends next, by these rules: a 301 or 302
+/// turns a `POST` into a `GET`, a 303 turns anything but `GET` and `HEAD` into
+/// a `GET`, and either drops the body; a 307 or 308 sends the same method and
+/// body again, unless the body is a stream, which cannot be sent twice. Headers
+/// that carry credentials are dropped when the host changes. `None` for any
+/// other response, as for one with no `Location`.
 fn redirected(request: Request, response: Response) -> Result<Option<Request>, Error>
     target =
         case try Response.location(response)
@@ -2756,11 +2756,11 @@ fn request_of(incoming: host.Incoming) -> Result<Request, url.UrlError>
     })
 end
 
-// The request target read as Go's server read it (net/http's readRequest,
-// and HTTP/2's :path and :authority): a CONNECT's authority as a host, and
-// anything else with url.ParseRequestURI. Go answered 400 to a target it
-// could not read, so this reads every target that reaches a handler; and a
-// target is never read as a URL with a fragment or, for `//a/b`, a host.
+// The request target read as the server read it (HTTP/1's request line, and
+// HTTP/2's :path and :authority): a CONNECT's authority as a host, and anything
+// else as a request's target. The server answered 400 to a target it could not
+// read, so this reads every target that reaches a handler; and a target is
+// never read as a URL with a fragment or, for `//a/b`, a host.
 fn target_url(method: String, target: String) -> Result<Url, url.UrlError>
     if method == "CONNECT" and not String.starts_with?(target, "/") then
         Url.parse_request_uri("http://${target}") |> Result.map(fn parsed -> {..parsed, scheme: ""})
@@ -3093,9 +3093,9 @@ fn route_methods() -> List<String>
     ["GET", "HEAD", "POST", "PUT", "PATCH", "DELETE", "CONNECT", "OPTIONS", "TRACE"]
 end
 
-/// Why `text`'s method is not one a `Route` takes, when it has one. Go
-/// splits the method off at the first space or tab; a first word with a
-/// `/` in it is no method, and Go's own check names it.
+/// Why `text`'s method is not one a `Route` takes, when it has one. The method
+/// is split off at the first space or tab; a first word with a `/` in it is no
+/// method, and the router's own check names it.
 fn method_rule(text: String) -> Option<String>
     spaced = String.replace(text, "\t", " ")
     word = String.split(spaced, " ") |> NonEmptyList.first()
@@ -3182,7 +3182,7 @@ fn stray_brace(brace: String) -> String
     "a `${brace}` outside a wildcard; a wildcard is a whole segment, `{name}`"
 end
 
-/// Why `text` is not a route pattern, by `Route`'s rules and then Go's,
+/// Why `text` is not a route pattern, by `Route`'s rules and then the router's,
 /// when it is not one.
 fn pattern_reason(text: String) -> Option<String>
     case method_rule(text)
@@ -3191,7 +3191,7 @@ fn pattern_reason(text: String) -> Option<String>
     end
 end
 
-/// Why `text`'s braces break `Route`'s rule, or else why Go refuses it.
+/// Why `text`'s braces break `Route`'s rule, or else why the router refuses it.
 fn brace_or_mux_reason(text: String) -> Option<String>
     case brace_rule(text)
         Some(reason) -> Some(reason)
@@ -3199,7 +3199,7 @@ fn brace_or_mux_reason(text: String) -> Option<String>
     end
 end
 
-/// Go's reason its `ServeMux` refuses `text`, when it does.
+/// The reason the router refuses `text`, when it does.
 fn mux_reason(text: String) -> Option<String>
     case host.check_pattern(text)
         ""     -> None
@@ -3585,7 +3585,7 @@ fn from_go(parts: List<String>) -> Response
             )
 
             // A HEAD answer has no body and keeps the length the GET's would
-            // have, as Go's ServeContent sends it.
+            // have.
             length = Headers.get(answer, "Content-Length") |> Option.flat_map(String.to_int)
 
             case length
@@ -3627,7 +3627,7 @@ end
 //
 pub fn strip_prefix(handler: Handler, prefix: String) -> (Request) -> Response
     fn request ->
-        // An escaped path must lose the prefix too, as Go's does.
+        // An escaped path must lose the prefix too.
         raw =
             case request.url.raw_path
                 Some(r) -> String.strip_prefix(r, prefix) |> Option.map(Some)
@@ -5737,8 +5737,8 @@ fn proxy_log(options: ReverseProxy, text: String) -> Unit
 end
 
 // The upstream response with a body that streams to the client: sent once,
-// following no redirect, as Go's Transport does for a ReverseProxy. A faked
-// or round-tripped client response comes back whole.
+// following no redirect. A faked or round-tripped client response comes back
+// whole.
 fn forward(options: ReverseProxy, outgoing: Request) -> Result<Response, Error>
     faked: Option<Result<Response, Error>> = host.answered(outgoing)
     if Some(answer) = faked then return answer

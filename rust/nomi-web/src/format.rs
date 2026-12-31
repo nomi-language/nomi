@@ -1,5 +1,4 @@
-//! Formats what an editor on the page holds (`nomiFormat` and
-//! `nomiFormatTestBody` in cmd/nomi-wasm).
+//! Formats what an editor on the page holds.
 
 use nomi_syntax::ast::AttachedTest;
 use nomi_syntax::diagnostic::Failure;

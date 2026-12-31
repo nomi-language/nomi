@@ -1,8 +1,4 @@
-//! `nomi new` and `nomi init`, which start a project (cmd/nomi/packages_cmd.go,
-//! cmd/nomi/init_cmd.go).
-//!
-//! The Go command has the text of each file as a constant of its own. The
-//! ones here are held to it by the command lines that both sides run.
+//! `nomi new` and `nomi init`, which start a project.
 
 use std::fs;
 use std::io;

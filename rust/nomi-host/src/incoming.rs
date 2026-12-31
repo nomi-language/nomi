@@ -1,6 +1,5 @@
-//! A text that `csv` and `xml` read a piece at a time, as its bytes come
-//! (internal/lineinput). The same reader takes one that is there from the
-//! start.
+//! A text that `csv` and `xml` read a piece at a time, as its bytes come. The
+//! same reader takes one that is there from the start.
 //!
 //! A [`Pieces`] reads its next piece from what has come of the [`Text`], and
 //! when that ends too early says so and is asked again, from where the piece

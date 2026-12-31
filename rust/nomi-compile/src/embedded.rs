@@ -1,6 +1,5 @@
 //! The contents of the files that a program embeds, which are read once the
-//! program is made. A file that is not the one it was compiled with is refused
-//! (internal/vm/embedded.go).
+//! program is made. A file that is not the one it was compiled with is refused.
 
 use std::fs::File;
 use std::io::Read;

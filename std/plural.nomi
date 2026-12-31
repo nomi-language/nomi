@@ -125,7 +125,7 @@ pub enum PluralCategory
         |> NonEmptyList.to_set()
     end
 
-    // The category at its position in the declaration, as the Go half
+    // The category at its position in the declaration, as the host function
     // reports it.
     fn of(tag: Int) -> PluralCategory
         case tag

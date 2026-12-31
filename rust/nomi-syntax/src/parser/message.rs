@@ -38,7 +38,7 @@ pub(super) fn shown(t: &Token) -> String {
     if !what.is_empty() {
         what.to_string()
     } else if t.text.is_empty() {
-        t.kind.go_name().to_lowercase()
+        t.kind.name().to_lowercase()
     } else {
         format!("`{}`", t.text)
     }
@@ -120,7 +120,7 @@ pub(super) fn remainder(t: &Token) -> ParseError {
 
 /// The error for a reserved word where `role` takes a name.
 pub(super) fn keyword_as_name(t: &Token, role: &str) -> Parsed<()> {
-    // A string whose value is a reserved word is refused as one, as in Go.
+    // A string whose value is a reserved word is refused as one.
     let is_name = matches!(t.kind, T::Ident | T::TypeIdent);
     match keyword(&t.text).filter(|_| !is_name) {
         None => Ok(()),

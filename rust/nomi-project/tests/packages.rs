@@ -27,10 +27,10 @@ use nomi_syntax::parser;
 use reader::{parse, Json};
 
 #[allow(dead_code)]
-mod reader;
-#[allow(dead_code)]
 #[path = "../../nomi-text/tests/json/mod.rs"]
 mod json;
+#[allow(dead_code)]
+mod reader;
 
 /// What is not the same in two runs: a case, the part of its steps that is not,
 /// in how many steps, and why.
@@ -539,7 +539,6 @@ impl Did {
         wanted.sort_unstable();
         same(out, "requests", &asked.join("\n"), &wanted.join("\n"));
     }
-
 }
 
 /// A host that no command may ask.

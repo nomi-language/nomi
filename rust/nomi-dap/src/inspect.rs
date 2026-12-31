@@ -1,5 +1,4 @@
-//! What a client reads of a stopped program (internal/dap/requests.go,
-//! captured.go, steptarget.go and protocol.go).
+//! What a client reads of a stopped program.
 //!
 //! A frame's scopes are its names, the pipeline that it is in or finished
 //! last, and each `io.capture` or `io.replay` that it is inside. What a

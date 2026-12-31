@@ -11,9 +11,8 @@
 //!   others are opened;
 //! * `FuzzCheckFromInterfacesMatchesFull`: the check of a file with the bodies
 //!   of no other, which is published first, says nothing that the check of the
-//!   whole program does not say. Go checks a file against the stored interfaces
-//!   of the others. Here nothing is stored, and this is the check that reads
-//!   what the others declare alone.
+//!   whole program does not say. Nothing is stored for it: it is the check that
+//!   reads what the others declare alone.
 //!
 //! The first edits the repository's programs and the generator's, and the
 //! others the repository's projects.

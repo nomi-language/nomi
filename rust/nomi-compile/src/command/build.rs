@@ -1,6 +1,5 @@
 //! `nomi build`: writes a program as an executable, which is the engine's with
-//! the program's image after it (cmd/nomi/build.go). `engine` finds the engine
-//! of its target.
+//! the program's image after it. `engine` finds the engine of its target.
 
 use std::fs::File;
 use std::io::Write;
@@ -47,8 +46,7 @@ enum Form {
     Web(Option<String>),
     /// A compiled program, for an engine that has none.
     Compiled,
-    /// The image alone, which is what a check of the compiler reads. The Go
-    /// command has no flag for it.
+    /// The image alone, which is what a check of the compiler reads.
     Image,
 }
 

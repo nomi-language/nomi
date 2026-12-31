@@ -1,5 +1,4 @@
-//! Reading the dates and times a locale's reader writes (internal/stdformat,
-//! dateparse.go).
+//! Reading the dates and times a locale's reader writes.
 //!
 //! Strict reading takes what the formatter writes, with a digit fewer where
 //! the pattern pads to two, any space for a space, and ASCII digits. Lenient

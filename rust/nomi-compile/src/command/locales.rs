@@ -1,6 +1,6 @@
 //! What of the locale data a built program carries: the parts that the host
 //! functions it reaches read, for the currencies and the date fields that it
-//! has (`localeNeeds` in vmhost/image.go).
+//! has.
 //!
 //! A `Currency` is opaque, and only std's own `Currency.parse` makes one of an
 //! ISO code. The handler of its literal calls that with the literal's text. So
@@ -72,10 +72,10 @@ pub(super) fn read_by(image: &Image, called: &BTreeSet<&str>) -> Selection {
     }
 }
 
-/// Leaves out of the program in `made`, which reads what `of` says, the texts of
-/// the locales that its package lists and does not embed in a page's module, and
-/// answers the data that its image is to carry. The files of those locales go
-/// into `made` (`BuildWebImage` in vmhost/webimage.go).
+/// Leaves out of the program in `made`, which reads what `of` says, the texts
+/// of the locales that its package lists and does not embed in a page's module,
+/// and answers the data that its image is to carry. The files of those locales
+/// go into `made`.
 pub(super) fn split(made: &mut Compiled, manifest: Option<&Manifest>, of: &Selection) -> Vec<u8> {
     let carried = manifest.and_then(Manifest::carried_locales);
     let mut remote = carried.unwrap_or_default();

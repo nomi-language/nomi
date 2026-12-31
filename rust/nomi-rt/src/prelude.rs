@@ -77,8 +77,8 @@ impl Reported {
     }
 }
 
-/// Builds the values of std's types that a native operation answers. They
-/// name no instance, as the Go engine's do not.
+/// Builds the values of std's types that a native operation answers. They name
+/// no instance.
 #[derive(Debug)]
 pub struct Prelude {
     option: Shared<TypeDesc>,

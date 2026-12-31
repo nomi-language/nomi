@@ -155,7 +155,7 @@ fn text(case: &Case) -> Answers {
         ("reverse", Some(Json::of_text(grapheme::reverse(&s)))),
         ("slices", Some(Json::of_list(case.list("slices"), slice))),
     ]);
-    // The Go code panics on the others.
+    // The others have none.
     if case.0.get("literal").is_some() {
         let (quoted, body) = (
             literal::string_literal(&s),

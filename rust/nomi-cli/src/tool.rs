@@ -1,5 +1,5 @@
 //! `nomi tool`: runs a program that a package has for the projects that use it,
-//! `tools/<name>.nomi` at the package's root (cmd/nomi/tool_cmd.go).
+//! `tools/<name>.nomi` at the package's root.
 
 use std::path::{Path, PathBuf};
 

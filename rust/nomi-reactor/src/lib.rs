@@ -1,7 +1,7 @@
 //! `nomi_engine_reactor.wasm`: the engine as a reactor of WASI, a module with
-//! no command, whose host loads a program and calls what it exports
-//! (vmrunner/reactor). `nomi build-vm --reactor` writes it as it is, and `nomi
-//! build --target wasip1/wasm` with a program that has an `export fn` in it.
+//! no command, whose host loads a program and calls what it exports. `nomi
+//! build-vm --reactor` writes it as it is, and `nomi build --target
+//! wasip1/wasm` with a program that has an `export fn` in it.
 //!
 //! What it exports, beside `memory` and WASI's `_initialize`:
 //!

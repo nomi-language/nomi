@@ -1,5 +1,5 @@
-//! The file system in memory: the sandbox `std::fs::testing.run` makes, and
-//! the one a tour block starts from (internal/stdio/memfs.go).
+//! The file system in memory: the sandbox `std::fs::testing.run` makes, and the
+//! one a tour block starts from.
 //!
 //! It answers what the disk answers for the same operation. Beside the files
 //! it keeps what a test asks for: each operation in order, the handles still

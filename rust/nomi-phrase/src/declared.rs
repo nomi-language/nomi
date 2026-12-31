@@ -1,6 +1,5 @@
 //! What a compiler makes of a `phrase` and of a `noun`: the table a program
-//! carries, with the texts of its catalogs (internal/analysis,
-//! phrase_expand.go and noun_expand.go).
+//! carries, with the texts of its catalogs.
 //!
 //! A text that does not read is left out. Saying so is the check's.
 

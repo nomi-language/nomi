@@ -1,6 +1,6 @@
 //! `http/host`'s client: the connections it keeps, the redirects it follows,
-//! and what a program reads of a response (internal/stdhttp/client.go, and
-//! Go's net/http/client.go and transport.go).
+//! and what a program reads of a response (Go's net/http, client.go and
+//! transport.go).
 //!
 //! It speaks HTTP/1.1 over TCP or a Unix socket, and over TLS on top of either
 //! (`tls`), where it offers HTTP/2 (`http2`) too. Without TLS it speaks HTTP/2
@@ -315,9 +315,8 @@ fn shares(here: &Url, there: &Url) -> bool {
     here == there || is_under()
 }
 
-/// What a handshake that failed is to a program: `errorParts` of
-/// internal/stdhttp.
-/// With `to_proxy` it was with the proxy, which Go says first.
+/// What a handshake that failed is to a program. With `to_proxy` it was with
+/// the proxy, which Go says first.
 fn unshaken(broke: &Broke, to_proxy: bool) -> Parts {
     let says = || match to_proxy {
         true => format!("{TO_PROXY}{}", broke.text()),

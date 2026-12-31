@@ -395,8 +395,8 @@ pub fn first_sentence(text: &str) -> String {
     }
 }
 
-/// `text` as a string of JSON, which is one of YAML too. As in Go, no `<`,
-/// `>` or `&` is written as itself.
+/// `text` as a string of JSON, which is one of YAML too. No `<`, `>` or `&` is
+/// written as itself.
 pub fn quoted(text: &str) -> String {
     let marks = [('<', "\\u003c"), ('>', "\\u003e"), ('&', "\\u0026")];
     let text = quoted_with_marks(text);

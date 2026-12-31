@@ -1,4 +1,4 @@
-//! The literals that a rule is held against (vmhost/subtypes.go).
+//! The literals that a rule is held against.
 
 use std::collections::{HashMap, HashSet};
 
@@ -172,7 +172,7 @@ impl<'a> Pass<'_, 'a> {
     /// The literals that rules are for. The checker says of `UserId(0)` that it
     /// is a UserId, and of `0` that it is what a UserId wraps. The rules of the
     /// first hold those of the second, and the errors are about the `0`, as a
-    /// UserId (`checkSubtypeLiteralAs` in internal/analysis/subtype_check.go).
+    /// UserId.
     fn held(&self, files: &[FileId]) -> Vec<Literal<'a>> {
         let held = self.world.sites.held.iter();
         let held: Vec<&Held> = held.filter(|x| files.contains(&x.file)).collect();
@@ -271,7 +271,7 @@ impl<'a> Pass<'_, 'a> {
 
     /// Whether the literal `arg`, in the call form of `of_type`, is one of the
     /// type that this is over: it is written from parts, and `of_type` adds no
-    /// rule (`checkedCtorArg` in internal/analysis/subtype_check.go).
+    /// rule.
     fn is_of_inner(&self, of_type: DeclId, arg: (FileId, NodeId)) -> bool {
         let of_parts = self.world.node(arg).and_then(node).is_some_and(|x| {
             matches!(

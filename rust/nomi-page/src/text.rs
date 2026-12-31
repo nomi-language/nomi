@@ -1,5 +1,4 @@
-//! What a program shows, as text: each value as Nomi writes it
-//! (`Step.Text` and `Voice.Text` in internal/stdcanvas).
+//! What a program shows, as text: each value as Nomi writes it.
 //!
 //! The recorded frames of the site are this text, and the page's script reads
 //! it back to draw it.

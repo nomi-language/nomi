@@ -1,6 +1,5 @@
-//! A few layouts of each part of the formatter, for a run without the cases
-//! of `tests/differential.rs`. Each expected text is what the Go formatter
-//! prints.
+//! A few layouts of each part of the formatter, for a run without the cases of
+//! `tests/differential.rs`.
 
 use nomi_format::format;
 

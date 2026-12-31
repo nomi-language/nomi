@@ -1,5 +1,5 @@
 //! std's `url/host`: a URL read, written, joined and resolved, and a query's
-//! escapes, as Go's `net/url` does them (rt/url.go, rt/encoding.go).
+//! escapes, as Go's `net/url` does them.
 //!
 //! A `Url` crosses as a list of its parts ([`Url::of`]). An unescaped part
 //! may hold any bytes, and Go's Strings hold them too. A String of this

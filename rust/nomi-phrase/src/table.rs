@@ -1,7 +1,6 @@
 //! What a program carries of its phrases and nouns, and what it loads: the
-//! tables that a `phrase` and a `noun` declaration expand into
-//! (internal/mf2, table.go and nouns.go), and the entries of a catalog that
-//! `Catalog.load` accepted (internal/localefiles).
+//! tables that a `phrase` and a `noun` declaration expand into, and the entries
+//! of a catalog that `Catalog.load` accepted.
 
 use std::borrow::Cow;
 use std::collections::BTreeMap;

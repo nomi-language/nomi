@@ -48,7 +48,7 @@ end
 `update` and `view` are pure, so `nomi test` checks a game anywhere. Only a
 browser has a screen to draw on, so `nomi run` serves a program that draws
 on your machine and opens it in your browser, and `nomi build` builds one
-only for `js/wasm` (`nomi build --web`).
+only as a page (`nomi build --web`).
 
 To make a game on your own machine:
 

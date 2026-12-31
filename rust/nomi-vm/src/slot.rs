@@ -1,4 +1,4 @@
-//! The answer of one call to an actor (rt/replyslot.go).
+//! The answer of one call to an actor.
 //!
 //! The caller waits on a slot, and the function that the actor runs for the
 //! call fills it. A caller that leaves withdraws the call: one still queued

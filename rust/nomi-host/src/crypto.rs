@@ -1,6 +1,5 @@
 //! std's `cipher`, `key_exchange`, `passwords` and `signatures`, over
-//! `nomi-crypto` (internal/stdcipher, internal/stdpasswords,
-//! internal/stdhttp/signatures.go).
+//! `nomi-crypto`.
 //!
 //! An error of `nomi-crypto`'s is the program's `Err` where the function
 //! answers a `Result`, and a fault everywhere else.

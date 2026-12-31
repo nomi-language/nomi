@@ -1,7 +1,6 @@
-//! What completes in a catalog (internal/lsp, catalogs.go and
-//! catalog_nouns.go): the name of a phrase or a noun in a table's header, a
-//! parameter after `$`, the keys of a variant of a `.match`, a case after
-//! `case=`, and the keys and the gender of a noun.
+//! What completes in a catalog: the name of a phrase or a noun in a table's
+//! header, a parameter after `$`, the keys of a variant of a `.match`, a case
+//! after `case=`, and the keys and the gender of a noun.
 
 use nomi_check::arena::FileId;
 use nomi_check::program::Program;

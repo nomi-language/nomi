@@ -1,4 +1,4 @@
-//! A program held to the lists of the host that loads it (vmrunner/effects.go).
+//! A program held to the lists of the host that loads it.
 
 use nomi_image::{Image, StrId};
 use nomi_project::manifest::effect_problem;

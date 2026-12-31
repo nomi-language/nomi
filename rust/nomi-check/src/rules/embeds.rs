@@ -1,5 +1,4 @@
-//! The files an `embed` names, and what is wrong with a pattern of it
-//! (internal/analysis, embed.go).
+//! The files an `embed` names, and what is wrong with a pattern of it.
 //!
 //! A pattern names files from the package's root. One that names a directory
 //! names every file under it but those whose names start with `.` or `_`,

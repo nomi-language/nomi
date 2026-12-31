@@ -1,4 +1,4 @@
-//! What a record's fields are: `rt.TypeDesc` without its storage layout.
+//! What a record's fields are.
 
 use std::sync::OnceLock;
 

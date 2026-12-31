@@ -1,5 +1,5 @@
 //! The compiler, the engine and the editors' help for the pages of the site, as
-//! one module of WebAssembly (cmd/nomi-wasm and cmd/nomi-draw).
+//! one module of WebAssembly.
 //!
 //! # A request
 //!
@@ -16,8 +16,7 @@
 //!
 //! `tour/src/lib/engine` has it:
 //!
-//! - `page.mjs` has the functions that the site's worker calls, with the names
-//!   and the answers of cmd/nomi-wasm and cmd/nomi-draw.
+//! - `page.mjs` has the functions that the site's worker calls.
 //! - `module.mjs` asks the module, and `wasi.mjs` has the calls of WASI, with
 //!   files in memory.
 //! - `webassembly.mjs` runs the modules of `std::wasm` on the page's own engine.

@@ -1,7 +1,6 @@
 //! `String`'s case functions that map a letter to more than one, read its
-//! neighbors or follow a language (internal/stdstrings/casing.go and
-//! wordcase.go): Unicode's full mappings, the final sigma, and the rules of
-//! Turkish, Azeri and Lithuanian.
+//! neighbors or follow a language: Unicode's full mappings, the final sigma,
+//! and the rules of Turkish, Azeri and Lithuanian.
 
 use std::cmp::Ordering;
 

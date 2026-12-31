@@ -324,8 +324,8 @@ fn remove(dir: &std::path::Path) {
     std::fs::remove_dir_all(dir).expect("the scripts' directories are removed");
 }
 
-/// What the functions reach of a program: its locale data, which is what the
-/// Go functions read, the file system of a script, and no input.
+/// What the functions reach of a program: its locale data, the file system of a
+/// script, and no input.
 #[derive(Default)]
 struct Program {
     locales: Locales,
@@ -412,7 +412,7 @@ struct Case {
 }
 
 impl Case {
-    /// Reads a line, whose keys come in the order the Go test writes them.
+    /// Reads a line, whose keys come in one order.
     fn read(line: &str) -> Option<Case> {
         let mut rest = line.strip_prefix(r#"{"name":"#)?;
         let name = string(&mut rest)?;
@@ -562,8 +562,7 @@ fn made(name: &str, args: &[Value]) -> Option<Value> {
     Some(ok.and_then(|r| r.payload()).unwrap_or(&answer).clone())
 }
 
-/// The function whose answer a case compares in the place of a handle
-/// (`hostObservers` in the Go test).
+/// The function whose answer a case compares in the place of a handle.
 fn observer(type_name: &str) -> &'static str {
     match type_name {
         "regex.Regex" => "Regex.pattern",
@@ -616,7 +615,7 @@ fn octets(word: &str) -> Option<Vec<u8>> {
     (0..word.len()).step_by(2).map(digits).collect()
 }
 
-/// A value as the Go test writes it.
+/// A value as the cases write it.
 fn text(value: &Value) -> String {
     let hex = |octets: &[u8]| -> String { octets.iter().map(|b| format!("{b:02x}")).collect() };
     match value {

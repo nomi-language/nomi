@@ -1,5 +1,5 @@
-//! The operating system's file system (internal/stdio/osfs.go): the whole of
-//! it, or what is under a directory that no path leads out of ([`Root`]).
+//! The operating system's file system: the whole of it, or what is under a
+//! directory that no path leads out of ([`Root`]).
 //!
 //! An operation is one call of the operating system at a [`Place`], which
 //! [`Disk::at`] finds for both.

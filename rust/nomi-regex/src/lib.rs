@@ -1,6 +1,5 @@
-//! Nomi's regular expressions: what std's `Regex` and `String.captures` ask
-//! of the host (internal/stdregex, and internal/stdstrings/captures.go), with
-//! the answers Go's `regexp` package gives them.
+//! Nomi's regular expressions: what std's `Regex` and `String.captures` ask of
+//! the host, with the answers Go's `regexp` package gives them.
 //!
 //! Three steps make the two agree. `parse` is Go's own parser, so what
 //! compiles, the text of each error, and what a pattern means are Go's,
@@ -11,8 +10,8 @@
 //! first. How one match follows another, and the template of a replacement,
 //! are Go's code again, in this file.
 //!
-//! `tables.rs` is generated, and `tests/differential.rs` holds the crate to
-//! the answers Go gave (docs/contributing/harnesses.md, "Regex").
+//! `tables.rs` is generated, and `tests/differential.rs` holds the crate to the
+//! committed cases, whose answers are those of Go's `regexp`.
 //!
 //! What a pattern costs to compile is the crate's own. Its program holds
 //! states for the octets of a class, and again for every copy a counted

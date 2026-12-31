@@ -504,7 +504,7 @@ impl<'a> Checker<'_, 'a> {
                 }
             }
             NodeKind::ListPattern(_) | NodeKind::MapPattern(_) => found.push(pos),
-            // Go has no column for a literal.
+            // A literal has no column.
             _ => found.push(Pos { col: 0, ..pos }),
         }
     }
@@ -854,7 +854,7 @@ impl<'a> Checker<'_, 'a> {
                 return self.after_head(node, x, tested.subtype, Some(both));
             }
         }
-        // As in Go, a host type with parameters is a type over something else.
+        // A host type with parameters is a type over something else.
         let plain = [Item::List, Item::Map];
         let plain = plain.into_iter().any(|x| self.is(Some(whole), x));
         let is_over = match self.shape_of(whole) {

@@ -1,5 +1,4 @@
-//! How a callback of an iteration says that it ended early
-//! (internal/vm/ctl.go).
+//! How a callback of an iteration says that it ended early.
 
 use nomi_image::{Ctl, CtlPart};
 use nomi_rt::{Halt, Shared, Value};
