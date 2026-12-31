@@ -1,4 +1,4 @@
 go test fuzz v1
-uint(44)
-uint(74)
-string("import settings.Settings\n\npub fn read() -> String {\n    Settings.tag\n}\n\npub fn payload_of(value: Int) -> Int {\n    value\n}\n")
+uint(66) // 15-app-and-defer/app_field_permission
+uint(2) // main
+string("import settings.Settings\n\npub fn read() -> String\n    Settings.tag\nend\n\npub fn payload_of(value: Int) -> Int\n    value\nend\n")

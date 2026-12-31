@@ -24,7 +24,7 @@ use std::path::Path;
 use nomi_compile::command::program::{checked, read};
 use nomi_format::{format, same_meaning};
 
-// The targets of three crates share it, and no one uses all of it.
+// The targets of several crates share it, and no one uses all of it.
 #[allow(dead_code)]
 #[path = "../../nomi-syntax/tests/fuzz/mod.rs"]
 mod fuzz;
@@ -161,7 +161,7 @@ fn rule(dir: &Path, text: &[u8]) -> Held {
 
 #[test]
 fn the_saved_inputs_keep_their_meaning() {
-    let tally = replay(TARGET, rule);
+    let tally = replay(TARGET, |dir, text: &Vec<u8>| rule(dir, text));
     assert!(
         tally.contains_key("changed"),
         "no input is one that the formatter changes"
@@ -183,7 +183,7 @@ fn new_inputs_keep_their_meaning() {
         };
         input
     };
-    generate(TARGET, made, rule);
+    generate(TARGET, made, |dir, text| rule(dir, text));
 }
 
 #[test]
