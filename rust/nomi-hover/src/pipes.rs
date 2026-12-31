@@ -73,6 +73,14 @@ fn stage(site: &Site, id: NodeId, right: &Node, value: &str) -> Stage {
         text,
         ..Stage::default()
     };
+    let todo = || Stage {
+        detail: vec![
+            "Stops the program here when it runs; the pipeline has the type its position \
+             expects."
+                .to_string(),
+        ],
+        ..alone("todo".to_string())
+    };
     match &right.kind {
         NodeKind::Call(x) => call(site, right.head.id, x, out),
         NodeKind::Unwrap(x) => match &x.expr.kind {
@@ -126,14 +134,8 @@ fn stage(site: &Site, id: NodeId, right: &Node, value: &str) -> Stage {
             "case",
             format!("Matches the piped `{value}` against the arms."),
         ),
-        NodeKind::Todo(_) => Stage {
-            detail: vec![
-                "Stops the program here when it runs; the pipeline has the type its position \
-                 expects."
-                    .to_string(),
-            ],
-            ..alone("todo".to_string())
-        },
+        NodeKind::Todo(_) => todo(),
+        NodeKind::Ident(x) if site.is_bare_todo(&x.name, right.head.pos) => todo(),
         NodeKind::Unreachable(_) => Stage {
             detail: vec![
                 "Claims the program never gets here, and traps if it does; the pipeline has the \

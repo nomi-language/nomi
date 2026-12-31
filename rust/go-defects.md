@@ -417,6 +417,9 @@ for which its answers differ from the export:
   `internal/stdlibbindings` says that it is pure, and the lists treat it so. The
   engine asks its own table first (`pureCrossing` in `internal/vm/evaluate.go`),
   where a server's functions have no mark.
+- **An error that no line of a manifest has is said to be on its first,** in the
+  open files that it stops: `nomi-workspace.toml:1: a workspace needs members`
+  for a file with none. It should name the file alone.
 - **An error where the text ends may be over the first word of the file,** as
   "expected type name after 'struct'" is. The parser gives it no place. It
   should be over the last word.

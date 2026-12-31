@@ -230,9 +230,6 @@ fn known(path: &str, text: &str, line: &str, own: &[Value], of_go: &[Value]) -> 
                 "Go writes a change of a doc example outside its comment"
             }
             "only Go has" if starts(&["Call "]) => "Go tells a function to call itself",
-            "only Go has" if starts(&["Annotate "]) => {
-                "the checker does not say yet which annotation would help"
-            }
             "only Go has" if starts(&["Add missing arms"]) => {
                 "Go takes the first of two types with one name, and this server the last"
             }
