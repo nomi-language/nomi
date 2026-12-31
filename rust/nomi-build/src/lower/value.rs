@@ -645,7 +645,7 @@ impl Builder<'_> {
         let subj = self.lower(of)?;
         let ty = self.plain(e.ty);
         match read {
-            FieldRead::Range(name) => Ok(self.proj(e.pos, subj, ty, ProjKind::Field, |b, p| {
+            FieldRead::Language(name) => Ok(self.proj(e.pos, subj, ty, ProjKind::Field, |b, p| {
                 p.sym = Some(b.pool.plain("field", name));
                 p.text = b.pool.str(name);
             })),
