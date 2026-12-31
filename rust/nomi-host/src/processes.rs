@@ -1,10 +1,11 @@
 //! std's `process/host`: programs the operating system runs, and the fake a
 //! test runs its starts against (internal/stdprocess).
 //!
-//! A thread of its own moves what goes through each pipe to a program, since
-//! the standard library can only wait for one. An operation looks whether it
-//! is done and comes back later (`ask::later`), so a wait for a program holds
-//! up no other task. A kill waits for the program to be gone, which it is at
+//! A thread of its own moves what goes through each pipe to a program, and
+//! another waits for its end, since the standard library can only wait for one
+//! of them. Each wakes the tasks that wait for the program, which are parked
+//! and look again. A program has one list of them (`ask::Waiting`), so a wake
+//! may be for another. A kill waits for the program to be gone, which it is at
 //! once.
 //!
 //! A signal goes to one program that has not been waited for, whose number is
@@ -14,9 +15,10 @@
 #[cfg(unix)]
 use std::os::unix::process::{CommandExt, ExitStatusExt};
 
+use std::cell::RefCell;
 use std::io::{Error, ErrorKind, Read, Write};
 use std::process::{Command, ExitStatus, Stdio};
-use std::sync::mpsc::{channel, sync_channel, Receiver, Sender, TryRecvError};
+use std::sync::mpsc::{channel, Receiver, Sender, TryRecvError};
 use std::sync::Mutex;
 use std::thread;
 use std::time::{Duration, Instant};
@@ -24,7 +26,7 @@ use std::time::{Duration, Instant};
 use nomi_num::Int;
 use nomi_rt::{Bytes, Halt, Opaque, Shared, Str, Value};
 
-use crate::ask::{begin, later, Operation, Turn};
+use crate::ask::{begin, Operation, Outside, Tells, Turn, Waiting, Wants};
 use crate::asked::Asked;
 use crate::files::FileSystem;
 use crate::io_error::{answered, reply, settle, At, Did, IoError};
@@ -146,6 +148,8 @@ struct Child {
     stdin: Option<Shared<Writer>>,
     /// Its standard output and its standard error.
     piped: [Option<Shared<Reader>>; 2],
+    /// Those who wait for its end or for its pipes.
+    waiting: Shared<Waiting>,
     state: Mutex<State>,
 }
 
@@ -178,18 +182,61 @@ struct Going {
     exited: Option<(ExitStatus, Instant)>,
 }
 
+impl Going {
+    /// Kills it and waits until it is gone.
+    fn end(&mut self) {
+        // One that is gone cannot be killed.
+        let _ = self.child.kill();
+        if let Ok(status) = self.child.wait() {
+            self.exited.get_or_insert((status, Instant::now()));
+        }
+    }
+}
+
+/// Waits on a thread for the program of this number to exit, and wakes those
+/// who wait for that. It is left to be waited for, since its number is its own
+/// until then.
+#[cfg(unix)]
+fn watch(id: u32, waiting: Shared<Waiting>) -> std::io::Result<()> {
+    use rustix::io::Errno;
+    use rustix::process::{waitid, Pid, WaitId, WaitIdOptions};
+    /// How long it is until another look at a program that is stopped, which
+    /// macOS answers for one that exits.
+    const STOPPED: Duration = Duration::from_millis(10);
+    let id = i32::try_from(id).ok().and_then(Pid::from_raw);
+    let id = id.ok_or(ErrorKind::InvalidInput)?;
+    thread::Builder::new().spawn(move || {
+        let how = WaitIdOptions::EXITED | WaitIdOptions::NOWAIT;
+        loop {
+            match waitid(WaitId::Pid(id), how) {
+                Ok(Some(status)) if status.exited() || status.killed() || status.dumped() => break,
+                Ok(_) => thread::sleep(STOPPED),
+                Err(Errno::INTR) => {}
+                // It has been waited for.
+                Err(_) => break,
+            }
+        }
+        waiting.wake_all();
+    })?;
+    Ok(())
+}
+
 /// What a program writes to a pipe, as a thread reads it.
 struct Flow {
     chunks: Receiver<std::io::Result<Vec<u8>>>,
-    /// What was read and not taken.
-    rest: Vec<u8>,
+    waiting: Shared<Waiting>,
+    /// What came and was not taken: a chunk, or nothing at the end.
+    rest: RefCell<Option<std::io::Result<Vec<u8>>>>,
 }
 
 impl Flow {
-    fn new(mut pipe: impl Read + Send + 'static) -> std::io::Result<Flow> {
+    fn new(
+        mut pipe: impl Read + Send + 'static,
+        waiting: &Shared<Waiting>,
+    ) -> std::io::Result<Flow> {
         // One waits here while the thread reads the next, so a program that
         // nobody reads is held up.
-        let (sender, chunks) = sync_channel(1);
+        let (tells, chunks) = Tells::new(waiting.clone());
         thread::Builder::new().spawn(move || loop {
             let mut chunk = vec![0; CHUNK];
             let read = match pipe.read(&mut chunk) {
@@ -198,28 +245,39 @@ impl Flow {
                 read => read,
             };
             let failed = read.is_err();
-            let sent = sender.send(read.map(|count| {
+            let is_taken = tells.tell(read.map(|count| {
                 chunk.truncate(count);
                 chunk
             }));
-            if failed || sent.is_err() {
+            if failed || !is_taken {
                 break;
             }
         })?;
-        let rest = Vec::new();
-        Ok(Flow { chunks, rest })
+        Ok(Flow {
+            chunks,
+            waiting: waiting.clone(),
+            rest: RefCell::default(),
+        })
+    }
+
+    /// Whether there is something to take, be it the end.
+    fn is_ready(&self) -> bool {
+        let mut rest = self.rest.borrow_mut();
+        if rest.is_none() {
+            *rest = match self.chunks.try_recv() {
+                Ok(read) => Some(read),
+                Err(TryRecvError::Empty) => None,
+                Err(TryRecvError::Disconnected) => Some(Ok(Vec::new())),
+            };
+        }
+        rest.is_some()
     }
 
     /// What there is, or `WouldBlock`, or nothing at the end.
     fn chunk(&mut self) -> std::io::Result<Vec<u8>> {
-        if !self.rest.is_empty() {
-            return Ok(std::mem::take(&mut self.rest));
-        }
-        match self.chunks.try_recv() {
-            Ok(read) => read,
-            Err(TryRecvError::Empty) => Err(ErrorKind::WouldBlock.into()),
-            Err(TryRecvError::Disconnected) => Ok(Vec::new()),
-        }
+        self.is_ready();
+        let blocked = || Err(ErrorKind::WouldBlock.into());
+        self.rest.take().unwrap_or_else(blocked)
     }
 }
 
@@ -228,12 +286,21 @@ impl Read for Flow {
         let mut chunk = self.chunk()?;
         let count = chunk.len().min(into.len());
         into[..count].copy_from_slice(&chunk[..count]);
-        self.rest = chunk.split_off(count);
+        let rest = chunk.split_off(count);
+        self.rest = RefCell::new((!rest.is_empty()).then_some(Ok(rest)));
         Ok(count)
     }
 }
 
-impl Input for Flow {}
+impl Input for Flow {
+    fn wait(&self, cx: &mut dyn Context) -> Wants {
+        let wait = self.waiting.list(&cx.waker());
+        match self.is_ready() {
+            true => Wants::Time(0),
+            false => Wants::Outside(wait),
+        }
+    }
+}
 
 /// The pipe to a program's standard input, which a thread writes to. It
 /// closes when this is dropped and all of it is written.
@@ -241,16 +308,21 @@ struct Pipe {
     name: String,
     chunks: Option<Sender<Vec<u8>>>,
     ends: Receiver<std::io::Result<()>>,
+    waiting: Shared<Waiting>,
     writing: bool,
 }
 
 impl Pipe {
-    fn new(name: String, mut pipe: impl Write + Send + 'static) -> std::io::Result<Pipe> {
+    fn new(
+        name: String,
+        mut pipe: impl Write + Send + 'static,
+        waiting: &Shared<Waiting>,
+    ) -> std::io::Result<Pipe> {
         let (sender, chunks) = channel::<Vec<u8>>();
-        let (end, ends) = channel();
+        let (tells, ends) = Tells::new(waiting.clone());
         thread::Builder::new().spawn(move || {
             for chunk in chunks {
-                if end.send(pipe.write_all(&chunk)).is_err() {
+                if !tells.tell(pipe.write_all(&chunk)) {
                     break;
                 }
             }
@@ -259,6 +331,7 @@ impl Pipe {
             name,
             chunks: Some(sender),
             ends,
+            waiting: waiting.clone(),
             writing: false,
         })
     }
@@ -291,8 +364,10 @@ impl Sink for Pipe {
         Ok(())
     }
 
-    fn written(&mut self, _: &mut dyn Context) -> Turn<Did<()>> {
-        self.ended().map_or_else(|| Turn::Wait(later()), Turn::Done)
+    fn written(&mut self, cx: &mut dyn Context) -> Turn<Did<()>> {
+        let wait = self.waiting.list(&cx.waker());
+        let waits = || Turn::Wait(Wants::Outside(wait));
+        self.ended().map_or_else(waits, Turn::Done)
     }
 
     fn commit(&mut self) -> Did<()> {
@@ -326,10 +401,7 @@ impl Feed {
                     Some(Err(_)) => return Ok(Turn::Done(Fed::End)),
                     Some(Ok(())) => {}
                 }
-                match Reading::start(self.from.clone())? {
-                    Ok(reading) => self.reading.insert(reading),
-                    Err(_) => return Ok(Turn::Done(Fed::End)),
-                }
+                self.reading.insert(Reading::of(self.from.clone()))
             }
         };
         let octets = match reading.next(cx, Much::UpTo(CHUNK / 2), answer)? {
@@ -423,7 +495,8 @@ fn launch(files: &FileSystem, now: i64, start: &Start) -> Did<Child> {
     command.stdout(piped(start.outputs[0]));
     command.stderr(piped(start.outputs[1]));
     let mut child = command.spawn().map_err(|error| refused(program, &error))?;
-    let connected = connect(start, &mut child);
+    let waiting = Shared::<Waiting>::default();
+    let connected = connect(start, &mut child, &waiting);
     let (stdin, feed, mut flows) = connected.map_err(|error| {
         // Nothing can wait for a program that has started and has no pipes.
         let _ = child.kill();
@@ -442,6 +515,7 @@ fn launch(files: &FileSystem, now: i64, start: &Start) -> Did<Child> {
         group: start.new_group,
         stdin: stdin.map(|pipe| Writer::over(Box::new(pipe), true)),
         piped,
+        waiting,
         state: Mutex::new(State {
             captured: Default::default(),
             run: Run::Going(Box::new(Going {
@@ -456,10 +530,16 @@ fn launch(files: &FileSystem, now: i64, start: &Start) -> Did<Child> {
 
 type Pipes = (Option<Pipe>, Option<Feed>, [Option<(Flow, Output)>; 2]);
 
-/// The pipes of a program that has started.
-fn connect(start: &Start, child: &mut std::process::Child) -> std::io::Result<Pipes> {
+/// The threads of a program that has started, and its pipes.
+#[cfg(unix)]
+fn connect(
+    start: &Start,
+    child: &mut std::process::Child,
+    waiting: &Shared<Waiting>,
+) -> std::io::Result<Pipes> {
+    watch(child.id(), waiting.clone())?;
     let stdin = child.stdin.take();
-    let stdin = stdin.map(|pipe| Pipe::new(start.stream("stdin"), pipe));
+    let stdin = stdin.map(|pipe| Pipe::new(start.stream("stdin"), pipe, waiting));
     let mut stdin = stdin.transpose()?;
     let feed = start.reader().and_then(|from| {
         let to = stdin.take()?;
@@ -467,24 +547,40 @@ fn connect(start: &Start, child: &mut std::process::Child) -> std::io::Result<Pi
         Some(Feed { from, to, reading })
     });
     let [out, err] = start.outputs;
-    let stdout = child.stdout.take().map(Flow::new).transpose()?;
-    let stderr = child.stderr.take().map(Flow::new).transpose()?;
+    let stdout = child.stdout.take().map(|x| Flow::new(x, waiting));
+    let stderr = child.stderr.take().map(|x| Flow::new(x, waiting));
+    let (stdout, stderr) = (stdout.transpose()?, stderr.transpose()?);
     let flows = [stdout.map(|f| (f, out)), stderr.map(|f| (f, err))];
     Ok((stdin, feed, flows))
+}
+
+/// What a look at a program finds.
+enum Look {
+    Over(Did<[i64; 2]>),
+    /// There is more that it has written.
+    More,
+    /// It goes on, or something holds its pipes, for which nobody waits after
+    /// this time.
+    Waits(Option<Instant>),
 }
 
 impl State {
     /// Moves on what the program has written, and answers how it ended when
     /// it has and that is all.
-    fn look(&mut self, cx: &mut dyn Context, program: &str) -> Result<Option<Did<[i64; 2]>>, Halt> {
+    fn look(&mut self, cx: &mut dyn Context, program: &str) -> Result<Look, Halt> {
         let going = match &mut self.run {
-            Run::Over(did) => return Ok(Some(did.clone())),
+            Run::Over(did) => return Ok(Look::Over(did.clone())),
             Run::Going(going) => going,
         };
+        let mut has_more = false;
         for (at, slot) in going.flows.iter_mut().enumerate() {
             // One that never stops writing leaves the rest of the program its
             // turn.
-            for _ in 0..16 {
+            for turn in 1.. {
+                if turn > 16 {
+                    has_more = true;
+                    break;
+                }
                 let Some((flow, to)) = slot else {
                     break;
                 };
@@ -504,19 +600,24 @@ impl State {
                 }
             }
         }
+        let goes_on = |until| match has_more {
+            true => Look::More,
+            false => Look::Waits(until),
+        };
         let over = match going.child.try_wait() {
             Err(error) => Err(refused(program, &error)),
-            Ok(None) => return Ok(None),
+            Ok(None) => return Ok(goes_on(None)),
             Ok(Some(status)) => {
                 let (_, seen) = going.exited.get_or_insert((status, Instant::now()));
-                if going.flows.iter().any(Option::is_some) && seen.elapsed() < LINGER {
-                    return Ok(None);
+                let until = *seen + LINGER;
+                if going.flows.iter().any(Option::is_some) && Instant::now() < until {
+                    return Ok(goes_on(Some(until)));
                 }
                 Ok(ending(status))
             }
         };
         self.run = Run::Over(over.clone());
-        Ok(Some(over))
+        Ok(Look::Over(over))
     }
 }
 
@@ -538,14 +639,15 @@ impl Child {
     fn kill(&self, cx: &mut dyn Context) -> Result<(), Halt> {
         let mut state = locked(&self.state);
         if let Run::Going(going) = &mut state.run {
-            // One that is gone cannot be killed.
-            let _ = going.child.kill();
-            let _ = going.child.wait();
+            going.end();
         }
-        while state.look(cx, &self.program)?.is_none() {
-            thread::sleep(Duration::from_millis(1));
+        loop {
+            match state.look(cx, &self.program)? {
+                Look::Over(_) => return Ok(()),
+                Look::More => {}
+                Look::Waits(_) => thread::sleep(Duration::from_millis(1)),
+            }
         }
-        Ok(())
     }
 
     fn signal(&self, name: &str, group: bool) -> Did<()> {
@@ -604,15 +706,15 @@ fn send(_: u32, _: &str, _: bool) -> Sent {
 }
 
 /// `Child.wait` in progress.
-struct Waiting {
+struct Await {
     child: Shared<Child>,
     /// The end of what the caller writes to it, which comes first.
     closing: Option<Writing>,
     feed: Option<Feed>,
 }
 
-impl Waiting {
-    fn new(child: Shared<Child>) -> Result<Waiting, Halt> {
+impl Await {
+    fn new(child: Shared<Child>) -> Result<Await, Halt> {
         let closing = match &child.stdin {
             Some(stdin) => Writing::start(stdin.clone(), Vec::new(), Then::Close)?.ok(),
             None => None,
@@ -621,7 +723,7 @@ impl Waiting {
             Run::Going(going) => going.feed.take(),
             Run::Over(_) => None,
         };
-        Ok(Waiting {
+        Ok(Await {
             child,
             closing,
             feed,
@@ -629,7 +731,7 @@ impl Waiting {
     }
 }
 
-impl Operation for Waiting {
+impl Operation for Await {
     fn go(
         &mut self,
         cx: &mut dyn Context,
@@ -643,29 +745,40 @@ impl Operation for Waiting {
             self.closing = None;
         }
         loop {
-            if let Some(did) = locked(&self.child.state).look(cx, &self.child.program)? {
-                self.feed = None;
-                return settle(did.map(|status| status.to_vec())).map(Turn::Done);
-            }
+            let wait = self.child.waiting.list(&cx.waker());
+            let look = locked(&self.child.state).look(cx, &self.child.program)?;
+            let own = match look {
+                Look::Over(did) => {
+                    self.feed = None;
+                    return settle(did.map(|status| status.to_vec())).map(Turn::Done);
+                }
+                Look::More => Outside::at(Some(Instant::now())),
+                Look::Waits(until) => wait.by(until),
+            };
             let fed = match &mut self.feed {
                 Some(feed) => feed.step(cx, answer.take())?,
                 None => Turn::Done(Fed::Full),
             };
-            match fed {
-                Turn::Wait(wants) => return Ok(Turn::Wait(wants)),
-                Turn::Done(Fed::Full) => return Ok(Turn::Wait(later())),
-                Turn::Done(Fed::More) => {}
-                Turn::Done(Fed::End) => self.feed = None,
-            }
+            return Ok(Turn::Wait(match fed {
+                // The program is looked at while its input is yet to come.
+                Turn::Wait(Wants::Outside(input)) => Wants::Outside(own.or(input)),
+                Turn::Wait(wants) => wants,
+                Turn::Done(Fed::Full) => Wants::Outside(own),
+                Turn::Done(Fed::More) => continue,
+                Turn::Done(Fed::End) => {
+                    self.feed = None;
+                    continue;
+                }
+            }));
         }
     }
 }
 
 /// A wait that is given up, as a canceled task's is, kills the program.
-impl Drop for Waiting {
+impl Drop for Await {
     fn drop(&mut self) {
         if let Run::Going(going) = &mut locked(&self.child.state).run {
-            let _ = going.child.kill();
+            going.end();
         }
     }
 }
@@ -808,6 +921,7 @@ impl Operation for Pretending {
             group: self.start.new_group,
             stdin: (self.start.stdin == Given::Piped).then(recorder),
             piped,
+            waiting: Shared::default(),
             state: Mutex::new(State {
                 captured,
                 run: Run::Over(Ok([0, self.ran.code])),
@@ -835,11 +949,7 @@ fn start(cx: &mut dyn Context, a: &[Value]) -> Result<Reply, Halt> {
         Ok(ran) => ran,
         Err(error) => return reply(Err::<(), _>(error)),
     };
-    let input = match start.reader().map(ReadOp::all).transpose()? {
-        Some(Err(error)) => return reply(Err::<(), _>(error)),
-        Some(Ok(input)) => Some(input),
-        None => None,
-    };
+    let input = start.reader().map(ReadOp::all);
     let pretending = Pretending {
         fake,
         call,
@@ -888,7 +998,7 @@ pub(crate) fn acting(name: &str) -> Option<Acting> {
         "process/host.child_stderr" => {
             |_, a| piped(argument::<Shared<Child>>(a, 0)?.piped[1].clone(), "error")
         }
-        "process/host.wait" => |cx, a| begin(cx, Waiting::new(argument(a, 0)?)?),
+        "process/host.wait" => |cx, a| begin(cx, Await::new(argument(a, 0)?)?),
         "process/host.captured" => |_, a| {
             let child: Shared<Child> = argument(a, 0)?;
             let at = match argument(a, 1)? {
@@ -1028,6 +1138,114 @@ mod tests {
         let late = caller.call("process/host.signal", &signal("SIGTERM"));
         let late = shown(&late);
         assert!(late.contains("ESRCH"), "{late}");
+    }
+
+    /// Goes on with a call, and answers how often that was tried.
+    fn looks(caller: &mut Caller, mut reply: Reply) -> (Value, usize) {
+        const MOST: Duration = Duration::from_secs(20);
+        for looks in 0.. {
+            let ask = match reply {
+                Reply::Value(value) => return (value, looks),
+                Reply::Ask(ask) => ask,
+            };
+            match ask.wants() {
+                Wants::Time(0) => {}
+                Wants::Outside(wait) => {
+                    let left = wait
+                        .until
+                        .map(|x| x.saturating_duration_since(Instant::now()));
+                    let began = Instant::now();
+                    thread::park_timeout(left.unwrap_or(MOST));
+                    assert!(began.elapsed() < MOST, "nothing woke it");
+                }
+                _ => panic!("it waits for the program"),
+            }
+            reply = ask.answer(caller, &Value::Unit).unwrap();
+        }
+        unreachable!()
+    }
+
+    /// Each wait is parked until something comes: the end, a line, and room for
+    /// more input. The program sleeps for half a second in each.
+    #[test]
+    fn a_wait_looks_again_only_when_it_is_woken() {
+        const MOST: usize = 10;
+        let mut caller = Caller::default();
+        let child = caller.must("process/host.start", &shell("sleep 0.5", 0, b"", 0));
+        let wait = caller.begin("process/host.wait", &[child]);
+        let (ended, count) = looks(&mut caller, wait);
+        assert!(shown(&ended).contains("[0, 0]"), "{ended:?}");
+        assert!(count <= MOST, "it looked {count} times for the end");
+
+        let script = "sleep 0.5; echo one; sleep 0.5; cat >/dev/null";
+        let child = caller.must("process/host.start", &shell(script, 3, b"", 3));
+        let stdout = caller.call("process/host.child_stdout", from_ref(&child));
+        let read = caller.begin("io.Reader.read_line", &[stdout]);
+        let (line, count) = looks(&mut caller, read);
+        assert!(shown(&line).contains("one"), "{line:?}");
+        assert!(count <= MOST, "it looked {count} times for a line");
+        let stdin = caller.call("process/host.child_stdin", from_ref(&child));
+        let long = bytes(&vec![b'x'; 200_000]);
+        let write = caller.begin("io.Writer.write", &[stdin, long]);
+        let (_, count) = looks(&mut caller, write);
+        assert!(count <= MOST, "it looked {count} times for room");
+        caller.must("process/host.wait", &[child]);
+    }
+
+    /// What it has written when it exits is more than one look takes.
+    #[test]
+    fn all_that_a_program_writes_is_captured() {
+        let mut caller = Caller::default();
+        let script = "head -c 5000000 /dev/zero";
+        let child = caller.must("process/host.start", &shell(script, 0, b"", 2));
+        caller.must("process/host.wait", from_ref(&child));
+        let captured = caller.call("process/host.captured", &[child, 1i64.answer()]);
+        assert!(holds(&captured, &vec![0; 5_000_000]));
+    }
+
+    /// A program that is stopped has not ended.
+    #[test]
+    fn a_program_that_is_stopped_is_waited_for() {
+        let mut caller = Caller::default();
+        let child = caller.must("process/host.start", &shell("sleep 0.2", 0, b"", 0));
+        let signal = |name: &str| [child.clone(), name.answer(), false.answer()];
+        caller.must("process/host.signal", &signal("SIGSTOP"));
+        let wait = caller.begin("process/host.wait", from_ref(&child));
+        thread::sleep(Duration::from_millis(500));
+        let goes_on = matches!(&wait, Reply::Ask(_));
+        assert!(goes_on, "it ended while it was stopped");
+        caller.must("process/host.signal", &signal("SIGCONT"));
+        let (ended, _) = looks(&mut caller, wait);
+        assert!(shown(&ended).contains("[0, 0]"), "{ended:?}");
+    }
+
+    /// It is listed nowhere, and the program is gone and has been waited for.
+    #[test]
+    fn a_wait_that_is_given_up_leaves_nothing() {
+        use rustix::process::{test_kill_process, Pid};
+        let mut caller = Caller::default();
+        let value = caller.must("process/host.start", &shell("sleep 30", 0, b"", 3));
+        let child: Shared<Child> = argument(from_ref(&value), 0).unwrap();
+        let stdout = caller.call("process/host.child_stdout", from_ref(&value));
+        let read = caller.begin("io.Reader.read_line", &[stdout]);
+        let wait = caller.begin("process/host.wait", from_ref(&value));
+        assert_eq!(child.waiting.count(), 2);
+        drop(read);
+        assert_eq!(child.waiting.count(), 1);
+        let id = Pid::from_raw(child.id as i32).unwrap();
+        assert!(test_kill_process(id).is_ok());
+        drop(wait);
+        assert_eq!(child.waiting.count(), 0);
+        assert!(test_kill_process(id).is_err(), "it is still there");
+        // Its flows' threads and the one that watches it have let go of it.
+        let began = Instant::now();
+        while Shared::strong_count(&child.waiting) > 3 {
+            assert!(
+                began.elapsed() < Duration::from_secs(20),
+                "a thread goes on"
+            );
+            thread::sleep(Duration::from_millis(1));
+        }
     }
 
     #[test]

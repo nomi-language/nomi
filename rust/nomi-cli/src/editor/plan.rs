@@ -12,7 +12,7 @@ use nomi_host::words;
 use nomi_vm::Standard;
 
 use super::places::{is_there, MARKER};
-use crate::version::NAME;
+use crate::version::name;
 
 #[derive(Clone, Copy, Default)]
 pub struct Options {
@@ -57,7 +57,7 @@ impl Plan {
 
     /// Writes the version into the marker in `dir`.
     pub fn mark(&mut self, dir: &Path) {
-        self.write(dir.join(MARKER), format!("{NAME}\n").into_bytes());
+        self.write(dir.join(MARKER), format!("{}\n", name()).into_bytes());
     }
 
     /// Removes what is at `path` now, a directory with all that is in it.
