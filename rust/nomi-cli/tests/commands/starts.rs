@@ -494,3 +494,94 @@ pub const ROWS: [&str; 9] = [
     end"#
     ),
 ];
+
+pub const PICKED_BESIDE_AN_ERROR: &str = r#"test "selected"
+    assert True
+end
+
+test "unselected bad analysis"
+    Missing.value
+    assert True
+end
+"#;
+
+pub const PICKED_WITH_IMPORTS: &str = r#"import
+    std::comparable.Direction
+    std::comparable.Ordering.Less
+end
+
+test "selected"
+    assert Display.to_string(Direction.Ascending) == "Ascending"
+end
+
+test "unselected uses Less"
+    assert Less == Less
+end
+"#;
+
+pub const ATTACHED: &str = r#"//! value = answer()
+//! assert value == 41
+fn answer() -> Int
+    42
+end
+
+//! assert False
+fn unrelated() -> Int
+    0
+end
+"#;
+
+pub const SETUP: &str = r#"import std::io
+
+struct Conn
+    label: String
+end
+
+fn close(conn: Conn) -> Unit
+    io.print("close ${conn.label}")
+end
+
+group "setup cleanup"
+    setup begin
+        conn = Conn{label: "db"}
+        defer close(conn)
+        {conn:}
+    end
+
+    test "one", {conn:}
+        io.print("body one")
+        assert conn.label == "db"
+    end
+
+    test "two", {conn:}
+        io.print("body two")
+        assert conn.label == "db"
+    end
+end
+"#;
+
+pub const ENVIRONMENT: &str = r#"import std::compiler
+
+test "a run of tests says so"
+    assert compiler.run(
+        """
+        import std::io
+
+        struct Env
+            name: String
+        end
+
+        fn boot(startup: Startup) -> Result<Env, String>
+            case Map.get(Startup.env(startup), "NOMI_ENV")
+                Some(name) -> Ok(Env{name:})
+                None       -> Err("none")
+            end
+        end
+
+        fn main()
+            io.print(Env.name)
+        end
+        """
+    ) == Ok("test\n")
+end
+"#;

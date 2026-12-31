@@ -15115,3 +15115,63 @@ does
 |
 |(status Some(1))
 |
+== starts-tests in dist/picked: test bad_test.nomi --line 1
+does
+|FAIL bad_test.nomi
+|error: undefined type or variant 'Missing'
+| --> bad_test.nomi:6:5
+|  |
+|6 |     Missing.value
+|  |     ^^^^^^^
+|test result: FAILED. 0 passed, 1 failed
+|
+|(stderr)
+|
+|(status Some(1))
+|
+== starts-tests in dist/picked: test imports_test.nomi --line 6
+does
+|ok imports_test.nomi :: selected
+|test result: ok. 1 passed, 0 failed
+|
+|(stderr)
+|
+|(status Some(0))
+|
+== starts-tests in dist/picked: test attached.nomi --line 2
+does
+|FAIL attached.nomi :: answer //! test lines 1-2
+|  line 2: assertion failed
+|    assert value == 41
+|    values:
+|      value
+|        = 42
+|test result: FAILED. 0 passed, 1 failed
+|
+|(stderr)
+|
+|(status Some(1))
+|
+== starts-tests in dist/picked: test setup_test.nomi
+does
+|ok setup_test.nomi :: setup cleanup / one
+|  body one
+|  close db
+|ok setup_test.nomi :: setup cleanup / two
+|  body two
+|  close db
+|test result: ok. 2 passed, 0 failed
+|
+|(stderr)
+|
+|(status Some(0))
+|
+== starts-tests in dist/picked: test env_test.nomi
+does
+|ok env_test.nomi :: a run of tests says so
+|test result: ok. 1 passed, 0 failed
+|
+|(stderr)
+|
+|(status Some(0))
+|
