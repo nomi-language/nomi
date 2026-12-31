@@ -922,6 +922,12 @@ No crate has a place for the rest yet:
   (`typeInstSizeCap`) holds for a program's own types and for no List or Map.
   It should refuse the program, as it does when both are structs of the
   program. (`nomi-build` limits every type, and refuses it.)
+- **A `break` or a `continue` outside a loop is an internal compiler error when
+  it is the last statement of its function.** `fn stop() -> Int` with the body
+  `break 0`, which nothing calls, is refused with `lowerNode reached with
+  *ast.Break, which is no expression`. It should have the error that the same
+  function has with a statement after the `break`: that no callback of an
+  iteration can catch it. (`nomi-check` gives that error at the keyword.)
 
 ## The debug adapter (`nomi-dap`)
 
