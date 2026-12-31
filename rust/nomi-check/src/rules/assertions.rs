@@ -38,13 +38,13 @@ impl Rules<'_, '_> {
                 } else if let Some(x) = cast::<PatternBinding>(shape) {
                     stand(Some(&x.value));
                 } else if let Some(x) = cast::<PatternDestructure>(shape) {
-                    stand(Some(&*x.value).filter(|_| x.assert_pos == Pos::default()));
+                    stand((x.assert_pos == Pos::default()).then_some(&*x.value));
                 } else if let Some(x) = cast::<Case>(shape) {
                     x.branches.iter().for_each(|x| stand(Some(&x.kind.body)));
                 } else if let Some(x) = cast::<Unary>(shape) {
                     stand(Some(ungrouped(&x.right)));
                 } else if let Some(x) = cast::<Binary>(shape) {
-                    stand(Some(ungrouped(&x.left)).filter(|_| x.op.0 != "|>"));
+                    stand((x.op.0 != "|>").then_some(ungrouped(&x.left)));
                     stand(Some(ungrouped(&x.right)));
                 } else if let Some(x) = cast::<Subtests>(shape) {
                     stand(x.name.as_deref().map(ungrouped));

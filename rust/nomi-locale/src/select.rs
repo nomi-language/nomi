@@ -198,7 +198,7 @@ impl Data {
         };
         let tags = tags.into_iter().map(String::as_str);
         let has_root = matches!(carried, Carried::File(_)) || tags.clone().any(|x| x == ROOT);
-        for tag in tags.chain(Some(ROOT).filter(|_| !has_root)) {
+        for tag in tags.chain((!has_root).then_some(ROOT)) {
             out.extend(format!("locale\t{tag}\n").as_bytes());
             let mut held = match carried {
                 Carried::Every => all_of(&Records::own(self, tag)),

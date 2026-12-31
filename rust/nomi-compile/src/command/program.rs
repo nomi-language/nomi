@@ -349,7 +349,7 @@ fn reached<'g>(
         let whole = |x: &str| x.into();
         let cases = Cases::new(image, &whole);
         for (name, case) in cases.listed() {
-            let test = Some(name).filter(|_| needs == Needs::Tests);
+            let test = (needs == Needs::Tests).then_some(name);
             add(test, cases.reach(case).lacks().collect());
         }
     }

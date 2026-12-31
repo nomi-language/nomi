@@ -175,7 +175,7 @@ fn bcrypt(password: &[u8], cost: i64, salt: &[u8]) -> Result<String, String> {
         state.bc_expand_key(&salt);
     }
     let mut out = Vec::with_capacity(24);
-    for pair in b"OrpheanBeholderScryDoubt".chunks_exact(8) {
+    for pair in b"OrpheanBeholderScryDoubt".as_chunks::<8>().0 {
         let word =
             |at: usize| u32::from_be_bytes([pair[at], pair[at + 1], pair[at + 2], pair[at + 3]]);
         let mut words = [word(0), word(4)];

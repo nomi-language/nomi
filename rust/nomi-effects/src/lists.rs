@@ -241,7 +241,7 @@ pub fn tightest<'c>(
     for (is_tests, calls) in walks {
         let at = usize::from(is_tests);
         for call in calls.iter().filter(|x| is_listed(&x.name)) {
-            let mut add = |x: &mut Pair| _ = x.0[at].insert(call.name.clone());
+            let add = |x: &mut Pair| _ = x.0[at].insert(call.name.clone());
             let home = &call.home;
             if home.package.is_empty() {
                 add(&mut own);
@@ -249,7 +249,7 @@ pub fn tightest<'c>(
             } else {
                 add(&mut deps);
                 for key in &home.through {
-                    entries.get_mut(key).map(&mut add);
+                    entries.get_mut(key).map(add);
                 }
             }
         }

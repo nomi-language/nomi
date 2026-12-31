@@ -358,7 +358,8 @@ fn fields<'a>(headers: impl IntoIterator<Item = (&'a str, &'a str)>) -> HeaderMa
 }
 
 fn pairs(flat: &[String]) -> impl Iterator<Item = (&str, &str)> {
-    flat.chunks_exact(2).map(|pair| (&*pair[0], &*pair[1]))
+    let (pairs, _) = flat.as_chunks::<2>();
+    pairs.iter().map(|pair| (&*pair[0], &*pair[1]))
 }
 
 /// The headers that came, by the names that programs know.

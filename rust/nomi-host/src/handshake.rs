@@ -249,7 +249,7 @@ pub(crate) fn connect(cx: &mut dyn Context, a: &[Value]) -> Result<Reply, Halt> 
 
     // A user agent of "" asks for none.
     let given = with_agent(argument(a, 3)?);
-    let given = given.chunks_exact(2);
+    let given = given.as_chunks::<2>().0.iter();
     let kept = given.filter(|pair| {
         let is_own = OWN.iter().any(|own| is(pair[0], own));
         !(is_own || pair[1].is_empty() && is(pair[0], "User-Agent"))

@@ -450,8 +450,8 @@ fn list<'a>(from: &mut &'a [u8], octets: usize) -> Option<&'a [u8]> {
 }
 
 fn pairs(octets: &[u8]) -> Vec<u16> {
-    let pairs = octets.chunks_exact(2);
-    pairs.map(|b| u16::from_be_bytes([b[0], b[1]])).collect()
+    let pairs = octets.as_chunks::<2>().0.iter();
+    pairs.map(|&pair| u16::from_be_bytes(pair)).collect()
 }
 
 /// Go's numbers for the versions 10 to 13.

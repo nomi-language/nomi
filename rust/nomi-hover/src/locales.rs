@@ -101,7 +101,7 @@ pub(crate) fn hover(at: At) -> Option<Hover> {
     let text = Text {
         text,
         name: &of.name,
-        params: Some(&params[..]).filter(|_| &*of.keyword != "noun"),
+        params: (&*of.keyword != "noun").then_some(&params[..]),
         locale: &locales.source,
     };
     let (markdown, span) = text.help(at.sources.locale_data()?, index)?;

@@ -378,7 +378,7 @@ pub fn reference(module: &str, body: &str, context: &str) -> Value {
             if !passed {
                 return answer(&output, &report, Some(Stage::Tests));
             }
-            output.extend(report.bytes().chain([b'\n']));
+            output.extend(report.bytes().chain(*b"\n"));
             answer(&output, "", None)
         }
     }

@@ -521,7 +521,7 @@ impl<'a> Request<'a> {
                 return compares.then(|| self.type_of(&binary.left)).flatten();
             }
             if let Some(list) = around.is::<ListLit>() {
-                let list = Some(list).filter(|_| field == "items");
+                let list = (field == "items").then_some(list);
                 let ty = list.and_then(|_| self.expected_at(hit, up + 1))?;
                 let types = self.types.borrow();
                 let (decl, args) = types.as_named(ty)?;
@@ -530,7 +530,7 @@ impl<'a> Request<'a> {
             }
             if let Some(with) = around.is::<With>() {
                 let target = &with.target;
-                let object = Some(target).filter(|_| field == "value")?;
+                let object = (field == "value").then_some(target)?;
                 let of = match self.member_of(&object.kind) {
                     Some(means) => return self.value_type(means),
                     None => match self.means(&object.kind.object) {
