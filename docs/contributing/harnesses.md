@@ -1448,9 +1448,10 @@ request leaves the machine: a line that names a package names one of
 `example.com`, which `NOMI_TEST_PACKAGE_HOSTS` puts at a port of this machine
 where nothing listens. Each line has a package cache and a home directory of its
 own. `the_summary_is_of_go` holds `src/help.txt` to what `nomi help` prints.
-Both paths are absolute, and without `NOMI_GO` the tests check nothing. Go stamps
-the commit into a binary, and Cargo does not, so the Go command is built without
-it for `nomi version`:
+Both paths are absolute, and without `NOMI_GO` the tests check nothing. Both
+commands have the commit that they were built from stamped into them, which may
+not be the same one, so the Go command is built without it and the test reads
+`unknown` where the Rust command names its own:
 
 ```sh
 go build -buildvcs=false -o <go nomi> ./cmd/nomi
