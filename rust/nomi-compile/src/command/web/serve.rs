@@ -17,7 +17,7 @@ use std::process::{Command, Stdio};
 use std::sync::{Arc, Condvar, Mutex, MutexGuard, PoisonError};
 use std::time::{Duration, Instant};
 
-use nomi_host::{content_type, words};
+use nomi_host::{content_type, is_colored, words};
 use nomi_text::quote::quote;
 
 use super::super::files::{self, shown};
@@ -238,7 +238,7 @@ impl Dev {
                 say(Standard::Output, &format!("built in {time:.1}s"));
             }
             Err(why) => {
-                let text = why.text();
+                let text = why.text(is_colored(Standard::Error));
                 say(Standard::Error, &text);
                 if state.builds > 0 {
                     let text = "the build failed; serving the last good build";

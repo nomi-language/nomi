@@ -7,7 +7,7 @@ use nomi_text::codepoint;
 use nomi_text::diff::StringDiff;
 use nomi_text::literal::unquote_string_literal;
 
-use crate::layout::write_failure_body;
+use crate::layout::{write_failure_body, Looks};
 
 /// How a test that did not pass ended.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -41,7 +41,7 @@ impl Failure {
     /// without its last line break.
     pub fn text(&self) -> String {
         let mut out = Vec::new();
-        write_failure_body(&mut out, self, false);
+        write_failure_body(&mut out, self, &Looks::PLAIN);
         let out = String::from_utf8_lossy(&out);
         out.trim_end_matches('\n').to_string()
     }

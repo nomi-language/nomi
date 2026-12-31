@@ -1,6 +1,8 @@
 //! The files that the command lines name. Some are not as the formatter writes
 //! them, or do not parse, which no tracked `.nomi` file may be.
 
+use crate::starts;
+
 /// The text of [`HALVES_TEST`], which `concat!` takes.
 macro_rules! halves_test {
     () => {
@@ -234,6 +236,44 @@ pub const FILES: &[(&str, &str)] = &[
     ("dist/watch/words.nomi", "pub fn word() -> String\n    \"one\"\nend\n"),
     ("dist/watch/two.txt", "pub fn word() -> String\n    \"number two\"\nend\n"),
     ("dist/watch/torn.txt", "pub fn two() -> Int\n    2\nend\n\npub fn word() -> String\n    \"one\n"),
+    ("dist/starts/main_string.nomi", starts::MAIN_STRING),
+    ("dist/starts/main_display.nomi", starts::MAIN_DISPLAY),
+    ("dist/starts/main_debug.nomi", starts::MAIN_DEBUG),
+    ("dist/starts/main_try.nomi", starts::MAIN_TRY),
+    ("dist/starts/main_ok.nomi", starts::MAIN_OK),
+    ("dist/starts/main_value.nomi", starts::MAIN_VALUE),
+    ("dist/starts/boot_string.nomi", starts::BOOT_STRING),
+    ("dist/starts/boot_display.nomi", starts::BOOT_DISPLAY),
+    ("dist/starts/boot_debug.nomi", starts::BOOT_DEBUG),
+    ("dist/starts/inputs.nomi", starts::INPUTS),
+    ("dist/starts/later.nomi", starts::LATER),
+    ("dist/starts/recurses.nomi", starts::RECURSES),
+    ("dist/starts/advised.nomi", starts::ADVISED),
+    ("dist/starts/deadlock.nomi", starts::DEADLOCK),
+    ("dist/starts/named_test.nomi", starts::NAMED_TEST),
+    ("dist/starts/report_test.nomi", starts::REPORT_TEST),
+    ("dist/starts/orphans.nomi", starts::ORPHANS),
+    ("dist/starts/own.nomi", starts::OWN),
+    ("dist/starts/rows_test.nomi", starts::ROWS_TEST),
+    ("dist/rooted/main.nomi", "fn main() end\n"),
+    ("dist/rooted/greeting.nomi", "pub fn text() -> String\n    \"hello from the project root\"\nend\n"),
+    ("dist/rooted/tools/say.nomi", "import\n    greeting\n    std::io\nend\n\nfn main()\n    io.print(greeting.text())\nend\n"),
+    ("dist/secret/nomi.toml", "[package]\nname = \"app\"\n\n[dependencies]\ns3 = { dir = \"s3\" }\npostgres = { dir = \"postgres\" }\n"),
+    ("dist/secret/secrets_test.nomi", starts::SECRETS_TEST),
+    ("dist/picked/bad_test.nomi", starts::PICKED_BESIDE_AN_ERROR),
+    ("dist/picked/imports_test.nomi", starts::PICKED_WITH_IMPORTS),
+    ("dist/picked/attached.nomi", starts::ATTACHED),
+    ("dist/picked/setup_test.nomi", starts::SETUP),
+    ("dist/picked/env_test.nomi", starts::ENVIRONMENT),
+    ("dist/rows/1.nomi", starts::ROWS[0]),
+    ("dist/rows/2.nomi", starts::ROWS[1]),
+    ("dist/rows/3.nomi", starts::ROWS[2]),
+    ("dist/rows/4.nomi", starts::ROWS[3]),
+    ("dist/rows/5.nomi", starts::ROWS[4]),
+    ("dist/rows/6.nomi", starts::ROWS[5]),
+    ("dist/rows/7.nomi", starts::ROWS[6]),
+    ("dist/rows/8.nomi", starts::ROWS[7]),
+    ("dist/rows/9.nomi", starts::ROWS[8]),
     ("dist/tearing/main.nomi", "import words\n\nfn main()\n    _ = words.word()\nend\n"),
     ("dist/tearing/words.nomi", "pub fn word() -> String\n    \"one\n"),
     ("dist/watch/three.txt", "pub fn word() -> String\n    \"number three\"\nend\n"),
