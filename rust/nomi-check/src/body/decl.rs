@@ -71,11 +71,11 @@ impl<'a> Checker<'_, 'a> {
             }
             rules::statements(self.declared, file);
             rules::resources(self.declared, file);
-            rules::starts(self.declared, file);
             rules::keywords::catalogs(self.declared, file);
             rules::repeats(self.declared, file);
             rules::tests(self.declared, file);
             rules::visibility(self.declared, file);
+            rules::starts(self.declared, file);
             self.conventions(file);
             rules::instances(self.declared, file);
             let late = std::mem::take(&mut self.late);

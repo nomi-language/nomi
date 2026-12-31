@@ -84,6 +84,9 @@ const RUNTIME_NOUN: &str = "a `Noun` is a `noun` declaration, whose gender and f
                             (`shop.book`), or give the phrase a `String` parameter it writes as \
                             `{$name}`";
 
+const ERROR_AS_TEXT: &str = "write the error as a String that says what failed: `|> try \
+                             Result.map_err(fn e -> \"...: ${e}\")`";
+
 /// What the value written at a place can say of why it does not fit there.
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum Reads {
@@ -95,19 +98,20 @@ enum Reads {
     OneShort,
     /// A typed literal, and a number.
     Literals,
+    /// A percent, which is no whole number.
+    Percent,
 }
 
 /// What is read of the value at the place `what`. As in Go, which reads
 /// more at some places than at others.
 fn read_at(what: &Misfit) -> &'static [Reads] {
-    use Reads::{Defaults, Literals, OneShort, Whole};
+    use Reads::{Defaults, Literals, OneShort, Percent, Whole};
     match what {
         Misfit::At("return type mismatch" | "case branch type mismatch") => &[Whole, Literals],
         Misfit::At("type mismatch") => &[Defaults, Literals],
         Misfit::At("vector element type mismatch" | "set element type mismatch") => &[],
-        Misfit::At("list element type mismatch")
-        | Misfit::Field { .. }
-        | Misfit::Pattern { .. } => &[Literals],
+        Misfit::At("list element type mismatch") | Misfit::Field { .. } => &[Literals],
+        Misfit::Pattern { .. } => &[Percent],
         Misfit::Argument(_) | Misfit::NamedArgument(_) => &[Defaults, Whole, OneShort, Literals],
         Misfit::At(_) | Misfit::Entry { .. } => &[OneShort, Literals],
         _ => &[],
@@ -180,8 +184,17 @@ impl<'a> Checker<'_, 'a> {
             out.extend(self.branches_as_one(want, have));
             return out;
         }
+        // As in Go, a default that does not fit has no help.
+        if let Misfit::Default(_) = what {
+            return out;
+        }
         if let Misfit::Error { .. } = what {
             out.extend(self.wrapped_error(want, have));
+            let display = self.known(Item::Display);
+            let shows = display.is_some_and(|x| self.implements(have, x));
+            if shows && self.is(Some(want), Item::String) {
+                out.push(ERROR_AS_TEXT.into());
+            }
         }
         if let Misfit::Operands(_, Some(patterns)) = what {
             out.push(format!(
@@ -195,6 +208,7 @@ impl<'a> Checker<'_, 'a> {
                     Reads::Defaults => self.by_lambda(node, want, have),
                     Reads::Whole => self.whole_result(node, want, have),
                     Reads::OneShort => self.one_short(node, want, have),
+                    Reads::Percent => self.percent(node, want),
                     Reads::Literals => {
                         out.extend(self.typed_literal(node, want, have));
                         self.number(node, want)
@@ -445,10 +459,9 @@ impl<'a> Checker<'_, 'a> {
             let of_param = self.has_params(x) && self.named(x).map(|x| x.0) == head;
             x == have || of_param || self.would(Mode::Same, x, have)
         });
-        let over = match self.program().parents(want)[..] {
-            [one] => Some(self.program().display(one)),
-            _ => None,
-        };
+        let parents = self.program().parents(want);
+        let parents: Vec<_> = parents.iter().map(|&x| self.program().display(x)).collect();
+        let over = (!parents.is_empty()).then(|| parents.join(" and "));
         let of = Ruled::new(&self.declared.program, want);
         is.then(|| {
             format!(
@@ -516,7 +529,7 @@ impl<'a> Checker<'_, 'a> {
 
     pub(super) fn opaque_help_of(&self, name: Name, home: &str) -> String {
         format!(
-            "{} is opaque outside `{home}`: build one with a function that file exports",
+            "{} is opaque outside {home}: build one with a function that file exports",
             self.text(name)
         )
     }
@@ -539,7 +552,7 @@ impl<'a> Checker<'_, 'a> {
             false => format!("is built from {one}"),
         };
         Some(format!(
-            "{name} {is}, which is opaque outside `{home}`: get {one} from a function that file \
+            "{name} {is}, which is opaque outside {home}: get {one} from a function that file \
              exports, and check it with `{name}.option_from(...)`"
         ))
     }

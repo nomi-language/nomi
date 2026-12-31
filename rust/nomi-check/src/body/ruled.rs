@@ -21,7 +21,7 @@ use super::Checker;
 
 /// Whether `node` is a literal written from parts, which builds the type its
 /// place asks for.
-fn of_parts(node: &Node) -> bool {
+pub(crate) fn of_parts(node: &Node) -> bool {
     match &ungrouped(node).kind {
         NodeKind::ListLit(_)
         | NodeKind::MapLit(_)
@@ -119,7 +119,7 @@ impl<'a> Checker<'_, 'a> {
         let places = [part.head.pos, starts_at(part)];
         let mut told = self.program().diagnostics.iter().rev();
         if !told.any(|x| x.file == file && places.contains(&x.pos)) {
-            self.problem(at, Problem::Unproven(what));
+            self.problem(at.head.pos, Problem::Unproven(what));
         }
     }
 
@@ -281,7 +281,7 @@ impl<'a> Checker<'_, 'a> {
                 let owner = self.program().decls[decl].parent.unwrap_or(decl);
                 let (owner, name) = (self.name_of(owner), self.name_of(decl));
                 let label = format!("{}.{}", self.text(owner), self.text(name)).into();
-                let inner = self.program().made_of(have).filter(|_| !is_struct);
+                let inner = self.inner_of(have).filter(|_| !is_struct);
                 Unproven::Built {
                     label,
                     owner,
@@ -317,6 +317,26 @@ impl<'a> Checker<'_, 'a> {
         let base = self.base(ty);
         let have = self.peek(node, Some(base));
         have.is_some_and(|x| !self.would(Mode::Same, base, x))
+    }
+
+    /// Whether `node` is written from parts, one of them no literal, in the
+    /// call form of a type with a rule of its own: the call is what refuses
+    /// the part, and not the type it is over.
+    pub(super) fn checks_whole(
+        &mut self,
+        callee: &Callee<'a>,
+        node: &'a Node,
+        ret: TypeId,
+    ) -> bool {
+        let node = argument(node);
+        if callee.ty.params.len() != 1 || !of_parts(node) || self.is_constant(node) {
+            return false;
+        }
+        let form = self.called_form(callee, ret);
+        form.is_some_and(|(whole, _)| {
+            let program = self.program();
+            program.is_ruled(whole) && !program.is_subtype(whole)
+        })
     }
 
     /// Holds the value of the call form of a type with a rule, or over one
@@ -357,6 +377,7 @@ impl<'a> Checker<'_, 'a> {
         let over = self.inner_of(whole);
         let call = if arg.piped { "()" } else { "(...)" };
         let subtype = self.program().is_subtype(whole);
+        let own_rule = self.program().is_ruled(whole);
         let value = self.written(node);
         if self.fits(whole, have) {
             if !subtype {
@@ -401,14 +422,14 @@ impl<'a> Checker<'_, 'a> {
                 }
                 return true;
             }
-            if is_literal(node) || of_parts(node) {
+            let of_whole = subtype || own_rule;
+            if is_literal(node) || of_whole && of_parts(node) {
                 self.mismatch(Misfit::At("type mismatch"), node, whole, have);
             } else {
                 self.other_literal(node, (label, whole), param, have);
             }
             return true;
         };
-        let own_rule = self.program().is_ruled(whole);
         if !own_rule && !subtype && fits && !arg.piped && !of_parts(node) {
             // What a test proves of a number does not count here
             // (rust/go-defects.md).
@@ -426,7 +447,7 @@ impl<'a> Checker<'_, 'a> {
                 return true;
             }
         }
-        if of_parts(node) && fits {
+        if of_parts(node) && (fits || own_rule) {
             if subtype {
                 self.part_computed(node, bad, whole);
             } else if own_rule {

@@ -86,11 +86,8 @@ impl<'a> Checker<'_, 'a> {
                 let holder = x.decl.and_then(|x| self.program().decls[x].holder);
                 let of = holder.map(|x| self.program().impls[x].origin);
                 let met = of == Some(ImplOrigin::Derive) || self.bounds_of(at, x);
-                if let (Some(of), true) = (&x.through, met) {
-                    if self.unanswerable(at, (of.receiver, of.interface), x.decl, false) {
-                        return;
-                    }
-                    self.answered(at, of.receiver, of.interface, Asks::Call);
+                if met {
+                    self.owed_through(at, x);
                 }
             }
             Step::Reference(x) => {
@@ -150,6 +147,17 @@ impl<'a> Checker<'_, 'a> {
                 }
             }
             _ => {}
+        }
+    }
+
+    /// Reports a receiver of `call`, the call `at`, that has no impl of the
+    /// interface it goes through.
+    pub(super) fn owed_through(&mut self, at: NodeId, call: &Call) {
+        let Some(of) = &call.through else {
+            return;
+        };
+        if !self.unanswerable(at, (of.receiver, of.interface), call.decl, false) {
+            self.answered(at, of.receiver, of.interface, Asks::Call);
         }
     }
 
@@ -241,7 +249,8 @@ impl<'a> Checker<'_, 'a> {
             let mut pos = site.pos;
             let lack = match &asks {
                 Asks::Call(by) if whole && !self.is_unwritten(of) => {
-                    match self.made_base(of, format!("`{by}`")) {
+                    let asked = self.program().types.named(interface, &[]);
+                    match self.made_base(of, asked, format!("`{by}`")) {
                         Some(lack) => lack,
                         None => Lack::Receiver {
                             ty,
@@ -305,16 +314,19 @@ impl<'a> Checker<'_, 'a> {
     }
 
     /// Whether `of` is a declared type with no impl of the interface at all,
-    /// for which one can be written.
+    /// for which one alone is what is wanting.
     fn is_unwritten(&mut self, of: Lacking) -> bool {
         let Some((decl, _)) = self.named(of.ty) else {
             return false;
         };
         let program = self.program();
-        !program.is_subtype(of.ty) && !program.answers.contains_key(&(decl, of.interface))
+        let item = program.known.item(of.interface);
+        let none =
+            !program.is_subtype(of.ty) && !program.answers.contains_key(&(decl, of.interface));
+        none && !self.cannot_have(of.ty, item)
     }
 
-    fn made_base(&mut self, of: Lacking, by: String) -> Option<Lack> {
+    fn made_base(&mut self, of: Lacking, asked: TypeId, by: String) -> Option<Lack> {
         let program = self.program();
         if !program.is_subtype(of.ty) {
             return None;
@@ -323,7 +335,7 @@ impl<'a> Checker<'_, 'a> {
         Some(Lack::MakesBase {
             ty: of.ty,
             base: program.subtype_base(of.ty),
-            interface: of.interface,
+            interface: asked,
             maker: program.decls[maker].name,
             by: by.into(),
         })
@@ -333,6 +345,10 @@ impl<'a> Checker<'_, 'a> {
     /// that it is a part of.
     fn lack_of(&mut self, of: Lacking, asks: &Asks, whole: bool) -> Lack {
         let ty = of.ty;
+        let asked = self.program().types.named(of.interface, &[]);
+        if let Some(lack) = self.made_base(of, asked, String::new()) {
+            return lack;
+        }
         let derives = matches!(asks, Asks::Derive { .. });
         let shapeless = matches!(self.kind(ty), TypeKind::Func(_) | TypeKind::Record(_));
         let item = self.program().known.item(of.interface);
@@ -474,13 +490,45 @@ impl<'a> Checker<'_, 'a> {
             return false;
         }
         let base = self.base(ty);
-        // The impl's own bounds ask a part for more than it has.
-        let of_parts = matches!(self.kind(base), TypeKind::Named(..))
-            && found.iter().all(|x| x.ty != ty && x.ty != base);
+        let item = self.program().known.item(interface);
+        let splits = matches!(self.kind(base), TypeKind::Record(_) | TypeKind::Tuple(_));
+        let mut of_records = splits && !is_empty && item == Some(Item::Comparable);
+        let direct = match self.kind(base).clone() {
+            TypeKind::Tuple(items) => items.iter().map(|&x| self.resolved(x)).collect(),
+            _ => vec![base],
+        };
+        for of in &found {
+            let is_record =
+                direct.contains(&of.ty) && matches!(self.kind(of.ty), TypeKind::Record(_));
+            of_records &= is_record && self.program().without_equality(of.ty, true).is_none();
+        }
+        // As in Go, the call is what asks this of the parts.
+        if of_records {
+            for of in found {
+                let lack = self.lack_of(of, &Asks::Bound, false);
+                self.lack(site.pos, lack);
+            }
+            return false;
+        }
+        // The impl's own bounds ask a part for more than it has. No impl is
+        // missing for a part without a name, so the whole is what is named.
+        let named = matches!(self.kind(base), TypeKind::Named(..));
+        let mut of_parts = named || splits;
+        for of in &found {
+            let nameless = matches!(
+                self.kind(of.ty),
+                TypeKind::Func(_) | TypeKind::Record(_) | TypeKind::Tuple(_)
+            );
+            let item = self.program().known.item(of.interface);
+            let by_equality = matches!(item, Some(Item::Equatable | Item::Hashable));
+            of_parts &= of.ty != ty && of.ty != base && (!nameless || by_equality);
+            // A bound of an impl asks for another interface than the call does.
+            of_parts &= named || of.interface != interface;
+        }
         if of_parts && !found.is_empty() {
             for of in found {
                 let lack = self.lack_of(of, &Asks::Bound, false);
-                self.lack(site.start.start, lack);
+                self.lack(site.pos, lack);
             }
             return false;
         }
@@ -489,7 +537,7 @@ impl<'a> Checker<'_, 'a> {
         let made = made.and_then(|x| {
             let program = &self.declared.program;
             let by = format!("`where {}: {}`", program.text(name), program.display(bound));
-            self.made_base(x, by)
+            self.made_base(x, asked, by)
         });
         let mut has = Vec::new();
         for of in match is_empty {
@@ -1049,6 +1097,10 @@ impl<'a> Checker<'_, 'a> {
             let again = key(a) == key(b);
             if let (true, Problem::Lack(Lack::Impl { asks, .. })) = (again, &b.problem) {
                 let end = Pos::default();
+                let is_said = |x: &Related| (x.file, x.pos) == (b.file, b.pos);
+                if a.related.iter().any(is_said) {
+                    return again;
+                }
                 a.related.push(Related {
                     file: b.file,
                     pos: b.pos,

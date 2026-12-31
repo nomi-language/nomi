@@ -58,6 +58,8 @@ impl<'a> Checker<'_, 'a> {
     /// known of its value may prove more than its type says.
     pub(super) fn placed(&mut self, node: &'a Node, ty: Ty, want: TypeId) -> Ty {
         let mut ty = self.ranged(node, ty);
+        // Its type is one of the things that say what its value can be.
+        self.record(node, ty);
         let proven = self.proven(node, ty, want);
         ty = proven
             .or_else(|| self.callback_passed(node, ty, want))
@@ -625,7 +627,13 @@ impl<'a> Checker<'_, 'a> {
         let problem = match row {
             None if self.is_refused(ty) => return None,
             None => Problem::RowsOfNothing { ty },
-            Some(row) if self.open(row) => Problem::RowsUndecided { ty },
+            // What is wrong in the rows may be why.
+            Some(row) if self.open(row) => {
+                if rows.is_some_and(|x| self.has_error_in(x.head.span)) {
+                    return None;
+                }
+                Problem::RowsUndecided { ty }
+            }
             Some(row) => {
                 let walk = None;
                 self.note(of, Step::Rows(Rows { ty, row, walk }));
@@ -663,6 +671,7 @@ impl<'a> Checker<'_, 'a> {
                     NodeKind::Ident(x) => {
                         c.define(&x.name, pattern.head.pos, LocalKind::Binding, row);
                     }
+                    _ if row.is_none() => c.pattern(pattern, None),
                     _ => c.must_match(pattern, row, Matched::Row),
                 }
             }

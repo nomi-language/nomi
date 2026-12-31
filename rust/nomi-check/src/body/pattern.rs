@@ -25,7 +25,7 @@ use super::flow::Above;
 use super::instead::{compare_with, Compared};
 use super::literal::kind_name;
 use super::names::Found;
-use super::syntax::{names_among, names_in, pattern_text, starts_at, Bound};
+use super::syntax::{names_among, names_in, pattern_text, Bound};
 use super::{Checker, Ty};
 use crate::source::{before, Extent};
 
@@ -779,7 +779,7 @@ impl<'a> Checker<'_, 'a> {
                             let first = pattern_text(&alternatives[0]).into();
                             let first = (first, self.resolved(one));
                             let next = (pattern_text(alternative).into(), self.resolved(other));
-                            wrong.push((pos, Mispattern::OfTwoTypes { name, first, next }));
+                            wrong.push((pos.into(), Mispattern::OfTwoTypes { name, first, next }));
                         }
                     }
                     Some(_) => {}
@@ -803,14 +803,14 @@ impl<'a> Checker<'_, 'a> {
         &mut self,
         first: &'a Node,
         next: &'a Node,
-        wrong: &mut Vec<(Pos, Mispattern)>,
+        wrong: &mut Vec<(Extent, Mispattern)>,
     ) {
         let (ones, others) = (names_in(first), names_in(next));
         let has = |all: &[Bound], of: &Bound| all.iter().any(|x| x.name == of.name);
         let missing = ones.iter().filter(|x| !has(&others, x));
-        let missing = missing.map(|x| (x, starts_at(next), first, next));
+        let missing = missing.map(|x| (x, Extent::from(next), first, next));
         let more = others.iter().filter(|x| !has(&ones, x));
-        let more = more.map(|x| (x, x.pos, next, first));
+        let more = more.map(|x| (x, x.pos.into(), next, first));
         for (of, pos, binds, lacks) in missing.chain(more) {
             let what = Mispattern::NotInEach {
                 name: self.intern(of.name),
@@ -854,8 +854,18 @@ impl<'a> Checker<'_, 'a> {
                 return self.after_head(node, x, tested.subtype, Some(both));
             }
         }
+        // As in Go, a host type with parameters is a type over something else.
+        let plain = [Item::List, Item::Map];
+        let plain = plain.into_iter().any(|x| self.is(Some(whole), x));
+        let is_over = match self.shape_of(whole) {
+            Some(Shape::Distinct { .. }) => true,
+            Some(Shape::Host) => {
+                !plain && matches!(self.kind(whole), TypeKind::Named(_, x) if !x.is_empty())
+            }
+            _ => false,
+        };
         match (self.shape_of(whole), self.named(whole)) {
-            (Some(Shape::Distinct { .. }), Some((decl, _))) => {
+            (_, Some((decl, _))) if is_over => {
                 let refused =
                     self.names_other(pos, &x.variant, decl, whole) || self.refuse_taking(pos, decl);
                 let inner = self.inner_of(whole).filter(|_| !refused);

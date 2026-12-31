@@ -58,7 +58,7 @@ impl<'a> Declaring<'a> {
                     Some(target) => self.resolve(&env, target, Bare::Filled),
                     None if !self.all_name_types(&env, &x.bounds, Bare::Filled) => None,
                     None => {
-                        let joined = self.join(&env, &x.bounds, Bare::Filled);
+                        let joined = self.join(&env, &x.bounds, Bare::Filled, true);
                         if joined.is_none() {
                             self.unjoined.insert(decl);
                         }

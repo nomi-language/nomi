@@ -246,6 +246,11 @@ impl<'a> Checker<'_, 'a> {
             }
             let name = self.written(func);
             let interface = self.program().as_interface(ty).is_some();
+            let shape = self.program().type_decl(decl).map(|x| &x.shape);
+            let of_enum = matches!(shape, Some(Shape::Enum { .. }));
+            if !of_enum && self.refuse_opaque(site_of(func), decl) {
+                return;
+            }
             let args: Vec<_> = args.iter().map(|x| argument(x.node)).collect();
             let help = self.instead_of_call((decl, ty), &name, &args);
             let problem = Problem::TypeNotCallable { name, interface };
@@ -770,7 +775,10 @@ impl<'a> Checker<'_, 'a> {
                     } else {
                         arg.node
                     };
-                    self.expr_as(node, asked)
+                    match self.checks_whole(&callee, arg.node, ret) {
+                        true => self.expr(node),
+                        false => self.expr_as(node, asked),
+                    }
                 }
             };
             if arg.piped || !callee.params.is_empty() {
@@ -1079,7 +1087,9 @@ impl<'a> Checker<'_, 'a> {
         want: TypeId,
         have: TypeId,
     ) -> (Vec<String>, Option<Fix>) {
-        let mut help = self.unfit(what, Some(value), want, have);
+        // As in Go, only a function that is piped is read for a help.
+        let is_func = matches!(self.kind(have), TypeKind::Func(_));
+        let mut help = self.unfit(what, Some(value).filter(|_| is_func), want, have);
         let (before, shows) = self.stage_before(value, want, have);
         help.extend(before);
         let fix = shows.then(|| {

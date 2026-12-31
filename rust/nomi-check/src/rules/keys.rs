@@ -100,7 +100,10 @@ impl<'a> Rules<'_, 'a> {
                     seen.push((constant, key));
                     continue;
                 };
-                let written = self.declared.sources[self.file].written(bare(key));
+                let written = match &constant {
+                    Constant::Text(x) => super::tests::quoted(x),
+                    _ => self.declared.sources[self.file].written(bare(key)).into(),
+                };
                 found.push((collection, written.into(), key, first));
             }
         });

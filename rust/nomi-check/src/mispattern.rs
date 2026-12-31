@@ -238,7 +238,7 @@ impl Mispattern {
                 format!("this {head} pattern leaves out the field{s} {list}")
             }
             Mispattern::Opaque { whole, home } => format!(
-                "cannot destructure opaque type '{}' outside `{home}`",
+                "cannot destructure opaque type '{}' outside {home}",
                 text(whole)
             ),
         }

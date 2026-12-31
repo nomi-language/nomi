@@ -10,7 +10,7 @@ use crate::diagnostic::{Asked, Diagnostic, Problem};
 use crate::elaborate::{Step, StepKind};
 use crate::known::Item;
 use crate::names::Name;
-use crate::program::{Meaning, Shape};
+use crate::program::{DeclKind, Meaning, Shape};
 
 use super::block::ungrouped;
 use super::names::Found;
@@ -237,7 +237,9 @@ impl<'a> Checker<'_, 'a> {
 
     /// What to write for the type `decl` where a value goes.
     pub(super) fn instead_of_type(&mut self, decl: DeclId, name: Name) -> Option<String> {
-        let opaque = self.opaque_outside(decl);
+        // Not a host type, which no file has a function to build.
+        let hosted = self.program().decls[decl].kind == DeclKind::HostType;
+        let opaque = self.opaque_outside(decl).filter(|_| !hosted);
         let opaque = opaque.map(|(name, home)| self.opaque_help_of(name, &home));
         let program = self.program();
         let name = program.text(name);

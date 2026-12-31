@@ -742,7 +742,8 @@ No crate has a place for the rest yet:
 - **`cannot unify String with Int`** is the error of a `type` over a tuple
   whose value has another part, where a `type` over anything else says what it
   wraps. It should say so for a tuple. (`nomi-check` copies it.)
-- **The `Debug` the checker writes for a program's own `host type Int`** is
+- **The `Debug` the checker writes for a program's own `host type Int`,** or
+  one with the name of another of the prelude's types, such as `List`, is
   reported as an orphan, since the orphan rule looks a host type up by its
   name. Nothing should be said. (`nomi-check` copies it.)
 - **`Struct.update(5, 5)` is reported at column 1** of its line. It should be

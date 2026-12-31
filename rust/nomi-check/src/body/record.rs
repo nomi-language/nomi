@@ -115,6 +115,11 @@ impl<'a> Checker<'_, 'a> {
             }
             return None;
         };
+        if self.known(Item::Map) == Some(decl) && empty {
+            self.named_literal(node, head, "map");
+            let args = [self.hole(), self.hole()];
+            return self.std(Item::Map, &args);
+        }
         // Braces say what a type of another form is made with, and build
         // nothing of it.
         let under = self.written_as(decl);
@@ -126,11 +131,6 @@ impl<'a> Checker<'_, 'a> {
         if refused {
             self.values_of(&x.fields);
             return None;
-        }
-        if self.known(Item::Map) == Some(decl) && empty {
-            self.named_literal(node, head, "map");
-            let args = [self.hole(), self.hole()];
-            return self.std(Item::Map, &args);
         }
         let whole = self.fresh(decl, want)?;
         if let (Some(target), true) = (self.map_under(whole), empty) {

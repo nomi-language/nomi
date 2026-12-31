@@ -1193,12 +1193,19 @@ impl Problem {
                 have,
                 lacks,
             } => {
-                let want = with_article(&program.display(*want));
-                let shown = program.display(*have);
-                let have = with_article(&shown);
-                let text = format!("{stage} takes {want} as its first argument, but the pipe passes {have}");
+                let have_one = with_article(&program.display(*have));
+                // What the interface is of is no part of what is lacking.
+                let of = program.types.as_named(*want).filter(|_| *lacks);
+                let want = match of {
+                    Some((interface, _)) => program.display_lacking(*have, interface).1,
+                    None => program.display(*want),
+                };
+                let one = with_article(&want);
+                let text = format!(
+                    "{stage} takes {one} as its first argument, but the pipe passes {have_one}"
+                );
                 match lacks {
-                    true => format!("{text}, which does not implement {}", want.split_once(' ').map_or("", |x| x.1)),
+                    true => format!("{text}, which does not implement {want}"),
                     false => text,
                 }
             }
@@ -1892,7 +1899,7 @@ impl Problem {
                     ),
                 }
             }
-            Problem::NotAStruct { ty, base, .. } => {
+            Problem::NotAStruct { ty, base, opaque } => {
                 let shape = match program.types.kind(*ty) {
                     TypeKind::Named(decl, _) => program.type_decl(*decl).map(|x| &x.shape),
                     _ => None,
@@ -1904,12 +1911,15 @@ impl Problem {
                     Some(Shape::Subtype { .. }) => {
                         format!("a subtype of {}", program.display(*base))
                     }
+                    // As in Go, one with parameters is a type over another.
+                    _ if *opaque => "a distinct type".to_string(),
                     _ => "a host type".to_string(),
                 };
-                format!(
-                    "`{}` is {what}, not a struct, so a struct literal cannot build it",
-                    program.display(*ty)
-                )
+                let shown = match shape {
+                    Some(Shape::Host) => program.display_decl(*ty),
+                    _ => program.display(*ty),
+                };
+                format!("`{shown}` is {what}, not a struct, so a struct literal cannot build it")
             }
             Problem::NotNumeric { ty } => format!(
                 "unary - operand must be numeric, got {}",

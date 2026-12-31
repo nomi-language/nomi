@@ -49,6 +49,8 @@ pub(super) struct Provided {
     /// Absent when the impl does not write the function: the interface's
     /// default, or a `derive`.
     pub item: Option<DeclId>,
+    /// The file of the impl.
+    pub file: FileId,
 }
 
 const ORDINALS: &[&str] = &[
@@ -100,6 +102,7 @@ impl<'a> Checker<'_, 'a> {
                 let provided = Provided {
                     interface: block.interface,
                     item: Some(item),
+                    file: block.file,
                 };
                 found.entry((receiver, name)).or_default().push(provided);
             }
@@ -119,10 +122,17 @@ impl<'a> Checker<'_, 'a> {
                     let provided = Provided {
                         interface: Some(interface),
                         item: None,
+                        file: block.file,
                     };
                     found.entry((receiver, name)).or_default().push(provided);
                 }
             }
+        }
+        if !program.beyond.is_empty() {
+            found.retain(|_, all| {
+                all.retain(|x| !program.beyond.contains(&x.file));
+                !all.is_empty()
+            });
         }
         self.kept.provided = found;
     }

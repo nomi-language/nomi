@@ -125,6 +125,11 @@ pub enum Misshapen {
         what: &'static str,
         base: Option<Box<str>>,
     },
+    /// `Shape.Items[..xs, 3]`: a spread under the name of a variant.
+    SpreadInVariant {
+        name: Box<str>,
+        map: bool,
+    },
     /// `..path` in the new value of `field`, which holds that already.
     HeldAlready {
         path: Box<str>,
@@ -357,7 +362,7 @@ impl Misshapen {
                     false => "access field",
                 };
                 format!(
-                    "cannot {what} '{}' of opaque type '{}' outside `{home}` — use an exported \
+                    "cannot {what} '{}' of opaque type '{}' outside {home} — use an exported \
                      accessor",
                     program.text(*name),
                     program.text(*whole)
@@ -414,6 +419,13 @@ impl Misshapen {
                     None => "the value itself".into(),
                 };
                 format!("{what} is its base value; write {base}")
+            }
+            Misshapen::SpreadInVariant { name, map } => {
+                let shown = if *map { "{...}" } else { "[...]" };
+                format!(
+                    "`{name}{shown}` takes no spread `..`: a named literal takes one only for a \
+                     type over a list, vector, set or map"
+                )
             }
             Misshapen::NothingToStartFrom { owner, fields } => {
                 let quoted: Vec<String> = fields.iter().map(|x| format!("'{x}'")).collect();

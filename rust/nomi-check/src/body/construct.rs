@@ -11,7 +11,7 @@ use crate::arena::{DeclId, TypeId};
 use crate::diagnostic::Problem;
 use crate::misfit::Misfit;
 use crate::names::Name;
-use crate::program::Shape;
+use crate::program::{DeclKind, Shape};
 use crate::refusal::{Over, Refusal};
 use crate::types::TypeKind;
 use crate::unproven::Unproven;
@@ -78,8 +78,12 @@ impl<'a> Checker<'_, 'a> {
         let over = matches!(shape, Some(Shape::Distinct { .. } | Shape::Subtype { .. }));
         let named = args.iter().any(|x| x.name().is_some());
         if let (None, Some(whole)) = (&variant, of) {
-            if self.refuse_opaque(site, whole) {
-                self.arguments(args);
+            if self.opaque_outside(whole).is_some() {
+                // What is piped is read before the stage.
+                let (piped, given) = args.split_at(args.iter().take_while(|x| x.piped).count());
+                self.arguments(piped);
+                self.refuse_opaque(site, whole);
+                self.arguments(given);
                 return Building::Unknown;
             }
         }
@@ -148,8 +152,13 @@ impl<'a> Checker<'_, 'a> {
             self.take_elements(callee, args.len());
             return Building::Can;
         };
-        let held = self.under_type(callee.ty.params[0]);
         let over = self.over(of);
+        // A subtype takes what its parent does, and a `type` over a type one
+        // value of that.
+        let held = match over.subtype {
+            true => self.under_type(callee.ty.params[0]),
+            false => self.base(callee.ty.params[0]),
+        };
         if let TypeKind::Tuple(items) = self.kind(held).clone() {
             if items.len() >= 2 && args.len() != 1 {
                 if self.refuse_opaque_base(func.head.pos, of) {
@@ -324,17 +333,24 @@ impl<'a> Checker<'_, 'a> {
         true
     }
 
-    /// The name of `whole` and of its file, when it is an opaque type of
-    /// another file.
+    /// The name of `whole` and what a message calls its file, when it is an
+    /// opaque type of another file. As in Go, a host type with parameters is
+    /// one, and its file is not named.
     pub(super) fn opaque_outside(&mut self, whole: DeclId) -> Option<(Name, Box<str>)> {
         let decl = &self.program().decls[whole];
         let (opaque, home, name) = (decl.opaque, decl.file, decl.name);
-        if !opaque || self.declared.sources.are_one(home, self.file()) {
+        let is_host = decl.kind == DeclKind::HostType;
+        let params = self.program().type_decl(whole).map(|x| x.params.len());
+        let of_host = is_host && params.is_some_and(|x| x > 0);
+        if !(opaque || of_host) || self.declared.sources.are_one(home, self.file()) {
             return None;
+        }
+        if of_host {
+            return Some((name, "its file".into()));
         }
         let module = &self.declared.sources[home].module;
         let home = module.rsplit('/').next().unwrap_or_default();
-        Some((name, format!("{home}.nomi").into()))
+        Some((name, format!("`{home}.nomi`").into()))
     }
 
     /// Reports an update at `at` that names `field` of an `of`, where that is

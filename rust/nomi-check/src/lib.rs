@@ -313,11 +313,14 @@ pub mod unproven;
 pub mod unreached;
 pub mod variance;
 
-use nomi_syntax::ast::NodeKind;
+use nomi_syntax::ast::{Call, Head, Node, NodeKind};
+use nomi_syntax::shape::{cast, walk, Field};
 use nomi_syntax::token::Pos;
 
 use diagnostic::{Diagnostic, Problem};
+use lack::Lack;
 use mispattern::Mispattern;
+use rules::entry::Misstart;
 use rules::repeats::Miswritten;
 use rules::visibility::Unseen;
 use table::{HashMap, HashSet};
@@ -590,7 +593,9 @@ impl Found {
                     | Problem::TagIsBinding { .. }
                     | Problem::TagIsInterface { .. }
                     | Problem::Unreached(_)
-                    | Problem::Pattern(Mispattern::BoundTwice { .. }) => names.push(x),
+                    | Problem::Pattern(
+                        Mispattern::BoundTwice { .. } | Mispattern::ShadowsOnce { .. },
+                    ) => names.push(x),
                     // The text alone shows these, so no body is checked first.
                     Problem::Idle(_)
                     | Problem::Miswritten(Miswritten::Declared { .. } | Miswritten::Given { .. }) => {
@@ -600,6 +605,16 @@ impl Found {
                     // checked.
                     Problem::Unseen(ref of) if matches!(**of, Unseen::Name { .. }) => {
                         placed.push((x.pos, x))
+                    }
+                    // What a call asks of its type arguments is said after the
+                    // call, though all of the body is read to know them.
+                    Problem::Lack(Lack::Bound { .. }) => {
+                        placed.push((end_of_call(&sources[x.file], x.pos), x))
+                    }
+                    // And what `main` takes and returns after its body.
+                    Problem::Misstart(Misstart::MainTakes | Misstart::MainReturns) => {
+                        let end = top_level(&sources[x.file], x.pos).map(|x| x.head.span.end);
+                        placed.push((end.unwrap_or(x.pos), x))
                     }
                     _ => later.push(x),
                 }
@@ -645,10 +660,31 @@ fn in_place(found: Vec<Diagnostic>, mut placed: Vec<(Pos, Diagnostic)>) -> Vec<D
     out
 }
 
+/// The declaration whose text holds `pos`.
+fn top_level(source: &source::Source, pos: Pos) -> Option<&Node> {
+    let after = source.tree.partition_point(|x| x.head.pos <= pos);
+    source.tree.get(after.checked_sub(1)?)
+}
+
+/// Where the call ends that has `pos` in what it calls, or `pos`.
+fn end_of_call(source: &source::Source, pos: Pos) -> Pos {
+    let mut end = pos;
+    if let Some(node) = top_level(source, pos) {
+        walk(node.view(), &mut |head, shape| {
+            let within = |x: &Head| (x.span.start..x.span.end).contains(&pos);
+            let holds = head.is_none_or(|x| !x.span.is_known() || within(x));
+            if let (Some(head), Some(_)) = (head.filter(|x| within(x)), cast::<Call>(shape)) {
+                end = head.span.end;
+            }
+            holds
+        });
+    }
+    end
+}
+
 /// Where the `once` whose type is its value's and whose text holds `pos` is.
 fn once_around(source: &source::Source, pos: Pos) -> Option<Pos> {
-    let after = source.tree.partition_point(|x| x.head.pos <= pos);
-    let node = source.tree.get(after.checked_sub(1)?)?;
+    let node = top_level(source, pos)?;
     match &node.kind {
         NodeKind::OnceBinding(x) if x.type_annotation.is_none() => Some(node.head.pos),
         _ => None,
