@@ -20,15 +20,17 @@ fn every_exported_case_agrees() {
     let file = json::cases("NOMI_REPORT_CASES", "reports.txt");
     let mut counts: BTreeMap<&str, usize> = BTreeMap::new();
     let mut failures = Vec::new();
+    let mut written = BTreeMap::new();
     for (n, line) in file.lines().enumerate() {
         let case = json::parse(line);
-        let (kind, check) = CHECKS
+        let (kind, answers) = KINDS
             .iter()
             .find(|(kind, _)| *kind == field(&case, "kind").string())
-            .unwrap_or_else(|| panic!("line {}: no check of this kind: {line:.200}", n + 1));
+            .unwrap_or_else(|| panic!("line {}: no such kind: {line:.200}", n + 1));
         *counts.entry(kind).or_default() += 1;
-        if let Err(why) = check(&case) {
-            failures.push(format!("line {}, {kind}: {why}", n + 1));
+        if let Some((why, line)) = json::corrected(line, answers(&case)) {
+            failures.push(format!("line {}, {line:.300}\n  {why}", n + 1));
+            written.insert(n, line);
         }
     }
     let total: usize = counts.values().sum();
@@ -36,8 +38,11 @@ fn every_exported_case_agrees() {
         "{total} cases checked, {} differ: {counts:?}",
         failures.len()
     );
-    for (kind, _) in CHECKS {
+    for (kind, _) in KINDS {
         assert!(counts.contains_key(kind), "the file has no {kind} case");
+    }
+    if json::write("NOMI_REPORT_CASES", "reports.txt", &file, &written) {
+        return;
     }
     assert!(
         failures.is_empty(),
@@ -47,11 +52,11 @@ fn every_exported_case_agrees() {
     );
 }
 
-type Outcome = Result<(), String>;
-type Check = fn(&Json) -> Outcome;
+/// The answers of a case, by the names of its fields.
+type Answers = Vec<(&'static str, Option<Json>)>;
 
-/// The check of each kind of case the Go test writes.
-const CHECKS: &[(&str, Check)] = &[
+/// What the crate answers for each kind of case the Go test writes.
+const KINDS: &[(&str, fn(&Json) -> Answers)] = &[
     ("format", format),
     ("judge", judge),
     ("name_trap", name_trap),
@@ -61,38 +66,37 @@ const CHECKS: &[(&str, Check)] = &[
     ("subtests", subtests),
 ];
 
-fn same<T: PartialEq + std::fmt::Debug>(what: &str, got: T, want: T) -> Outcome {
-    if got == want {
-        return Ok(());
-    }
-    Err(format!("{what}: {got:?}, and Go {want:?}"))
-}
-
-/// Holds what `write` prints, and whether it answers that the run failed, to
-/// the case's, with color off and on.
-fn printed(case: &Json, write: impl Fn(&mut Vec<u8>, bool) -> bool) -> Outcome {
-    for (name, color) in [("plain", false), ("color", true)] {
+/// What `write` prints with color off and on, and whether it answers that the
+/// run failed.
+fn printed(write: impl Fn(&mut Vec<u8>, bool) -> bool) -> Answers {
+    let [(plain, failed), (color, is_same)] = [false, true].map(|color| {
         let mut out = Vec::new();
         let failed = write(&mut out, color);
-        let show = |s: &[u8]| s.escape_ascii().to_string();
-        same(name, show(&out), show(&bytes(case, name)))?;
-        same("failed", failed, flag(case, "failed"))?;
-    }
-    Ok(())
+        (Json::Text(out), failed)
+    });
+    assert_eq!(
+        failed, is_same,
+        "whether it failed, without color and with it"
+    );
+    vec![
+        ("plain", Some(plain)),
+        ("color", Some(color)),
+        ("failed", Some(Json::Bool(failed))),
+    ]
 }
 
-fn run(case: &Json) -> Outcome {
+fn run(case: &Json) -> Answers {
     let cases = list(case, "cases", test);
     let file = text(case, "file");
-    printed(case, |out, color| {
+    printed(|out, color| {
         let mut reporter = Reporter::new(out, color);
         reporter.cases(&file, &cases);
         reporter.summary()
     })
 }
 
-fn report(case: &Json) -> Outcome {
-    printed(case, |out, color| {
+fn report(case: &Json) -> Answers {
+    printed(|out, color| {
         let mut reporter = Reporter::new(out, color);
         for call in field(case, "calls").list() {
             match field(call, "call").string() {
@@ -126,16 +130,16 @@ fn report(case: &Json) -> Outcome {
     })
 }
 
-fn format(case: &Json) -> Outcome {
+fn format(case: &Json) -> Answers {
     let got = match failure(field(case, "failure")) {
         Some(Failure::Assertion(f)) => format_assertion_failure(&f),
         Some(Failure::EarlyReturn(f)) => format_early_return_failure(&f),
         other => panic!("no format of {other:?}"),
     };
-    same("text", got, text(case, "text"))
+    vec![("text", Some(Json::of_text(got)))]
 }
 
-fn judge(case: &Json) -> Outcome {
+fn judge(case: &Json) -> Answers {
     let expr = text(case, "expr");
     let site = Site {
         line: field(case, "line").int(),
@@ -169,35 +173,31 @@ fn judge(case: &Json) -> Outcome {
         }
         other => panic!("no subject {other}"),
     };
-    same_failure(case, got)
+    failed(got)
 }
 
-fn same_failure(case: &Json, got: Option<AssertionFailure>) -> Outcome {
-    let want = failure(field(case, "failure"));
-    same(
-        "failure",
-        got.map(|f| Failure::Assertion(Box::new(f))),
-        want,
-    )
+fn failed(got: Option<AssertionFailure>) -> Answers {
+    let none = || object(vec![("type", Json::String("none".to_string()))]);
+    vec![("failure", Some(got.map_or_else(none, |x| of_assertion(&x))))]
 }
 
-fn name_trap(case: &Json) -> Outcome {
+fn name_trap(case: &Json) -> Answers {
     let (expr, trap) = (text(case, "expr"), text(case, "trap"));
     let got = subtest_name_trap_failure(field(case, "line").int(), &expr, &trap);
-    same_failure(case, Some(got))
+    failed(Some(got))
 }
 
-fn subtests(case: &Json) -> Outcome {
+fn subtests(case: &Json) -> Answers {
     let got = subtests_failure(
         field(case, "line").int(),
         &text(case, "expr"),
         size(case, "total"),
         list(case, "failed", subtest),
     );
-    same_failure(case, got)
+    failed(got)
 }
 
-fn operand(case: &Json) -> Outcome {
+fn operand(case: &Json) -> Answers {
     let mut rows = Vec::new();
     record_operand(
         &mut rows,
@@ -206,7 +206,7 @@ fn operand(case: &Json) -> Outcome {
         flag(case, "suppress"),
         flag(case, "literal"),
     );
-    same("rows", rows, list(case, "rows", observed))
+    vec![("rows", Some(Json::of_list(&rows, of_observed)))]
 }
 
 fn field<'a>(of: &'a Json, name: &str) -> &'a Json {
@@ -325,4 +325,75 @@ fn subtest(of: &Json) -> SubtestFailure {
         row: text(of, "row"),
         failure: assertion(field(of, "failure")),
     }
+}
+
+fn object(fields: Vec<(&str, Json)>) -> Json {
+    let fields = fields.into_iter().map(|(name, x)| (name.to_string(), x));
+    Json::Object(fields.collect())
+}
+
+/// What [`assertion`] reads.
+fn of_assertion(of: &AssertionFailure) -> Json {
+    object(vec![
+        ("actual", Json::of_text(&of.actual)),
+        ("binding", Json::of_list(&of.binding, of_binding)),
+        ("details", Json::of_list(&of.details, of_detail)),
+        ("diff", Json::of_list(&of.diff, of_diff)),
+        ("expr", Json::of_text(&of.expr)),
+        ("keyword", Json::of_text(&of.keyword)),
+        ("line", Json::Int(of.line)),
+        ("reason", Json::of_text(&of.reason)),
+        ("subtests", Json::of_list(&of.subtests, of_subtest)),
+        ("type", Json::String("assertion".to_string())),
+        ("values", Json::of_list(&of.values, of_observed)),
+    ])
+}
+
+fn of_binding(of: &Binding) -> Json {
+    object(vec![
+        ("expr", Json::of_text(&of.expr)),
+        ("name", Json::of_text(&of.name)),
+        ("pipeline", Json::of_list(&of.pipeline, of_stage)),
+        ("value", Json::of_text(&of.value)),
+    ])
+}
+
+fn of_stage(of: &Stage) -> Json {
+    object(vec![
+        ("expr", Json::of_text(&of.expr)),
+        ("value", Json::of_text(&of.value)),
+    ])
+}
+
+fn of_observed(of: &Observed) -> Json {
+    object(vec![
+        ("expr", Json::of_text(&of.expr)),
+        ("pipeline", Json::of_list(&of.pipeline, of_stage)),
+        ("value", Json::of_text(&of.value)),
+    ])
+}
+
+fn of_detail(of: &Detail) -> Json {
+    object(vec![
+        ("label", Json::of_text(&of.label)),
+        ("value", Json::of_text(&of.value)),
+    ])
+}
+
+fn of_diff(of: &Diff) -> Json {
+    object(vec![
+        ("actual", Json::of_text(&of.actual)),
+        ("actual_expr", Json::of_text(&of.actual_expr)),
+        ("expected", Json::of_text(&of.expected)),
+        ("expected_expr", Json::of_text(&of.expected_expr)),
+        ("expected_line", Json::Int(of.expected_line as i64)),
+        ("header", Json::of_text(&of.header)),
+    ])
+}
+
+fn of_subtest(of: &SubtestFailure) -> Json {
+    object(vec![
+        ("failure", of_assertion(&of.failure)),
+        ("row", Json::of_text(&of.row)),
+    ])
 }

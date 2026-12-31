@@ -12,9 +12,10 @@
 //! what the crate answers ([`write`]).
 
 use std::collections::BTreeMap;
+use std::fmt;
 use std::path::{Path, PathBuf};
 
-#[derive(Debug, PartialEq)]
+#[derive(Clone, Debug, PartialEq)]
 pub enum Json {
     Bool(bool),
     Int(i64),
@@ -76,6 +77,91 @@ impl Json {
             out.extend_from_slice(&u32::to_be_bytes(bits)[1..digits]);
         }
         out
+    }
+
+    /// Sixteen hexadecimal digits, which [`Json::hex`] reads.
+    pub fn of_hex(n: u64) -> Json {
+        Json::String(format!("{n:016x}"))
+    }
+
+    pub fn of_text(text: impl AsRef<[u8]>) -> Json {
+        Json::Text(text.as_ref().to_vec())
+    }
+
+    pub fn of_list<T>(items: impl IntoIterator<Item = T>, item: impl FnMut(T) -> Json) -> Json {
+        Json::List(items.into_iter().map(item).collect())
+    }
+
+    /// Whether this value of a case is the one that a crate gave, which has its
+    /// texts as they are.
+    fn is(&self, given: &Json) -> bool {
+        match (self, given) {
+            (Json::String(_), Json::Text(text)) => self.bytes() == *text,
+            (Json::List(all), Json::List(given)) => {
+                all.len() == given.len() && all.iter().zip(given).all(|(x, y)| x.is(y))
+            }
+            (Json::Object(all), Json::Object(given)) => {
+                let mut pairs = all.iter().zip(given);
+                all.len() == given.len() && pairs.all(|(x, y)| x.0 == y.0 && x.1.is(&y.1))
+            }
+            _ => self == given,
+        }
+    }
+}
+
+/// What is wrong with the answers of the case `line`, and the line with the
+/// `given` ones, or None when it has those. An answer that is None is for a case
+/// that has no such field. The rest of the line stays as it is.
+pub fn corrected(line: &str, given: Vec<(&str, Option<Json>)>) -> Option<(String, String)> {
+    let case = parse(line);
+    let mut wrong = Vec::new();
+    let mut out = line.to_string();
+    for (name, given) in given {
+        let want = case.get(name);
+        let is_same = match (want, &given) {
+            (Some(want), Some(given)) => want.is(given),
+            (want, given) => want.is_none() && given.is_none(),
+        };
+        if is_same {
+            continue;
+        }
+        let shown = |x: Option<&Json>| x.map_or("nothing".to_string(), |x| x.to_string());
+        let (got, want) = (shown(given.as_ref()), shown(want));
+        wrong.push(format!("{name}: {got:.600}, and the case has {want:.600}"));
+        out = match given {
+            Some(_) => with(&out, name, &got),
+            None => with(&out, name, "\0").replace(&format!(",\"{name}\":\0"), ""),
+        };
+    }
+    (!wrong.is_empty()).then(|| (wrong.join("\n  "), out))
+}
+
+/// As a committed file has it.
+impl fmt::Display for Json {
+    fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {
+        let commas = |f: &mut fmt::Formatter, n: usize| f.write_str(if n > 0 { "," } else { "" });
+        match self {
+            Json::Bool(x) => write!(f, "{x}"),
+            Json::Int(x) => write!(f, "{x}"),
+            Json::String(x) => write!(f, "\"{x}\""),
+            Json::Text(x) => f.write_str(&quote(x)),
+            Json::List(items) => {
+                f.write_str("[")?;
+                for (n, item) in items.iter().enumerate() {
+                    commas(f, n)?;
+                    item.fmt(f)?;
+                }
+                f.write_str("]")
+            }
+            Json::Object(fields) => {
+                f.write_str("{")?;
+                for (n, (name, value)) in fields.iter().enumerate() {
+                    commas(f, n)?;
+                    write!(f, "\"{name}\":{value}")?;
+                }
+                f.write_str("}")
+            }
+        }
     }
 }
 

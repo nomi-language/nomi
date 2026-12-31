@@ -21,7 +21,13 @@ pub struct Input {
     pub name: String,
     pub source: Vec<u8>,
     pub answers: BTreeMap<String, Answer>,
+    /// Which of the inputs of its file it is, from 0.
+    pub number: usize,
 }
+
+/// The answers to have in the place of others, by the number of their input.
+/// One that is None is for an input that has no such answer.
+pub type Corrections = BTreeMap<usize, BTreeMap<String, Option<Vec<u8>>>>;
 
 pub enum Answer {
     Text(Vec<u8>),
@@ -94,6 +100,7 @@ fn exported(dir: &Path, answers: &[&str]) -> Vec<Input> {
             name: name.to_string(),
             source: read("src").expect("the input's source"),
             answers: answers.iter().filter_map(answer).collect(),
+            number: n,
         }
     };
     index.lines().enumerate().map(input).collect()
@@ -135,6 +142,7 @@ fn committed(answers: &[&str]) -> Vec<Input> {
             answers: answers
                 .map(|(name, digest)| (name, Answer::Digest(number(digest))))
                 .collect(),
+            number: inputs.len(),
         });
     }
     println!(
@@ -209,6 +217,7 @@ pub fn texts(file: &str) -> Vec<Input> {
                 name: name.to_string(),
                 source: Vec::new(),
                 answers: BTreeMap::new(),
+                number: inputs.len(),
             });
             continue;
         }
@@ -287,6 +296,44 @@ pub fn write(
     }
     std::fs::write(json::committed("texts.txt"), written(&inputs, answers)).expect("texts.txt");
     std::fs::write(json::committed("files.txt"), lines).expect("files.txt");
+    true
+}
+
+/// Writes the crate's own file `name` again, which has the form of `texts.txt`,
+/// with `answers`, where `variable` names no other cases and that is asked for.
+/// Answers whether it did. Every other line stays as it is.
+#[allow(dead_code)]
+pub fn correct(variable: &str, name: &str, mut answers: Corrections) -> bool {
+    if !json::is_writing(variable) {
+        return false;
+    }
+    println!("{} inputs of {name} have other answers", answers.len());
+    let file = read(name);
+    let mut out = String::new();
+    let add = |out: &mut String, left: BTreeMap<String, Option<Vec<u8>>>| {
+        for (what, text) in left {
+            text.iter().for_each(|x| put(out, &what, x));
+        }
+    };
+    let mut lines = file.lines().peekable();
+    let (mut number, mut left) = (0, BTreeMap::new());
+    while let Some(line) = lines.next() {
+        if line.starts_with("== ") {
+            let next = answers.remove(&number).unwrap_or_default();
+            add(&mut out, std::mem::replace(&mut left, next));
+            number += 1;
+        }
+        let what = line.split(' ').next().unwrap_or_default();
+        let Some(text) = left.remove(what) else {
+            out += &format!("{line}\n");
+            continue;
+        };
+        while lines.next_if(|x| x.starts_with('|')).is_some() {}
+        add(&mut out, BTreeMap::from([(what.to_string(), text)]));
+    }
+    add(&mut out, left);
+    assert!(answers.is_empty(), "answers of no input of {name}");
+    std::fs::write(json::committed(name), out).unwrap_or_else(|e| panic!("{name}: {e}"));
     true
 }
 

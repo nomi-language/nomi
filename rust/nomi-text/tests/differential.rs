@@ -19,16 +19,18 @@ fn every_exported_case_agrees() {
     let mut counts: BTreeMap<&str, usize> = BTreeMap::new();
     let mut unanswered = 0;
     let mut failures = Vec::new();
+    let mut written = BTreeMap::new();
     for (n, line) in file.lines().enumerate() {
         let case = Case(json::parse(line));
-        let kind = CHECKS
+        let (kind, answers) = KINDS
             .iter()
             .find(|(kind, _)| *kind == case.string("kind"))
-            .unwrap_or_else(|| panic!("line {}: no check of this kind: {line:.200}", n + 1));
-        *counts.entry(kind.0).or_default() += 1;
-        unanswered += usize::from(kind.0 == "text" && case.0.get("literal").is_none());
-        if let Err(why) = kind.1(&case) {
-            failures.push(format!("line {}, {}: {why}", n + 1, kind.0));
+            .unwrap_or_else(|| panic!("line {}: no such kind: {line:.200}", n + 1));
+        *counts.entry(kind).or_default() += 1;
+        unanswered += usize::from(*kind == "text" && case.0.get("literal").is_none());
+        if let Some((why, line)) = json::corrected(line, answers(&case)) {
+            failures.push(format!("line {}, {line:.300}\n  {why}", n + 1));
+            written.insert(n, line);
         }
     }
     let total: usize = counts.values().sum();
@@ -36,8 +38,11 @@ fn every_exported_case_agrees() {
         "{total} cases checked, {} differ: {counts:?}; {unanswered} texts have no literal, since the Go code panics on them",
         failures.len()
     );
-    for (kind, _) in CHECKS {
+    for (kind, _) in KINDS {
         assert!(counts.contains_key(kind), "the file has no {kind} case");
+    }
+    if json::write("NOMI_TEXT_CASES", "texts.txt", &file, &written) {
+        return;
     }
     assert!(
         failures.is_empty(),
@@ -47,11 +52,11 @@ fn every_exported_case_agrees() {
     );
 }
 
-type Outcome = Result<(), String>;
-type Check = fn(&Case) -> Outcome;
+/// The answers of a case, by the names of its fields.
+type Answers = Vec<(&'static str, Option<Json>)>;
 
-/// The check of each kind of case the Go test writes.
-const CHECKS: &[(&str, Check)] = &[
+/// What the crate answers for each kind of case the Go test writes.
+const KINDS: &[(&str, fn(&Case) -> Answers)] = &[
     ("block", block),
     ("clusters", clusters),
     ("constants", constants),
@@ -67,26 +72,10 @@ const CHECKS: &[(&str, Check)] = &[
     ("unquote", unquote),
 ];
 
-fn same<T: PartialEq + std::fmt::Debug>(what: &str, got: T, want: T) -> Outcome {
-    if got == want {
-        return Ok(());
-    }
-    Err(format!("{what}: {got:?}, and Go {want:?}"))
-}
-
-/// [`same`] of two texts, shown as text.
-fn same_text(what: &str, got: &[u8], want: &[u8]) -> Outcome {
-    if got == want {
-        return Ok(());
-    }
-    let show = |s: &[u8]| s.escape_ascii().to_string();
-    Err(format!("{what}: {}, and Go {}", show(got), show(want)))
-}
-
 /// 256 code points: each one's classifiers, whether its literal is itself in
 /// quotes, and whether it is one cluster with each probe
 /// (`codepointBlocks`).
-fn block(case: &Case) -> Outcome {
+fn block(case: &Case) -> Answers {
     const CLASSES: [fn(char) -> bool; 12] = [
         codepoint::is_letter,
         codepoint::is_white_space,
@@ -113,151 +102,160 @@ fn block(case: &Case) -> Outcome {
         ("\u{1F600}", "\u{200d}\u{1F600}"),
         ("\u{1F1E6}", ""),
     ];
-    let mut at = case.int("first");
-    for run in case.list("runs").chunks_exact(2) {
-        for _ in 0..run[1].int() {
-            let mut got = 0;
-            if let Some(c) = codepoint::from_int(at) {
-                let quoted =
-                    literal::string_literal(c.to_string().as_bytes()) == format!("\"{c}\"");
-                let joined = PROBES.map(|(before, after)| {
-                    grapheme::length(format!("{before}{c}{after}").as_bytes()) == 1
-                });
-                let bits = CLASSES.iter().map(|is| is(c)).chain([quoted]).chain(joined);
-                got = bits
-                    .enumerate()
-                    .fold(0, |mask, (i, on)| mask | i64::from(on) << i);
-            }
-            same(&format!("the mask of U+{at:04X}"), got, run[0].int())?;
-            at += 1;
+    let first = case.int("first");
+    // Each mask, and how many of the code points in a row have it.
+    let mut runs: Vec<(i64, i64)> = Vec::new();
+    for at in first..first + 256 {
+        let mut mask = 0;
+        if let Some(c) = codepoint::from_int(at) {
+            let quoted = literal::string_literal(c.to_string().as_bytes()) == format!("\"{c}\"");
+            let joined = PROBES.map(|(before, after)| {
+                grapheme::length(format!("{before}{c}{after}").as_bytes()) == 1
+            });
+            let bits = CLASSES.iter().map(|is| is(c)).chain([quoted]).chain(joined);
+            let bits = bits.enumerate();
+            mask = bits.fold(0, |mask, (i, on)| mask | i64::from(on) << i);
+        }
+        match runs.last_mut() {
+            Some((last, count)) if *last == mask => *count += 1,
+            _ => runs.push((mask, 1)),
         }
     }
-    same("the end of the block", at, case.int("first") + 256)
+    let runs = runs.into_iter().flat_map(|(mask, count)| [mask, count]);
+    vec![("runs", Some(Json::of_list(runs, Json::Int)))]
 }
 
-fn clusters(case: &Case) -> Outcome {
+fn clusters(case: &Case) -> Answers {
     let s = case.bytes("text");
-    let lens: Vec<i64> = grapheme::graphemes(&s).map(|c| c.len() as i64).collect();
-    same(&format!("the clusters of {s:x?}"), lens, case.ints("lens"))
+    let lens = grapheme::graphemes(&s).map(|c| c.len() as i64);
+    vec![("lens", Some(Json::of_list(lens, Json::Int)))]
 }
 
 /// Everything about one string.
-fn text(case: &Case) -> Outcome {
+fn text(case: &Case) -> Answers {
     let s = case.bytes("text");
-    clusters(case)?;
-    let points: Vec<i64> = codepoint::codepoints(&s)
-        .map(|c| u32::from(c).into())
-        .collect();
-    same("codepoints", points, case.ints("points"))?;
-    same("length", grapheme::length(&s) as i64, case.int("length"))?;
-    same_text("reverse", &grapheme::reverse(&s), &case.bytes("reverse"))?;
+    let points = codepoint::codepoints(&s).map(|c| u32::from(c).into());
     let index = grapheme::Index::new(&s);
-    same("count", index.count() as i64, case.int("length"))?;
-    for slice in case.list("slices") {
-        let [lo, hi, want] = slice.list() else {
-            return Err("a slice is not three values".to_string());
+    let length = grapheme::length(&s);
+    assert_eq!(index.count(), length, "the count of {s:x?}");
+    let slice = |slice: &Json| {
+        let [lo, hi, _] = slice.list() else {
+            panic!("a slice is not three values: {slice}")
         };
-        let (lo, hi, want) = (lo.hex() as i64, hi.hex() as i64, want.bytes());
-        let what = format!("slice {lo} {hi} of {s:x?}");
-        same_text(&what, grapheme::slice(&s, lo, hi), &want)?;
-        same_text(&what, &s[index.range(&s, lo, hi)], &want)?;
-    }
-    let (quoted, body) = (
-        literal::string_literal(&s),
-        literal::string_literal_body(&s),
-    );
+        let (from, to) = (lo.hex() as i64, hi.hex() as i64);
+        let part = grapheme::slice(&s, from, to);
+        let indexed = &s[index.range(&s, from, to)];
+        assert_eq!(part, indexed, "slice {from} {to} of {s:x?}");
+        Json::List(vec![lo.clone(), hi.clone(), Json::of_text(part)])
+    };
+    let mut answers = clusters(case);
+    answers.extend([
+        ("points", Some(Json::of_list(points, Json::Int))),
+        ("length", Some(Json::Int(length as i64))),
+        ("reverse", Some(Json::of_text(grapheme::reverse(&s)))),
+        ("slices", Some(Json::of_list(case.list("slices"), slice))),
+    ]);
+    // The Go code panics on the others.
     if case.0.get("literal").is_some() {
-        same_text("literal", quoted.as_bytes(), &case.bytes("literal"))?;
-        same_text("literal body", body.as_bytes(), &case.bytes("body"))?;
+        let (quoted, body) = (
+            literal::string_literal(&s),
+            literal::string_literal_body(&s),
+        );
+        answers.extend([
+            ("literal", Some(Json::of_text(quoted))),
+            ("body", Some(Json::of_text(body))),
+        ]);
     }
-    Ok(())
+    answers
 }
 
-fn scalar(case: &Case) -> Outcome {
+fn scalar(case: &Case) -> Answers {
     let got = codepoint::from_int(case.hex("n") as i64);
-    same("is a codepoint", got.is_some(), case.bool("ok"))?;
-    got.map_or(Ok(()), |c| {
-        same_text("text", c.to_string().as_bytes(), &case.bytes("text"))
-    })
+    let text = got.map(|c| Json::of_text(c.to_string()));
+    vec![("ok", Some(Json::Bool(got.is_some()))), ("text", text)]
 }
 
-fn escape(case: &Case) -> Outcome {
-    let byte = u8::try_from(case.int("byte")).map_err(|e| e.to_string())?;
+fn escape(case: &Case) -> Answers {
+    let byte = u8::try_from(case.int("byte")).expect("a byte");
     let got = literal::decode_escape(byte);
-    same("is an escape", got.is_some(), case.bool("ok"))?;
-    let got = got.map_or(0, u32::from);
-    same("escape", i64::from(got), case.int("rune"))
+    let rune = got.map_or(0, u32::from);
+    vec![
+        ("ok", Some(Json::Bool(got.is_some()))),
+        ("rune", Some(Json::Int(rune.into()))),
+    ]
 }
 
-fn unquote(case: &Case) -> Outcome {
-    let text = case.bytes("text");
-    let got = literal::unquote_string_literal(&text);
-    let what = format!("unquote {}", text.escape_ascii());
-    same(&what, got.is_some(), case.bool("ok"))?;
-    same_text(&what, &got.unwrap_or_default(), &case.bytes("out"))
+fn unquote(case: &Case) -> Answers {
+    let got = literal::unquote_string_literal(&case.bytes("text"));
+    vec![
+        ("ok", Some(Json::Bool(got.is_some()))),
+        ("out", Some(Json::of_text(got.unwrap_or_default()))),
+    ]
 }
 
-fn replay(case: &Case) -> Outcome {
+fn replay(case: &Case) -> Answers {
     let got = diff::replay_header(&case.source("run"));
-    same_text("header", got.as_bytes(), &case.bytes("header"))
+    vec![("header", Some(Json::of_text(got)))]
 }
 
-fn diff(case: &Case) -> Outcome {
+fn diff(case: &Case) -> Answers {
     let (actual_expr, expected_expr) = (case.source("actual_expr"), case.source("expected_expr"));
     let (actual, expected) = (case.bytes("actual"), case.bytes("expected"));
     let header = case.source("header");
     let shown = diff::StringDiff::new(&actual_expr, &actual, &expected_expr, &expected);
-    same("is shown", shown.is_some(), case.bool("shown"))?;
     let d = diff::StringDiff {
         actual_expr: &actual_expr,
         actual: &actual,
         expected_expr: &expected_expr,
         expected: &expected,
-        expected_line: usize::try_from(case.int("expected_line")).map_err(|e| e.to_string())?,
+        expected_line: usize::try_from(case.int("expected_line")).expect("a line"),
         header: &header,
     };
-    let elided = d.elided_literal();
-    same_text("elided", elided.as_bytes(), &case.bytes("elided"))?;
-    for (what, indent, style) in [
-        ("plain", "  ", diff::Style::PLAIN),
-        ("color", "", diff::Style::COLOR),
-    ] {
+    let written = |indent, style| {
         let mut out = Vec::new();
         d.write(&mut out, indent, &style);
-        same_text(what, &out, &case.bytes(what))?;
-    }
-    Ok(())
+        Some(Json::Text(out))
+    };
+    vec![
+        ("shown", Some(Json::Bool(shown.is_some()))),
+        ("elided", Some(Json::of_text(d.elided_literal()))),
+        ("plain", written("  ", diff::Style::PLAIN)),
+        ("color", written("", diff::Style::COLOR)),
+    ]
 }
 
-fn key(case: &Case) -> Outcome {
+fn key(case: &Case) -> Answers {
     let k = hash::HashKey::from_text(&case.bytes("seed"));
-    let want: Vec<u64> = case.list("key").iter().map(Json::hex).collect();
-    same("key", vec![k.sip0, k.sip1, k.mix0, k.mix1], want)
+    let parts = [k.sip0, k.sip1, k.mix0, k.mix1];
+    vec![("key", Some(Json::of_list(parts, Json::of_hex)))]
 }
 
-fn string_hash(case: &Case) -> Outcome {
+fn string_hash(case: &Case) -> Answers {
     let k = hash::HashKey::from_text(&case.bytes("seed"));
-    same("hash", k.string(&case.bytes("text")), case.hex("hash"))
+    vec![("hash", Some(Json::of_hex(k.string(&case.bytes("text")))))]
 }
 
-fn mix(case: &Case) -> Outcome {
+fn mix(case: &Case) -> Answers {
     let k = hash::HashKey::from_text(&case.bytes("seed"));
     let (a, b) = (case.hex("a"), case.hex("b"));
-    same("mix", k.mix(a, b), case.hex("mix"))?;
-    same("split_mix64", hash::split_mix64(a), case.hex("split"))?;
-    same("int", hash::int(a as i64), case.hex("int"))
+    vec![
+        ("mix", Some(Json::of_hex(k.mix(a, b)))),
+        ("split", Some(Json::of_hex(hash::split_mix64(a)))),
+        ("int", Some(Json::of_hex(hash::int(a as i64)))),
+    ]
 }
 
-fn float(case: &Case) -> Outcome {
+fn float(case: &Case) -> Answers {
     let got = hash::float(f64::from_bits(case.hex("bits")));
-    same("float", got, case.hex("hash"))
+    vec![("hash", Some(Json::of_hex(got)))]
 }
 
-fn constants(case: &Case) -> Outcome {
-    same("the tuple seed", hash::TUPLE_SEED, case.hex("tuple"))?;
-    same("Unit's hash", hash::UNIT, case.hex("unit"))?;
-    let seed = hash::TEST_SEED.as_bytes();
-    same_text("the test seed", seed, &case.bytes("seed"))
+fn constants(_: &Case) -> Answers {
+    vec![
+        ("tuple", Some(Json::of_hex(hash::TUPLE_SEED))),
+        ("unit", Some(Json::of_hex(hash::UNIT))),
+        ("seed", Some(Json::of_text(hash::TEST_SEED))),
+    ]
 }
 
 /// One line's object, and its fields by name.
@@ -293,13 +291,5 @@ impl Case {
 
     fn list(&self, name: &str) -> &[Json] {
         self.field(name).list()
-    }
-
-    fn ints(&self, name: &str) -> Vec<i64> {
-        self.list(name).iter().map(Json::int).collect()
-    }
-
-    fn bool(&self, name: &str) -> bool {
-        self.field(name) == &Json::Bool(true)
     }
 }

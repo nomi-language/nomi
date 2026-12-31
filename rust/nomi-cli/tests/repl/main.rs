@@ -91,6 +91,7 @@ fn a_session_says_what_its_case_has() {
     }
     let cases = sources::cases("repl.txt");
     let (mut same, mut differs) = (0, BTreeSet::new());
+    let mut wrong = sources::Corrections::new();
     for (i, case) in cases.iter().enumerate() {
         if !case.name.contains(&only) {
             continue;
@@ -112,11 +113,16 @@ fn a_session_says_what_its_case_has() {
             println!("--- it says\n{own}---");
         }
         differs.insert(&*case.name);
+        let says = ("says".to_string(), Some(own.into_bytes()));
+        wrong.insert(case.number, [says].into());
     }
     println!(
         "{same} transcripts are the same, and {} differ",
         differs.len()
     );
+    if sources::correct("NOMI_REPL_EXPORT", "repl.txt", wrong) {
+        return;
+    }
     assert_eq!(
         differs, listed,
         "the transcripts that differ, and those listed"

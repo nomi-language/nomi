@@ -78,6 +78,7 @@ fn each_line_does_what_its_case_has() -> Result<(), String> {
     let cases = cases()?;
     let own = Path::new(env!("CARGO_BIN_EXE_nomi-rs"));
     let mut wrong = 0;
+    let mut corrections = sources::Corrections::new();
     for (case, did) in every(own, &cases) {
         for (what, want) in &case.answers {
             let got = seen(what, &did);
@@ -85,10 +86,15 @@ fn each_line_does_what_its_case_has() -> Result<(), String> {
                 want.show(case, what, got.as_bytes());
                 println!("---- it {what}\n{got}----");
                 wrong += 1;
+                let its = corrections.entry(case.number).or_default();
+                its.insert(what.clone(), Some(got.into_bytes()));
             }
         }
     }
     println!("{} lines, {wrong} do another thing", cases.len());
+    if sources::correct("NOMI_GO", "commands.txt", corrections) {
+        return Ok(());
+    }
     match wrong {
         0 => Ok(()),
         _ => Err(format!(
