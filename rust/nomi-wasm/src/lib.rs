@@ -1,7 +1,7 @@
 //! WebAssembly modules, compiled and run: what `std::wasm` stands on
 //! (internal/stdwasm).
 //!
-//! [`compile`] reads a module's bytes (`contents`), which says what it imports
+//! [`Compiler::compile`] reads a module's bytes (`contents`), which says what it imports
 //! and exports and, in the Go engine's words, why bytes are no module, and has
 //! wasmtime compile them. [`Module::instantiate`] makes a [`Live`] instance and
 //! [`Live::call`] calls one of its functions. A [`Trap`] is how that fails.
@@ -19,6 +19,11 @@
 //! with ends when that is dropped. The instance moves into the call and comes
 //! back with its results, and a call that fails leaves none.
 //!
+//! # Machine code
+//!
+//! A [`Compiler`] compiles the same bytes once. When it is given a directory,
+//! wasmtime keeps the machine code there and reads it back in another process.
+//!
 //! # Limits
 //!
 //! An instance is given the most bytes its memory has. `memory.grow` past them
@@ -31,5 +36,5 @@ mod run;
 mod trap;
 
 pub use contents::{Contents, Import, Kind, Signature, Type, PAGE};
-pub use run::{compile, Called, Failed, Live, Module, Now};
+pub use run::{Called, Compiler, Failed, Live, Module, Now};
 pub use trap::Trap;

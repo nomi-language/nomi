@@ -37,7 +37,8 @@ pub struct Known {
     /// Of what the record is named by.
     key: Vec<u8>,
     basis: Arc<Basis>,
-    was: Option<(Found, String)>,
+    /// Or why nothing is known.
+    was: Result<(Found, String), String>,
 }
 
 /// The directory of the records in the artifact cache.
@@ -45,13 +46,17 @@ const KIND: &str = "programs-rs";
 /// The first line of a record, which says how the rest is written.
 const HEAD: &str = "nomi-rs program 1";
 
+/// Why a record that is not as this command writes one is of no use.
+pub const UNREADABLE: &str = "the record cannot be read";
+
 impl Known {
     /// What is known of the program that is `loaded`. None when nothing is to
     /// be kept of it.
     pub fn of(loaded: &Loaded) -> Option<Known> {
         root()?;
         let key = key(&build()?, loaded)?;
-        let record = Record::of(KIND, &key)?;
+        let entry = &loaded.paths[&loaded.sources.entry?];
+        let record = Record::of(KIND, &key, entry.display().to_string())?;
         let was = record.read().and_then(|x| read(&x));
         Some(Known {
             record,
@@ -63,15 +68,27 @@ impl Known {
 
     /// The program's sum, when `found` is known of it.
     pub fn is(&self, found: Found) -> Option<String> {
-        let (_, asked) = self.was.as_ref().filter(|x| x.0 >= found)?;
-        Some(self.sum(asked))
+        let sum = self.sum_of(found);
+        self.record.log(&match &sum {
+            Ok(_) => "hit".to_string(),
+            Err(why) => format!("miss: {why}"),
+        });
+        sum.ok()
+    }
+
+    fn sum_of(&self, found: Found) -> Result<String, String> {
+        match self.was.as_ref()? {
+            (was, asked) if *was >= found => Ok(self.sum(asked)),
+            // The record is of less.
+            _ => Err("no record".to_string()),
+        }
     }
 
     /// Keeps that `found` is so of the program, which is checked and lowered
     /// now. Answers its sum.
     pub fn keep(&self, found: Found) -> Option<String> {
         let asked = lines(&self.basis.asked.all())?;
-        if self.is(found).is_none() {
+        if self.sum_of(found).is_err() {
             self.record.store(written(found, &asked).as_bytes());
         }
         Some(self.sum(&asked))
@@ -159,22 +176,29 @@ fn lines(asked: &[(Question, PathBuf, String)]) -> Option<String> {
     Some(out)
 }
 
-/// What [`written`] wrote, when the disk still answers as it did.
-fn read(record: &[u8]) -> Option<(Found, String)> {
+/// What [`written`] wrote, when the disk still answers as it did, or why it is
+/// of no use.
+fn read(record: &[u8]) -> Result<(Found, String), String> {
+    let (found, asked) = parts(record).ok_or(UNREADABLE)?;
+    for line in asked.lines() {
+        let mut words = line.splitn(3, ' ');
+        let (Some(of), Some(sum), Some(path)) = (words.next(), words.next(), words.next()) else {
+            return Err(UNREADABLE.to_string());
+        };
+        let of = Question::ALL.into_iter().find(|x| x.text() == of);
+        if of.ok_or(UNREADABLE)?.answer(Path::new(path)) != sum {
+            return Err(format!("{path} changed"));
+        }
+    }
+    Ok((found, asked.to_string()))
+}
+
+fn parts(record: &[u8]) -> Option<(Found, &str)> {
     let text = std::str::from_utf8(record).ok()?.strip_prefix(HEAD)?;
     let text = text.strip_prefix('\n')?.strip_suffix("end\n")?;
     let (found, asked) = text.split_once('\n')?;
     let found = Found::ALL.into_iter().find(|x| x.text() == found)?;
-    let is_so = |line: &str| {
-        let mut words = line.splitn(3, ' ');
-        let (Some(of), Some(sum), Some(path)) = (words.next(), words.next(), words.next()) else {
-            return false;
-        };
-        let of = Question::ALL.into_iter().find(|x| x.text() == of);
-        of.is_some_and(|x| x.answer(Path::new(path)) == sum)
-    };
-    let is_all = asked.lines().all(is_so);
-    is_all.then(|| (found, asked.to_string()))
+    Some((found, asked))
 }
 
 #[cfg(test)]
@@ -197,21 +221,21 @@ mod tests {
         ];
         let asked = lines(&all).unwrap_or_default();
         let text = written(Found::Check, &asked);
-        assert_eq!(read(text.as_bytes()), Some((Found::Check, asked)));
+        assert_eq!(read(text.as_bytes()), Ok((Found::Check, asked)));
         let of_tests = written(Found::Tests, "");
-        let was = Some((Found::Tests, String::new()));
+        let was = Ok((Found::Tests, String::new()));
         assert_eq!(read(of_tests.as_bytes()), was);
         // Cut short, of another form, or none.
-        assert_eq!(read(&text.as_bytes()[..text.len() - 5]), None);
-        assert_eq!(
-            read(text.replace("program 1", "program 0").as_bytes()),
-            None
-        );
-        assert_eq!(read(b""), None);
+        let unreadable = Err(UNREADABLE.to_string());
+        assert_eq!(read(&text.as_bytes()[..text.len() - 5]), unreadable);
+        let other = text.replace("program 1", "program 0");
+        assert_eq!(read(other.as_bytes()), unreadable);
+        assert_eq!(read(b""), unreadable);
         // The disk's answer is another.
         all[2].2 = all[0].2.clone();
         let text = written(Found::Check, &lines(&all).unwrap_or_default());
-        assert_eq!(read(text.as_bytes()), None);
+        let changed = format!("{} changed", all[2].1.display());
+        assert_eq!(read(text.as_bytes()), Err(changed));
         // A path that a line cannot hold.
         all[0].1 = PathBuf::from("a\nb");
         assert_eq!(lines(&all), None);

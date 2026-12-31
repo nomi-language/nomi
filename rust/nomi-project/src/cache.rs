@@ -467,7 +467,7 @@ fn escape(name: &str) -> String {
 
 /// Marks `path` as used now, at most once an hour, so that it is not removed
 /// as unused.
-fn mark_used(path: &Path) {
+pub(crate) fn mark_used(path: &Path) {
     if age(path).is_some_and(|x| x > HOUR) {
         // A cache that cannot be marked is still read.
         let _ = File::open(path).and_then(|x| x.set_modified(SystemTime::now()));

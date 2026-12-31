@@ -379,6 +379,10 @@ check ring
 check shared
 check shared --format json
 check --format short shared
+check paths
+check paths --format json
+effects paths
+repository: check tests/exercism
 repository: check tests/01-foundations
 repository: check tests/19-locales
 repository: check lib

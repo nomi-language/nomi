@@ -6,7 +6,7 @@
 use std::collections::{BTreeMap, BTreeSet, HashSet};
 use std::path::{Path, PathBuf};
 
-use nomi_compile::command::files::{checks, programs_of};
+use nomi_compile::command::files::{checks, in_order, programs_of};
 use nomi_compile::command::{is_flag, unknown_flag, Ended};
 use nomi_compile::load::{self, beside, module_at, shown, Unread};
 use nomi_compile::std::locale_data;
@@ -131,9 +131,8 @@ fn is_skipped(dir: &Path) -> bool {
     SKIPPED.iter().any(|x| dir.ends_with(x))
 }
 
-/// In Go's order, which is of the whole paths' texts.
 fn sorted(mut files: Vec<PathBuf>) -> Vec<PathBuf> {
-    files.sort_by(|a, b| a.as_os_str().cmp(b.as_os_str()));
+    in_order(&mut files);
     files
 }
 
