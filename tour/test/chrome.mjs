@@ -89,7 +89,8 @@ export function serve(page, files = {}) {
 // openPage starts headless Chrome on url and answers evaluate(expression),
 // which awaits the expression's promise over the DevTools protocol, and
 // send(method, params), which sends any of the protocol's commands (a key
-// press through Input.dispatchKeyEvent).
+// press through Input.dispatchKeyEvent). Its close ends once the profile can be
+// removed.
 export async function openPage(chrome, url, profile) {
   const proc = spawn(chrome, [
     "--headless=new",
@@ -101,10 +102,15 @@ export async function openPage(chrome, url, profile) {
     "--window-size=1200,2400",
     url,
   ]);
-  const exited = new Promise((resolve) => proc.on("exit", resolve));
-  const close = () => {
+  // Chrome's other processes can write to the profile after the first one has
+  // exited, as they do on Linux. "close" comes when none holds its output.
+  const closed = new Promise((resolve) => proc.on("close", resolve));
+  const close = async () => {
     proc.kill();
-    return exited;
+    let timer;
+    const late = new Promise((resolve) => (timer = setTimeout(resolve, 20000)));
+    await Promise.race([closed, late]);
+    clearTimeout(timer);
   };
   try {
     const wsURL = await new Promise((resolve, reject) => {

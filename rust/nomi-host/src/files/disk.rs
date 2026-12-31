@@ -194,13 +194,22 @@ impl Disk {
     }
 
     /// As `plain`, but that something above the path, or at it, has to be no
-    /// directory for that to be why.
+    /// directory for that to be why. Linux says that a file to be made is a
+    /// directory when a slash ends its path, whatever is there.
     fn failure(&self, word: Word, path: &str, fault: &Fault) -> IoError {
         let failure = self.plain(word, path, fault);
-        match failure.is(At::NotADirectory) && !self.not_a_directory(path) {
-            true => IoError::at(At::NotFound, path),
-            false => failure,
+        let there = || self.stat(&self.native(path).ok()?, true).ok();
+        let is_slash = failure.is(At::IsADirectory)
+            && path.ends_with('/')
+            && !there().is_some_and(|info| is_dir(&info));
+        if !is_slash && !failure.is(At::NotADirectory) {
+            return failure;
         }
+        let why = match self.not_a_directory(path) {
+            true => At::NotADirectory,
+            false => At::NotFound,
+        };
+        IoError::at(why, path)
     }
 
     /// Whether the first thing that is at a path or above it is no directory.
@@ -723,6 +732,26 @@ mod tests {
     use std::fs;
 
     use super::*;
+
+    /// What Linux says of `open("a/", O_CREAT)` is that it is a directory.
+    #[test]
+    fn a_slash_after_a_name_makes_no_directory_of_it() {
+        let dir = std::env::temp_dir().join(format!("nomi-slash-{}", std::process::id()));
+        fs::create_dir_all(dir.join("d")).unwrap();
+        fs::write(dir.join("a"), "").unwrap();
+        let disk = Disk::Whole(Some(dir.to_str().unwrap().to_owned()));
+        for (path, want) in [
+            ("a/", At::NotADirectory),
+            ("missing/", At::NotFound),
+            ("d/missing/", At::NotFound),
+            ("d/", At::IsADirectory),
+            ("d", At::IsADirectory),
+        ] {
+            let failure = disk.making(OPEN, path, &Errno::ISDIR.into());
+            assert!(failure.is(want), "{path}: {failure:?}");
+        }
+        fs::remove_dir_all(&dir).unwrap();
+    }
 
     #[test]
     fn a_file_system_has_the_size_that_df_prints() {
