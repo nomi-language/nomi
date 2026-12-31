@@ -56,11 +56,11 @@ pub(super) const REACTOR: Module = Module {
 const LOADER: [(&str, &str); 2] = [
     (
         "nomi-wasi.js",
-        include_str!("../../../../cmd/nomi/wasi/nomi-wasi.js"),
+        include_str!("../../assets/nomi-wasi.js"),
     ),
     (
         "nomi-wasi.d.ts",
-        include_str!("../../../../cmd/nomi/wasi/nomi-wasi.d.ts"),
+        include_str!("../../assets/nomi-wasi.d.ts"),
     ),
 ];
 

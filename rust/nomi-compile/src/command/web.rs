@@ -39,11 +39,11 @@ const SECTION: &str = "nomi.image";
 /// `nomi.js` up to where the page's script begins, and that script, which the
 /// Go command's `nomi.js` has too.
 const LOADER: &str = include_str!("../../../nomi-page/web/nomi.js");
-const PAGE: &str = include_str!("../../../../cmd/nomi/web/nomi.js");
+const PAGE: &str = include_str!("../../assets/nomi.js");
 const PAGE_BEGINS: &str = "// serveThePage answers the page's messages";
 
 /// The page, as a template of Go's.
-const INDEX: &str = include_str!("../../../../cmd/nomi/web/index.html");
+const INDEX: &str = include_str!("../../assets/index.html");
 
 /// The scripts that run a program.
 const SCRIPTS: [(&str, &str); 7] = [

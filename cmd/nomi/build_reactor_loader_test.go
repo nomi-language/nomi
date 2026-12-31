@@ -9,6 +9,8 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+
+	"github.com/nomi-language/nomi/rust/nomi-compile/assets"
 )
 
 const wasiGame = `import std::json.{ToJson, FromJson}
@@ -122,7 +124,7 @@ func TestBuildCommand_ReactorWritesTheWasiLoader(t *testing.T) {
 		if err != nil {
 			t.Fatalf("--reactor did not write %s beside the reactor: %v", name, err)
 		}
-		want := map[string][]byte{"nomi-wasi.js": wasiLoaderJS, "nomi-wasi.d.ts": wasiLoaderDTS}[name]
+		want := map[string][]byte{"nomi-wasi.js": assets.WasiJS, "nomi-wasi.d.ts": assets.WasiDTS}[name]
 		if string(got) != string(want) {
 			t.Fatalf("%s is not the embedded copy", name)
 		}
@@ -280,7 +282,7 @@ func TestBuildCommand_AWasiExportBuildCarriesItsLoader(t *testing.T) {
 	nomi("build", "words.nomi", "--target", "wasip1/wasm", "-o", filepath.Join("app", "words.wasm"))
 	nomi("build", "--no-vm", "words.nomi")
 	nomi("build-vm", "--reactor", "-o", filepath.Join("vm", "nomi-vm-reactor.wasm"))
-	for name, want := range map[string][]byte{"nomi-wasi.js": wasiLoaderJS, "nomi-wasi.d.ts": wasiLoaderDTS} {
+	for name, want := range map[string][]byte{"nomi-wasi.js": assets.WasiJS, "nomi-wasi.d.ts": assets.WasiDTS} {
 		got, err := os.ReadFile(filepath.Join(dir, "app", name))
 		if err != nil {
 			t.Fatalf("nomi build --target wasip1/wasm did not write %s beside the reactor: %v", name, err)

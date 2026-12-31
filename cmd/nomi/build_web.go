@@ -8,7 +8,7 @@ package main
 //	nomi.js     one ES module: Go's JS support file wasm_exec.js, from the
 //	            toolchain that built the runner (cached beside it:
 //	            runners.WasmExec), unchanged inside a function, then
-//	            web/nomi.js, the loader with its run and load API, which
+//	            assets.PageJS, the loader with its run and load API, which
 //	            also starts itself as the module worker each run executes in
 //	            (webGlue)
 //	nomi.d.ts   TypeScript declarations for nomi.js, with a typed `call`
@@ -40,7 +40,6 @@ package main
 import (
 	"bytes"
 	"crypto/sha256"
-	_ "embed"
 	"encoding/hex"
 	"fmt"
 	"html/template"
@@ -55,15 +54,9 @@ import (
 	"github.com/nomi-language/nomi/internal/localefiles"
 	"github.com/nomi-language/nomi/internal/runners"
 	"github.com/nomi-language/nomi/internal/wasmmem"
+	"github.com/nomi-language/nomi/rust/nomi-compile/assets"
 	"github.com/nomi-language/nomi/vmhost"
 	"github.com/nomi-language/nomi/vmrunner"
-)
-
-var (
-	//go:embed web/nomi.js
-	webLoaderJS []byte
-	//go:embed web/index.html
-	webIndexHTML string
 )
 
 // webFiles are the names `--web` generates. With the static files it copies,
@@ -121,11 +114,11 @@ const (
 
 // webGlue is nomi.js: wasmExec as installGo's body, then the loader.
 func webGlue(wasmExec []byte) []byte {
-	glue := make([]byte, 0, len(webGlueHead)+len(wasmExec)+len(webGlueTail)+len(webLoaderJS))
+	glue := make([]byte, 0, len(webGlueHead)+len(wasmExec)+len(webGlueTail)+len(assets.PageJS))
 	glue = append(glue, webGlueHead...)
 	glue = append(glue, wasmExec...)
 	glue = append(glue, webGlueTail...)
-	return append(glue, webLoaderJS...)
+	return append(glue, assets.PageJS...)
 }
 
 // webRetired are the names earlier builds generated and this one does not,
@@ -285,7 +278,7 @@ func checkWebOut(out, static string) error {
 // image or embedded files add several more.
 const webLargeModule = 24 << 20
 
-var webIndexTemplate = template.Must(template.New("index.html").Parse(webIndexHTML))
+var webIndexTemplate = template.Must(template.New("index.html").Parse(assets.Index))
 
 // writeWebFolder writes the folder b.out for the js/wasm runner at runner,
 // image, the TypeScript declarations decls and the locale files, and copies
