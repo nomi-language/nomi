@@ -647,8 +647,13 @@ No crate has a place for the rest yet:
   variant: `Bool` in `std/log.nomi` does. (`nomi-check` leads to the type.)
 - **Coherence knows a host type by its name alone,** so a program's own
   `host type Handle` is a duplicate impl of `Debug` with `Handle` of
-  `std/http/host`. A host type should be known by its file too, as every other
-  type is. (`nomi-check` copies it.)
+  `std/http/host`, once the program imports `std::http`. A host type should be
+  known by its file too, as every other type is. (`nomi-check` copies it.)
+- **Coherence compares a program with each module of std that the process has
+  built,** so `nomi check` of a directory refuses `host type Handle` when
+  another program there, checked before, imports `std::http`, and accepts the
+  file on its own. A program should be compared with the modules of std that it
+  reaches. (`nomi-check` compares it with those.)
 - **An impl for a name that nothing declares is an orphan of std's** when some
   module of std declares a type of that name: `impl Debug for Money` without
   the import. The error that `Money` is unknown should stand alone.
@@ -873,6 +878,11 @@ No crate has a place for the rest yet:
   prints `<package> v1.0.0 (added: an updated package requires it)` for a
   package that `nomi.toml` names, since the lock did not have it. Only one that
   a dependency brought should have the note. (`Command::update`)
+- **An import of the package's own name that names no file says that nomi.toml
+  has no dependency of that name,** as `import app::missing` does in the package
+  `app`, and offers `nomi add`. It should say no more than that there is no such
+  file. (`nomi-project` copies it, in `lacks.rs`. For `import app` alone it says
+  that `app` is a directory.)
 
 ## Literals (`nomi-compile`)
 
@@ -913,6 +923,10 @@ No crate has a place for the rest yet:
   since the fuel that stops the computing is the cleanup's too (`within.go`). It
   does run for a `main` that waits. It should run for both, as in the Rust
   engine. What the cleanup prints is shown by neither.
+- **What reaches a function that is not lowered names a test as a function,**
+  `` `adds` → `sum` ``, since the walk has the test's own name and `chainStep`
+  looks for `test body: ` before it. It should say `test "adds"`. (`nomi-rs`
+  copies it.)
 
 ## The REPL (`nomi-compile`)
 
@@ -942,6 +956,10 @@ No crate has a place for the rest yet:
 - **The Delete key on an empty line ends the REPL.** The library reads it as
   Ctrl-D. It should do nothing there. (`nomi-cli` copies it, in
   `repl/keys.rs`.)
+- **The REPL places a `host fn` that nothing answers in the file it makes of the
+  input,** `(entry:2:9)` where a line of what the session holds is above it. It
+  should count the input's own lines, as its other errors do. (`nomi-rs` copies
+  it.)
 
 ## Starting a project and TypeScript types (`nomi-cli`)
 

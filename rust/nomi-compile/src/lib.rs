@@ -31,7 +31,8 @@
 //!
 //! The adapter decides nothing. What neither the syntax nor the checker says
 //! is a [`Gap`](nomi_build::input::Gap) with its name, and the function that
-//! needs it is left out of the image. A run that calls one stops there.
+//! needs it is left out of the image. A command refuses the program when what it
+//! runs reaches one, and blocks a test that does.
 
 pub mod cases;
 pub mod command;

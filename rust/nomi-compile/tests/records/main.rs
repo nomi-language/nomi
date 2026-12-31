@@ -311,11 +311,7 @@ fn program(dir: &Path) -> Result<Exported, String> {
     }
     let own = project.iter().find(|x| x.key.is_empty());
     let own = own.ok_or("no file of it parses")?.manifest.clone();
-    let project = Project {
-        packages: project,
-        missing: Vec::new(),
-        workspace: None,
-    };
+    let project = Project::of(project, &SETTINGS);
     let text = |path: &Path| fs::read_to_string(path);
     load::describe(&mut sources, project, &read, &text);
     Ok((sources, names, own))

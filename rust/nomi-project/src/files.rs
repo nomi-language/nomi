@@ -5,8 +5,10 @@ use std::fs::{self, File};
 use std::io::{self, Read};
 use std::path::{Path, PathBuf};
 
+use nomi_cache::disk::names;
+
 use crate::manifest;
-use crate::paths::{absolute, below, names};
+use crate::paths::{absolute, below};
 
 /// The directory that the imports of `file` are looked up from: the nearest
 /// one above it with a `nomi.toml`, else the nearest with a `main.nomi`, else

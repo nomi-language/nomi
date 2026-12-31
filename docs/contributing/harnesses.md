@@ -1412,8 +1412,12 @@ and says nothing. `the_cache_is_told_of_in_gos_lines`
 
 The machine code of a program's WebAssembly modules is in the artifact cache
 too, under `wasm`, in a directory for each build of the command
-(`nomi_project::artifacts::modules`). wasmtime's own cache keeps it there and
-names it by the module, the settings and the machine.
+(`nomi_cache::artifacts::modules`). wasmtime's own cache keeps it there and
+names it by the module, the settings and the machine. The crate `nomi-cache`
+holds the artifact cache, with nothing of the compiler, so `nomi-engine` and an
+executable that `build` wrote keep theirs there too.
+`a_module_is_compiled_in_one_process` runs `nomi-rs run` and an executable twice
+each.
 
 `nomi_compile::command::program` holds each program to the lists of effects in
 its `nomi.toml` when it makes the image, for `run`, `test`, `check` and

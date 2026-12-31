@@ -2,9 +2,11 @@
 
 use std::path::{Path, PathBuf};
 
+use nomi_cache::disk::names;
+
 use super::{edit, fetch, reselect, Session};
 use crate::manifest::{self, Needs, Requirement};
-use crate::paths::{absolute, below, from_to, names};
+use crate::paths::{absolute, below, from_to};
 use crate::problem::listed;
 use crate::version::{compare, is_version, line_rule};
 use crate::workspace::{self, Workspace};

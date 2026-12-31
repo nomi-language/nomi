@@ -12,11 +12,11 @@ use std::io::{ErrorKind, Write};
 use std::path::{Path, PathBuf};
 use std::time::{Duration, UNIX_EPOCH};
 
-use crate::cache::{
-    self, age, directories_in, hex, is_hex, mark_pruned, mark_used, prune_entries, Pruned, DAY,
-    HOUR, UNUSED,
-};
 use crate::disk::{self, PRIVATE};
+use crate::{
+    age, directories_in, foreign_entry, hex, is_hex, mark_pruned, mark_used, prune_entries, set,
+    user_directory, Pruned, DAY, HOUR, MARK, UNUSED,
+};
 
 /// The variable that names the cache's directory, or is `off` for no cache.
 pub const VARIABLE: &str = "NOMI_ARTIFACT_CACHE";
@@ -31,10 +31,10 @@ const UNUSED_RECORD: Duration = Duration::from_secs(5 * 24 * 3600);
 /// The cache's directory, or None when it is off or the environment has no
 /// place for it.
 pub fn root() -> Option<PathBuf> {
-    match cache::set(VARIABLE) {
+    match set(VARIABLE) {
         Some(dir) if dir == *"off" => None,
         Some(dir) => Some(dir.into()),
-        None => Some(cache::user_directory().ok()?.join("nomi/artifacts")),
+        None => Some(user_directory().ok()?.join("nomi/artifacts")),
     }
 }
 
@@ -68,7 +68,7 @@ impl Record {
 
     /// Says `what` came of the record, when [`DEBUG`] asks for that.
     pub fn log(&self, what: &str) {
-        if cache::set(DEBUG).is_some_and(|x| x == *"1") {
+        if set(DEBUG).is_some_and(|x| x == *"1") {
             let line = format!("artifact cache: {}: {what}\n", self.label);
             let _ = std::io::stderr().write_all(line.as_bytes());
         }
@@ -96,7 +96,7 @@ impl Record {
             return self.log(&format!("not stored: {why}"));
         }
         self.log("stored");
-        if age(&self.kind.join(cache::MARK)).is_none_or(|x| x >= DAY) {
+        if age(&self.kind.join(MARK)).is_none_or(|x| x >= DAY) {
             prune_kind(&self.kind);
         }
     }
@@ -115,7 +115,7 @@ pub fn modules() -> Option<PathBuf> {
     let dir = all.join(hex(&nomi_crypto::sha256(build()?.as_bytes())));
     fs::create_dir_all(&dir).ok()?;
     mark_used(&dir);
-    if age(&all.join(cache::MARK)).is_none_or(|x| x >= DAY) {
+    if age(&all.join(MARK)).is_none_or(|x| x >= DAY) {
         prune_modules(&all);
     }
     Some(dir)
@@ -155,9 +155,9 @@ pub fn prune_now(root: &Path) -> Pruned {
 
 /// The first entry below `dir` that no command writes to the cache.
 pub fn foreign(dir: &Path) -> std::io::Result<Option<PathBuf>> {
-    cache::foreign_entry(dir, &mut |kind, _, of| match of.is_dir() {
+    foreign_entry(dir, &mut |kind, _, of| match of.is_dir() {
         false => Ok(Some(kind.to_path_buf())),
-        true => cache::foreign_entry(kind, &mut |path, name, _| {
+        true => foreign_entry(kind, &mut |path, name, _| {
             let hash = name.split('.').next().unwrap_or_default();
             let is_own = hash.len() >= 2 && is_hex(hash);
             Ok((!is_own).then(|| path.to_path_buf()))

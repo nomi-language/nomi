@@ -21,7 +21,7 @@ use nomi_syntax::ast::{Node, NodeKind};
 use nomi_syntax::token::Pos;
 
 use super::{report_in, undetermined, Held};
-use crate::command::missing_of;
+use crate::command::{missing, Needs};
 use crate::load::Loaded;
 use crate::world::{Lines, World};
 use crate::{cases, literals, Setting};
@@ -88,7 +88,7 @@ pub fn lowered(loaded: &Loaded, program: Program, settings: Settings) -> Option<
         let own = made.own.funcs;
         made.functions.retain(|x| (x.1 .0 as usize) < own);
         reports = literals::check(&world, &made, setting);
-        let missing = missing_of(sources, &names, &made.gaps);
+        let missing = missing(sources, &names, &made.image, &made.gaps, Needs::Whole);
         reports.extend(missing.into_iter().map(|x| x.error));
         let text = |path: &std::path::Path| {
             let file = loaded.paths.iter().find(|x| x.1 == path);
