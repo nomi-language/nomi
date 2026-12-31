@@ -1,4 +1,4 @@
-//! The four golden files that hold what a program prints, checked and written:
+//! The golden files that hold what a program prints, checked and written:
 //! each program of theirs is compiled from its source and run, and its record
 //! is held to the committed one byte for byte.
 //!
@@ -12,6 +12,12 @@
 //! The first three are what `nomi run` and `nomi test` print, so [`commands`]
 //! runs the command. A block of the tour runs in memory, and [`tour`] runs it.
 //! [`records`] reads and writes the files.
+//!
+//! `harvest` is a directory of them, `tests/harvest` beside this one, for the
+//! programs that only the tests of the Go compiler and engine had. Its records
+//! hold their programs, and [`harvest`] reads and writes it. Its `differ.txt`
+//! lists the records that do not come out: the check fails on one that is not
+//! there, and on one there that comes out.
 //!
 //! `NOMI_EXPECT` says which records, and without it nothing is run. `all` is
 //! every one. Else it has parts with a space between: a file (`failure`), those
@@ -29,6 +35,7 @@
 //! record. It fails a check, and no file that would hold it is written.
 
 mod commands;
+mod harvest;
 mod records;
 mod tour;
 
@@ -39,10 +46,14 @@ use std::sync::{Mutex, PoisonError};
 use std::time::Instant;
 
 use commands::Commands;
-use records::{Golden, Record};
+use harvest::Listed;
+use records::{Golden, Program, Record};
 
 /// The files, in the order they are checked.
-const FILES: [&str; 4] = ["corpus", "stdlib", "failure", "tour"];
+const FILES: [&str; 5] = ["corpus", "stdlib", "failure", "tour", HARVEST];
+
+/// The one that is a directory.
+const HARVEST: &str = "harvest";
 
 /// What a file's record is made from.
 pub enum Source {
@@ -53,6 +64,8 @@ pub enum Source {
     Module(PathBuf),
     /// A block of a page.
     Block(String),
+    /// A program that its record holds.
+    Program(Program),
 }
 
 /// Each source of a file's records, by its record's name.
@@ -120,10 +133,31 @@ fn repository() -> Result<PathBuf, String> {
     root.canonicalize().map_err(|why| why.to_string())
 }
 
-fn golden_files(repository: &Path) -> PathBuf {
-    match std::env::var_os("NOMI_EXPECT_DIR") {
-        Some(dir) => dir.into(),
-        None => repository.join("testdata/expectations"),
+/// Where the golden file `file` is.
+fn place(repository: &Path, file: &str) -> PathBuf {
+    let own = match file {
+        HARVEST => "rust/nomi-cli/tests",
+        _ => "testdata/expectations",
+    };
+    let dir = std::env::var_os("NOMI_EXPECT_DIR");
+    let dir = dir.map_or_else(|| repository.join(own), PathBuf::from);
+    match file {
+        HARVEST => dir.join(file),
+        _ => dir.join(format!("{file}.expect")),
+    }
+}
+
+fn read(file: &str, path: &Path) -> Result<Golden, String> {
+    match file {
+        HARVEST => harvest::read(path),
+        _ => Golden::read(path),
+    }
+}
+
+fn write(file: &str, path: &Path, golden: Golden) -> Result<(), String> {
+    match file {
+        HARVEST => harvest::write(path, golden),
+        _ => golden.write(path),
     }
 }
 
@@ -132,11 +166,32 @@ fn golden_files(repository: &Path) -> PathBuf {
 /// records are written as.
 #[test]
 fn the_files_are_what_their_records_are_written_as() -> Result<(), String> {
-    let dir = golden_files(&repository()?);
+    let repository = repository()?;
     for file in FILES {
-        Golden::read(&dir.join(format!("{file}.expect")))?;
+        let path = place(&repository, file);
+        let golden = read(file, &path)?;
+        if file == HARVEST {
+            Listed::read(&path, &golden)?;
+        }
     }
     Ok(())
+}
+
+/// Adds the programs that tests of Go's wrote to the directory `NOMI_HARVEST`,
+/// with what the Go command `NOMI_GO` answers.
+#[test]
+fn the_harvest_is_brought_in() -> Result<(), String> {
+    let Some(raw) = std::env::var_os("NOMI_HARVEST") else {
+        return Ok(());
+    };
+    let go = std::env::var_os("NOMI_GO").ok_or("NOMI_GO names no Go command")?;
+    let repository = repository()?;
+    let path = place(&repository, HARVEST);
+    let mut golden = harvest::read(&path)?;
+    let commands = Commands::new(go.into(), &repository)?.keeping();
+    harvest::import(Path::new(&raw), &commands, &repository, &mut golden)?;
+    commands.end()?;
+    harvest::write(&path, golden)
 }
 
 #[test]
@@ -147,10 +202,9 @@ fn programs_print_what_is_recorded() -> Result<(), String> {
     };
     let is_written = std::env::var("NOMI_REGENERATE_EXPECTATIONS").is_ok_and(|x| x == "1");
     let repository = repository()?;
-    let dir = golden_files(&repository);
     let asked = asked(&text)?;
     let run = Run {
-        commands: Commands::new(&repository)?,
+        commands: Commands::new(env!("CARGO_BIN_EXE_nomi-rs").into(), &repository)?,
         repository,
         is_written,
     };
@@ -159,7 +213,7 @@ fn programs_print_what_is_recorded() -> Result<(), String> {
         let Some(parts) = asked.get(file) else {
             continue;
         };
-        if let Err(why) = run.file(file, parts, &dir.join(format!("{file}.expect"))) {
+        if let Err(why) = run.file(file, parts, &place(&run.repository, file)) {
             wrong.push(format!("{file}: {why}"));
         }
     }
@@ -192,6 +246,7 @@ impl Run {
                 let dir = self.repository.join("internal/irbuild/testdata");
                 Ok(commands::named(&dir, names))
             }
+            HARVEST => Ok(harvest::sources(golden)),
             _ => tour::blocks(&self.repository.join("tour/src/content/docs")),
         }
     }
@@ -200,8 +255,9 @@ impl Run {
         let mut record = match source {
             Source::File(path) | Source::Module(path) => self.commands.run(path)?,
             Source::Block(text) => tour::run(text)?,
+            Source::Program(program) => self.commands.program(program)?,
         };
-        record.mask(&self.repository);
+        record.mask(&self.repository, "<root>");
         if let Some(why) = record.gap() {
             return Err(why.to_string());
         }
@@ -215,7 +271,11 @@ impl Run {
     /// ask for.
     fn file(&self, file: &str, parts: &[Part], path: &Path) -> Result<(), String> {
         let began = Instant::now();
-        let mut golden = Golden::read(path)?;
+        let mut golden = read(file, path)?;
+        let listed = match file {
+            HARVEST => Some(Listed::read(path, &golden)?),
+            _ => None,
+        };
         let sources = self.sources(file, parts, &golden)?;
         let names: Vec<&String> = sources.keys().collect();
         let chosen: BTreeSet<&String> = parts.iter().flat_map(|x| x.choose(&names)).collect();
@@ -230,11 +290,23 @@ impl Run {
         let chosen: Vec<&String> = chosen.into_iter().collect();
         let made = each(&chosen, |name| self.record(&sources[*name]));
 
-        let (mut cannot, mut differ) = (0, gone.len());
+        let (mut cannot, mut differ, mut behind) = (0, gone.len(), 0);
         for name in &gone {
             println!("{file}: {name}: is recorded, and there is no such program");
         }
         for (name, made) in chosen.iter().zip(made) {
+            let why_behind = listed.as_ref().and_then(|x| x.is_behind(name));
+            if let Some(why) = why_behind.filter(|_| !self.is_written) {
+                let recorded = golden.records.get(*name);
+                match made {
+                    Ok(made) if made.differs_from(recorded).is_none() => {
+                        differ += 1;
+                        println!("{file}: {name}: is listed, and comes out: {why}");
+                    }
+                    _ => behind += 1,
+                }
+                continue;
+            }
             let is_wrong = |x: &Record| file == "failure" && !x.is_failing();
             let made = match made {
                 Ok(made) if is_wrong(&made) => Err("it does not fail".to_string()),
@@ -257,10 +329,11 @@ impl Run {
             }
         }
         let count = chosen.len();
-        let agree = count - cannot - (differ - gone.len());
+        let agree = count - cannot - behind - (differ - gone.len());
         let took = began.elapsed().as_secs_f64();
         println!(
-            "{file}: {count} of {} run: {agree} agree, {differ} differ, {cannot} have no answer ({took:.1}s)",
+            "{file}: {count} of {} run: {agree} agree, {differ} differ, {behind} differ as listed, \
+             {cannot} have no answer ({took:.1}s)",
             sources.len()
         );
         if cannot > 0 {
@@ -268,7 +341,7 @@ impl Run {
         }
         if self.is_written {
             golden.records.retain(|x, _| !gone.contains(x));
-            return golden.write(path);
+            return write(file, path, golden);
         }
         match differ {
             0 => Ok(()),

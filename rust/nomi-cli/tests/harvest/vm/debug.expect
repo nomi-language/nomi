@@ -1,0 +1,237 @@
+# Programs that tests of the Go compiler and engine ran, and what each prints.
+# rust/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 10
+declared-cases 1
+failing 1
+C TestDebug_ABoxedExistentialShowsItsValue@9ca6f6c9
+A run dbg.nomi
+E 0
+N 0
+H c4961b5e8fbd97e48cf681600fe84cfd04ae2c404442df7acb0389835bb54cd5
+S -- dbg.nomi 280 --
+S import std::io
+S
+S interface Show
+S   fn show(value: self) -> String
+S end
+S
+S impl Show for List<T>
+S   fn show(xs: List<T>) -> String
+S     "n${Iter.count(xs)}"
+S   end
+S end
+S
+S fn main()
+S   a: Show = [1, 2]
+S   xs: List<Show> = [a, ["s"]]
+S   io.print(Show.show(a))
+S   io.print("${Iter.count(xs)}")
+S end
+S
+S
+T n2
+T 2
+T
+C TestDebug_ABreakpointInATask@8e711024
+A run dbg.nomi
+E 0
+N 0
+H 084c799cd551dd1d8d5c5f9a5d593b2e931f5e36122ee5c793c1d08a19839cc0
+S -- dbg.nomi 205 --
+S import std::io
+S import std::tasks.Task
+S
+S fn work(n: Int) -> Int
+S   r = n * 2
+S   r
+S end
+S
+S fn main()
+S   v = concurrent scope
+S     t = Task.spawn(scope, fn -> work(21))
+S     Task.await(t)
+S   end
+S   io.print("${v}")
+S end
+S
+S
+T 42
+T
+C TestDebug_ABreakpointInAnIterCallback@aa08bc7f
+A run dbg.nomi
+E 0
+N 0
+H 6dc9c45cf70f800d473bbdb7a0cbf3c8ecd279d44330998d3cb24c5fda5d108f
+S -- dbg.nomi 165 --
+S import std::io
+S
+S fn main()
+S   xs = [1, 2, 3]
+S   k = 10
+S   ys = xs
+S     |> Iter.map(fn v ->
+S       w = v + k
+S       w
+S     end)
+S     |> Iter.to_list()
+S   io.print("${ys}")
+S end
+S
+S
+T [11, 12, 13]
+T
+C TestDebug_ABreakpointInMainAndStepsOverInAndOut@faf99f0f
+A run dbg.nomi
+E 0
+N 0
+H 53c234e5e8472b6ac51c1ae1cab3fe06fad053beb8ebfd8977b010655bfdd3c3
+S -- dbg.nomi 119 --
+S import std::io
+S
+S fn double(n: Int) -> Int
+S   m = n * 2
+S   m
+S end
+S
+S fn main()
+S   x = 1
+S   y = double(x)
+S   io.print("${y}")
+S end
+S
+S
+T 2
+T
+C TestDebug_AFailedAssertionStops@6e3620b7
+A test --all --timeout 0 dbg.nomi
+E 1
+N 1
+H 63dc024dcd9ee9fcc696db7a6b8db177f40198f3b06cc43afeae93237b0d0a58
+S -- dbg.nomi 94 --
+S fn half(n: Int) -> Int
+S   n / 2
+S end
+S
+S test "half of ten"
+S   got = half(10)
+S   assert got == 6
+S end
+S
+S
+T FAIL dbg.nomi :: half of ten
+T   line 7: assertion failed
+T     assert got == 6
+T     values:
+T       got
+T         = 5
+T test result: FAILED. 0 passed, 1 failed
+T
+C TestDebug_AShadowedNameShowsTheBindingInForce@77d6a7ec
+A run dbg.nomi
+E 0
+N 0
+H e8eec8bd0f1d0d0e63d8b8a81d2ce7004411149a55c6ca9821c5f7cff777f656
+S -- dbg.nomi 127 --
+S import std::io
+S
+S fn main()
+S   x = 1
+S   x = x + 1
+S   if x > 1 then
+S     x = x * 10
+S     io.print("${x}")
+S   end
+S   io.print("${x}")
+S end
+S
+S
+T 20
+T 2
+T
+C TestDebug_ATailCallReplacesItsCaller@821818f4
+A run dbg.nomi
+E 0
+N 0
+H 06e9d52c1720fca412803e3b07c4b228ff113e303f4c7ab94665319d832bbfb7
+S -- dbg.nomi 178 --
+S import std::io
+S
+S fn count(n: Int, acc: Int) -> Int
+S   if n == 0 then
+S     acc
+S   else
+S     count(n - 1, acc + n)
+S   end
+S end
+S
+S fn main()
+S   total = count(3, 0)
+S   io.print("${total}")
+S end
+S
+S
+T 6
+T
+C TestDebug_ATrapStopsWhereItHappens@b0663191
+A run dbg.nomi
+E 1
+N 0
+H 09a600d25342f8a666597c52f8219addfcdb6b4f8831807ee675d0cff326aff8
+S -- dbg.nomi 152 --
+S import std::io
+S
+S fn ratio(a: Int, b: Int) -> Int
+S   q = a <<< (Int.abs(b) + 100_000_000_000)
+S   q
+S end
+S
+S fn main()
+S   n = 0
+S   io.print("${ratio(10, n)}")
+S end
+S
+S
+T --- stderr ---
+T line 4: shift count 100000000000 is too large: the result would have more than 17179869184 bits
+T
+C TestDebug_AnErrFromMainStopsBeforeMainEnds@ecd6b091
+A run dbg.nomi
+E 1
+N 0
+H b35051ce72c6b77997528100a346a7543f3faac6039519cc04de18326b422746
+S -- dbg.nomi 70 --
+S fn main() -> Result<Unit, String>
+S   reason = "boom"
+S   Err(reason)
+S end
+S
+S
+T --- stderr ---
+T error: boom
+T
+C TestDebug_PauseStopsARunningProgram@103aa20d
+A run dbg.nomi
+E 0
+N 0
+H 085c348f64a3b543e973a33749e90ba20847b99016a87e5228847597d61ce582
+S -- dbg.nomi 154 --
+S import std::io
+S
+S fn main()
+S   n = Iter.loop(0, fn i ->
+S     if i == 1000000 then
+S       break i
+S     else
+S       i + 1
+S     end
+S   end
+S   )
+S   io.print("${n}")
+S end
+S
+S
+T 1000000
+T

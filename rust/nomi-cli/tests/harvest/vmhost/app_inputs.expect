@@ -1,0 +1,58 @@
+# Programs that tests of the Go compiler and engine ran, and what each prints.
+# rust/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 1
+declared-cases 0
+failing 0
+C TestCheckedLiteral_ACheckThatReadsAnAppFieldIsAnError@df7339c7
+A run main.nomi
+E 1
+N 0
+H 5c45b08596e1066b9d32a315501381aacecba6e4ef00266abc25d62cb563b52a
+S -- main.nomi 695 --
+S import
+S     std::io
+S     std::literals.{CheckedLiteral, Fragment, LiteralError}
+S end
+S
+S struct App
+S     limit: Int
+S     label: String
+S end
+S
+S fn boot(_startup: Startup) -> Result<App, String>
+S     Ok(App{limit: 3, label: "lim"})
+S end
+S
+S type Short end
+S
+S impl CheckedLiteral<String, String> for Short
+S     fn check(statics: List<String>) -> Result<Unit, LiteralError>
+S         if Iter.count(statics) > App.limit then
+S             Err(LiteralError{message: "too long", fragment: 0, offset: 0})
+S         else
+S             Ok(Unit)
+S         end
+S     end
+S
+S     fn build(fragments: List<Fragment<String>>) -> String
+S         "${Iter.count(fragments)}"
+S     end
+S end
+S
+S fn main()
+S     io.print(Short"a")
+S     io.print(Short"b")
+S end
+S
+S
+T --- stderr ---
+T error: Short.check reads `App.limit`: a literal is built when the program is checked, and an app field exists only while the program runs
+T   --> main.nomi:18:8
+T    |
+T 18 |     fn check(statics: List<String>) -> Result<Unit, LiteralError>
+T    |        ^^^^^
+T    = help: a checked literal's check runs when the program is checked, so it may not print, read files or the clock, start tasks, read an application field, read a hash or call a function whose cost grows with its argument
+T
