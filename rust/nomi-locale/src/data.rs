@@ -21,7 +21,7 @@
 //! available                  the locales a program lists
 //! remote                     those whose records are in files of a browser build
 //! source                     the program's own locale
-//! build                      the build that a locale's file is of
+//! build                      the browser build that wrote the image or the file
 //! ```
 //!
 //! `locale` and a tag start a locale's section, whose records follow it. `und`
@@ -52,7 +52,16 @@
 //! duration-unit              unit and width (`hour-long`), six forms
 //! collation-default          the type a tag that names none takes
 //! collation                  type, the length of the table after the line
+//! phrase, noun               name, the program's own text of it in JSON
 //! ```
+//!
+//! # The file of a locale
+//!
+//! `nomi build --web` leaves the records of some locales out of the image, and
+//! writes each of those as a bundle of its own (`locales/pl.nomil`). It has the
+//! sections of the locale and of those above it that are left out too, with the
+//! program's phrases and nouns in them, and the `build` of the image.
+//! [`Data::with_file`] adds it to the image's data.
 
 use std::collections::{BTreeMap, HashMap};
 use std::sync::Arc;
@@ -72,7 +81,7 @@ pub(crate) const ROOT: &str = "und";
 pub const FORMAT_VERSION: &str = "7";
 
 /// A decoded CLDR bundle, such as the one an image carries.
-#[derive(Debug, Default)]
+#[derive(Clone, Debug, Default)]
 pub struct Data {
     /// The release of CLDR.
     release: String,
@@ -91,18 +100,20 @@ pub struct Data {
     pub(crate) currencies: BTreeMap<String, i64>,
     /// The locales the program lists, when the bundle says.
     pub(crate) available: Option<Vec<String>>,
-    /// The locales of a browser build whose records are in files of their
-    /// own.
+    /// The locales of a browser build whose records are in files that have not
+    /// been read.
     pub(crate) remote: Vec<String>,
     /// The program's own locale, which one it does not carry formats as.
     source: Option<String>,
+    /// The browser build that it is of, or "".
+    build: String,
     sections: BTreeMap<String, Section>,
     pub(crate) collation_root: Vec<u8>,
     pub(crate) collators: Collators,
 }
 
 /// The records of one locale.
-#[derive(Debug, Default)]
+#[derive(Clone, Debug, Default)]
 struct Section {
     /// The fields after a record's key, by the key: its kind and the fields
     /// that tell it from others of the kind (`symbols\tlatn`).
@@ -137,6 +148,8 @@ pub(crate) fn shape(kind: &str) -> Option<(usize, usize, Parts)> {
         "duration-unit" => (7, 1, Parts::UNITS),
         "collation-default" => (1, 0, Parts::COLLATION),
         "collation" => (2, 1, Parts::COLLATION),
+        // They are the program's, and no part of CLDR's data.
+        "phrase" | "noun" => (2, 1, Parts::default()),
         _ => return None,
     })
 }
@@ -211,7 +224,7 @@ impl Data {
     fn record(&mut self, fields: &[&str], table: &[u8]) -> Result<(), String> {
         match *fields {
             ["cldr", release] => self.release = release.to_string(),
-            ["build", _] => {}
+            ["build", id] => self.build = id.to_string(),
             ["parent", tag, parent] => {
                 self.parents.insert(tag.to_string(), parent.to_string());
             }
@@ -284,6 +297,30 @@ impl Data {
         Ok(())
     }
 
+    /// The data with what `file` holds, which is to be the one that the same
+    /// build wrote for the locale `tag`. Or why it is not.
+    pub fn with_file(&self, tag: &str, file: &[u8]) -> Result<Data, String> {
+        if !is_file(file) {
+            return Err("it is not a locale file `nomi build --web` wrote".to_string());
+        }
+        let read = Data::decode(file).map_err(|why| format!("it does not decode: {why}"))?;
+        if read.build != self.build {
+            return Err("it was written by another build of the program".to_string());
+        }
+        if !read.has(tag) {
+            return Err(format!("it is not the file of {tag}"));
+        }
+        let mut data = self.clone();
+        data.remote.retain(|x| !read.has(x));
+        data.digits.extend(read.digits);
+        for (tag, section) in read.sections {
+            let own = data.sections.entry(tag).or_default();
+            own.records.extend(section.records);
+            own.tailorings.extend(section.tailorings);
+        }
+        Ok(data)
+    }
+
     /// The release of CLDR that the data is of.
     pub fn release(&self) -> &str {
         &self.release
@@ -335,7 +372,7 @@ impl<'a> Records<'a> {
     }
 
     /// The records of the locale's own section.
-    pub(crate) fn own(data: &'a Data, tag: &str) -> Records<'a> {
+    pub fn own(data: &'a Data, tag: &str) -> Records<'a> {
         Records {
             sections: data.sections.get(tag).into_iter().collect(),
         }
@@ -392,6 +429,12 @@ impl<'a> Records<'a> {
         }
         out
     }
+}
+
+/// Whether these bytes start as a bundle of any version does, and so as the file
+/// of a locale does.
+pub fn is_file(bytes: &[u8]) -> bool {
+    bytes.starts_with(b"nomi-cldr\t")
 }
 
 /// The tags or the names of a record, which are none when it is empty.

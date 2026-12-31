@@ -473,7 +473,7 @@ helpers = { dir = "../helpers" }
 | | `partial_locales` | Locales whose catalogs may leave a phrase out, which then shows in the source locale. Needs `locales`. |
 | | `source_locale` | The locale of `phrase` declarations' own text. `en` when left out. |
 | | `catalogs` | The catalog directory under the package root. `locales` when left out. |
-| | `web_embedded` | Locales out of `locales`. A browser build carries every listed locale whatever this names ([Locales in the browser](#locales-in-the-browser)). |
+| | `web_embedded` | The locales a browser build puts in `app.wasm`, the source locale when left out ([Locales in the browser](#locales-in-the-browser)). |
 | `[money]` | `custom_currencies` | The custom currencies the package's literals may write, each as its literal writes it: `["PTS:0", "BTC:8"]` ([std::currency](/reference/currency/)). Each package's list covers its own literals only. |
 | `[effects.self]` | `effects`, `effects_in_tests`, `entries_required` | The effects the package's own code may have ([The tables](#the-tables)). |
 | `[effects.self.modules]` | one key per module | The effects one module's own file may have. |
@@ -1858,6 +1858,7 @@ browser. The default folder is `<name>-web`:
 | `nomi.js` | An ES module: the loader, with its `run` and `load` functions. |
 | `nomi.d.ts` | TypeScript declarations for `nomi.js` ([From a page](#from-a-page)). |
 | `index.html` | A page that runs `main`, with an output pane and an input line. A program that draws (std::canvas) also gets a canvas above the output and a Stop button. |
+| `locales/<tag>.nomil` | For a program that lists its locales, one file per listed locale that `[i18n].web_embedded` leaves out ([Locales in the browser](#locales-in-the-browser)). |
 
 The page needs a server: `python3 -m http.server -d hello-web` serves one
 locally. A program that uses `std::compiler` is refused. Serve `app.wasm` as `Content-Type: application/wasm`, compressed
@@ -1894,6 +1895,8 @@ const { exitCode, fatal } = await run("./app.wasm", {
   stdin: "all of it\n",
   timeoutMs: 10_000,       // default: none
   signal: controller.signal,
+  // where Locale.load fetches <tag>.nomil; default beside app.wasm
+  locales: "./locales/",
   // the program's files, string or Uint8Array; default none
   files: { "data/prices.csv": csvText },
   // a <canvas> the program draws on, and a signal that closes it
@@ -2010,9 +2013,18 @@ every locale.
 
 #### Locales in the browser
 
-`app.wasm` carries every locale the program lists, whatever
-`[i18n].web_embedded` names, so [`Locale.load`](/reference/locale/#localeload)
-fetches nothing and returns at once, as it does in every other build.
+A site may offer many locales while each reader reads one, so `nomi build
+--web` puts in `app.wasm` only the locales `[i18n].web_embedded` names (the
+source locale unless it says otherwise), and writes each other listed
+locale to `locales/<tag>.nomil` beside it. The file holds the parts of the
+locale's data that the program reads, and the program's translations.
+
+A program shows a page in such a locale only after
+[`Locale.load`](/reference/locale/#localeload) has fetched its file, once
+for each run. Anywhere but a browser build, `Locale.load` returns at once.
+A program that formats no number, list or phrase has every listed locale
+in `app.wasm` and no `locales/` folder. A build removes the locale files
+an earlier build left in the folder.
 
 ## Embedding
 
@@ -2037,8 +2049,8 @@ game = await nomi.call("guess", game, "e");
 ```
 
 - `load(url, options)` starts the program in its own worker and runs its
-  `main` first when it has one. It takes `stdout` and `stderr` as `run`
-  does ([Running it from a page](#running-it-from-a-page)).
+  `main` first when it has one. It takes `args`, `env`, `stdout`, `stderr` and
+  `locales` as `run` does ([Running it from a page](#running-it-from-a-page)).
 - `call(name, ...args)` encodes the arguments as JSON, runs the function,
   and resolves with its decoded result. Calls run one at a time, on the
   one program, so a `once` value an earlier call forced is not computed

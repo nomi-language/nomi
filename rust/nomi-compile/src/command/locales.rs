@@ -7,14 +7,22 @@
 //! a program that calls it nowhere else has the currencies of its literals
 //! alone. A `Money` literal names its currency after its amount. The fields of
 //! a date, `DateFields"yMMMd"`, are of literals in the same way.
+//!
+//! [`split`] leaves some of the locales out of the image of a page.
 
-use std::collections::{BTreeSet, HashSet};
+use std::collections::{BTreeMap, BTreeSet, HashSet};
 
+use nomi_cache::hex;
 use nomi_image::{
     CalleeForm, ConstKind, Func, Image, Instr, MakeKind, RefKind, Symbol, SymbolId, Temp,
 };
-use nomi_locale::{Parts, Selection};
+use nomi_locale::{locale_fallbacks, Parts, Selection};
+use nomi_phrase::{split_noun, split_phrase};
+use nomi_project::Manifest;
 use nomi_vm::phrase_tables;
+
+use crate::std::{locale_data, locales_of_a_file, locales_read};
+use crate::Compiled;
 
 const FORMATS_MONEY: &str = "money/format.money_format_raw";
 /// What `Money.format` reads only to write a currency's name.
@@ -62,6 +70,70 @@ pub(super) fn read_by(image: &Image, called: &BTreeSet<&str>) -> Selection {
         currencies: has_amounts.then(|| currency_literals(image)).flatten(),
         parts,
     }
+}
+
+/// Leaves out of the program in `made`, which reads what `of` says, the texts of
+/// the locales that its package lists and does not embed in a page's module, and
+/// answers the data that its image is to carry. The files of those locales go
+/// into `made` (`BuildWebImage` in vmhost/webimage.go).
+pub(super) fn split(made: &mut Compiled, manifest: Option<&Manifest>, of: &Selection) -> Vec<u8> {
+    let carried = manifest.and_then(Manifest::carried_locales);
+    let mut remote = carried.unwrap_or_default();
+    let embedded = manifest.and_then(Manifest::web_locales);
+    remote.retain(|x| embedded.iter().all(|all| !all.contains(x)));
+    if remote.is_empty() || !of.parts.has_files() {
+        return locales_read(manifest, &[], of);
+    }
+    let texts = split_tables(&mut made.image, &remote);
+    let mut image = locales_read(manifest, &remote, of);
+    let files = remote.iter().map(|tag| {
+        // Those above it come with it, so that it is written as it is with all
+        // of them in the image.
+        let mut chain = locale_fallbacks(locale_data(), tag);
+        chain.retain(|x| remote.contains(x));
+        let mut file = locales_of_a_file(&chain, of);
+        for tag in &chain {
+            if let Some(texts) = texts.get(tag) {
+                file.extend(format!("locale\t{tag}\n{texts}").as_bytes());
+            }
+        }
+        (tag.clone(), file)
+    });
+    let mut files: Vec<_> = files.collect();
+    // A file of another build may have other texts, or lack a part.
+    let mut whole = [&nomi_image::encode(&made.image)[..], &image].concat();
+    for (tag, file) in &files {
+        whole.extend([tag.as_bytes(), file].concat());
+    }
+    let build = hex(&nomi_crypto::sha256(&whole)[..8]);
+    for bundle in files.iter_mut().map(|x| &mut x.1).chain([&mut image]) {
+        bundle.extend(format!("build\t{build}\n").as_bytes());
+    }
+    made.locale_files = files;
+    image
+}
+
+/// Takes the texts in the locales of `remote` out of the tables of an image, and
+/// answers them as records of each locale.
+fn split_tables(image: &mut Image, remote: &[String]) -> BTreeMap<String, String> {
+    let mut texts = BTreeMap::new();
+    let mut left = BTreeMap::new();
+    let [phrases, nouns] = phrase_tables(image);
+    let mut take = |table: &str, rest: Option<String>| {
+        left.extend(rest.map(|rest| (table.as_bytes().to_vec(), rest)));
+    };
+    for table in phrases {
+        take(table, split_phrase(table, remote, &mut texts));
+    }
+    for table in nouns {
+        take(table, split_noun(table, remote, &mut texts));
+    }
+    for string in &mut image.strings {
+        if let Some(rest) = left.remove(&**string) {
+            *string = rest.into_bytes().into();
+        }
+    }
+    texts
 }
 
 /// Functions that make a value of a text, and the handlers of the literals that

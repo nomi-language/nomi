@@ -176,11 +176,12 @@ class Clock {
 const NOTHING = { open: true, keys: [], keysPressed: [], x: 0, y: 0, down: false, pressed: false, controllers: [] };
 
 /** A picture's program and its display. Its `page` is told what it shows and
- * that it is over (`done`). A page that has them is told three things more:
+ * that it is over (`done`). A page that has them is told four things more:
  * `wrote`, each text as it is written, with 1 for the standard output and 2
  * for the standard error, which is not in `done` then; `staged`, the size of
- * each new stage; and `reads`, that the program waits for standard input, with
- * what goes on with it. */
+ * each new stage; `reads`, that the program waits for standard input, with
+ * what goes on with it; and `fetches`, the locales whose files it waits for,
+ * with the same. */
 class Picture {
   held = new Set();
   struck = new Set();
@@ -413,6 +414,7 @@ class Picture {
       return null;
     }
     if (ran.reads) this.page.reads(() => this.step(null));
+    if (ran.fetches?.length) this.page.fetches(ran.fetches, () => this.step(null));
     if (ran.waits && !this.isAsking) {
       this.isAsking = true;
       if (++this.asked === TICKS + 1) this.later = this.shown;

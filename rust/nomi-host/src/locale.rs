@@ -48,7 +48,6 @@ pub(crate) fn localized(name: &str) -> Option<Localized> {
         "locale.locale_fallbacks" => |d, a| one(a, |tag: &str| locale::locale_fallbacks(d, tag)),
         "locale.locale_available" => |d, a| none(a, locale::locale_available(d)),
         "locale.locale_loaded_raw" => |d, a| none(a, locale::locale_loaded_raw(d)),
-        "locale.locale_load_raw" => |d, a| one(a, |tag: &str| locale::locale_load_raw(d, tag)),
 
         "phrase/format.format_raw" => |d, a| {
             seven(

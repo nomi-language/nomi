@@ -4,7 +4,7 @@
 use std::path::Path;
 use std::sync::LazyLock;
 
-use nomi_locale::{locale_available, Data, Selection};
+use nomi_locale::{locale_available, Carried, Data, Selection};
 
 use crate::json::Json;
 
@@ -41,16 +41,45 @@ fn lists(line: &Json) -> Option<(Vec<String>, String)> {
 
 /// The data that a build of the program of a line carries, which reads what
 /// `of` says. There is none for a line that has the data itself.
+#[allow(dead_code)]
 pub fn built(line: &Json, of: &Selection) -> Option<Data> {
     static UNLISTED: LazyLock<Data> = LazyLock::new(|| every(&CLDR[..2]));
     if line.get("bundle").is_some() {
         return None;
     }
     let bundle = match lists(line) {
-        Some((locales, source)) => LISTED.cut(Some((&locales, &source)), of),
-        None => UNLISTED.cut(None, of),
+        Some((locales, source)) => {
+            let listed = Carried::Listed {
+                locales: &locales,
+                source: &source,
+                remote: &[],
+            };
+            LISTED.cut(listed, of)
+        }
+        None => UNLISTED.cut(Carried::Every, of),
     };
     Some(Data::decode(&bundle).expect("a bundle"))
+}
+
+/// The data of the same program in a browser, built with only its source
+/// locale's records in the image, once it has loaded the file of each other
+/// locale. There is none for a line that lists no locales.
+#[allow(dead_code)]
+pub fn loaded(line: &Json, of: &Selection) -> Option<Data> {
+    let (locales, source) = lists(line)?;
+    let remote = locales.iter().filter(|x| **x != source);
+    let remote: Vec<String> = remote.filter(|_| of.parts.has_files()).cloned().collect();
+    let listed = Carried::Listed {
+        locales: &locales,
+        source: &source,
+        remote: &remote,
+    };
+    let mut data = Data::decode(&LISTED.cut(listed, of)).expect("a bundle");
+    for tag in &remote {
+        let file = LISTED.cut(Carried::File(std::slice::from_ref(tag)), of);
+        data = data.with_file(tag, &file).expect("a locale's file");
+    }
+    Some(data)
 }
 
 /// The data of the program that a line describes: the `bundle` of its image,

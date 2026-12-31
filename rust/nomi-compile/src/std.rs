@@ -4,7 +4,7 @@
 use std::sync::{Arc, LazyLock};
 
 use nomi_check::source::Sources;
-use nomi_locale::{Data, Selection};
+use nomi_locale::{Carried, Data, Selection};
 use nomi_project::Manifest;
 
 /// Each module of std, with its text.
@@ -49,24 +49,43 @@ const COLLATION: &[u8] = include_bytes!("../../nomi-locale/data/collation-cjk.cl
 /// locales that it lists reach, or every locale's when it lists none.
 pub fn locales_of(manifest: Option<&Manifest>) -> Vec<u8> {
     match manifest.and_then(Manifest::carried_locales) {
-        Some(_) => locales_read(manifest, &Selection::WHOLE),
+        Some(_) => locales_read(manifest, &[], &Selection::WHOLE),
         None => every_locale(),
     }
 }
 
-/// The part of [`locales_of`] that a program reads which reads what `of` says.
-pub fn locales_read(manifest: Option<&Manifest>, of: &Selection) -> Vec<u8> {
+/// Every locale's data, with the tables that only a program that lists locales
+/// carries.
+fn listed_data() -> &'static Data {
     static ALL: LazyLock<Data> = LazyLock::new(|| {
         let mut data = Data::decode(&every_locale()).unwrap_or_default();
         // The bundle is this repository's own, as the others are.
         let _ = data.read(COLLATION);
         data
     });
+    &ALL
+}
+
+/// The part of [`locales_of`] that a program reads which reads what `of` says,
+/// without that of the `remote` locales, which are in files.
+pub fn locales_read(manifest: Option<&Manifest>, remote: &[String], of: &Selection) -> Vec<u8> {
     let listed = manifest.and_then(|x| Some((x.carried_locales()?, &x.source_locale)));
     match listed {
-        Some((locales, source)) => ALL.cut(Some((&locales, source)), of),
-        None => locale_data().cut(None, of),
+        Some((locales, source)) => {
+            let listed = Carried::Listed {
+                locales: &locales,
+                source,
+                remote,
+            };
+            listed_data().cut(listed, of)
+        }
+        None => locale_data().cut(Carried::Every, of),
     }
+}
+
+/// The same part of the data of `locales`, as a file of a browser build has it.
+pub fn locales_of_a_file(locales: &[String], of: &Selection) -> Vec<u8> {
+    listed_data().cut(Carried::File(locales), of)
 }
 
 /// Every locale's data, read. None is missing: a test holds the reader to
@@ -163,9 +182,10 @@ mod tests {
         let names = std.filter_map(|x| x.split('\t').next());
         let mut count = 0;
         for name in names {
-            // The one that acts on a run, too, is not `Localized`.
+            // Those that act on a run, too, are not `Localized`.
             let reads = matches!(nomi_host::find(name), Some(HostFn::Localized(_)));
-            let reads = reads || name == "phrase/format.load_raw";
+            let act = ["phrase/format.load_raw", "locale.locale_load_raw"];
+            let reads = reads || act.contains(&name);
             assert_eq!(!Parts::read_by(name).is_empty(), reads, "{name}");
             count += usize::from(reads);
         }

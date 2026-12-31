@@ -1,6 +1,7 @@
 //! Writing a phrase and a noun in a locale (internal/mf2, format.go, and
 //! internal/stdphraseformat).
 
+use std::borrow::Cow;
 use std::collections::BTreeMap;
 
 use nomi_locale::{
@@ -86,9 +87,9 @@ pub fn format_raw<S: AsRef<str>>(
     };
     let translated = chain.iter().find_map(|tag| {
         let mut loaded = catalogs.iter().filter(|catalog| catalog.locale == *tag);
-        let read = |text: &String| Message::read(text).ok();
+        let read = |text: &str| Message::read(text).ok();
         let found = loaded.find_map(|catalog| read(catalog.phrases.get(&table.name)?));
-        let message = found.or_else(|| read(table.texts.get(tag)?))?;
+        let message = found.or_else(|| read(&table.text(data, tag)?))?;
         Some((tag.as_str(), message))
     });
     let source = || {
@@ -420,7 +421,7 @@ impl<'a> Writer<'a> {
 
     /// The noun of a table in the locale of the text, and that locale: the
     /// nearest of its fallbacks that translates the noun, or the source.
-    fn noun_at<'n>(&self, noun: &'n NounTable) -> (String, Option<&'n NounForms>)
+    fn noun_at<'n>(&self, noun: &'n NounTable) -> (String, Option<Cow<'n, NounForms>>)
     where
         'a: 'n,
     {
@@ -430,12 +431,14 @@ impl<'a> Writer<'a> {
         };
         for tag in chain.into_iter().take_while(|tag| *tag != noun.source) {
             let loaded = self.catalogs.iter().filter(|catalog| catalog.locale == tag);
-            let found = loaded.filter_map(|catalog| catalog.nouns.get(&noun.name));
-            if let Some(forms) = found.chain(noun.nouns.get(&tag)).next() {
+            let mut found = loaded.filter_map(|catalog| catalog.nouns.get(&noun.name));
+            let found = found.next().map(Cow::Borrowed);
+            if let Some(forms) = found.or_else(|| noun.forms(self.data, &tag)) {
                 return (tag, Some(forms));
             }
         }
-        (noun.source.clone(), noun.nouns.get(&noun.source))
+        let source = noun.nouns.get(&noun.source).map(Cow::Borrowed);
+        (noun.source.clone(), source)
     }
 
     fn gender(&self, table: &str) -> Option<String> {
@@ -451,9 +454,10 @@ impl<'a> Writer<'a> {
             return FALLBACK.to_string();
         };
         let near = self.noun_at(&noun);
-        let source = (noun.source.clone(), noun.nouns.get(&noun.source));
+        let source = noun.nouns.get(&noun.source).map(Cow::Borrowed);
+        let source = (noun.source.clone(), source);
         for (locale, forms) in [near, source] {
-            let form = |case| Message::read(forms?.forms.get(case)?).ok();
+            let form = |case| Message::read(forms.as_ref()?.forms.get(case)?).ok();
             let Some(message) = form(case).or_else(|| form(NOMINATIVE)) else {
                 continue;
             };

@@ -18,6 +18,7 @@ use nomi_syntax::ast::{FuncDef, NodeKind};
 use nomi_syntax::token::Pos;
 
 use super::files::shown;
+use super::locales::split;
 use super::{say, Standard};
 use crate::cases::{listed, Place};
 use crate::effects::{names, Held};
@@ -156,6 +157,8 @@ pub enum For<'a> {
     Build,
     /// A build for a host that calls what the program exports.
     Calls,
+    /// One for a page, which fetches locales too.
+    Page,
     /// What `nomi effects` tells of. The lists stop nothing, and what the
     /// program reaches is added to this.
     Effects(&'a mut Reach),
@@ -207,13 +210,14 @@ impl Checked {
         // Whether a build writes the image, and whether for a host to call.
         let (is_built, is_called) = match what {
             For::Build => (true, false),
-            For::Calls => (true, true),
+            For::Calls | For::Page => (true, true),
             _ => (false, false),
         };
+        let is_for_a_page = matches!(what, For::Page);
         let image = &whole.made.image;
         let needs = match &what {
             For::Run | For::Build => Needs::Main,
-            For::Calls => Needs::Calls,
+            For::Calls | For::Page => Needs::Calls,
             For::Tests(_) => Needs::Tests,
             For::Check | For::Effects(_) => Needs::Whole,
         };
@@ -222,7 +226,7 @@ impl Checked {
             (Some(held), For::Check) => held.refused_by_check(&whole),
             (Some(held), For::Run) => held.refused_by_run(image),
             (Some(held), For::Tests(is_taken)) => held.refused_by_tests(image, is_taken),
-            (Some(held), For::Build | For::Calls) => held.refused_by_build(image),
+            (Some(held), For::Build | For::Calls | For::Page) => held.refused_by_build(image),
             (Some(held), For::Effects(reach)) => {
                 held.add_to(reach, &whole);
                 Vec::new()
@@ -236,9 +240,11 @@ impl Checked {
         if matches!(needs, Needs::Main | Needs::Calls) && !missing.is_empty() {
             return Err(unlowered(missing));
         }
-        let locales = match is_built {
-            true => crate::std::locales_read(manifest, &cut(&mut made, is_called)?),
-            false => crate::std::locales_of(manifest),
+        let read = is_built.then(|| cut(&mut made, is_called)).transpose()?;
+        let locales = match read {
+            Some(read) if is_for_a_page => split(&mut made, manifest, &read),
+            Some(read) => crate::std::locales_read(manifest, &[], &read),
+            None => crate::std::locales_of(manifest),
         };
         if !locales.is_empty() {
             made.carry(locales);

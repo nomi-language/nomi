@@ -24,6 +24,16 @@ pub(crate) struct Collators {
     made: Mutex<HashMap<String, Arc<Collator>>>,
 }
 
+/// Those of data that has more locales, whose text may not order as before.
+impl Clone for Collators {
+    fn clone(&self) -> Collators {
+        Collators {
+            root: self.root.clone(),
+            made: Mutex::default(),
+        }
+    }
+}
+
 #[derive(Debug)]
 struct Collator {
     root: Arc<Root>,

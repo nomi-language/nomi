@@ -178,8 +178,10 @@ mod tests {
 
     #[test]
     fn a_display_is_open_for_its_ticks() {
-        let mut caller = Caller::default();
-        caller.display = Some(Display::idle(2));
+        let mut caller = Caller {
+            display: Some(Display::idle(2)),
+            ..Caller::default()
+        };
         let mut open = || shown(&caller.call("canvas/host.next_input", &[]));
         let closed = "(false, [], [], 0, 0, false, false, [])";
         let idle = closed.replacen("false", "true", 1);

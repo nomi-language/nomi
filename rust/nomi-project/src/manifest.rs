@@ -36,7 +36,8 @@ pub struct Manifest {
     pub source_locale: String,
     /// The directory of the catalogs, from the package's root.
     pub catalogs: String,
-    /// The locales that a browser build has in its module.
+    /// The locales that a browser build has in its module
+    /// ([`Manifest::web_locales`]).
     pub web_embedded: Option<Vec<String>>,
     /// The currencies of the package's own, `PTS:0`.
     pub custom_currencies: Vec<String>,
@@ -149,6 +150,14 @@ impl Manifest {
     pub fn carried_locales(&self) -> Option<Vec<String>> {
         let whole = self.locales.as_ref()?;
         Some([&whole[..], &self.partial_locales[..]].concat())
+    }
+
+    /// Those of [`Manifest::carried_locales`] that a browser build has in its
+    /// module, the source locale when the package does not say. None is all.
+    pub fn web_locales(&self) -> Option<Vec<String>> {
+        self.locales.as_ref()?;
+        let own = || vec![self.source_locale.clone()];
+        Some(self.web_embedded.clone().unwrap_or_else(own))
     }
 
     /// Whether a run may start in `file`, a path from the package's root

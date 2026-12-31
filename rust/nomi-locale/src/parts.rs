@@ -37,6 +37,12 @@ impl Parts {
     /// How a locale orders text.
     pub const COLLATION: Parts = Parts(1 << 14);
     pub const ALL: Parts = Parts((1 << 15) - 1);
+    /// Those that have no record in a locale's section.
+    pub(crate) const OF_NO_LOCALE: Parts = Parts::PARENTS
+        .and(Parts::LISTED_PARENTS)
+        .and(Parts::PLURALS)
+        .and(Parts::AVAILABLE)
+        .and(Parts::CURRENCY_CODES);
     /// Those that a locale's section has records of.
     pub(crate) const OF_A_LOCALE: Parts = Parts::NUMBERS
         .and(Parts::LISTS)
@@ -96,6 +102,13 @@ impl Parts {
 
     pub fn is_empty(self) -> bool {
         self.0 == 0
+    }
+
+    /// Whether a build for a browser writes the records of a locale that it does
+    /// not embed to a file. A program that writes no number, no list and no
+    /// phrase, which may have numbers, has them all in its image.
+    pub fn has_files(self) -> bool {
+        self.has(Parts::NUMBERS | Parts::LISTS)
     }
 
     /// Whether some of `parts` are among these.

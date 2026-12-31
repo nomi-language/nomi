@@ -21,6 +21,23 @@ pub struct Selection {
     pub currencies: Option<Vec<String>>,
 }
 
+/// The locales that a bundle is of.
+#[derive(Clone, Copy, Debug)]
+pub enum Carried<'a> {
+    /// Every one. The program lists none and may read any.
+    Every,
+    /// Those that a program lists.
+    Listed {
+        locales: &'a [String],
+        /// The program's own.
+        source: &'a str,
+        /// Those of a browser build whose records are in files.
+        remote: &'a [String],
+    },
+    /// Those of one of these files.
+    File(&'a [String]),
+}
+
 impl Selection {
     /// All of it.
     pub const WHOLE: Selection = Selection {
@@ -29,10 +46,10 @@ impl Selection {
         currencies: None,
     };
 
-    /// Whether the record of this key is read.
-    fn takes(&self, key: &str) -> bool {
+    /// Whether the record of this key is read, and is of one of `parts`.
+    fn takes(&self, key: &str, parts: Parts) -> bool {
         let (kind, rest) = key.split_once('\t').unwrap_or((key, ""));
-        let is_read = shape(kind).is_some_and(|(.., part)| self.parts.has(part));
+        let is_read = shape(kind).is_some_and(|(.., part)| parts.has(part));
         let is_of_one = matches!(
             kind,
             "currency-symbol" | "currency-narrow" | "currency-names"
@@ -52,24 +69,44 @@ impl Data {
     /// The bundle of a program that lists `locales`, whose own is `source`, with
     /// all of the data that they reach.
     pub fn select(&self, locales: &[String], source: &str) -> Vec<u8> {
-        self.cut(Some((locales, source)), &Selection::WHOLE)
+        let listed = Carried::Listed {
+            locales,
+            source,
+            remote: &[],
+        };
+        self.cut(listed, &Selection::WHOLE)
     }
 
-    /// The bundle of a program that reads what `of` says. It lists the locales
-    /// that `listed` has, whose own is the source that comes with them, or it
-    /// lists none and may read any.
+    /// The bundle of the locales that `carried` says, for a program that reads
+    /// what `of` says.
     ///
     /// The section of a listed locale holds every record that it reaches, so it
     /// needs no other beside it, and root's follows them. A program that lists
     /// none has each section as it is. A section says that the program has the
     /// locale, so one is there for plural rules or for the locales' names, with
     /// no record.
-    pub fn cut(&self, listed: Option<(&[String], &str)>, of: &Selection) -> Vec<u8> {
-        let parts = of.parts;
+    ///
+    /// The image has the genders and the cases of a locale whose records are in
+    /// a file, since `Catalog.load` checks a catalog in any locale that is
+    /// listed. The file has what else its locales read, and not root's records
+    /// or those of no locale, which are the image's.
+    pub fn cut(&self, carried: Carried, of: &Selection) -> Vec<u8> {
         let mut out = Vec::new();
-        if parts.is_empty() {
+        if of.parts.is_empty() {
             return out;
         }
+        let parts = match carried {
+            Carried::File(_) => of.parts.without(Parts::OF_NO_LOCALE),
+            _ => of.parts,
+        };
+        let (listed, remote) = match carried {
+            Carried::Listed {
+                locales,
+                source,
+                remote,
+            } => (Some((locales, source)), remote),
+            _ => (None, &[][..]),
+        };
         let mut line = |fields: &[&str]| {
             out.extend(fields.join("\t").as_bytes());
             out.push(b'\n');
@@ -83,6 +120,9 @@ impl Data {
             }
             if parts.has(Parts::AVAILABLE) {
                 line(&["available", &locales.join(",")]);
+            }
+            if !remote.is_empty() {
+                line(&["remote", &remote.join(",")]);
             }
         }
         if parts.has(Parts::PARENTS | Parts::LISTED_PARENTS) {
@@ -140,7 +180,7 @@ impl Data {
             out.extend(table);
             out.push(b'\n');
         };
-        if parts.has(Parts::COLLATION) {
+        if parts.has(Parts::COLLATION) && !matches!(carried, Carried::File(_)) {
             for (tag, parent) in &self.collation_parents {
                 line(&["collation-parent", tag, parent]);
             }
@@ -152,19 +192,25 @@ impl Data {
             return out;
         }
         let mut systems = BTreeSet::new();
-        let tags: Vec<&String> = match listed {
-            Some((locales, _)) => locales.iter().collect(),
-            None => self.locales().filter(|x| *x != ROOT).collect(),
+        let tags: Vec<&String> = match carried {
+            Carried::Listed { locales, .. } | Carried::File(locales) => locales.iter().collect(),
+            Carried::Every => self.locales().filter(|x| *x != ROOT).collect(),
         };
         let tags = tags.into_iter().map(String::as_str);
-        let root = Some(ROOT).filter(|_| !tags.clone().any(|x| x == ROOT));
-        for tag in tags.chain(root) {
+        let has_root = matches!(carried, Carried::File(_)) || tags.clone().any(|x| x == ROOT);
+        for tag in tags.chain(Some(ROOT).filter(|_| !has_root)) {
             out.extend(format!("locale\t{tag}\n").as_bytes());
-            let mut held = match listed {
-                Some(_) => self.reached(tag),
-                None => all_of(&Records::own(self, tag)),
+            let mut held = match carried {
+                Carried::Every => all_of(&Records::own(self, tag)),
+                _ => self.reached(tag),
             };
-            held.retain(|key, _| of.takes(key));
+            let elsewhere = match carried {
+                Carried::File(_) => Parts::GRAMMAR,
+                _ if remote.iter().any(|x| x == tag) => Parts::ALL.without(Parts::GRAMMAR),
+                _ => Parts::default(),
+            };
+            let parts = parts.without(elsewhere);
+            held.retain(|key, _| of.takes(key, parts));
             for (key, held) in held {
                 systems.extend(key.strip_prefix("symbols\t").map(String::from));
                 match held {

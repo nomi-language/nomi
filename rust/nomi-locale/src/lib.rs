@@ -47,6 +47,12 @@
 //! run each function with its parts alone. A function that reads another record
 //! gets its part there, or a built program would write something else than
 //! `nomi run` does.
+//!
+//! A build for a browser leaves the records of some of the locales that a
+//! program lists out of its image, in files of their own ([`Carried`]). Each has
+//! the parts that the image has. Until [`Data::with_file`] adds a locale's, the
+//! locale is one that the program does not carry. [`not_loaded`] says which file
+//! `Locale.load` needs next.
 
 mod calendar;
 pub mod collation;
@@ -76,13 +82,13 @@ pub use collator::{
     collator_compare_raw, collator_inspect_raw, collator_new_raw, collator_sort_key_raw,
 };
 pub use currency::{currency_check, currency_digits_of, custom_currency_problem};
-pub use data::{Data, Records, FORMAT_VERSION};
+pub use data::{is_file, Data, Records, FORMAT_VERSION};
 pub use dateparse::{date_parse_style, time_parse_style};
 pub use list::{duration_format_raw, join_list_raw, relative_format_raw};
 pub use locale::{
     grammar, likely_language, likely_script, listed, locale_available, locale_fallbacks,
-    locale_from_posix_raw, locale_language, locale_load_raw, locale_loaded_raw, locale_negotiate,
-    locale_parse_raw, locale_region, locale_script, Grammar, LocaleAttempt,
+    locale_from_posix_raw, locale_language, locale_loaded_raw, locale_negotiate, locale_parse_raw,
+    locale_region, locale_script, not_loaded, Grammar, LocaleAttempt,
 };
 pub use money::{money_format_raw, money_parse_raw};
 pub use number::{
@@ -98,5 +104,5 @@ pub use read::{
     decimal_parse_in, decimal_parse_percent_in, float_parse_in, float_parse_percent_in,
     int_parse_in, NumberParseError,
 };
-pub use select::Selection;
+pub use select::{Carried, Selection};
 pub use skeleton::{pieces, NoPattern, Part, Piece};
