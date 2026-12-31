@@ -4,8 +4,7 @@ These are behaviors of an earlier engine of Nomi, written in Go ("the Go engine"
 below), and of the Go libraries it used, that were wrong. An entry that says what
 the Rust engine does instead is one that the Rust engine deliberately does not
 copy. In every other the Rust code is wrong in the same way, since the recorded
-output has that behavior, and the entry says what the right one is. The Go files
-an entry names are in the repository's history alone.
+output has that behavior, and the entry says what the right one is.
 
 Fix an entry together with the records that it moves, then delete it.
 
@@ -18,9 +17,9 @@ Fix an entry together with the records that it moves, then delete it.
   refuses it as unsupported. It should answer the body as `Bytes`, which
   changes the signature in `std/http/host.nomi`.
 - **An error names a file of the compiler.** `Router.new` says of two patterns
-  that conflict where each was registered: a path and a line of
-  `internal/stdhttp` on the machine that built `nomi`. The Rust engine leaves
-  that out, and is not to have it.
+  that conflict where each was registered: a path and a line of the engine's own
+  source on the machine that built `nomi`. The Rust engine leaves that out, and
+  is not to have it.
 - **Which conflict `Router.new` names can change from run to run**, when a
   pattern of wildcards alone conflicts with several (`net/http` goes through a
   Go map). The Rust engine names the first registered.
@@ -31,11 +30,11 @@ Fix an entry together with the records that it moves, then delete it.
 - **A cookie with a great `Max-Age` may be over at once.** `cookiejar` counts
   its age in nanoseconds of 64 bits, which wrap around past 292 years. Such a
   cookie should be kept.
-- **An error of a redirect names the first address.** When a redirect leads to
-  a URL the client cannot use, or to a server it cannot reach, `InvalidUrl` and
+- **An error of a redirect names the first address.** When a redirect leads to a
+  URL the client cannot use, or to a server it cannot reach, `InvalidUrl` and
   `Connect` name the URL the program asked for, beside the reason the other one
-  failed. They should name the one that failed. `errorParts` in
-  `internal/stdhttp/client.go` reads the program's request.
+  failed. They should name the one that failed. The client makes the error of
+  the request that the program made.
 - **A form's part in quoted-printable** with a line of over 4096 bytes is
   refused with `bufio: buffer full`. A part without a name should be skipped,
   and when its quoted-printable is bad Go goes on reading from the middle of it.
@@ -57,14 +56,13 @@ Fix an entry together with the records that it moves, then delete it.
   both engines have it.
 - **The answer to a request can be lost at SIGTERM.** The process exits when the
   tasks of the program's scope have ended, which is before `net/http` has
-  written what the last of them answered (`InstallShutdownSignals`,
-  `rt/shutdown.go`). The Rust engine sends it (`sockets/server.rs` of
-  `nomi-cli/tests`).
+  written what the last of them answered. The Rust engine sends it
+  (`sockets/server.rs` of `nomi-cli/tests`).
 - **A cancel does not end a read of another task's connection.** Go closes a
-  connection when the task that opened it is canceled (`connWith`,
-  `internal/stdhttp/netconn.go`), so a canceled task that reads a connection
-  its parent opened goes on, and so does the block that waits for it. The Rust
-  engine ends the wait (`sockets/scheduling.rs`).
+  connection when the task that opened it is canceled, and no other, so a
+  canceled task that reads a connection its parent opened goes on, and so does
+  the block that waits for it. The Rust engine ends the wait
+  (`sockets/scheduling.rs`).
 - **A client that was not told to go on holds up the server.** After a 417, or an
   answer to a request with `Expect: 100-continue` whose body no handler read,
   `net/http` waits for the body before it closes the connection. A client that
@@ -196,11 +194,10 @@ Fix an entry together with the records that it moves, then delete it.
   nothing it cuts and answers `1.5`. A huge lower bound is a fault there.
 - **A built program that parses its date fields in a lambda writes the wrong
   pattern.** A build leaves out the formats of a locale when every skeleton is a
-  literal's. `SkeletonLiterals` (`internal/vm`) looks for a call of
-  `DateFields.parse` in the functions with a name alone, so with the call in a
-  lambda the image has no formats, and `yMMMEd` in French is
-  `2026 janv. 5 lun.`. `nomi run` writes `lun. 5 janv. 2026`, and so does a
-  program that the Rust command builds.
+  literal's. It looks for a call of `DateFields.parse` in the functions with a
+  name alone, so with the call in a lambda the image has no formats, and
+  `yMMMEd` in French is `2026 janv. 5 lun.`. `nomi run` writes `lun. 5 janv.
+  2026`, and so does a program that the Rust command builds.
 
 ## Phrases (`nomi-phrase`)
 
@@ -286,10 +283,10 @@ Fix an entry together with the records that it moves, then delete it.
   only the assertion. (In the Go runner; check the Rust runner when fixing.)
 - **`stdlib.expect` leaves out what a module's tests print to standard error**,
   such as the trap that the example of `Actor.send` causes on purpose. The Go
-  harness gives the runner a writer for it, and `openTests` in
-  `internal/vmcmd` drops that for a module of std, so the text goes to the
-  test binary's own standard error. The Rust harness
-  (`rust/nomi-cli/tests/expect`) leaves it out too. The records should have it.
+  harness gives the runner a writer for it, which the runner drops for a module
+  of std, so the text goes to the test binary's own standard error. The Rust
+  harness (`rust/nomi-cli/tests/expect`) leaves it out too. The records should
+  have it.
 
 ## Programs that run programs (`nomi-compile`)
 
@@ -367,22 +364,20 @@ Fix an entry together with the records that it moves, then delete it.
   The path of an import after `std::` is completed as `std::http/testing` too.
   It should be `testing` after an import, and `http::testing` in a path.
 - **The link of `std::http::testing` opens `std/testing.nomi`,** as does that of
-  each `testing` module of std. `importLinkTarget`
-  (`internal/lsp/document_link.go`) looks a module up by one segment of the
+  each `testing` module of std. A link looks a module up by one segment of the
   path. It should look up the whole path, `http/testing`.
 
 - **A catalog's completion names the wrong numbers for some plural keys.** The
   numbers beside a category are looked for up to 1000 and by the rules for
   counting. French `many`, which 1000000 is, says `fractions`, and so does the
-  `two` of an English `select=ordinal`, which 2 is. `pluralExamples`
-  (`internal/lsp/catalogs.go`) should look where the check of a `.match` does,
-  by the rules that the selector chooses with.
-- **An error that only the lowered program has hides its other places
-  from some editors.** One that does not read `relatedInformation` gets the
-  places of a checker's error as `note:` lines, and those of an `[effects]`
-  error in the field that it does not read. They should be lines too.
-  (`publishDiagnostics` in `internal/lsp/diagnostics.go` adds the lowering's
-  errors after it folds the others.)
+  `two` of an English `select=ordinal`, which 2 is. The completion should look
+  where the check of a `.match` does, by the rules that the selector chooses
+  with.
+- **An error that only the lowered program has hides its other places from some
+  editors.** One that does not read `relatedInformation` gets the places of a
+  checker's error as `note:` lines, and those of an `[effects]` error in the
+  field that it does not read. They should be lines too. (The server adds the
+  lowering's errors after it folds the others.)
 
 It answers these rightly, and `rust/nomi-lsp/tests/differs.txt` has the reasons
 for which its answers differ from the export:
@@ -436,20 +431,19 @@ for which its answers differ from the export:
 - **The literals offered for a type leave out those in the doc of the first
   function in its body.**
 - **Accepting a completion may leave a `}` behind.** Where the file imports from
-  a module with its names on lines of their own, `sqlkit.{` to `}`, the edit that
-  adds to that import ends at the last name, and the text no longer parses.
-  `statementBounds` (`internal/lsp/code_action.go`) looks for the `}` on the
-  line of that name alone. It should end after the `}` on a later line too.
+  a module with its names on lines of their own, `sqlkit.{` to `}`, the edit
+  that adds to that import ends at the last name, and the text no longer parses.
+  The search for the `}` is on the line of that name alone. It should end after
+  the `}` on a later line too.
 - **A completion says nothing of a variant whose enum the file does not name.**
   After `mode: .` it has `variant of RoundingMode` and no documentation. It
   should have what it has once the enum is imported.
 - **The documentation of a completion leaves out the impls of a type** in a text
   that does not check, and names the `OptionFrom` that a rule gives a type in
   some files and not in others.
-- **`compiler.format` is shown as something with effects.** Its row in
-  `internal/stdlibbindings` says that it is pure, and the lists treat it so. The
-  engine asks its own table first (`pureCrossing` in `internal/vm/evaluate.go`),
-  where a server's functions have no mark.
+- **`compiler.format` is shown as something with effects.** The table of std's
+  host functions says that it is pure, and the lists treat it so. The engine
+  asks another table of its own first, where a server's functions have no mark.
 - **An error that no line of a manifest has is said to be on its first,** in the
   open files that it stops: `nomi-workspace.toml:1: a workspace needs members`
   for a file with none. It should name the file alone.
@@ -461,9 +455,8 @@ for which its answers differ from the export:
   placed too far right. The export's projects have every file open and do not
   show it.
 - **Renaming a local also edits another file** of the project that has the same
-  name at the same line and column. `matchesIdentity`
-  (`internal/lsp/references.go`) takes a symbol with no file for one of any
-  file. Renaming the local at 27:23 of
+  name at the same line and column. The search takes a symbol with no file for
+  one of any file. Renaming the local at 27:23 of
   `tests/04-scalars-and-text/interpolate_display_value_test.nomi` edits 27:23 of
   `ints_test.nomi`. References answer the same way. A local belongs to its own
   file.
@@ -490,11 +483,10 @@ for which its answers differ from the export:
   re-exported function, and `Display.to_string(e)`, where definition leads to
   the impl. A call by an alias is marked with the length of the function's own
   name, and a phrase calls functions at lines that no file has.
-- **A hint names the wrong parameter.** `hintCall`
-  (`internal/lsp/inlay_hints.go`) counts the arguments as written. After a pipe
-  the first of them fills the second parameter and is shown the first one's
-  name, and a parameter with a default that is left out moves the names after
-  it. It should read where the checker placed each argument.
+- **A hint names the wrong parameter.** It counts the arguments as written.
+  After a pipe the first of them fills the second parameter and is shown the
+  first one's name, and a parameter with a default that is left out moves the
+  names after it. It should read where the checker placed each argument.
 - **A called parameter is shown the names of the function that has it.** In
   `fn apply(f: fn(Int) -> Int, x: Int)` the call `f(x)` is written `f(f: x)`.
   A function's type names no parameter, so there should be no hint.
@@ -514,9 +506,9 @@ for which its answers differ from the export:
   can be as long as another name. What `semanticTokens` does not find is
   colored as a variable. Some names after a dot, a parameter of a host function
   and a type parameter of a type have no token.
-- **The site marks no effects in a block that names a package of the tour.**
-  `blocks.reached` (`cmd/nomi-wasm/blocks.go`) reads the source without the
-  package's files, so the block does not load. (`nomi-web` marks them.)
+- **The site marks no effects in a block that names a package of the tour.** The
+  site reads the source of the block without the package's files, so the block
+  does not load. (`nomi-web` marks them.)
 - **A request from `std::http` stops the site's worker.** `nomiRun` holds the
   worker until the program ends, so the `fetch` that the request waits for
   never answers, and Go ends with `all goroutines are asleep - deadlock!`.
@@ -527,8 +519,8 @@ for which its answers differ from the export:
 
 It copies these:
 
-- **A file's new name leaves the imports inside a body.** `importEntries`
-  (`internal/lsp/file_rename.go`) reads the imports at the top of a file alone.
+- **A file's new name leaves the imports inside a body.** The rename reads the
+  imports at the top of a file alone.
 - **Without a `nomi.toml` a project is one directory.** References and renames
   asked for in `api/http.nomi` leave out `main.nomi` above it, which imports it.
   A rename then stops that file compiling. The root should be the folder that
@@ -571,8 +563,8 @@ No crate has a place for the rest yet:
   `fn` of some lambdas has the text of a declaration, and the `or` between two
   patterns that of the operator.
 - **The words `phrase` and `noun` have no general text:** the hover of one shows
-  the declaration, as that of its name does. `internal/hoverdoc` has a text for
-  each, and the declaration's comes first. (`nomi-hover` shows it.)
+  the declaration, as that of its name does. The table of the words has a text
+  for each, and the declaration's comes first. (`nomi-hover` shows it.)
 - **The parameter of a phrase has the phrase's own texts** below it, since the
   parameter's symbol has the function for its node. (`nomi-hover` shows them on
   the phrase.)
@@ -642,14 +634,14 @@ No crate has a place for the rest yet:
 - **`nomi effects --why` changes from one run to the next,** and so does the
   hover on an effect in a `nomi.toml`. Twelve runs of `nomi effects --why
   std::actors lib/sql/sqlite` printed six answers: the calls are the same, and
-  the way to one is another each time. It should be the same way each time.
-  The cause is `inOrder` (`internal/vm/reach.go`), which lists the reached
-  functions from a Go map and sorts them by position and then name with a sort
-  that is not stable. The instances of one generic function
-  (`taking_turn<T>` in `sqlite.nomi`) have the same of both, so they come in
-  any order, and `Reach.Why` keeps the first one's way to the call. The help of
-  a refused call changes in the same way. `nomi-effects` puts equal ones in the
-  order that the walk reached them, and its export has every way to such a call.
+  the way to one is another each time. It should be the same way each time. The
+  cause is the order of the reached functions, which are listed from a Go map
+  and sorted by position and then name with a sort that is not stable. The
+  instances of one generic function (`taking_turn<T>` in `sqlite.nomi`) have the
+  same of both, so they come in any order, and the first one's way to the call
+  is kept. The help of a refused call changes in the same way. `nomi-effects`
+  puts equal ones in the order that the walk reached them, and its export has
+  every way to such a call.
 - **Two dependencies' calls can count as one.** A report calls a file outside
   the project by its name alone, and `NotAllowed` and `Why` take a call once per
   name, line, column and effect. So the calls at `lib.nomi:3:5` of two packages
@@ -662,10 +654,10 @@ No crate has a place for the rest yet:
   checker makes a call for the declaration, at a line that no file has, and the
   refusal of `std::phrase` is printed there. It should be at the declaration.
   `nomi-build` gives such a call no better place: it is at the file's start.
-- **The refusal of `lib::file.func(...)` points inside the call.** `nodeStart`
-  (`vmhost/effects.go`) has no arm for a file that is named by its path, so the
-  error is at the `.` before the function's name. It should be at the start, as
-  for `file.func(...)`. (`leftmost` in `nomi_compile::effects`)
+- **The refusal of `lib::file.func(...)` points inside the call.** The search
+  for the start of a call has no arm for a file that is named by its path, so
+  the error is at the `.` before the function's name. It should be at the start,
+  as for `file.func(...)`. (`leftmost` in `nomi_compile::effects`)
 - **A program's errors leave some out without a word.** When a call is refused,
   `EffectError.Shown` gives the calls alone, and not the public functions whose
   effects are not known, which `nomi check` gives once the calls are fixed. It
@@ -821,9 +813,8 @@ No crate has a place for the rest yet:
   copies it (`Mode::Same` in `Infer::answers`).
 - **A path below a directory of std is said to have no directory.** After
   `import std`, `std::html::nosuch.x()` is refused with "there is no directory
-  std/html/", which std has. Go lists no directory of std's when it writes
-  this error (`reachError`, `internal/analysis/file_paths.go`). The error
-  should say that `std::html` has no `nosuch.nomi`.
+  std/html/", which std has. Go lists no directory of std's when it writes this
+  error. The error should say that `std::html` has no `nosuch.nomi`.
 - **A pattern of a `Bool` takes a value its variants do not hold.**
   `case ready? .True(value) -> value` is accepted, and `value` is the `Bool`
   itself. For a variant of any other enum that holds nothing the message is
@@ -937,10 +928,9 @@ No crate has a place for the rest yet:
   the caller waits for good. It should be refused. The mistake is in
   `std/actors.nomi`, so both engines have it.
 - **What `main` fails with after a SIGINT or SIGTERM is lost.** `main` goes on
-  while the signal's drain waits for tasks. `entry` in `internal/vm/main.go`
-  keeps a failure of its as the exit's message, but the goroutine of
-  `InstallShutdownSignals` exits before that is printed. The message should be
-  printed, with the signal's status.
+  while the signal's drain waits for tasks. Its failure is kept as the exit's
+  message, but the goroutine that waits for the signal exits before that is
+  printed. The message should be printed, with the signal's status.
 - **A virtual clock stands still while a read waits for another task's read** of
   the same `Reader`, and a write for another's of the same `Writer`. When the
   first is of a function that sleeps, the sleep never ends, and a test runs into
@@ -1060,12 +1050,12 @@ No crate has a place for the rest yet:
 
 ## Literals (`nomi-compile`)
 
-- **A bracket in a string inside a hole moves the place of an error.** The
-  check of a checked literal names a character of its text, and `scanStatic`
-  (`vmhost/checked_literals.go`) finds it in the file by counting the brackets
-  of each hole before it, those in the hole's own strings too. The error of
-  `Plain"ok ${f("}")} and !"` is shown at the start of the literal, and not at
-  its `!`. The parser knows where each hole ends, and should say.
+- **A bracket in a string inside a hole moves the place of an error.** The check
+  of a checked literal names a character of its text, which is found in the file
+  by counting the brackets of each hole before it, those in the hole's own
+  strings too. The error of `Plain"ok ${f("}")} and !"` is shown at the start of
+  the literal, and not at its `!`. The parser knows where each hole ends, and
+  should say.
 - **A typed literal in a generic function that nothing calls is not tried.**
   The builder finds a literal when it lowers the function around it, and lowers
   a generic one for its calls. `Date"2026-02-34"` in one that no call reaches
@@ -1094,9 +1084,9 @@ No crate has a place for the rest yet:
   copies it, in `load::beside`.)
 - **A run that computes when `--watch` stops it cleans nothing up.** A file
   changes or Ctrl-C comes, and what `main` and `boot` deferred does not run,
-  since the fuel that stops the computing is the cleanup's too (`within.go`). It
-  does run for a `main` that waits. It should run for both, as in the Rust
-  engine. What the cleanup prints is shown by neither.
+  since the fuel that stops the computing is the cleanup's too. It does run for
+  a `main` that waits. It should run for both, as in the Rust engine. What the
+  cleanup prints is shown by neither.
 - **What reaches a function that is not lowered names a test as a function,**
   `` `adds` → `sum` ``, since the walk has the test's own name and `chainStep`
   looks for `test body: ` before it. It should say `test "adds"`. (`nomi-rs`
@@ -1179,9 +1169,8 @@ No crate has a place for the rest yet:
 ## The page generator (`nomi-docgen`)
 
 - **A page with the headings `A`, `A 1` and `A` never ends.** The id of the
-  third is `a-1`, which the second has, and `slugger.slug` of
-  `cmd/nomi-docgen` tries `a-1` again each time. It should try `a-2`.
-  (`nomi-docgen` does.)
+  third is `a-1`, which the second has, and `a-1` is tried again each time. It
+  should try `a-2`. (`nomi-docgen` does.)
 
 ## Compiled programs (`nomi-vm`)
 
