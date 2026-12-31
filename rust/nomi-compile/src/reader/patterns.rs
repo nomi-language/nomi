@@ -203,10 +203,13 @@ impl<'a> Reader<'_, 'a> {
             }
             NodeKind::TuplePattern(x) => PatternKind::Tuple(self.patterns(&x.patterns)?),
             NodeKind::OrPattern(x) => {
-                let outer = self.shared.take();
-                self.shared = Some(outer.clone().unwrap_or_default());
+                // What one inside another names is the outer one's too.
+                let within = self.shared.is_some();
+                self.shared.get_or_insert_default();
                 let choices = self.patterns(&x.alternatives);
-                self.shared = outer;
+                if !within {
+                    self.shared = None;
+                }
                 PatternKind::Or(choices?)
             }
             NodeKind::AsPattern(x) => {

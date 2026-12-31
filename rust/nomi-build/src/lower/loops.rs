@@ -138,7 +138,10 @@ impl super::Builder<'_> {
                 self.loop_body(lead, end, around, tail)?;
             }
             None => {
-                let v = self.step(callback, held, state)?;
+                let mut v = self.step(callback, held, state)?;
+                if self.named_signals(callback)? {
+                    v = self.signaled(at, around, v);
+                }
                 self.advance(at, around, tail, v)?;
             }
         }
@@ -181,6 +184,59 @@ impl super::Builder<'_> {
             }
             _ => gap("an `Iter.loop` callback that is no function"),
         }
+    }
+
+    /// The next state that `called`, the answer of a function with a `break`
+    /// or a `continue`, holds. Where it holds one of those instead, the loop
+    /// goes on as if its own callback did.
+    fn signaled(&mut self, at: Point, around: Loop, called: Val) -> Val {
+        // It is a signal or a value of the type, so it is held as neither.
+        if let Some(ty) = self.frame().types.get_mut(called.t.0 as usize) {
+            *ty = None;
+        }
+        let int = self.tables.ty(Type::Int);
+        let code = self.ctl_part(at, called.t, CtlPart::Code, int);
+        let next = self.block(at, "call answered");
+        let signaled = self.block(at, "call signaled");
+        self.branch_on(at, code, Ctl::None, next, signaled);
+        self.enter(signaled);
+        let skips = self.block(at, "call continued");
+        let breaks = self.block(at, "call broke");
+        self.branch_on(at, code, Ctl::Skip, skips, breaks);
+        self.enter(skips);
+        self.again(at, around, around.head);
+        self.enter(breaks);
+        let stops = self.block(at, "call stopped");
+        let gives = self.block(at, "call broke with a value");
+        self.branch_on(at, code, Ctl::Stop, stops, gives);
+        self.enter(stops);
+        self.copy_to(at, around.answer, around.state);
+        self.again(at, around, around.exit);
+        self.enter(gives);
+        let answer = self.ctl_part(at, called.t, CtlPart::Value, around.ty);
+        self.copy_to(at, around.answer, answer.t);
+        self.again(at, around, around.exit);
+        self.enter(next);
+        self.ctl_part(at, called.t, CtlPart::Value, called.ty)
+    }
+
+    fn ctl_part(&mut self, at: Point, src: Temp, part: CtlPart, ty: Ty) -> Val {
+        let dst = self.temp(ty);
+        let pos = self.pos(at);
+        self.emit(Instr::CtlRead(CtlRead {
+            pos,
+            dst,
+            src,
+            part,
+        }));
+        Val { t: dst, ty }
+    }
+
+    /// Goes to `is` when `code` is `ctl`, and to `other` when it is not.
+    fn branch_on(&mut self, at: Point, code: Val, ctl: Ctl, is: BlockId, other: BlockId) {
+        let of = self.int_const(at, ctl as i64);
+        let same = self.compare(at, body::CompareOp::Eq, ValShape::Int, code.t, of.t, false);
+        self.branch(at, same.t, is, other);
     }
 
     fn loop_body(

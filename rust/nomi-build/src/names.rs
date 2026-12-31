@@ -278,6 +278,20 @@ pub fn names(t: &Tables, func: &FnDecl, args: &[(Str, Ty)], via: Option<ImplId>)
     }
 }
 
+/// The name of `func`, one of a generic type's or of an impl for one, whatever
+/// its parameters stand for: `Box<T>.map`.
+pub fn declared(t: &Tables, func: &FnDecl) -> Option<String> {
+    let Home::Impl(id) = func.home else {
+        return None;
+    };
+    let imp = t.implementation(id);
+    let shown = named_in(t, imp.receiver, &t.file(imp.file).module);
+    Some(match imp.interface {
+        Some(_) => format!("{}.{} for {shown}", imp.written, func.name),
+        None => format!("{shown}.{}", func.name),
+    })
+}
+
 /// Where `ty`, an argument whose parameter is read by the rules of its
 /// subtypes, has them: each by its name, and `_` for a part with none.
 fn rules(t: &Tables, ty: Ty) -> String {

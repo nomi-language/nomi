@@ -139,6 +139,7 @@ fn lowered(
     rules: &[Item],
     open: &[Item],
 ) -> Lowered {
+    b.walked = open.iter().cloned().collect();
     let mut out = Lowered::default();
     let mut later = [(last, For::Run), (rules, For::Rule), (open, For::Walk)].into_iter();
     let mut now = For::Run;

@@ -227,7 +227,8 @@ impl TypeDesc {
 
 /// A run-time type name without its module: the leading segments that do not
 /// start with an upper-case letter. `json.Json.DecodeError` is
-/// `Json.DecodeError`.
+/// `Json.DecodeError`. A second type of one name in a file, as a block may
+/// declare, is `Point#2`, and is `Point` too.
 pub fn short_type_name(mut name: &str) -> &str {
     while !name.starts_with(char::is_uppercase) {
         match name.split_once('.') {
@@ -235,7 +236,7 @@ pub fn short_type_name(mut name: &str) -> &str {
             None => break,
         }
     }
-    name
+    name.split_once('#').map_or(name, |x| x.0)
 }
 
 #[cfg(test)]
@@ -243,13 +244,14 @@ mod tests {
     use super::*;
 
     #[test]
-    fn a_short_name_drops_the_module() {
+    fn a_short_name_drops_the_module_and_the_count() {
         for (name, short) in [
             ("shapes.Point", "Point"),
             ("json.Json.DecodeError", "Json.DecodeError"),
             ("Json.DecodeError", "Json.DecodeError"),
             ("a.b.C", "C"),
             ("lower", "lower"),
+            ("shapes.Point#2", "Point"),
             ("", ""),
         ] {
             assert_eq!(short_type_name(name), short);

@@ -53,7 +53,8 @@ impl Builder<'_> {
             return (name, String::new());
         }
         let val = self.val(ty);
-        (name, crate::text::val_type(&self.pool.image, Some(val)))
+        let instance = crate::text::instance_key(&self.pool.image, val);
+        (name, instance.unwrap_or_default())
     }
 
     pub fn field_sym(&mut self, decl: crate::input::TypeId, field: &str) -> SymbolId {
