@@ -3634,7 +3634,7 @@ source ''
 loads 'refused: $HERE/made/manifest_effects_entry_name/nomi.toml:7: [dependencies] a.effects: "io" is not a std module; write one as an import does, such as "std::fs"'
 == project made/manifest_effects_host
 source ''
-loads 'refused: $HERE/made/manifest_effects_host/nomi.toml:4: [effects.self] effects: "host:x" names a function an embedding Go program supplies, which only that program can allow'
+loads 'refused: $HERE/made/manifest_effects_host/nomi.toml:4: [effects.self] effects: "host:x" names a function the host that loads the program supplies, which only that host can allow'
 == project made/manifest_effects_key
 source ''
 loads 'refused: $HERE/made/manifest_effects_key/nomi.toml:3: [effects] has no key `others`; it holds two tables: [effects.self] is the effects this package\'s own code may have, and [effects.dependencies] the effects the code of the packages it depends on may have'
@@ -5817,7 +5817,7 @@ source ''
 loads 'refused: $HERE/made/manifest_effects_entry_name/nomi.toml:7: [dependencies] a.effects: "io" is not a std module; write one as an import does, such as "std::fs"'
 == strict made/manifest_effects_host
 source ''
-loads 'refused: $HERE/made/manifest_effects_host/nomi.toml:4: [effects.self] effects: "host:x" names a function an embedding Go program supplies, which only that program can allow'
+loads 'refused: $HERE/made/manifest_effects_host/nomi.toml:4: [effects.self] effects: "host:x" names a function the host that loads the program supplies, which only that host can allow'
 == strict made/manifest_effects_key
 source ''
 loads 'refused: $HERE/made/manifest_effects_key/nomi.toml:3: [effects] has no key `others`; it holds two tables: [effects.self] is the effects this package\'s own code may have, and [effects.dependencies] the effects the code of the packages it depends on may have'

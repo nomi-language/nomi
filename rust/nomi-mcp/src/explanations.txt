@@ -136,12 +136,12 @@ effect-not-allowed
     `effects.self.modules`, `effects.dependencies`, `dependencies` for the
     entries, or `host`), the package whose files hold the call (for
     `effects.self.modules` the entry's key), and the names that list allows.
-    A Go program that embeds Nomi can hold it to a list of its own
-    (`vmhost.WithEffects`), which holds the whole program; a call over it
-    says the host allows it, and the fix is the host's. `nomi effects`
-    prints the effects the project's own code and each dependency have,
-    `--why <name>` each call that has an effect, and `--write` writes the
-    tightest tables the program passes.
+    A host that loads the program as a WASI reactor can hold it to lists of
+    its own (`std` and `host`, options of the module's `nomi_load_with`),
+    which hold the whole program; a call over one makes the load fail, and
+    the fix is the host's. `nomi effects` prints the effects the project's
+    own code and each dependency have, `--why <name>` each call that has an
+    effect, and `--write` writes the tightest tables the program passes.
 
 effect-not-declared
     A package this project depends on has an `[effects.self]` table in its

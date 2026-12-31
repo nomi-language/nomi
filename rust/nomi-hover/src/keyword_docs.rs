@@ -262,7 +262,7 @@ pub const DOCS: &[Doc] = &[
         "Holds tests that share a `clock`, a `boot` or a `setup`. Each test still starts fresh.",
         "/testing/#groups-and-setup"),
     doc("host", "", Existing::Above, "host fn name(params) -> Result",
-        "Declares a function with no body, implemented outside Nomi: by the runtime for the standard library, or by the host table of a Go program that embeds Nomi.",
+        "Declares a function with no body, implemented outside Nomi: by the runtime for the standard library, or by the program that loads this one as a WebAssembly module and answers its `nomi.host_call`.",
         "/spec/host-declarations/#host-declarations"),
     doc("host", "type", Existing::Above, "host type Name end",
         "Declares a type implemented outside Nomi, with no visible fields. Its body holds its own functions, often `host fn` declarations, and ends with `end`.",

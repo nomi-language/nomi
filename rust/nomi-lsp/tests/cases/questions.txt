@@ -21064,7 +21064,7 @@ source
 |
 hover
 |1:1 => {"range":"1:1-1:7","text":"```nomi\nimport path::file\nimport path::file.{Item, Other}\n```\n\nBrings a file, or items it publishes, into scope. A path-only import binds the file's short name, the last segment of its path.\n\nMore in the [tour](https://nomi-lang.org/modules-and-imports/#import-syntax)"}
-|6:5 => {"range":"6:5-6:9","text":"```nomi\nhost fn name(params) -> Result\n```\n\nDeclares a function with no body, implemented outside Nomi: by the runtime for the standard library, or by the host table of a Go program that embeds Nomi.\n\nMore in the [spec](https://nomi-lang.org/spec/host-declarations/#host-declarations)"}
+|6:5 => {"range":"6:5-6:9","text":"```nomi\nhost fn name(params) -> Result\n```\n\nDeclares a function with no body, implemented outside Nomi: by the runtime for the standard library, or by the program that loads this one as a WebAssembly module and answers its `nomi.host_call`.\n\nMore in the [spec](https://nomi-lang.org/spec/host-declarations/#host-declarations)"}
 |
 lenses
 |document =>

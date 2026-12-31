@@ -160,6 +160,9 @@ pub fn command(program: &Path, args: &[String], config: Option<&Path>) -> Planne
     let mut command = Command::new(program);
     command.args(args).stdin(Stdio::null()).stderr(output);
     command.envs(config.map(|x| ("XDG_CONFIG_HOME", x)));
+    // A `nomi` started by `cargo run` carries cargo's variables, and `hx` looks
+    // for its runtime directory under `CARGO_MANIFEST_DIR` when that is set.
+    command.env_remove("CARGO_MANIFEST_DIR");
     let status = command.status().map_err(|why| failed(words(&why)))?;
     match status.code() {
         Some(0) => Ok(()),

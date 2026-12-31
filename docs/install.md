@@ -279,8 +279,8 @@ looked for.
 
 No release has a build for Windows yet
 ([feature status](feature-status.md#platforms) says what is missing).
-`scripts/install.ps1` is the PowerShell script that installs a release's
-amd64 archive for Windows, and it finds none to install.
+`scripts/install.ps1`, the install script for PowerShell, says so and stops
+before it downloads anything.
 
 Set Git's `core.autocrlf` to `false` before cloning to build from source,
 since `nomi` carries the standard library's sources as they are checked out.

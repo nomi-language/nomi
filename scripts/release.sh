@@ -31,7 +31,6 @@
 #	nomi_<version>_checksums.txt
 #	nomi.rb                                    the Homebrew formula
 #
-# An executable for Windows ends in .exe, and its archives are .tar.gz too.
 # rust/nomi-compile/src/release.rs reads these names: `nomi build` for another
 # platform downloads that platform's _engines archive, and `nomi upgrade` the
 # archive with `nomi`. No archive holds a directory.
@@ -54,9 +53,6 @@
 #	             processor (musl-tools on Debian and Ubuntu). The executables are
 #	             static, so they and what `nomi build` writes with them run on
 #	             any Linux of that processor.
-#	Windows      the triple's rustup target, Visual Studio's C++ build tools,
-#	             and the bash that Git for Windows installs. The C runtime is
-#	             linked in.
 #
 # It makes no tag and pushes nothing. scripts/release-tags.sh makes the tag.
 
@@ -71,14 +67,14 @@ platforms=(
 	"x86_64-apple-darwin darwin_amd64"
 	"x86_64-unknown-linux-musl linux_amd64"
 	"aarch64-unknown-linux-musl linux_arm64"
-	"x86_64-pc-windows-msvc windows_amd64"
 )
+# Windows needs rust/nomi-cli/src/editor/helix.rs, rust/nomi-dap/src/terminal.rs and rust/nomi-host to compile there first.
+engines=(nomi-engine nomi-engine-compiler)
 modules=(nomi-engine.wasm nomi_engine_reactor.wasm nomi-engine-web.wasm)
 extensions=(nomi.vsix extension.wasm)
 
 # Nothing the linkers write is read by a user, and it is half the size.
 export CARGO_PROFILE_RELEASE_STRIP=symbols
-export CARGO_TARGET_X86_64_PC_WINDOWS_MSVC_RUSTFLAGS="-C target-feature=+crt-static"
 # macOS's tar would add a file of each file's attributes.
 export COPYFILE_DISABLE=1
 
@@ -138,8 +134,7 @@ build_parts() {
 }
 
 build_platform() {
-	local triple="$1" platform="$2" exe="" part name stage
-	case "$platform" in windows_*) exe=".exe" ;; esac
+	local triple="$1" platform="$2" part name stage
 	for part in "${modules[@]}" "${extensions[@]}"; do
 		[ -s "$parts_dir/$part" ] || fail "$parts_dir holds no $part; run the parts step first"
 	done
@@ -150,8 +145,7 @@ build_platform() {
 
 	stage="$work_dir/$platform"
 	mkdir "$stage"
-	cp "$target_dir/$triple/release/nomi-rs$exe" "$stage/nomi$exe"
-	local engines=("nomi-engine$exe" "nomi-engine-compiler$exe")
+	cp "$target_dir/$triple/release/nomi-rs" "$stage/nomi"
 	for name in "${engines[@]}"; do
 		cp "$target_dir/$triple/release/$name" "$stage/$name"
 	done
@@ -159,9 +153,9 @@ build_platform() {
 	for name in "${modules[@]}"; do
 		cp "$parts_dir/$name" "$stage/$name"
 	done
-	check_version "$stage/nomi$exe" "$triple" "$platform"
+	check_version "$stage/nomi" "$triple" "$platform"
 	pack "$stage" "${platform}_engines" "${engines[@]}"
-	pack "$stage" "$platform" "nomi$exe" "${engines[@]}" "${modules[@]}"
+	pack "$stage" "$platform" nomi "${engines[@]}" "${modules[@]}"
 }
 
 # check_version holds the `nomi` at $1 to the release, the commit and the

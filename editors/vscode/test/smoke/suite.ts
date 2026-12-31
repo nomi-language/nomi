@@ -84,7 +84,7 @@ async function documentSymbols(): Promise<void> {
   );
   assert.deepEqual(
     (syms ?? []).map((s) => `${s.name}@${s.range.start.line}-${s.range.end.line}`),
-    ["double@0-0", "passes@2-4", "fails@6-8"],
+    ["double@0-2", "passes@4-6", "fails@8-10"],
   );
 }
 
@@ -97,7 +97,7 @@ async function codeLenses(): Promise<void> {
   );
   assert.deepEqual(
     (lenses ?? []).map((l) => `${l.range.start.line} ${l.command?.title} ${l.command?.command}`),
-    ["2 Run test nomi.runTest", "2 Debug test nomi.debugTest", "6 Run test nomi.runTest", "6 Debug test nomi.debugTest"],
+    ["4 Run test nomi.runTest", "4 Debug test nomi.debugTest", "8 Run test nomi.runTest", "8 Debug test nomi.debugTest"],
   );
   const run = async (lens: vscode.CodeLens) =>
     taskExitCodeOf(() => vscode.commands.executeCommand(lens.command!.command, ...(lens.command!.arguments ?? [])));
@@ -116,7 +116,7 @@ async function debugLens(): Promise<void> {
     "vscode.executeCodeLensProvider",
     editor.document.uri,
   );
-  const lens = (lenses ?? []).find((l) => l.command?.command === "nomi.debugTest" && l.range.start.line === 6);
+  const lens = (lenses ?? []).find((l) => l.command?.command === "nomi.debugTest" && l.range.start.line === 8);
   assert.ok(lens, "no Debug test lens on the failing test");
   const seen: { stops: string[]; stepBack?: boolean; exitCode?: number } = { stops: [] };
   let session: vscode.DebugSession | undefined;
@@ -190,10 +190,10 @@ async function functionBreakpointAndStepInTarget(): Promise<void> {
     "vscode.executeCodeLensProvider",
     editor.document.uri,
   );
-  const lens = (lenses ?? []).find((l) => l.command?.command === "nomi.debugTest" && l.range.start.line === 2);
+  const lens = (lenses ?? []).find((l) => l.command?.command === "nomi.debugTest" && l.range.start.line === 4);
   assert.ok(lens, "no Debug test lens on the passing test");
   const breakpoints = [
-    new vscode.SourceBreakpoint(new vscode.Location(editor.document.uri, new vscode.Position(3, 0))),
+    new vscode.SourceBreakpoint(new vscode.Location(editor.document.uri, new vscode.Position(5, 0))),
     new vscode.FunctionBreakpoint("double"),
   ];
   vscode.debug.addBreakpoints(breakpoints);
@@ -306,8 +306,8 @@ async function taskExitCodeOf(start: () => Thenable<unknown>): Promise<number | 
 
 async function testAtCursor(): Promise<void> {
   const editor = await open("sample_test.nomi");
-  // Line 4 (0-based 3) is inside `test "passes"`; the file's other test fails.
-  editor.selection = new vscode.Selection(3, 4, 3, 4);
+  // Line 6 (0-based 5) is inside `test "passes"`; the file's other test fails.
+  editor.selection = new vscode.Selection(5, 4, 5, 4);
   assert.equal(await taskExitCode("nomi.testAtCursor"), 0);
 }
 
@@ -335,19 +335,19 @@ async function attachedTestsDimmed(): Promise<void> {
       await new Promise((r) => setTimeout(r, 50));
     }
   };
-  const all = ["0:3-0:25", "1:3-1:25", "4:3-4:25"];
+  const all = ["0:3-0:25", "1:3-1:25", "6:3-6:25"];
 
   editor.selection = new vscode.Selection(2, 0, 2, 0);
   await expect(all, "cursor on a declaration");
   editor.selection = new vscode.Selection(1, 5, 1, 5);
-  await expect(["4:3-4:25"], "cursor in the first attached test");
-  editor.selection = new vscode.Selection(4, 0, 4, 0);
+  await expect(["6:3-6:25"], "cursor in the first attached test");
+  editor.selection = new vscode.Selection(6, 0, 6, 0);
   await expect(["0:3-0:25", "1:3-1:25"], "cursor in the second attached test");
 
   // An edit is rescanned: a prompt line inserted below a group joins it.
   await editor.edit((b) => b.insert(new vscode.Position(2, 0), "//! assert double(1) == 2\n"));
   editor.selection = new vscode.Selection(3, 0, 3, 0);
-  await expect(["0:3-0:25", "1:3-1:25", "2:3-2:25", "5:3-5:25"], "after inserting a prompt line");
+  await expect(["0:3-0:25", "1:3-1:25", "2:3-2:25", "7:3-7:25"], "after inserting a prompt line");
   // The line is removed again by an edit, not the `undo` command: `undo`
   // acts on whatever has the window's keyboard focus, and once the previous
   // step's debug session has run, the test host's window may have none, so
@@ -363,8 +363,8 @@ async function attachedTestsDimmed(): Promise<void> {
   await expect([], "dim off");
   await config().update("dim", undefined, vscode.ConfigurationTarget.Workspace);
   await config().update("revealUnderCursor", undefined, vscode.ConfigurationTarget.Workspace);
-  await expect(["4:3-4:25"], "settings back to their defaults");
+  await expect(["6:3-6:25"], "settings back to their defaults");
   await config().update("dimOpacity", 0.3, vscode.ConfigurationTarget.Workspace);
-  await expect(["4:3-4:25"], "a new opacity redraws");
+  await expect(["6:3-6:25"], "a new opacity redraws");
   await config().update("dimOpacity", undefined, vscode.ConfigurationTarget.Workspace);
 }

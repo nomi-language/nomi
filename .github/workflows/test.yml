@@ -1,14 +1,13 @@
 # Runs on every push to main and every pull request.
 #
-# The rust job runs what `make test` runs, on Linux and on Windows, and the
-# tour job what `make test-tour` runs, on Linux. A step is one check, and each
-# runs when an earlier one failed, so the list of steps says what holds on a
-# system and the log of a red step is of that check alone. Where a step of
-# scripts/check-full.sh is the check, the workflow runs that step.
+# The rust job runs what `make test` runs, and the tour job what `make
+# test-tour` runs, both on Linux. A step is one check, and each runs when an
+# earlier one failed, so the log of a red step is of that check alone. Where a
+# step of scripts/check-full.sh is the check, the workflow runs that step.
 #
 # The first step of the rust job builds every crate with its tests and goes on
-# past one that does not build, so its log names each crate that a system
-# cannot build. The steps after it fail for the same crates.
+# past one that does not build, so its log names each of them. The steps after
+# it fail for the same crates.
 #
 # A hosted runner has 4 cores, 16 GB of memory and 14 GB of free disk. The
 # builds have no debug information and nothing for an incremental build, which
@@ -40,21 +39,11 @@ env:
   CARGO_TERM_COLOR: never
 
 jobs:
-  # Git on Windows would check the tree out with CRLF line ends, which every
-  # golden file compares byte for byte and which std's sources are carried
-  # with, so autocrlf is off before the checkout. Its steps run under the bash
-  # that Git for Windows installs.
+  # Windows needs rust/nomi-cli/src/editor/helix.rs, rust/nomi-dap/src/terminal.rs and rust/nomi-host to compile there first.
   rust:
-    name: ${{ matrix.os }}
-    strategy:
-      fail-fast: false
-      matrix:
-        os: [ubuntu-latest, windows-latest]
-    runs-on: ${{ matrix.os }}
+    name: rust
+    runs-on: ubuntu-latest
     timeout-minutes: 150
-    defaults:
-      run:
-        shell: bash
     env:
       CARGO_PROFILE_RELEASE_LTO: "off"
     steps:
@@ -63,8 +52,6 @@ jobs:
           nproc
           df -h .
           rustc -vV
-      - if: runner.os == 'Windows'
-        run: git config --global core.autocrlf false
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:

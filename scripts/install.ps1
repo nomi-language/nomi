@@ -2,6 +2,11 @@
 #
 #	irm https://nomi-lang.org/install.ps1 | iex
 #
+# No Windows build is published yet, so on Windows it says that and fails
+# before it downloads or writes anything (the Fail in the middle of
+# Install-Nomi, which goes when scripts/release.sh builds one). The rest of
+# this comment says what it does with a release that has one.
+#
 # The site serves this file: scripts/build-tour-wasm.sh copies it to
 # tour/public/install.ps1, which is not committed, so this file is the one
 # source. scripts/install.sh installs on macOS and Linux and takes the same
@@ -327,6 +332,8 @@ function Install-Nomi {
 	if ($os -ne 'Win32NT') {
 		Fail "this script installs on Windows, and found $os. On macOS and Linux, run: curl -fsSL https://nomi-lang.org/install.sh | sh"
 	}
+	# scripts/release.sh names what must compile before a release has a build.
+	Fail "no Windows build of nomi is published yet. Nothing was downloaded or installed. See $installPage"
 	$arch = $env:NOMI_INSTALL_ARCH
 	if (-not $arch) {
 		# A 32-bit PowerShell on 64-bit Windows sees x86 here and the
