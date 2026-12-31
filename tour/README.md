@@ -1,7 +1,7 @@
 # Nomi Lang
 
 This is the public static documentation site for Nomi. It is an Astro
-Starlight site with client-side runnable examples powered by the Nomi VM built
+Starlight site with client-side runnable examples that run Nomi built
 to WASM, the tree-sitter grammar, and the same hover/highlight assets used
 by the editor integration.
 
@@ -63,16 +63,15 @@ grammar source changes before pushing.
 
 A ` ```nomi-run ` block becomes a live editor. The authoring rules (fence
 words, expect blocks, the Examples pages) are in the repository's
-`docs/contributing/tour.md`. The Go side is documented in the packages that run blocks:
-`vmhost.LoadMarked` and `vmhost.BlockFiles` (a block's files, data files,
-packages and sibling projects), `vmhost.ToolMarked` (`tool:` steps),
-`internal/tourpackages` (the `lib/` packages the tour links) and
-`cmd/nomi-docgen` (the stdlib reference's editors). This section is the
+`docs/contributing/tour.md`. What runs a block is `rust/nomi-web`: `src/block.rs` has its files, data
+files, packages and sibling projects, `src/run.rs` its run, its tests and its `tool:`
+steps, `src/packages.rs` the `lib/` packages the tour links, and
+`src/reference.rs` the stdlib reference's editors. This section is the
 browser side.
 
 **Recorded output.** A page runs nothing when it loads. Until a block's
 first run its output panel shows its expect block, over the files as the
-block holds them, and its editor shows the analyzer's tokens the build
+block holds them, and its editor shows the checker's tokens the build
 staged for it (below, "Staged tokens"). The build carries the expect text in the page beside the block's
 code (`src/lib/rehype-shiki.mjs`, empty for a block with no expect block).
 The reader's first edit runs the block. A `manual` block runs only on its
@@ -94,9 +93,9 @@ under the heading "Didn't compile" with no output. Any other is a run that
 stopped: its failure is its last line, or its last two when the last is
 `exit status N`, and closes the output as a line of its own ("Stopped at line
 9: ..."). That split is `showRecorded` in `src/lib/tour-client.mjs`, which
-vmhost's `recordedFailure` mirrors. After an edit, the run's answer names
-the stage that failed (`compile`, `run` or `tests`, from `cmd/nomi-wasm`),
-and the panel shows it the same way; `TestTourWasmAnswersTheTourBlocks`
+`rust/nomi-cli/tests/expect/pages/shown.rs` mirrors. After an edit, the run's answer names
+the stage that failed (`compile`, `run` or `tests`, from `rust/nomi-web`),
+and the panel shows it the same way; `rust/nomi-cli/tests/expect/bundle.rs`
 holds each error block's stage to its record's shape.
 A run that printed nothing and did not fail marks the panel `is-silent`
 (`showOutput`, and the static view for an empty record), and under a
@@ -107,7 +106,7 @@ option, so an edit to it clears Astro's cache of rendered pages.
 **Frame lines.** A `frame` block (`data-nomi-framed`) mutes the lines
 every program has: its imports, the line that opens `fn main` and the line
 of main's `end`. The wasm finds them in the parsed file
-(`highlight.FrameLines`) and answers them with the tokens, `{ tokens,
+and answers them with the tokens, `{ tokens,
 frame }` from `nomiSemTokens`, and per tab from `nomiSemTokensIn`, which the
 worker posts with its `sem` message. `editorLayer` in
 `src/lib/tour-client.mjs` gives each character of those lines the class
@@ -187,7 +186,7 @@ an animation, a program still running then (`data-nomi-animates`). A
 section that ends with a `reads input` line marks a game, a program that
 reads its input (`data-nomi-reads-input`): the doctest writes it when a
 file of the program outside std reads a field of std::canvas's `Input` or
-calls `canvas.next_input` (`Program.ReadsInput` in `vmhost/display.go`).
+calls `canvas.next_input`.
 A `sounds:` line after the frames opens the sounds the program started,
 one per line with its tick, which the doctest compares and the page does
 not use. `splitFrame` cuts those lines and the `reads input` line, so no
@@ -219,7 +218,7 @@ reads them (`navigator.getGamepads`, `listenPads`) at each animation
 frame while the browser lists one, and sends each standard-mapped one's
 index, mapping, axes and buttons (`pads(list)` among the `display` calls)
 when they differ from what it sent last; the display reads them
-(internal/stdcanvas package doc, "Controllers"). A browser lists a
+(nomi-page crate doc, "A picture"). A browser lists a
 controller only once a button on it is pressed, and with no Gamepad API
 the page reads none. An edit, or another block's pictures starting, ends
 the run, leaving its last frame.
@@ -276,7 +275,7 @@ lets it go on (`resume()`). The slider sets the program's time
 (`seek(tick)`): the display runs the program again from its start when
 the tick is earlier, passes the ticks up to it at once with the input
 this run saw at each, draws that tick's frame alone and holds the program
-there (internal/stdcanvas package doc, "Seeking"); before the program has
+there (nomi-page crate doc, "A picture"); before the program has
 started, the slider starts it held at that tick. One seek is out at a
 time: while it waits for its frame the control shows the newest tick the
 slider asked for, and only that one is sent next. The slider spans
@@ -378,19 +377,19 @@ code still hidden, as a second picture of the same `draw` message. The
 two programs pass their ticks together, and the control holds and seeks
 both. Input goes only to the reader's picture, and a click on "Goal"
 gives the keys to "Yours". The solution gets the reader's input at each
-tick too (`stdcanvas.Browser.Follow`), so a game's goal follows the
+tick too, so a game's goal follows the
 reader's steering.
 The reader's drawing run carries the goal (`{ goal, later }` in its
 picture), and the runner's `draw` posts how the run compares with it
 (`{ kind: "compared" }`) as soon as that is known. Beside a goal that
 stands still it compares the run's first frame with the goal's
-(`stdcanvas.CompareSeen`), at that frame. Beside a goal that moves it
+(`src/lib/engine/frame.mjs`), at that frame. Beside a goal that moves it
 compares the frame each program draws at a tick with the other's at that
-tick (`stdcanvas.InStep`): it posts a difference at the first tick whose
+tick: it posts a difference at the first tick whose
 frames differ, or a match once they have been the same through the
 recording screen's last tick, and after a match it goes on and posts the
 first difference too. A run that ends with nothing posted is compared as
-it ended with the goal's recorded frames (`stdcanvas.Watch`, an empty
+it ended with the goal's recorded frames (an empty
 frame when it showed none). `drawOnStage` hands each answer to the lesson
 bar: done, or "Not yet: your picture is not the same as the goal." and a
 sentence naming the first difference, which for a picture that starts
@@ -403,7 +402,7 @@ a Run button, which runs the tests, or for a
 goal lesson runs main on the recording screen (`nomiRun`'s mode
 `frame`), which compares the run's first frame, and its frame at the
 last tick when the goal moves, with the goal's recorded ones
-(`stdcanvas.CompareSeen`) and answers with the run's end. A block of several files gets the same picture (`drawOnStage` runs
+and answers with the run's end. A block of several files gets the same picture (`drawOnStage` runs
 either kind), so a block that draws can show its `nomi.toml`.
 
 A `build` block is the program a chapter's steps change, and each line
@@ -514,7 +513,7 @@ client to this.
 **Packages.** A block that imports a package the tour links (`play`,
 `sqlite`) names it in its `nomi.toml` tab with a `dir` entry,
 `play = { dir = "tour_packages/play" }`, and the wasm puts the package's
-files there (`internal/tourpackages`). A block that imports one with no
+files there (`rust/nomi-web/src/packages.rs`). A block that imports one with no
 entry does not compile, on any page, and the message gives the lines to
 add. That tab has a table besides `[package]`, so `readOnlyReason` leaves
 it editable.
@@ -550,7 +549,7 @@ file is a `// FILE: <path> (base64)` section: its tab shows one line with
 its size, the run sends the section's base64 as the block holds it, and
 the static rendering keeps the base64 in the page, hidden, since the
 editor reads its source from there. Highlighting, hovers, completion and
-runs use the same grammar, queries, analyzer and VM the editors use,
+runs use the same grammar, queries, compiler and engine the editors use,
 compiled to wasm. Completion (`attachCompletion`) asks after the reader
 types a `.` or a name's character and pauses, or on Ctrl+Space, and its
 list takes Up, Down, Enter, Tab and Esc only while it is open, so with it
@@ -596,8 +595,8 @@ box is larger and its button always shows.
 **Tab groups.** `docs/install.md`, `docs/tooling.md` and `docs/style.md`
 may hold a tab group: `<!-- tabs: <key> -->` on a line of its own, a
 `**Label**` paragraph opening each tab, and `<!-- end tabs -->`. GitHub
-shows the tabs one after another, each under its label. `cmd/nomi-docgen`
-(`tabs.go`, which states the rules and refuses a malformed group) writes
+shows the tabs one after another, each under its label. `nomi-docgen`
+(`rust/nomi-docgen/src/tabs.rs`, which states the rules and refuses a malformed group) writes
 each group as a `div.nomi-tabgroup` with its key in `data-tabs` and a
 `div.nomi-tabpanel` per tab with its label in `data-tab`; the home page
 writes the same markup by hand for its install box. Without JavaScript
@@ -636,20 +635,13 @@ Environment variables:
 
 ```text
 NODE_VERSION=22
-GO_VERSION=1.27.0
 ```
 
-`GO_VERSION` should match the `go` line of `go.mod`. An older Go
-still builds, because Go downloads the toolchain `go.mod` names
-(`GOTOOLCHAIN=auto`), but that adds a download to every deploy.
+The image has no Rust, so `make deploy-tour` installs it with rustup when there is
+no `cargo`, with the target `wasm32-wasip1` that `rust/nomi-web` is built for.
 
-The build also needs `cargo` with the target `wasm32-wasip1`, for
-`rust/nomi-web`. Cloudflare's build image has no Rust, so the build command
-fails there until something puts one on its `PATH`.
-
-The build command intentionally runs from the repository root because it needs
-the Go module at the root, the Cargo workspace in `rust/` and the Astro site
-under `tour/`.
+The build command runs from the repository root because it needs the Cargo
+workspace in `rust/` and the Astro site under `tour/`.
 
 ### Site origin
 

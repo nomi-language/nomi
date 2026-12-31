@@ -8,26 +8,27 @@ and the checks on doc examples and fences; `AGENTS.md` points here.
 listed in `astro.config.mjs`'s sidebar. Plain ` ```nomi ` blocks are
 highlighted only. A ` ```nomi-run ` block is doctested and becomes a live
 editor; put what its page shows, its output and then its tests' report, in a
-hidden `<!-- expect ... -->` block right after the fence. Two harnesses hold a
-page to its blocks by the rules below, one with each compiler:
-`TestTourDoctests` (`vmhost`), and `rust/nomi-cli/tests/expect/pages.rs`, where
-a page is a record of the source `pages`
-([harnesses](harnesses.md#golden-files)). Each writes the expect blocks from
-the runs with `NOMI_REGENERATE_EXPECTATIONS=1`:
+hidden `<!-- expect ... -->` block right after the fence.
+`rust/nomi-cli/tests/expect/pages.rs`, the doctest below, holds a page to its
+blocks by the rules here. A page is a record of its source `pages`
+([harnesses](harnesses.md#golden-files)), and with
+`NOMI_REGENERATE_EXPECTATIONS=1` it writes the expect blocks from the runs. What
+the same blocks print is recorded in `tour.expect` too, by the line that each
+starts on, so a page whose lines moved needs both written:
 
 ```sh
 NOMI_EXPECT=pages:files.md cargo test --release --manifest-path rust/Cargo.toml -p nomi-cli --test expect -- --nocapture
-go test ./vmhost -run TestTourDoctests
+NOMI_REGENERATE_EXPECTATIONS=1 NOMI_EXPECT='pages:files.md tour:files.md' cargo test --release --manifest-path rust/Cargo.toml -p nomi-cli --test expect -- --nocapture
 ```
 
 The page shows the expect block as the
 block's output and runs nothing until the reader edits it. It colors the
-block from the analyzer's answer the production build staged for it
+block from the checker's answer the production build staged for it
 (`prehighlight.mjs`), so a page that is only read never loads the
 compiler, which loads on the reader's first edit, run, check, hover or
 completion; under the dev server it asks the compiler. A block without
-`error` whose run stops fails the doctest, and so does one the VM cannot
-run. A fence may carry these words after `nomi-run`, and any other fails
+`error` whose run stops fails the doctest, and so does one the engine
+cannot run. A fence may carry these words after `nomi-run`, and any other fails
 the doctest:
 
 - **`error`**: the block fails on purpose, to compile or while it runs. Its
@@ -79,17 +80,16 @@ the doctest:
   and `error`.
 - **`frame`**: the editor mutes the lines every program has, the frame:
   each line of an import declaration, the line that opens `fn main` and the
-  line of its closing `end`, in each Nomi file (`highlight.FrameLines`, which
-  the wasm answers with the tokens). The rest, `main`'s body included, is
+  line of its closing `end`, in each Nomi file (the module answers
+  them with the tokens). The rest, `main`'s body included, is
   drawn as usual, and so is the line the cursor is on. It combines with
   every other word, and a lesson's solution follows its lesson. The doctest fails a block with no `fn main`.
-- **`read-only:<glob>`** (repeatable, `path.Match` over the `// FILE:`
+- **`read-only:<glob>`** (repeatable, matched against the `// FILE:`
   path): data files the example only names. The doctest fails a marked file
   the run reads, an unmarked data file it never reads, and a glob that
   matches nothing. A read is one that the program makes of the file's
   contents, or the compiler for an `embed`; a listing, metadata and an open
-  that fails are none. The Rust harness counts the reads of the block's
-  tools too.
+  that fails are none. The reads of the block's tools count too.
 - **`tool:<package>/<name>`** (repeatable): runs `nomi tool <package> <name>`
   in the block's project before each run, as a reader runs `sqlkit generate`
   before `nomi run`.
@@ -111,24 +111,22 @@ the doctest:
   every test, and the solution to change one side of the file that holds
   the tests (its first Nomi file with a `test` line): the code before the
   first `test` line, or, in a lesson whose mistake is in a test, the tests
-  from that line on (`vmhost/tour_lesson_test.go` and
-  `rust/nomi-cli/tests/expect/pages/lessons.rs`). A lesson whose starter has no `test`
+  from that line on (`rust/nomi-cli/tests/expect/pages/lessons.rs`). A lesson whose starter has no `test`
   block is a goal lesson, and draws: its panel shows two pictures, "Goal"
   and "Yours", and has one button, the Run on "Yours": it runs the program
   there, live, and its first frame passes when it is the same steps as
-  the goal's (`stdcanvas.Compare`), else the lesson bar names the first
+  the goal's (`tour/src/lib/engine/frame.mjs`), else the lesson bar names the first
   difference. The goal is the solution's first frame,
   recorded in an expect block after the ` ```nomi-solution ` fence as a
   `first frame:` section, written by the same regeneration. When the
   solution is still running then, the section ends with a `later frame:` line
   and the frame it showed at the recording screen's last tick. The doctest,
-  and a browser that cannot draw, judge a run by those two frames
-  (`stdcanvas.CompareSeen`). Such a lesson has no Run: its one button is
+  and a browser that cannot draw, judge a run by those two frames. Such a lesson has no Run: its one button is
   the Play of the time control under both pictures, which plays the
   solution on "Goal" too, its code still hidden, the two programs in step
   on the same input, the reader's, and the control holds and seeks both.
   The page judges the reader's frame at each tick by the solution's at
-  that tick (`stdcanvas.InStep`): a picture that starts right and then
+  that tick (nomi-page crate doc, "A picture and its goal"): a picture that starts right and then
   differs gets "It starts right, but a moment later" and the difference,
   one the same through the recording's last tick passes, and one that
   passes and differs later gets "It matched the goal at first, but at tick
@@ -146,16 +144,14 @@ the doctest:
   doctest requires the starter's tests to pass on both and the solution's
   to catch the bug. A lesson's run that does not compile shows a
   plain note for its first error from `tour/public/lesson-notes.json`;
-  `TestLessonNotesMatchTheirErrors`, and `pages/notes.rs` in the Rust
-  harness, compile each note's example and require its first error to find
-  that note first, so reword a message and its note's match together. The
+  `rust/nomi-cli/tests/expect/pages/notes.rs` compiles each note's example and
+  requires its first error to find that note first, so reword a message and its note's match together. The
   program of `book/the-finished-game.md` is held to be the last one of the
   book's chapters, file for file.
 
 A block draws when its program reaches std::canvas's crossings of the
 `display` class (it calls std::canvas's `show`, `run` or `animate`, or the
-`play` package's `game`; `Program.Presents` in `vmhost/display.go`); no
-fence word says so. The doctest runs it on a recording
+`play` package's `game`); no fence word says so. The doctest runs it on a recording
 screen, 30 ticks
 of nothing held and then closed, and its expect block holds its output
 and tests' report,
@@ -172,7 +168,7 @@ line. A program
 that reads its input, a game, ends the section with a `reads input` line:
 a file of its own or of a package it links reads a field of
 std::canvas's `Input` or calls `canvas.next_input`, as the checker
-recorded it (`Program.ReadsInput` in `vmhost/display.go`). An
+recorded it. An
 animation's output in the block is what it wrote at tick 0, before it
 first asked for input, since its page shows each tick's output with that
 tick's frame. The build finds
@@ -204,8 +200,8 @@ program, it reads "Starting…" and the picture shown before stays on
 screen. The slider shows the frame of the tick chosen and holds the program
 there, and before the program has started it starts it held there. For
 an earlier tick the program runs again from its start and passes the
-ticks up to it at once, with the input it saw at each (internal/stdcanvas
-package doc, "Seeking"). A game's control is its button alone, from
+ticks up to it at once, with the input it saw at each (nomi-page crate
+doc, "A picture"). A game's control is its button alone, from
 before any run, and so is any other run's once the reader gives it a key,
 until the next start. The record only chooses the control a picture
 starts with: a run that draws a frame past tick 0 gets the time control
@@ -228,7 +224,7 @@ that draws has no `manual` or `tool:` word.
 A program that draws may sound too: `canvas.run` and `animate` take
 one more function, `sound:`, which answers what is
 sounding as std::sound's `Playing` values, and `canvas.sounding` says it
-to the display (internal/stdcanvas package doc). The browser display
+to the display. The browser display
 tells the page what started and stopped, and the page plays it with the
 browser's audio (`tour/src/lib/sound.mjs`), in time with the program's
 ticks, silent while the program is paused or sought. A picture whose
@@ -267,20 +263,20 @@ carry the files its `embed` declarations name this way. A
 packages; with no root `nomi.toml` and a `nomi.toml` in two or more
 top-level directories, it is a block of sibling projects. A block's entry is its first
 file with a `fn main`, else its first Nomi file that declares tests, else
-its first Nomi file. The tour gives a block the files of a `lib/` package
-it links (`tourpackages.Packages`) from the package's directory, which
-`lib/embed.go` embeds, so an edit there reaches the next build. A block that imports a linked package names it in its `nomi.toml`, as
+its first Nomi file. The site gives a block the files of a `lib/` package
+it links from the package's directory, which `rust/nomi-web/build.rs` puts in the
+module, so an edit there reaches the next build. A block that imports a linked package names it in its `nomi.toml`, as
 a reader's project would: `play = { dir = "tour_packages/play" }`, the
 package's place in the block's file system, where the tour puts its files,
-in `TestTourDoctests` as on the page. A block with no such entry fails, and
+in the doctest as on the page. A block with no such entry fails, and
 the message gives the lines to add, on every page: the beginners' book's
 blocks show their `nomi.toml` tab too. How blocks of packages,
-sibling projects and the linked packages run is in the
-[`internal/tourpackages` package doc](../../internal/tourpackages/doc.go); the live editor's
+sibling projects and the linked packages run is in
+`rust/nomi-web/src/block.rs` and `rust/nomi-web/src/packages.rs`; the live editor's
 layout is in [`tour/README.md`](../../tour/README.md).
 
 The stdlib reference (`src/content/docs/reference/`, gitignored) is generated
-by `cmd/nomi-docgen` from `///` doc comments and `//#` module comments in
+by `nomi-docgen` from `///` doc comments and `//#` module comments in
 `std/*.nomi`. Edit those comments, never the generated pages. `docgen` does not
 prune: after renaming or removing a stdlib module, delete its old reference
 page. Each `//!` prompt becomes a live editor, except one that reaches an
@@ -288,52 +284,57 @@ effect class a page lacks (a socket, a name lookup, a
 process), which docgen finds by the walk `nomi build` checks a target with
 and shows as highlighted code with a note, as a `compile-only` tour block
 is shown; no list names them. The tests of the site's bundle
-([harnesses](harnesses.md#the-sites-bundle)) run every live editor through the
+([harnesses](harnesses.md#the-site)) run every live editor through the
 staged module.
 
 The Specification section (`src/content/docs/spec/`, gitignored) is generated
 from `docs/spec.md`, one page per numbered chapter named after its heading
 (`## 12. Interfaces, implementations and derive` is
-`/spec/interfaces-implementations-and-derive/`), by `go run ./cmd/nomi-docgen
--spec docs/spec.md tour/src/content/docs/spec`, which
-`scripts/build-tour-wasm.sh` runs. Edit the spec, never the pages. A `§N`
-or `§N *Heading*` reference becomes a link, and `TestSpecReferencesResolve`
-(`cmd/nomi-docgen`) fails on one that names no chapter, heading or bold
-lead-in there. Chapters are numbered and their sections are not, so a
+`/spec/interfaces-implementations-and-derive/`). `scripts/build-tour-wasm.sh`
+writes it, as does
+
+```sh
+cargo run --release --manifest-path rust/Cargo.toml -p nomi-docgen -- -spec docs/spec.md tour/src/content/docs/spec
+```
+
+Edit the spec, never the pages. A `§N` or `§N *Heading*` reference becomes a
+link, and `the_documents_refer_to_what_there_is`
+(`rust/nomi-repo/tests/repo/citations.rs`) fails on one that names no chapter,
+heading or bold lead-in there. Chapters are numbered and their sections are not, so a
 citation names a heading (`§7 *Closures*`). Outside the spec, every `spec §N`
-and `§N *Heading*` citation in `docs/*.md` and in Go, Rust and Nomi comments is
-held to the spec by `rust/nomi-repo/tests/repo/citations.rs`, and those outside
-Rust by `internal/docscheck`'s `TestSpecCitations_*` too, so a renumbered or
-retitled spec fails there until its citations move.
+and `§N *Heading*` citation in `docs/*.md` and in Rust and Nomi comments is
+held to the spec by the same file, so a renumbered or retitled spec fails there
+until its citations move.
 
 The Writing Nomi section (`src/content/docs/writing/`, gitignored) is
 generated from `docs/style.md`, one page per `## Topic` with its numbered
-rules, by `go run ./cmd/nomi-docgen -style docs/style.md
-tour/src/content/docs/writing`, which `scripts/build-tour-wasm.sh` runs; a
-`§N` there links rule N, `spec §N` the spec page, and
-`TestStyleReferencesResolve` fails on one that resolves to nothing.
+rules, by `nomi-docgen -style docs/style.md tour/src/content/docs/writing`. A
+`§N` there links rule N, and `spec §N` the spec page.
 
 The Tooling section (`src/content/docs/tooling/`, gitignored) is generated
-from `docs/tooling.md` the same way, one page per `##` section, by `go run
-./cmd/nomi-docgen -tooling docs/tooling.md tour/src/content/docs/tooling`,
-and `TestToolingReferencesResolve` holds its links.
+from `docs/tooling.md` the same way, one page per `##` section, by `nomi-docgen
+-tooling docs/tooling.md tour/src/content/docs/tooling`. The test above holds the
+references of all three documents.
 
 `rust/nomi-docgen/tests/links.rs` makes the four generated sections and holds
 the links of their documents, of the tour's pages and of the keyword hovers to
 pages and ids that the site has, and the sidebar's list of std modules to the
-reference's pages. `TestTourLinksResolve` (`cmd/nomi-docgen`) and the tests
-beside it do the same in Go:
+reference's pages:
 
 ```sh
 cargo test --release --manifest-path rust/Cargo.toml -p nomi-docgen --test links -- --nocapture
 ```
 
 The Examples section (`src/content/docs/examples/`, committed) is generated
-from `tests/exercism/<slug>/` by `go run ./cmd/nomi-docgen -examples
-tests/exercism tour/src/content/docs/examples`, which
-`scripts/build-tour-wasm.sh` also runs. Edit the exercise, then regenerate
-the pages and tour.expect; `TestExamplePagesAreCurrent` fails while a page is
-stale, missing or left over. A page holds NOTES.md's title, first paragraph
+from `tests/exercism/<slug>/`. `scripts/build-tour-wasm.sh` writes it, as does
+
+```sh
+cargo run --release --manifest-path rust/Cargo.toml -p nomi-docgen -- -examples tests/exercism tour/src/content/docs/examples
+```
+
+Edit the exercise, then regenerate the pages and tour.expect;
+`the_examples_are_those_in_the_repository` (`rust/nomi-docgen/tests/pages.rs`)
+fails while a page is stale, missing or left over. A page holds NOTES.md's title, first paragraph
 and `## Choices`, and the exercise's files, solution first, with the tests'
 report as its expect block; a `Run: manual` line under `Subject:` makes the
 block manual. NOTES.md's `## Friction` section logs what made the exercise
@@ -347,19 +348,19 @@ override it elsewhere.
 ```sh
 make start-tour                           # wasm build + dev server at http://localhost:4321/
 make deploy-tour                          # production build into tour/dist
-go test ./vmhost -run TestTourDoctests    # run every nomi-run block
+make test-tour                            # every block, the module, the grammar and the scripts
 ```
 
 `make deploy-tour` rebuilds the wasm bundle and runs `npm run build`, which
 runs `prehighlight.mjs` (colors every Nomi block in the built HTML,
-stages each runnable block's analyzer answer in `nomi/sem/`, and records each
+stages the checker's answer for each runnable block in `nomi/sem/`, and records each
 recorded frame's still list beside it, all with the staged module) and ends with `csp-audit.mjs` (the built HTML must match
 `public/_headers`' hash-pinned CSP) and `check-dist.mjs` (no file over
 25 MiB); the tour's tests
 run in `make check-full`, not here. Deployment settings are in
 `tour/README.md`. Re-run `scripts/build-tour-wasm.sh` after changing tour
-content, the grammar, client JS, stdlib doc comments, `std/`, or the Rust
-compiler or engine. With `--module` it builds and stages the module alone.
+content, the grammar, client JS, stdlib doc comments, `std/`, the compiler
+or the engine. With `--module` it builds and stages the module alone.
 
 The module needs Rust with the target `wasm32-wasip1` (`rustup target add
 wasm32-wasip1`). A first build takes about four minutes, and one after a change
@@ -368,26 +369,23 @@ to a crate about two.
 ## Examples and the formatter
 
 Examples are held to the formatter too, since the tour's editors format an
-example once the reader edits it. `rust/nomi-repo/tests/repo/layout.rs`, and
-`TestDocExamplesAreFormatted` (`vmhost`) with Go's formatter, fail for every
-block of Nomi (`nomi`, `nomi-run`, `nomi-solution`, `nomi-step`; per `// FILE:`
+example once the reader edits it. `rust/nomi-repo/tests/repo/layout.rs` fails for
+every block of Nomi (`nomi`, `nomi-run`, `nomi-solution`, `nomi-step`; per `// FILE:`
 file, Nomi files only) in the tour, `docs/`, `README.md`, `CONTRIBUTING.md` and
 `tests/README.md`, every ```` ```nomi ```` fence in a std `///` or `//#` comment,
 and every std `//!` prompt as its reference editor formats it, that `nomi fmt`
 would change. A fragment with `...` is formatted with each `...` held by an
 identifier of the same width; a block that does not parse even so is skipped
-and counted in the log. With `NOMI_FORMAT_DOC_EXAMPLES=1` each writes the
+and counted in the log. With `NOMI_FORMAT_DOC_EXAMPLES=1` it writes the
 formatted text into the sources, except a `//!` prompt's; a moved line in a
 tour block moves the `dbg line N` of its expect block and its tour.expect key.
 
 ## Fence languages
 
-`TestEveryFenceHasALanguageTheSiteRenders` (`internal/docscheck`) and
-`rust/nomi-repo/tests/repo/fences.rs` fail
-for a fence in authored Markdown or a std doc comment with no language,
+`rust/nomi-repo/tests/repo/fences.rs` fails for a fence in authored Markdown or a std doc comment with no language,
 or one `tour/src/lib/rehype-shiki.mjs` gives no form. The forms: `nomi`
 for code; `console` for commands (with a `$` prompt) and anything a
 terminal prints, diagnostics and test reports included; `tree` for a
-directory listing; `gomod` and `toml` for go.mod and nomi.toml; `text`
+directory listing; `toml` for nomi.toml; `text`
 for anything else that is not code. A file only GitHub renders uses
 `sh` for commands to copy.

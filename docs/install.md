@@ -236,9 +236,9 @@ an editor" says what each install writes.
 
 A release `nomi` carries the VS Code extension and the Zed extension's
 compiled code. A `nomi` built from source carries neither, since they are
-built with Node and Rust: from a clone, `make install-vscode` (Node 22+ and Go)
-and `make install-zed` (Go, and Rust through rustup with the `wasm32-wasip2`
-target) build and install them.
+built apart from it: from a clone, `make install-vscode` (Node 22+ and Rust)
+and `make install-zed` (Rust through rustup with the `wasm32-wasip2` target)
+build and install them.
 
 ## What `nomi` needs besides itself
 
@@ -290,11 +290,14 @@ $ cargo build --release --manifest-path nomi/rust/Cargo.toml -p nomi-vm -p nomi-
 
 Put `nomi/rust/target/release/nomi-engine` at `<dir>/linux_amd64/nomi-engine`,
 for `linux/amd64`, and set `NOMI_ENGINE_DIR` to `<dir>`. The tooling
-reference's "The engine of the Rust `nomi`" lists where else it is looked for.
+reference's "The engine a program is written into" lists where else it is
+looked for.
 
 ## Windows
 
-A release has an amd64 build for Windows. Nothing tests it there yet.
+A release has an amd64 build for Windows. A program there cannot use files on
+the disk or start another program yet
+([feature status](feature-status.md#platforms)).
 
 The PowerShell script of step 1 above runs in Windows PowerShell 5.1 and
 PowerShell 7 with no change to the execution policy. It needs Windows 10 version 1803 or later, for the
@@ -311,13 +314,5 @@ since `nomi` carries the standard library's sources as they are checked out.
 Where Windows differs:
 
 - `nomi build` with no `-o` writes `<entry>.exe`.
-- Paths in a Nomi program use `/`, and std::fs also takes `\`; a drive is
-  `C:/Users`.
-- Through a std::fs `Dir` on the disk, a `..` after a symlink is taken off
-  the path's text before the link is followed. With `up` a link,
-  `sub/up/../a.txt` is `sub/a.txt`, which is `NotFound` when missing. On
-  macOS, Linux and in memory the link is followed first, and the path is
-  `InvalidPath` when its `..` then leads outside. Neither answer leaves the
-  directory.
-- The debugger's integrated terminal needs Windows 10 version 1803 or later
-  (it connects over a Unix socket).
+- The debugger runs a program in the debug console, not in the integrated
+  terminal.

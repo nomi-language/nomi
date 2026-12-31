@@ -1,152 +1,216 @@
 # Architecture
 
-This file holds the full repository layout and the subsystem-by-subsystem
-architecture of the compiler, with the caches tests use; `AGENTS.md` points
-here and keeps the pipeline and one line per subsystem.
+This file holds each subsystem with the crates it is in, what is in the
+repository beside the compiler, the third-party crates and the caches;
+`AGENTS.md` points here and keeps the pipeline and one line per crate.
 
-## Repository layout
+A crate's doc, at the top of its `src/lib.rs`, holds its design. This file says
+which crate to read.
 
-One repository holds the language and its editor support. Keep it together.
-The repository root is the compiler's Go module,
-`github.com/nomi-language/nomi`.
+## From source to image
 
-| Path | What it is |
-|---|---|
-| `cmd/` | Binaries: `nomi` (the CLI, with the language server as `nomi lsp`, the debugger as `nomi dap` and the compiler's tools for coding agents as `nomi mcp`), `nomi-vm` (the VM binary: what `nomi build` appends a program to, and what runs a `.nomic` file), `nomi-vm-reactor` (the wasip1 reactor a program with an `export fn` is appended to; with none appended it loads a `.nomic` through `nomi_load`), `nomi-wasm` (the browser build: the tour's compiler), `nomi-draw` (the tour's drawing runner, a module beside it with no front end, which runs a block's pictures), `nomi-docgen` (stdlib reference). |
-| `vmhost/` | The public embedding API. |
-| `vmrunner/` | What `nomi-vm` and a built executable run. An embedder runs compiled programs with it. |
-| `hostadapt/` | Support package for host tables: std's generated adapters and an embedder's own functions. |
-| `internal/` | Everything else. Syntax: `lexer`, `parser`, `ast`, `token`, `strlit`. `analysis` (resolution and the type checker), `frontend` (the whole front end as one call), `dap` (`nomi dap`), `editors` (`nomi editor`: each editor's Nomi support, written from the files the packages in `editors/` and `tree-sitter-nomi/` embed), `mcp` (`nomi mcp`, the compiler as Model Context Protocol tools), `irbuild` (IR builder), `ir` (IR, lint, image encoding), `vm` (bytecode VM), `lsp`, `completion` (completion for the language server and the tour's editors), `format`, `runners` (finding, unpacking, downloading, building and caching the runners `nomi build` appends to), `pkgcache` and `pkgfetch` (dependencies), `artifactcache` (what the compiler builds once and reads back: the std bundle), `std*` (Go-backed stdlib adapters), `websocket` (the WebSocket protocol under std/websocket), `mf2` (MessageFormat 2) and `catalog` (phrase catalogs), and the tooling behind them. |
-| `std/` | The standard library's `.nomi` sources, embedded into the binaries. A module that helps test another is nested in that module's directory: `std/fs/testing.nomi` is `std::fs::testing`. |
-| `lib/` | First-party packages outside std, each a directory with its own `nomi.toml`, all of them members of one workspace (`lib/nomi-workspace.toml`, so `nomi check`, `nomi test` and `nomi fmt -l` in `lib/` cover every one), versioned with the compiler by the repository's one release tag and naming its neighbors by `dir` (internal/pkgcache package doc): `lib/sql/sqlite` (the SQLite driver: SQLite compiled to WebAssembly in the package, run by std::wasm, its file layer in Nomi over std::fs; `sqlite::jobs` is std/jobs's queue in a SQLite database), `lib/sql/postgres` (the Postgres driver, in Nomi over std::net and std::tls; `postgres::jobs` is std/jobs's queue in a Postgres table), `lib/sql/migrate` (migrations), `lib/sql/sqlkit` (checked SQL), `lib/sql/examples/shop`, `lib/markdown` (Markdown to std/html's `Html`, in Nomi), `lib/play` (the book's companion library for animations and small games, in Nomi over std::picture and std::canvas), `lib/image` (decoding, resizing and encoding JPEG, PNG and WebP: C codecs compiled to WebAssembly in the package, run by std::wasm), `lib/jobs/examples/notify`, `lib/jobs/examples/sqlite_worker` (tests that run a worker over `sqlite::jobs`), `lib/storage/s3` (std/storage's backend for S3-protocol servers), `lib/storage/minio` (its tests against a MinIO server). They hold no Go. `lib/embed.go` embeds the directories of the packages the tour links (`tourpackages.Packages`) for `internal/tourpackages`, and is the compiler's Go module's one package under `lib/`. |
-| `rt/` | The runtime library, `github.com/nomi-language/nomi/rt`. The VM runs over it and built executables link it. It may import only the standard library and `github.com/rivo/uniseg` (`TestRuntimeImportsOnlyItsAllowlist`). |
-| `docs/` | The spec, style guide, cheat sheet, tooling reference, feature status, roadmap and install guide. |
-| `tour/` | The Astro Starlight site at nomi-lang.org: the tour and the generated stdlib reference. |
-| `tests/` | The test corpus. |
-| `testdata/expectations/` | Golden files. |
-| `benchmarks/` | Engine benchmark programs. |
-| `packaging/` | Package manager files: `packaging/homebrew/nomi.rb`, the template of the formula `scripts/homebrew-formula.sh` renders for the tap repository `nomi-language/homebrew-nomi`. |
-| `tree-sitter-nomi/` | The tree-sitter grammar, source of truth for editor parsing. The generated `src/` and `tree-sitter-nomi.wasm` are committed. Published read-only to github.com/nomi-language/tree-sitter-nomi by `scripts/publish-grammar.sh`, which leaves out `embed.go`, the Go package that carries the C and the wasm into `nomi` for `nomi editor install`. |
-| `editors/zed/` | Zed extension (highlighting, LSP launch, the `nomi dap` debug adapter and a locator for the run and test tasks; `cargo test --manifest-path editors/zed/Cargo.toml` tests the locator). |
-| `editors/helix/` | Helix language config and runtime queries. |
-| `editors/*/embed.go` | In `zed/`, `helix/` and `nvim/`: a Go package whose only job is to `//go:embed` the files `nomi editor install` writes (`internal/editors` package doc). |
-| `editors/nvim/` | Neovim 0.11+ plugin: filetype, LSP config, generated queries, test runner, neotest adapter, nvim-dap adapter. |
-| `editors/vscode/` | VS Code extension (TypeScript): language configuration, a TextMate grammar derived from the bat syntax, the `nomi lsp` client, run and test commands, the `nomi` debugger. |
-| `editors/bat/` | `bat`/syntect syntax definition. |
-| `scripts/` | Tour wasm build, release and its tags, the install scripts `curl` pipes to `sh` and PowerShell's `irm` to `iex` (`install.sh` and `install.ps1`, which the tour build copies to the site root), the Homebrew formula's renderer, grammar publish, full check, publish to `main`, the js/wasm test runner, the tree-sitter wrapper, git hooks, and editor sync scripts. |
+[`nomi-compile`](../../rust/nomi-compile/src/lib.rs) takes a program's files to
+an image: it loads and parses them beside std, has them checked, lowers what the
+program reaches, and refuses it or hands the image on. Every command goes
+through it.
 
-## Architecture in brief
+- **Syntax.** [`nomi-syntax`](../../rust/nomi-syntax/src/lib.rs) holds the lexer,
+  the tokens, the tree and the parser. The tree's types are declared in
+  `rust/nomi-syntax/src/ast.rs`, and the walk over them is made from those
+  declarations. The parser reads a broken text too, for an editor.
+- **The checker.** [`nomi-check`](../../rust/nomi-check/src/lib.rs) says what
+  each name means, what each type is and what a program does wrong, and records
+  for the builder what each call, conversion and operator resolved to. Imports
+  may be cyclic. Nomi has no macros; a library that generates code ships a
+  `nomi tool`.
+- **The builder.** [`nomi-build`](../../rust/nomi-build/src/lib.rs) lowers a
+  checked program to the IR. It asks the checker's side through the trait
+  `nomi_build::input::Checker`, which `rust/nomi-compile/src/world.rs` answers.
+  It lowers what a program reaches, one function at a time. What it cannot lower
+  is a gap with a reason.
+- **The image.** [`nomi-image`](../../rust/nomi-image/src/lib.rs) is what the
+  builder makes and the engine runs, as data and as bytes. It holds graphs of
+  instructions and no machine code.
+- **Projects.** [`nomi-project`](../../rust/nomi-project/src/lib.rs) finds the
+  package a file is in, reads `nomi.toml`, `nomi-workspace.toml` and `nomi.lock`,
+  and answers the file that each import names. A load fetches nothing. `nomi
+  add` and its like are its module `packages`, which fetches each repository's
+  tag from its host, or through git, into the package cache.
+- **Effects.** [`nomi-effects`](../../rust/nomi-effects/src/lib.rs) walks an
+  image for what the program can do and holds it to the lists of `nomi.toml`, in
+  `run`, `test`, `check` and `build` alike.
+- **Formatting.** [`nomi-format`](../../rust/nomi-format/src/lib.rs) lays out a
+  tree of `nomi-syntax`, and checks nothing.
 
-The pipeline every way of running Nomi uses is in `AGENTS.md`. Each
-subsystem:
+## Running
 
-- **Front end.** `internal/frontend` parses, expands `phrase` and `noun`
-  declarations, lowers derives and runs whole-program analysis
-  (`internal/analysis`). Imports may be cyclic. Nomi has no macros; a
-  library that generates code ships a `nomi tool`. Details:
-  [front end](../../internal/frontend/doc.go),
-  [keyword declarations](../../internal/frontend/doc.go).
-- **Language server analysis.** `analysis.DocumentManager` keeps a checked
-  program per project root and entry and rechecks edits incrementally, to
-  the answer a full check gives. A program whose files are as an earlier
-  server left them opens from a record of its interfaces in the artifact
-  cache, each open document checked against them. Details:
-  [language server analysis](../../internal/analysis/doc.go).
-- **IR builder.** `internal/irbuild` lowers every body a program runs into an
-  `ir.Func`; a program that reaches a body it declines fails before its first
-  effect. A symbol another module names carries a linkage name built from
-  its declaration, so modules encoded apart (`ir.EncodeObject`) link by
-  name (`ir.Linker`). No Go text or Go names in the builder. Details:
-  [IR builder](../../internal/irbuild/doc.go),
-  [linkage names](../../internal/irbuild/doc.go).
-- **VM and rt.** `internal/vm` compiles each `ir.Func` to register bytecode
-  over `rt` values; `rt` holds collections, exact Int arithmetic, hashing,
-  rendering and tasks. Neither links the front end. Details:
-  [VM](../../internal/vm/doc.go), [rt](../../rt/doc.go),
-  [debugging and `nomi dap`](../../internal/dap/doc.go).
-- **Stdlib.** `std/` is one embedded package. Each process builds it from
-  its modules' interfaces, only the modules its programs reach, and checks
-  a module's bodies only when something lowers one (`std.Shared`,
-  `StdLib.Ensure`, `StdLib.Bodies`; `std.All` builds every module);
-  `programStdModules` are declared with each program and linked by name
-  from one lowering of all of them. Its interfaces and its lowering are
-  decoded from artifacts the binary embeds or caches. A
-  `host fn` is a VM intrinsic or an
-  adapter generated from `internal/stdlibbindings`. `lib/` holds first-party
-  packages outside std, one workspace. Details:
-  [stdlib](../../std/shared.go),
-  [the std bundle](../../internal/irbuild/doc.go),
-  [the stdlib from its interfaces](../../std/shared.go),
-  [the stdlib a module at a time](../../std/shared.go),
-  [std and lib](../../std/doc.go),
-  [host functions](../../internal/stdlibbindings/doc.go),
-  [files](../../internal/stdio/doc.go),
-  [processes](../../internal/stdprocess/doc.go),
-  [terminals](../../internal/stdterminal/doc.go) (`std/terminal` and
-  `io.terminal?`),
-  [HTTP, TLS and sockets](../../internal/stdhttp/doc.go) (`std/http`,
-  `std/tls`, `std/net` and `std/udp` over `internal/stdhttp`),
-  [WebAssembly](../../internal/stdwasm/doc.go) (`std/wasm`, modules run by
-  wazero, their machine code kept in the artifact cache, and in a js
-  build by the host's own engine; `scripts/test-js.sh` runs a package's
-  tests built for js under Node),
-  [logging and actors](../../std/doc.go)
-  (`std/log`, `std/log/testing` and `std/actors`, written in Nomi alone).
-- **Locale data and collation.** CLDR data in `rust/nomi-locale/data`, cut per
-  program to its listed locales. `rust/nomi-cldr` writes it, and
-  `internal/cldrgen` writes the same bytes. `internal/collation` is a UCA
-  collator over it. Details: [locale data](../../rust/nomi-cldr/src/lib.rs),
-  [its generator in Go](../../internal/cldrgen/doc.go),
-  [collation](../../internal/collation/doc.go).
-- **Embedding and packages.** `vmhost` is the public Go API that the CLI,
-  REPL and tour wasm use, and through which a Go program hosts Nomi and
-  answers its `host fn` declarations from host tables. Nomi source binds
-  no Go code. `internal/pkgcache` and `internal/pkgfetch` find the
-  dependencies each `nomi.toml` names, fetch each repository's tag from
-  its host (or through git) into Nomi's package cache and lock them in
-  `nomi.lock`, with no `go` command and no go.mod. Details:
-  [embedding](../../vmhost/doc.go),
-  [packages](../../internal/pkgcache/doc.go).
-- **`nomi build` and the REPL.** `nomi build` appends a pruned IR image to
-  `nomi-vm` or the wasip1 reactor, or writes a browser folder or a `.nomic`.
-  `internal/runners` takes the runner a release `nomi` carries for its own
-  platform, or finds it beside `nomi` or in a release, or builds it from
-  the compiler's source, and caches it. That is the Go command. A release
-  has the Rust one, with its engines beside it
-  (`rust/nomi-compile/src/command/engine.rs`), and `scripts/release.sh`
-  writes its archives. The runners come in two tiers,
-  never a combination: the lean one (`nomi-vm-nonet`), built with every
-  optional family's tag (`nomi_nonet`, `nomi_nowasm`), with no net/http,
-  crypto/tls, net or wazero, which a program that reaches no family's
-  crossing is appended to, and the full one, which has every family; a new
-  family joins the full one. `go generate ./internal/stdlibadapters` writes
-  the split. No wasip1 runner has WebAssembly modules. The same walk holds a
-  program to the effects nomi.toml's `[effects]` lists and an
-  embedding host's `vmhost.WithEffects` allow, in `check`, `run`,
-  `test`, `build` and every `vmhost` load, run and call (vmhost's
-  effects.go). The REPL links each input into one live VM. Details:
-  [`nomi build`](../../vmrunner/doc.go),
-  [runners](../../internal/runners/doc.go),
-  [REPL](../../cmd/nomi/doc.go).
+- **The engine.** [`nomi-vm`](../../rust/nomi-vm/src/lib.rs) interprets an
+  image. It holds the machine, the scheduler of tasks and actors, the tests'
+  runner, the debugger and the profiler. Its binary `nomi-engine` runs an image,
+  and has no compiler. `nomi-engine-compiler`, a binary of `nomi-compile`, is the
+  engine with the compiler in it, for a program that uses `std::compiler`.
+- **Values.** [`nomi-rt`](../../rust/nomi-rt/src/lib.rs) says what a value is,
+  with the one definition each of equality, ordering, hashing and rendering.
+  [`nomi-num`](../../rust/nomi-num/src/lib.rs) has the rules about numbers and
+  [`nomi-text`](../../rust/nomi-text/src/lib.rs) those about text.
+- **Host functions.** What std cannot say in Nomi is a `host fn`, and
+  [`nomi-host`](../../rust/nomi-host/src/lib.rs) answers it: files, programs,
+  sockets, TLS, HTTP, terminals, dates and more. [stdlib.md](stdlib.md) has how to
+  add one. It stands on crates of their own for
+  [regular expressions](../../rust/nomi-regex/src/lib.rs),
+  [locales](../../rust/nomi-locale/src/lib.rs),
+  [time zones](../../rust/nomi-zones/src/lib.rs),
+  [phrases](../../rust/nomi-phrase/src/lib.rs),
+  [cryptography and compression](../../rust/nomi-crypto/src/lib.rs) and
+  [WebAssembly modules](../../rust/nomi-wasm/src/lib.rs).
+- **Waiting.** A task that waits for a socket, a program, a timer or another task
+  is parked, and no thread is held for it.
+  [`rust/PARKING.md`](../../rust/PARKING.md) has the design and what it measures.
+- **Locale data.** [`nomi-cldr`](../../rust/nomi-cldr/src/lib.rs) writes
+  `rust/nomi-locale/data` from a release of CLDR. A built program carries what it
+  reads of that, for the locales its `nomi.toml` lists.
 
-## Linking `nomi` on a Mac
+## The command
 
-On a Mac with Xcode's command line tools, `make build-cli` and `dev-editors`
-link `nomi` with `CGO_ENABLED=1 -ldflags=-linkmode=external`: the system
-linker writes chained fixups, so `nomi` reaches `main` about 1 ms sooner. On
-macOS cgo picks no different std files. Releases are cross-built with `CGO_ENABLED=0` on one Linux runner and
-keep Go's linker, and so does every `nomi-vm`, which gains nothing measurable.
+[`nomi-cli`](../../rust/nomi-cli/src/main.rs) is the binary `nomi`. Its `main.rs`
+has the one table of commands. Those that load a program are in
+`nomi_compile::command`, the package commands in `nomi_project::packages`, and
+the servers in their own crates.
 
-## Caches under `go test`
+- `nomi run` and the REPL run a program on the engine that is linked into the
+  command. The REPL's session is `nomi_compile::repl`, and its line editor is in
+  `rust/nomi-cli/src/repl`.
+- `nomi test` prints with [`nomi-report`](../../rust/nomi-report/src/lib.rs). It
+  keeps the passes of each test file and leaves out a test that would pass
+  again.
+- `nomi build` cuts the image down to the functions that `main` reaches
+  (`rust/nomi-image/src/prune.rs`) and attaches it to the engine's binary for the target, which
+  `rust/nomi-compile/src/command/engine.rs` finds: beside `nomi`, or in the
+  archives of the release that `nomi` is of. `--web` and `--target wasip1/wasm`
+  put it into one of the engine's WebAssembly modules,
+  [`nomi-page`](../../rust/nomi-page/src/lib.rs), `nomi-vm`'s own, or
+  [`nomi-reactor`](../../rust/nomi-reactor/src/lib.rs) for a program with an
+  `export fn`.
+- `nomi editor install` writes each editor's files, which
+  `rust/nomi-cli/build.rs` puts in the binary from `editors/` and
+  `tree-sitter-nomi/`.
 
-- `nomi run`, `check`, `test` and `build` keep each program in the artifact
-  cache, with a record of its files from which an edit that changes only
-  bodies relinks it ([kept programs](../../vmhost/doc.go)). Under
-  `go test` a process keeps none unless the test sets `NOMI_ARTIFACT_CACHE`
-  to a directory of its own; a `nomi` a test starts keeps them under the
-  directory the test binary chose. `NOMI_DEBUG_ARTIFACT_CACHE=1` says why a
-  command read or kept nothing.
-- The build cache of runners (`internal/runners`) refuses the real user
-  cache under `go test`; set
-  `NOMI_RUNNER_CACHE_ROOT`. The package cache refuses the real user
-  cache under `go test`; set `NOMI_PACKAGE_CACHE`.
+## Editors, the debugger and agents
+
+[`nomi-query`](../../rust/nomi-query/src/lib.rs) answers what is at a place in a
+checked program. [`nomi-hover`](../../rust/nomi-hover/src/lib.rs) and
+[`nomi-complete`](../../rust/nomi-complete/src/lib.rs) write what an editor shows
+there. None of them knows a protocol, and these use them:
+
+- [`nomi-lsp`](../../rust/nomi-lsp/src/lib.rs), the language server. An edit is
+  checked in its own file first and then in its program. The lowered program adds
+  what a run would refuse.
+- [`nomi-mcp`](../../rust/nomi-mcp/src/lib.rs), the same for a coding agent.
+- [`nomi-web`](../../rust/nomi-web/src/lib.rs), the site's editors.
+- `std::compiler`, for a program (`rust/nomi-compile/src/compiler.rs`).
+
+[`nomi-dap`](../../rust/nomi-dap/src/lib.rs) is the debug adapter. It compiles the
+program and runs it in its own process under the debugger of `nomi-vm`.
+
+## The site
+
+`tour/` is an Astro Starlight site. [`nomi-docgen`](../../rust/nomi-docgen/src/lib.rs)
+writes its generated pages. [`nomi-web`](../../rust/nomi-web/src/lib.rs) is the
+compiler and the engine as one WebAssembly module, which its pages run.
+[tour.md](tour.md) has the rest.
+
+## Beside the compiler
+
+- **`std/`** is the standard library. A module that helps test another is nested
+  in that module's directory: `std/fs/testing.nomi` is `std::fs::testing`.
+- **`lib/`** holds first-party packages outside std, each a directory with its own
+  `nomi.toml`, all of them members of one workspace (`lib/nomi-workspace.toml`, so
+  `nomi check`, `nomi test` and `nomi fmt -l` in `lib/` cover every one). They are
+  versioned with the compiler by the repository's one release tag, and each names
+  its neighbors by `dir`.
+  - `lib/sql/sqlite`: the SQLite driver. SQLite is compiled to WebAssembly in the
+    package and run by std::wasm, with its file layer in Nomi over std::fs.
+    `sqlite::jobs` is std/jobs's queue in a SQLite database.
+  - `lib/sql/postgres`: the Postgres driver, in Nomi over std::net and std::tls.
+    `postgres::jobs` is std/jobs's queue in a Postgres table.
+  - `lib/sql/migrate`: migrations. `lib/sql/sqlkit`: checked SQL.
+    `lib/sql/examples/shop`: an example of both.
+  - `lib/markdown`: Markdown to std/html's `Html`, in Nomi.
+  - `lib/play`: the book's companion library for animations and small games, over
+    std::picture and std::canvas.
+  - `lib/image`: decoding, resizing and encoding JPEG, PNG and WebP. C codecs are
+    compiled to WebAssembly in the package and run by std::wasm.
+  - `lib/jobs/examples/notify`, and `lib/jobs/examples/sqlite_worker`, whose tests
+    run a worker over `sqlite::jobs`.
+  - `lib/storage/s3`: std/storage's backend for S3-protocol servers, and
+    `lib/storage/minio`: its tests against a MinIO server.
+- **`tree-sitter-nomi/`** is the grammar that editors parse with. The generated
+  `src/` and `tree-sitter-nomi.wasm` are committed. `scripts/publish-grammar.sh`
+  publishes it read-only to github.com/nomi-language/tree-sitter-nomi.
+- **`editors/`**
+  - `editors/zed/`: the Zed extension, with highlighting, the LSP launch, the
+    `nomi dap` debug adapter and a locator for the run and test tasks (`cargo test
+    --manifest-path editors/zed/Cargo.toml` tests the locator).
+  - `editors/helix/`: Helix's language config and runtime queries.
+  - `editors/nvim/`: the plugin for Neovim 0.11 and later, with filetype, LSP
+    config, generated queries, a test runner, and adapters for neotest and nvim-dap.
+  - `editors/vscode/`: the VS Code extension (TypeScript), with a TextMate grammar
+    derived from the bat syntax.
+  - `editors/bat/`: the syntax definition of `bat` and syntect.
+- **`packaging/`** has `packaging/homebrew/nomi.rb`, the template of the formula
+  that `scripts/homebrew-formula.sh` renders for the tap repository
+  `nomi-language/homebrew-nomi`.
+- **`scripts/`** has the build of the site's module, a release and its tags, the
+  install scripts that `curl` pipes to `sh` and PowerShell's `irm` to `iex`
+  (`scripts/install.sh` and `scripts/install.ps1`, which the site's build copies to
+  its root), the full check, the records' refresh, the publish to `main` and that of
+  the grammar, the tree-sitter wrapper, the git hooks and the editors' sync scripts.
+
+## Third-party crates
+
+A new dependency needs a reason that the standard library or a crate already
+here does not cover.
+
+- `regex` matches regular expressions, below a parser of our own.
+- `num-bigint` holds an Int past 64 bits.
+- `tokio` says when a socket is ready, `socket2` makes a socket and sets its
+  options, and `h2` speaks HTTP/2.
+- `rustls`, with `ring`'s ciphers, speaks TLS. What a machine trusts comes from
+  `security-framework` on macOS and `rustls-native-certs` elsewhere.
+- `wasmtime`, which compiles with Cranelift, runs the modules of `std::wasm`. Its
+  cache keeps their machine code on the disk, compressed by `zstd`, which is C
+  code.
+- `getrandom` has the system's random bytes, and `signal-hook` hears signals.
+- On a Unix system, `rustix` and `nix` have what the standard library has no call
+  for (the machine's name, a terminal's modes, a file's times, users and groups,
+  network interfaces, the lock on a part of a file), and `listenfd` takes the
+  sockets that a service manager opened.
+
+The crates have two lines of `unsafe` code, each a call on macOS that no crate
+has: the lock on a part of a file (`rust/nomi-host/src/files/ofd.rs`) and the
+memory of the process (`rust/nomi-host/src/system/task.rs`).
+
+Few of these are built for WebAssembly. After a change to a dependency, build the
+engine for a WASI host too:
+
+```sh
+cargo build --release --manifest-path rust/Cargo.toml --target wasm32-wasip1 -p nomi-vm
+```
+
+## Caches
+
+[`nomi-cache`](../../rust/nomi-cache/src/lib.rs) says where the caches are, what is
+in one and when an entry goes.
+
+- The artifact cache keeps what a command need not do again: a program that `nomi
+  check` passed, the passes of a test file, and the machine code of WebAssembly
+  modules. `NOMI_ARTIFACT_CACHE` names its directory, and `off` keeps nothing.
+  `NOMI_DEBUG_ARTIFACT_CACHE=1` says why a command read or kept nothing.
+- The package cache has the packages that were fetched (`NOMI_PACKAGE_CACHE`).
+- The runner cache has the engines that were downloaded from a release
+  (`NOMI_RUNNER_CACHE_ROOT`).
+- The std cache has the copy of std that an editor opens (`NOMI_STD_CACHE_ROOT`,
+  [stdlib.md](stdlib.md)).
+
+A test that starts `nomi` gives it directories of its own for these, and never
+reads or writes the user's.

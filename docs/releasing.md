@@ -21,8 +21,9 @@ and windows/amd64, so a release has 11 archives. `nomi build`, `nomi
 upgrade` and the install scripts check a download against the checksums file,
 and the Homebrew formula is rendered from it.
 
-The binaries are not signed and not notarized. No test of the Rust `nomi`
-runs on Windows.
+The binaries are not signed and not notarized. The only tests on Windows are
+the `windows-latest` job of `.github/workflows/test.yml`, which runs after a
+push to `main`.
 
 The version given to `scripts/release.sh` must be the release's tag, and
 with no version it takes the tag at HEAD. `nomi` is built as that version

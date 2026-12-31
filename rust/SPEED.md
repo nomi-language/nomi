@@ -120,8 +120,7 @@ footprint grows by less in larger trees: 15% at size 17 (111 MB) and nothing at
 `nomi-rs run` of a program that prints one line parses 56 of std's modules:
 those every program has and what they import. That is 0.76 MB of 2.44. It takes
 0.03 s and 0.42 billion instructions. The same program as a built executable
-takes under 0.01 s and 0.05 billion, and Go's `nomi run` takes 0.012 s and 0.07
-billion.
+takes under 0.01 s and 0.05 billion.
 
 "Before" is a build that parses all of std in every run. Each number is the least
 of five runs on a machine with other work (a load of 17 to 35 on its 12 cores).
@@ -139,8 +138,8 @@ A cold run has an empty artifact cache.
 
 A program with an error or a warning is checked a second time with all of std,
 since a hint can name any module, so it costs what it did and 7% more
-instructions. `compiler.run` and `compiler.check` hold a program to all of std, as
-Go's do, and so does the language server. The server answers `initialize` in
+instructions. `compiler.run` and `compiler.check` hold a program to all of std,
+and so does the language server. The server answers `initialize` in
 7 ms, where it took 71. Its first diagnostics take 0.07 s as before.
 
 Two more steps were tried on the one line's 0.47 billion instructions, in a build
@@ -168,11 +167,11 @@ The parts of the parser that take the most are allocation (10 to 15% of all
 samples) and the attached tests of std (18%), which no run of a program reads.
 
 A prebuilt form of std's parsed and checked state would take away the first two
-rows: about 70% of the CPU time, and 0.01 to 0.015 s of the 0.03. Go has one. It
+rows: about 70% of the CPU time, and 0.01 to 0.015 s of the 0.03. It
 would need:
 
 - A codec for the syntax tree and for each table of `nomi_check`'s `Program` that
-  the scope and declaration stages fill, generated from the types as Go's are.
+  the scope and declaration stages fill, generated from the types.
 - Ids that do not depend on which modules a program has. A declaration's, an
   impl's and a type's id is its place in a table of all of them, so a kept check
   is of one set of modules (`Sources::checked`). The state of one module would
