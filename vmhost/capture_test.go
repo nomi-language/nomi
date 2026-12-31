@@ -6,6 +6,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/nomi-language/nomi/internal/harvest"
 	"github.com/nomi-language/nomi/vmhost"
 )
 
@@ -13,7 +14,7 @@ import (
 // answering its output and its error.
 func runCaptureProgram(t *testing.T, src, input string) (string, error) {
 	t.Helper()
-	p, err := vmhost.LoadSource("main.nomi", src, vmhost.WithInput(strings.NewReader(input)))
+	p, err := vmhost.LoadSource("main.nomi", src, vmhost.WithInput(harvest.Input(input)))
 	if err != nil {
 		t.Fatalf("load: %v", err)
 	}
