@@ -1013,3 +1013,103 @@ end
 "#;
     assert_eq!(ran(text), "3.0 3.0 1.0 3\n");
 }
+
+/// Each place has a function that calls itself more often than calls nest.
+#[test]
+fn a_function_makes_tail_calls_wherever_it_is_written() {
+    let text = r#"
+import
+    std::assertions.AssertionFailure
+    std::html.Html
+    std::io
+end
+
+fn deep(f: (Int) -> Int) -> Int
+    f(200_000)
+end
+
+fn in_block() -> Int
+    concurrent _scope
+        deep(fn from ->
+            fn down(n: Int) -> Int
+                if n == 0 then 7 else down(n - 1)
+            end
+
+            down(from)
+        end)
+    end
+end
+
+fn in_break() -> Int
+    Iter.loop(0, fn _ ->
+        break deep(fn from ->
+            fn down(n: Int) -> Int
+                if n == 0 then 7 else down(n - 1)
+            end
+
+            down(from)
+        end)
+    end)
+end
+
+fn in_slot() -> String
+    Html.to_string(
+        Html"${deep(fn from ->
+            fn down(n: Int) -> Int
+                if n == 0 then 7 else down(n - 1)
+            end
+
+            down(from)
+        end)}"
+    )
+end
+
+fn in_condition() -> Int
+    case
+        deep(fn from ->
+            fn down(n: Int) -> Int
+                if n == 0 then 7 else down(n - 1)
+            end
+
+            down(from)
+        end) == 7 ->
+            7
+
+        _ ->
+            0
+    end
+end
+
+fn in_assert() -> Result<Unit, AssertionFailure>
+    assert deep(fn from ->
+        fn down(n: Int) -> Int
+            if n == 0 then 7 else down(n - 1)
+        end
+
+        down(from)
+    end) == 7
+
+    assert Some(7) = Some(
+        deep(fn from ->
+            fn down(n: Int) -> Int
+                if n == 0 then 7 else down(n - 1)
+            end
+
+            down(from)
+        end)
+    )
+
+    Ok(Unit)
+end
+
+fn main()
+    io.print("block ${in_block()}")
+    io.print("break ${in_break()}")
+    io.print("slot ${in_slot()}")
+    io.print("condition ${in_condition()}")
+    io.print("assert ${Result.ok?(in_assert())}")
+end
+"#;
+    let want = "block 7\nbreak 7\nslot 7\ncondition 7\nassert True\n";
+    assert_eq!(ran(text), want);
+}
