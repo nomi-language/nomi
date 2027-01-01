@@ -49,8 +49,8 @@ const BESIDE: &str = "engines";
 /// The target of every module.
 pub(super) const WASM: &str = "wasip1/wasm";
 
-/// The systems that a build writes an executable for. A release has an engine
-/// for each but `windows/amd64`.
+/// The systems that a build writes an executable for, which are those that a
+/// release has an engine for.
 pub(super) const SYSTEMS: [&str; 5] = [
     "darwin/arm64",
     "darwin/amd64",
@@ -60,12 +60,12 @@ pub(super) const SYSTEMS: [&str; 5] = [
 ];
 
 /// This machine, as a target.
-pub(super) fn host() -> String {
+pub fn host() -> String {
     format!("{}/{}", nomi_host::os(), nomi_host::arch())
 }
 
 /// What ends the name of an executable of `target`.
-pub(super) fn suffix(target: &str) -> &'static str {
+pub fn suffix(target: &str) -> &'static str {
     match target.starts_with("windows/") {
         true => ".exe",
         false => "",

@@ -29,14 +29,20 @@ a new terminal has it.
 
 **Windows**
 
-No release has a build for Windows yet
-([feature status](feature-status.md#platforms)).
+```console
+PS> irm https://nomi-lang.org/install.ps1 | iex
+```
+
+Run it in PowerShell. It puts `nomi.exe` in `%USERPROFILE%\.nomi\bin` and
+adds that directory to your user `PATH`, so this window and new ones have
+it.
 
 <!-- end tabs -->
 
-The script installs the latest release, for macOS and Linux on amd64 or arm64.
+Each script installs the latest release: for macOS and Linux on amd64 or
+arm64, and the amd64 build for Windows, which arm64 Windows runs too.
 Homebrew, a download by hand and building from source are under "Other ways to
-install" below.
+install" below, and what differs on Windows is under "Windows".
 
 ## 2. Set up your editor
 
@@ -119,7 +125,9 @@ profile (zsh, bash or fish) and says which file it changed.
 `NOMI_INSTALL_DIR` names another directory. `NOMI_NO_MODIFY_PATH=1`
 changes no profile and prints the line to add instead, as the script does
 for a shell other than zsh, bash and fish. `NOMI_REPLACE=1` is replace
-mode ("Moving from a source build" below).
+mode ("Moving from a source build" below). The Windows script,
+`install.ps1`, takes the same variables, and with `NOMI_NO_MODIFY_PATH=1` it
+leaves the user `PATH` as it is.
 
 When your `PATH` finds another `nomi` before the one just installed, the
 script names that file, says what it is and gives the command that removes
@@ -131,6 +139,12 @@ One command installs the release and removes a `nomi` built from source:
 
 ```console
 $ curl -fsSL https://nomi-lang.org/install.sh | NOMI_REPLACE=1 sh
+```
+
+On Windows:
+
+```console
+PS> $env:NOMI_REPLACE=1; irm https://nomi-lang.org/install.ps1 | iex
 ```
 
 After the install, the script looks at every other `nomi` on your `PATH`:
@@ -179,6 +193,10 @@ downloaded with a browser and refuses to run the unsigned `nomi` from it.
 Clear it from the archive before you unpack it:
 `xattr -d com.apple.quarantine nomi_v0.0.1_darwin_arm64.tar.gz`. The script and Homebrew
 download with tools that set no quarantine.
+
+On Windows, download `nomi_<version>_windows_amd64.tar.gz`, check it with
+`Get-FileHash` against its line in the checksums file, and unpack it with
+Windows' own `tar` into a directory on your `PATH`.
 
 A release `nomi` needs nothing else installed. On Linux it runs on any
 distribution, since its executables are static, and so are those that `nomi
@@ -277,10 +295,14 @@ looked for.
 
 ## Windows
 
-No release has a build for Windows yet
-([feature status](feature-status.md#platforms) says what is missing).
-`scripts/install.ps1`, the install script for PowerShell, says so and stops
-before it downloads anything.
+The PowerShell script of step 1 above runs in Windows PowerShell 5.1 and
+PowerShell 7 with no change to the execution policy. It needs Windows 10
+version 1803 or later, for the `tar.exe` that unpacks the release. On arm64
+Windows it installs the amd64 build, which Windows runs under emulation.
+
+The script and `nomi upgrade` both replace a `nomi.exe` that is running, such
+as the one your editor started. The old file stays as `nomi.exe.old` until the
+next upgrade.
 
 Set Git's `core.autocrlf` to `false` before cloning to build from source,
 since `nomi` carries the standard library's sources as they are checked out.
@@ -288,5 +310,15 @@ since `nomi` carries the standard library's sources as they are checked out.
 Where Windows differs:
 
 - `nomi build` with no `-o` writes `<entry>.exe`.
-- The debugger runs a program in the debug console, not in the integrated
-  terminal.
+- `nomi editor install helix` has Helix build every grammar that it knows, not
+  Nomi's alone.
+- A program that reads the terminal a key at a time or asks for its size stops,
+  since the engine has neither there yet.
+- A lock that `fs.lock` takes stops other programs' reads and writes too, and
+  is let go of whole.
+- Stopping a program that yours started stops that program alone, and not
+  those that it started.
+- `std::net` looks up a host's addresses and a service's port, and no other DNS
+  record.
+
+[Feature status](feature-status.md) has the rest, by the part of std it is in.

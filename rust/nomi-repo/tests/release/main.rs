@@ -12,8 +12,8 @@
 //! | [`others`] | what it does with another `nomi` on PATH |
 //! | [`whole`] | a release that `release.sh` built installs, runs, builds and upgrades |
 //!
-//! `scripts/install.ps1` needs PowerShell, and no test runs it. It says that no
-//! Windows build is published and stops.
+//! `scripts/install.ps1` needs PowerShell and an executable to install, and no
+//! test runs it.
 
 #![cfg(unix)]
 
