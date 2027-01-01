@@ -177,7 +177,7 @@ test("a block of several files takes the same room before its editor opens as af
 <html data-theme="light"><head><meta charset="utf-8">
 <link rel="stylesheet" href="/tour.css">
 <script>${WORKER}</script>
-</head><body><main style="max-width: 46rem; margin: 0 auto">${await build(body)}</main></body></html>`;
+</head><body><main class="sl-markdown-content" style="max-width: 46rem; margin: 0 auto">${await build(body)}</main></body></html>`;
   const server = await serve(page);
   const profile = mkdtempSync(join(tmpdir(), "nomi-tour-chrome-"));
   let browser = null;
@@ -195,7 +195,12 @@ test("a block of several files takes the same room before its editor opens as af
       const at = grid && grid.width > 0 ? [Math.round(grid.left - box.left), Math.round(grid.top - box.top)] : null;
       // A predict block's paragraph is held, so its heading marks the place.
       const mark = p.closest(".nomi-predict-answer")?.nextElementSibling ?? p;
-      return { name: p.textContent, height: Math.round(box.height), below: Math.round(mark.getBoundingClientRect().top - box.top), grid: at };
+      // Where each row of the tree of files is, from the block's top: the
+      // tree's box has a set height, so rows can spread inside it unseen.
+      const tree = [...widget.querySelectorAll(".nomi-tree-folder, .nomi-tree-file")]
+        .filter((x) => x.getBoundingClientRect().height > 0)
+        .map((x) => Math.round(x.getBoundingClientRect().top - box.top));
+      return { name: p.textContent, height: Math.round(box.height), below: Math.round(mark.getBoundingClientRect().top - box.top), grid: at, tree };
     }))()`;
     // At a desktop's width and at a phone's, where a file tree is a menu.
     for (const width of [1200, 390]) {
@@ -218,7 +223,7 @@ test("a block of several files takes the same room before its editor opens as af
       await new Promise((r) => setTimeout(r, 300));
     })()`);
     const after = await browser.evaluate(measure);
-    const rows = before.map((b, i) => ({ ...b, after: after[i].height, belowAfter: after[i].below, gridAfter: after[i].grid }));
+    const rows = before.map((b, i) => ({ ...b, after: after[i].height, belowAfter: after[i].below, gridAfter: after[i].grid, treeAfter: after[i].tree }));
     t.diagnostic(`${width}px: ${JSON.stringify(rows)}`);
     for (const r of rows) {
       // A block of one file is a plain code block until its editor opens.
@@ -227,6 +232,10 @@ test("a block of several files takes the same room before its editor opens as af
       // and by a line where its label makes it wrap.
       if (r.name === "one file" || r.name === "stops") continue;
       assert.ok(Math.abs(r.belowAfter - r.below) <= 4, `${width}px, ${r.name}: the text after the block moves from ${r.below}px below its top to ${r.belowAfter}px`);
+      if (r.tree.length && r.tree.length === r.treeAfter.length) {
+        const moved = r.tree.findIndex((top, i) => Math.abs(top - r.treeAfter[i]) > 2);
+        assert.equal(moved, -1, `${width}px, ${r.name}: the tree's rows move from ${r.tree} to ${r.treeAfter}`);
+      }
       if (r.grid || r.gridAfter) {
         assert.ok(r.grid && r.gridAfter && Math.abs(r.grid[0] - r.gridAfter[0]) <= 1 && Math.abs(r.grid[1] - r.gridAfter[1]) <= 1, `${width}px, ${r.name}: the Grid button moves from ${r.grid} to ${r.gridAfter}`);
       }
