@@ -2021,7 +2021,7 @@ answer
 |      "name": "fs.read_link",
 |      "module": "fs",
 |      "signature": "fn read_link(path: String) -\u003e Result\u003cString, Error\u003e",
-|      "doc": "The target of the symlink at `path`, as it was written. Something that is not a symlink is `Other` with the code `EINVAL`."
+|      "doc": "The target of the symlink at `path`, as it was written. Something that is not a symlink is `Other` with the code `EINVAL`, and a target that is not UTF-8 is `InvalidPath`."
 |    },
 |    {
 |      "name": "fs.touch",
