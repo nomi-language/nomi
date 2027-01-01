@@ -207,10 +207,7 @@ fn loaded(project: &Project, queries: &Json) -> Vec<(String, String)> {
     for file in queries.list("files") {
         let key = file.text("package");
         let root = root_of(Path::new(file.text("path")), None);
-        add(
-            format!("the root of {}", file.text("path")),
-            slashed(&root),
-        );
+        add(format!("the root of {}", file.text("path")), slashed(&root));
         let Some(from) = project.packages.iter().position(|x| x.key == key) else {
             continue;
         };

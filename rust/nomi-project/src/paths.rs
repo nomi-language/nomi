@@ -4,6 +4,7 @@
 //! A path of this crate is never one that Windows starts with `\\?\`, which
 //! equals no other path to the same file and takes no `/`.
 
+use std::ffi::OsStr;
 use std::fs;
 use std::path::{Component, Path, PathBuf};
 
@@ -73,21 +74,24 @@ pub(crate) fn plain(path: PathBuf) -> PathBuf {
 /// another drive.
 pub(crate) fn from_to(base: &Path, dir: &Path) -> String {
     let (base, dir) = (absolute(base), absolute(dir));
-    let (mut up, mut down) = (base.components().peekable(), dir.components().peekable());
-    if up.peek() != down.peek() {
-        return slashed(&dir);
+    let [up, down] = [&base, &dir].map(|x| x.components().collect::<Vec<_>>());
+    way(&up, &down).unwrap_or_else(|| slashed(&dir))
+}
+
+/// The way from one directory to another, each by the names that lead to it
+/// from the root, or None when the two have different ones.
+fn way<N: PartialEq + AsRef<OsStr>>(base: &[N], dir: &[N]) -> Option<String> {
+    let both = base.iter().zip(dir).take_while(|(x, y)| x == y).count();
+    if both == 0 {
+        return None;
     }
-    while up.peek().is_some() && up.peek() == down.peek() {
-        up.next();
-        down.next();
-    }
-    let up = up.map(|_| "..".to_string());
-    let down = down.map(|x| x.as_os_str().to_string_lossy().into_owned());
-    let names: Vec<String> = up.chain(down).collect();
-    match names.is_empty() {
+    let up = base[both..].iter().map(|_| "..".into());
+    let down = dir[both..].iter().map(|x| x.as_ref().to_string_lossy());
+    let names: Vec<_> = up.chain(down).collect();
+    Some(match names.is_empty() {
         true => ".".to_string(),
         false => names.join("/"),
-    }
+    })
 }
 
 /// Whether the two are one directory, by whatever name.
@@ -95,5 +99,32 @@ pub(crate) fn is_same(a: &Path, b: &Path) -> bool {
     match (fs::canonicalize(a), fs::canonicalize(b)) {
         (Ok(a), Ok(b)) => a == b,
         _ => false,
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_way_is_on_one_drive() {
+        let base = ["C:", "\\", "a", "b"];
+        for (dir, want) in [
+            (&["C:", "\\", "a", "b"][..], Some(".")),
+            (&["C:", "\\", "a", "c", "d"], Some("../c/d")),
+            (&["C:", "\\"], Some("../..")),
+            (&["D:", "\\", "a", "b"], None),
+        ] {
+            assert_eq!(way(&base, dir).as_deref(), want);
+        }
+    }
+
+    #[test]
+    fn a_path_is_shown_as_the_system_reads_it() {
+        let has_one = slashed(Path::new("a\\b")) == "a/b";
+        // A name may have a backslash in it on any other system.
+        assert_eq!(has_one, cfg!(windows));
+        let here = absolute(Path::new(""));
+        assert!(!here.starts_with(r"\\?\") && here.is_absolute());
     }
 }

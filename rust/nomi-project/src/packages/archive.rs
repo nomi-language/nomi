@@ -8,10 +8,11 @@
 use std::collections::BTreeMap;
 use std::fs::{self, File};
 use std::io::Write;
-use std::path::{Component, Path};
+use std::path::Path;
 
 use nomi_cache::hex;
 use nomi_crypto::compress::{Decoder, Format, Step};
+use nomi_text::path::has_drive;
 use nomi_text::quote::quote;
 
 use crate::cache::Entry;
@@ -94,12 +95,10 @@ impl Archive {
             if rest.is_empty() {
                 continue;
             }
-            // A name such as `C:a` is of another directory to Windows.
-            let is_below = matches!(
-                Path::new(rest).components().next(),
-                Some(Component::Normal(_))
-            );
-            let leaves = !is_below || rest.starts_with("../");
+            // `C:a` is no name below a directory to Windows.
+            let is_of_drive = cfg!(windows) && has_drive(rest);
+            let is_above = rest == ".." || rest.starts_with("../");
+            let leaves = rest.starts_with('/') || is_above || is_of_drive;
             if leaves || clean(rest) != rest || rest.contains(['\\', '\0', '\n']) {
                 return Err(format!(
                     "the archive holds {whole}, a path that escapes its directory"

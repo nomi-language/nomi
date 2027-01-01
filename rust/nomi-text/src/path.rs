@@ -4,14 +4,18 @@
 /// without the `\\?\` that it starts the whole path of a file with. Nothing
 /// that starts so can have a `/` in it.
 pub fn slashed(path: &str) -> String {
-    let plain = path.strip_prefix(r"\\?\").and_then(|rest| {
-        let mut start = rest.chars();
-        match (start.next(), start.next()) {
-            (Some(drive), Some(':')) if drive.is_ascii_alphabetic() => Some(rest.to_string()),
-            _ => rest.strip_prefix(r"UNC\").map(|x| format!(r"\\{x}")),
-        }
-    });
+    let plain = path
+        .strip_prefix(r"\\?\")
+        .and_then(|rest| match has_drive(rest) {
+            true => Some(rest.to_string()),
+            false => rest.strip_prefix(r"UNC\").map(|x| format!(r"\\{x}")),
+        });
     plain.as_deref().unwrap_or(path).replace('\\', "/")
+}
+
+/// Whether `path` starts with a drive of Windows.
+pub fn has_drive(path: &str) -> bool {
+    matches!(path.as_bytes(), [x, b':', ..] if x.is_ascii_alphabetic())
 }
 
 #[cfg(test)]
