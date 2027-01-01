@@ -1,8 +1,8 @@
 //! What the machine is: std's `system/host` and `signals/host`, and the zone it
 //! is set to.
 //!
-//! The machine's name and its users come from a Unix system or from Windows, and
-//! the memory of the process from a Unix system alone.
+//! The machine's name, its users and the memory of the process come from a Unix
+//! system or from Windows.
 
 #[cfg(target_os = "macos")]
 #[allow(unsafe_code)]
@@ -64,24 +64,28 @@ fn cpu_count() -> usize {
 }
 
 /// The octets of memory that the system counts as this process's own, or none
-/// when it does not say. Windows has a call for it that needs `unsafe` code.
-fn resident() -> Result<Option<u64>, Halt> {
+/// when it does not say.
+fn resident() -> Option<u64> {
     #[cfg(target_os = "macos")]
-    return Ok(task::resident());
+    return task::resident();
+    #[cfg(windows)]
+    return windows::resident();
     // A count of pages, the second there.
     #[cfg(target_os = "linux")]
-    return Ok(std::fs::read_to_string("/proc/self/statm")
+    return std::fs::read_to_string("/proc/self/statm")
         .ok()
         .and_then(|statm| statm.split_whitespace().nth(1)?.parse::<u64>().ok())
-        .map(|pages| pages * rustix::param::page_size() as u64));
+        .map(|pages| pages * rustix::param::page_size() as u64);
     // A module is told of no memory but its own, in pages of 64 KiB.
     #[cfg(target_family = "wasm")]
-    return Ok(Some(core::arch::wasm32::memory_size::<0>() as u64 * 65536));
-    #[cfg(not(any(target_os = "macos", target_os = "linux", target_family = "wasm")))]
-    match cfg!(unix) {
-        true => Ok(None),
-        false => Err(Halt::unsupported("system.memory on this system")),
-    }
+    return Some(core::arch::wasm32::memory_size::<0>() as u64 * 65536);
+    #[cfg(not(any(
+        target_os = "macos",
+        target_os = "linux",
+        target_family = "wasm",
+        windows
+    )))]
+    None
 }
 
 /// A variable that is set and not empty.
@@ -193,30 +197,8 @@ fn user() -> Told<Vec<String>> {
     })
 }
 
-/// The user of Windows that `whoami` says in a line of CSV: a name after its
-/// domain, and its security identifier. It has the name in small letters, and
-/// one that is not ASCII in the code page of the console. `named` is what the
-/// environment calls the user, and is the name when that is no other user's.
-#[cfg(any(windows, test))]
-fn account(said: &[u8], named: Option<String>) -> Told<Vec<String>> {
-    let line = said.trim_ascii();
-    let line = line.strip_prefix(b"\"").unwrap_or(line);
-    let line = line.strip_suffix(b"\"").unwrap_or(line);
-    let at = line.windows(3).rposition(|x| x == b"\",\"");
-    let parts = at.map(|at| (&line[..at], String::from_utf8_lossy(&line[at + 3..])));
-    let Some((name, id)) = parts.filter(|(_, id)| id.starts_with("S-")) else {
-        let said = quote(said);
-        return Ok(Err(format!("user: whoami said {said}")));
-    };
-    let name = match (std::str::from_utf8(name), named) {
-        (Ok(name), Some(named)) if name.eq_ignore_ascii_case(&named) => named,
-        (Ok(name), _) if name.is_ascii() => name.to_owned(),
-        (_, Some(named)) => named,
-        _ => return Err(Halt::unsupported("a user's name that is not UTF-8")),
-    };
-    Ok(Ok(vec![name, id.into_owned()]))
-}
-
+#[cfg(windows)]
+pub(crate) use windows::os_error;
 #[cfg(windows)]
 use windows::{hostname, user};
 
@@ -411,7 +393,7 @@ pub(crate) fn pure(name: &str) -> Option<Pure> {
             path("system.data_dir", Ok(dir.map(|dir| path::clean(&dir))))
         },
         "system/host.memory" => |_| {
-            let resident = resident()?.unwrap_or(0);
+            let resident = resident().unwrap_or(0);
             Ok(Int::from(i64::try_from(resident).unwrap_or(i64::MAX)).answer())
         },
         "system/host.nomi_release" => |_| Ok(release().map(str::to_string).answer()),
@@ -468,34 +450,6 @@ mod tests {
         assert_eq!(user, [id(&["-un"][..]).trim_end(), id(&["-u"]).trim_end()]);
     }
 
-    /// What `whoami /user /fo csv /nh` says, with the name that the environment
-    /// has.
-    #[test]
-    fn the_user_of_windows_is_the_one_that_whoami_prints() {
-        const ID: &str = "S-1-5-21-1-2-3-1001";
-        let of = |name: &[u8], named: Option<&str>| {
-            let said = [b"\"", name, b"\",\"", ID.as_bytes(), b"\"\r\n"].concat();
-            let user = account(&said, named.map(str::to_owned));
-            user.ok().map(|user| user.unwrap().join(" "))
-        };
-        let is = |name: &str| Some(format!("{name} {ID}"));
-        assert_eq!(of(br"desk\ann", Some(r"DESK\Ann")), is(r"DESK\Ann"));
-        assert_eq!(of(br"desk\ann", None), is(r"desk\ann"));
-        // The variables of who started it as another user.
-        let service = of(br"nt authority\system", Some(r"DESK\Ann"));
-        assert_eq!(service, is(r"nt authority\system"));
-        assert_eq!(
-            of(b"desk\\zo\x89", Some("DESK\\Zo\u{eb}")),
-            is("DESK\\Zo\u{eb}")
-        );
-        assert_eq!(of(b"desk\\zo\x89", None), None);
-        let refused = account(b"ERROR: no", None).ok();
-        assert_eq!(
-            refused,
-            Some(Err("user: whoami said \"ERROR: no\"".to_owned()))
-        );
-    }
-
     #[cfg(windows)]
     #[test]
     fn windows_says_what_the_machine_and_the_user_are() {
@@ -512,6 +466,14 @@ mod tests {
             user[0].contains('\\') && user[1].starts_with("S-1-"),
             "{user:?}"
         );
+        // It has the name in small letters. Git has another program of the name.
+        let root = std::env::var("SystemRoot").unwrap();
+        let whoami = std::process::Command::new(format!(r"{root}\System32\whoami.exe"))
+            .args(["/user", "/fo", "csv", "/nh"])
+            .output();
+        let whoami = String::from_utf8(whoami.unwrap().stdout).unwrap();
+        let line = format!("\"{}\",\"{}\"", user[0].to_lowercase(), user[1]);
+        assert_eq!(whoami.trim(), line);
         for dir in [
             "home_dir",
             "cache_dir",
@@ -545,6 +507,24 @@ mod tests {
         let slack = 4 << 20;
         let near = before.min(after) - slack..=before.max(after) + slack;
         assert!(near.contains(&ps), "ps prints {ps}, not {near:?}");
+    }
+
+    /// It has what the process takes and writes to, counted in octets.
+    #[cfg(windows)]
+    #[test]
+    fn the_memory_grows_by_what_is_written() {
+        let memory = || {
+            let said = crate::testing::Caller::default().call("system/host.memory", &[]);
+            i64::read(&said).unwrap()
+        };
+        let before = memory();
+        let taken = std::hint::black_box(vec![1_u8; 256 << 20]);
+        let after = memory();
+        let grown = after - before;
+        // The other tests take and give back less than half of it meanwhile.
+        let near = 128 << 20..=384 << 20;
+        assert!(before > 0 && near.contains(&grown), "{before} to {after}");
+        drop(taken);
     }
 
     fn links(at: &str) -> ReadLink {

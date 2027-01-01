@@ -1,7 +1,7 @@
 //! What a Unix system has that a WASI host has not: modes, owners, locks and
 //! how full a disk is. The rest is `posix`.
 
-use std::fs::{DirBuilder, File};
+use std::fs::DirBuilder;
 use std::io::Error;
 #[cfg(any(target_os = "linux", target_os = "macos"))]
 use std::os::fd::AsFd;
@@ -15,7 +15,7 @@ use nomi_num::Int;
 use rustix::fs::{chownat, AtFlags};
 
 use super::posix::{done, moment};
-use super::Named;
+use super::{Disk, Named};
 use crate::files::beneath::Stop;
 #[cfg(target_os = "macos")]
 use crate::files::ofd::set_lock;
@@ -30,7 +30,8 @@ pub(super) use std::os::unix::ffi::{OsStrExt, OsStringExt};
 
 /// The octets of a file's file system, those free, and those free to a user who
 /// is not root.
-pub(super) fn usage(path: &str, file: &File) -> Did<[u64; 3]> {
+pub(super) fn usage(disk: &Disk, path: &str) -> Did<[u64; 3]> {
+    let file = &disk.opened(path)?;
     let usage = || {
         // The blocks of macOS's `fstatvfs` are numbers of 32 bits.
         #[cfg(target_os = "linux")]

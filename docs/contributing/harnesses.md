@@ -531,10 +531,9 @@ and `nomi` carries the sources of std as they are checked out. The tests of the
 grammar, the VS Code smoke test and the build of a whole release are not in it.
 
 A test that cannot hold on Windows ([feature
-status](../feature-status.md#platforms)) is left out there with `cfg(unix)`, a
-line of `rust/nomi-cli/tests/cases/commands.txt` by what `OF_UNIX` of
-`rust/nomi-cli/tests/commands/main.rs` lists, and a package below `lib` by
-`LOCKS_PARTS` of `rust/nomi-cli/tests/lib_packages.rs`. The cases hold what
+status](../feature-status.md#platforms)) is left out there with `cfg(unix)`, and
+a line of `rust/nomi-cli/tests/cases/commands.txt` by what `OF_UNIX` of
+`rust/nomi-cli/tests/commands/main.rs` lists. The cases hold what
 macOS answers, and `PLACES` of `commands/main.rs` has what another system says
 in its place: where it keeps a user's files, and its words for an error. A test
 gets the real path of a directory from `nomi_project::files::real` and never
