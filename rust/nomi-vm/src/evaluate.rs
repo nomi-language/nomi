@@ -11,13 +11,13 @@ use nomi_rt::{Halt, Shared, Value};
 
 use crate::debug::{Debugger, Inspected};
 use crate::drive::Drive;
-use crate::frame::{Activation, Ready};
+use crate::frame::Ready;
 use crate::parts::whole_payload;
 use crate::program::Program;
 use crate::render::row_text;
 use crate::run::Outcome;
 use crate::schedule::{Clock, MainLine, Pace, Stop};
-use crate::scope::{Callee, Runs, Scope, Within};
+use crate::scope::{Callee, Runs, Scope};
 use crate::world::{Host, World};
 
 /// An image whose functions are called one at a time. It does what a function
@@ -43,10 +43,10 @@ impl fmt::Debug for Standing {
 }
 
 impl Standing {
-    pub(crate) fn of(world: &World, at: &Activation) -> Standing {
+    pub(crate) fn of(world: &World, scope: Option<&Scope>) -> Standing {
         Standing {
             world: world.shared(),
-            app: at.scope.app(),
+            app: scope.and_then(Scope::app),
         }
     }
 }
@@ -135,7 +135,8 @@ impl Evaluator {
         let live = standing.world.upgrade().ok_or_else(gone)?;
         let callee = Callee {
             runs: Runs::Func(func),
-            within: Within::Scope(Scope::new(standing.app.clone())),
+            scope: Some(Scope::new(standing.app.clone())),
+            shielded: false,
         };
         let world = live.beside(self.program.clone(), self.steps);
         // Whichever reads it, it is one input.

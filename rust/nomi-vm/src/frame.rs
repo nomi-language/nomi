@@ -10,19 +10,19 @@
 use nomi_image::{FuncId, Pos, Temp};
 use nomi_rt::{Halt, List, Record, Shape, Shared, Value, Values, Vector};
 
-use crate::again::Move;
+use crate::again::Again;
 use crate::assertion::{Trace, Verdict};
 use crate::intrinsics::Intrinsic;
 use crate::link::{Code, Operand};
 use crate::machine::fails;
 use crate::make::wrong_kind;
 use crate::native::Native;
-use crate::scope::{Callee, Scope};
+use crate::scope::{Callee, Scope, Scopes};
 
 /// One frame of a stack that a debugger looks at.
 pub(crate) enum Seen<'a> {
-    /// A call and its cells.
-    Nomi(&'a Activation, &'a [Option<Value>]),
+    /// A call, its cells and its app fields.
+    Nomi(&'a Activation, &'a [Option<Value>], Option<&'a Scope>),
     Native(&'a dyn Native),
     /// The frames before this were a paused walk's, down to where the last
     /// operation started it.
@@ -57,7 +57,10 @@ struct Segment {
     /// A halt that is not the walk's own is leaving through the frames that
     /// wait for its `yield`.
     crossed: bool,
-    frames: Vec<Frame>,
+    frames: Frames,
+    /// What its calls have of the app fields. The first call of a segment
+    /// has its own.
+    scopes: Scopes,
     /// Every Nomi frame's cells, the innermost frame's last. The arguments of
     /// a call that is to start stand after them, where its parameters' cells
     /// will be.
@@ -65,7 +68,7 @@ struct Segment {
     /// How many of the cells are in use. Those after them hold nothing that
     /// has to be freed but an Int's digits, so a frame starts without a write
     /// to its cells and ends with a look at those that can hold more
-    /// ([`crate::link::Frees`]).
+    /// (`ends.rs`).
     used: usize,
 }
 
@@ -97,10 +100,76 @@ fn clear_at(cells: &mut [Option<Value>], at: &[u32]) {
     }
 }
 
+/// Whether the cells hold nothing that a frame must free when it ends.
+fn is_left(cells: &[Option<Value>]) -> bool {
+    let rests = |value: &Value| value.is_plain() || matches!(value, Value::Int(_));
+    cells.iter().flatten().all(rests)
+}
+
 /// A walk that gave an element and waits to hear whether to go on. Its own
 /// segment is the first, and after it come those of the walks in progress
 /// above it.
 pub(crate) struct Paused(Vec<Segment>);
+
+/// Frames that stand on each other, the innermost last. A call's place stays
+/// when it ends, so the next one writes its frame there, and neither moves a
+/// frame.
+#[derive(Default)]
+struct Frames {
+    /// Those past `used` are of calls that have ended, and hold nothing that
+    /// has to be freed.
+    places: Vec<Frame>,
+    used: usize,
+}
+
+impl std::ops::Deref for Frames {
+    type Target = [Frame];
+
+    #[inline(always)]
+    fn deref(&self) -> &[Frame] {
+        &self.places[..self.used]
+    }
+}
+
+impl std::ops::DerefMut for Frames {
+    #[inline(always)]
+    fn deref_mut(&mut self) -> &mut [Frame] {
+        &mut self.places[..self.used]
+    }
+}
+
+impl Frames {
+    #[inline(always)]
+    fn push(&mut self, frame: Frame) {
+        match self.places.get_mut(self.used) {
+            // It holds nothing. Rust would call a function to find that out.
+            Some(place) => {
+                let ended = std::mem::replace(place, frame);
+                debug_assert!(matches!(&ended, Frame::Nomi(at) if at.rest.is_none()));
+                std::mem::forget(ended);
+            }
+            None => self.places.push(frame),
+        }
+        self.used += 1;
+    }
+
+    /// Ends the innermost frame. Answers whether it was a call that had its
+    /// own app fields.
+    #[inline(always)]
+    fn end(&mut self) -> bool {
+        let Some(Frame::Nomi(at)) = self.last_mut() else {
+            self.used = self.used.saturating_sub(1);
+            self.places.truncate(self.used);
+            return false;
+        };
+        let scoped = at.scoped;
+        if let Some(rest) = at.rest.take() {
+            drop(rest);
+        }
+        self.used -= 1;
+        scoped
+    }
+}
 
 pub(crate) enum Frame {
     Nomi(Activation),
@@ -128,7 +197,11 @@ pub(crate) struct Activation {
     pub(crate) replaced: bool,
     /// It has come to its first statement, in a program that is debugged.
     pub(crate) begun: bool,
-    pub(crate) scope: Scope,
+    /// It has app fields of its own, not its caller's.
+    pub(crate) scoped: bool,
+    /// It is part of a deferred call, so the cancel of its task does not stop
+    /// it.
+    shield: bool,
     /// What few calls hold.
     rest: Option<Box<Rest>>,
     /// Where its cells start.
@@ -156,7 +229,18 @@ impl Activation {
         self.rest.get_or_insert_default()
     }
 
-    /// The deferred calls that are still to run.
+    #[inline(always)]
+    pub(crate) fn as_caller(&self) -> Caller {
+        Caller {
+            base: self.base,
+            depth: self.depth,
+            test: self.test,
+            defers: self.defers(),
+            shielded: self.shielded(),
+        }
+    }
+
+    /// Whether it has deferred calls that are still to run.
     pub(crate) fn defers(&self) -> bool {
         let rest = self.rest.as_ref();
         rest.is_some_and(|rest| !rest.deferred.is_empty())
@@ -171,7 +255,7 @@ impl Activation {
 
     /// Whether the cancel of the task does not stop what it runs.
     pub(crate) fn shielded(&self) -> bool {
-        self.scope.shielded || self.rest.as_ref().is_some_and(|rest| rest.shielded)
+        self.shield || self.rest.as_ref().is_some_and(|rest| rest.shielded)
     }
 
     /// Ends the shield of the deferred call that ran last. Answers whether it
@@ -185,23 +269,12 @@ impl Activation {
         self.rest.as_ref()?.end.as_ref()
     }
 
-    /// The scope a call made from it is made from.
-    pub(crate) fn caller(&self) -> Scope {
-        self.scope.clone().shielded_when(self.shielded())
-    }
-
-    /// Turns into a call that it makes last. Its cells are the caller's to
-    /// change.
+    /// Turns into a call that it makes last. Its cells and its app fields are
+    /// the caller's to change.
     #[inline(always)]
-    pub(crate) fn become_call(
-        &mut self,
-        function: Function,
-        entered: Option<(FuncId, i32)>,
-        boot: bool,
-    ) {
-        self.scope.shielded = self.shielded();
-        self.scope.become_call(function.kept, boot);
-        self.func = function.func;
+    pub(crate) fn become_call(&mut self, func: FuncId, entered: Option<(FuncId, i32)>) {
+        self.shield = self.shielded();
+        self.func = func;
         self.block = 0;
         self.index = 0;
         self.entered = entered;
@@ -227,6 +300,17 @@ impl Activation {
         let rest = self.rest.as_ref();
         rest.map_or_else(Default::default, |rest| rest.cleaning)
     }
+}
+
+/// What a call needs to know of the one that makes it, read once.
+#[derive(Clone, Copy)]
+pub(crate) struct Caller {
+    /// Where its cells start.
+    pub(crate) base: usize,
+    pub(crate) depth: u32,
+    pub(crate) test: bool,
+    pub(crate) defers: bool,
+    pub(crate) shielded: bool,
 }
 
 /// How a call ends.
@@ -272,6 +356,7 @@ pub(crate) struct Entry {
     pub(crate) base: usize,
     pub(crate) depth: u32,
     pub(crate) test: bool,
+    pub(crate) shielded: bool,
 }
 
 /// A call whose operands are read.
@@ -330,11 +415,15 @@ impl Stack {
         })
     }
 
-    /// The innermost frame, when it is a Nomi call's, and its cells.
+    /// The innermost frame, when it is a Nomi call's, its cells and the scopes
+    /// of which the last is its own or its caller's.
     #[inline(always)]
-    pub(crate) fn running(&mut self) -> Option<(&mut Activation, &mut [Option<Value>])> {
+    pub(crate) fn running(
+        &mut self,
+    ) -> Option<(&mut Activation, &mut [Option<Value>], &mut Scopes)> {
         let Segment {
             frames,
+            scopes,
             cells,
             used,
             ..
@@ -342,10 +431,22 @@ impl Stack {
         match frames.last_mut() {
             Some(Frame::Nomi(at)) => {
                 let cells = &mut cells[at.base..*used];
-                Some((at, cells))
+                Some((at, cells, scopes))
             }
             _ => None,
         }
+    }
+
+    /// What the innermost Nomi call has of the app fields.
+    pub(crate) fn scope(&self) -> Option<&Scope> {
+        self.segments().find_map(|s| s.scopes.innermost())
+    }
+
+    /// Whether a call that starts now may have its caller's app fields: the
+    /// caller stands in the same segment.
+    #[inline(always)]
+    pub(crate) fn has_scope(&self) -> bool {
+        self.top.scopes.innermost().is_some()
     }
 
     #[cfg(test)]
@@ -364,13 +465,14 @@ impl Stack {
             match next {
                 Looks::Segment(segment) => {
                     let mut end = segment.used;
+                    let mut scope = segment.scopes.by_call();
                     let mut frames = Vec::new();
                     for frame in segment.frames.iter().rev() {
                         frames.push(match frame {
                             Frame::Nomi(at) => {
                                 let cells = segment.cells.get(at.base..end).unwrap_or_default();
                                 end = at.base;
-                                Looks::Frame(Seen::Nomi(at, cells))
+                                Looks::Frame(Seen::Nomi(at, cells, scope(at.scoped)))
                             }
                             Frame::Native(op) => Looks::Op(&**op),
                         });
@@ -459,16 +561,24 @@ impl Stack {
         self.top.crossed = false;
     }
 
-    /// Reads the operands of a call that the innermost frame makes, and puts
-    /// them on the cells as its arguments. Answers where its cells start.
+    /// The cells of the innermost Nomi call, which start at `base`.
     #[inline(always)]
-    pub(crate) fn pass(&mut self, constants: &[Value], operands: &[Temp]) -> Result<usize, Halt> {
-        let own = match self.top.frames.last() {
-            Some(Frame::Nomi(at)) => at.base,
-            _ => return Err(Halt::malformed("a call that nothing makes")),
-        };
-        let base = self.open();
-        self.top.extend(operands.len());
+    pub(crate) fn cells(&mut self, base: usize) -> &mut [Option<Value>] {
+        &mut self.top.cells[base..self.top.used]
+    }
+
+    /// Reads the operands of a call that the innermost frame makes, whose
+    /// cells start at `own`, and puts them on the cells as its arguments.
+    /// Answers where its cells start.
+    #[inline(always)]
+    pub(crate) fn pass(
+        &mut self,
+        own: usize,
+        constants: &[Value],
+        operands: &[Temp],
+    ) -> Result<usize, Halt> {
+        let base = self.top.used;
+        self.top.extend(1 + operands.len());
         let (below, arguments) = self.top.cells.split_at_mut(base + 1);
         let cells = &mut below[own..];
         let mut temps = Temps { cells, constants };
@@ -517,11 +627,18 @@ impl Stack {
         argument.unwrap_or_default()
     }
 
-    /// Starts a call whose arguments stand on the cells.
+    /// Starts a call whose arguments stand on the cells. It has its caller's
+    /// app fields without a scope of its own.
     #[inline(always)]
-    pub(crate) fn enter(&mut self, entry: Entry, code: &Code, scope: Scope) -> Result<(), Halt> {
+    pub(crate) fn enter(
+        &mut self,
+        entry: Entry,
+        code: &Code,
+        scope: Option<Scope>,
+    ) -> Result<(), Halt> {
         let base = entry.base;
         self.top.start(base, code)?;
+        let scoped = self.top.scopes.add(scope);
         self.top.frames.push(Frame::Nomi(Activation {
             func: entry.func,
             block: 0,
@@ -532,7 +649,8 @@ impl Stack {
             test: entry.test,
             replaced: false,
             begun: false,
-            scope,
+            scoped,
+            shield: entry.shielded,
             rest: None,
             base,
         }));
@@ -545,9 +663,15 @@ impl Stack {
     }
 
     /// Puts the cells of a call of `code`, which start at `base`, in the place
-    /// of the innermost frame's, which runs `own`.
+    /// of the innermost frame's, and frees what that one's hold: at most
+    /// `frees` of them hold anything, when it is known.
     #[inline(always)]
-    pub(crate) fn vacate(&mut self, base: usize, own: &Code, code: &Code) -> Result<(), Halt> {
+    pub(crate) fn vacate(
+        &mut self,
+        base: usize,
+        frees: Option<&[u32]>,
+        code: &Code,
+    ) -> Result<(), Halt> {
         let Some(Frame::Nomi(at)) = self.top.frames.last() else {
             return Err(Halt::malformed("a call that nothing makes"));
         };
@@ -555,8 +679,11 @@ impl Stack {
         let Segment { cells, used, .. } = &mut self.top;
         let cells = &mut cells[start..*used];
         let moved = base - start;
-        clear_at(cells, &own.frees.params);
-        clear_at(cells, &own.frees.others);
+        match frees {
+            Some(frees) => clear_at(cells, frees),
+            None => clear(&mut cells[..moved]),
+        }
+        debug_assert!(is_left(&cells[..moved]));
         for at in moved + 1..cells.len() {
             cells.swap(at - moved, at);
         }
@@ -564,30 +691,32 @@ impl Stack {
         self.top.start(start, code)
     }
 
-    /// Ends the innermost frame, which runs `code`, as [`Stack::pop`] does.
+    /// Ends the innermost frame as [`Stack::pop`] does. Its cells start at
+    /// `base`, and only `frees` of them can hold something to free.
     #[inline(always)]
-    pub(crate) fn leave(&mut self, code: &Code) {
-        if let Some((at, cells)) = self.running() {
-            clear_at(cells, &code.frees.params);
-            clear_at(cells, &code.frees.others);
-            self.top.used = at.base;
-            self.top.frames.pop();
-        }
-        self.uncover();
+    pub(crate) fn leave(&mut self, base: usize, frees: &[u32]) {
+        let cells = self.cells(base);
+        clear_at(cells, frees);
+        debug_assert!(is_left(cells));
+        self.top.used = base;
+        self.end();
     }
 
     /// Ends the innermost frame, and with the last of a walk's the walk.
     pub(crate) fn pop(&mut self) {
-        if let Some(Frame::Nomi(at)) = self.top.frames.pop() {
+        if let Some(Frame::Nomi(at)) = self.top.frames.last() {
             clear(&mut self.top.cells[at.base..self.top.used]);
             self.top.used = at.base;
         }
-        self.uncover();
+        self.end();
     }
 
-    /// Goes back to the segment below once the innermost has no frame.
+    /// Takes away the innermost frame, whose cells are gone, and goes back to
+    /// the segment below once the innermost has no frame.
     #[inline(always)]
-    fn uncover(&mut self) {
+    fn end(&mut self) {
+        let scoped = self.top.frames.end();
+        self.top.scopes.end(scoped);
         if self.top.frames.is_empty() {
             if let Some(below) = self.below.pop() {
                 self.top = below;
@@ -669,7 +798,7 @@ impl Segment {
 
     fn paused(&mut self) -> Vec<Paused> {
         let mut paused = Vec::new();
-        for frame in &mut self.frames {
+        for frame in self.frames.iter_mut() {
             if let Frame::Native(op) = frame {
                 paused.append(&mut op.paused());
             }
@@ -706,14 +835,14 @@ impl Temps<'_> {
     /// Gives the parameters the values that the function calls itself with,
     /// and frees what its other cells hold.
     #[inline(always)]
-    pub(crate) fn again(&mut self, moves: &[Move], frees: &[u32]) -> Result<(), Halt> {
-        for m in moves {
+    pub(crate) fn again(&mut self, again: &Again) -> Result<(), Halt> {
+        for m in &again.moves {
             let value = self.take(m.from)?;
             if let Some(cell) = self.cells.get_mut(m.to as usize) {
                 put(cell, value);
             }
         }
-        clear_at(self.cells, frees);
+        clear_at(self.cells, &again.frees);
         Ok(())
     }
 

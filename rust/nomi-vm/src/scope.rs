@@ -20,18 +20,11 @@ pub(crate) struct Scope {
     /// or by a module-level binding's initializer does not: it reads those of
     /// the call that calls it.
     keeps: bool,
-    /// The call is part of a deferred one, so the cancel of its task does not
-    /// stop it.
-    pub(crate) shielded: bool,
 }
 
 impl Scope {
     pub(crate) fn new(app: Option<Shared<Value>>) -> Scope {
-        Scope {
-            app,
-            keeps: true,
-            shielded: false,
-        }
+        Scope { app, keeps: true }
     }
 
     /// This scope, in the boot or an initializer.
@@ -40,11 +33,6 @@ impl Scope {
             keeps: false,
             ..self
         }
-    }
-
-    /// This scope, shielded from the cancel of its task or not.
-    pub(crate) fn shielded_when(self, shielded: bool) -> Scope {
-        Scope { shielded, ..self }
     }
 
     /// The app fields that are in force.
@@ -110,43 +98,58 @@ impl Scope {
         }
         self.keeps &= !boot;
     }
+}
 
-    /// The scope of a call made from this one, of a function that kept these
-    /// app fields.
+/// The scopes of the calls that stand on each other, the innermost's last. A
+/// call that has its caller's app fields adds none: `scoped` of its frame
+/// says whether it did.
+#[derive(Default)]
+pub(crate) struct Scopes(Vec<Scope>);
+
+impl Scopes {
+    /// The scope of the innermost call.
     #[inline(always)]
-    pub(crate) fn of_call(self, within: Within, kept: Option<Shared<Value>>) -> Scope {
-        let mut scope = match within {
-            Within::Caller => self,
-            Within::Shielded => self.shielded_when(true),
-            Within::Scope(scope) => Scope {
-                shielded: scope.shielded || self.shielded,
-                ..scope
-            },
-        };
-        if kept.is_some() {
-            scope.app = kept;
-        }
-        scope
+    pub(crate) fn innermost(&self) -> Option<&Scope> {
+        self.0.last()
     }
-}
 
-/// Which app fields a call has, unless it is of a function value that kept
-/// others.
-pub(crate) enum Within {
-    /// Its caller's.
-    Caller,
-    /// Its caller's, in a call that no cancel of the task stops.
-    Shielded,
-    Scope(Scope),
-}
+    /// The scope of the innermost call, for that call alone to change.
+    pub(crate) fn own(&mut self, scoped: &mut bool) -> Result<&mut Scope, Halt> {
+        if !*scoped {
+            self.0.extend(self.0.last().cloned());
+            *scoped = true;
+        }
+        let none = || Halt::malformed("a call that has no app fields to change");
+        self.0.last_mut().ok_or_else(none)
+    }
 
-impl Within {
-    /// Whether the cancel of the task does not stop the call.
-    pub(crate) fn shielded(&self) -> bool {
-        match self {
-            Within::Caller => false,
-            Within::Shielded => true,
-            Within::Scope(scope) => scope.shielded,
+    /// Adds the scope of a call that starts. Answers whether it has its own.
+    #[inline(always)]
+    pub(crate) fn add(&mut self, scope: Option<Scope>) -> bool {
+        match scope {
+            Some(scope) => {
+                self.0.push(scope);
+                true
+            }
+            None => false,
+        }
+    }
+
+    /// Takes away the scope of a call that ends.
+    #[inline(always)]
+    pub(crate) fn end(&mut self, scoped: bool) {
+        if scoped {
+            self.0.pop();
+        }
+    }
+
+    /// The scope of each call, the innermost first. It is asked of each in
+    /// turn whether it has its own.
+    pub(crate) fn by_call<'a>(&'a self) -> impl FnMut(bool) -> Option<&'a Scope> {
+        let mut left = self.0.iter().rev().peekable();
+        move |scoped| match scoped {
+            true => left.next(),
+            false => left.peek().copied(),
         }
     }
 }
@@ -154,7 +157,11 @@ impl Within {
 /// Something to call.
 pub(crate) struct Callee {
     pub(crate) runs: Runs,
-    pub(crate) within: Within,
+    /// The app fields it has unless it is a function value that kept others,
+    /// or `None` for its caller's.
+    pub(crate) scope: Option<Scope>,
+    /// The cancel of the task does not stop it.
+    pub(crate) shielded: bool,
 }
 
 /// What a call runs.
@@ -181,7 +188,8 @@ impl From<Runs> for Callee {
     fn from(runs: Runs) -> Callee {
         Callee {
             runs,
-            within: Within::Caller,
+            scope: None,
+            shielded: false,
         }
     }
 }
