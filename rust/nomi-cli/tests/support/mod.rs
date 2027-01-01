@@ -5,6 +5,8 @@ use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
 use std::process::{Command, Output};
 
+use nomi_project::files::real;
+
 /// The module `file` of the engine, built from `package`, or the one that
 /// `variable` names. There is none when it cannot be built here.
 pub fn module(variable: &str, package: &str, file: &str) -> Option<PathBuf> {
@@ -59,7 +61,7 @@ impl Dir {
         let dir = Path::new(env!("CARGO_TARGET_TMPDIR")).join(format!("{variable}-{name}"));
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).unwrap();
-        Dir(dir.canonicalize().unwrap(), variable)
+        Dir(real(&dir).unwrap(), variable)
     }
 
     pub fn write(&self, name: &str, text: &str) {

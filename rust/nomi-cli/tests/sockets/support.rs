@@ -214,10 +214,14 @@ impl Wire {
         self.stream().shutdown(Shutdown::Write).unwrap();
     }
 
-    /// The next line with its end. It is empty once the peer has closed.
+    /// The next line with its end. It is empty once the peer has closed, which
+    /// Windows does with a reset when a process ends with a connection open.
     pub fn line(&mut self) -> String {
         let mut line = Vec::new();
-        self.0.read_until(b'\n', &mut line).unwrap();
+        if let Err(error) = self.0.read_until(b'\n', &mut line) {
+            let reset = error.kind() == std::io::ErrorKind::ConnectionReset;
+            assert!(reset && line.is_empty(), "{error} after {:?}", text(&line));
+        }
         text(&line)
     }
 

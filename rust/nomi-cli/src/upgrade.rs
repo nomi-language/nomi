@@ -20,6 +20,7 @@ use nomi_cache::version::{is_release, release_of};
 use nomi_compile::command::{is_flag, say, unknown_flag, Ended};
 use nomi_compile::release::{File, Releases};
 use nomi_host::words;
+use nomi_project::files::{real, slashed};
 use nomi_text::quote::quote;
 use nomi_vm::Standard;
 
@@ -78,7 +79,7 @@ struct Installed<'a> {
 
 fn own() -> Result<(PathBuf, Kind), String> {
     let exe = std::env::current_exe().map_err(|why| words(&why))?;
-    let exe = exe.canonicalize().unwrap_or(exe);
+    let exe = real(&exe).unwrap_or(exe);
     let kind = Kind::of(&exe, version::is_of_an_archive());
     Ok((exe, kind))
 }
@@ -181,7 +182,7 @@ impl Installed<'_> {
             return Err(failed(why));
         }
         replace_all(&self.exe, files).map_err(failed)?;
-        let exe = self.exe.display();
+        let exe = slashed(&self.exe);
         let line = format!("Upgraded nomi from {current} to {version} at {exe}");
         say(Standard::Output, &line);
         let is_new = |from: &str| release_of(from) == Some(&*version);
@@ -195,7 +196,7 @@ impl Installed<'_> {
     }
 
     fn already(&self, version: &str, is_named: bool) -> String {
-        let exe = self.exe.display();
+        let exe = slashed(&self.exe);
         match is_named {
             true => format!("nomi at {exe} is already {version}"),
             false => format!("nomi at {exe} is already the latest release, {version}"),
@@ -241,7 +242,7 @@ impl Installed<'_> {
     fn check(&self, version: Option<String>, say: Say) -> Ended {
         let latest = self.asked_or_latest(None)?;
         let mut tell = |line: &str| say(Standard::Output, line);
-        let exe = self.exe.display();
+        let exe = slashed(&self.exe);
         tell(&format!("This nomi is {}, at {exe}", self.name));
         tell(&format!("The latest release is {latest}"));
         let is_named = version.is_some();
@@ -313,7 +314,7 @@ fn replace_all(exe: &Path, files: Vec<File>) -> Result<(), String> {
         let wrote = replace(&swap.new, &octets, mode);
         made.0.push(swap);
         wrote.map_err(|why| {
-            let (dir, why) = (dir.display(), words(&why));
+            let (dir, why) = (slashed(dir), words(&why));
             format!("{dir}, the directory nomi is in, is not writable: {why}")
         })?;
     }
@@ -322,7 +323,7 @@ fn replace_all(exe: &Path, files: Vec<File>) -> Result<(), String> {
     for swap in &mut made.0 {
         let done = swap.take_place();
         done.map_err(|why| {
-            let (place, why) = (swap.place.display(), words(&why));
+            let (place, why) = (slashed(&swap.place), words(&why));
             format!("moving the new nomi to {place}: {why}")
         })?;
     }
