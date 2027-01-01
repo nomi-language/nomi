@@ -32,8 +32,10 @@ pub(super) struct Opening {
     /// Which parameters are part of what a lambda among the arguments
     /// returns.
     pub returned: Vec<bool>,
-    /// Which parameters a type argument says.
-    pub written: Vec<bool>,
+    /// What a type argument says each parameter is, or the type that qualifies
+    /// the call, whose own parameters are open. No argument makes one of them a
+    /// type that this is not.
+    pub written: Vec<Ty>,
     /// What the body had found before this.
     marks: Marks,
 }
@@ -79,7 +81,7 @@ impl<'a> Checker<'_, 'a> {
             params: params.to_vec(),
             said: vec![false; vars.len()],
             returned: vec![false; vars.len()],
-            written: vec![false; vars.len()],
+            written: vec![None; vars.len()],
             vars,
             met: Vec::new(),
             marks: self.marks(),
@@ -232,6 +234,21 @@ impl<'a> Checker<'_, 'a> {
         found
     }
 
+    /// Whether `ty` is what `written` says, whatever its open parts were solved
+    /// by before.
+    fn is_still(&mut self, written: TypeId, ty: TypeId) -> bool {
+        let mut open = Vec::new();
+        self.program().types.map(written, &mut |types, x| {
+            if matches!(types.kind(x), TypeKind::Var(_)) {
+                open.push(x);
+            }
+            None
+        });
+        let open: Vec<_> = open.into_iter().map(|x| (x, self.hole())).collect();
+        let written = self.swap(written, &open);
+        self.would(Mode::Strict, written, ty)
+    }
+
     /// Solves the parameters in `declared` by a value of `have`. False when
     /// it does not fit, or fits only by making an earlier one not to.
     fn solves(&mut self, of: &Opening, declared: TypeId, have: TypeId) -> bool {
@@ -240,10 +257,14 @@ impl<'a> Checker<'_, 'a> {
         let mut fits = self.unify(Mode::Assign, declared, have);
         if fits {
             let mut widened = false;
-            for (&var, &was) in of.vars.iter().zip(&before) {
-                widened |= was != var && self.resolved(var) != was && !self.open(was);
+            for (i, (&var, &was)) in of.vars.iter().zip(&before).enumerate() {
+                // What the value says of a part of it is no other type.
+                if was != var && self.resolved(var) != self.resolved(was) {
+                    widened = true;
+                    fits &= of.written[i].is_none_or(|x| self.is_still(x, var));
+                }
             }
-            if widened {
+            if fits && widened {
                 let met = of.met.clone();
                 fits = met
                     .into_iter()

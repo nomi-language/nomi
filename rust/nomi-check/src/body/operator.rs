@@ -278,6 +278,11 @@ impl<'a> Checker<'_, 'a> {
         let is_named = have.zip(first).is_none_or(|(have, named)| {
             self.must_fit(Misfit::Argument(1), argument(left.node), named, have)
         });
+        // `todo` is whatever the first parameter is.
+        let have = match first {
+            Some(first) if self.nothing_left(have) => Some(first),
+            _ => have,
+        };
         let asked = have
             .filter(|_| is_named && is_number(right.node))
             .and_then(|ty| self.literal_operand(item, right.node, ty, true));

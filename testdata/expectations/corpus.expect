@@ -11,7 +11,7 @@
 population corpus
 what one record per .nomi file under tests/, run as the command that owns it would: `nomi test` when the file declares tests, `nomi run` otherwise. N is its case count, each `subtests` row a case.
 records 768
-declared-cases 4424
+declared-cases 4425
 failing 0
 C 01-foundations/block_scoping/block_scoping_test.nomi
 E 0
@@ -4997,8 +4997,8 @@ T test result: ok. 11 passed, 0 failed
 T
 C 19-locales/shop/loaded_catalog_test.nomi
 E 0
-N 7
-H 325de108b084df7bd2fe5c74c052d179c1da5f916f2116a48733b217e70df75f
+N 8
+H fd0c004b6af985fa886c1fb19c8179a04bb3c421faca645bea8312228a041923
 T ok <root>/tests/19-locales/shop/loaded_catalog_test.nomi :: a loaded translation comes before the compiled one
 T ok <root>/tests/19-locales/shop/loaded_catalog_test.nomi :: the first catalog that translates a phrase gives its text
 T ok <root>/tests/19-locales/shop/loaded_catalog_test.nomi :: a rejected entry is never used: the phrase keeps its compiled text
@@ -5006,7 +5006,8 @@ T ok <root>/tests/19-locales/shop/loaded_catalog_test.nomi :: an entry is reject
 T ok <root>/tests/19-locales/shop/loaded_catalog_test.nomi :: a noun's entry is checked as the compiler checks it
 T ok <root>/tests/19-locales/shop/loaded_catalog_test.nomi :: loaded nouns and phrases agree with the program's
 T ok <root>/tests/19-locales/shop/loaded_catalog_test.nomi :: a catalog names what the program has, in a locale it lists
-T test result: ok. 7 passed, 0 failed
+T ok <root>/tests/19-locales/shop/loaded_catalog_test.nomi :: the program is what the tests of this file reach
+T test result: ok. 8 passed, 0 failed
 T
 C 19-locales/shop/locale_load_test.nomi
 E 0

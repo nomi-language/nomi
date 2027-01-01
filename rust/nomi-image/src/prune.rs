@@ -6,13 +6,13 @@ use crate::code::Numbers;
 use crate::extend::{keep, tables};
 use crate::image::{FileEntry, Image};
 use crate::model::*;
-use crate::wire::{moved, Counts, List, Places, Wire, Writer};
+use crate::wire::{moved, Counts, Places, Wire, Writer};
 
 impl Image {
-    /// This image with the functions that `keeps` says and no test, and with
-    /// only the strings, the symbols, the types and the files that something
-    /// left names. The rows of a type's functions are those of a function that
-    /// is left.
+    /// This image with the functions that `keeps` says, and with only the
+    /// strings, the symbols, the types and the files that something left names.
+    /// The tests and the rows of a type's functions are those of a function
+    /// that is left.
     ///
     /// The error is of a function that is not left and that an export, a `host
     /// fn` or the code of one that is left names.
@@ -94,8 +94,10 @@ impl Image {
             for rows in tables(&mut module) {
                 keep(rows, |x| symbols.contains(&x.func));
             }
-            module.tests = List::NIL;
-            module.test_boots = List::NIL;
+            keep(&mut module.tests, |x| keeps(x.func));
+            let tests = module.tests.iter();
+            let boots: HashSet<SymbolId> = tests.filter_map(|x| x.group.boot).collect();
+            keep(&mut module.test_boots, |x| boots.contains(x));
             let is_entry = self.entry == Some(ModuleId(at as u32));
             if is_entry {
                 entry = Some(ModuleId(out.len() as u32));
@@ -216,6 +218,7 @@ fn is_empty(module: &mut Module) -> bool {
 mod tests {
     use super::*;
     use crate::extend::tests::{calls, image};
+    use crate::wire::List;
     use crate::{decode, encode};
 
     #[test]
