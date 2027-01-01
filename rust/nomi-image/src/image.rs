@@ -824,7 +824,13 @@ mod tests {
 
         let mut version = code.clone();
         version[MAGIC.len()] += 1;
-        assert_eq!(message(&version), "format version 63, this build reads 62");
+        assert_eq!(
+            message(&version),
+            format!(
+                "format version {}, this build reads {FORMAT_VERSION}",
+                FORMAT_VERSION + 1
+            )
+        );
 
         let mut body = code.clone();
         *body.last_mut().unwrap() ^= 1;
