@@ -299,6 +299,109 @@ fn a_request_that_breaks_a_rule_is_refused_and_ends_its_connection() {
     assert_eq!(wire.message().line(), "HTTP/1.1 200 OK");
 }
 
+/// A handler has the parts of a request as Strings. What is not UTF-8 has no
+/// handler, and the server answers the requests after it.
+#[test]
+fn a_request_that_is_not_utf_8_is_refused() {
+    let server = Server::new("not_utf8.nomi", "");
+    let asks = |target: &[u8], header: &[u8]| {
+        [
+            b"GET ",
+            target,
+            b" HTTP/1.1\r\nHost: x\r\n",
+            header,
+            b"\r\n",
+        ]
+        .concat()
+    };
+    for request in [
+        asks(b"/%ff", b""),
+        asks(b"/%c3%28?a=1", b""),
+        asks(b"http://x/a/%80", b""),
+        asks(b"/\xff", b""),
+        asks(b"/?a=\xff", b""),
+        asks(b"/", b"X-A: a\xffb\r\n"),
+        asks(b"/", b"Cookie: a=\xff\r\n"),
+        asks(b"/", b"User-Agent: \xe9\r\n"),
+        asks(b"/", b"X-\xff: a\r\n"),
+    ] {
+        let mut wire = Wire::sends(&server.at, &request);
+        let got = wire.rest();
+        let want = "HTTP/1.1 400 Bad Request\r\nContent-Type: text/plain; charset=utf-8\r\n\
+                    Connection: close\r\n\r\n400 Bad Request";
+        assert_eq!(got, want, "{}", text(&request));
+        let mut wire = Wire::sends(&server.at, get("/a"));
+        assert_eq!(wire.message().body, "GET /a HTTP/1.1");
+    }
+    // A query crosses as it was sent, and text that is UTF-8 is read.
+    for target in ["/a?b=%ff", "/%61", "/a?\u{e9}"] {
+        let mut wire = Wire::sends(&server.at, get(target));
+        assert_eq!(wire.message().body, "GET /a HTTP/1.1", "{target}");
+    }
+    // The body is the program's to read, so what follows one that is not text
+    // is a mistake of the body.
+    let head = "POST /echo HTTP/1.1\r\nHost: x\r\nTransfer-Encoding: chunked\r\nTrailer: X-T\r\n";
+    let sent = [head.as_bytes(), b"\r\n1\r\na\r\n0\r\nX-T: \xff\r\n\r\n"].concat();
+    let got = Wire::sends(&server.at, sent).message();
+    assert_eq!(got.line(), "HTTP/1.1 400 Bad Request", "{got:?}");
+    let mut wire = Wire::sends(&server.at, get("/a"));
+    assert_eq!(wire.message().body, "GET /a HTTP/1.1");
+}
+
+/// A request over HTTP/2 is answered on its own stream, and its connection goes
+/// on with the next.
+#[test]
+fn a_request_over_http2_that_is_not_utf_8_is_refused() {
+    let speaks = ", protocols: Some(http.Protocols{unencrypted_http2: True})";
+    let server = Server::new("not_utf8_http2.nomi", speaks);
+    // The headers of a GET over http, in HPACK (RFC 7541): two fields of its
+    // table, then a path, a host and a header in full.
+    let asks = |stream: u8, path: &[u8], value: &[u8]| {
+        let sized = |text: &[u8]| [&[text.len() as u8], text].concat();
+        let block = [
+            &[0x82, 0x86, 0x04][..],
+            &sized(path),
+            &[0x01],
+            &sized(b"x"),
+            &[0x00],
+            &sized(b"x-a"),
+            &sized(value),
+        ]
+        .concat();
+        // It ends the headers, and the stream.
+        let frame = [0, 0, block.len() as u8, 1, 5, 0, 0, 0, stream];
+        [&frame[..], &block].concat()
+    };
+    let preface = b"PRI * HTTP/2.0\r\n\r\nSM\r\n\r\n\0\0\0\x04\0\0\0\0\0";
+    let mut wire = Wire::sends(&server.at, preface);
+    for (stream, path, value, status, body) in [
+        (1, &b"/%ff"[..], &b"a"[..], 0x8c, "400 Bad Request"),
+        (3, b"/a", b"\xff", 0x8c, "400 Bad Request"),
+        (5, b"/a", b"a", 0x88, "GET /a HTTP/2.0"),
+    ] {
+        wire.send(asks(stream, path, value));
+        let (mut first, mut got) = (None, Vec::new());
+        loop {
+            let frame = wire.octets(9);
+            let length = usize::from(frame[1]) << 8 | usize::from(frame[2]);
+            let held = wire.octets(length);
+            if frame[8] != stream {
+                continue;
+            }
+            match frame[3] {
+                0 => got.extend(held),
+                1 => first = first.or(held.iter().find(|&&field| field >= 0x80).copied()),
+                kind => panic!("a frame of kind {kind} for stream {stream}"),
+            }
+            if frame[4] & 1 == 1 {
+                break;
+            }
+        }
+        // A status that is in the table is one octet.
+        assert_eq!((first, text(&got).as_str()), (Some(status), body));
+    }
+}
+
 /// Chunks are read whatever the octets come in, and one that is wrong ends the
 /// connection, since where the next request begins is not known.
 #[test]

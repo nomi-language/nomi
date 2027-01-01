@@ -161,11 +161,6 @@ pub(crate) fn clusters(s: &str) -> Vec<&str> {
     graphemes(s.as_bytes()).map(cut).collect()
 }
 
-/// The String of these octets, which need not be UTF-8.
-pub(crate) fn utf8(octets: Vec<u8>) -> Result<String, Halt> {
-    String::from_utf8(octets).map_err(|_| Halt::unsupported("a String that is not UTF-8"))
-}
-
 /// The code point of a line that one of its octets is in, both from 1. An
 /// octet that is no UTF-8 is one, and octet 0 is before the line.
 pub(crate) fn column(text: &[u8], line: usize, octet: usize) -> usize {

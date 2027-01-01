@@ -3461,19 +3461,19 @@
 {"name":"http/host.parse_time","args":["s'Wed, 15 Oct 1913 21:07:53 GMT"é\\'"],"want":"rresults.Result#Err(s'parsing time "Wed, 15 Oct 1913 21:07:53 GMT\\"\\xc3\\xa9\\\\" as "Mon Jan _2 15:04:05 2006": cannot parse ", 15 Oct 1913 21:07:53 GMT\\"\\xc3\\xa9\\\\" as " "')"}
 {"name":"http/host.parse_time","args":["s'Wednesday, 26-Apr-73 20:15:06 GMT+"é\\'"],"want":"rresults.Result#Err(s'parsing time "Wednesday, 26-Apr-73 20:15:06 GMT+\\"\\xc3\\xa9\\\\" as "Mon Jan _2 15:04:05 2006": cannot parse "nesday, 26-Apr-73 20:15:06 GMT+\\"\\xc3\\xa9\\\\" as " "')"}
 {"name":"http/host.route","args":["chttp/host.new_mux([s'a.com/a/x/{rest...}',s'CONNECT /'])","s'POST'","s'a.com'","s'/%61'"],"want":"r([s'answer',s'405',s'Allow',s'CONNECT',s'Content-Type',s'text/plain; charset=utf-8',s'X-Content-Type-Options',s'nosniff'],b'Method Not Allowed\n')"}
-{"name":"http/host.route","args":["chttp/host.new_mux([s'/é',s'/{y}',s'b.com/{x}',s'GET /%2F/a',s'/b/x',s'b.com/'])","s'HEAD'","s'b.com'","s'/%ff/é/a/x'"],"want":"r([s'match',s'5',s'b.com/'],b'')"}
+{"name":"http/host.route","args":["chttp/host.new_mux([s'/é',s'/{y}',s'b.com/{x}',s'GET /%2F/a',s'/b/x',s'b.com/'])","s'HEAD'","s'b.com'","s'/%ff/é/a/x'"],"want":"r([s'answer',s'400'],b'invalid request URL\n')"}
 {"name":"http/host.route","args":["chttp/host.new_mux([s'/',s'/b/{x}',s'/{y}/{x}/é',s'/b',s'/x/é/b/{rest...}',s'a.com/é'])","s'HEAD'","s'b.com'","s'/'"],"want":"r([s'match',s'0',s'/'],b'')"}
 {"name":"http/host.route","args":["chttp/host.new_mux([s'/%2F',s'/{x}/',s'/',s'a.com/%61',s'GET /x/a'])","s'HEAD'","s'a.com'","s'/../a'"],"want":"r([s'answer',s'307',s'Content-Type',s'text/html; charset=utf-8',s'Location',s'/a'],b'')"}
 {"name":"http/host.route","args":["chttp/host.new_mux([s'GET /a/{$}',s'/b/%2F/{$}',s'/a',s'/%61/é/a',s'HEAD /{$}',s'POST a.com/{y}/%2F/a'])","s''","s'[::1'","s'/a b/a/..'"],"want":"r([s'answer',s'307',s'Location',s'/a%20b'],b'')"}
-{"name":"http/host.route","args":["chttp/host.new_mux([s'POST /{y}/%61/{a...}',s'/é',s'/{y}',s'/x/é/b',s'/'])","s'GET'","s''","s'/%ff'"],"want":"[s'match',s'2',s'/{y}',s'y',s?]"}
-{"name":"http/host.route","args":["chttp/host.new_mux([s'/%2F/é',s'CONNECT /a'])","s''","s'a.com:80'","s'/%ff/b/'"],"want":"r([s'answer',s'404',s'Content-Type',s'text/plain; charset=utf-8',s'X-Content-Type-Options',s'nosniff'],b'404 page not found\n')"}
+{"name":"http/host.route","args":["chttp/host.new_mux([s'POST /{y}/%61/{a...}',s'/é',s'/{y}',s'/x/é/b',s'/'])","s'GET'","s''","s'/%ff'"],"want":"r([s'answer',s'400'],b'invalid request URL\n')"}
+{"name":"http/host.route","args":["chttp/host.new_mux([s'/%2F/é',s'CONNECT /a'])","s''","s'a.com:80'","s'/%ff/b/'"],"want":"r([s'answer',s'400'],b'invalid request URL\n')"}
 {"name":"http/host.route","args":["chttp/host.new_mux([s'POST /b',s'/%61/%61/{$}',s'/é/é/b',s'POST /a/a'])","s''","s''","s'http://b.com:80/.'"],"want":"r([s'answer',s'307',s'Location',s'/'],b'')"}
 {"name":"http/host.route","args":["chttp/host.new_mux([s'/',s'/é/%61/{a...}'])","s'HEAD'","s'a:b:c'","s'/c%zz'"],"want":"r([s'answer',s'400'],b'invalid request URL\n')"}
 {"name":"http/host.route","args":["chttp/host.new_mux([s'b.com/{x}/{a...}',s'CONNECT a.com/a/{a...}',s'GET /%61/b',s'CONNECT /x',s'GET /{x}'])","s'CONNECT'","s'b.com'","s'/a/..'"],"want":"r([s'match',s'0',s'b.com/{x}/{a...}',s'x',s'a',s'a',s'..'],b'')"}
 {"name":"http/host.route","args":["chttp/host.new_mux([s'/a',s'GET /%2F/a/{rest...}',s'/x/é',s'b.com/x/%2F/{$}',s'/{x}'])","s'HEAD'","s'c.com'","s'/%2f/a/%2f/a'"],"want":"r([s'match',s'1',s'GET /%2F/a/{rest...}',s'rest',s'//a'],b'')"}
 {"name":"http/host.route","args":["chttp/host.new_mux([s'/{x}/%61',s'GET /%2F/b',s'POST /%2F'])","s'GET'","s'[::1'","s'?q=1/é/%61'"],"want":"r([s'answer',s'307',s'Content-Type',s'text/html; charset=utf-8',s'Location',s'/?q=1/%c3%a9/%61'],b'<a href="/?q=1/é/%61">Temporary Redirect</a>.\n\n')"}
-{"name":"http/host.route","args":["chttp/host.new_mux([s'/{x}',s'/'])","s''","s'b.com'","s'/%ff'"],"want":"[s'match',s'0',s'/{x}',s'x',s?]"}
-{"name":"http/host.route","args":["chttp/host.new_mux([s'/{x}',s'a.com/{y}',s'b.com/a/'])","s'GET'","s'[::1'","s'/%ff'"],"want":"[s'match',s'0',s'/{x}',s'x',s?]"}
+{"name":"http/host.route","args":["chttp/host.new_mux([s'/{x}',s'/'])","s''","s'b.com'","s'/%ff'"],"want":"r([s'answer',s'400'],b'invalid request URL\n')"}
+{"name":"http/host.route","args":["chttp/host.new_mux([s'/{x}',s'a.com/{y}',s'b.com/a/'])","s'GET'","s'[::1'","s'/%ff'"],"want":"r([s'answer',s'400'],b'invalid request URL\n')"}
 {"name":"http/host.route","args":["chttp/host.new_mux([s'CONNECT /%61/é/a',s'/a/{y}/{$}',s'b.com/x/%61',s'/a/{x}/a',s'/x',s'a.com/é/x/x/{rest...}'])","s'GET'","s'a.com:80'","s'http://b.com:80'"],"want":"r([s'answer',s'307',s'Content-Type',s'text/html; charset=utf-8',s'Location',s'/'],b'<a href="/">Temporary Redirect</a>.\n\n')"}
 {"name":"http/host.route","args":["chttp/host.new_mux([s'GET /{x}',s'GET b.com/é/{y}',s'b.com/{y}/a/{rest...}',s'GET b.com/{x}/a/b',s'HEAD /%61',s'/%61/{x}',s'/x/{x}/b'])","s'POST'","s'a:b:c'","s'/a b?q=1/a b/.'"],"want":"r([s'answer',s'405',s'Allow',s'GET, HEAD',s'Content-Type',s'text/plain; charset=utf-8',s'X-Content-Type-Options',s'nosniff'],b'Method Not Allowed\n')"}
 {"name":"http/host.route","args":["chttp/host.new_mux([s'/é',s'CONNECT /%61/%61/{a...}',s'GET /%61/b',s'/a',s'/%2F/é/{rest...}',s'HEAD a.com/b/é/',s'/b/%61'])","s'POST'","s'c.com'","s'*'"],"want":"r([s'answer',s'400',s'Connection',s'close'],b'')"}
@@ -5149,11 +5149,11 @@
 {"name":"url/host.join_path_parts","args":["[s'https',s'',s'',s'',s'',s'',s'',s'///é',s'/%2f/é',s'',s'',s'',s'',s'1']","[s'[@#',s'a%4']"],"want":"[s'https',s'',s'',s'',s'',s'',s'',s'///é',s'/%2f/é',s'',s'',s'',s'',s'1']"}
 {"name":"url/host.join_path_parts","args":["[s'',s'',s'',s'',s'',s'',s'',s'A@ 1A',s'%41@ 1%41',s'1',s'',s'',s'',s'']","[s'\'a',s'&']"],"want":"[s'',s'',s'',s'',s'',s'',s'',s'A@ 1A/\'a/&',s'A@%201A/\'a/&',s'1',s'',s'',s'',s'']"}
 {"name":"url/host.join_path_parts","args":["[s'',s'',s'%zz=',s'',s'']","[s'#c',s'',s'%2F']"],"fault":"url: a Url crossed with 5 parts, not 14"}
-{"name":"url/host.join_path_parts","args":["[s'a+b-c.1',s'',s'',s'',s'',s'',s'',s'',s'',s'',s'',s'',s'',s'']","[s'=%ff',s'']"],"want":"[s'a+b-c.1',s'',s'',s'',s'',s'',s'',s?,s'=%ff',s'',s'',s'',s'',s'']"}
+{"name":"url/host.join_path_parts","args":["[s'a+b-c.1',s'',s'',s'',s'',s'',s'',s'',s'',s'',s'',s'',s'',s'']","[s'=%ff',s'']"],"want":"[s'a+b-c.1',s'',s'',s'',s'',s'',s'',s'',s'',s'',s'',s'',s'',s'']"}
 {"name":"url/host.join_path_parts","args":["[s'',s'',s'',s'',s'',s'',s'',s'@/',s'',s'',s'',s'',s'',s'']","[]"],"want":"[s'',s'',s'',s'',s'',s'',s'',s'@/',s'',s'',s'',s'',s'',s'']"}
-{"name":"url/host.join_path_parts","args":["[s'?;',s'',s'',s'',s'%4b%4',s'',s'',s'',s'',s'',s'@',s'',s'',s'\'{']","[s'!%C3%A9',s'%41@',s'%ff%C3%A9.']"],"want":"[s'?;',s'',s'1',s'',s'1',s'',s'',s?,s'!%C3%A9/%41@/%ff%C3%A9.',s'',s'@',s'',s'',s'1']"}
+{"name":"url/host.join_path_parts","args":["[s'?;',s'',s'',s'',s'%4b%4',s'',s'',s'',s'',s'',s'@',s'',s'',s'\'{']","[s'!%C3%A9',s'%41@',s'%ff%C3%A9.']"],"want":"[s'?;',s'',s'1',s'',s'1',s'',s'',s'',s'',s'',s'@',s'',s'',s'1']"}
 {"name":"url/host.join_path_parts","args":["[s'',s'',s'"',s'$',s'',s'',s'',s'',s'',s'',s'+',s'..%00<',s'']","[s'%2F',s'/\'b',s'";?']"],"fault":"url: a Url crossed with 13 parts, not 14"}
-{"name":"url/host.join_path_parts","args":["[s'',s'',s'',s'',s'',s'',s'',s' ',s'',s'',s'',s'',s'',s'']","[s'..c%ff']"],"want":"[s'',s'',s'',s'',s'',s'',s'',s?,s'%20/..c%ff',s'',s'',s'',s'',s'']"}
+{"name":"url/host.join_path_parts","args":["[s'',s'',s'',s'',s'',s'',s'',s' ',s'',s'',s'',s'',s'',s'']","[s'..c%ff']"],"want":"[s'',s'',s'',s'',s'',s'',s'',s' ',s'',s'',s'',s'',s'',s'']"}
 {"name":"url/host.join_path_parts","args":["[s'',s'',s';%zz']","[s'%00',s'%00%41"',s'%C3%A9']"],"fault":"url: a Url crossed with 3 parts, not 14"}
 {"name":"url/host.join_path_parts","args":["[s'',s'',s'',s'',s'',s'',s'[1:2:3:4:5:6:7:8]',s'/../a b',s'/../a b',s'',s'1%41',s'.,',s'',s'']","[s':;.',s'1%C3%A9?',s'?a%41']"],"want":"[s'',s'',s'',s'',s'',s'',s'[1:2:3:4:5:6:7:8]',s'/a b/:;./1é?/?aA',s'/a%20b/:;./1%C3%A9?/?a%41',s'',s'1%41',s'.,',s'',s'']"}
 {"name":"url/host.parse_parts","args":["s'://u:@[::1.2.3.256]?%ff\''","ttrue"],"want":"rresults.Result#Err(s'missing protocol scheme')"}
@@ -5169,7 +5169,7 @@
 {"name":"url/host.parse_parts","args":["s'https:/[x].'","ttrue"],"want":"rresults.Result#Ok([s'https',s'',s'',s'',s'',s'',s'',s'/[x].',s'/[x].',s'',s'',s'',s'',s'1'])"}
 {"name":"url/host.parse_parts","args":["s'é:/*?'","ttrue"],"want":"rresults.Result#Err(s'invalid URI for request')"}
 {"name":"url/host.parse_parts","args":["s'1a://:@é'","ttrue"],"want":"rresults.Result#Err(s'invalid URI for request')"}
-{"name":"url/host.parse_parts","args":["s'urn://:@[::1%25%41]/%ff/../%25#a=b'","ttrue"],"want":"rresults.Result#Ok([s'urn',s'',s'1',s'',s'1',s'',s'[::1%A]',s?,s'/%ff/../%25#a=b',s'',s'',s'',s'',s''])"}
+{"name":"url/host.parse_parts","args":["s'urn://:@[::1%25%41]/%ff/../%25#a=b'","ttrue"],"want":"rresults.Result#Err(s'the unescaped text is not valid UTF-8')"}
 {"name":"url/host.parse_parts","args":["s'://a.b.c/a;b/*#[\\'","ttrue"],"want":"rresults.Result#Err(s'missing protocol scheme')"}
 {"name":"url/host.parse_parts","args":["s'é:/%25'","tfalse"],"want":"rresults.Result#Err(s'first path segment in URL cannot contain colon')"}
 {"name":"url/host.parse_parts","args":["s'a+b-c.1://a b@[::ffff:1.2.3.4]:80:90/a:b/%2f'","tfalse"],"want":"rresults.Result#Err(s'invalid port ":80:90" after host')"}
@@ -5195,9 +5195,9 @@
 {"name":"url/host.parse_parts","args":["s'ftp://[::1.2.3]'","ttrue"],"want":"rresults.Result#Err(s'invalid host: ParseAddr("::1.2.3"): IPv4 address too short')"}
 {"name":"url/host.parse_parts","args":["s'ftp://@[::1/a:bb*'","tfalse"],"want":"rresults.Result#Err(s'missing \']\' in host')"}
 {"name":"url/host.parse_parts","args":["s'http://é@[1.2.3.4]#|'","tfalse"],"want":"rresults.Result#Err(s'invalid IP-literal')"}
-{"name":"url/host.parse_parts","args":["s'//@[::1.2.3]:80:90/[x]/%ff/%25?$a#]'","ttrue"],"want":"rresults.Result#Ok([s'',s'',s'',s'',s'',s'',s'',s?,s'//@[::1.2.3]:80:90/[x]/%ff/%25',s'',s'$a#]',s'',s'',s''])"}
+{"name":"url/host.parse_parts","args":["s'//@[::1.2.3]:80:90/[x]/%ff/%25?$a#]'","ttrue"],"want":"rresults.Result#Err(s'the unescaped text is not valid UTF-8')"}
 {"name":"url/host.parse_parts","args":["s'ftp://a%20b:p%40@[::1.2..4]:80/%C3%A9%ff'","tfalse"],"want":"rresults.Result#Err(s'invalid host: ParseAddr("::1.2..4"): IPv4 field must have at least one digit (at ".4")')"}
-{"name":"url/host.parse_parts","args":["s'//a%20b:p%40@[fe80::1%25en0](x)/%ff'","ttrue"],"want":"rresults.Result#Ok([s'',s'',s'',s'',s'',s'',s'',s?,s'//a%20b:p%40@[fe80::1%25en0](x)/%ff',s'',s'',s'',s'',s''])"}
+{"name":"url/host.parse_parts","args":["s'//a%20b:p%40@[fe80::1%25en0](x)/%ff'","ttrue"],"want":"rresults.Result#Err(s'the unescaped text is not valid UTF-8')"}
 {"name":"url/host.parse_parts","args":["s'//a b@[g::]:%38a b"/a?*%4'","tfalse"],"want":"rresults.Result#Err(s'invalid port ":%38a b\\"" after host')"}
 {"name":"url/host.parse_parts","args":["s'a+b-c.1://u:p@[::1%25]:/a@b/%zz?:%2F%20'","tfalse"],"want":"rresults.Result#Err(s'invalid host: ParseAddr("::1%"): zone must be a non-empty string')"}
 {"name":"url/host.parse_parts","args":["s'//[g::]:80/[x]/"/..?||#'","tfalse"],"want":"rresults.Result#Err(s'invalid host: ParseAddr("g::"): each colon-separated field must have at least one digit (at "g::")')"}
@@ -5261,17 +5261,17 @@
 {"name":"url/host.query_error","args":["s'[<%4~'"],"want":"s'invalid URL escape "%4~"'"}
 {"name":"url/host.query_error","args":["s',/'"],"want":"s''"}
 {"name":"url/host.query_error","args":["s'b$..é'"],"want":"s''"}
-{"name":"url/host.query_error","args":["s'*%ffa=b%4a=b&{%41~'"],"want":"s''"}
+{"name":"url/host.query_error","args":["s'*%ffa=b%4a=b&{%41~'"],"want":"s'the unescaped text is not valid UTF-8'"}
 {"name":"url/host.query_error","args":["s'a;b'"],"want":"s'invalid semicolon separator in query'"}
-{"name":"url/host.query_pairs","args":["s':漢.%ff+%00%2F'"],"want":"[s?,s'']"}
+{"name":"url/host.query_pairs","args":["s':漢.%ff+%00%2F'"],"want":"[]"}
 {"name":"url/host.query_pairs","args":["s'%4\\ 1\\'"],"want":"[]"}
-{"name":"url/host.query_pairs","args":["s'*a(a<^$%ff. +'"],"want":"[s?,s'']"}
+{"name":"url/host.query_pairs","args":["s'*a(a<^$%ff. +'"],"want":"[]"}
 {"name":"url/host.query_pairs","args":["s'a1<.b%%&:$'"],"want":"[s':$',s'']"}
 {"name":"url/host.query_pairs","args":["s'b{/a%C3%A9'"],"want":"[s'b{/aé',s'']"}
 {"name":"url/host.query_pairs","args":["s'%zz%C3%A9\''"],"want":"[]"}
 {"name":"url/host.query_pairs","args":["s'[@..+^'"],"want":"[s'[@.. ^',s'']"}
 {"name":"url/host.query_pairs","args":["s'%41%@&'"],"want":"[]"}
-{"name":"url/host.query_pairs","args":["s'{%ff\'^=:|.'"],"want":"[s?,s':|.']"}
+{"name":"url/host.query_pairs","args":["s'{%ff\'^=:|.'"],"want":"[]"}
 {"name":"url/host.redacted_parts","args":["[s'https',s'',s'1',s'u',s'',s'',s'127.0.0.1',s'/a@b*',s'/a@b*',s'',s'',s'"b',s'"b',s'']"],"want":"s'https://u@127.0.0.1/a@b*#%22b'"}
 {"name":"url/host.redacted_parts","args":["[s'http',s'',s'',s'',s'',s'',s'',s'/b/a@b',s'',s'1',s'',s'',s'',s'1']"],"want":"s'http:/b/a@b?'"}
 {"name":"url/host.redacted_parts","args":["[s'',s']{',s'',s'',s'',s'',s'c%20#',s'',s'',s'',s'',s'&/',s'a=b&b%4',s'<%00a']"],"want":"s']{#&/'"}

@@ -117,8 +117,8 @@ pub(crate) fn cross_origin(
         "same-origin" | "none" => return String::new(),
         "" if origin.is_empty() => return String::new(),
         "" => {
-            let from = Url::parse(origin.as_bytes(), false);
-            if from.is_ok_and(|from| from.host == host.as_bytes()) {
+            let from = Url::parse(origin, false);
+            if from.is_ok_and(|from| from.host == host) {
                 return String::new();
             }
             "cross-origin request detected, and/or browser is out of date: Sec-Fetch-Site is \
@@ -135,7 +135,7 @@ pub(crate) fn cross_origin(
 
 /// Whether `text` is a scheme and a host, and no more.
 fn is_origin(text: &str) -> bool {
-    Url::parse(text.as_bytes(), false).is_ok_and(|url| {
+    Url::parse(text, false).is_ok_and(|url| {
         let more = [&url.path, &url.raw_query, &url.fragment];
         !url.scheme.is_empty() && !url.host.is_empty() && more.iter().all(|part| part.is_empty())
     })
@@ -480,7 +480,7 @@ pub(crate) fn answer_redirect(
     to: &str,
     status: &Int,
 ) -> Flat {
-    let Ok(from) = Url::parse(target.as_bytes(), false) else {
+    let Ok(from) = Url::parse(target, false) else {
         return bad_target();
     };
     let to = resolve(&from, to);
@@ -506,14 +506,13 @@ pub(crate) fn answer_redirect(
 
 /// Where `to` is from the page at `from`. One with a host is as it was.
 fn resolve(from: &Url, to: &str) -> String {
-    let parsed = Url::parse(to.as_bytes(), false);
+    let parsed = Url::parse(to, false);
     if !parsed.is_ok_and(|to| to.scheme.is_empty() && to.host.is_empty()) {
         return to.into();
     }
     let mut whole = String::new();
     if !to.starts_with('/') {
-        // An escaped path is ASCII.
-        let from = String::from_utf8_lossy(&from.escaped_path()).into_owned();
+        let from = from.escaped_path();
         let from = if from.is_empty() { "/" } else { &from };
         whole.push_str(from.rfind('/').map_or("", |at| &from[..=at]));
     }

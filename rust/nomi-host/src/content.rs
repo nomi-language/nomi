@@ -287,7 +287,7 @@ pub(crate) fn answer(
     set: Vec<&str>,
     data: &Bytes,
 ) -> Flat {
-    if Url::parse(target.as_bytes(), false).is_err() {
+    if Url::parse(target, false).is_err() {
         return bad_target();
     }
     let modified = modified.saturated();

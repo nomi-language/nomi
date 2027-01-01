@@ -11,7 +11,7 @@ use crate::ask::{begin, Operation, Turn, Wants};
 use crate::connection::{conn, parts, wall_clock, Line, Put, Way};
 use crate::encoding::base64_encode;
 use crate::http::{extensions, headers_wire, is_window, ws_accept_key, Extension, DEFLATE};
-use crate::http1::{has_body, lists, read_response, text, with_agent, Decoder, Response, ANY};
+use crate::http1::{has_body, lists, read_response, with_agent, Decoder, Response, ANY};
 use crate::inbox::{Body, Inbox};
 use crate::mime::values;
 use crate::random::drawn;
@@ -97,7 +97,7 @@ impl Shakes {
             self.inbox.held.drain(..count);
             let mut inbox = std::mem::take(&mut self.inbox);
             if response.status == 101 {
-                let (deflate, protocol) = match self.asked.check(&response)? {
+                let (deflate, protocol) = match self.asked.check(&response) {
                     Ok(agreed) => agreed,
                     Err(why) => return Ok(Some(Err(refusal(&response, why)))),
                 };
@@ -126,7 +126,7 @@ impl Shakes {
                 _ => break,
             }
         }
-        let mut why = text(&response.said)?;
+        let mut why = response.said.clone();
         let explained = std::str::from_utf8(read).unwrap_or_default().trim();
         if !explained.is_empty() {
             why = format!("{why}: {explained}");
@@ -142,39 +142,36 @@ fn refusal(response: &Response, why: String) -> Parts {
 impl Asked {
     /// What a response that switches protocols agrees to, or why the client
     /// does not take it.
-    fn check(&self, response: &Response) -> Result<Result<Agreed, String>, Halt> {
+    fn check(&self, response: &Response) -> Result<Agreed, String> {
         let headers = &response.head.headers;
         let named = |name: &'static str| values(headers, name).next().unwrap_or_default();
-        let refuse = |why: &str| Ok(Err(why.to_owned()));
-        if !named("Upgrade").eq_ignore_ascii_case(b"websocket") {
+        let refuse = |why: &str| Err(why.to_owned());
+        if !named("Upgrade").eq_ignore_ascii_case("websocket") {
             return refuse("the response does not upgrade to websocket");
         }
         if !lists(values(headers, "Connection"), "upgrade") {
             return refuse("the response's Connection header lacks upgrade");
         }
-        if named("Sec-Websocket-Accept") != ws_accept_key(&self.key).as_bytes() {
+        if named("Sec-Websocket-Accept") != ws_accept_key(&self.key) {
             return refuse("the response's Sec-WebSocket-Accept does not match the key");
         }
-        let chosen = values(headers, "Sec-Websocket-Extensions");
-        let chosen = chosen.map(text).collect::<Result<Vec<_>, _>>()?;
+        let chosen: Vec<&str> = values(headers, "Sec-Websocket-Extensions").collect();
         let deflate = !chosen.is_empty();
         if deflate {
             let list = chosen.join(", ");
             if !self.compress {
                 let why = format!("the server chose an extension that was not offered: {list}");
-                return Ok(Err(why));
+                return Err(why);
             }
-            let chosen = extensions(chosen.iter().map(String::as_str));
-            if let Err(why) = chosen.and_then(|chosen| check_deflate(&chosen, &list)) {
-                return Ok(Err(why));
-            }
+            let chosen = extensions(chosen.into_iter());
+            chosen.and_then(|chosen| check_deflate(&chosen, &list))?;
         }
-        let protocol = text(named("Sec-Websocket-Protocol"))?;
+        let protocol = named("Sec-Websocket-Protocol").to_owned();
         if !protocol.is_empty() && !self.protocols.contains(&protocol) {
             let why = "the server chose a subprotocol that was not offered";
-            return Ok(Err(format!("{why}: {protocol}")));
+            return Err(format!("{why}: {protocol}"));
         }
-        Ok(Ok((deflate, protocol)))
+        Ok((deflate, protocol))
     }
 }
 
@@ -305,7 +302,7 @@ mod tests {
         );
         let read = read_response(head.as_bytes(), false, "GET");
         let (response, _) = read.ok().flatten().expect("a response");
-        asked.check(&response).expect("text")
+        asked.check(&response)
     }
 
     #[test]

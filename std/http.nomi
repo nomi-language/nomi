@@ -2669,6 +2669,11 @@ end
 /// outlives `request_timeout`. The request's task is stopped when the
 /// client goes away. A handler that traps sends a 500.
 ///
+/// A handler has a request's path and headers as Strings, so the server
+/// answers a request in which one is not UTF-8 itself, with `400 Bad Request`.
+/// The query comes as it was sent, and `Query.parse` is an `Err` for one that
+/// does not read.
+///
 /// When the program shuts down, at a signal or when `main` returns, the
 /// server stops accepting at once, as `Listener.shutdown` does. The
 /// requests it took run to their end, for up to the server's

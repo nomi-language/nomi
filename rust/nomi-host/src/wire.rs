@@ -8,8 +8,8 @@ use crate::ask::{begin, Operation, Turn};
 use crate::connection::answer;
 use crate::http1::{
     asks_for_gzip, dump_request, flat, rarely_has_body, read_request, read_response, request_head,
-    says, text, unsendable, with_agent, write_request, write_response, Decoder, Encoding, Head,
-    Outgoing, Piece, ANY,
+    says, unsendable, with_agent, write_request, write_response, Decoder, Encoding, Head, Outgoing,
+    Piece, ANY,
 };
 use crate::io_error::{Did, IoError};
 use crate::streams::{Chunks, Reader, Stage, CHUNK};
@@ -35,14 +35,14 @@ impl Opaque for Message {
 }
 
 impl Message {
-    fn parts(&self) -> Result<Vec<Vec<String>>, Halt> {
+    fn parts(&self) -> Vec<Vec<String>> {
         let chunked = self.head.chunked.then(|| "chunked".to_owned());
-        Ok(vec![
+        vec![
             self.first.clone(),
-            flat(&self.head.headers)?,
+            flat(&self.head.headers),
             self.trailers.clone(),
             chunked.into_iter().collect(),
-        ])
+        ]
     }
 }
 
@@ -61,7 +61,7 @@ struct Read {
 
 impl Read {
     /// Reads the head when it is all there, or says why it is none.
-    fn head(&mut self) -> Result<Result<(), String>, Halt> {
+    fn head(&mut self) -> Result<(), String> {
         let read = match &self.method {
             None => read_request(&self.held, self.ended, ANY).map(|read| {
                 read.map(|(request, count)| {
@@ -71,46 +71,44 @@ impl Read {
             }),
             Some(method) => read_response(&self.held, self.ended, method).map(|read| {
                 read.map(|(response, count)| {
-                    let first = (String::new(), Vec::new(), Vec::new(), response.status);
+                    let first = (String::new(), String::new(), String::new(), response.status);
                     (first, response.head, count)
                 })
             }),
         };
         let ((method, target, host, status), head, count) = match read {
             Ok(Some(read)) => read,
-            Ok(None) => return Ok(Ok(())),
-            Err(bad) => return Ok(Err(bad.text())),
+            Ok(None) => return Ok(()),
+            Err(bad) => return Err(bad.text()),
         };
         self.held.drain(..count);
         let (major, minor) = head.version;
         let first = vec![
             method,
-            text(&target)?,
+            target,
             major.to_string(),
             minor.to_string(),
-            text(&host)?,
+            host,
             head.length.to_string(),
             head.closes.to_string(),
             status.to_string(),
         ];
         let body = Decoder::new(head.body, ANY);
         self.head = Some((first, head, body));
-        Ok(Ok(()))
+        Ok(())
     }
 
     /// Goes on with what is held, and answers how many octets to read next,
     /// or `None` when the message is read.
-    fn step(&mut self) -> Result<Result<Option<usize>, String>, Halt> {
+    fn step(&mut self) -> Result<Option<usize>, String> {
         // A head is whole at the end of a line alone.
         if self.head.is_none() && (self.ended || self.held.ends_with(b"\n")) {
-            if let Err(why) = self.head()? {
-                return Ok(Err(why));
-            }
+            self.head()?;
         }
         let Some((_, _, body)) = &mut self.head else {
-            return Ok(Ok(Some(1)));
+            return Ok(Some(1));
         };
-        Ok(loop {
+        loop {
             match body.next(&mut self.held, self.ended, CHUNK) {
                 Ok(Piece::Octets(octets)) => self.body.extend(octets),
                 Ok(Piece::End) => break Ok(None),
@@ -122,7 +120,7 @@ impl Read {
                 }
                 Err(error) => break Err(says(&error)),
             }
-        })
+        }
     }
 }
 
@@ -142,7 +140,7 @@ impl Operation for Read {
                 Turn::Done(Ok(None)) => self.ended = true,
                 Turn::Done(Err(error)) => return Ok(failed(error.says()?)),
             }
-            max = match self.step()? {
+            max = match self.step() {
                 Ok(Some(more)) => more,
                 Ok(None) => break,
                 Err(why) => return Ok(failed(why)),
@@ -153,7 +151,7 @@ impl Operation for Read {
         let message = Message {
             first,
             head,
-            trailers: flat(body.trailers())?,
+            trailers: flat(body.trailers()),
             body: Bytes::from(&self.body[..]),
         };
         Ok(Turn::Done(
@@ -196,7 +194,9 @@ fn send(
 ) -> Result<Reply, Halt> {
     match (written, to) {
         (Err(why), _) => answer(Tried::<(), _>(Err(why))),
-        (Ok(octets), None) => answer(Tried::<_, ()>(Ok(text(&octets)?))),
+        (Ok(octets), None) => answer(Tried(
+            String::from_utf8(octets).map_err(|_| "the body is not UTF-8 text"),
+        )),
         (Ok(octets), Some(to)) => begin(cx, Write(Writing::of(to, octets, Then::Nothing))),
     }
 }
@@ -204,7 +204,7 @@ fn send(
 fn wire_request(cx: &mut dyn Context, a: &[Value]) -> Result<Reply, Halt> {
     let op = argument::<&Int>(a, 0)?.saturated();
     let target: &str = argument(a, 3)?;
-    let url = match Url::parse(target.as_bytes(), false) {
+    let url = match Url::parse(target, false) {
         Ok(url) => url,
         Err(why) => {
             let target = nomi_text::quote::quote(target.as_bytes());
@@ -214,8 +214,8 @@ fn wire_request(cx: &mut dyn Context, a: &[Value]) -> Result<Reply, Halt> {
     let (given, encodings): (Vec<&str>, Vec<&str>) = (argument(a, 4)?, argument(a, 7)?);
     let (trailers, body): (Vec<&str>, &[u8]) = (argument(a, 9)?, argument(a, 10)?);
     let host = match argument::<&str>(a, 5)? {
-        "" => text(&url.host)?,
-        host => host.to_owned(),
+        "" => &url.host,
+        host => host,
     };
     let headers = match op {
         2 | 3 => given,
@@ -236,7 +236,7 @@ fn wire_request(cx: &mut dyn Context, a: &[Value]) -> Result<Reply, Halt> {
     match op {
         0 | 1 => {
             let to = Some(argument(a, 1)?);
-            let written = write_request(&url, &host, &mut out, op == 1, "", body)?;
+            let written = write_request(&url, host, &mut out, op == 1, "", body)?;
             send(cx, to, written)
         }
         4 | 5 => {
@@ -248,21 +248,21 @@ fn wire_request(cx: &mut dyn Context, a: &[Value]) -> Result<Reply, Halt> {
                 false => "",
             };
             let written = match op == 4 || body.is_empty() {
-                true => write_request(&url, &host, &mut out, false, extra, body)?,
+                true => write_request(&url, host, &mut out, false, extra, body)?,
                 false => {
                     // The head says the length that the request says, which is
                     // none where the request says none.
                     let looks = out.length == 0 && out.encoding == Encoding::None;
                     let method = out.method;
                     out.frame(!(looks && (method.is_empty() || rarely_has_body(method))));
-                    request_head(&url, &host, &out, false, extra)?.map(String::into_bytes)
+                    request_head(&url, host, &out, false, extra)?.map(String::into_bytes)
                 }
             };
             send(cx, None, written)
         }
         2 | 3 => {
             let body = (op == 2).then_some(body);
-            let dump = dump_request(&url, &host, &out, &encodings, body)?;
+            let dump = dump_request(&url, host, &out, &encodings, body);
             send(cx, None, Ok(dump))
         }
         _ => Err(Halt::malformed("a request written in no way there is")),
@@ -348,7 +348,7 @@ pub(crate) fn acting(name: &str) -> Option<Acting> {
         },
         "http/host.wire_parts" => |_, a| {
             let message: Shared<Message> = argument(a, 0)?;
-            answer(message.parts()?)
+            answer(message.parts())
         },
         "http/host.wire_body" => |_, a| {
             let message: Shared<Message> = argument(a, 0)?;

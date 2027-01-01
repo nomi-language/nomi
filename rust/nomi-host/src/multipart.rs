@@ -9,7 +9,7 @@ use nomi_text::quote::quote;
 use crate::ask::{begin, Operation, Turn, Wants};
 use crate::connection::answer;
 use crate::http::multipart_writes;
-use crate::http1::{flat, text};
+use crate::http1::flat;
 use crate::io_error::{At, Did, IoError};
 use crate::mime::{
     from_quoted_printable, media_type, read_block, values, BadBlock, Block, Room, ENTRY,
@@ -47,7 +47,7 @@ pub(crate) fn parse(kind: &str, data: &[u8]) -> Tried<Vec<Bytes>, String> {
     Tried(read_form(data, boundary))
 }
 
-type Form = BTreeMap<Vec<u8>, Vec<Vec<Bytes>>>;
+type Form = BTreeMap<String, Vec<Vec<Bytes>>>;
 
 fn read_form(data: &[u8], boundary: &[u8]) -> Result<Vec<Bytes>, String> {
     let bytes = |octets: &[u8]| Bytes::from(octets);
@@ -75,7 +75,7 @@ fn read_form(data: &[u8], boundary: &[u8]) -> Result<Vec<Bytes>, String> {
             Some(Ending::Malformed(why)) => Some(why),
             _ => None,
         };
-        let (name, file) = names(&headers);
+        let (name, file) = names(&headers)?;
         if name.is_empty() {
             continue;
         }
@@ -93,22 +93,22 @@ fn read_form(data: &[u8], boundary: &[u8]) -> Result<Vec<Bytes>, String> {
         }
         room.octets -= body.len() as i64;
         if file.is_empty() {
-            let part = vec![bytes(b"v"), bytes(&name), bytes(&body)];
+            let part = vec![bytes(b"v"), bytes(name.as_bytes()), bytes(&body)];
             texts.entry(name).or_default().push(part);
             continue;
         }
         let count = headers.len().to_string();
         let mut part = vec![
             bytes(b"f"),
-            bytes(&name),
-            bytes(&file),
+            bytes(name.as_bytes()),
+            bytes(file.as_bytes()),
             bytes(count.as_bytes()),
         ];
         let mut headers = headers;
         // The values of one name keep their order.
         headers.sort_by(|a, b| a.0.cmp(&b.0));
         for (name, value) in headers {
-            part.extend([bytes(name.as_bytes()), bytes(value)]);
+            part.extend([bytes(name.as_bytes()), bytes(value.as_bytes())]);
         }
         part.push(bytes(&body));
         files.entry(name).or_default().push(part);
@@ -118,7 +118,7 @@ fn read_form(data: &[u8], boundary: &[u8]) -> Result<Vec<Bytes>, String> {
 }
 
 /// What a file's headers count against the limit.
-fn size(headers: &[&(String, Vec<u8>)]) -> i64 {
+fn size(headers: &[&(String, String)]) -> i64 {
     let mut size = 400;
     let mut names = Vec::new();
     for (name, value) in headers {
@@ -132,35 +132,38 @@ fn size(headers: &[&(String, Vec<u8>)]) -> i64 {
 }
 
 /// The field of a form that a part is, and the file it names, without the
-/// directories before it.
-fn names(headers: &Block) -> (Vec<u8>, Vec<u8>) {
+/// directories before it, or why a program cannot have them: what an escape in
+/// one stands for need not be UTF-8.
+fn names(headers: &Block) -> Result<(String, String), String> {
     let disposition = values(headers, "Content-Disposition").next();
-    let Some((kind, Some(mut params))) = media_type(disposition.unwrap_or_default()) else {
-        return Default::default();
+    let Some((kind, Some(mut params))) = media_type(disposition.unwrap_or_default().as_bytes())
+    else {
+        return Ok(Default::default());
     };
     let field = params.remove("name").filter(|_| kind == "form-data");
-    let file = params.remove("filename").unwrap_or_default();
-    let base = match file.iter().rposition(|&b| b != b'/') {
-        // It is slashes alone, or nothing.
-        None => &file[..file.len().min(1)],
-        Some(end) => {
-            let start = file[..end].iter().rposition(|&b| b == b'/');
-            &file[start.map_or(0, |at| at + 1)..=end]
-        }
+    let text = |octets: Option<Vec<u8>>| {
+        let text = String::from_utf8(octets.unwrap_or_default());
+        text.map_err(|_| "the form is not UTF-8".to_owned())
     };
-    (field.unwrap_or_default(), base.to_vec())
+    let file = text(params.remove("filename"))?;
+    let base = match file.trim_end_matches('/') {
+        // It is slashes alone, or nothing.
+        "" => &file[..file.len().min(1)],
+        named => named.rsplit('/').next().unwrap_or(named),
+    };
+    Ok((text(field)?, base.to_owned()))
 }
 
 const ENCODING: &str = "Content-Transfer-Encoding";
 
 fn is_quoted(headers: &Block) -> bool {
     let encoding = values(headers, ENCODING).next().unwrap_or_default();
-    encoding.eq_ignore_ascii_case(b"quoted-printable")
+    encoding.eq_ignore_ascii_case("quoted-printable")
 }
 
 /// The headers of a part as a program sees them. One whose body is decoded
 /// does not say how that was encoded.
-fn shown(headers: &Block, raw: bool) -> impl Iterator<Item = &(String, Vec<u8>)> {
+fn shown(headers: &Block, raw: bool) -> impl Iterator<Item = &(String, String)> {
     let hides = !raw && is_quoted(headers);
     headers
         .iter()
@@ -551,6 +554,8 @@ impl Opaque for Multipart {
 /// `http/host`'s `Handle` of one part.
 struct Part {
     headers: Block,
+    /// The field that it is, and the file it names.
+    names: (String, String),
     raw: bool,
     from: Shared<Mutex<Coming>>,
     content: Shared<Mutex<Content>>,
@@ -588,17 +593,18 @@ impl Operation for NextPart {
                 // The two are told apart where a whole form is read alone.
                 Err(Bad::Ended) => Ok(None),
                 Err(Bad::Said(why)) => Err(why),
-                Ok(Next::Is(headers)) => {
+                Ok(Next::Is(headers)) => names(&headers).map(|names| {
                     let raw = coming.raw;
                     let content = Shared::new(Mutex::new(Content::of(&headers, raw)));
                     coming.content = Some(content.clone());
-                    Ok(Some(Shared::new(Part {
+                    Some(Shared::new(Part {
                         headers,
+                        names,
                         raw,
                         from: self.0.clone(),
                         content,
-                    })))
-                }
+                    }))
+                }),
             };
             return Ok(Turn::Done(Tried(next).answer()));
         }
@@ -720,11 +726,11 @@ pub(crate) fn acting(name: &str) -> Option<Acting> {
         "http/host.part_headers" => |_, a| {
             let part = part(a)?;
             let headers: Vec<_> = shown(&part.headers, part.raw).cloned().collect();
-            answer(flat(&headers)?)
+            answer(flat(&headers))
         },
         "http/host.part_reader" => |_, a| answer(Reader::through(PART, Reads(part(a)?))),
-        "http/host.part_form_name" => |_, a| answer(text(&names(&part(a)?.headers).0)?),
-        "http/host.part_file_name" => |_, a| answer(text(&names(&part(a)?.headers).1)?),
+        "http/host.part_form_name" => |_, a| answer(&*part(a)?.names.0),
+        "http/host.part_file_name" => |_, a| answer(&*part(a)?.names.1),
         "http/host.multipart_write" => |cx, a| {
             let (boundary, items): (&str, Vec<&[u8]>) = (argument(a, 1)?, argument(a, 2)?);
             if let Some(why) = bad_boundary(boundary) {
