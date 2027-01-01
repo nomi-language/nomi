@@ -3467,7 +3467,7 @@ C TestGenericSubtype_Rejected@19a72a1d
 A check main.nomi
 E 1
 N 0
-H 6cebe9007d3c8d776c4ac3b4af19359dd1357a6a19a20c0c0c06f97b2dde7a08
+H af3d80d42be3448a6b1c214e020e7076a5c3e40c0bd15bf4763e60b05298b4cc
 S -- main.nomi 1593 --
 S subtype NonNegative Float
 S     when fn x -> x >= 0.0
@@ -3570,7 +3570,7 @@ T error: Circle does not implement Comparable (required by `where T: Comparable`
 T   --> main.nomi:93:5
 T    |
 T 93 |     Ascending.option_from(xs)
-T    |     ^^^^^^^^^
+T    |     ^^^^^^^^^^^^^^^^^^^^^
 T    = help: add `derive Comparable` to `Circle` or write an `impl Comparable for Circle` block with `fn compare(a: Circle, b: Circle) -> Ordering`
 T
 C TestGenericSubtype_Rejected@3a76d724

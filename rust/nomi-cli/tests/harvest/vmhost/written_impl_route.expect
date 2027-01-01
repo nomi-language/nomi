@@ -91,7 +91,7 @@ C TestWrittenImplRoute_AnUnmetWhereClauseIsOneError@2d4c741d
 A run main.nomi
 E 1
 N 0
-H 071450047c0227c4df382dde0e258698ef4cc57e466d058ff2fe39b9e3c4d655
+H 2fdfe98674082efec2865b537987118a322880974fff1f8602fdc2a933c69d24
 S -- main.nomi 1097 --
 S import std::io
 S
@@ -167,7 +167,6 @@ T 62 |     _ = {a => 1}
 T    |         ^
 T    = help: `Measure<P>`'s `Equatable` impl requires `P: Unit2`
 T    = help: write an `impl Unit2 for Bare` block
-T    = note: also required here by a `where` bound: main.nomi:62:9
 T
 C TestWrittenImplRoute_AnUnmetWhereClauseIsOneError@32d78b57
 A run main.nomi
@@ -335,7 +334,7 @@ C TestWrittenImplRoute_AnUnmetWhereClauseIsOneError@48129fa3
 A run main.nomi
 E 1
 N 0
-H c3f451c7b19f136f7bac3ca72d816c9a1f2c897f8cb77b85112d1c1d5b83f7f3
+H efe6188ea70e609cd5bc0308975a1ec99551e7d9922121816f67087f31a304ce
 S -- main.nomi 1095 --
 S import std::io
 S
@@ -411,7 +410,6 @@ T 62 |     _ = Set[a]
 T    |         ^^^
 T    = help: `Measure<P>`'s `Equatable` impl requires `P: Unit2`
 T    = help: write an `impl Unit2 for Bare` block
-T    = note: also required here by a `where` bound: main.nomi:62:9
 T
 C TestWrittenImplRoute_AnUnmetWhereClauseIsOneError@524b92aa
 A run main.nomi

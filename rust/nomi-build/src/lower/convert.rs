@@ -171,24 +171,33 @@ impl Builder<'_> {
             || t.result.is_some_and(|r| self.erased(r))
     }
 
-    /// Whether a value inside a `ty` is of an enum that embeds a type.
-    fn holds_embedding(&self, ty: Ty, seen: &mut Vec<Ty>) -> bool {
+    /// Whether a value inside a `ty` is of an enum that embeds a type: one
+    /// that does not say itself which enum it is of.
+    pub(super) fn holds_embedding(&self, ty: Ty, seen: &mut Vec<Ty>) -> bool {
         if seen.contains(&ty) {
             return false;
         }
         seen.push(ty);
-        let mut any = |parts: &[Ty]| parts.iter().any(|&p| self.holds_embedding(p, seen));
-        match &*self.tables.kind(ty) {
-            Type::Tuple(parts) => any(parts),
-            Type::Record(fields) => fields.iter().any(|f| any(&[f.1])),
-            Type::List(t) | Type::Set(t) | Type::Vector(t) | Type::Range(t) => any(&[*t]),
-            Type::Map(k, v) => any(&[*k, *v]),
-            Type::Named(decl, args) => match &self.tables.decl(*decl).shape {
-                Shape::Enum(variants) => embeds(variants) || any(args),
-                _ => false,
-            },
-            _ => false,
+        let kind = self.tables.kind(ty);
+        let mut parts = match &*kind {
+            Type::Tuple(_)
+            | Type::Record(_)
+            | Type::List(_)
+            | Type::Set(_)
+            | Type::Vector(_)
+            | Type::Range(_)
+            | Type::Map(..)
+            | Type::Named(..) => kind.parts(),
+            _ => return false,
+        };
+        if let Type::Named(decl, _) = &*kind {
+            let decl = self.tables.decl(*decl);
+            if matches!(&decl.shape, Shape::Enum(all) if embeds(all)) {
+                return true;
+            }
+            parts.extend(decl.shape.parts());
         }
+        parts.into_iter().any(|p| self.holds_embedding(p, seen))
     }
 
     /// Whether every pair is of one type or, for `erased`, only of an

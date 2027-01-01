@@ -22,7 +22,7 @@ use crate::made::{Given, Takes};
 use crate::print::spelled;
 use crate::program::{Meaning, Program, Shape};
 use crate::scope::head_name;
-use crate::source::{Extent, Locale, Locales, Sources};
+use crate::source::{Extent, Locale, Locales, Package, Sources};
 use crate::table::HashSet;
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -84,6 +84,19 @@ pub enum Unworded {
         name: Box<str>,
         /// The Nomi file's name.
         file: Box<str>,
+    },
+    /// A catalog in the directory of a locale that none is read for.
+    Unlisted {
+        locale: Box<str>,
+        /// The locale's directory, from the package's root.
+        dir: Box<str>,
+        /// Whether it is the locale of the declarations' own text.
+        is_source: bool,
+    },
+    /// A catalog for the Nomi file `source`, which is none.
+    Orphaned {
+        locale: Box<str>,
+        source: Box<str>,
     },
 }
 
@@ -151,6 +164,18 @@ impl Unworded {
             Unworded::Text { message, .. } => message.to_string(),
             Unworded::Stray { locale, name, file } => {
                 format!("{locale}: `{name}` is not a phrase or noun of {file}")
+            }
+            Unworded::Unlisted {
+                locale, is_source, ..
+            } => {
+                let why = match is_source {
+                    true => "is the source locale, whose text is in the `phrase` declarations",
+                    false => "is not a locale `[i18n]` lists",
+                };
+                format!("{locale} {why}: its catalog directory is read by nothing")
+            }
+            Unworded::Orphaned { locale, source } => {
+                format!("{locale}: this catalog is for {source}, which does not exist")
             }
         }
     }
@@ -220,10 +245,23 @@ impl Unworded {
                         .to_string(),
                 ]
             }
+            Unworded::Unlisted {
+                locale,
+                dir,
+                is_source: false,
+            } => vec![format!(
+                "list {locale} in `locales` or `partial_locales`, or remove {dir}"
+            )],
+            Unworded::Orphaned { .. } => vec![
+                "a catalog holds the translations of the Nomi file at its own path under the \
+                 catalog directory"
+                    .to_string(),
+            ],
             Unworded::Text { hints, .. } => hints.clone(),
-            Unworded::Returns { .. } | Unworded::Renamed { .. } | Unworded::NotStds { .. } => {
-                Vec::new()
-            }
+            Unworded::Returns { .. }
+            | Unworded::Renamed { .. }
+            | Unworded::NotStds { .. }
+            | Unworded::Unlisted { .. } => Vec::new(),
         }
     }
 }
@@ -265,7 +303,35 @@ impl Found {
         };
         let problem = Problem::Unworded(Box::new(what.into()));
         let found = Diagnostic::new(self.file, at, problem);
-        self.said.push(found.in_catalog(locale));
+        let path = sources.catalog_path(self.file, locale);
+        self.said.push(found.in_catalog(&path));
+    }
+
+    /// Says which catalogs of `package` nothing reads. Those of a locale that it
+    /// does not list are one mistake.
+    fn unread(&mut self, package: &Package) {
+        let locales = &package.locales;
+        let mut unlisted: HashSet<&str> = HashSet::default();
+        for x in package.unread.iter().filter(|_| !package.fetched) {
+            let locale = x.locale.clone();
+            let what = match locales.listed.iter().any(|y| y.tag == locale) {
+                true => Unworded::Orphaned {
+                    locale,
+                    source: x.source.clone(),
+                },
+                false if !unlisted.insert(&x.locale) => continue,
+                false => Unworded::Unlisted {
+                    dir: format!("{}/{locale}", locales.dir).into(),
+                    is_source: locale == locales.source,
+                    locale,
+                },
+            };
+            let start = Pos::new(1, 1);
+            let end = start.right(1);
+            let problem = Problem::Unworded(Box::new(what));
+            let found = Diagnostic::new(self.file, Extent { start, end }, problem);
+            self.said.push(found.in_catalog(&x.path));
+        }
     }
 
     /// Checks a declaration. None is for one without what the rest is about.
@@ -470,13 +536,14 @@ fn miswritten(x: &Param, takes: &Takes, of: &Written) -> Option<Unworded> {
 }
 
 /// Reports what is wrong in the catalogs of `file` that no declaration's own
-/// check says: what is no catalog, and an entry that names nothing there.
+/// check says: what is no catalog, an entry that names nothing there, and with
+/// the first file of a package, each catalog of it that nothing reads.
 pub(crate) fn catalogs(declared: &mut Declaring<'_>, file: FileId) {
     let sources = declared.sources;
-    let words = words(sources, file);
-    let (false, Some(package)) = (words.is_empty(), sources.package(file)) else {
+    let Some(package) = sources.package(file) else {
         return;
     };
+    let words = words(sources, file);
     let names: HashSet<&str> = words.iter().map(|x| &*x.name).collect();
     let mut found = Found {
         file,
@@ -504,6 +571,10 @@ pub(crate) fn catalogs(declared: &mut Declaring<'_>, file: FileId) {
             };
             found.say_in(sources, tag, x.span, what);
         }
+    }
+    let of_package = |x: &FileId| sources[*x].package == sources[file].package;
+    if sources.ids().find(of_package) == Some(file) {
+        found.unread(package);
     }
     declared.program.diagnostics.extend(found.said);
 }

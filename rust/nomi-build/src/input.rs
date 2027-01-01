@@ -138,6 +138,25 @@ pub enum Shape {
     Interface,
 }
 
+impl Shape {
+    /// The types of what a value holds, in the order declared.
+    pub fn parts(&self) -> Vec<Ty> {
+        match self {
+            Shape::Struct(fields) => fields.iter().map(|f| f.ty).collect(),
+            Shape::Enum(variants) => {
+                let held = variants.iter().map(|v| match &v.payload {
+                    Payload::None => Vec::new(),
+                    Payload::Value { ty, .. } | Payload::Embedded(ty) => vec![*ty],
+                    Payload::Fields(fields) => fields.iter().map(|f| f.ty).collect(),
+                });
+                held.flatten().collect()
+            }
+            Shape::Wrapper { inner, .. } => inner.iter().copied().collect(),
+            Shape::Subtype(_) | Shape::Host | Shape::Interface => Vec::new(),
+        }
+    }
+}
+
 #[derive(Clone, Debug)]
 pub struct Field {
     pub name: Str,

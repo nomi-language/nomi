@@ -210,7 +210,7 @@ C TestLocalTypeArgument_Rejections@30119ce5
 A check app/main.nomi
 E 1
 N 0
-H 6d8283aac7096a7c0eaef7dc14aaa5ea55cff02a823f38bfcb5a1c968e1d81a3
+H 355cb410502e9c2ba8cf66c0f4077c6edf8ba2af2ef3873b69610eedeb56b6dc
 S -- app/main.nomi 111 --
 S impl Display for Int
 S     fn to_string(n: Int) -> String
@@ -230,12 +230,6 @@ S [dependencies]
 S
 S
 T --- stderr ---
-T error: duplicate impl: `Display` is implemented for `int.Int` by modules <project entry>, std/int; a type implements an interface once at each set of type arguments
-T  --> app/main.nomi:1:1
-T   |
-T 1 | impl Display for Int
-T   | ^^^^
-T
 T error: orphan impl: `Display` (declared in package "std") for `Int` (declared in package "std") cannot be implemented in package "app" (function `to_string`): the interface, the implementing type, or a type heading a type argument the interface's functions take must be declared in the implementing package
 T  --> app/main.nomi:2:8
 T   |

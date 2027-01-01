@@ -1626,7 +1626,7 @@ C TestFuncTypeAssign_UnsoundIsRejected@bd1e6577
 A check main.nomi
 E 1
 N 0
-H da6b7257bc8060ad566e9f4429dc74754ffb5ad5e5dff692e3e71af43322ff42
+H c8ba95a03c50664d9d98e276c86315d4450aae876cc2bf67df69ae3f20eaf3a9
 S -- main.nomi 832 --
 S struct Holder
 S   f: (Iter<Int>) -> Int
@@ -1701,8 +1701,7 @@ T   --> main.nomi:63:29
 T    |
 T 63 |   c = pick(True, float_str, shown)
 T    |                             ^^^^^
-T    = help: T is already (Float) -> String from an earlier argument, and a type parameter joins two function types only when they are the same; pass a lambda of that type instead
-T    = help: (Display) -> String does not convert to (Float) -> String: Float does not implement Display
+T    = help: a type parameter takes a function of exactly its type; pass a lambda of that type instead
 T
 C TestFuncTypeAssign_UnsoundIsRejected@bf41bc76
 A check main.nomi
@@ -1885,7 +1884,7 @@ C TestFuncTypeAssign_UnsoundIsRejected@cd60f81d
 A check main.nomi
 E 1
 N 0
-H 04b9ca582b70c3ae530c423de7741d1a655a7f93d686f3829423dfe9dc050063
+H d607aa097c9da2e9040fb0c8b326932a226a8a099449ed0e94411d5ac25680bd
 S -- main.nomi 837 --
 S struct Holder
 S   f: (Iter<Int>) -> Int
@@ -1960,6 +1959,7 @@ T   --> main.nomi:63:31
 T    |
 T 63 |   g = if True then shown else float_str
 T    |                               ^^^^^^^^^
+T    = help: annotate the binding: `g: (Float) -> String = ...`
 T
 C TestFuncTypeAssign_UnsoundIsRejected@f02857d8
 A check main.nomi
@@ -2221,7 +2221,7 @@ C TestFuncTypeAssign_UnsoundIsRejected@f4f21001
 A check main.nomi
 E 1
 N 0
-H 7e804935c85b895846ed3c2fea1d467eeb88f41094a646d80530d523c02834d9
+H 1778f9bf99b83e91ad554fd94782b37f6fde1cec2b8024414e792bb8a85217d9
 S -- main.nomi 850 --
 S struct Holder
 S   f: (Iter<Int>) -> Int
@@ -2299,4 +2299,5 @@ T   --> main.nomi:65:10
 T    |
 T 65 |     _ -> float_str
 T    |          ^^^^^^^^^
+T    = help: annotate the binding: `k: (Float) -> String = ...`
 T

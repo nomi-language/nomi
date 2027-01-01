@@ -355,9 +355,9 @@ impl Builder<'_> {
             self.answer_for(&asked, ty, interface);
         }
         // The machine shows a value by itself, but for one held by the name
-        // of its type and one that std has an impl for.
+        // of its type and one that is not shown by its shape alone.
         if &*self.tables.decl(id).module == "std/display"
-            && (matches!(self.boxed(ty, interface), Ok(Some(_))) || self.std_shows(ty))
+            && (matches!(self.boxed(ty, interface), Ok(Some(_))) || self.is_shown_by_a_function(ty))
         {
             let mut of = vec![("self".into(), ty)];
             of.extend(self.tables.args_of(id, &args));
@@ -368,13 +368,15 @@ impl Builder<'_> {
         }
     }
 
-    /// Whether `Display` of a `ty` is a function that std writes.
-    fn std_shows(&self, ty: Ty) -> bool {
+    /// Whether `Display` of a `ty` is a function that std writes, or is by its
+    /// parts and one of them does not name the impl that shows it.
+    fn is_shown_by_a_function(&self, ty: Ty) -> bool {
         let shown = self.checker.shown("Display", &[], "to_string", ty);
-        shown.ok().flatten().is_some_and(|of| {
-            let func = self.tables.func(of.func);
-            !func.pos.made && self.std_file(func.file)
-        })
+        let written = shown.ok().flatten().map(|of| self.tables.func(of.func));
+        match written.filter(|func| !func.pos.made) {
+            Some(func) => self.std_file(func.file),
+            None => self.holds_embedding(ty, &mut Vec::new()),
+        }
     }
 
     /// The symbol of the function a row has for a type held as an

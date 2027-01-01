@@ -63,6 +63,12 @@ pub trait RenderHooks {
     /// The position of `part` of the value at `at`.
     fn part(&self, at: &Self::At, part: Part<'_>) -> Self::At;
 
+    /// The position of `value` at `at`, which may be one that holds a value of
+    /// any type: then it is that of the type the value was held at.
+    fn held(&self, _value: &Value, at: Self::At) -> Self::At {
+        at
+    }
+
     /// The impl that renders `value` at `at`, or `None` when it renders by
     /// its shape. A box is asked about first, then what it holds.
     fn body(&self, value: &Value, at: &Self::At) -> Result<Option<Self::Body>, Halt>;
@@ -166,6 +172,7 @@ impl<At: Clone> Rendering<At> {
                     None => self.out.push(']'),
                 },
                 Pending::Value(value, at) => {
+                    let at = hooks.held(&value, at);
                     let mut body = hooks.body(&value, &at)?;
                     if body.is_none() && value.is_boxed() {
                         body = hooks.body(value.unboxed(), &at)?;

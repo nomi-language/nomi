@@ -1,5 +1,8 @@
 //! The image's value types as run-time descriptors.
 
+use std::collections::HashMap;
+use std::sync::OnceLock;
+
 use nomi_image::{Image, ValKind, ValType, ValTypeId, VariantForm};
 use nomi_rt::{Halt, Layout, Shared, Str, TypeDesc, VariantDesc};
 
@@ -16,6 +19,8 @@ pub(crate) struct Types {
     instances: Vec<Str>,
     /// What the values of each composite type are made with.
     descs: Vec<Option<Shared<TypeDesc>>>,
+    /// Each type by the name that a value of it, or a box of one, has.
+    named: OnceLock<HashMap<Str, ValTypeId>>,
 }
 
 impl Types {
@@ -24,6 +29,7 @@ impl Types {
         let mut types = Types {
             instances: Vec::with_capacity(image.val_types.len()),
             descs: Vec::with_capacity(image.val_types.len()),
+            named: OnceLock::new(),
         };
         for ty in &image.val_types {
             let instance = source.instance(ty)?;
@@ -36,6 +42,30 @@ impl Types {
 
     pub(crate) fn instance(&self, ty: ValTypeId) -> &Str {
         &self.instances[ty.0 as usize]
+    }
+
+    /// The type that a value, or a box of one, is known by as `name`.
+    pub(crate) fn named(&self, image: &Image, strings: &[Str], name: &str) -> Option<ValTypeId> {
+        let source = Source { image, strings };
+        let named = self.named.get_or_init(|| {
+            let mut named = HashMap::new();
+            for (i, ty) in (0..).zip(&image.val_types) {
+                let id = ValTypeId(i);
+                let mut text = String::new();
+                if source.write(&mut text, id, 0).is_ok() {
+                    named.entry(text.into()).or_insert(id);
+                }
+                let declared = match &**self.instance(id) {
+                    "" => source.name(ty),
+                    instance => Some(instance.into()),
+                };
+                if let Some(name) = declared {
+                    named.entry(name).or_insert(id);
+                }
+            }
+            named
+        });
+        named.get(name).copied()
     }
 
     pub(crate) fn desc(&self, ty: ValTypeId) -> Option<&Shared<TypeDesc>> {

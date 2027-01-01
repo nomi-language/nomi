@@ -5,7 +5,7 @@ use nomi_syntax::ast::{TypeExpr, TypeKind as Written};
 use nomi_syntax::token::Pos;
 
 use crate::arena::{DeclId, ImplId, TypeId};
-use crate::diagnostic::{Diagnostic, Problem};
+use crate::diagnostic::{Asked, Diagnostic, Problem};
 use crate::elaborate::{self, Display, Place, Step, Tagged};
 use crate::infer::Mode;
 use crate::known::Item;
@@ -663,8 +663,12 @@ impl<'a> Checker<'_, 'a> {
         for node in items {
             let before = self.program().diagnostics.len();
             let ty = self.next_item(node, joined);
-            // Its first `.Variant` says it for all of them.
-            let bare = |x: &Diagnostic| matches!(x.problem, Problem::VariantWithoutEnum { .. });
+            // Its first `.Variant` says it for all of them, but for one where
+            // another type is asked for.
+            let bare = |x: &Diagnostic| match x.problem {
+                Problem::VariantWithoutEnum { place, .. } => !matches!(place, Asked::Type(_)),
+                _ => false,
+            };
             let mut found_now = self.program().diagnostics.split_off(before);
             if joined.is_none() && found.is_empty() && !unresolved {
                 self.first_says(node, &mut found_now);

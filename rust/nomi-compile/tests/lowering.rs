@@ -320,6 +320,74 @@ end
     assert_eq!(ran(text), want);
 }
 
+/// An embedded value names its own type and not the enum that it is one of. So
+/// what holds it says the enum, also when that is held as an interface.
+#[test]
+fn an_embedded_value_is_shown_as_its_enum() {
+    let text = r#"import std::io
+
+struct Circle
+    r: Int
+end
+
+derive Display for Circle
+
+enum Shape
+    embeds Circle
+    Dot
+end
+
+impl Display for Shape
+    fn to_string(s: Shape) -> String
+        case s
+            .Circle{r:} -> "shape ${r}"
+            .Dot -> "dot"
+        end
+    end
+end
+
+impl Debug for Shape
+    fn inspect(s: Shape) -> String
+        case s
+            .Circle{r:} -> "dshape ${r}"
+            .Dot -> "ddot"
+        end
+    end
+end
+
+struct Box<T>
+    v: T
+end
+
+derive Display for Box<T> where T: Display
+
+struct Nest
+    b: Box<Shape>
+    c: Circle
+end
+
+derive Display for Nest
+
+fn main()
+    b: Box<Shape> = Box{v: Circle{r: 1}}
+    nest = Nest{b:, c: Circle{r: 2}}
+    shown: List<Display> = [b, nest, (b, 1), {x: b}, Box{v: Circle{r: 3}}, Some(b)]
+    Iter.each(shown, fn x -> io.print("${x}"))
+    seen: List<Debug> = [b, nest, (b, 1), {x: b}, Box{v: Circle{r: 3}}, [b]]
+    io.print(Debug.inspect(seen))
+end
+"#;
+    let want = r#"Box{v: shape 1}
+Nest{b: Box{v: shape 1}, c: Circle{r: 2}}
+(Box{v: shape 1}, 1)
+{x: Box{v: shape 1}}
+Box{v: Circle{r: 3}}
+Some(Box{v: shape 1})
+[Box{v: dshape 1}, Nest{b: Box{v: dshape 1}, c: Circle{r: 2}}, (Box{v: dshape 1}, 1), {x: Box{v: dshape 1}}, Box{v: Circle{r: 3}}, [Box{v: dshape 1}]]
+"#;
+    assert_eq!(ran(text), want);
+}
+
 #[test]
 fn a_collection_answers_its_hash_by_every_name_of_it() {
     let text = r#"import std::io

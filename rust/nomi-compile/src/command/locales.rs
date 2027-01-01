@@ -28,6 +28,16 @@ const FORMATS_MONEY: &str = "money/format.money_format_raw";
 /// What `Money.format` reads only to write a currency's name.
 const NAMES: [Parts; 2] = [Parts::CURRENCY_NAMES, Parts::PLURALS];
 
+/// What `Catalog.load` calls.
+const LOADS: &str = "phrase/format.load_raw";
+
+/// Whether a function of `image` loads a catalog, which is held to the phrases
+/// of the functions that the image carries.
+pub(super) fn loads_catalogs(image: &Image) -> bool {
+    let mut symbols = image.symbols.iter();
+    symbols.any(|x| image[x.name] == *LOADS.as_bytes())
+}
+
 /// What of the data the program in `image` reads, which can call the host
 /// functions `called`.
 pub(super) fn read_by(image: &Image, called: &BTreeSet<&str>) -> Selection {
@@ -44,7 +54,7 @@ pub(super) fn read_by(image: &Image, called: &BTreeSet<&str>) -> Selection {
         parts |= names;
     }
     let mut skeletons = Vec::new();
-    let loads = called.contains("phrase/format.load_raw");
+    let loads = called.contains(LOADS);
     if called.contains("phrase/format.format_raw") {
         for table in phrase_tables(image)[0].iter() {
             let (read, fields) = nomi_phrase::reads(table);

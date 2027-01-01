@@ -295,6 +295,9 @@ pub struct Package {
     pub root: Box<str>,
     /// What its manifest says.
     pub locales: Locales,
+    /// The catalogs in its directory of them that no file's phrases are read
+    /// from, by their paths.
+    pub unread: Vec<Unread>,
     /// Absent when it has none, as a text that is on no disk.
     pub files: Option<Arc<dyn Folder>>,
     /// Whether it is a copy in the package cache.
@@ -348,6 +351,19 @@ impl Locales {
         let mut above = locale.above.iter();
         above.any(|x| *x == self.source || is_held(x))
     }
+}
+
+/// A catalog for a locale that the package does not list, or for a Nomi file
+/// that it does not have.
+#[derive(Clone)]
+pub struct Unread {
+    /// The directory it is in, which is named as a locale.
+    pub locale: Box<str>,
+    /// Where it is, from the package's root.
+    pub path: Box<str>,
+    /// The Nomi file at its own path, from there too.
+    pub source: Box<str>,
+    pub text: Box<str>,
 }
 
 /// A catalog, and the text it is read from.
@@ -751,6 +767,19 @@ impl Sources {
     /// The text of the catalog of `file` for `locale`.
     pub fn catalog_text(&self, file: FileId, locale: &str) -> Option<&str> {
         self.catalogs.get(&(file, locale.into())).map(|x| &*x.text)
+    }
+
+    /// The text of the catalog at `path` from the root of the package that
+    /// `file` is in: one of `file`, or one that nothing reads.
+    pub fn catalog_at(&self, file: FileId, path: &str) -> Option<&str> {
+        let package = self.package(file)?;
+        let mut listed = package.locales.listed.iter();
+        let own = listed.find(|x| self.catalog_path(file, &x.tag) == path);
+        if let Some(locale) = own {
+            return self.catalog_text(file, &locale.tag);
+        }
+        let mut unread = package.unread.iter();
+        unread.find(|x| &*x.path == path).map(|x| &*x.text)
     }
 
     /// Where the catalog of `file` for `locale` is, from the package's root.

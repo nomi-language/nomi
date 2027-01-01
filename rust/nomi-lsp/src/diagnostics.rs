@@ -196,12 +196,13 @@ fn beside(uri: String, text: &str, (start, end): (Pos, Pos), what: &str) -> Valu
 }
 
 impl Shown<'_> {
-    /// What is wrong with `file`, or with its catalog for `locale`. What the
+    /// What is wrong with `file`, or with `catalog`, one of its package
+    /// ([`nomi_check::diagnostic::Diagnostic::catalog`]). What the
     /// parser says comes first, and a warning of each `dbg` and `todo` last,
     /// after what its manifest says of it.
-    pub fn of(&self, file: FileId, locale: Option<&str>) -> Vec<Value> {
-        let mut out = self.problems(file, locale);
-        if locale.is_none() {
+    pub fn of(&self, file: FileId, catalog: Option<&str>) -> Vec<Value> {
+        let mut out = self.problems(file, catalog);
+        if catalog.is_none() {
             let misplaced = self.view.misplaced(file).map(|(pos, message)| {
                 let range = Extents::new(self.view.text(file)).at(pos);
                 diagnostic(range, ERROR, CHECKER, "", &message)
@@ -244,24 +245,24 @@ impl Shown<'_> {
         dbgs.into_iter().chain(todos).map(one).collect()
     }
 
-    fn problems(&self, file: FileId, locale: Option<&str>) -> Vec<Value> {
+    fn problems(&self, file: FileId, catalog: Option<&str>) -> Vec<Value> {
         let (sources, program) = (&self.view.sources, &self.view.program);
         let source = &sources[file];
-        let mut out = match locale {
+        let mut out = match catalog {
             None if !source.errors.is_empty() => of_parser(&source.text, &source.errors),
             _ => Vec::new(),
         };
         let all = program.diagnostics.iter();
         let all = all.chain(&program.warnings);
         let mut its = all
-            .filter(|x| x.file == file && x.catalog.as_deref() == locale)
+            .filter(|x| x.file == file && x.catalog.as_deref() == catalog)
             .peekable();
         if its.peek().is_none() {
             return out;
         }
-        let text = match locale {
+        let text = match catalog {
             None => &source.text,
-            Some(locale) => sources.catalog_text(file, locale).unwrap_or_default(),
+            Some(catalog) => sources.catalog_at(file, catalog).unwrap_or_default(),
         };
         let extents = Extents::new(text);
         out.extend(its.filter_map(|x| {

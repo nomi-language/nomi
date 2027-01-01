@@ -10,7 +10,7 @@ C TestTypeVarIsNotBoundToATypeContainingIt@ad51c2aa
 A check main.nomi
 E 1
 N 0
-H 46a595efa2eb0289be2f6e01c45323a0cafcbe92bcefc0abb1ca0295abe301e1
+H fe4dd71bb399bafd303f33443475a2b503f5c7a29db87ac99ee2e2e2f70ac6b6
 S -- main.nomi 155 --
 S fn f(input: Int) -> Int
 S   (_, acc) = Iter.loop(fn n, acc: (Int, Int) = input, 1 ->
@@ -46,7 +46,7 @@ T   |
 T 4 |     (n - 1, n * acc)
 T   |               ^
 T
-T error: argument 1: expected (S) -> S, got (Int, (Int, Int), ?) -> (PositiveInt, Int)
+T error: argument 1: expected (S) -> S, got (Int, _) -> (PositiveInt, Int)
 T  --> main.nomi:2:24
 T   |
 T 2 |   (_, acc) = Iter.loop(fn n, acc: (Int, Int) = input, 1 ->

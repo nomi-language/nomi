@@ -62,8 +62,8 @@
 //!
 //! A rendering follows the static type down through the parts of a value
 //! (`render.rs`). A part whose position has a declared type is shown by that
-//! type's impl, and only one whose position says nothing is shown by the type
-//! it has as the program runs.
+//! type's impl. A part held as an interface is at the type that it, or its
+//! box, names, and its own parts follow from there.
 //!
 //! `==` on two interface values, a Set's element and a Map's key go by that
 //! type too: values of two types are not equal, and two of one type are

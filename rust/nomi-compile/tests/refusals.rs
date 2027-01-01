@@ -1062,7 +1062,6 @@ end
     assert_eq!(
         text,
         [
-            "other.nomi:1:1: duplicate impl: `Display",
             "other.nomi:2:8: orphan impl: `Display` (",
             "other.nomi:2:22: `self` is a type only i",
         ]
