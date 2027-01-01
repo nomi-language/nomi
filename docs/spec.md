@@ -5591,7 +5591,10 @@ its position expects, and its `where` bounds are checked at those types:
 parameter the position solves to a subtype, under a bound of an
 interface that makes a value, is solved to the base, as a call's arguments
 solve it (§4 *Chains and conversion*): `Iter.map(rows, Iter.sum)` with
-`rows` a `List<List<NonNegativeInt>>` sums Ints. A
+`rows` a `List<List<NonNegativeInt>>` sums Ints. An interface's function
+named as a value needs an impl at the type its position gives it, as a call of
+it does: with no `impl Show for User`, `f: (User) -> String = Show.show` is
+``no impl of `Show` for `User` (required by `Show.show`)``. A
 position that leaves a type parameter unsolved, as `f = ident` does, is
 ``cannot infer type parameter T of generic function 'ident' used as a value: nothing here gives it a function type; annotate one (`f: (Int) -> Int = ident`) or pass it where a function type is expected``.
 

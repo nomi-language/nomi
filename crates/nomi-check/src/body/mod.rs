@@ -77,6 +77,7 @@ use crate::elaborate::{Rule, Ruled, Step, StepKind, Types, Within};
 use crate::exit::{BadExit, Closed};
 use crate::infer::{Infer, Mismatch, Mode, Snapshot};
 use crate::known::Item;
+use crate::lack::Asks;
 use crate::names::{is_discard, Name};
 use crate::program::{self, DeclKind, FrameStart, Label, Means, Program, Use};
 use crate::range::{Family, Range};
@@ -603,7 +604,9 @@ impl<'a> Checker<'_, 'a> {
             if self.decide(node, &mut step) {
                 match (open.get(&node), &step) {
                     (None, _) => self.owed(node, &step),
-                    (Some(OpenCall::Beside), Step::Call(x)) => self.owed_through(node, x),
+                    (Some(OpenCall::Beside), Step::Call(x)) => {
+                        self.owed_through(node, x, Asks::Call)
+                    }
                     _ => {}
                 }
                 self.program().elaboration.note((file, node), step);

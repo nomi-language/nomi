@@ -13,6 +13,8 @@ use crate::unguaranteed::{Unguaranteed, Unknowable};
 pub enum Asks {
     /// A call of the interface's function, as it is written.
     Call(Box<str>),
+    /// The interface's function named as a value, as it is written.
+    Function(Box<str>),
     /// What a type parameter is bounded by.
     Bound,
     Interpolation,
@@ -172,6 +174,7 @@ impl Asks {
     pub(crate) fn how(&self, program: &Program) -> String {
         match self {
             Asks::Call(by) => format!("by the call `{by}`"),
+            Asks::Function(by) => format!("by `{by}`"),
             Asks::Bound => "by a `where` bound".to_string(),
             Asks::Interpolation => "to interpolate it".to_string(),
             Asks::Dbg => "via call site".to_string(),

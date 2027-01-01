@@ -69,7 +69,7 @@ pub(super) struct Site {
     pub whole: Pos,
     /// The function a call calls, or where the value it is of starts.
     start: Extent,
-    /// The function or the operator, as written.
+    /// The function called or named, or the operator, as written.
     by: Box<str>,
     /// Whether it is an `in`.
     tests: bool,
@@ -80,19 +80,8 @@ impl<'a> Checker<'_, 'a> {
     /// have it.
     pub(super) fn owed(&mut self, at: NodeId, step: &Step) {
         match step {
-            Step::Call(x) => {
-                // A function that a `derive` makes has the bounds it asks of
-                // the type's arguments, and no text that writes them.
-                let holder = x.decl.and_then(|x| self.program().decls[x].holder);
-                let of = holder.map(|x| self.program().impls[x].origin);
-                let met = of == Some(ImplOrigin::Derive) || self.bounds_of(at, x);
-                if met {
-                    self.owed_through(at, x);
-                }
-            }
-            Step::Reference(x) => {
-                self.bounds_of(at, x);
-            }
+            Step::Call(x) => self.owed_by(at, x, Asks::Call),
+            Step::Reference(x) => self.owed_by(at, x, Asks::Function),
             Step::Shown(x) => {
                 if let Some(display) = self.known(Item::Display) {
                     self.answered(at, x.ty, display, |_| Asks::Interpolation);
@@ -150,14 +139,27 @@ impl<'a> Checker<'_, 'a> {
         }
     }
 
-    /// Reports a receiver of `call`, the call `at`, that has no impl of the
-    /// interface it goes through.
-    pub(super) fn owed_through(&mut self, at: NodeId, call: &Call) {
+    /// Reports what `call`, a call or a function named as a value at `at`, asks
+    /// of its type parameters and its receiver that they do not have.
+    fn owed_by(&mut self, at: NodeId, call: &Call, asks: fn(Box<str>) -> Asks) {
+        // A function that a `derive` makes has the bounds it asks of the type's
+        // arguments, and no text that writes them.
+        let holder = call.decl.and_then(|x| self.program().decls[x].holder);
+        let of = holder.map(|x| self.program().impls[x].origin);
+        let met = of == Some(ImplOrigin::Derive) || self.bounds_of(at, call);
+        if met {
+            self.owed_through(at, call, asks);
+        }
+    }
+
+    /// Reports a receiver of `call` that has no impl of the interface it goes
+    /// through.
+    pub(super) fn owed_through(&mut self, at: NodeId, call: &Call, asks: fn(Box<str>) -> Asks) {
         let Some(of) = &call.through else {
             return;
         };
         if !self.unanswerable(at, (of.receiver, of.interface), call.decl, false) {
-            self.answered(at, of.receiver, of.interface, Asks::Call);
+            self.answered(at, of.receiver, of.interface, asks);
         }
     }
 
@@ -248,7 +250,7 @@ impl<'a> Checker<'_, 'a> {
             }
             let mut pos = site.pos;
             let lack = match &asks {
-                Asks::Call(by) if whole && !self.is_unwritten(of) => {
+                Asks::Call(by) | Asks::Function(by) if whole && !self.is_unwritten(of) => {
                     let asked = self.program().types.named(interface, &[]);
                     match self.made_base(of, asked, format!("`{by}`")) {
                         Some(lack) => lack,
@@ -1203,6 +1205,10 @@ impl<'a> Checker<'_, 'a> {
             }
         } else if let Some(x) = cast::<ast::FieldAccess>(shape) {
             site.start = starts_at(&x.object).into();
+            let object = self.written(&x.object);
+            site.by = format!("{object}.{}", x.field.kind.name).into();
+        } else if let Some(x) = cast::<ast::Ident>(shape) {
+            site.by = x.name.clone();
         }
         Some(site)
     }

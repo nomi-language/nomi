@@ -1642,3 +1642,48 @@ end
     ];
     assert_eq!(text, places.concat());
 }
+
+#[test]
+fn an_interfaces_function_named_as_a_value_needs_an_impl() {
+    let text = said(&[(
+        "main",
+        r#"struct User
+    name: String
+end
+
+interface Show
+    fn show(value: self) -> String
+end
+
+impl Show for List<T> where T: Show
+    fn show(items: List<T>) -> String
+        "${Iter.to_list(Iter.map(items, Show.show))}"
+    end
+end
+
+fn all<T>(items: List<T>) -> List<String>
+    Iter.to_list(Iter.map(items, Show.show))
+end
+
+fn main()
+    f: (User) -> String = Show.show
+    g: (List<User>) -> String = Show.show
+    order: ({x: Int}, {x: Int}) -> Ordering = Comparable.compare
+    dbg f(User{name: "Ada"})
+    dbg g([])
+    dbg order({x: 1}, {x: 2})
+    dbg all([1])
+end
+"#,
+    )]);
+    let errors: Vec<&String> = text.iter().filter(|x| x.starts_with("main")).collect();
+    assert_eq!(
+        errors,
+        [
+            "main.nomi:16:38: this value is a `T`, and `all` does not require Show of `T`",
+            "main.nomi:22:57: {x: Int} does not implement Comparable (required by \
+             `Comparable.compare`)",
+            "main.nomi:20:31: no impl of `Show` for `User` (required by `Show.show`)",
+        ]
+    );
+}
