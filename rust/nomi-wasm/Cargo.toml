@@ -5,6 +5,12 @@ edition.workspace = true
 license.workspace = true
 publish.workspace = true
 
+# An engine that may not make machine code as it runs leaves `wasmtime` out, and
+# then runs no module.
+[features]
+default = ["wasmtime"]
+wasmtime = ["dep:wasmtime"]
+
 [dependencies]
 sha2 = "0.11"
 
@@ -14,4 +20,4 @@ sha2 = "0.11"
 # import, and `gc` is what a module with an `externref` takes, though a program
 # can only leave one null, so nothing is ever collected. `cache` reads machine
 # code from the disk with no `unsafe` code of ours.
-wasmtime = { version = "44.0.3", default-features = false, features = ["async", "cache", "cranelift", "gc", "gc-null", "runtime", "std"] }
+wasmtime = { version = "44.0.3", default-features = false, features = ["async", "cache", "cranelift", "gc", "gc-null", "runtime", "std"], optional = true }

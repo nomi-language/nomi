@@ -5,6 +5,12 @@ edition.workspace = true
 license.workspace = true
 publish.workspace = true
 
+# What compiles the modules of `std::wasm` to machine code, which some systems
+# forbid. Without it a program that compiles one stops, as on a WASI host.
+[features]
+default = ["wasmtime"]
+wasmtime = ["nomi-wasm/wasmtime"]
+
 [dependencies]
 adler2 = "2.0"
 blake2 = "0.11"
@@ -26,7 +32,7 @@ nomi-phrase = { path = "../nomi-phrase" }
 nomi-regex = { path = "../nomi-regex" }
 nomi-rt = { path = "../nomi-rt" }
 nomi-text = { path = "../nomi-text" }
-nomi-wasm = { path = "../nomi-wasm" }
+nomi-wasm = { path = "../nomi-wasm", default-features = false }
 nomi-zones = { path = "../nomi-zones" }
 pbkdf2 = { version = "0.13", default-features = false, features = ["hmac"] }
 sha1 = "0.11"
