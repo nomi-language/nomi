@@ -263,6 +263,24 @@ fn a_module_path_names_the_module_and_not_a_function_called_the_same() {
     assert!(matches!(means, Some(Means::Module(_))), "{means:?}");
 }
 
+/// A list says once that its bare variants have no enum, and still says that
+/// one stands where another type is asked for.
+#[test]
+fn a_variant_where_a_number_is_asked_for_is_refused() {
+    let size = "enum Size\n    Small\n    Large\nend\n\n";
+    let list = "    _ = [(.Small, 1), (.Large, Int.abs(.Red))]\n";
+    let found = errors(&format!("{size}fn main()\n{list}end\n"));
+    assert_eq!(
+        found,
+        [
+            "7:11 .Small requires a determinable enum type at this position; annotate the \
+             binding or qualify the variant",
+            "7:40 .Red resolves only to enum variants, but the expected type at this position \
+             is Int",
+        ]
+    );
+}
+
 /// The errors of a function whose body is `body`, below some declarations.
 fn errors_in(body: &str) -> Vec<String> {
     let above = "struct Home\n    city: String\nend\n\nstruct Person\n    name: String\n    \
