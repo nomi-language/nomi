@@ -25,7 +25,7 @@ use nomi_num::Int;
 use nomi_rt::Shared;
 use winapi_util::file;
 
-use super::windows_codes::{self as codes, Act, Look};
+use super::windows_codes::{self as codes, Above, Act, Look};
 use super::{windows_paths as paths, How, Named};
 use crate::files::beneath::{Fault, Stop};
 use crate::files::{Info, Kind, Lock};
@@ -56,7 +56,7 @@ impl Errno {
     pub(in crate::files) const NOTDIR: Errno = Errno(codes::NOTDIR);
     #[cfg(test)]
     pub(in crate::files) const ISDIR: Errno = Errno(codes::ISDIR);
-    pub(in crate::files) const LOOP: Errno = Errno(1921);
+    pub(in crate::files) const LOOP: Errno = Errno(codes::LOOP);
 }
 
 impl From<Errno> for Error {
@@ -110,10 +110,15 @@ fn moment(ticks: u64) -> Option<Int> {
 }
 
 impl Look for &Path {
-    fn is_below_a_file(&self) -> bool {
-        let mut above = self.ancestors().skip(1);
-        let above = above.find_map(|above| fs::metadata(above).ok());
-        above.is_some_and(|info| !info.is_dir())
+    fn above(&self) -> Above {
+        let of = |above: &Path| match fs::metadata(above) {
+            Ok(info) if info.is_dir() => Some(Above::Directory),
+            Ok(_) => Some(Above::File),
+            Err(error) if error.raw_os_error() == Some(codes::LOOP) => Some(Above::Loop),
+            Err(_) => None,
+        };
+        let found = self.ancestors().skip(1).find_map(of);
+        found.unwrap_or(Above::Directory)
     }
 
     fn is_there(&self) -> bool {
@@ -758,6 +763,25 @@ mod tests {
         }
     }
 
+    /// Windows says that a link to itself is no directory when it is listed.
+    #[test]
+    fn a_link_to_itself_says_so() {
+        let tree = Tree::new("round");
+        let disk = &tree.1;
+        disk.symlink("round", "round").unwrap();
+        for failure in [
+            disk.list("round").err(),
+            disk.list("round/x").err(),
+            disk.open("round").err(),
+            disk.info("round", true).err(),
+            disk.create_dir("round/x", false).err(),
+        ] {
+            let failure = failure.unwrap();
+            let is_loop = matches!(&failure, IoError::Other { code, .. } if &**code == "ELOOP");
+            assert!(is_loop, "{failure:?}");
+        }
+    }
+
     /// Nothing is made where something is, a directory and a link included.
     #[test]
     fn a_name_that_is_taken_says_so() {
@@ -765,8 +789,9 @@ mod tests {
         let disk = &tree.1;
         disk.symlink("up", "..").unwrap();
         disk.symlink("nowhere", "missing").unwrap();
+        disk.symlink("round", "round").unwrap();
         let dir = disk.within(".").unwrap();
-        for path in ["a", "d", "up", "nowhere"] {
+        for path in ["a", "d", "up", "nowhere", "round"] {
             let failures = [
                 disk.create(path, WriteMode::New).err(),
                 disk.create_dir(path, false).err(),

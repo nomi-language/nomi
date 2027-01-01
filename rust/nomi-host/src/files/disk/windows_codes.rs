@@ -12,6 +12,7 @@ pub(super) const EXIST: i32 = 183;
 pub(super) const NAMETOOLONG: i32 = 206;
 pub(super) const NOTDIR: i32 = 267;
 pub(super) const ISDIR: i32 = 336;
+pub(super) const LOOP: i32 = 1921;
 
 /// What Windows says of a path that has a name no file can have.
 const INVALID_NAME: i32 = 123;
@@ -22,11 +23,20 @@ const PRIVILEGE_NOT_HELD: i32 = 1314;
 /// How long a name of a file can be, in units of UTF-16.
 const LONGEST_NAME: usize = 255;
 
+/// The nearest thing above a path, where its links lead.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(super) enum Above {
+    Directory,
+    /// What is no directory.
+    File,
+    /// A link that leads back to itself.
+    Loop,
+}
+
 /// What is at a path. None of these follows a link at the path itself but
 /// `is_directory`.
 pub(super) trait Look {
-    /// Whether the nearest thing above the path is no directory.
-    fn is_below_a_file(&self) -> bool;
+    fn above(&self) -> Above;
     fn is_there(&self) -> bool;
     fn is_directory(&self) -> bool;
 }
@@ -44,10 +54,16 @@ pub(super) enum Act {
 
 /// The code that says why `act` at `path` failed with `code`.
 pub(super) fn meant(code: i32, path: &str, act: Act, look: &impl Look) -> i32 {
-    match code {
+    if code == NOENT {
         // Windows found all that is above it.
-        NOENT => code,
-        _ if look.is_below_a_file() => NOTDIR,
+        return code;
+    }
+    match look.above() {
+        Above::File => return NOTDIR,
+        Above::Loop => return LOOP,
+        Above::Directory => {}
+    }
+    match code {
         // Windows looks for more than whether the name is free, and can fail
         // before it knows.
         _ if act == Act::Make && look.is_there() => EXIST,
@@ -84,17 +100,25 @@ mod tests {
         Nothing,
         File,
         Directory,
+        /// A link, whatever it leads to.
+        Link,
         /// What is above the path is a file.
         BelowFile,
+        /// What is above the path is a link to itself.
+        BelowLoop,
     }
 
     impl Look for There {
-        fn is_below_a_file(&self) -> bool {
-            matches!(self, There::BelowFile)
+        fn above(&self) -> Above {
+            match self {
+                There::BelowFile => Above::File,
+                There::BelowLoop => Above::Loop,
+                _ => Above::Directory,
+            }
         }
 
         fn is_there(&self) -> bool {
-            matches!(self, There::File | There::Directory)
+            matches!(self, There::File | There::Directory | There::Link)
         }
 
         fn is_directory(&self) -> bool {
@@ -105,7 +129,7 @@ mod tests {
     #[test]
     fn a_failure_is_known_from_what_is_there() {
         use Act::{Make, Reach, Write};
-        use There::{BelowFile, Directory, File, Nothing};
+        use There::{BelowFile, BelowLoop, Directory, File, Link, Nothing};
 
         const PATH_NOT_FOUND: i32 = 3;
         const IN_USE: i32 = 32;
@@ -117,11 +141,17 @@ mod tests {
             (BAD_PATHNAME, Make, BelowFile, NOTDIR),
             (PATH_NOT_FOUND, Reach, Nothing, PATH_NOT_FOUND),
             (NOENT, Reach, Nothing, NOENT),
+            // What Windows says of the names in a directory that is a link to
+            // itself, and of anything below it.
+            (NOTDIR, Reach, BelowLoop, LOOP),
+            (LOOP, Make, BelowLoop, LOOP),
             // A name that is taken, whatever else is wrong.
             (ACCESS, Make, Directory, EXIST),
             (ACCESS, Make, File, EXIST),
             (PRIVILEGE_NOT_HELD, Make, Directory, EXIST),
             (EXIST, Make, File, EXIST),
+            (EXIST, Make, Link, EXIST),
+            (ACCESS, Make, Link, EXIST),
             // A link that the user may not make where nothing is.
             (PRIVILEGE_NOT_HELD, Make, Nothing, ACCESS),
             (ACCESS, Make, Nothing, ACCESS),
