@@ -495,7 +495,7 @@ mod tests {
         let name = <&str>::read(&name).unwrap().to_owned();
         // The older name, of 15 characters at most.
         let older = std::env::var("COMPUTERNAME").unwrap();
-        let same = name.to_uppercase().starts_with(&older);
+        let same = name.to_uppercase().starts_with(&older.to_uppercase());
         assert!(same, "{name} is not {older}");
         let user = caller.must("system/host.user", &[]);
         let user: Vec<&str> = Arg::read(&user).unwrap();
