@@ -591,7 +591,7 @@ impl Send {
             [kind, ..] if kind == "Timeout" => too_late(),
             [kind, name, why, ..] if kind == "Dns" => parts(["Dns", name, why]),
             _ if self.via.is_some() => parts(["Protocol", &format!("{TO_PROXY}{}", refusal.text)]),
-            _ => parts(["Connect", &self.own.url.host, &refusal.text]),
+            _ => parts(["Connect", &self.hop.url.host, &refusal.text]),
         })
     }
 
@@ -1842,6 +1842,33 @@ mod tests {
             let sent = shown(&ask_of(&mut caller, client, asked, Vec::new(), -1, false));
             let want = "Err([\"InvalidUrl\", \"http://a%EF%BF%BDb.test/\", ";
             assert!(sent.starts_with(want), "{sent}");
+        }
+    }
+
+    #[test]
+    fn an_error_after_a_redirect_names_where_it_led() {
+        let door = TcpListener::bind("127.0.0.1:0").unwrap();
+        let closed = door.local_addr().unwrap().to_string();
+        drop(door);
+        assert!(crate::testing::is_shut(&closed));
+        for (to, want) in [
+            (
+                format!("http://{closed}/"),
+                format!("[\"Connect\", {closed:?}, "),
+            ),
+            (
+                "ftp://x/".to_owned(),
+                "[\"InvalidUrl\", \"ftp://x/\", ".to_owned(),
+            ),
+        ] {
+            let moved =
+                format!("HTTP/1.1 302 Found\r\nLocation: {to}\r\nContent-Length: 0\r\n\r\n");
+            let (at, _) = serves(&[moved]);
+            let mut caller = Caller::default();
+            let client = made(&mut caller, None, 0);
+            let url = format!("http://{at}/");
+            let sent = shown(&ask_of(&mut caller, client, &url, Vec::new(), -1, false));
+            assert!(sent.starts_with(&format!("Err({want}")), "{sent}");
         }
     }
 
