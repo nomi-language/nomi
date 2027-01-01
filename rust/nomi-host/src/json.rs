@@ -165,9 +165,7 @@ pub(crate) fn decode(source: &str) -> Result<Tried<Value, DecodeError>, Halt> {
             return wrong(message, offset);
         }
     };
-    // A closing bracket here passes for the end of what holds the value, though
-    // nothing does.
-    if !matches!(scanner.next(), None | Some(b']' | b'}')) {
+    if scanner.next().is_some() {
         return wrong("trailing content after JSON value".into(), scanner.at);
     }
     Ok(Tried(value.map_err(|number| DecodeError {
@@ -652,11 +650,15 @@ mod tests {
             (r#""\q""#, "unexpected character 'q'", 2),
             (r#""\u12x4""#, "unexpected character '4'", 6),
             ("1 2", "trailing content after JSON value", 2),
+            ("1 ]", "trailing content after JSON value", 2),
+            ("1 }", "trailing content after JSON value", 2),
+            ("[1]]", "trailing content after JSON value", 3),
+            ("1e999 ]", "trailing content after JSON value", 6),
             ("[1e999]", "number out of range: 1e999", 0),
         ];
         for (source, message, offset) in cases {
             assert_eq!(error(source), Some((message.into(), offset)), "{source}");
         }
-        assert_eq!(error("1 ]"), None);
+        assert_eq!(error("1 \r\n\t"), None);
     }
 }

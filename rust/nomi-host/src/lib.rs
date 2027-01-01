@@ -115,7 +115,9 @@
 //! connections and `reply` frames what answers them; `client` follows
 //! redirects, `pool` keeps its connections, `proxy` has the ones it goes
 //! through, `flight` is one of its requests and `trace` what it tells of them.
-//! `get` asks for a page over it for a caller that is no program. `handshake`
+//! `get` asks for a page over it for a caller that is no program. A host outside
+//! ASCII is asked for in Punycode (`url::ascii_host`), which a module in
+//! WebAssembly has no tables for: a request to one is an error there. `handshake`
 //! opens a WebSocket and `websocket` carries its frames. A program has a URL's
 //! parts and a header's value as Strings and a body as octets. So `url` and the
 //! block of headers in `mime` hold text, and what is not UTF-8 fails where it is

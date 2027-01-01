@@ -755,7 +755,7 @@ c0a10b1f2c3a56f8 03eb65eed5d900c6 d69bfd2e762287ff std/csv.nomi
 644c831b304b2408 daf1a7c32e8f475f 5175013c2092b7a0 std/csv/host.nomi
 60e982726e41cbf5 933045b4e0162d50 b564fc3f2c149d9e std/currency.nomi
 49a7d8db349d2a46 f19c86848a41146b c3d817b31a6c4632 std/debug.nomi
-fa31dfaf434ef751 9dcc6d5d187a5534 865a8a2c33459156 std/decimal.nomi
+dd8eee86c765f5dc 70cbdd9b9365306f 0698c3555da45839 std/decimal.nomi
 ae2d1abd3252f0e2 716908efc7994994 14d2117567bd8023 std/discrete.nomi
 852156316efd618d ff30fd05e2c5a77b da3e3b7ef897e640 std/display.nomi
 0e24a8ed1dc2f372 a669353f69a03fd7 386867ba67fb9337 std/divide.nomi
@@ -891,7 +891,7 @@ d50f2be0552b1ebd cbe5e321c25a3b1c 90754139c3272403 tests/03-tooling-and-diagnost
 18c87fcdd5e74991 5448c67f6a68fdbb a7fbec149502992d tests/04-scalars-and-text/byte_literals_test.nomi
 3042a12bbb6824ec 02a085b5922ec9ef 2486405f3f0cfd0b tests/04-scalars-and-text/code_points_test.nomi
 9ec60f2cd8d708ed 0557728cdb8850fa 91d98a3f51e931df tests/04-scalars-and-text/codepoint_literals_test.nomi
-449cb35141deb49c 43162654d7940e0a 059c2a90872839bd tests/04-scalars-and-text/decimals/decimals_test.nomi
+95ef05dd8005528a 65261c52e597b8e0 a2cda20ec852e0b4 tests/04-scalars-and-text/decimals/decimals_test.nomi
 19c7c8a9db4941f7 a6e599e5f6be3185 76d5dbcbd0ea11d0 tests/04-scalars-and-text/encodings_test.nomi
 3bcbfb22a363b0b0 903b50774a370be9 00893c9c5a148214 tests/04-scalars-and-text/floats_test.nomi
 39928791927ef371 eb8a65ba350cef59 00de1561a3d7b482 tests/04-scalars-and-text/int_exact_test.nomi
@@ -1237,7 +1237,7 @@ f1f20491a5b88390 ac9607ec26772806 fbf59655bc0975ba tests/17-typed-literals/typed
 f2702593841dbd79 3ff51c1d365f5977 d65d215451f53655 tests/18-json-and-dynamic/dynamic_decoder_test.nomi
 8b7bcdd23eadc1d1 25645ba550bdf8e9 bb37a44e8efc738b tests/18-json-and-dynamic/json_anon_struct_test.nomi
 a526a15eae57bae5 8320a95560a3c1f5 62c651e904a0e215 tests/18-json-and-dynamic/json_container_decode_test.nomi
-fe48eca404a699a1 345a8d6f08a1b530 4ce32e4419b667a6 tests/18-json-and-dynamic/json_decode_error_text_test.nomi
+84eb845699cfa9f4 cb44a80297e84a78 4691b5e0ac033ad2 tests/18-json-and-dynamic/json_decode_error_text_test.nomi
 612ae8c03539d71a 3e7ece4ae5f1c6fd 188efd0ef910491a tests/18-json-and-dynamic/json_derive_test.nomi
 22c40a4a02e97e61 b0cffa66fac3b10e 3fd192b2afca9c1c tests/18-json-and-dynamic/json_enum_derive_test.nomi
 51cbd251d92a17dc 7a51b93c0194f084 e7cfc4f8be25ab58 tests/19-locales/app_locale/app_locale_test.nomi

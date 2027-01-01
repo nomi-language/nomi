@@ -15,8 +15,8 @@
 //# `Task.with_timeout` around it bounds it. A request also ends after 30
 //# seconds, unless its client's `ClientOptions.timeout` says otherwise.
 //# `std::http::testing.run` serves requests with a function instead of the
-//# network, in tests and in the tour. A `Client` made with `Client.new`
-//# holds its own options and connection pool.
+//# network, in tests and the tour. A `Client.new` has its own options and
+//# connection pool. A host outside ASCII is asked for in Punycode.
 //#
 //# A server never reads more of a request's body than a limit allows.
 //# `Request.form` and `post_form` read at most 10 MB of a URL-encoded body,

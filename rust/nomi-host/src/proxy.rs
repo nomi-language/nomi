@@ -1,12 +1,13 @@
 //! The proxies a client goes through: which one a request takes, and how one
 //! is asked for a connection to somewhere else.
 
+use std::borrow::Cow;
 use std::io::ErrorKind;
 use std::net::IpAddr;
 use std::sync::OnceLock;
 use std::task::Waker;
 
-use nomi_rt::{Halt, Shared};
+use nomi_rt::Shared;
 
 use crate::ask::Outside;
 use crate::connection::{wall_clock, Line, Put, Way};
@@ -16,7 +17,7 @@ use crate::http::split_address;
 use crate::http1::{read_response, request_head, Encoding, Outgoing, Response};
 use crate::inbox::Inbox;
 use crate::reply::drop_header;
-use crate::url::Url;
+use crate::url::{ascii_host, Url};
 
 /// How long a proxy has to answer a CONNECT.
 const ANSWERS: i64 = 60_000_000_000;
@@ -92,7 +93,7 @@ fn named(proxy: &str) -> Option<Shared<Url>> {
     if proxy.is_empty() {
         return None;
     }
-    let parse = |url: &str| Url::parse(url, false).ok();
+    let parse = |url: &str| Url::parse(url, false).ok().map(Url::in_ascii);
     let is_whole = |url: &Url| !url.scheme.is_empty() && !url.host.is_empty();
     let url = match parse(proxy) {
         Some(url) if is_whole(&url) => Some(url),
@@ -117,6 +118,7 @@ fn is_excepted(except: &str, host: &str, port: &str) -> bool {
         if let Some((net, bits)) = network(&entry) {
             return ip.is_some_and(|ip| is_within(ip, net, bits));
         }
+        let entry = ascii_host(&entry).unwrap_or(Cow::Borrowed(&entry));
         let (name, at) = split_address(&entry).unwrap_or((&entry, ""));
         if name.is_empty() || !(at.is_empty() || at == port) {
             return false;
@@ -213,7 +215,7 @@ impl Tunnel {
         to: &str,
         headers: &[String],
         most: usize,
-    ) -> Result<Result<Tunnel, String>, Halt> {
+    ) -> Result<Tunnel, String> {
         let mut headers = headers.to_vec();
         if let Some(who) = basic(proxy) {
             drop_header(&mut headers, "Proxy-Authorization");
@@ -234,12 +236,12 @@ impl Tunnel {
         let until = wall_clock().saturating_add(ANSWERS);
         line.until(Way::Read, until);
         line.until(Way::Write, until);
-        Ok(head.map(|head| Tunnel {
+        Ok(Tunnel {
             put: Some(Put::new(&line, head.into_bytes())),
             line,
             inbox: Inbox::default(),
             asks: Asks::Http(most),
-        }))
+        })
     }
 
     /// Greets a proxy that speaks SOCKS5.
@@ -525,6 +527,23 @@ mod tests {
         ] {
             assert!(!is_excepted(host, port), "{host}:{port}");
         }
+    }
+
+    #[test]
+    fn a_host_outside_ascii_is_named_as_it_is_asked_for() {
+        let is_excepted = |except: &str| super::is_excepted(except, "www.xn--mnchen-3ya.de", "80");
+        for except in [
+            "m\u{fc}nchen.de",
+            ".M\u{dc}NCHEN.de",
+            "*.m\u{fc}nchen.de:80",
+        ] {
+            assert!(is_excepted(except), "{except}");
+        }
+        assert!(!is_excepted(
+            "munchen.de,www.m\u{fc}nchen.de:81,a\u{fffd}.de"
+        ));
+        let proxy = named("m\u{fc}nchen.de:3128").map(|url| url.format());
+        assert_eq!(proxy.as_deref(), Some("http://xn--mnchen-3ya.de:3128"));
     }
 
     #[test]
