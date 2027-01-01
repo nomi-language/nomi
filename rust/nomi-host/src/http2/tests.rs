@@ -286,7 +286,7 @@ fn requests_share_a_connection_and_go_on_at_once() {
     let two = next(&mut cx, &server);
     peers.push(facts(&mut cx, &two, &["in_remote"]));
     respond(&mut cx, &two, 200, &[], b"2");
-    cx.call("http/host.finish", &[one, None::<()>.answer()]);
+    cx.call("http/host.finish", &[one, Some(words(&[])).answer()]);
     until(&mut cx, &server, |_| there.is_finished());
     there.join().unwrap();
     assert!(peers.iter().all(|peer| *peer == peers[0]), "{peers:?}");
