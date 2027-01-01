@@ -183,9 +183,9 @@ here does not cover.
   `security-framework` on macOS and `rustls-native-certs` elsewhere.
 - `wasmtime`, which compiles with Cranelift, runs the modules of `std::wasm`. Its
   cache keeps their machine code on the disk, compressed by `zstd`, which is C
-  code. The feature `wasmtime` of `nomi-wasm`, and of each crate between it and
-  `nomi-embed`, leaves it out for a system that lets no program make machine
-  code. The feature is on by default.
+  code. A build for a system that lets no program make machine code turns off
+  the feature `wasmtime`, which `nomi-wasm` and each crate between it and
+  `nomi-embed` has on by default.
 - `getrandom` has the system's random bytes, and `signal-hook` hears signals.
 - On a Unix system, `rustix` and `nix` have what the standard library has no call
   for (the machine's name, a terminal's modes, a file's times, users and groups,

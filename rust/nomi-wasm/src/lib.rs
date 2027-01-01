@@ -30,9 +30,9 @@
 //!
 //! # Without machine code
 //!
-//! Some systems let no program make machine code as it runs. The feature
-//! `wasmtime`, which is on by default, leaves wasmtime out there. Such an engine
-//! is as one that is a module on no page: [`Compiler::new`] says that it has no
+//! Some systems let no program make machine code as it runs. An engine for one
+//! is built without the feature `wasmtime`, which is on by default. It is as one
+//! that is a module on no page: [`Compiler::new`] says that it has no
 //! compiler, and a program that compiles a module stops.
 //!
 //! # Machine code
