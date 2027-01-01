@@ -133,10 +133,10 @@
 //! operation. It asks what the sequence knows of itself (`known.rs`), then
 //! pulls elements through the stages (`pipeline.rs`) one at a time and gives
 //! each to what makes its answer (`terminal.rs`, `sort.rs`). It lets the
-//! sequence go when it opens it. A List that nothing else holds is then freed
-//! as it is walked, and a callback that updates the element it is given
-//! changes it in place. A callback says that it ended early with a control
-//! signal (`control.rs`).
+//! sequence go when it opens it. A List or a Vector that nothing else holds
+//! then gives its elements away as it is walked, and a callback that updates
+//! the element it is given changes it in place. A callback says that it ended
+//! early with a control signal (`control.rs`).
 //!
 //! A user type's `each_while?` pushes its elements into a `yield`, so it
 //! cannot be pulled as it is. Its frames are a segment of the stack of their
