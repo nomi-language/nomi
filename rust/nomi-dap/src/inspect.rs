@@ -11,6 +11,7 @@
 use std::collections::HashMap;
 
 use nomi_lsp::library::Library;
+use nomi_project::files::slashed;
 use nomi_syntax::ast::{Call, Ident, Lambda};
 use nomi_syntax::shape::{cast, walk, Field};
 use nomi_text::literal::string_literal;
@@ -193,7 +194,7 @@ impl Places {
 pub fn source(std: &Library, file: &str) -> Value {
     let module = std_module(file);
     let path = match module.and_then(|x| std.file(x)) {
-        Some(path) => path.display().to_string(),
+        Some(path) => slashed(&path),
         None => file.to_string(),
     };
     let name = path.rsplit('/').next().unwrap_or_default();

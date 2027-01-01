@@ -10,6 +10,7 @@ use nomi_compile::cases::{listed, nearest, on_line, Place};
 use nomi_compile::load::{self, module_at, shown, test_directory};
 use nomi_compile::std::{locale_data, locales_of};
 use nomi_compile::{check, lower, text, Refused, Setting};
+use nomi_project::files::slashed;
 use nomi_project::{files, Manifest, Settings};
 use nomi_syntax::lexer::lex;
 use nomi_syntax::parser::parse_file;
@@ -169,8 +170,8 @@ pub fn launch(std: &Sources, config: &Config) -> Result<Launched, String> {
     if !config.is_test {
         loaded.require_main("run")?;
     }
-    let names = named(&|x| x.display().to_string());
-    let root = loaded.root.display().to_string();
+    let names = named(&slashed);
+    let root = slashed(&loaded.root);
     let setting = Setting {
         names: &names,
         paths: &names,
@@ -190,7 +191,7 @@ pub fn launch(std: &Sources, config: &Config) -> Result<Launched, String> {
     Ok(Launched {
         program,
         debuggee: debuggee(config, &path, places),
-        directory: directory.then(|| test_directory(&path).display().to_string()),
+        directory: directory.then(|| slashed(&test_directory(&path))),
         path,
         names,
         root,
@@ -304,6 +305,6 @@ pub fn position_name(std: &Sources, path: &str) -> String {
     let module = nomi_lsp::library::module_of(&path).map(|x| format!("std/{x}"));
     match module.filter(|x| std.find(x).is_some()) {
         Some(module) => format!("{module}.nomi"),
-        None => path.display().to_string(),
+        None => slashed(&path),
     }
 }

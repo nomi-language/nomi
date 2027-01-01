@@ -20,6 +20,7 @@ use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
 use nomi_lsp::rpc;
+use nomi_project::files::{real, slashed};
 use serde_json::{json, Value};
 
 #[allow(dead_code)]
@@ -126,7 +127,7 @@ fn conversations_in(committed: &str) -> Vec<Conversation> {
 
 /// The names that the committed file has for directories, the inner one first.
 fn places() -> [(&'static str, String); 2] {
-    [("$HERE", here()), ("$ROOT", checkout())].map(|(name, x)| (name, x.display().to_string()))
+    [("$HERE", here()), ("$ROOT", checkout())].map(|(name, x)| (name, slashed(&x)))
 }
 
 fn here() -> PathBuf {
@@ -155,7 +156,7 @@ fn answered(step: &Value, mut seen: Vec<Value>) -> String {
 
 fn checkout() -> PathBuf {
     let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
-    dir.canonicalize().unwrap()
+    real(&dir).unwrap()
 }
 
 fn text_of(of: &[impl std::fmt::Display]) -> String {
@@ -206,7 +207,7 @@ fn hold(conversation: &Conversation) -> Vec<Differs> {
             let message = x["message"].as_str().map(str::to_string);
             message.unwrap_or_else(|| x.to_string())
         });
-        let checkout = format!("{}/", checkout().display());
+        let checkout = format!("{}/", slashed(&checkout()));
         let mut what = what.replace(&checkout, "");
         if let Some((end, _)) = what.char_indices().nth(LONGEST) {
             what.truncate(end);
