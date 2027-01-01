@@ -29,9 +29,13 @@
 //! from a [`reading::Reader`], which asks the checker on the channel that the
 //! edits go on, so the program has every edit that the client sent before the
 //! request. After [`server::Server::wait`], two seconds in an editor, it takes
-//! the last program there is. That is of an earlier text, so a rename refuses
-//! it and asks to be sent again: no edit is ever made of a text that has
-//! changed since.
+//! the last program there is, which is of an earlier text. When there is none,
+//! as for a file that was just opened, it goes on waiting, since an empty
+//! answer would say that there is nothing to find. So does a request whose
+//! answer edits the text, as a rename and a code action do. When the client
+//! edits after it asked, the program is of a later text, and such a request
+//! is refused and asks to be sent again: no edit is ever made of a text that
+//! has changed since.
 //!
 //! An editor asks for the colors of names ([`tokens`]) after each edit. They
 //! need no body of another file, so [`reading::Reader::own`] gives them the

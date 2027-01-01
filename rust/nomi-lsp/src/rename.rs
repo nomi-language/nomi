@@ -44,7 +44,7 @@ pub fn prepare(at: &At, path: &Path, folder: Option<&Path>) -> Result<Value, Err
 
 /// The error for an answer that would edit a text that is no longer there.
 pub fn stale() -> Error {
-    let why = "the document changed; its analysis is not ready";
+    let why = "the document changed after this was asked";
     Error::new(Error::CONTENT_MODIFIED, why)
 }
 

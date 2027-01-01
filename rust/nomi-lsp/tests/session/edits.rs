@@ -103,8 +103,7 @@ fn a_burst_of_keys() {
 }
 
 /// A server that does not wait for the check answers from the program before
-/// the edit, with the places of the text that is there now. What would write in
-/// the text is refused.
+/// the edit, with the places of the text that is there now.
 #[test]
 fn an_answer_that_does_not_wait() {
     let old = "fn f(count: Int) -> Int\n    total = count + 1\n    total\nend\n";
@@ -135,32 +134,83 @@ fn an_answer_that_does_not_wait() {
     assert_eq!(import["newText"], "import std::json\n\n", "{item}");
 }
 
-/// A rename whose program is older than the text is refused, and the one that
-/// waits for the check is made.
+/// A server that does not wait still has no program of a file that was just
+/// opened, and one of an older text after an edit. An answer that there is no
+/// earlier program for waits for the check, and so does one that edits the
+/// text.
 #[test]
-fn a_rename_of_a_text_that_is_not_checked() {
+fn an_answer_that_has_to_wait() {
+    let text = "phrase items(count: Int) `{$count} items`\n\nfn main()\n    _ = items\nend\n";
+    let folder = Folder::new("waits", &[("main.nomi", text)]);
+    let uri = folder.uri("main.nomi");
+    let opened = || {
+        let mut session = Session::here(&folder.0, Duration::ZERO);
+        session.open(&uri, text);
+        session
+    };
+    let hover = opened().ask_at("textDocument/hover", &uri, (3, 9), json!({}));
+    let hover = hover.unwrap().to_string();
+    assert!(hover.contains("items"), "{hover}");
+    assert_ne!(tokens(&mut opened(), &uri), []);
+
+    let actions = |session: &mut Session, line: u32| {
+        let place = json!({"line": line, "character": 30});
+        let more = json!({
+            "range": {"start": place, "end": place},
+            "context": {"diagnostics": [], "only": ["refactor.rewrite"]},
+        });
+        let found = session.ask_at("textDocument/codeAction", &uri, (line, 30), more);
+        found.unwrap()
+    };
+    let mut session = opened();
+    let title = "Add plural forms for `$count`";
+    let found = actions(&mut session, 0);
+    assert_eq!(found[0]["title"], title, "{found}");
+    session.rest();
+    session.edit(&uri, &format!("// more\n{text}"));
+    let found = actions(&mut session, 1);
+    assert_eq!(found[0]["title"], title, "{found}");
+    session.edit(&uri, &format!("// more\n// and more\n{text}"));
+    let name = json!({"newName": "things"});
+    let said = session.ask_at("textDocument/rename", &uri, (5, 9), name);
+    let said = said.unwrap();
+    assert_eq!(said["changes"][&uri].as_array().unwrap().len(), 2, "{said}");
+}
+
+/// A rename is of the text that it was asked about, or is refused when that
+/// has changed since.
+#[test]
+fn a_rename_of_a_text_that_changes() {
     let text = "fn f(count: Int) -> Int\n    count + 1\nend\n";
     let folder = Folder::new("unchecked", &[("main.nomi", text)]);
     let uri = folder.uri("main.nomi");
-    let edited = format!("// more\n{text}");
-    for (wait, is_made) in [(Duration::ZERO, false), (LIMIT, true)] {
-        let mut session = Session::here(&folder.0, wait);
-        session.open(&uri, text);
-        session.rest();
-        session.edit(&uri, &edited);
-        let name = json!({"newName": "size"});
-        let said = session.ask_at("textDocument/rename", &uri, (1, 6), name);
-        match said {
+    let mut session = Session::here(&folder.0, Duration::ZERO);
+    session.open(&uri, text);
+    let mut asked = Vec::new();
+    for above in 1..30 {
+        session.edit(&uri, &format!("{}{text}", "// more\n".repeat(above)));
+        let params = json!({
+            "textDocument": {"uri": uri},
+            "position": {"line": above, "character": 6},
+            "newName": "size",
+        });
+        asked.push((above, session.start_asking("textDocument/rename", params)));
+    }
+    let mut made = 0;
+    for (above, id) in &asked {
+        match session.answer(id) {
             Ok(said) => {
-                assert!(is_made, "{said}");
-                assert_eq!(said["changes"][&uri].as_array().unwrap().len(), 2, "{said}");
+                let edits = said["changes"][&uri].as_array().unwrap();
+                let lines: Vec<_> = { edits.iter() }
+                    .map(|x| x["range"]["start"]["line"].as_u64().unwrap())
+                    .collect();
+                assert_eq!(lines, [*above as u64, *above as u64 + 1], "{said}");
+                made = *above;
             }
-            Err(why) => {
-                assert!(!is_made, "{why}");
-                assert_eq!(why["code"], -32801, "{why}");
-            }
+            Err(why) => assert_eq!(why["code"], -32801, "{why}"),
         }
     }
+    assert_eq!(made, 29, "nothing changed after the last was asked");
 }
 
 /// A hover waits for the check of the edit before it.
