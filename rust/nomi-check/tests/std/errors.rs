@@ -1079,6 +1079,24 @@ derive Equatable for Figure
     assert_eq!(errors(text), want);
 }
 
+/// `todo` is of whatever type its place has: here the one that the call is
+/// through or that its type argument names.
+#[test]
+fn todo_is_what_the_function_is_called_for() {
+    let text = "fn main()
+    _ = (Float.add(todo, 1), todo |> Float.add(1), Add.add<Float>(todo, 1))
+    _ = (String.contains?(todo, \"a\"), Int.divide(todo, 2), Float.add(1, todo))
+    _ = Float.add(todo, \"a\")
+    _ = Add.add(todo, 1)
+end
+";
+    let want = [
+        "4:25 argument 2: expected Float, got String",
+        "5:9 no matching Add impl for Infallible + Int",
+    ];
+    assert_eq!(errors(text), want);
+}
+
 const OPEN: &str = "struct Box<T>
     value: Option<T>
 end
