@@ -37,17 +37,13 @@ pub enum Value {
     Map(Map),
     // A struct, anonymous record, tuple, variant, distinct or box, which
     // [`Value::as_record`] reads. A std Set and a std Range are records too
-    // ([`crate::Prelude`]). There is a kind for each number of fields, which
-    // is how a record of any size is one piece of memory.
-    Record0(Shared<Stored<[Value; 0]>>),
-    Record1(Shared<Stored<[Value; 1]>>),
+    // ([`crate::Prelude`]). There is a kind for each size of room a record has
+    // for its fields, which is how it is one piece of memory.
     Record2(Shared<Stored<[Value; 2]>>),
-    Record3(Shared<Stored<[Value; 3]>>),
     Record4(Shared<Stored<[Value; 4]>>),
-    Record5(Shared<Stored<[Value; 5]>>),
-    Record6(Shared<Stored<[Value; 6]>>),
-    Record7(Shared<Stored<[Value; 7]>>),
     Record8(Shared<Stored<[Value; 8]>>),
+    Record16(Shared<Stored<[Value; 16]>>),
+    Record32(Shared<Stored<[Value; 32]>>),
     /// A record of more fields, which are a second piece.
     RecordMany(Shared<Stored<Vec<Value>>>),
     Function(Shared<Function>),
@@ -387,8 +383,8 @@ fn release_all(mut left: Stack<Value>) {
             Value::Handle(h) => add(&mut left, h.into_last_values().into()),
             record => sizes!(of_any_size!(
                 record,
-                r => if let Some(mut r) = Shared::into_inner(r) {
-                    keep_all(&mut left, r.fields_to_free());
+                r => if let Some(r) = Shared::into_inner(r) {
+                    r.empty(|fields| keep_all(&mut left, fields));
                 },
                 {}
             )),
@@ -465,7 +461,7 @@ mod tests {
 
     #[test]
     fn a_deep_value_is_freed_without_deep_calls() {
-        for fields in [1, 8, 9] {
+        for fields in [1, 32, 33] {
             let desc = TypeDesc::tuple(fields);
             let mut value = Value::Unit;
             for _ in 0..1_000_000 {

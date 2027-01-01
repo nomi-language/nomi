@@ -3,13 +3,42 @@
 //!
 //! A [`Value`] is immutable. What it shares sits behind [`Shared`], the one
 //! place that says how. A struct, anonymous record, tuple, enum variant,
-//! distinct and boxed existential are all a [`Record`]: its fields in order,
-//! and a [`TypeDesc`] that says what they are. So are std's Set, which holds a
-//! Map of its members, and its Range.
+//! distinct and boxed existential are all a [`Record`]. So are std's Set, which
+//! holds a Map of its members, and its Range.
 //!
-//! [`Values`] holds those fields, and a function's captures and a sequence's
-//! operands. Up to four stand in the holder itself, so making one is a single
-//! allocation.
+//! [`Values`] holds a function's captures and a sequence's operands. Up to four
+//! stand in the holder itself, so making one is a single allocation.
+//!
+//! # Records
+//!
+//! A record is its fields in order, a [`TypeDesc`] that says what they are, and
+//! the tag of its variant. All of it is one allocation: two counts, the
+//! descriptor, the tag and how many fields there are, then room for 2, 4, 8, 16
+//! or 32 fields, the least that holds them. The place of a field is a fixed
+//! distance from the start, so reading one follows one pointer.
+//!
+//! A `Value` is two words, and a program copies values more than it does
+//! anything else, so it stays that size. That decides the rest. A reference to
+//! memory of any length is two words in Rust, and with a kind beside it a
+//! `Value` would be three. So the size of the room is in the kind: `Value` has
+//! one for each (`Record2` to `Record32`), whose reference is one word. An enum
+//! of the sizes inside one kind of `Value` would again be three words, since
+//! an Int has already used the spare values of the first. A record of more than
+//! 32 fields, `RecordMany`, keeps them in a `Vec`, which is a second allocation.
+//! The list of the sizes is once in `record.rs` (`sizes!`), and what differs by
+//! size is made from it.
+//!
+//! No other code sees the sizes. [`Value::as_record`] answers a [`Record`],
+//! which borrows the descriptor and the fields as a slice. A [`Shape`] is a
+//! descriptor and a tag, checked once, and only a shape makes a record. So a
+//! record always has the fields its descriptor says, and the engine keeps the
+//! shape in the step that makes one. A record of a known shape
+//! ([`Record::is_of`]) has each field at a known place, and no name is compared.
+//!
+//! A change is made in place when nothing else holds the record, and to a copy
+//! otherwise ([`Record::to_change`]). Freeing one looks at its fields once: those
+//! that are plain ([`Value::is_plain`]) need nothing, and the rest go on a list
+//! of their own, so that a deep value is freed without deep calls.
 //!
 //! # Collections
 //!

@@ -6,30 +6,31 @@ use crate::desc::{Layout, RecordKind, TypeDesc, VariantDesc, VariantShape};
 use crate::value::{release_from, Str, Value};
 use crate::{Shared, Values};
 
-/// What a record value refers to. `F` is the fields themselves, so that they
+/// What a record value refers to. `F` is room for the fields, so that they
 /// stand after the rest. In every size the rest is at the same place, so code
 /// that reads a record of any size reads it the same way.
 ///
 /// Only this type's own `drop` frees the fields, which is why Rust is told not
 /// to: it would look at each of them again after.
 #[repr(C)]
-pub struct Stored<F: Fields> {
+pub struct Stored<F: Room> {
     desc: Shared<TypeDesc>,
-    tag: usize,
-    fields: ManuallyDrop<F>,
+    tag: u32,
+    /// How many fields there are. What is left of the room holds Unit.
+    len: u32,
+    room: ManuallyDrop<F>,
 }
 
-/// The fields of a record of one size, or of any size too large to have one of
-/// its own.
-pub trait Fields {
+/// Room for so many values, or as many as there are.
+pub trait Room {
     fn all(&self) -> &[Value];
     fn all_to_change(&mut self) -> &mut [Value];
     fn another(&self) -> Self;
-    /// Frees the fields, and what memory they have of their own.
+    /// Frees what is in it, and what memory it has of its own.
     fn free(&mut self);
 }
 
-impl<const N: usize> Fields for [Value; N] {
+impl<const N: usize> Room for [Value; N] {
     #[inline(always)]
     fn all(&self) -> &[Value] {
         self
@@ -53,7 +54,7 @@ impl<const N: usize> Fields for [Value; N] {
     }
 }
 
-impl Fields for Vec<Value> {
+impl Room for Vec<Value> {
     #[inline(always)]
     fn all(&self) -> &[Value] {
         self
@@ -73,23 +74,13 @@ impl Fields for Vec<Value> {
     }
 }
 
-/// The variants of [`Value`] that are records of one size, smallest first:
-/// how many fields each has, their names, and the last of these. This is the
-/// one list of them: what follows is made from it, and `Value::kind` does not
-/// compile while a variant is missing here.
+/// The variants of [`Value`] that are records, smallest first, and how many
+/// fields each has room for. This is the one list of them: what follows is made
+/// from it, and `Value::kind` does not compile while a variant is missing here.
 macro_rules! sizes {
     ($use:ident!($($with:tt)*)) => {
         $crate::record::$use! {
-            [
-                Record1 1 [a] a,
-                Record2 2 [a b] b,
-                Record3 3 [a b c] c,
-                Record4 4 [a b c d] d,
-                Record5 5 [a b c d e] e,
-                Record6 6 [a b c d e f] f,
-                Record7 7 [a b c d e f g] g,
-                Record8 8 [a b c d e f g h] h,
-            ]
+            [Record2 2, Record4 4, Record8 8, Record16 16, Record32 32]
             $($with)*
         }
     };
@@ -97,17 +88,15 @@ macro_rules! sizes {
 
 /// The pattern of a record of any size.
 macro_rules! pattern {
-    ([$($name:ident $len:literal [$($field:ident)*] $last:ident,)*]) => {
-        $crate::Value::Record0(_) $(| $crate::Value::$name(_))* | $crate::Value::RecordMany(_)
+    ([$($name:ident $room:literal),*]) => {
+        $($crate::Value::$name(_) |)* $crate::Value::RecordMany(_)
     };
 }
 
 /// `$then` of a record of any size, or `$else` of another value.
 macro_rules! of_any_size {
-    ([$($name:ident $len:literal [$($field:ident)*] $last:ident,)*]
-        $value:expr, $record:ident => $then:expr, $else:expr) => {
+    ([$($name:ident $room:literal),*] $value:expr, $record:ident => $then:expr, $else:expr) => {
         match $value {
-            Value::Record0($record) => $then,
             $(Value::$name($record) => $then,)*
             Value::RecordMany($record) => $then,
             _ => $else,
@@ -116,77 +105,77 @@ macro_rules! of_any_size {
 }
 
 /// The body of a function that answers the record of `$shape` with the fields
-/// that `$next` answers. Each of the first few fields is asked for in one
-/// place, whatever the record's size.
+/// that `$next` answers.
 macro_rules! build {
-    ([$($name:ident $len:literal [$($field:ident)*] $last:ident,)*] $shape:expr, $next:expr) => {{
-        if $shape.len == 0 {
-            return Ok(Value::Record0(Shared::new($shape.stored([]))));
-        }
+    ([$($name:ident $room:literal),*] $shape:expr, $next:expr) => {{
+        let len = $shape.len();
         $(
-            let $last = $next($len - 1)?;
-            if $shape.len == $len {
-                return Ok(Value::$name(Shared::new($shape.stored([$($field),*]))));
+            if len <= $room {
+                let mut room = [const { Value::Unit }; $room];
+                for (at, place) in room.iter_mut().enumerate().take(len) {
+                    std::mem::replace(place, $next(at)?).free();
+                }
+                return Ok(Value::$name(Shared::new($shape.stored(room))));
             }
         )*
-        let mut fields = Vec::with_capacity($shape.len);
-        fields.extend([$($last),*]);
-        for at in fields.len()..$shape.len {
-            fields.push($next(at)?);
-        }
+        let fields = (0..len).map($next).collect::<Result<Vec<_>, _>>()?;
         Ok(Value::RecordMany(Shared::new($shape.stored(fields))))
     }};
 }
 
 pub(crate) use {build, of_any_size, pattern, sizes};
 
-impl<F: Fields> Stored<F> {
+impl<F: Room> Stored<F> {
+    /// The fields, without the room that is left.
+    #[inline(always)]
+    fn fields(&self) -> &[Value] {
+        self.room.all().get(..self.len as usize).unwrap_or_default()
+    }
+
+    #[inline(always)]
+    fn fields_to_change(&mut self) -> &mut [Value] {
+        let fields = self.room.all_to_change().get_mut(..self.len as usize);
+        fields.unwrap_or_default()
+    }
+
     #[inline(always)]
     fn seen(&self) -> Record<'_> {
         Record {
             desc: &self.desc,
             tag: self.tag,
-            fields: self.fields.all(),
+            fields: self.fields(),
         }
-    }
-
-    #[inline(always)]
-    fn to_change(&mut self) -> Changing<'_> {
-        Changing {
-            desc: &self.desc,
-            tag: self.tag,
-            fields: self.fields.all_to_change(),
-        }
-    }
-
-    /// The fields of a record that nothing holds, for what frees them.
-    #[inline(always)]
-    pub(crate) fn fields_to_free(&mut self) -> &mut [Value] {
-        self.fields.all_to_change()
     }
 
     /// The field at `at`, out of a record that nothing holds.
     #[inline(always)]
     fn into_field(mut self, at: usize) -> Option<Value> {
-        self.fields.all_to_change().get_mut(at).map(std::mem::take)
+        self.fields_to_change().get_mut(at).map(std::mem::take)
+    }
+
+    /// Gives `take` all that is in a record that nothing holds.
+    #[inline(always)]
+    pub(crate) fn empty(mut self, take: impl FnOnce(&mut [Value])) {
+        take(self.fields_to_change());
     }
 }
 
-impl<F: Fields> Clone for Stored<F> {
+impl<F: Room> Clone for Stored<F> {
     #[inline(always)]
     fn clone(&self) -> Stored<F> {
         Stored {
             desc: self.desc.clone(),
             tag: self.tag,
-            fields: ManuallyDrop::new(self.fields.another()),
+            len: self.len,
+            room: ManuallyDrop::new(self.room.another()),
         }
     }
 }
 
-impl<F: Fields> Drop for Stored<F> {
+impl<F: Room> Drop for Stored<F> {
     #[inline(always)]
     fn drop(&mut self) {
-        self.fields.free();
+        self.room.free();
     }
 }
 
@@ -195,8 +184,8 @@ impl<F: Fields> Drop for Stored<F> {
 #[derive(Clone)]
 pub struct Shape {
     desc: Shared<TypeDesc>,
-    tag: usize,
-    len: usize,
+    tag: u32,
+    len: u32,
 }
 
 impl Shape {
@@ -208,7 +197,8 @@ impl Shape {
             _ if tag == 0 => &desc.layout,
             _ => return None,
         };
-        let len = layout.fields.len();
+        let len = u32::try_from(layout.fields.len()).ok()?;
+        let tag = u32::try_from(tag).ok()?;
         Some(Shape { desc, tag, len })
     }
 
@@ -218,7 +208,7 @@ impl Shape {
 
     /// How many fields a record of it has.
     pub fn len(&self) -> usize {
-        self.len
+        self.len as usize
     }
 
     pub fn is_empty(&self) -> bool {
@@ -233,11 +223,12 @@ impl Shape {
     }
 
     #[inline(always)]
-    fn stored<F: Fields>(&self, fields: F) -> Stored<F> {
+    fn stored<F: Room>(&self, room: F) -> Stored<F> {
         Stored {
             desc: self.desc.clone(),
             tag: self.tag,
-            fields: ManuallyDrop::new(fields),
+            len: self.len,
+            room: ManuallyDrop::new(room),
         }
     }
 }
@@ -247,15 +238,8 @@ impl Shape {
 #[derive(Clone, Copy)]
 pub struct Record<'a> {
     desc: &'a Shared<TypeDesc>,
-    tag: usize,
+    tag: u32,
     fields: &'a [Value],
-}
-
-/// A record that nothing else holds, or a copy of one.
-struct Changing<'a> {
-    desc: &'a TypeDesc,
-    tag: usize,
-    fields: &'a mut [Value],
 }
 
 impl<'a> Record<'a> {
@@ -278,7 +262,7 @@ impl<'a> Record<'a> {
     }
 
     fn of(shape: Shape, fields: Values) -> Option<Value> {
-        let fits = shape.len == fields.len();
+        let fits = shape.len() == fields.len();
         let mut fields = fields.into_iter();
         let made = fits.then(|| shape.make(|_| fields.next().ok_or(())));
         made?.ok()
@@ -307,7 +291,7 @@ impl<'a> Record<'a> {
 
     /// The variant this is of, or `None` for a record that is no enum's.
     pub fn variant_desc(self) -> Option<&'a VariantDesc> {
-        self.desc.variants.get(self.tag)
+        self.desc.variants.get(self.tag as usize)
     }
 
     /// The variant's name when this is a variant of the enum `name`, a
@@ -325,8 +309,10 @@ impl<'a> Record<'a> {
         let variants = &self.desc.variants;
         self.desc.name.is(of)
             && match variants.get(near) {
-                Some(v) if v.name.is(variant) => self.tag == near,
-                _ => variants.get(self.tag).is_some_and(|v| v.name.is(variant)),
+                Some(v) if v.name.is(variant) => self.tag as usize == near,
+                _ => variants
+                    .get(self.tag as usize)
+                    .is_some_and(|v| v.name.is(variant)),
             }
     }
 
@@ -358,8 +344,15 @@ impl<'a> Record<'a> {
     /// that is no record. One that something else holds is copied first.
     #[inline(always)]
     pub fn to_change(value: &mut Value) -> Option<(&Layout, &mut [Value])> {
-        let record = sizes!(of_any_size!(value, r => Shared::make_mut(r).to_change(), return None));
-        Some((layout(record.desc, record.tag), record.fields))
+        sizes!(of_any_size!(
+            value,
+            r => {
+                let r = Shared::make_mut(r);
+                let fields = r.room.all_to_change().get_mut(..r.len as usize)?;
+                Some((layout(&r.desc, r.tag), fields))
+            },
+            None
+        ))
     }
 
     /// The field at `at` of a record that nothing else holds, which has Unit
@@ -368,15 +361,14 @@ impl<'a> Record<'a> {
     pub fn take(value: &mut Value, at: usize) -> Option<Value> {
         // Asking whether a record is its own costs more than this look, which
         // says for most of those that are not.
-        let record = sizes!(of_any_size!(
+        sizes!(of_any_size!(
             value,
             r => match Shared::strong_count(r) {
-                1 => Shared::get_mut(r)?.to_change(),
-                _ => return None,
+                1 => Shared::get_mut(r)?.fields_to_change().get_mut(at).map(std::mem::take),
+                _ => None,
             },
-            return None
-        ));
-        record.fields.get_mut(at).map(std::mem::take)
+            None
+        ))
     }
 
     /// The field at `at`, moved out of a record that nothing else holds.
@@ -386,15 +378,17 @@ impl<'a> Record<'a> {
             value,
             r => match Shared::strong_count(&r) {
                 1 => Shared::into_inner(r)?.into_field(at),
-                _ => r.fields.all().get(at).map(Value::another),
+                _ => r.fields().get(at).map(Value::another),
             },
             None
         ))
     }
 }
 
-fn layout(desc: &TypeDesc, tag: usize) -> &Layout {
-    desc.variants.get(tag).map_or(&desc.layout, |v| &v.layout)
+fn layout(desc: &TypeDesc, tag: u32) -> &Layout {
+    desc.variants
+        .get(tag as usize)
+        .map_or(&desc.layout, |v| &v.layout)
 }
 
 impl Value {
@@ -410,7 +404,7 @@ impl Value {
     pub(crate) fn is_last_of_fields(&self) -> bool {
         sizes!(of_any_size!(
             self,
-            r => Shared::strong_count(r) == 1 && !r.fields.all().is_empty(),
+            r => Shared::strong_count(r) == 1 && r.len > 0,
             false
         ))
     }
@@ -423,6 +417,10 @@ mod tests {
     fn int(n: usize) -> Value {
         Value::Int((n as i64).into())
     }
+
+    /// Records of up to so many fields are tried: each room, full and not,
+    /// and more than the largest holds.
+    const SIZES: usize = 34;
 
     /// A tuple of 0, 1, 2 and so on.
     fn counted(fields: usize) -> Value {
@@ -441,18 +439,24 @@ mod tests {
 
     #[test]
     fn a_record_is_its_fields_and_two_words() {
-        assert_eq!(size_of::<Stored<[Value; 0]>>(), 16);
         assert_eq!(size_of::<Stored<[Value; 2]>>(), 16 + 32);
-        assert_eq!(size_of::<Stored<[Value; 8]>>(), 16 + 128);
-        for fields in 0..12 {
-            let is_apart = matches!(counted(fields), Value::RecordMany(_));
-            assert_eq!(is_apart, fields > 8, "{fields}");
+        assert_eq!(size_of::<Stored<[Value; 32]>>(), 16 + 512);
+        for fields in 0..=SIZES {
+            let value = counted(fields);
+            let room = sizes!(of_any_size!(&value, r => r.room.all().len(), 0));
+            let is_apart = matches!(value, Value::RecordMany(_));
+            assert_eq!(is_apart, fields > 32, "{fields}");
+            let wanted = match is_apart {
+                true => fields,
+                false => fields.max(2).next_power_of_two(),
+            };
+            assert_eq!(room, wanted, "{fields}");
         }
     }
 
     #[test]
     fn a_record_of_any_size_reads_and_changes_alike() {
-        for fields in 0..12 {
+        for fields in 0..=SIZES {
             let all = || (0..fields).map(int).collect::<Vec<_>>();
             let mut own = counted(fields);
             assert_eq!(shown(&own), format!("{:?}", all()));
@@ -492,7 +496,7 @@ mod tests {
     fn a_record_frees_each_field_once() {
         let text = Shared::new(Value::Unit);
         let held = || Value::Stop(Some(text.clone()));
-        for fields in 1..12 {
+        for fields in 1..=SIZES {
             let desc = TypeDesc::tuple(fields);
             let made = |desc| Record::new(desc, vec![held(); fields]).expect("the fields fit");
             let one = made(desc.clone());
