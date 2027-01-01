@@ -1,6 +1,6 @@
 # nomi golden outputs: do not hand-edit
 #
-# What the engine prints is held to this file by rust/nomi-cli/tests/expect,
+# What the engine prints is held to this file by crates/nomi-cli/tests/expect,
 # whose doc comments say what is masked and why. Written again with
 # NOMI_REGENERATE_EXPECTATIONS=1; the commit message names the reason for
 # every moved record.
