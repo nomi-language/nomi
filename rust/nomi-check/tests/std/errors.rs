@@ -281,6 +281,32 @@ fn a_variant_where_a_number_is_asked_for_is_refused() {
     );
 }
 
+/// An import of a subtype is used where a call of its rule proves it, unless
+/// the rule's own file names the subtype.
+#[test]
+fn an_import_that_a_call_of_a_rule_needs() {
+    let checks = "pub fn email?(s: String) -> Bool\n    s != \"\"\nend\n\n\
+                  pub fn checked?(s: String) -> Bool\n    s != \"\"\nend\n\n\
+                  pub subtype Checked String\n    when checked?\nend\n";
+    let mail = "import checks\n\npub subtype Email String\n    when checks.email?\nend\n\n\
+                pub fn send(to: Email) -> String\n    to\nend\n";
+    let main = |import: &str, call: &str| {
+        let text = format!(
+            "import checks\nimport mail\nimport {import}\n\nfn main()\n    s = \"a\"\n    \
+             if checks.{call}(s) then\n        _ = mail.send(s)\n    end\nend\n"
+        );
+        errors_beside(&[("checks", checks), ("mail", mail)], &text)
+    };
+    assert_eq!(main("mail.{Email}", "email?"), [""; 0]);
+    let unused = main("checks.{Checked}", "checked?");
+    assert!(
+        unused
+            .iter()
+            .any(|x| x.starts_with("3:") && x.contains("'Checked' is unused")),
+        "{unused:?}"
+    );
+}
+
 /// The errors of a function whose body is `body`, below some declarations.
 fn errors_in(body: &str) -> Vec<String> {
     let above = "struct Home\n    city: String\nend\n\nstruct Person\n    name: String\n    \

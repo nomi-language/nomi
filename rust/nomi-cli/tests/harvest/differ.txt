@@ -182,7 +182,6 @@ parser/type_body_items/TestParseStructBody_Items@fb9c6fa0 :: a rule that names a
 analysis/app_fields_recursion/TestAppFields_ReadThroughAStdlibFunction@708d737e :: a test without a boot is refused when an impl of the program that std calls reads the application
 analysis/unknown_type_cascade/TestUnknownType_IsTheOneError@7e18a1ec :: a type with an error is also said to lack an impl
 parser/parser/TestParseAttachedTestOnTypeBodyExternFunction@94089638 :: an impl of std's interface for std's type is said to be an orphan and a duplicate
-analysis/subtype_rule_call/TestNarrowing_ACallOfASubtypesRuleUsesItsImport@57e552f6 :: an import that only another module's rule names is not said to be unused
 analysis/default_type_args_endless/TestDefaultTypeArgs_EndlessDefaultsAcrossFiles@749153b8 :: defaults that never end are said at the other type
 analysis/annotation_help/TestAnnotationHelp_NamesTheAnnotation@81e4e820 :: function types that differ in what they give join in a list
 analysis/diagnostic_shape/TestDiagnosticShape_UndeterminedLambdaParameter@573ecf63 :: the errors of a lambda whose parameter nothing says are not said

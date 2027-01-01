@@ -205,12 +205,17 @@ impl<'a> Checker<'_, 'a> {
             return Vec::new();
         };
         let mut facts = Vec::new();
-        let files = [self.program().decls[function].file, self.file()];
+        let (home, file) = (self.program().decls[function].file, self.file());
         for decl in ruled {
-            let sees = files.into_iter().any(|file| {
-                let names = &self.program().module_scope(file).names;
-                names.values().any(|x| x.target.decl() == Some(decl))
-            });
+            let program = self.program();
+            let names = |file| {
+                let mut names = program.module_scope(file).names.values();
+                names.any(|x| x.target.decl() == Some(decl))
+            };
+            // An import that names what the function's own file does adds
+            // nothing.
+            let through_import = !names(home) && names(file);
+            let sees = names(home) || through_import;
             let base = self.base(ty);
             let Some(is) = sees.then(|| self.subtype_for(decl, base)).flatten() else {
                 continue;
@@ -220,8 +225,9 @@ impl<'a> Checker<'_, 'a> {
                 !self.program().is_subtype(x) || ty == x || self.program().subtype_widens(ty, x)
             });
             if proven {
-                let file = self.file();
-                self.program().proves.insert((file, decl));
+                if through_import {
+                    self.program().proves.insert((file, decl));
+                }
                 facts = self.merged(facts, vec![Fact::is(local, is)]);
             }
         }
