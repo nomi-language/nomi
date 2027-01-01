@@ -730,6 +730,17 @@ impl Temps<'_> {
         }
     }
 
+    /// Frees the operand's value when nothing reads its cell after the step
+    /// that looked at it.
+    #[inline(always)]
+    pub(crate) fn end(&mut self, operand: Temp) {
+        if let Operand::Last(at) = Operand::of(operand) {
+            if let Some(value) = self.cells.get_mut(at).and_then(Option::take) {
+                value.free();
+            }
+        }
+    }
+
     /// A field of the record the operand is, moved out of the record at the
     /// record's last use when nothing else holds it.
     pub(crate) fn field(&mut self, operand: Temp, at: usize) -> Result<Value, Halt> {

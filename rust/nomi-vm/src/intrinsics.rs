@@ -1,5 +1,6 @@
 //! The calls the engine answers itself, by the callee's printed name.
 
+use std::fmt::Debug;
 use std::sync::Arc;
 
 use nomi_host::Reply;
@@ -37,21 +38,48 @@ pub(crate) type Intrinsic =
 /// The end of a `concurrent` block, which the compiler defers at its start.
 pub(crate) const BLOCK_END: &str = "concurrent.end";
 
+/// What a search found.
+type Found = Result<Option<Value>, Halt>;
+
 /// Looks for something, at once. Its call answers an Option.
-pub(crate) type Finds = fn(&mut [Value]) -> Result<Option<Value>, Halt>;
+#[derive(Clone, Copy)]
+pub(crate) enum Finds {
+    /// It reads its operands where they are.
+    Reads(fn(&[&Value]) -> Found),
+    /// It takes them, and changes a collection that nothing else holds in
+    /// place.
+    Takes(fn(Values) -> Found),
+}
+
+/// Runs a search that reads its operands, which `get` gives.
+#[inline(always)]
+pub(crate) fn read_with<'a, A>(
+    reads: fn(&[&Value]) -> Found,
+    args: &'a [A],
+    get: impl Fn(&'a A) -> Result<&'a Value, Halt>,
+) -> Found {
+    match args {
+        [a] => reads(&[get(a)?]),
+        [a, b] => reads(&[get(a)?, get(b)?]),
+        _ => Err(Halt::malformed(format!(
+            "a search of {} operands",
+            args.len()
+        ))),
+    }
+}
 
 /// The calls that look for something.
 pub(crate) fn finds(name: &str) -> Option<Finds> {
     Some(match name {
-        "List.first" => |args| match args {
+        "List.first" => Finds::Reads(|args| match args {
             [Value::List(xs)] => Ok(xs.first().cloned()),
             args => Err(refused(args)),
-        },
-        "List.tail" => |args| match args {
+        }),
+        "List.tail" => Finds::Reads(|args| match args {
             [Value::List(xs)] => Ok(xs.rest().cloned().map(Value::List)),
             args => Err(refused(args)),
-        },
-        "List.remove_at" => |args| match args {
+        }),
+        "List.remove_at" => Finds::Reads(|args| match args {
             [Value::List(xs), Value::Int(at)] => {
                 let at = position(at).filter(|&at| at < xs.len());
                 let rest = at.and_then(|at| Some((at, xs.skip(at + 1)?)));
@@ -61,35 +89,35 @@ pub(crate) fn finds(name: &str) -> Option<Finds> {
                 }))
             }
             args => Err(refused(args)),
-        },
-        "Vector.get" => |args| match args {
+        }),
+        "Vector.get" => Finds::Reads(|args| match args {
             [Value::Vector(xs), Value::Int(at)] => {
                 Ok(position(at).and_then(|at| xs.get(at)).cloned())
             }
             args => Err(refused(args)),
-        },
-        "Vector.set" => |args| match args {
-            [Value::Vector(xs), Value::Int(at), item] => {
-                let (xs, item) = (std::mem::take(xs), std::mem::take(item));
-                let changed = position(at).and_then(|at| xs.with(at, item));
+        }),
+        "Vector.set" => Finds::Takes(|args| match <[Value; 3]>::try_from(args) {
+            Ok([Value::Vector(xs), Value::Int(at), item]) => {
+                let changed = position(&at).and_then(|at| xs.with(at, item));
                 Ok(changed.map(Value::Vector))
             }
-            args => Err(refused(args)),
-        },
-        "Vector.next_item" => |args| match args {
+            Ok(args) => Err(refused(&args)),
+            Err(args) => Err(refused(&args)),
+        }),
+        "Vector.next_item" => Finds::Reads(|args| match args {
             [Value::Vector(xs)] => Ok(xs.get(0).map(|first| {
                 let rest = xs.slice(1, xs.len());
                 tuple([first.clone(), Value::Vector(rest)])
             })),
             args => Err(refused(args)),
-        },
-        "Map.map_next" => |args| {
-            let map = one_map(args)?;
-            Ok(map.entry(0).map(|(key, value)| {
+        }),
+        "Map.map_next" => Finds::Reads(|args| match args {
+            [Value::Map(map)] => Ok(map.entry(0).map(|(key, value)| {
                 let entry = tuple([key.clone(), value.clone()]);
                 tuple([entry, Value::Map(map.rest())])
-            }))
-        },
+            })),
+            args => Err(refused(args)),
+        }),
         _ => return None,
     })
 }
@@ -102,9 +130,12 @@ pub fn is_answered(name: &str) -> bool {
 
 pub(crate) fn find(name: &str) -> Result<Intrinsic, Halt> {
     if let Some(finds) = finds(name) {
-        return Ok(Arc::new(move |cx, _, mut args| {
-            let found = finds(&mut args)?;
-            Ok(Answer::Value(cx.program.prelude.option(found)))
+        return Ok(Arc::new(move |cx, _, args| {
+            let found = match finds {
+                Finds::Reads(reads) => read_with(reads, &args, Ok),
+                Finds::Takes(takes) => takes(args),
+            };
+            Ok(Answer::Value(cx.program.prelude.option(found?)))
         }));
     }
     let own: fn(&mut Cx<'_>, Pos, Values) -> Result<Answer, Halt> = match name {
@@ -255,7 +286,7 @@ pub(crate) fn find(name: &str) -> Result<Intrinsic, Halt> {
             let record = option.as_variant();
             match record.and_then(|r| Some((r.variant_of(OPTION)?, r))) {
                 Some(("Some", r)) => {
-                    let payload = whole_payload(r).ok_or_else(|| refused(&[]))?;
+                    let payload = whole_payload(r).ok_or_else(|| refused(&Values::None))?;
                     Ok(Answer::Value(cx.program.prelude.ok(payload)))
                 }
                 Some(_) => Ok(Answer::Value(cx.program.prelude.err(error))),
@@ -560,7 +591,7 @@ fn items(set: Value) -> Result<Map, Halt> {
     match set {
         Value::Record(set) if members(&set).is_some() => match set.into_field(0) {
             Some(Value::Map(items)) => Ok(items),
-            _ => Err(refused(&[])),
+            _ => Err(refused(&Values::None)),
         },
         other => Err(refused(&[other])),
     }
@@ -586,7 +617,7 @@ fn fault(message: String) -> Halt {
     Halt::Fault(Fault::new(message))
 }
 
-pub(crate) fn refused(args: &[Value]) -> Halt {
+pub(crate) fn refused(args: &(impl Debug + ?Sized)) -> Halt {
     Halt::malformed(format!("an intrinsic called with {args:?}"))
 }
 
