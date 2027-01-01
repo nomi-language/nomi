@@ -226,11 +226,7 @@ fn test<'a>(world: &World<'a>, case: &TestCase<'a>) -> Result<Body> {
     }
     let block = r.block(body)?;
     let body = r.done(Vec::new(), block);
-    Ok(Body {
-        before,
-        in_comment: case.in_comment,
-        ..body
-    })
+    Ok(Body { before, ..body })
 }
 
 /// What a group gives its `boot`.
@@ -294,7 +290,6 @@ impl<'w, 'a> Reader<'w, 'a> {
             block,
             before: Vec::new(),
             scopes: self.scopes,
-            in_comment: false,
             made: false,
         }
     }

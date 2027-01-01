@@ -1,0 +1,69 @@
+// Answers whose body fails, and how their client reads them over each version
+// of HTTP.
+import
+    std::http.{Body, Client, Request, Response, Status, StreamedResponse}
+    std::http::testing.{self, TestServer}
+    std::io.{self, Error, Reader, Writer}
+end
+
+fn begun(w: Writer) -> Result<Unit, Error>
+    try Writer.write_text(w, "begun ")
+    Writer.flush(w)
+end
+
+fn handle(request: Request) -> Response
+    case request.url.path
+        "/errs" ->
+            Response{
+                body: Body.Produce(fn w ->
+                    try begun(w)
+                    Err(Error.Closed)
+                end),
+            }
+
+        "/errs/at/once" ->
+            Response{body: Body.Produce(fn _ -> Err(Error.Closed))}
+
+        "/none" ->
+            // The status has no body, and the response is whole without it.
+            Response{status: Status.no_content, body: Body.Produce(begun)}
+
+        "/stream" ->
+            long = {..request, body: Body.Text(String.repeat("x", 9_000))}
+            Response{body: Request.limit_body(long, 6_000).body}
+
+        _ ->
+            Response{
+                body: Body.Produce(fn w ->
+                    try begun(w)
+                    Writer.write_text(w, "and whole")
+                end),
+            }
+    end
+end
+
+fn read(server: TestServer, path: String) -> String
+    case Client.stream(server.client, Request{url: {..server.url, path:}})
+        Ok(response) ->
+            defer StreamedResponse.close(response)
+
+            case Reader.read_all_text(response.body)
+                Ok(text) -> text
+                Err(_)   -> "a body that fails"
+            end
+
+        Err(_) ->
+            "no answer"
+    end
+end
+
+fn asks(version: String, server: TestServer) -> Unit
+    paths = ["/errs", "/errs/at/once", "/none", "/stream", "/"]
+    Iter.each(paths, fn path -> io.print("${version} ${path}: ${read(server, path)}"))
+end
+
+fn main()
+    testing.with_server(handle, fn server -> asks("1.1", server))
+    testing.with_server(handle, http2: True, fn server -> asks("h2c", server))
+    testing.with_server(handle, tls: True, http2: True, fn server -> asks("h2", server))
+end

@@ -131,12 +131,6 @@ struct Running {
     actor: Option<Shared<Token>>,
 }
 
-/// What the caller is told when the function awaits a canceled task. There is no
-/// task that it ends: the actor goes on.
-const AWAITED_CANCELED: &str =
-    "task canceled: the function given to the actor awaited a task that was canceled, so it did \
-     not finish; use `Task.outcome` to read a cancellation you asked for";
-
 impl Running {
     fn end(&mut self, cx: &mut Cx<'_>, ended: Ended) -> Next {
         if let Some(actor) = self.actor.take() {
@@ -163,12 +157,9 @@ impl Native for Running {
     }
 
     fn fail(&mut self, cx: &mut Cx<'_>, halt: Halt) -> Result<Next, Halt> {
+        let halt = cx.ended_by(halt, "the function given to the actor");
         let ended = match &halt {
             Halt::Fault(fault) => Ended::Failed(fault.to_string()),
-            // Neither its caller nor a cancel of the actor stopped it.
-            Halt::Canceled if !cx.own.token.is_canceled() => {
-                Ended::Failed(AWAITED_CANCELED.to_owned())
-            }
             _ => Ended::Canceled,
         };
         let next = self.end(cx, ended);

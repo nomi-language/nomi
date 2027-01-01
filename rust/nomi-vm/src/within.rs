@@ -197,6 +197,7 @@ impl Native for Requested {
     }
 
     fn fail(&mut self, cx: &mut Cx<'_>, halt: Halt) -> Result<Next, Halt> {
+        let halt = cx.ended_by(halt, "the handler of an HTTP request");
         self.end(cx)?;
         Err(halt)
     }

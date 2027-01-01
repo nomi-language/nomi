@@ -745,7 +745,7 @@ d88cf7091178df28 e107d862907c5d8f e9e21541902ea188 std/cipher/host.nomi
 8701b92a4ef887dd 0f8d6ab1d7d7d0f5 83364c5e7974e481 std/code_points.nomi
 0f325ea94073a27f 6a32c7a48edec263 02b9a13beab17557 std/collation.nomi
 303f111fedd0158d 266afb180b942cd8 a4d8af982992ff76 std/comparable.nomi
-a2b6357bb9ebdc06 89a98c8ae6879105 b2b9df9d82d6e73f std/compiler.nomi
+7349ab942e78dbf4 9b1249012cf32023 22e859b8359b4709 std/compiler.nomi
 a4be8fc896151a69 b18a39e954bb0fa1 5e213da83d9e547d std/compress.nomi
 c520cdf58018f260 8c312b908ae43c65 e9f72573bc6d3463 std/compress/host.nomi
 5d8526d16e4eb78c de3165acb75e3153 cf63fabf165e9752 std/concurrency.nomi
@@ -772,7 +772,7 @@ f6139d6368df4654 40eaf77ed8b37a02 ad4a9353e5ee2329 std/hash.nomi
 8f984195171b0f68 a66932fb3e9e9fe0 a75a8608e335d7a2 std/hashable.nomi
 89bd8a0c0f004faa e0537cf3e4622a78 8117f589d1dc9c5c std/hex.nomi
 011efc1ef0f79848 09d67531aa956722 ed14d2cab34bfe42 std/html/host.nomi
-3e75f2e50180e7ab 6d2d9f89ff24bceb 7db955313f0f5aa6 std/http/host.nomi
+8191d5fc3a868014 c4cd5f58d324e59e ceccb188e49a121b std/http/host.nomi
 839d2d4f719e2402 24a860c3e1454bf2 3520289fe13b2a72 std/http/testing.nomi
 c9dd0634fdca649b 1404b3a637b512f3 86d62be1d3362455 std/instant.nomi
 be1072fc980acb82 b01ac20424aaea45 58d64563677e8db1 std/int.nomi

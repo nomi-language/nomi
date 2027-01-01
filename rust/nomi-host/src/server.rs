@@ -25,6 +25,14 @@
 //! connection stays at one stage, and its requests come and go. What a request
 //! arrives by and is answered through is a trait of each ([`Arrives`],
 //! [`Answers`]), and all that a program does is one path over both.
+//!
+//! An answer is whole once `respond` has come to the end of its body, or once
+//! `finish` is given what comes after a body that `produce` began. One that the
+//! program leaves before that is given up ([`Answers::fail`]), so that its client
+//! does not take it for whole: over HTTP/1.1 the connection closes without the
+//! last chunk, and over HTTP/2 the stream is reset. To a client of HTTP/1.0 the
+//! end of the connection is the end of a body without a length, so that one
+//! cannot tell.
 
 use std::collections::{BTreeMap, BTreeSet, VecDeque};
 use std::io::{ErrorKind, Write as _};
@@ -247,6 +255,8 @@ struct Answering {
     response: Shared<Mutex<dyn Answers>>,
     /// Whether the program has begun its answer.
     wrote: bool,
+    /// Whether that answer came to its end.
+    is_whole: bool,
     finished: bool,
     /// Whether the server gave it up.
     gone: bool,
@@ -461,6 +471,7 @@ impl Server {
             answering: Mutex::new(Answering {
                 response,
                 wrote: false,
+                is_whole: false,
                 finished: false,
                 gone: false,
                 is_left: false,
@@ -1316,6 +1327,12 @@ impl Answering {
         response.begin(status, headers);
         Ok(())
     }
+
+    /// Nothing comes after this but `trailers`.
+    fn end(&mut self, trailers: Vec<String>) {
+        self.is_whole = true;
+        locked(&self.response).end_with(trailers);
+    }
 }
 
 /// The headers a program gives, without its own Content-Length when the
@@ -1374,8 +1391,7 @@ impl Operation for Respond {
                         Turn::Wait(wants) => return Ok(Turn::Wait(wants)),
                         Turn::Done(Ok(octets)) => octets,
                         Turn::Done(Err(_)) => {
-                            // std::http answers nobody what went wrong here.
-                            self.end();
+                            // `finish` gives up an answer that did not end.
                             let why = "http: the response's body could not be read";
                             return Ok(Turn::Done(failure("Protocol", why)));
                         }
@@ -1418,8 +1434,7 @@ impl Operation for Respond {
 impl Respond {
     fn end(&mut self) {
         let trailers = std::mem::take(&mut self.trailers);
-        let answering = locked(&self.incoming.answering);
-        locked(&answering.response).end_with(trailers);
+        locked(&self.incoming.answering).end(trailers);
     }
 }
 
@@ -1446,11 +1461,11 @@ fn respond(cx: &mut dyn Context, a: &[Value]) -> Result<Reply, Halt> {
     answering.begin(status, headers, int(8)?, argument(a, 9)?)?;
     let mut sends = false;
     if kind == 1 {
-        let mut response = locked(&answering.response);
-        match response.write(data) {
+        let wrote = locked(&answering.response).write(data);
+        match wrote {
             Ok(is_much) => sends = is_much,
             Err(unfit) => {
-                response.end_with(owned(trailers));
+                answering.end(owned(trailers));
                 return answer(failure("Protocol", unfit.text()));
             }
         }
@@ -1474,12 +1489,16 @@ struct Produces(Shared<Incoming>);
 
 impl Sink for Produces {
     fn write(&mut self, _: i64, octets: &[u8]) -> Did<()> {
-        let answering = locked(&self.0.answering);
+        let mut answering = locked(&self.0.answering);
         if answering.gone || answering.finished {
             return Err(CLOSED);
         }
         let wrote = locked(&answering.response).write(octets);
-        wrote.map(drop).map_err(|_| CLOSED)
+        wrote.map(drop).map_err(|_| {
+            // What does not fit is left out, as `respond` leaves it.
+            answering.end(Vec::new());
+            CLOSED
+        })
     }
 
     fn written(&mut self, cx: &mut dyn Context) -> Turn<Did<()>> {
@@ -1511,8 +1530,11 @@ fn produce(a: &[Value]) -> Result<Reply, Halt> {
     answer(Writer::over(Box::new(Produces(incoming)), true))
 }
 
+/// The program is done with a request. An answer that it began and did not end is
+/// given up, since what came of the body would look whole.
 fn finish(cx: &mut dyn Context, a: &[Value]) -> Result<Reply, Halt> {
     let incoming = incoming(a)?;
+    let trailers: Option<Vec<&str>> = argument(a, 1)?;
     let mut answering = locked(&incoming.answering);
     if answering.finished {
         return answer(());
@@ -1531,8 +1553,13 @@ fn finish(cx: &mut dyn Context, a: &[Value]) -> Result<Reply, Halt> {
         let why = format!("{}\n", status_text(500));
         // It has a body, and no length to be longer than.
         let _ = locked(&answering.response).write(why.as_bytes());
+        answering.end(Vec::new());
     }
-    locked(&answering.response).end_with(owned(argument(a, 1)?));
+    match trailers {
+        Some(trailers) => answering.end(owned(trailers)),
+        None if !answering.is_whole => locked(&answering.response).fail(),
+        None => {}
+    }
     drop(answering);
     repeat(cx, move |cx| {
         let answering = locked(&incoming.answering);
@@ -1717,7 +1744,7 @@ mod tests {
             false.answer(),
         ];
         let said = caller.call("http/host.respond", &args);
-        caller.call("http/host.finish", &[request.clone(), nothing().answer()]);
+        caller.call("http/host.finish", &[request.clone(), None::<()>.answer()]);
         said
     }
 

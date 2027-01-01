@@ -92,6 +92,10 @@ pub(crate) trait Answers: Send {
     /// What comes after the body, of the names that were announced.
     fn end_with(&mut self, trailers: Vec<String>);
 
+    /// Gives the answer up: nothing more of it is sent, and its client sees that
+    /// its body is not whole.
+    fn fail(&mut self);
+
     /// Sends what is held, and the end of the body when this is the last of
     /// it. Answers how that went. `waker` is of whoever waits for it.
     fn send(&mut self, waker: &Waker, now: i64, last: bool) -> Turn<Result<(), String>>;
@@ -448,6 +452,13 @@ impl Answers for Response {
         if !trailers.is_empty() {
             self.trailers = trailers;
         }
+    }
+
+    /// The connection closes before the chunk that ends the body, or before as
+    /// much came as the head said.
+    fn fail(&mut self) {
+        self.broken = Some("http: the response was given up".to_owned());
+        self.closes = true;
     }
 
     fn send(&mut self, waker: &Waker, now: i64, last: bool) -> Turn<Result<(), String>> {
