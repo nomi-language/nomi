@@ -1,7 +1,9 @@
 //! What each terminal makes of the elements a run gives it.
 
+use std::mem::take;
+
 use nomi_image::IterOp;
-use nomi_rt::{hash_key, Find, Halt, List, Map, RecordKind, Step, Value};
+use nomi_rt::{hash_key, Find, Halt, List, Map, Record, RecordKind, Step, Value};
 
 use crate::control::Outcome;
 use crate::native::Cx;
@@ -80,7 +82,7 @@ impl State {
     fn give(&mut self) -> Value {
         match self.signals {
             true => self.value.clone(),
-            false => std::mem::take(&mut self.value),
+            false => take(&mut self.value),
         }
     }
 
@@ -125,13 +127,18 @@ fn list(items: Vec<Value>) -> Value {
     Value::List(List::onto(items, List::EMPTY))
 }
 
-/// The two parts of a pair.
-fn pair(value: &Value) -> Result<[Value; 2], Halt> {
+/// The two parts of a pair, moved out of one that nothing else holds.
+fn pair(mut value: Value) -> Result<[Value; 2], Halt> {
     let record = value.as_record();
     let record = record.filter(|r| r.desc().kind == RecordKind::Tuple);
-    match record.map(|r| r.fields()) {
-        Some([a, b]) => Ok([a.clone(), b.clone()]),
-        _ => Err(Halt::malformed(format!("{value:?} where a pair belongs"))),
+    if record.is_none_or(|r| r.fields().len() != 2) {
+        return Err(Halt::malformed(format!("{value:?} where a pair belongs")));
+    }
+    let first = Record::take(&mut value, 0);
+    let first = first.or_else(|| value.as_record()?.fields().first().cloned());
+    match (first, Record::into_field(value, 1)) {
+        (Some(first), Some(second)) => Ok([first, second]),
+        _ => Err(Halt::malformed("a pair without its parts")),
     }
 }
 
@@ -146,7 +153,7 @@ fn descending(direction: Option<&Value>) -> Result<bool, Halt> {
 }
 
 impl Terminal {
-    /// A terminal, from its operands after the sequence.
+    /// A terminal, which takes its operands after the sequence.
     pub(crate) fn new(op: IterOp, signals: bool, operands: &mut [Value]) -> Result<Terminal, Halt> {
         let keyed = |makes| {
             Terminal::Keyed(Box::new(Keyed {
@@ -159,24 +166,24 @@ impl Terminal {
         let unit = Value::default;
         let given = operands.len();
         let kept = |state: &mut Value| State {
-            value: std::mem::take(state),
+            value: take(state),
             signals,
         };
         Ok(match (op, operands) {
             (IterOp::ToList, []) => collect(Into::List),
             (IterOp::ToVector, []) => collect(Into::Vector),
             (IterOp::Reverse, []) => collect(Into::Reversed),
-            (IterOp::Join, [separator]) => collect(Into::Joined(separator.clone())),
+            (IterOp::Join, [separator]) => collect(Into::Joined(take(separator))),
             (IterOp::Sort | IterOp::SortWith, [compare, direction @ ..]) => {
                 collect(Into::Sorted(Order {
                     key: None,
-                    compare: compare.clone(),
+                    compare: take(compare),
                     descending: descending(direction.first())?,
                 }))
             }
             (IterOp::SortBy, [key, compare, direction @ ..]) => collect(Into::Sorted(Order {
-                key: Some(key.clone()),
-                compare: compare.clone(),
+                key: Some(take(key)),
+                compare: take(compare),
                 descending: descending(direction.first())?,
             })),
             (IterOp::Count, []) => Terminal::Count(0),
@@ -184,37 +191,37 @@ impl Terminal {
             (IterOp::First, []) => Terminal::First(None),
             (IterOp::Last, []) => Terminal::Last(None),
             (IterOp::Get, [Value::Int(at)]) => Terminal::Get(at.saturated(), None),
-            (IterOp::Each, [function]) => Terminal::Each(function.clone()),
-            (IterOp::EachWhile, [function]) => Terminal::EachWhile(function.clone()),
+            (IterOp::Each, [function]) => Terminal::Each(take(function)),
+            (IterOp::EachWhile, [function]) => Terminal::EachWhile(take(function)),
             (IterOp::Any | IterOp::All, [function]) => Terminal::Test {
-                function: function.clone(),
+                function: take(function),
                 all: op == IterOp::All,
                 signals,
                 decided: None,
             },
             (IterOp::Find, [function]) => Terminal::Find {
-                function: function.clone(),
+                function: take(function),
                 held: unit(),
                 found: false,
             },
             (IterOp::Partition, [function]) => Terminal::Partition {
-                function: function.clone(),
+                function: take(function),
                 held: unit(),
                 parts: [Vec::new(), Vec::new()],
             },
             (IterOp::Reduce, [state, function]) => Terminal::Reduce {
-                function: function.clone(),
+                function: take(function),
                 state: kept(state),
             },
             (IterOp::MapReduce, [state, function]) => Terminal::MapReduce {
-                function: function.clone(),
+                function: take(function),
                 state: kept(state),
                 outs: Vec::new(),
             },
             (IterOp::ToSet, []) => keyed(Makes::Set),
             (IterOp::ToMap, []) => keyed(Makes::Map),
             (IterOp::GroupBy, [function]) => keyed(Makes::Groups {
-                function: function.clone(),
+                function: take(function),
                 held: unit(),
                 groups: Vec::new(),
             }),
@@ -291,8 +298,8 @@ impl Terminal {
             Terminal::Partition { held, parts, .. } => {
                 let [yes, no] = parts;
                 match outcome.decision()? {
-                    Some(true) => yes.push(std::mem::take(held)),
-                    _ => no.push(std::mem::take(held)),
+                    Some(true) => yes.push(take(held)),
+                    _ => no.push(take(held)),
                 }
             }
             Terminal::Reduce { state, .. } => match outcome.value {
@@ -301,7 +308,7 @@ impl Terminal {
             },
             Terminal::MapReduce { state, outs, .. } => match outcome.value {
                 Some(both) => {
-                    let [next, out] = pair(&both)?;
+                    let [next, out] = pair(both)?;
                     state.value = next;
                     outs.push(out);
                 }
@@ -379,7 +386,7 @@ impl Keyed {
     fn item(&mut self, cx: &mut Cx<'_>, item: Value) -> Result<Took, Halt> {
         let [key, value] = match &mut self.makes {
             Makes::Set => [item, Value::Bool(true)],
-            Makes::Map => pair(&item)?,
+            Makes::Map => pair(item)?,
             Makes::Groups { function, held, .. } => {
                 *held = item.clone();
                 return call(cx, function, [item]);
@@ -397,7 +404,7 @@ impl Keyed {
     }
 
     fn put(&mut self, cx: &mut Cx<'_>, key: Value, value: Value) -> Result<Took, Halt> {
-        let find = Find::new(*hash_key(), std::mem::take(&mut self.into), key);
+        let find = Find::new(*hash_key(), take(&mut self.into), key);
         self.find = Some((find, value));
         self.search(cx, None)
     }
@@ -420,7 +427,7 @@ impl Keyed {
                 groups.push(Vec::new());
             }
             if let Some(group) = groups.get_mut(group) {
-                group.push(std::mem::take(held));
+                group.push(take(held));
             }
             value = Value::Unit;
         }

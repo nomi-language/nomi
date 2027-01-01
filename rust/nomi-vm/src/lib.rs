@@ -46,8 +46,9 @@
 //! the app fields it keeps when it keeps them. App fields (`scope.rs`) are the
 //! fields of the struct the program's boot answered. A call has its caller's,
 //! or the ones the function value it calls kept. Those of the calls in progress
-//! stand beside the frames, and a call that has its caller's adds none: it
-//! makes its own the first time it replaces a field.
+//! stand beside the frames, and a call that has its caller's adds none, as one
+//! of a function value that kept the same: it makes its own the first time it
+//! replaces a field.
 //!
 //! # Which impl answers for a value
 //!
@@ -131,8 +132,11 @@
 //! of the operations and the one of the domains. A terminal is one native
 //! operation. It asks what the sequence knows of itself (`known.rs`), then
 //! pulls elements through the stages (`pipeline.rs`) one at a time and gives
-//! each to what makes its answer (`terminal.rs`, `sort.rs`). A callback says
-//! that it ended early with a control signal (`control.rs`).
+//! each to what makes its answer (`terminal.rs`, `sort.rs`). It lets the
+//! sequence go when it opens it. A List that nothing else holds is then freed
+//! as it is walked, and a callback that updates the element it is given
+//! changes it in place. A callback says that it ended early with a control
+//! signal (`control.rs`).
 //!
 //! A user type's `each_while?` pushes its elements into a `yield`, so it
 //! cannot be pulled as it is. Its frames are a segment of the stack of their
