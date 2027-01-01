@@ -175,8 +175,7 @@ impl Names {
         let text = answer["contents"]["value"].as_str().unwrap_or_default();
         let root = slashed(&self.root);
         let text = text.replace(&format!("{root}/"), "").replace(&root, ".");
-        let repository = concat!(env!("CARGO_MANIFEST_DIR"), "/../..");
-        let text = text.replace(&nomi_project::clean_path(repository), "<root>");
+        let text = text.replace(&slashed(&self.repository), "<root>");
         // The export leaves out the way that a program reaches an effect.
         let lines = text.split_inclusive('\n');
         let text: String = lines
