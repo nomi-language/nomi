@@ -129,7 +129,7 @@ impl<'s> Words<'s> {
     fn line_start(&self) -> &Token<'s> {
         let line = self.tokens[self.i].pos.line;
         let own = self.tokens[..self.i].iter().rev();
-        let own = own.take_while(|x| x.pos.line == line && !x.is(TokenKind::Semicolon));
+        let own = own.take_while(|x| x.pos.line == line);
         let first = self.i - own.count();
         let is_modifier = first < self.i && is_modifier(&self.tokens[first..]);
         &self.tokens[first + usize::from(is_modifier)]

@@ -96,10 +96,7 @@ impl Parser<'_> {
             if t.kind == T::ColonColon {
                 return paths::stray_separator(t);
             }
-            return fail(
-                t.pos,
-                format!("expected type name, got {}", message::shown(t)),
-            );
+            return message::refused(t, format!("expected type name, got {}", message::shown(t)));
         }
         self.pos += 1;
         if t.kind == T::Path && !self.at(T::Dot) {
@@ -264,8 +261,8 @@ impl Parser<'_> {
             fields.push(self.field_decl(name, Some(ty), None, leading, trailing));
             let next = self.peek();
             if !separated && !matches!(next.kind, T::Eof | T::RBrace | T::Comment | T::BlankLine) {
-                return fail(
-                    next.pos,
+                return message::refused(
+                    next,
                     format!(
                         "expected ',' or newline between fields in anonymous struct type, got {}",
                         message::shown(next)
@@ -308,7 +305,7 @@ impl Parser<'_> {
         let mut trailing: Vec<Trivia> = self.comment_on_line(line).into_iter().collect();
         let mut separated = !trailing.is_empty();
         loop {
-            if matches!(self.kind(), T::Comma | T::Newline | T::Semicolon) {
+            if matches!(self.kind(), T::Comma | T::Newline) {
                 self.pos += 1;
                 separated = true;
                 continue;

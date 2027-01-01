@@ -522,7 +522,7 @@ fn group_line(tokens: &[Token], at: usize) -> Option<Vec<&'static str>> {
     for (i, token) in tokens.iter().enumerate().take(end).skip(open + 2) {
         match token.kind {
             _ if i == at => {}
-            T::Newline | T::Semicolon | T::BlankLine | T::Comment => {
+            T::Newline | T::BlankLine | T::Comment => {
                 starts = depth == 0;
                 continue;
             }

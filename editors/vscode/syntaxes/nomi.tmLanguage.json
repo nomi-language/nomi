@@ -492,7 +492,7 @@
 
         {
           "name": "punctuation.separator.nomi",
-          "match": "[,:;]"
+          "match": "[,:]"
         },
         {
           "name": "punctuation.accessor.nomi",

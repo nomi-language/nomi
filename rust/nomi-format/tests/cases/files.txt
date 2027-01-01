@@ -302,7 +302,7 @@ bf07a073be3c63d5 - - - - tour/src/content/docs/concurrency.md#5
 cf2bebded28503bb - - - - tour/src/content/docs/databases.md#5
 3a5d10cbd43c391d - - - - tour/src/content/docs/databases.md#6
 30a89348ed1516f5 - f497f6530cd7da00 - - tour/src/content/docs/databases.md#7
-be70563e4a0c1fc3 - 9f08c97e07fc6d63 - - tour/src/content/docs/databases.md#8
+be70563e4a0c1fc3 - 147208a45f91f266 - - tour/src/content/docs/databases.md#8
 e13b7602417ed650 - - - - tour/src/content/docs/databases.md#9
 8f3f488948247852 - - - - tour/src/content/docs/dates-and-times.md#1
 c87abfaa37ea7648 - - - - tour/src/content/docs/dates-and-times.md#2
@@ -319,7 +319,7 @@ f0714610717aa903 - - - - tour/src/content/docs/defer.md#3
 c51a8dbac15f67f5 - - - - tour/src/content/docs/files.md#1
 4751db3fa4ad977c - - - - tour/src/content/docs/files.md#10
 f7ea4a424daf27fb - - - - tour/src/content/docs/files.md#2
-2fb6042489dad59c 8ad9e85ac393cefc - - - tour/src/content/docs/files.md#3
+2fb6042489dad59c - 86fe108f1f1aae4c - - tour/src/content/docs/files.md#3
 df523df8d602c15d - 8358acd2ab1059ac - - tour/src/content/docs/files.md#4
 df011fa513e7e889 - - - - tour/src/content/docs/files.md#5
 3317f775fc961308 1b1bd774e82173f8 - - - tour/src/content/docs/files.md#6
@@ -435,7 +435,7 @@ aff72b1dc133a4a6 - - - - tour/src/content/docs/locales-and-formatting.md#6
 58b652ed318052d6 - - - - tour/src/content/docs/modules-and-imports.md#1
 3489a7f0521136f3 - d685bdf3d8713dd6 - - tour/src/content/docs/modules-and-imports.md#10
 e2ed775bb51f11f1 - 11d5080da95982ae - - tour/src/content/docs/modules-and-imports.md#11
-8ef53b494fbd3fc7 - 380c0971b0ab4793 - - tour/src/content/docs/modules-and-imports.md#12
+8ef53b494fbd3fc7 - 062a2fe974485a8c - - tour/src/content/docs/modules-and-imports.md#12
 9d32fe1290ed13f7 - - - - tour/src/content/docs/modules-and-imports.md#13
 df333b648d52897d - 96dbadfa9bb05e8c - - tour/src/content/docs/modules-and-imports.md#14
 6e3029105792aeaa - - - - tour/src/content/docs/modules-and-imports.md#15

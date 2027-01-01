@@ -49,7 +49,6 @@ pub(super) fn can_start_operand(kind: T) -> bool {
             | T::RBracket
             | T::RBrace
             | T::Comma
-            | T::Semicolon
             | T::Newline
             | T::Eof
             | T::Colon
@@ -698,7 +697,7 @@ impl<'t> Parser<'t> {
         let mut starts_line = false;
         for (at, t) in self.tokens.iter().enumerate().skip(i) {
             match t.kind {
-                T::Newline | T::Semicolon => starts_line = true,
+                T::Newline => starts_line = true,
                 T::Comment if starts_line => comments.push(comments::comment(t)),
                 T::Pipe if !comments.is_empty() => return Some((comments, at)),
                 _ => return None,

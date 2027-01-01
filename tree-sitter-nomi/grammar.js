@@ -329,10 +329,10 @@ module.exports = grammar({
         $.derive_conformance,
         $._expression_or_statement,
       );
-      // As in a block, a statement ends at a line break or a semicolon. With
-      // the separator optional, `x is Err(.V{})` could also read as `x is
-      // Err` followed by a second statement `(.V{})`.
-      const separator = repeat1(choice(';', $._statement_end));
+      // As in a block, a statement ends at a line break. With the separator
+      // optional, `x is Err(.V{})` could also read as `x is Err` followed by
+      // a second statement `(.V{})`.
+      const separator = repeat1($._statement_end);
       return seq(
         $.attached_comment_test_prompt_marker,
         field('body', item),
@@ -880,7 +880,7 @@ module.exports = grammar({
     ),
 
     _interface_method_body: $ => {
-      const separator = repeat1(choice(';', $._statement_end));
+      const separator = repeat1($._statement_end);
       const run = seq($._item, repeat($.decorated_item));
       const first = choice(
         $.derive_conformance,
@@ -2024,9 +2024,9 @@ module.exports = grammar({
     // An arm's body below its `->`: statements one per line, up to the line
     // that starts the next arm or the arms' `end`.
     arm_block: $ => seq(
-      repeat1(choice(';', $._statement_end)),
+      repeat1($._statement_end),
       $._item,
-      repeat(seq(repeat1(choice(';', $._statement_end)), $._item)),
+      repeat(seq(repeat1($._statement_end), $._item)),
     ),
 
     _case_pattern: $ => prec(2, choice(
@@ -2452,10 +2452,8 @@ function structPatternFields($, field, alone) {
 }
 
 // The statements of a file. A statement ends at a line break
-// (`_statement_end`) or a semicolon, so a second statement on a statement's
-// line without one is an error (`x = 1 2`, `p = Point{}`). The parser
-// refuses only the second form, a statement right after another with nothing
-// between them; the formatter never writes two statements on one line. An item led by `//!`
+// (`_statement_end`), so a second statement on a statement's line is an error
+// (`x = 1 2`, `p = Point{}`), as it is to the parser. An item led by `//!`
 // prompts (`decorated_item`) needs no separator before it: a prompt starts its
 // line, and the scanner emits it where the line's statement end would be.
 //
@@ -2464,10 +2462,9 @@ function structPatternFields($, field, alone) {
 // asking for the node at an item's first column (Neovim's get_node) finds
 // the item, not the zero-width separator.
 function statements($, item = $._item) {
-  const separator = repeat1(choice(';', $._statement_end));
+  const separator = repeat1($._statement_end);
   const run = seq(item, repeat($.decorated_item));
   return seq(
-    repeat(';'),
     repeat(seq(run, separator)),
     optional(run),
   );
@@ -2478,7 +2475,7 @@ function statements($, item = $._item) {
 // `_statement_end` before a line that starts with `end` or `else`, which
 // closes the body.
 function bodyStatements($, item = $._item) {
-  const separator = repeat1(choice(';', $._statement_end));
+  const separator = repeat1($._statement_end);
   const run = seq(item, repeat($.decorated_item));
   return seq(
     separator,
@@ -2487,14 +2484,13 @@ function bodyStatements($, item = $._item) {
 }
 
 // A type body: items one per line below the header, then `end`; `end` on
-// the header's line when it has none. As in the parser, an item ends at
-// a line break (`_statement_end`) or a semicolon, so a second item on an
-// item's line without one is an error (`x: Int y: Int`). An item led by
-// `//!` prompts (`decorated`) needs no separator before it: a prompt starts
-// its line, and the scanner emits it where the line's statement end would
-// be.
+// the header's line when it has none. As in the parser, an item ends at a
+// line break (`_statement_end`), so a second item on an item's line is an
+// error (`x: Int y: Int`). An item led by `//!` prompts (`decorated`) needs no
+// separator before it: a prompt starts its line, and the scanner emits it
+// where the line's statement end would be.
 function typeBody($, item, decorated) {
-  const separator = repeat1(choice(';', $._statement_end));
+  const separator = repeat1($._statement_end);
   const next = decorated
     ? choice(seq(separator, choice(item, decorated)), decorated)
     : seq(separator, item);
@@ -2511,7 +2507,7 @@ function typeBody($, item, decorated) {
 // A `case`'s or a binding `else`'s arms, one per line below its header,
 // then `end`; `end` on the header's line when there are none.
 function armsBody($, arm) {
-  const separator = repeat1(choice(';', $._statement_end));
+  const separator = repeat1($._statement_end);
   return choice(
     'end',
     seq(separator, arm, repeat(seq(separator, arm)), optional(separator), 'end'),

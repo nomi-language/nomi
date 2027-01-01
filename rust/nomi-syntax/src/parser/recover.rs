@@ -89,6 +89,10 @@ impl Parser<'_> {
         self.recovered
             .push(failure.at(at.map_or(Pos::default(), |t| t.pos)));
 
+        if self.pos == from && !self.at_end() {
+            self.pos += 1;
+        }
+
         // What the statement had opened where its error was.
         let mut open: Vec<Open> = Vec::new();
         for i in from..self.pos.min(self.tokens.len()) {
@@ -106,9 +110,6 @@ impl Parser<'_> {
         // How many of those are still open. A line's end closes a bracket
         // among them, since the error may be its missing closer.
         let mut carried = open.len();
-        if self.pos == from && !self.at_end() {
-            self.pos += 1;
-        }
         while !self.at_end() {
             let kind = self.kind();
             if let Some(b) = Open::by(kind) {
@@ -130,7 +131,7 @@ impl Parser<'_> {
                 }
                 open.pop();
                 carried = carried.min(open.len());
-            } else if matches!(kind, T::Newline | T::Semicolon) {
+            } else if kind == T::Newline {
                 while carried > 0
                     && carried == open.len()
                     && open.pop_if(|top| !top.is_body()).is_some()

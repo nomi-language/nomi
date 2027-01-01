@@ -1,5 +1,5 @@
 ================================================================================
-type body items separated by line breaks, semicolons and trailing comments
+type body items separated by line breaks and trailing comments
 ================================================================================
 
 struct Point

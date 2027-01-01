@@ -1392,10 +1392,12 @@ says
 source
 |x = 1; y = 2
 |x + y
-|1 + 1; 2 + 2
+|1 + 1 2 + 2
 says
-|1 3
-|2 line 1, col 8: non-final expression has type Int, but only Unit results can be ignored — write `_ = ...` if intentional, use `dbg ...` to inspect it, or move it to the end to return it
+|2 line 1, col 6: Nomi has no `;`: a newline ends a statement
+|2 line 1, col 1: undefined variable 'x'
+|2 line 1, col 5: undefined variable 'y'
+|2 line 1, col 7: unexpected `2` after a statement: each statement stands on its own line
 |
 == repl every kind of value prints
 source
@@ -1752,9 +1754,9 @@ says
 == repl an effect on a line that fails to check
 source
 |import std::io
-|io.print("not said"); nope
+|(io.print("not said"), nope)
 says
-|2 line 1, col 23: undefined variable 'nope'
+|2 line 1, col 24: undefined variable 'nope'
 |
 == repl a file is read and written
 source
@@ -2260,7 +2262,7 @@ source
 |  x: Int
 |end
 |"${Debug.inspect(R{x: 1})}"
-|y = 1; z = must List.get([1], 3)
+|(y, z) = (1, must List.get([1], 3))
 |y
 |once later = must List.get([1], 3)
 |later
@@ -2268,7 +2270,7 @@ source
 |1
 says
 |1 "R{x: 1}"
-|2 line 1, col 22: type 'List' has no member 'get'
+|2 line 1, col 24: type 'List' has no member 'get'
 |2   help: `get` is an `Iter` function, and works on a List: write `Iter.get(...)`
 |2 line 1, col 1: undefined variable 'y'
 |2 line 1, col 24: type 'List' has no member 'get'
@@ -2600,14 +2602,14 @@ says
 |
 == repl a failing input commits nothing
 source
-|y = 1; z = must Iter.get([1], 3)
+|(y, z) = (1, must Iter.get([1], 3))
 |y
 |once later: Int = must Iter.get([1], 3)
 |later
 |later
 |1
 says
-|2 line 2: `Iter.get([1], 3)` found nothing
+|2 line 1: `Iter.get([1], 3)` found nothing
 |2 line 1, col 1: undefined variable 'y'
 |2 line 1: `Iter.get([1], 3)` found nothing
 |2 line 1: `Iter.get([1], 3)` found nothing

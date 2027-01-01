@@ -402,11 +402,7 @@ source
 |
 == test internal/format/align_test.go: line 88
 source 'multi-line item'
-out
-|multi - line
-|
-|item
-|
+err 'line 1, col 12: unexpected `item` after a statement: each statement stands on its own line'
 == test internal/format/align_test.go: line 89
 source
 |fn f() -> Monster
@@ -1278,7 +1274,7 @@ out
 source
 |unexpected assert body:
 |%s
-err 'line 1, col 23: unexpected `:`'
+err 'line 1, col 12: unexpected `assert` after a statement: each statement stands on its own line'
 == test internal/format/attached_test_body_test.go: line 34
 source 'done_label'
 out
@@ -1300,7 +1296,7 @@ out
 source
 |unexpected test body:
 |%s
-err 'line 1, col 12: expected test name string after `test`'
+err 'line 1, col 12: unexpected `test` after a statement: each statement stands on its own line'
 == test internal/format/attached_test_body_test.go: line 50
 source 'function %q not found'
 err 'line 1, col 10: `%` is not an operator: write `Int.remainder(a, b)`, or `Int.modulo(a, b)` for a result that takes the divisor\'s sign'
@@ -1313,7 +1309,7 @@ out
 source
 |a 98-column assertion that fits a prompt was rewritten:
 |%s
-err 'line 1, col 28: unexpected `fits` in a `assertion` declaration; it is `assertion name(params) -> Type `body``, each part after the name optional'
+err 'line 1, col 3: unexpected `98` after a statement: each statement stands on its own line'
 == test internal/format/attached_test_body_test.go: line 66
 source
 |x = 1
@@ -1449,7 +1445,7 @@ source
 |
 == test internal/format/attached_test_comment_space_test.go: line 34
 source 'SameMeaning accepts a comment among the prompts with other text'
-err 'line 1, col 23: unexpected `comment` in a `accepts` declaration; it is `accepts name(params) -> Type `body``, each part after the name optional'
+err 'line 1, col 13: unexpected `accepts` after a statement: each statement stands on its own line'
 == test internal/format/author_break_test.go: line 13
 source 'list'
 out
@@ -1582,7 +1578,7 @@ source
 |
 == test internal/format/author_break_test.go: line 38
 source 'vector with a spread first'
-err 'line 1, col 13: expected an application field such as `MyApp.logger` after `with`'
+err 'line 1, col 8: unexpected `with` after a statement: each statement stands on its own line'
 == test internal/format/author_break_test.go: line 39
 source
 |fn main()
@@ -2052,7 +2048,7 @@ source
 |
 == test internal/format/author_break_test.go: line 130
 source 'break followed by a comment'
-err 'line 1, col 21: unexpected `comment` in a `by` declaration; it is `by name(params) -> Type `body``, each part after the name optional'
+err 'line 1, col 16: unexpected `by` after a statement: each statement stands on its own line'
 == test internal/format/author_break_test.go: line 131
 source
 |fn main()
@@ -2663,7 +2659,7 @@ source
 err 'line 1, col 1: expected `end` to close a function\'s body'
 == test internal/format/bare_spread_layout_test.go: line 71
 source 'a struct around a spread list around a struct stays flat'
-err 'line 1, col 17: unexpected `a`: a struct\'s body starts on the line after its header and ends at `end`'
+err 'line 1, col 3: unexpected `struct` after a statement: each statement stands on its own line'
 == test internal/format/bare_spread_layout_test.go: line 72
 source
 |    Some(Zipper{focus: z.left, path: [.Up{value: z.value}, ..z.path]})
@@ -2916,7 +2912,7 @@ source
 |
 == test internal/format/blank_doc_comment_test.go: line 28
 source 'SameMeaning accepts a doc comment with other text'
-err 'line 1, col 23: unexpected `doc` in a `accepts` declaration; it is `accepts name(params) -> Type `body``, each part after the name optional'
+err 'line 1, col 13: unexpected `accepts` after a statement: each statement stands on its own line'
 == test internal/format/blank_doc_comment_test.go: line 35
 source
 |/// Adds.
@@ -3258,7 +3254,7 @@ source
 |
 == test internal/format/body_block_test.go: line 52
 source 'a test body'
-err 'line 1, col 3: expected test name string after `test`'
+err 'line 1, col 3: unexpected `test` after a statement: each statement stands on its own line'
 == test internal/format/body_block_test.go: line 53
 source
 |test "t"
@@ -3377,7 +3373,7 @@ source
 |
 == test internal/format/body_block_test.go: line 80
 source 'a defer'
-err 'line 1, col 1: expected call after `defer`'
+err 'line 1, col 3: unexpected `defer` after a statement: each statement stands on its own line'
 == test internal/format/body_block_test.go: line 80
 source
 |fn d()
@@ -3389,7 +3385,7 @@ source
 |
 == test internal/format/body_block_test.go: line 81
 source 'a with'
-err 'line 1, col 3: expected an application field override after `with`, such as `with MyApp.logger = Silent`'
+err 'line 1, col 3: unexpected `with` after a statement: each statement stands on its own line'
 == test internal/format/body_block_test.go: line 81
 source
 |fn w()
@@ -3416,7 +3412,7 @@ source
 |
 == test internal/format/body_block_test.go: line 83
 source 'an import'
-err 'line 1, col 4: expected `end` to close the import block'
+err 'line 1, col 4: unexpected `import` after a statement: each statement stands on its own line'
 == test internal/format/body_block_test.go: line 83
 source
 |fn i() -> Int
@@ -3569,7 +3565,7 @@ source
 err 'line 1, col 8: `%` is not an operator: write `Int.remainder(a, b)`, or `Int.modulo(a, b)` for a result that takes the divisor\'s sign'
 == test internal/format/braced_end_blank_test.go: line 13
 source 'anon struct literal'
-err 'line 1, col 13: expected `end` to close the struct'
+err 'line 1, col 6: unexpected `struct` after a statement: each statement stands on its own line'
 == test internal/format/braced_end_blank_test.go: line 14
 source
 |fn main()
@@ -3598,7 +3594,7 @@ source
 |
 == test internal/format/braced_end_blank_test.go: line 17
 source 'named struct literal'
-err 'line 1, col 14: expected `end` to close the struct'
+err 'line 1, col 7: unexpected `struct` after a statement: each statement stands on its own line'
 == test internal/format/braced_end_blank_test.go: line 18
 source
 |fn main()
@@ -3662,7 +3658,7 @@ source
 |
 == test internal/format/braced_end_blank_test.go: line 25
 source 'anon struct type'
-err 'line 1, col 1: expected type name after \'struct\''
+err 'line 1, col 6: unexpected `struct` after a statement: each statement stands on its own line'
 == test internal/format/braced_end_blank_test.go: line 26
 source
 |fn f(p: {x: Int
@@ -4861,7 +4857,7 @@ source
 |
 == test internal/format/case_arm_spacing_test.go: line 35
 source 'subject-less case with flat arms'
-err 'line 1, col 19: unexpected `with`'
+err 'line 1, col 14: unexpected `case` after a statement: each statement stands on its own line'
 == test internal/format/case_arm_spacing_test.go: line 36
 source
 |fn f(x: Int) -> String
@@ -5292,7 +5288,8 @@ source
 |
 == test internal/format/contextual_word_parens_test.go: line 14
 source
-|group []
+|((group))
+|[]
 |
 out
 |(group)
@@ -5307,7 +5304,8 @@ source
 |
 == test internal/format/contextual_word_parens_test.go: line 15
 source
-|group; "x"
+|((group))
+|"x"
 |
 out
 |(group)
@@ -5334,7 +5332,8 @@ source
 == test internal/format/contextual_word_parens_test.go: line 17
 source
 |// a
-|group; 1 // b
+|((group))
+|1 // b
 |
 out
 |// a
@@ -5352,7 +5351,8 @@ source
 == test internal/format/contextual_word_parens_test.go: line 18
 source
 |fn f()
-|    group; 1
+|    ((group))
+|    1
 |end
 |
 out
@@ -5371,7 +5371,8 @@ source
 == test internal/format/contextual_word_parens_test.go: line 19
 source
 |fn f()
-|    concurrent; 1
+|    ((concurrent))
+|    1
 |end
 |
 out
@@ -5410,7 +5411,8 @@ source
 == test internal/format/contextual_word_parens_test.go: line 21
 source
 |fn f()
-|    x = 1 + concurrent; 2
+|    x = 1 + ((concurrent))
+|    2
 |end
 |
 out
@@ -5428,7 +5430,8 @@ source
 |
 == test internal/format/contextual_word_parens_test.go: line 22
 source
-|x |> tap concurrent; 1
+|x |> tap ((concurrent))
+|1
 |
 out
 |x |> tap (concurrent)
@@ -5444,7 +5447,8 @@ source
 == test internal/format/contextual_word_parens_test.go: line 23
 source
 |fn f()
-|    x |> tap concurrent; 1
+|    x |> tap ((concurrent))
+|    1
 |end
 |
 out
@@ -5480,7 +5484,8 @@ source
 == test internal/format/contextual_word_parens_test.go: line 25
 source
 |fn f()
-|    x |> tap concurrent.log; 1
+|    x |> tap concurrent.log
+|    1
 |end
 |
 out
@@ -5759,13 +5764,7 @@ source
 |
 == test internal/format/depth_break_test.go: line 13
 source 'depth 3 fits'
-out
-|depth
-|
-|3
-|
-|fits
-|
+err 'line 1, col 7: unexpected `3` after a statement: each statement stands on its own line'
 == test internal/format/depth_break_test.go: line 14
 source
 |fn main()
@@ -5815,11 +5814,7 @@ source
 |
 == test internal/format/depth_break_test.go: line 26
 source 'depth 4'
-out
-|depth
-|
-|4
-|
+err 'line 1, col 7: unexpected `4` after a statement: each statement stands on its own line'
 == test internal/format/depth_break_test.go: line 27
 source
 |fn main()
@@ -6132,7 +6127,7 @@ out
 |
 == test internal/format/destructure_pipe_test.go: line 17
 source 'tuple with a wildcard'
-err 'line 1, col 12: expected an application field such as `MyApp.logger` after `with`'
+err 'line 1, col 7: unexpected `with` after a statement: each statement stands on its own line'
 == test internal/format/destructure_pipe_test.go: line 17
 source '(first, _)'
 out
@@ -6304,7 +6299,7 @@ source 'textWidth(%q) = %d, want %d'
 err 'line 1, col 11: `%` is not an operator: write `Int.remainder(a, b)`, or `Int.modulo(a, b)` for a result that takes the divisor\'s sign'
 == test internal/format/doc_test.go: line 7
 source 'empty Concat should be Nil'
-err 'line 1, col 24: unexpected `Nil` in a `should` declaration; it is `should name(params) -> Type `body``, each part after the name optional'
+err 'line 1, col 7: unexpected `Concat` after a statement: each statement stands on its own line'
 == test internal/format/doc_test.go: line 12
 source 'a'
 out
@@ -6312,7 +6307,7 @@ out
 |
 == test internal/format/doc_test.go: line 14
 source 'single-element Concat should return its only element unchanged'
-err 'line 1, col 54: unexpected `unchanged` in a `only` declaration; it is `only name(params) -> Type `body``, each part after the name optional'
+err 'line 1, col 16: unexpected `Concat` after a statement: each statement stands on its own line'
 == test internal/format/doc_test.go: line 19
 source 'b'
 out
@@ -6320,7 +6315,7 @@ out
 |
 == test internal/format/doc_test.go: line 21
 source 'two-arg Concat should be docConcat, got %T'
-err 'line 1, col 26: unexpected `docConcat` in a `should` declaration; it is `should name(params) -> Type `body``, each part after the name optional'
+err 'line 1, col 9: unexpected `Concat` after a statement: each statement stands on its own line'
 == test internal/format/doc_test.go: line 26
 source 'c'
 out
@@ -6328,16 +6323,16 @@ out
 |
 == test internal/format/doc_test.go: line 30
 source 'outer type = %T'
-err 'line 1, col 7: `type` is a keyword (declares a distinct type), so it can\'t name a binding; name it something else, such as `kind`'
+err 'line 1, col 7: unexpected `type` after a statement: each statement stands on its own line'
 == test internal/format/doc_test.go: line 33
 source 'expected left-folded Concat, got right-folded'
 err 'line 1, col 14: unexpected `-` in a `expected` declaration; it is `expected name(params) -> Type `body``, each part after the name optional'
 == test internal/format/doc_test.go: line 39
 source 'Line alt = %q, want %q'
-err 'line 1, col 12: `%` is not an operator: write `Int.remainder(a, b)`, or `Int.modulo(a, b)` for a result that takes the divisor\'s sign'
+err 'line 1, col 6: unexpected `alt` after a statement: each statement stands on its own line'
 == test internal/format/doc_test.go: line 42
 source 'LineOrEmpty alt = %q, want empty string'
-err 'line 1, col 19: `%` is not an operator: write `Int.remainder(a, b)`, or `Int.modulo(a, b)` for a result that takes the divisor\'s sign'
+err 'line 1, col 13: unexpected `alt` after a statement: each statement stands on its own line'
 == test internal/format/embed_test.go: line 8
 source
 |/// The site.
@@ -6432,7 +6427,8 @@ source
 |        begin
 |            begin end
 |        end
-|    end test ""
+|    end
+|    test ""
 |                assert
 |            end
 |end
@@ -6459,7 +6455,8 @@ source
 |            defer f()
 | 1
 |        end
-|    end test ""
+|    end
+|    test ""
 |     assert
 | end
 |end
@@ -6507,7 +6504,7 @@ source
 |
 == test internal/format/empty_inner_block_test.go: line 29
 source 'lambda with a parameter, empty block'
-err 'line 1, col 13: expected an application field such as `MyApp.logger` after `with`'
+err 'line 1, col 8: unexpected `with` after a statement: each statement stands on its own line'
 == test internal/format/empty_inner_block_test.go: line 30
 source
 |fn f()
@@ -6575,7 +6572,8 @@ source
 |group "g"
 |    clock begin
 |        begin end
-|    end test ""
+|    end
+|    test ""
 |            assert
 |        end
 |end
@@ -6613,7 +6611,8 @@ source
 |group "g"
 |    boot begin
 |        begin end
-|    end test ""
+|    end
+|    test ""
 |            assert
 |        end
 |end
@@ -6767,7 +6766,7 @@ source
 |
 == test internal/format/end_bodies_test.go: line 21
 source 'an if at a pipe\'s head goes in parentheses when inline'
-err 'line 1, col 10: expected `then` after the `if` condition'
+err 'line 1, col 4: unexpected `if` after a statement: each statement stands on its own line'
 == test internal/format/end_bodies_test.go: line 22
 source
 |fn f(c: Bool) -> Int
@@ -6791,7 +6790,7 @@ source
 |
 == test internal/format/end_bodies_test.go: line 26
 source 'an if stage that a stage follows is in block form'
-err 'line 1, col 13: expected `then` after the `if` condition'
+err 'line 1, col 4: unexpected `if` after a statement: each statement stands on its own line'
 == test internal/format/end_bodies_test.go: line 27
 source
 |fn f(c: Bool) -> Int
@@ -7016,11 +7015,7 @@ source
 |
 == test internal/format/end_bodies_test.go: line 61
 source 'an import block'
-out
-|an
-|
-|import block
-|
+err 'line 1, col 4: unexpected `import` after a statement: each statement stands on its own line'
 == test internal/format/end_bodies_test.go: line 62
 source
 |import
@@ -7504,7 +7499,7 @@ source
 |
 == test internal/format/end_value_layout_test.go: line 292
 source 'one-line if'
-err 'line 1, col 12: unexpected the end of the file'
+err 'line 1, col 10: unexpected `if` after a statement: each statement stands on its own line'
 == test internal/format/end_value_layout_test.go: line 292
 source
 |fn f(is_dir: Bool) -> Kind
@@ -7514,11 +7509,7 @@ source
 |
 == test internal/format/end_value_layout_test.go: line 293
 source 'one-line lambda'
-out
-|one - line
-|
-|lambda
-|
+err 'line 1, col 10: unexpected `lambda` after a statement: each statement stands on its own line'
 == test internal/format/end_value_layout_test.go: line 293
 source
 |fn f() -> Int
@@ -7528,7 +7519,7 @@ source
 |
 == test internal/format/end_value_layout_test.go: line 294
 source 'one-line field if'
-err 'line 1, col 18: unexpected the end of the file'
+err 'line 1, col 10: unexpected `field` after a statement: each statement stands on its own line'
 == test internal/format/end_value_layout_test.go: line 294
 source
 |fn f(a: Bool) -> Box
@@ -7537,11 +7528,7 @@ source
 |
 == test internal/format/end_value_layout_test.go: line 295
 source 'one-line default'
-out
-|one - line
-|
-|default
-|
+err 'line 1, col 10: unexpected `default` after a statement: each statement stands on its own line'
 == test internal/format/end_value_layout_test.go: line 295
 source
 |struct Game
@@ -7591,7 +7578,7 @@ source
 |
 == test internal/format/end_value_layout_test.go: line 299
 source 'lambda with a struct body'
-err 'line 1, col 13: expected an application field such as `MyApp.logger` after `with`'
+err 'line 1, col 8: unexpected `with` after a statement: each statement stands on its own line'
 == test internal/format/end_value_layout_test.go: line 299
 source
 |fn f() -> Int
@@ -7620,7 +7607,7 @@ source
 |
 == test internal/format/end_value_layout_test.go: line 301
 source 'empty case'
-err 'line 1, col 7: expected `end` to close the `case`'
+err 'line 1, col 7: unexpected `case` after a statement: each statement stands on its own line'
 == test internal/format/end_value_layout_test.go: line 301
 source
 |fn f(y: Int) -> Int
@@ -8028,7 +8015,7 @@ source
 |
 == test internal/format/enum_payload_comment_test.go: line 64
 source 'a struct-shaped variant'
-err 'line 1, col 1: expected type name after \'struct\''
+err 'line 1, col 3: unexpected `struct` after a statement: each statement stands on its own line'
 == test internal/format/enum_payload_comment_test.go: line 65
 source
 |enum E
@@ -8531,7 +8518,7 @@ source 'written broken after the bracket, too wide'
 err 'line 1, col 16: unexpected `after` in a `written` declaration; it is `written name(params) -> Type `body``, each part after the name optional'
 == test internal/format/fill_list_test.go: line 211
 source 'vector and set written broken after the bracket'
-err 'line 1, col 31: unexpected `after` in a `written` declaration; it is `written name(params) -> Type `body``, each part after the name optional'
+err 'line 1, col 16: unexpected `written` after a statement: each statement stands on its own line'
 == test internal/format/fill_list_test.go: line 212
 source
 |fn main()
@@ -8735,11 +8722,7 @@ source
 err 'line 1, col 11: unexpected `,`'
 == test internal/format/fill_list_test.go: line 297
 source 'multi-line string'
-out
-|multi - line
-|
-|string
-|
+err 'line 1, col 12: unexpected `string` after a statement: each statement stands on its own line'
 == test internal/format/fill_list_test.go: line 298
 source
 |, """
@@ -9032,7 +9015,7 @@ out
 |
 == test internal/format/format_export_test.go: line 43
 source 'NOMI_FORMAT_EXPORT names no directory'
-err 'line 1, col 29: unexpected `directory` in a `names` declaration; it is `names name(params) -> Type `body``, each part after the name optional'
+err 'line 1, col 20: unexpected `names` after a statement: each statement stands on its own line'
 == test internal/format/format_export_test.go: line 56
 source '.src'
 err 'line 1, col 1: Nomi has no `.src` shorthand: to read a field in a function, write a lambda such as `fn x -> x.src`'
@@ -9724,7 +9707,7 @@ out
 |
 == test internal/format/format_test.go: line 120
 source 'expected -1_000 preserved, got %q'
-err 'line 1, col 26: unexpected `,`'
+err 'line 1, col 17: unexpected `preserved` after a statement: each statement stands on its own line'
 == test internal/format/format_test.go: line 122
 source '-3.5'
 out
@@ -9732,7 +9715,7 @@ out
 |
 == test internal/format/format_test.go: line 123
 source 'expected -3.5 preserved, got %q'
-err 'line 1, col 24: unexpected `,`'
+err 'line 1, col 15: unexpected `preserved` after a statement: each statement stands on its own line'
 == test internal/format/format_test.go: line 128
 source '"hello"'
 out
@@ -10395,7 +10378,7 @@ err 'line 1, col 5: expected `end` to close an `if` branch'
 source
 |expected `x = if cond {` (no break after =), got:
 |%s
-err 'line 1, col 30: expected \',\' or \')\' in argument list'
+err 'line 1, col 10: unexpected a string after a statement: each statement stands on its own line'
 == test internal/format/format_test.go: line 689
 source
 |result = if Some(name)=option_name then name else "none"
@@ -11933,7 +11916,7 @@ source
 source
 |    setup begin
 |
-err 'line 1, col 11: expected `end` to close a `begin` block'
+err 'line 1, col 11: unexpected `begin` after a statement: each statement stands on its own line'
 == test internal/format/format_test.go: line 2120
 source
 |
@@ -12362,7 +12345,7 @@ err 'line 1, col 1: expected `end` to close an `if` branch'
 source
 |expected if with a case body to break, got:
 |%s
-err 'line 1, col 13: unexpected `with`'
+err 'line 1, col 10: unexpected `if` after a statement: each statement stands on its own line'
 == test internal/format/format_test.go: line 2496
 source
 |x = if c then
@@ -12970,7 +12953,7 @@ source
 |round-trip failed:
 | got: %q
 |want: %q
-err 'line 2, col 5: expected `=` after binding name (after type annotation), got `:`'
+err 'line 1, col 12: unexpected `failed` after a statement: each statement stands on its own line'
 == test internal/format/format_test.go: line 3198
 source 'x = "cost: .{n} ##"'
 out
@@ -12994,7 +12977,7 @@ source 'decoded %q'
 err 'line 1, col 9: `%` is not an operator: write `Int.remainder(a, b)`, or `Int.modulo(a, b)` for a result that takes the divisor\'s sign'
 == test internal/format/format_test.go: line 3254
 source 'no STRING_LITERAL token in %q'
-err 'line 1, col 28: `%` is not an operator: write `Int.remainder(a, b)`, or `Int.modulo(a, b)` for a result that takes the divisor\'s sign'
+err 'line 1, col 4: unexpected `STRING_LITERAL` after a statement: each statement stands on its own line'
 == test internal/format/format_test.go: line 3265
 source 'x = "a\u{200d}b"\n'
 out
@@ -13383,11 +13366,7 @@ source
 |
 == test internal/format/format_test.go: line 3649
 source 'top-level binding'
-out
-|top - level
-|
-|binding
-|
+err 'line 1, col 11: unexpected `binding` after a statement: each statement stands on its own line'
 == test internal/format/format_test.go: line 3650
 source
 |q = """
@@ -13839,7 +13818,7 @@ source
 |call-arg triple-quoted layout mismatch:
 | want: %q
 |  got: %q
-err 'line 1, col 39: unexpected `:` in a `layout` declaration; it is `layout name(params) -> Type `body``, each part after the name optional'
+err 'line 1, col 10: unexpected `triple` after a statement: each statement stands on its own line'
 == test internal/format/format_test.go: line 3922
 source
 |    greeting = """
@@ -13873,7 +13852,7 @@ source
 |call-arg interp triple-quoted layout mismatch:
 | want: %q
 |  got: %q
-err 'line 1, col 23: unexpected `-` in a `interp` declaration; it is `interp name(params) -> Type `body``, each part after the name optional'
+err 'line 1, col 10: unexpected `interp` after a statement: each statement stands on its own line'
 == test internal/format/format_test.go: line 3968
 source
 |    p = Project{
@@ -13947,7 +13926,7 @@ source
 |
 == test internal/format/format_test.go: line 4002
 source 'expected try x in output, got %q'
-err 'line 1, col 25: unexpected `,`'
+err 'line 1, col 10: unexpected `try` after a statement: each statement stands on its own line'
 == test internal/format/format_test.go: line 4007
 source
 |x = try safe_div(10, 2)
@@ -13973,7 +13952,7 @@ source
 |  x
 |}
 |
-err 'line 1, col 21: expected `,` or `}` after the field `x`'
+err 'line 1, col 17: unexpected `{` after a statement: each statement stands on its own line'
 == test internal/format/format_test.go: line 4042
 source 'break'
 out
@@ -13981,7 +13960,7 @@ out
 |
 == test internal/format/format_test.go: line 4043
 source 'expected break in output, got %q'
-err 'line 1, col 16: `in` needs an operand before it'
+err 'line 1, col 10: unexpected `break` after a statement: each statement stands on its own line'
 == test internal/format/format_test.go: line 4049
 source
 |loop { n = 5 ->
@@ -13989,7 +13968,7 @@ source
 |  n - 1
 |}
 |
-err 'line 1, col 10: expected `,` or `}` after the field `n`'
+err 'line 1, col 6: unexpected `{` after a statement: each statement stands on its own line'
 == test internal/format/format_test.go: line 4055
 source 'break n'
 out
@@ -14005,7 +13984,7 @@ source
 |  total + x
 |}
 |
-err 'line 1, col 31: expected `,` or `}` after the field `total`'
+err 'line 1, col 23: unexpected `{` after a statement: each statement stands on its own line'
 == test internal/format/format_test.go: line 4067
 source 'continue'
 out
@@ -14013,7 +13992,7 @@ out
 |
 == test internal/format/format_test.go: line 4068
 source 'expected continue in output, got %q'
-err 'line 1, col 19: `in` needs an operand before it'
+err 'line 1, col 10: unexpected `continue` after a statement: each statement stands on its own line'
 == test internal/format/format_test.go: line 4075
 source
 |x = Range{start: 0, stop: Some(10), inclusive: False}
@@ -14023,7 +14002,7 @@ source 'slash output for stdlib path'
 err 'line 1, col 14: unexpected `for` in a `slash` declaration; it is `slash name(params) -> Type `body``, each part after the name optional'
 == test internal/format/format_test.go: line 4096
 source 'drill-through type stays dot'
-err 'line 1, col 15: expected `end` to close type `stays`: a type declaration ends with `end`, on its header\'s line when its body is empty (`type stays dot end`)'
+err 'line 1, col 15: unexpected `type` after a statement: each statement stands on its own line'
 == test internal/format/format_test.go: line 4096
 source
 |import std::option.Option.{Some, None}
@@ -14470,7 +14449,7 @@ err 'line 1, col 17: unexpected `->`'
 source
 |call-form map pattern not preserved, got:
 |%s
-err 'line 1, col 23: unexpected `not` in a `map` declaration; it is `map name(params) -> Type `body``, each part after the name optional'
+err 'line 1, col 11: unexpected `map` after a statement: each statement stands on its own line'
 == test internal/format/format_test.go: line 4341
 source
 |non-idempotent.
@@ -14547,7 +14526,7 @@ source
 |  n - 1
 |}
 |
-err 'line 1, col 14: expected `,` or `}` after the field `n`'
+err 'line 1, col 10: unexpected `{` after a statement: each statement stands on its own line'
 == test internal/format/format_test.go: line 4454
 source
 |f = { x ->
@@ -14591,7 +14570,7 @@ err 'line 1, col 1: unexpected `|>`'
 source
 |mid-pipe comment lost, got:
 |%s
-err 'line 1, col 22: unexpected `,` in a `comment` declaration; it is `comment name(params) -> Type `body``, each part after the name optional'
+err 'line 1, col 10: unexpected `comment` after a statement: each statement stands on its own line'
 == test internal/format/format_test.go: line 4514
 source
 |fn f()
@@ -14656,7 +14635,7 @@ err 'line 1, col 1: unexpected `where`'
 source
 |expected `where T: Showable` to round-trip, got:
 |%s
-err 'line 1, col 38: unexpected `-` in a `to` declaration; it is `to name(params) -> Type `body``, each part after the name optional'
+err 'line 1, col 10: unexpected a string after a statement: each statement stands on its own line'
 == test internal/format/format_test.go: line 4550
 source
 |interface Showable { show(value: self): String }
@@ -14671,7 +14650,7 @@ err 'line 1, col 1: unexpected `where`'
 source
 |expected `where T: Showable and Tagged` to round-trip, got:
 |%s
-err 'line 1, col 49: unexpected `-` in a `to` declaration; it is `to name(params) -> Type `body``, each part after the name optional'
+err 'line 1, col 10: unexpected a string after a statement: each statement stands on its own line'
 == test internal/format/format_test.go: line 4561
 source
 |interface Showable { show(value: self): String }
@@ -14688,7 +14667,7 @@ out
 source
 |expected `typealias ShowAndTag Showable and Tagged` to round-trip, got:
 |%s
-err 'line 1, col 61: unexpected `-` in a `to` declaration; it is `to name(params) -> Type `body``, each part after the name optional'
+err 'line 1, col 10: unexpected a string after a statement: each statement stands on its own line'
 == test internal/format/format_test.go: line 4572
 source
 |typealias Name String
@@ -14829,7 +14808,7 @@ out
 source
 |block must not collapse to a single line, got:
 |%s
-err 'line 1, col 12: `not` binds looser than comparisons and arithmetic, so it cannot be their operand'
+err 'line 1, col 7: unexpected `must` after a statement: each statement stands on its own line'
 == test internal/format/format_test.go: line 4681
 source
 |import
@@ -14997,7 +14976,7 @@ source
 |
 == test internal/format/format_test.go: line 4803
 source 'Format error: %v'
-err 'line 1, col 15: expected type name, got `%`'
+err 'line 1, col 8: unexpected `error` after a statement: each statement stands on its own line'
 == test internal/format/format_test.go: line 4811
 source
 |import std::io
@@ -15244,7 +15223,7 @@ err 'line 1, col 5: expected \'(\' after function name'
 source
 |expected `pub fn foo` in output, got:
 |%s
-err 'line 1, col 32: unexpected `,`'
+err 'line 1, col 10: unexpected a string after a statement: each statement stands on its own line'
 == test internal/format/format_test.go: line 4983
 source
 |pub struct User
@@ -15258,7 +15237,7 @@ err 'line 1, col 12: expected `end` to close the struct'
 source
 |expected `pub struct User` in output, got:
 |%s
-err 'line 1, col 37: unexpected `,`'
+err 'line 1, col 10: unexpected a string after a statement: each statement stands on its own line'
 == test internal/format/format_test.go: line 4991
 source
 |pub enum Color { Red | Blue }
@@ -15271,7 +15250,7 @@ err 'line 1, col 10: expected `end` to close the enum'
 source
 |expected `pub enum Color` in output, got:
 |%s
-err 'line 1, col 36: unexpected `,`'
+err 'line 1, col 10: unexpected a string after a statement: each statement stands on its own line'
 == test internal/format/format_test.go: line 5001
 source 'pub type UserId Int end'
 out
@@ -15281,7 +15260,7 @@ out
 source
 |expected `pub type UserId Int` in output, got:
 |%s
-err 'line 1, col 41: unexpected `,`'
+err 'line 1, col 10: unexpected a string after a statement: each statement stands on its own line'
 == test internal/format/format_test.go: line 5007
 source
 |pub interface Display
@@ -15295,7 +15274,7 @@ err 'line 1, col 5: expected `end` to close the interface'
 source
 |expected `pub interface Display` in output, got:
 |%s
-err 'line 1, col 43: unexpected `,`'
+err 'line 1, col 10: unexpected a string after a statement: each statement stands on its own line'
 == test internal/format/format_test.go: line 5015
 source
 |pub typealias Id String
@@ -15309,7 +15288,7 @@ out
 source
 |expected `pub typealias Id String` in output, got:
 |%s
-err 'line 1, col 45: unexpected `,`'
+err 'line 1, col 10: unexpected a string after a statement: each statement stands on its own line'
 == test internal/format/format_test.go: line 5023
 source
 |pub once max_retries: Int = 3
@@ -15321,7 +15300,7 @@ err 'line 1, col 5: expected \'=\' after \'once\' name'
 source
 |expected `pub once max_retries` in output, got:
 |%s
-err 'line 1, col 42: unexpected `,`'
+err 'line 1, col 10: unexpected a string after a statement: each statement stands on its own line'
 == test internal/format/format_test.go: line 5031
 source
 |pub host fn println(value: String)
@@ -15333,7 +15312,7 @@ err 'line 1, col 13: expected \'(\' after function name'
 source
 |expected `pub host fn println` in output, got:
 |%s
-err 'line 1, col 41: unexpected `,`'
+err 'line 1, col 10: unexpected a string after a statement: each statement stands on its own line'
 == test internal/format/format_test.go: line 5039
 source
 |pub host type Regex end
@@ -15347,7 +15326,7 @@ out
 source
 |expected `pub host type Regex` in output, got:
 |%s
-err 'line 1, col 41: unexpected `,`'
+err 'line 1, col 10: unexpected a string after a statement: each statement stands on its own line'
 == test internal/format/format_test.go: line 5047
 source
 |pub opaque type UserId Int end
@@ -15361,7 +15340,7 @@ out
 source
 |expected `pub opaque type UserId` in output, got:
 |%s
-err 'line 1, col 44: unexpected `,`'
+err 'line 1, col 10: unexpected a string after a statement: each statement stands on its own line'
 == test internal/format/format_test.go: line 5056
 source
 |opaque type UserId Int end
@@ -15375,7 +15354,7 @@ out
 source
 |expected `opaque type UserId` in output, got:
 |%s
-err 'line 1, col 40: unexpected `,`'
+err 'line 1, col 10: unexpected a string after a statement: each statement stands on its own line'
 == test internal/format/format_test.go: line 5061
 source 'pub opaque'
 err 'line 1, col 1: \'pub opaque\' must be followed by \'struct\', \'enum\', or \'type\''
@@ -15383,7 +15362,7 @@ err 'line 1, col 1: \'pub opaque\' must be followed by \'struct\', \'enum\', or 
 source
 |did not expect `pub opaque` in output, got:
 |%s
-err 'line 1, col 38: unexpected `,`'
+err 'line 1, col 5: unexpected `not` after a statement: each statement stands on its own line'
 == test internal/format/format_test.go: line 5070
 source
 |pub opaque struct Foo
@@ -15397,7 +15376,7 @@ err 'line 1, col 19: expected `end` to close the struct'
 source
 |expected `pub opaque struct Foo` in output, got:
 |%s
-err 'line 1, col 43: unexpected `,`'
+err 'line 1, col 10: unexpected a string after a statement: each statement stands on its own line'
 == test internal/format/format_test.go: line 5078
 source
 |pub opaque enum Color { Red | Blue }
@@ -15410,7 +15389,7 @@ err 'line 1, col 17: expected `end` to close the enum'
 source
 |expected `pub opaque enum Color` in output, got:
 |%s
-err 'line 1, col 43: unexpected `,`'
+err 'line 1, col 10: unexpected a string after a statement: each statement stands on its own line'
 == test internal/format/format_test.go: line 5086
 source
 |opaque struct Foo
@@ -15424,7 +15403,7 @@ err 'line 1, col 15: expected `end` to close the struct'
 source
 |expected `opaque struct Foo` in output, got:
 |%s
-err 'line 1, col 39: unexpected `,`'
+err 'line 1, col 10: unexpected a string after a statement: each statement stands on its own line'
 == test internal/format/format_test.go: line 5091
 source 'pub '
 err 'line 1, col 1: expected \'fn\', \'struct\', \'enum\', \'type\', \'opaque\', \'interface\', \'typealias\', \'once\', or \'host\' after \'pub\''
@@ -15432,7 +15411,7 @@ err 'line 1, col 1: expected \'fn\', \'struct\', \'enum\', \'type\', \'opaque\',
 source
 |did not expect `pub ` in output, got:
 |%s
-err 'line 1, col 32: unexpected `,`'
+err 'line 1, col 5: unexpected `not` after a statement: each statement stands on its own line'
 == test internal/format/format_test.go: line 5100
 source
 |type Tagged (String, {name: String, age: Int})
@@ -15594,7 +15573,7 @@ source
 |%s
 |want:
 |%s
-err 'line 1, col 23: unexpected `unexpectedly` in a `pattern` declaration; it is `pattern name(params) -> Type `body``, each part after the name optional'
+err 'line 1, col 9: unexpected `pattern` after a statement: each statement stands on its own line'
 == test internal/format/format_test.go: line 5259
 source
 |fn main()
@@ -15611,7 +15590,7 @@ source
 |%s
 |want:
 |%s
-err 'line 1, col 23: unexpected `unexpectedly` in a `pattern` declaration; it is `pattern name(params) -> Type `body``, each part after the name optional'
+err 'line 1, col 9: unexpected `pattern` after a statement: each statement stands on its own line'
 == test internal/format/format_test.go: line 5276
 source
 |fn extract(x: Option<JV>) -> Option<String>
@@ -15714,7 +15693,7 @@ source
 |depth-2 over-width pattern did not break.
 |got:
 |%s
-err 'line 1, col 32: unexpected `not` in a `pattern` declaration; it is `pattern name(params) -> Type `body``, each part after the name optional'
+err 'line 1, col 9: unexpected `over` after a statement: each statement stands on its own line'
 == test internal/format/format_test.go: line 5344
 source
 |fn main()
@@ -15755,7 +15734,7 @@ source
 |depth-3 nested map literal did not break.
 |got:
 |%s
-err 'line 1, col 20: unexpected `literal` in a `nested` declaration; it is `nested name(params) -> Type `body``, each part after the name optional'
+err 'line 1, col 9: unexpected `nested` after a statement: each statement stands on its own line'
 == test internal/format/format_test.go: line 5374
 source
 |fn main()
@@ -15861,10 +15840,10 @@ out
 |
 == test internal/format/format_test.go: line 5420
 source 'first Format errored: %v'
-err 'line 1, col 23: expected type name, got `%`'
+err 'line 1, col 7: unexpected `Format` after a statement: each statement stands on its own line'
 == test internal/format/format_test.go: line 5424
 source 'second Format errored: %v'
-err 'line 1, col 24: expected type name, got `%`'
+err 'line 1, col 8: unexpected `Format` after a statement: each statement stands on its own line'
 == test internal/format/format_test.go: line 5427
 source
 |non-idempotent compound-pattern format.
@@ -15872,7 +15851,7 @@ source
 |%s
 |--- twice ---
 |%s
-err 'line 1, col 39: expected field name after \'.\''
+err 'line 1, col 16: unexpected `compound` after a statement: each statement stands on its own line'
 == test internal/format/format_test.go: line 5440
 source
 |import std::io
@@ -16097,7 +16076,7 @@ source
 |%q
 |want:
 |%q
-err 'line 1, col 29: unexpected `or` in a `comment` declaration; it is `comment name(params) -> Type `body``, each part after the name optional'
+err 'line 1, col 13: unexpected `comment` after a statement: each statement stands on its own line'
 == test internal/format/format_test.go: line 5824
 source
 |pub enum Color
@@ -16114,7 +16093,7 @@ source
 |%q
 |want:
 |%q
-err 'line 1, col 31: unexpected `or` in a `comment` declaration; it is `comment name(params) -> Type `body``, each part after the name optional'
+err 'line 1, col 15: unexpected `comment` after a statement: each statement stands on its own line'
 == test internal/format/format_test.go: line 5845
 source
 |pub interface Speech
@@ -16130,7 +16109,7 @@ source
 |%q
 |want:
 |%q
-err 'line 1, col 30: unexpected `or` in a `comment` declaration; it is `comment name(params) -> Type `body``, each part after the name optional'
+err 'line 1, col 14: unexpected `comment` after a statement: each statement stands on its own line'
 == test internal/format/format_test.go: line 5865
 source
 |fn greet(p: {
@@ -16395,7 +16374,7 @@ err 'line 1, col 19: unexpected the end of the file'
 source
 |multi-arg turbofish not preserved; got:
 |%s
-err 'line 2, col 1: expected type name, got `%`'
+err 'line 1, col 11: unexpected `turbofish` after a statement: each statement stands on its own line'
 == test internal/format/format_type_body_items_test.go: line 8
 source
 |pub struct Box<T>
@@ -16890,7 +16869,7 @@ source
 err 'line 1, col 14: unexpected `changed` in a `first` declaration; it is `first name(params) -> Type `body``, each part after the name optional'
 == test internal/format/format_type_body_test.go: line 414
 source 'second Format error: %v'
-err 'line 1, col 22: expected type name, got `%`'
+err 'line 1, col 8: unexpected `Format` after a statement: each statement stands on its own line'
 == test internal/format/format_type_body_test.go: line 417
 source
 |second format was not idempotent:
@@ -17089,7 +17068,7 @@ source
 |
 == test internal/format/format_with_test.go: line 116
 source 'second Format: %v'
-err 'line 1, col 14: unexpected `:`'
+err 'line 1, col 8: unexpected `Format` after a statement: each statement stands on its own line'
 == test internal/format/group_without_name_test.go: line 12
 source
 |group
@@ -17103,18 +17082,18 @@ err 'line 1, col 1: a `group` needs a name; name the group for what its tests sh
 source
 |Format accepted a group without a name; output:
 |%s
-err 'line 1, col 19: unexpected `group` in a `accepted` declaration; it is `accepted name(params) -> Type `body``, each part after the name optional'
+err 'line 1, col 8: unexpected `accepted` after a statement: each statement stands on its own line'
 == test internal/format/group_without_name_test.go: line 17
 source 'a `group` needs a name'
-err 'line 1, col 19: unexpected `name` in a `needs` declaration; it is `needs name(params) -> Type `body``, each part after the name optional'
+err 'line 1, col 3: unexpected a string after a statement: each statement stands on its own line'
 == test internal/format/group_without_name_test.go: line 18
 source 'Format error = %v, want the missing-name error'
-err 'line 1, col 16: `%` is not an operator: write `Int.remainder(a, b)`, or `Int.modulo(a, b)` for a result that takes the divisor\'s sign'
+err 'line 1, col 8: unexpected `error` after a statement: each statement stands on its own line'
 == test internal/format/group_without_name_test.go: line 21
 source
 |Format changed the file:
 |%s
-err 'line 1, col 20: unexpected `file` in a `changed` declaration; it is `changed name(params) -> Type `body``, each part after the name optional'
+err 'line 1, col 8: unexpected `changed` after a statement: each statement stands on its own line'
 == test internal/format/grouped_type_test.go: line 13
 source 'a payload in one pair'
 err 'line 1, col 11: unexpected `in` in a `a` declaration; it is `a name(params) -> Type `body``, each part after the name optional'
@@ -17276,7 +17255,7 @@ source
 |
 == test internal/format/grouped_type_test.go: line 53
 source 'a struct field'
-err 'line 1, col 10: expected `end` to close the struct'
+err 'line 1, col 3: unexpected `struct` after a statement: each statement stands on its own line'
 == test internal/format/grouped_type_test.go: line 54
 source
 |struct B
@@ -17821,7 +17800,7 @@ source
 |
 == test internal/format/header_line_comment_test.go: line 14
 source 'an if'
-err 'line 1, col 6: unexpected the end of the file'
+err 'line 1, col 4: unexpected `if` after a statement: each statement stands on its own line'
 == test internal/format/header_line_comment_test.go: line 15
 source
 |fn f(xs: List<Int>) -> Int
@@ -17858,7 +17837,7 @@ source
 err 'line 1, col 5: expected `end` to close an `if` branch'
 == test internal/format/header_line_comment_test.go: line 33
 source 'an if too wide for one line'
-err 'line 1, col 11: expected `then` after the `if` condition'
+err 'line 1, col 4: unexpected `if` after a statement: each statement stands on its own line'
 == test internal/format/header_line_comment_test.go: line 36
 source
 |    xs]) then some_rather_long_function_name(n, n, n) else some_other_long_function_name(0, 0, 0)
@@ -17942,7 +17921,7 @@ source
 err 'line 1, col 5: unexpected `else`'
 == test internal/format/header_line_comment_test.go: line 109
 source 'an if below a binding\'s ='
-err 'line 1, col 13: expected `then` after the `if` condition'
+err 'line 1, col 4: unexpected `if` after a statement: each statement stands on its own line'
 == test internal/format/header_line_comment_test.go: line 111
 source
 |    x = if Some(n) = g([1, .. // c
@@ -18055,7 +18034,7 @@ source
 err 'line 1, col 14: unexpected `->`'
 == test internal/format/header_line_comment_test.go: line 203
 source 'a case subject'
-err 'line 1, col 3: expected `end` to close the `case`'
+err 'line 1, col 3: unexpected `case` after a statement: each statement stands on its own line'
 == test internal/format/header_line_comment_test.go: line 205
 source
 |    case g([1, .. // c
@@ -18088,7 +18067,7 @@ source
 err 'line 1, col 15: unexpected `->`'
 == test internal/format/header_line_comment_test.go: line 220
 source 'a case subject with no arm'
-err 'line 1, col 16: unexpected `with`: a `case`\'s arms starts on the line after its header and ends at `end`'
+err 'line 1, col 3: unexpected `case` after a statement: each statement stands on its own line'
 == test internal/format/header_line_comment_test.go: line 224
 source
 |        // only
@@ -18108,7 +18087,7 @@ err 'line 1, col 1: expected `end` to close a test\'s body'
 source
 |    subtests [(1, 2), .. // c
 |
-err 'line 2, col 1: unexpected the end of the file'
+err 'line 1, col 14: unexpected `[` after a statement: each statement stands on its own line'
 == test internal/format/header_line_comment_test.go: line 238
 source
 |    more], (a, b), "n"
@@ -18125,10 +18104,10 @@ out
 source
 |    subtests [(1, 2), ..more], (a, b), "n"
 |
-err 'line 1, col 30: unexpected `,`'
+err 'line 1, col 14: unexpected `[` after a statement: each statement stands on its own line'
 == test internal/format/header_line_comment_test.go: line 264
 source 'an if on one line'
-err 'line 1, col 10: expected `then` after the `if` condition'
+err 'line 1, col 4: unexpected `if` after a statement: each statement stands on its own line'
 == test internal/format/header_line_comment_test.go: line 267
 source
 |    xs]) then n else 0
@@ -18946,7 +18925,7 @@ source
 err 'line 1, col 7: unexpected `:`'
 == test internal/format/import_keyword_blank_test.go: line 34
 source 'Format of the formatted text: %v'
-err 'line 1, col 15: unexpected `formatted` in a `of` declaration; it is `of name(params) -> Type `body``, each part after the name optional'
+err 'line 1, col 8: unexpected `of` after a statement: each statement stands on its own line'
 == test internal/format/import_same_module_test.go: line 14
 source 'fuzz input'
 out
@@ -19093,13 +19072,7 @@ source
 |
 == test internal/format/import_same_module_test.go: line 22
 source 'flat self twice'
-out
-|flat
-|
-|self
-|
-|twice
-|
+err 'line 1, col 6: unexpected `self` after a statement: each statement stands on its own line'
 == test internal/format/import_same_module_test.go: line 22
 source
 |import d.{self, A}
@@ -19291,7 +19264,7 @@ source
 |
 == test internal/format/inline_if_pipe_test.go: line 12
 source 'the if in parentheses'
-err 'line 1, col 8: `in` needs an operand before it'
+err 'line 1, col 5: unexpected `if` after a statement: each statement stands on its own line'
 == test internal/format/inline_if_pipe_test.go: line 12
 source
 |x = (if c then a else b) |> f()
@@ -19357,7 +19330,7 @@ source
 |
 == test internal/format/inline_if_pipe_test.go: line 23
 source '50 columns bare and 52 in parentheses'
-err 'line 1, col 17: unexpected `and` in a `columns` declaration; it is `columns name(params) -> Type `body``, each part after the name optional'
+err 'line 1, col 4: unexpected `columns` after a statement: each statement stands on its own line'
 == test internal/format/inline_if_pipe_test.go: line 24
 source
 |x =
@@ -19752,7 +19725,7 @@ out
 |
 == test internal/format/lambda_block_body_test.go: line 25
 source 'a case'
-err 'line 1, col 3: expected `end` to close the `case`'
+err 'line 1, col 3: unexpected `case` after a statement: each statement stands on its own line'
 == test internal/format/lambda_block_body_test.go: line 27
 source
 |    |> Iter.filter(fn x ->
@@ -19887,7 +19860,7 @@ source
 |%s
 |want:
 |%s
-err 'line 1, col 20: unexpected `lambda` in a `collapsed` declaration; it is `collapsed name(params) -> Type `body``, each part after the name optional'
+err 'line 1, col 8: unexpected `collapsed` after a statement: each statement stands on its own line'
 == test internal/format/lambda_block_body_test.go: line 87
 source 'braced on one line'
 err 'line 1, col 11: unexpected `one` in a `braced` declaration; it is `braced name(params) -> Type `body``, each part after the name optional'
@@ -19951,11 +19924,7 @@ source 'the old bare layout'
 err 'line 1, col 9: unexpected `bare` in a `the` declaration; it is `the name(params) -> Type `body``, each part after the name optional'
 == test internal/format/lambda_body_braces_test.go: line 38
 source 'non-last call argument'
-out
-|non - last
-|
-|call argument
-|
+err 'line 1, col 10: unexpected `call` after a statement: each statement stands on its own line'
 == test internal/format/lambda_body_braces_test.go: line 39
 source
 |fn f()
@@ -20269,7 +20238,7 @@ out
 |
 == test internal/format/lambda_body_braces_test.go: line 134
 source 'a case body'
-err 'line 1, col 3: expected `end` to close the `case`'
+err 'line 1, col 3: unexpected `case` after a statement: each statement stands on its own line'
 == test internal/format/lambda_body_braces_test.go: line 135
 source
 |fn f(frags: List<Int>) -> Int
@@ -20316,7 +20285,7 @@ source
 err 'line 1, col 15: unexpected `->`'
 == test internal/format/lambda_body_braces_test.go: line 145
 source 'an if that breaks the loop'
-err 'line 1, col 12: expected `then` after the `if` condition'
+err 'line 1, col 4: unexpected `if` after a statement: each statement stands on its own line'
 == test internal/format/lambda_body_braces_test.go: line 146
 source
 |fn f() -> Int
@@ -21237,7 +21206,7 @@ source
 |%s
 |want:
 |%s
-err 'line 1, col 18: unexpected `lambda` in a `changed` declaration; it is `changed name(params) -> Type `body``, each part after the name optional'
+err 'line 1, col 8: unexpected `changed` after a statement: each statement stands on its own line'
 == test internal/format/lambda_struct_body_test.go: line 12
 source
 |fn f(r: Result<Int, String>) -> Result<Int, Shape>
@@ -21357,7 +21326,7 @@ out
 |
 == test internal/format/layout_test.go: line 50
 source 'Nil should render to empty string'
-err 'line 1, col 19: unexpected `to` in a `should` declaration; it is `should name(params) -> Type `body``, each part after the name optional'
+err 'line 1, col 5: unexpected `should` after a statement: each statement stands on its own line'
 == test internal/format/layout_test.go: line 57
 source '(x)'
 out
@@ -21532,7 +21501,7 @@ source
 |
 == test internal/format/list_comment_test.go: line 105
 source 'anonymous struct'
-err 'line 0, col 1: expected type name after \'struct\''
+err 'line 1, col 11: unexpected `struct` after a statement: each statement stands on its own line'
 == test internal/format/list_comment_test.go: line 105
 source
 |fn main()
@@ -21723,7 +21692,7 @@ source
 |
 == test internal/format/list_comment_test.go: line 232
 source 'anonymous struct pattern'
-err 'line 1, col 18: expected `end` to close the struct'
+err 'line 1, col 11: unexpected `struct` after a statement: each statement stands on its own line'
 == test internal/format/list_comment_test.go: line 232
 source
 |fn main()
@@ -21787,7 +21756,7 @@ source
 |
 == test internal/format/list_comment_test.go: line 276
 source 'tuple type'
-err 'line 0, col 1: expected type name after \'type\''
+err 'line 1, col 7: unexpected `type` after a statement: each statement stands on its own line'
 == test internal/format/list_comment_test.go: line 276
 source
 |fn main()
@@ -22294,7 +22263,7 @@ source
 |
 == test internal/format/list_comment_test.go: line 470
 source 'an interface function\'s parameters'
-err 'line 1, col 22: unexpected an unterminated codepoint literal: an interface\'s functions starts on the line after its header and ends at `end`'
+err 'line 1, col 4: unexpected `interface` after a statement: each statement stands on its own line'
 == test internal/format/list_comment_test.go: line 471
 source
 |interface Greeter
@@ -22393,7 +22362,7 @@ source
 |
 == test internal/format/list_comment_test.go: line 486
 source 'a struct pattern in a case arm'
-err 'line 1, col 18: unexpected `in`: a struct\'s body starts on the line after its header and ends at `end`'
+err 'line 1, col 3: unexpected `struct` after a statement: each statement stands on its own line'
 == test internal/format/list_comment_test.go: line 487
 source
 |fn area(s: Shape) -> Int
@@ -23487,7 +23456,7 @@ source
 err 'line 1, col 10: unexpected `,`'
 == test internal/format/open_element_blank_test.go: line 171
 source 'a struct literal\'s field with a comment'
-err 'line 1, col 17: unexpected an unterminated codepoint literal: a struct\'s body starts on the line after its header and ends at `end`'
+err 'line 1, col 3: unexpected `struct` after a statement: each statement stands on its own line'
 == test internal/format/open_element_blank_test.go: line 173
 source
 |    p = Point{
@@ -23961,7 +23930,7 @@ out
 |
 == test internal/format/operator_line_comment_test.go: line 25
 source 'an if\'s condition'
-err 'line 1, col 6: unterminated codepoint literal; close it with \''
+err 'line 1, col 4: unexpected `if` after a statement: each statement stands on its own line'
 == test internal/format/operator_line_comment_test.go: line 25
 source
 |if o // c
@@ -25229,7 +25198,7 @@ out
 |
 == test internal/format/pattern_paren_comment_test.go: line 13
 source 'a case arm, which stays in its neighbors\' alignment'
-err 'line 1, col 11: unexpected `,`: a `case`\'s arms starts on the line after its header and ends at `end`'
+err 'line 1, col 3: unexpected `case` after a statement: each statement stands on its own line'
 == test internal/format/pattern_paren_comment_test.go: line 14
 source
 |fn f(found: Option<Int>) -> Int
@@ -25273,7 +25242,7 @@ source
 err 'line 1, col 17: unexpected `->`'
 == test internal/format/pattern_paren_comment_test.go: line 32
 source 'a case arm, the comment after the pattern'
-err 'line 1, col 11: unexpected `,`: a `case`\'s arms starts on the line after its header and ends at `end`'
+err 'line 1, col 3: unexpected `case` after a statement: each statement stands on its own line'
 == test internal/format/pattern_paren_comment_test.go: line 36
 source
 |        (Some(n) // c
@@ -25281,7 +25250,7 @@ source
 err 'line 2, col 1: expected \')\' after expression'
 == test internal/format/pattern_paren_comment_test.go: line 49
 source 'a case arm whose body is below'
-err 'line 1, col 12: unexpected `whose`: a `case`\'s arms starts on the line after its header and ends at `end`'
+err 'line 1, col 3: unexpected `case` after a statement: each statement stands on its own line'
 == test internal/format/pattern_paren_comment_test.go: line 53
 source
 |        ) ->
@@ -25610,11 +25579,7 @@ source
 |
 == test internal/format/pattern_paren_comment_test.go: line 323
 source 'an assert'
-out
-|an
-|
-|assert
-|
+err 'line 1, col 4: unexpected `assert` after a statement: each statement stands on its own line'
 == test internal/format/pattern_paren_comment_test.go: line 325
 source
 |    assert (Some(n) // c
@@ -25782,7 +25747,7 @@ out
 |
 == test internal/format/pattern_paren_comment_test.go: line 443
 source 'a test\'s context pattern'
-err 'line 1, col 3: expected test name string after `test`'
+err 'line 1, col 3: unexpected `test` after a statement: each statement stands on its own line'
 == test internal/format/pattern_paren_comment_test.go: line 444
 source
 |test "x", (ctx // c
@@ -25811,7 +25776,7 @@ err 'line 1, col 12: unexpected `pattern` in a `a` declaration; it is `a name(pa
 source
 |    subtests [(1, 2)], ((a, b) // c
 |
-err 'line 1, col 22: unexpected `,`'
+err 'line 1, col 14: unexpected `[` after a statement: each statement stands on its own line'
 == test internal/format/pattern_paren_comment_test.go: line 457
 source
 |    ), "n"
@@ -25821,7 +25786,7 @@ err 'line 1, col 5: unexpected `)`'
 source
 |    subtests [(1, 2)], (a, b), "n"
 |
-err 'line 1, col 22: unexpected `,`'
+err 'line 1, col 14: unexpected `[` after a statement: each statement stands on its own line'
 == test internal/format/pattern_paren_comment_test.go: line 469
 source 'a piped subtests pattern, above the stage\'s line'
 err 'line 1, col 9: unexpected `subtests` in a `a` declaration; it is `a name(params) -> Type `body``, each part after the name optional'
@@ -25861,7 +25826,7 @@ err 'line 1, col 8: unterminated codepoint literal; close it with \''
 source
 |    subtests [("memory", 1), ("sqlite", 2)], ((store // c
 |
-err 'line 1, col 44: unexpected `,`'
+err 'line 1, col 14: unexpected `[` after a statement: each statement stands on its own line'
 == test internal/format/pattern_paren_comment_test.go: line 489
 source
 |    ), n), store
@@ -25890,7 +25855,7 @@ out
 source
 |    subtests [("memory", 1), ("sqlite", 2)], (store, n), store
 |
-err 'line 1, col 44: unexpected `,`'
+err 'line 1, col 14: unexpected `[` after a statement: each statement stands on its own line'
 == test internal/format/pattern_paren_comment_test.go: line 504
 source
 |        test "t", v
@@ -26891,7 +26856,7 @@ source
 err 'line 1, col 3: unexpected `)`'
 == test internal/format/pattern_paren_comment_test.go: line 1001
 source 'a case in an arm\'s body, above the inner arm'
-err 'line 1, col 8: `in` needs an operand before it'
+err 'line 1, col 3: unexpected `case` after a statement: each statement stands on its own line'
 == test internal/format/pattern_paren_comment_test.go: line 1005
 source
 |            case n
@@ -26931,7 +26896,7 @@ source
 err 'line 1, col 19: unexpected `->`'
 == test internal/format/pattern_paren_comment_test.go: line 1045
 source 'an or pattern after is'
-err 'line 1, col 21: expected a pattern after `is`, as a `case` arm writes one: `x is Some(_)`'
+err 'line 1, col 15: unexpected `after` after a statement: each statement stands on its own line'
 == test internal/format/pattern_paren_comment_test.go: line 1047
 source
 |    o is (
@@ -26951,13 +26916,7 @@ out
 |
 == test internal/format/pattern_paren_comment_test.go: line 1057
 source 'an as pattern that is an alternative'
-out
-|an as pattern
-|
-|that is an
-|
-|alternative
-|
+err 'line 1, col 15: unexpected `that` after a statement: each statement stands on its own line'
 == test internal/format/pattern_paren_comment_test.go: line 1060
 source
 |        (Some(n) as x // c
@@ -27256,7 +27215,7 @@ source
 err 'line 1, col 12: unexpected `is` in a `the` declaration; it is `the name(params) -> Type `body``, each part after the name optional'
 == test internal/format/pipe_case_stage_test.go: line 15
 source 'bare case after a stage'
-err 'line 1, col 17: unexpected `a`: a `case`\'s arms starts on the line after its header and ends at `end`'
+err 'line 1, col 6: unexpected `case` after a statement: each statement stands on its own line'
 == test internal/format/pipe_case_stage_test.go: line 15
 source
 |fn f(x: Int) -> Int
@@ -27274,7 +27233,7 @@ source
 err 'line 1, col 11: unexpected `->`'
 == test internal/format/pipe_case_stage_test.go: line 21
 source 'bare case'
-err 'line 1, col 6: expected `end` to close the `case`'
+err 'line 1, col 6: unexpected `case` after a statement: each statement stands on its own line'
 == test internal/format/pipe_case_stage_test.go: line 22
 source
 |    x |> case
@@ -27308,7 +27267,7 @@ source
 err 'line 1, col 21: expected `end` to close the `case`'
 == test internal/format/pipe_case_stage_test.go: line 47
 source 'bound with a subject stage'
-err 'line 1, col 12: expected an application field such as `MyApp.logger` after `with`'
+err 'line 1, col 7: unexpected `with` after a statement: each statement stands on its own line'
 == test internal/format/pipe_case_stage_test.go: line 48
 source
 |    y = x |> case g()
@@ -27329,7 +27288,7 @@ source
 err 'line 1, col 5: unexpected `|>`'
 == test internal/format/pipe_case_stage_test.go: line 70
 source 'stacked with a subject stage'
-err 'line 1, col 14: expected an application field such as `MyApp.logger` after `with`'
+err 'line 1, col 9: unexpected `with` after a statement: each statement stands on its own line'
 == test internal/format/pipe_case_stage_test.go: line 72
 source
 |    |> case g()
@@ -27362,11 +27321,7 @@ source
 err 'line 1, col 15: unexpected `->`'
 == test internal/format/pipe_case_stage_test.go: line 89
 source 'under assert'
-out
-|under
-|
-|assert
-|
+err 'line 1, col 7: unexpected `assert` after a statement: each statement stands on its own line'
 == test internal/format/pipe_case_stage_test.go: line 90
 source
 |    assert 5
@@ -27442,7 +27397,7 @@ out
 |
 == test internal/format/pipe_case_stage_test.go: line 117
 source 'comments with a subject stage'
-err 'line 1, col 15: expected an application field such as `MyApp.logger` after `with`'
+err 'line 1, col 10: unexpected `with` after a statement: each statement stands on its own line'
 == test internal/format/pipe_case_stage_test.go: line 137
 source
 |                6 -> 1
@@ -27482,7 +27437,7 @@ source '    |> '
 err 'line 1, col 5: unexpected `|>`'
 == test internal/format/pipe_case_stage_test.go: line 199
 source 'bare if after a stage'
-err 'line 1, col 15: expected `then` after the `if` condition'
+err 'line 1, col 6: unexpected `if` after a statement: each statement stands on its own line'
 == test internal/format/pipe_case_stage_test.go: line 200
 source
 |    x |> g() |> if then 1 else 2
@@ -27605,7 +27560,7 @@ source
 |SameMeaning takes these for the same program:
 |%s
 |%s
-err 'line 1, col 25: unexpected `for` in a `takes` declaration; it is `takes name(params) -> Type `body``, each part after the name optional'
+err 'line 1, col 13: unexpected `takes` after a statement: each statement stands on its own line'
 == test internal/format/pipe_dangling_comment_test.go: line 11
 source
 |fn main()
@@ -28194,11 +28149,7 @@ source
 err 'line 1, col 5: unexpected `|>`'
 == test internal/format/pipe_stage_comment_lines_test.go: line 166
 source 'a try stage'
-out
-|a
-|
-|try stage
-|
+err 'line 1, col 3: unexpected `try` after a statement: each statement stands on its own line'
 == test internal/format/pipe_stage_comment_lines_test.go: line 166
 source
 |xs
@@ -28213,7 +28164,7 @@ source '    |> Some()'
 err 'line 1, col 5: unexpected `|>`'
 == test internal/format/pipe_stage_comment_lines_test.go: line 169
 source 'a try then stage'
-err 'line 1, col 3: `try` needs an operand after it: `try parse(text)`'
+err 'line 1, col 3: unexpected `try` after a statement: each statement stands on its own line'
 == test internal/format/pipe_stage_comment_lines_test.go: line 170
 source
 |    |> try then fn v -> List.first(v) // c
@@ -28221,13 +28172,7 @@ source
 err 'line 1, col 5: unexpected `|>`'
 == test internal/format/pipe_stage_comment_lines_test.go: line 172
 source 'a try stage in a binding'
-out
-|a
-|
-|try stage in a
-|
-|binding
-|
+err 'line 1, col 3: unexpected `try` after a statement: each statement stands on its own line'
 == test internal/format/pipe_stage_comment_lines_test.go: line 172
 source
 |ys =
@@ -28243,7 +28188,7 @@ source '        |> Some()'
 err 'line 1, col 9: unexpected `|>`'
 == test internal/format/pipe_stage_end_comment_test.go: line 12
 source 'a case stage'
-err 'line 1, col 3: expected `end` to close the `case`'
+err 'line 1, col 3: unexpected `case` after a statement: each statement stands on its own line'
 == test internal/format/pipe_stage_end_comment_test.go: line 13
 source
 |    x = (y |> case
@@ -28399,7 +28344,7 @@ source
 err 'line 1, col 9: unexpected `|>`'
 == test internal/format/pipe_stage_parens_test.go: line 20
 source 'under try'
-err 'line 1, col 7: `try` needs an operand after it: `try parse(text)`'
+err 'line 1, col 7: unexpected `try` after a statement: each statement stands on its own line'
 == test internal/format/pipe_stage_parens_test.go: line 21
 source
 |    xs = " 4 " |> try (String.to_int())
@@ -28409,7 +28354,7 @@ out
 |
 == test internal/format/pipe_stage_parens_test.go: line 23
 source 'under must'
-err 'line 1, col 7: `must` needs an operand after it: `must parse(text)`'
+err 'line 1, col 7: unexpected `must` after a statement: each statement stands on its own line'
 == test internal/format/pipe_stage_parens_test.go: line 24
 source
 |    xs = " 4 " |> must (String.to_int())
@@ -28419,7 +28364,7 @@ out
 |
 == test internal/format/pipe_stage_parens_test.go: line 38
 source 'before if'
-err 'line 1, col 10: unexpected the end of the file'
+err 'line 1, col 8: unexpected `if` after a statement: each statement stands on its own line'
 == test internal/format/pipe_stage_parens_test.go: line 38
 source
 |fn main()
@@ -28428,7 +28373,7 @@ source
 |
 == test internal/format/pipe_stage_parens_test.go: line 39
 source 'before case'
-err 'line 1, col 8: expected `end` to close the `case`'
+err 'line 1, col 8: unexpected `case` after a statement: each statement stands on its own line'
 == test internal/format/pipe_stage_parens_test.go: line 39
 source
 |fn main()
@@ -28448,7 +28393,7 @@ source
 |
 == test internal/format/pipe_stage_parens_test.go: line 53
 source 'SameMeaning takes `y |> (f())` and `y |> f()` for the same program'
-err 'line 1, col 47: unexpected `for`'
+err 'line 1, col 13: unexpected `takes` after a statement: each statement stands on its own line'
 == test internal/format/pipe_stage_parens_test.go: line 55
 source
 |x = y |> must (f())
@@ -28459,7 +28404,7 @@ source
 |
 == test internal/format/pipe_stage_parens_test.go: line 56
 source 'SameMeaning takes `y |> (f())!` and `y |> f()!` for the same program'
-err 'line 1, col 49: unexpected `for`'
+err 'line 1, col 13: unexpected `takes` after a statement: each statement stands on its own line'
 == test internal/format/postfix_mark_test.go: line 9
 source
 |fn main()
@@ -28589,7 +28534,7 @@ source 'parse error on source (not a formatter bug): %v'
 err 'line 1, col 13: unexpected `on` in a `parse` declaration; it is `parse name(params) -> Type `body``, each part after the name optional'
 == test internal/format/property_test.go: line 96
 source 'Format returned error: %v'
-err 'line 1, col 22: unexpected `:` in a `returned` declaration; it is `returned name(params) -> Type `body``, each part after the name optional'
+err 'line 1, col 8: unexpected `returned` after a statement: each statement stands on its own line'
 == test internal/format/property_test.go: line 99
 source
 |formatting changed program meaning: %v
@@ -29057,11 +29002,7 @@ out
 |
 == test internal/format/render_test.go: line 47
 source 'self first'
-out
-|self
-|
-|first
-|
+err 'line 1, col 6: unexpected `first` after a statement: each statement stands on its own line'
 == test internal/format/render_test.go: line 56
 source 'RenderImports: %v'
 err 'line 1, col 14: unexpected `:`'
@@ -29091,7 +29032,7 @@ source
 |%s
 |second:
 |%s
-err 'line 1, col 29: unexpected `:`'
+err 'line 1, col 15: unexpected `not` after a statement: each statement stands on its own line'
 == test internal/format/render_test.go: line 81
 source
 |fn main()
@@ -29237,7 +29178,7 @@ source
 err 'line 4, col 1: a `#!` line is allowed only as the first line of a file, starting at its first byte'
 == test internal/format/shebang_test.go: line 61
 source 'Format accepted a #! line that is not the first line'
-err 'line 1, col 19: unexpected `#` in a `accepted` declaration; it is `accepted name(params) -> Type `body``, each part after the name optional'
+err 'line 1, col 8: unexpected `accepted` after a statement: each statement stands on its own line'
 == test internal/format/statement_pattern_parens_test.go: line 12
 source
 |fn main()
@@ -29815,7 +29756,7 @@ source
 |
 == test internal/format/statement_spacing_test.go: line 60
 source 'multi-line first and last statements get no blank line at the block\'s edges'
-err 'line 1, col 42: unexpected `no` in a `statements` declaration; it is `statements name(params) -> Type `body``, each part after the name optional'
+err 'line 1, col 12: unexpected `first` after a statement: each statement stands on its own line'
 == test internal/format/statement_spacing_test.go: line 61
 source
 |fn f(x: Int) -> Int
@@ -29867,7 +29808,7 @@ source
 |
 == test internal/format/statement_spacing_test.go: line 91
 source 'one-line statements stay together'
-err 'line 1, col 26: unexpected `together` in a `statements` declaration; it is `statements name(params) -> Type `body``, each part after the name optional'
+err 'line 1, col 10: unexpected `statements` after a statement: each statement stands on its own line'
 == test internal/format/statement_spacing_test.go: line 92
 source
 |fn f() -> Int
@@ -30105,7 +30046,7 @@ source
 |
 == test internal/format/statement_spacing_test.go: line 237
 source 'a test body follows the rule'
-err 'line 1, col 3: expected test name string after `test`'
+err 'line 1, col 3: unexpected `test` after a statement: each statement stands on its own line'
 == test internal/format/statement_spacing_test.go: line 238
 source
 |test "spacing"
@@ -30149,7 +30090,7 @@ source
 |
 == test internal/format/statement_spacing_test.go: line 262
 source 'a test group\'s tests are set apart'
-err 'line 1, col 3: expected test name string after `test`'
+err 'line 1, col 3: unexpected `test` after a statement: each statement stands on its own line'
 == test internal/format/statement_spacing_test.go: line 263
 source
 |group "group"
@@ -30574,10 +30515,10 @@ source
 |%s
 |output:
 |%s
-err 'line 1, col 25: unexpected `after` in a `accepted` declaration; it is `accepted name(params) -> Type `body``, each part after the name optional'
+err 'line 1, col 8: unexpected `accepted` after a statement: each statement stands on its own line'
 == test internal/format/stray_prompt_test.go: line 25
 source '`//!` attached test must start its own line'
-err 'line 1, col 16: expected test name string after `test`'
+err 'line 1, col 7: unexpected `attached` after a statement: each statement stands on its own line'
 == test internal/format/stray_prompt_test.go: line 26
 source 'Format(%q) error = %v, want the stray-prompt error'
 err 'line 1, col 8: `%` is not an operator: write `Int.remainder(a, b)`, or `Int.modulo(a, b)` for a result that takes the divisor\'s sign'
@@ -31140,7 +31081,7 @@ source
 |
 == test internal/format/subtests_header_test.go: line 97
 source 'Format of the output: %v'
-err 'line 1, col 15: unexpected `output` in a `of` declaration; it is `of name(params) -> Type `body``, each part after the name optional'
+err 'line 1, col 8: unexpected `of` after a statement: each statement stands on its own line'
 == test internal/format/subtests_header_test.go: line 100
 source
 |a second format changes it:
@@ -31391,7 +31332,7 @@ source
 |
 == test internal/format/tail_return_test.go: line 31
 source 'a case arm\'s comment stays on the arm'
-err 'line 1, col 11: unterminated codepoint literal; close it with \''
+err 'line 1, col 3: unexpected `case` after a statement: each statement stands on its own line'
 == test internal/format/tail_return_test.go: line 32
 source
 |fn d(x: Option<Int>) -> Int
@@ -31420,7 +31361,7 @@ source
 |
 == test internal/format/tail_return_test.go: line 36
 source 'early return before the tail stays'
-err 'line 1, col 30: unexpected `stays` in a `the` declaration; it is `the name(params) -> Type `body``, each part after the name optional'
+err 'line 1, col 7: unexpected `return` after a statement: each statement stands on its own line'
 == test internal/format/tail_return_test.go: line 37
 source
 |fn e(x: Int) -> Int
@@ -31445,7 +31386,7 @@ source
 |
 == test internal/format/tail_return_test.go: line 41
 source 'lambda and callback tails; break and early return stay'
-err 'line 1, col 34: `and` needs an operand before it'
+err 'line 1, col 21: unexpected `tails` after a statement: each statement stands on its own line'
 == test internal/format/tail_return_test.go: line 42
 source
 |fn f(xs: List<Int>) -> List<Int>
@@ -31481,11 +31422,7 @@ source
 |
 == test internal/format/tail_return_test.go: line 46
 source 'one-statement lambda'
-out
-|one - statement
-|
-|lambda
-|
+err 'line 1, col 15: unexpected `lambda` after a statement: each statement stands on its own line'
 == test internal/format/tail_return_test.go: line 47
 source
 |fn g(xs: List<Int>) -> List<Int>
@@ -31598,7 +31535,7 @@ source
 |
 == test internal/format/tail_return_test.go: line 66
 source 'bare return after a Unit statement goes, recursively'
-err 'line 1, col 40: unexpected `,` in a `statement` declaration; it is `statement name(params) -> Type `body``, each part after the name optional'
+err 'line 1, col 6: unexpected `return` after a statement: each statement stands on its own line'
 == test internal/format/tail_return_test.go: line 67
 source
 |fn j(x: Int)
@@ -31624,7 +31561,7 @@ source
 |
 == test internal/format/tail_return_test.go: line 71
 source 'bare return in an if with no else'
-err 'line 1, col 13: `in` needs an operand before it'
+err 'line 1, col 6: unexpected `return` after a statement: each statement stands on its own line'
 == test internal/format/tail_return_test.go: line 72
 source
 |fn k(x: Int)
@@ -31748,7 +31685,7 @@ source
 |
 == test internal/format/tail_return_test.go: line 96
 source 'value return at a test body\'s end'
-err 'line 1, col 19: expected test name string after `test`'
+err 'line 1, col 7: unexpected `return` after a statement: each statement stands on its own line'
 == test internal/format/tail_return_test.go: line 97
 source
 |test "t"
@@ -31774,7 +31711,7 @@ source
 |
 == test internal/format/tail_return_test.go: line 101
 source 'bare return in a test body\'s tail if'
-err 'line 1, col 13: `in` needs an operand before it'
+err 'line 1, col 6: unexpected `return` after a statement: each statement stands on its own line'
 == test internal/format/tail_return_test.go: line 102
 source
 |test "t"
@@ -31827,13 +31764,7 @@ source
 |
 == test internal/format/tail_return_test.go: line 120
 source 'bare return alone in a body'
-out
-|bare
-|
-|return alone in a
-|
-|body
-|
+err 'line 1, col 6: unexpected `return` after a statement: each statement stands on its own line'
 == test internal/format/tail_return_test.go: line 120
 source
 |fn a()
@@ -31842,13 +31773,7 @@ source
 |
 == test internal/format/tail_return_test.go: line 121
 source 'bare return alone in a branch'
-out
-|bare
-|
-|return alone in a
-|
-|branch
-|
+err 'line 1, col 6: unexpected `return` after a statement: each statement stands on its own line'
 == test internal/format/tail_return_test.go: line 121
 source
 |fn b(x: Int)
@@ -31857,13 +31782,7 @@ source
 |
 == test internal/format/tail_return_test.go: line 122
 source 'bare return after a binding'
-out
-|bare
-|
-|return after
-|
-|a binding
-|
+err 'line 1, col 6: unexpected `return` after a statement: each statement stands on its own line'
 == test internal/format/tail_return_test.go: line 122
 source
 |fn c()
@@ -31873,13 +31792,7 @@ source
 |
 == test internal/format/tail_return_test.go: line 123
 source 'bare return after dbg'
-out
-|bare
-|
-|return after
-|
-|dbg
-|
+err 'line 1, col 6: unexpected `return` after a statement: each statement stands on its own line'
 == test internal/format/tail_return_test.go: line 123
 source
 |fn d()
@@ -31889,15 +31802,7 @@ source
 |
 == test internal/format/tail_return_test.go: line 124
 source 'bare return after a dbg stage'
-out
-|bare
-|
-|return after
-|
-|a
-|
-|dbg stage
-|
+err 'line 1, col 6: unexpected `return` after a statement: each statement stands on its own line'
 == test internal/format/tail_return_test.go: line 124
 source
 |fn e()
@@ -31908,7 +31813,7 @@ source
 |
 == test internal/format/tail_return_test.go: line 125
 source 'bare return with a comment'
-err 'line 1, col 13: unexpected `with`'
+err 'line 1, col 6: unexpected `return` after a statement: each statement stands on its own line'
 == test internal/format/tail_return_test.go: line 125
 source
 |fn f()
@@ -31919,7 +31824,7 @@ source
 |
 == test internal/format/tail_return_test.go: line 126
 source 'bare return as a case arm'
-err 'line 1, col 13: unexpected `as`'
+err 'line 1, col 6: unexpected `return` after a statement: each statement stands on its own line'
 == test internal/format/tail_return_test.go: line 126
 source
 |fn h(x: Int)
@@ -31931,11 +31836,7 @@ source
 |
 == test internal/format/tail_return_test.go: line 127
 source 'concurrent block'
-out
-|(concurrent)
-|
-|block
-|
+err 'line 1, col 12: unexpected `block` after a statement: each statement stands on its own line'
 == test internal/format/tail_return_test.go: line 127
 source
 |fn k() -> Int
@@ -31947,7 +31848,7 @@ source
 |
 == test internal/format/tail_return_test.go: line 128
 source 'value return in a test body\'s tail if'
-err 'line 1, col 14: `in` needs an operand before it'
+err 'line 1, col 7: unexpected `return` after a statement: each statement stands on its own line'
 == test internal/format/tail_return_test.go: line 128
 source
 |test "t"
@@ -31957,7 +31858,7 @@ source
 |
 == test internal/format/tail_return_test.go: line 129
 source 'value return in a test body\'s tail case arm'
-err 'line 1, col 14: `in` needs an operand before it'
+err 'line 1, col 7: unexpected `return` after a statement: each statement stands on its own line'
 == test internal/format/tail_return_test.go: line 129
 source
 |test "t"
@@ -31999,7 +31900,7 @@ source
 |
 == test internal/format/tail_return_test.go: line 132
 source 'not the last statement of a tail if\'s block'
-err 'line 1, col 24: unexpected `of` in a `last` declaration; it is `last name(params) -> Type `body``, each part after the name optional'
+err 'line 1, col 9: unexpected `last` after a statement: each statement stands on its own line'
 == test internal/format/tail_return_test.go: line 132
 source
 |fn m(x: Int) -> Int
@@ -32224,11 +32125,7 @@ source
 |
 == test internal/format/then_stage_layout_test.go: line 18
 source 'block-bodied stage'
-out
-|block - bodied
-|
-|stage
-|
+err 'line 1, col 14: unexpected `stage` after a statement: each statement stands on its own line'
 == test internal/format/then_stage_layout_test.go: line 19
 source
 |fn main() -> Int
@@ -32323,7 +32220,7 @@ source
 |
 == test internal/format/then_stage_layout_test.go: line 34
 source 'a `then?` stage is written against its keyword'
-err 'line 1, col 40: unexpected `keyword` in a `against` declaration; it is `against name(params) -> Type `body``, each part after the name optional'
+err 'line 1, col 3: unexpected a string after a statement: each statement stands on its own line'
 == test internal/format/then_stage_layout_test.go: line 35
 source
 |fn main() -> Option<Int>
@@ -32372,11 +32269,7 @@ source
 |
 == test internal/format/then_stage_layout_test.go: line 67
 source 'pipe in a lambda body'
-out
-|pipe in a
-|
-|lambda body
-|
+err 'line 1, col 11: unexpected `lambda` after a statement: each statement stands on its own line'
 == test internal/format/then_stage_layout_test.go: line 67
 source
 |fn main() -> List<Int>
@@ -32616,7 +32509,7 @@ source
 |
 == test internal/format/trailing_blank_test.go: line 25
 source 'multi-statement if block, trailing blank removed, stays broken'
-err 'line 1, col 25: expected `then` after the `if` condition'
+err 'line 1, col 17: unexpected `if` after a statement: each statement stands on its own line'
 == test internal/format/trailing_blank_test.go: line 26
 source
 |fn h(x: Int)
@@ -32646,7 +32539,7 @@ source
 |
 == test internal/format/trailing_blank_test.go: line 33
 source 'short if/else with trailing blank collapses in one pass'
-err 'line 1, col 9: `/` needs an operand before it'
+err 'line 1, col 7: unexpected `if` after a statement: each statement stands on its own line'
 == test internal/format/trailing_blank_test.go: line 34
 source
 |fn h(x: Int) -> Int
@@ -32674,11 +32567,7 @@ source 'empty block with only blank lines becomes {}'
 err 'line 1, col 13: unexpected `with` in a `empty` declaration; it is `empty name(params) -> Type `body``, each part after the name optional'
 == test internal/format/trailing_blank_test.go: line 43
 source 'between-statement blank preserved'
-out
-|between - statement
-|
-|blank preserved
-|
+err 'line 1, col 19: unexpected `blank` after a statement: each statement stands on its own line'
 == test internal/format/trailing_blank_test.go: line 44
 source
 |fn f()
@@ -32786,11 +32675,7 @@ source
 |
 == test internal/format/trailing_member_comment_test.go: line 17
 source 'own-line after'
-out
-|own - line
-|
-|after
-|
+err 'line 1, col 10: unexpected `after` after a statement: each statement stands on its own line'
 == test internal/format/trailing_member_comment_test.go: line 17
 source
 |enum Op
@@ -34202,10 +34087,16 @@ source
 |    dy: Int end
 |
 |fn step(p: Particle) -> Particle
-|    nx = p.x + p.dx ny = p.y + p.dy ndx = if nx > 1000 or nx < 0 then 0 - p.dx else p.dx ndy = if ny > 1000 or ny < 0 then 0 - p.dy else p.dy Particle{x: nx, y: ny, dx: ndx, dy: ndy} end
+|    nx = p.x + p.dx
+|    ny = p.y + p.dy
+|    ndx = if nx > 1000 or nx < 0 then 0 - p.dx else p.dx
+|    ndy = if ny > 1000 or ny < 0 then 0 - p.dy else p.dy
+|    Particle{x: nx, y: ny, dx: ndx, dy: ndy} end
 |
 |fn main()
-|    start = Particle{x: 1, y: 2, dx: 3, dy: 5} last = Iter.reduce(1..=300000, start, fn p, _i -> step(p)) io.print(last.x + last.y) end
+|    start = Particle{x: 1, y: 2, dx: 3, dy: 5}
+|    last = Iter.reduce(1..=300000, start, fn p, _i -> step(p))
+|    io.print(last.x + last.y) end
 |
 out
 |//# Engine benchmark. 300,000 constructions and field reads of a four-field struct, driven by a range reduce. //# //# One of six programs that `TestEngineBench` (vmhost/engine_bench_test.go) //# loads and runs on the VM. It reports the median load time (front end and //# lowering) and the median run time separately, over five runs each. //# //# Run it with `NOMI_ENGINE_BENCH=1 go test ./vmhost //# -run TestEngineBench -v -count=1`.
@@ -34258,7 +34149,8 @@ source
 |        _ -> Shape.Dot end end
 |
 |fn main()
-|    total = Iter.reduce(0..=299999, 0, fn acc, i -> acc + area(pick(i))) io.print(total) end
+|    total = Iter.reduce(0..=299999, 0, fn acc, i -> acc + area(pick(i)))
+|    io.print(total) end
 |
 out
 |//# Engine benchmark. 300,000 enum constructions and case matches on payload variants. //# //# One of six programs that `TestEngineBench` (vmhost/engine_bench_test.go) //# loads and runs on the VM. It reports the median load time (front end and //# lowering) and the median run time separately, over five runs each. //# //# Run it with `NOMI_ENGINE_BENCH=1 go test ./vmhost //# -run TestEngineBench -v -count=1`.
@@ -34744,10 +34636,16 @@ source
 |import sql.Sql
 |
 |test "a literal with no slots is its own SQL"
-|    query = Sql"SELECT 1" assert query.sql == "SELECT 1" assert query.args == [] end
+|    query = Sql"SELECT 1"
+|    assert query.sql == "SELECT 1"
+|    assert query.args == [] end
 |
 |test "each slot becomes a placeholder and an argument"
-|    name = "Robert'); DROP TABLE notes;--" body = "hi" query = Sql"INSERT INTO notes (title, body) VALUES (${name}, ${body})" assert query.sql == "INSERT INTO notes (title, body) VALUES (?, ?)" assert query.args == [name, body] end
+|    name = "Robert'); DROP TABLE notes;--"
+|    body = "hi"
+|    query = Sql"INSERT INTO notes (title, body) VALUES (${name}, ${body})"
+|    assert query.sql == "INSERT INTO notes (title, body) VALUES (?, ?)"
+|    assert query.args == [name, body] end
 |
 out
 |import sql.Sql
@@ -34895,7 +34793,8 @@ source
 |
 |/// One line of the list: the id, right-aligned, then the item.
 |fn row(item: Item) -> String
-|    id = item |> Item.id() |> Int.to_string() |> pad.pad_left(3, " ") "${id}  ${item}" end
+|    id = item |> Item.id() |> Int.to_string() |> pad.pad_left(3, " ")
+|    "${id}  ${item}" end
 |
 out
 |//# Formats items for printing. Its function carries no modifier, so every //# file in `todo` may call it and no other module may; the `internal/` //# directory only says so to a reader.
@@ -37331,13 +37230,17 @@ source
 |import std::io
 |
 |fn ratio(a: Int, b: Int) -> Int
-|    q = a <<< (Int.abs(b) + 100_000_000_000) q end
+|    q = a <<< (Int.abs(b) + 100_000_000_000)
+|    q end
 |
 |fn count(n: Int, acc: Int) -> Int
 |    if n == 0 then acc else count(n - 1, acc + n) end
 |
 |fn main()
-|    total = count(3, 0) io.print("total ${total}") zero = total - 6 io.print("${ratio(10, zero)}") end
+|    total = count(3, 0)
+|    io.print("total ${total}")
+|    zero = total - 6
+|    io.print("${ratio(10, zero)}") end
 |
 out
 |import std::io
@@ -37640,7 +37543,8 @@ out
 == joined internal/dap/testdata/mainerr.nomi
 source
 |fn main() -> Result<Unit, String>
-|    reason = "boom" Err(reason) end
+|    reason = "boom"
+|    Err(reason) end
 |
 out
 |fn main() -> Result<Unit, String>
@@ -37776,7 +37680,9 @@ source
 |
 |fn main()
 |    (1..=6) |> Iter.each(fn i ->
-|        step = Step{name: "step ${i}", even: Int.remainder(i, 2) == 0} even = step.even io.print("${step.name} ${even}") end) end
+|        step = Step{name: "step ${i}", even: Int.remainder(i, 2) == 0}
+|        even = step.even
+|        io.print("${step.name} ${even}") end) end
 |
 out
 |import std::io
@@ -37984,7 +37890,8 @@ source
 |    n = Iter.loop(0, fn i ->
 |        if i < 0 then
 |            break i else
-|            i + 1 end end) io.print("${n}") end
+|            i + 1 end end)
+|            io.print("${n}") end
 |
 out
 |import std::io
@@ -38267,7 +38174,11 @@ source
 |    a + b end
 |
 |fn main()
-|    x = add(double(1), double(2)) ys = [1, 2, 3] |> Iter.map(fn n -> n * x) |> Iter.filter(fn n -> n > 12) |> Iter.to_list() empty: List<Int> = [] zs = empty |> Iter.map(fn n -> double(n)) |> Iter.to_list() io.print("${x} ${ys} ${zs}") end
+|    x = add(double(1), double(2))
+|    ys = [1, 2, 3] |> Iter.map(fn n -> n * x) |> Iter.filter(fn n -> n > 12) |> Iter.to_list()
+|    empty: List<Int> = []
+|    zs = empty |> Iter.map(fn n -> double(n)) |> Iter.to_list()
+|    io.print("${x} ${ys} ${zs}") end
 |
 out
 |import std::io
@@ -38600,17 +38511,28 @@ source
 |import std::io
 |
 |fn teller()
-|    io.print("Welcome to the bank") io.write("Name: ") name = io.read_line() |> Result.with_default(None) |> Option.with_default("nobody") io.print("Hello, ${name}") io.write("Deposit: ") io.print("noted") amount = io.read_line() |> Result.with_default(None) |> Option.with_default("0") io.print("Deposited ${amount}") end
+|    io.print("Welcome to the bank")
+|    io.write("Name: ")
+|    name = io.read_line() |> Result.with_default(None) |> Option.with_default("nobody")
+|    io.print("Hello, ${name}")
+|    io.write("Deposit: ")
+|    io.print("noted")
+|    amount = io.read_line() |> Result.with_default(None) |> Option.with_default("0")
+|    io.print("Deposited ${amount}") end
 |
 |fn receipt() -> String
 |    io.capture("", fn ->
-|        io.print("receipt for one deposit") "printed" end).output end
+|        io.print("receipt for one deposit")
+|        "printed" end).output end
 |
 |fn teller_with_receipt()
-|    io.print("Receipt next") _ = receipt() io.print("Goodbye") end
+|    io.print("Receipt next")
+|    _ = receipt()
+|    io.print("Goodbye") end
 |
 |test "the teller greets and takes a deposit"
-|    io.print("before the replay") assert io.replay( """ Welcome to the bank Name: > Ada Hello, Ada Deposit: noted > 50 Deposited 50 """, teller, ) end
+|    io.print("before the replay")
+|    assert io.replay( """ Welcome to the bank Name: > Ada Hello, Ada Deposit: noted > 50 Deposited 50 """, teller, ) end
 |
 |test "the teller prints a receipt"
 |    assert io.replay( """ Receipt next Goodbye """, teller_with_receipt, ) end
@@ -38988,7 +38910,8 @@ source
 |    amounts |> Iter.reduce(start, fn acc, n -> Account.deposit(acc, n)) end
 |
 |fn main()
-|    a = transact(Account{balance: 0}, [5, 20, 30]) io.print("${ident(a.balance)} ${ident("done")}") end
+|    a = transact(Account{balance: 0}, [5, 20, 30])
+|    io.print("${ident(a.balance)} ${ident("done")}") end
 |
 out
 |import std::io
@@ -39205,7 +39128,11 @@ source
 |type Span (Int, Int) end
 |
 |fn main()
-|    pair = (1, "uno") nested = (0, (2, "dos")) span = Span(3, 9) wide = (1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21) io.print("${pair.first} ${nested.second.first} ${span.second} ${wide.twentieth}") end
+|    pair = (1, "uno")
+|    nested = (0, (2, "dos"))
+|    span = Span(3, 9)
+|    wide = (1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21)
+|    io.print("${pair.first} ${nested.second.first} ${span.second} ${wide.twentieth}") end
 |
 out
 |import std::io
@@ -39235,8 +39162,16 @@ source
 |end
 |
 |fn main()
-|    big = (0..1000) |> Iter.to_list() p = Point{x: 3, y: 4} s = Shape.Circle{radius: 5} n = 1 n = n + 1 io.print("${Iter.count(big)} ${p.x} ${n}") if n > 1 then
-|        n = n * 10 io.print("${n}") io.inspect(s) end end
+|    big = (0..1000) |> Iter.to_list()
+|    p = Point{x: 3, y: 4}
+|    s = Shape.Circle{radius: 5}
+|    n = 1
+|    n = n + 1
+|    io.print("${Iter.count(big)} ${p.x} ${n}")
+|    if n > 1 then
+|        n = n * 10
+|        io.print("${n}")
+|        io.inspect(s) end end
 |
 out
 |import std::io
@@ -42342,10 +42277,15 @@ source
 |    fn x: Int -> x + n end
 |
 |fn main()
-|    add5 = adder(5) add100 = adder(100) io.print("add5(1) = ${add5(1)}") io.print("add100(1) = ${add100(1)}") // Same-scope rebinding: a new binding, so a lambda made before it keeps // the value it captured. x = 1 seen = fn _ignored: Int -> x io.print("before rebind: ${seen(0)}") x = 2 io.print("direct x = ${x}") io.print("after rebind: ${seen(0)}") // Nested-scope shadowing: also a new binding, and the lambda still sees the // value it captured. y = 10 outer = fn k: Int -> y + k
+|    add5 = adder(5)
+|    add100 = adder(100)
+|    io.print("add5(1) = ${add5(1)}")
+|    io.print("add100(1) = ${add100(1)}") // Same-scope rebinding: a new binding, so a lambda made before it keeps // the value it captured. x = 1 seen = fn _ignored: Int -> x io.print("before rebind: ${seen(0)}") x = 2 io.print("direct x = ${x}") io.print("after rebind: ${seen(0)}") // Nested-scope shadowing: also a new binding, and the lambda still sees the // value it captured. y = 10 outer = fn k: Int -> y + k
 | if True then
-|        y = 900 io.print("inner y = ${y}") else
-|        io.print("unreachable") end io.print("outer(1) = ${outer(1)}") // Capture of a parameter, which is never rebound. io.print("adder(3)(4) = ${adder(3)(4)}")
+|        y = 900
+|        io.print("inner y = ${y}") else
+|        io.print("unreachable") end
+|        io.print("outer(1) = ${outer(1)}") // Capture of a parameter, which is never rebound. io.print("adder(3)(4) = ${adder(3)(4)}")
 |end
 |
 out
@@ -42862,7 +42802,12 @@ source
 |    std::io app prod test as t end
 |
 |fn main()
-|    io.print(app.stamp(app.load("prod"))) io.print(app.stamp(app.load("dev"))) io.print(app.badges()) io.print(app.origin()) io.print("${app.label()}|${prod.label()}|${t.label()}") io.print("${app.tag}|${prod.tag}|${t.tag}") end
+|    io.print(app.stamp(app.load("prod")))
+|    io.print(app.stamp(app.load("dev")))
+|    io.print(app.badges())
+|    io.print(app.origin())
+|    io.print("${app.label()}|${prod.label()}|${t.label()}")
+|    io.print("${app.tag}|${prod.tag}|${t.tag}") end
 |
 out
 |// The entry is OUTSIDE the cycle: it imports all three, none imports it. So // main is its own unit package and every call below crosses a package // boundary INTO the merged one — the direction `load` and `badges` do not // exercise. // // Both directions are needed. `load` resolves `build` from inside the merged // package, where a colliding name is spelled bare; main resolves `label` from // outside it, where the same name is spelled `nomimodN.Nomi_label…`. A fixture // with only one direction would leave the other's mangling unverified, and the // asymmetry is real: the bare spelling is minted by callSibling's same-package // arm and the qualified one by its other arm.
@@ -44344,7 +44289,26 @@ source
 |    std::io std::json.{FromJson, Json, ToJson} shapes.{Meters, Point, Shape, Tagged} end
 |
 |fn main()
-|    a = Point{x: 1, y: 2} b = Point{x: 1, y: 3} io.print(Bool.to_string(a == b)) io.print(Bool.to_string(Hashable.hash(a) == Hashable.hash(a))) io.print(Debug.inspect(Comparable.compare(a, b))) io.print(Display.to_string(a)) io.print( ToJson.to_json(a) |> Json.encode() ) all = [Shape.Dot, Shape.Circle(2), Shape.Pair(3, 4), Shape.Box{w: 5, h: 6}] io.print( ToJson.to_json(all) |> Json.encode() ) p: Result<Point, Json.ShapeError> = FromJson.from_json( Json.Obj{"x" => Json.Int(7), "y" => Json.Int(8)} ) io.print(Debug.inspect(p)) t: Result<Tagged, Json.ShapeError> = FromJson.from_json(Json.Obj{"name" => Json.String("n")}) io.print(Debug.inspect(t)) missing: Result<Tagged, Json.ShapeError> = FromJson.from_json(Json.Obj{"count" => Json.Int(1)}) io.print(Debug.inspect(missing)) wrong: Result<Point, Json.ShapeError> = FromJson.from_json(Json.Int(1)) io.print(Debug.inspect(wrong)) m: Result<Meters, Json.ShapeError> = FromJson.from_json(Json.Int(4)) io.print(Debug.inspect(m)) io.print( ToJson.to_json(Meters(9)) |> Json.encode() ) end
+|    a = Point{x: 1, y: 2}
+|    b = Point{x: 1, y: 3}
+|    io.print(Bool.to_string(a == b))
+|    io.print(Bool.to_string(Hashable.hash(a) == Hashable.hash(a)))
+|    io.print(Debug.inspect(Comparable.compare(a, b)))
+|    io.print(Display.to_string(a))
+|    io.print( ToJson.to_json(a) |> Json.encode() )
+|    all = [Shape.Dot, Shape.Circle(2), Shape.Pair(3, 4), Shape.Box{w: 5, h: 6}]
+|    io.print( ToJson.to_json(all) |> Json.encode() )
+|    p: Result<Point, Json.ShapeError> = FromJson.from_json( Json.Obj{"x" => Json.Int(7), "y" => Json.Int(8)} )
+|    io.print(Debug.inspect(p))
+|    t: Result<Tagged, Json.ShapeError> = FromJson.from_json(Json.Obj{"name" => Json.String("n")})
+|    io.print(Debug.inspect(t))
+|    missing: Result<Tagged, Json.ShapeError> = FromJson.from_json(Json.Obj{"count" => Json.Int(1)})
+|    io.print(Debug.inspect(missing))
+|    wrong: Result<Point, Json.ShapeError> = FromJson.from_json(Json.Int(1))
+|    io.print(Debug.inspect(wrong))
+|    m: Result<Meters, Json.ShapeError> = FromJson.from_json(Json.Int(4))
+|    io.print(Debug.inspect(m))
+|    io.print( ToJson.to_json(Meters(9)) |> Json.encode() ) end
 |
 out
 |import
@@ -44505,7 +44469,14 @@ source
 |    origin<U>() end
 |
 |fn main()
-|    m = origin<Meters>() f = origin<Feet>() io.print("meters ${m.n}") io.print("feet ${f.n}") m2 = scaled<Meters>() f2 = scaled<Feet>() io.print("scaled meters ${m2.n}") io.print("scaled feet ${f2.n}") end
+|    m = origin<Meters>()
+|    f = origin<Feet>()
+|    io.print("meters ${m.n}")
+|    io.print("feet ${f.n}")
+|    m2 = scaled<Meters>()
+|    f2 = scaled<Feet>()
+|    io.print("scaled meters ${m2.n}")
+|    io.print("scaled feet ${f2.n}") end
 |
 out
 |// The LOAD-BEARING fixture: an interface function with NO self-position // parameter, dispatched through a bounded type parameter. // // `Zero.zero() -> self` mentions self only in its RETURN, which is the // `FromJson.from_json(json: Json) -> Result<self, …>` shape — the one that proved // interface bound NAMES are not a dictionary. A bounds-only implementation // cannot pass this: there is no receiver anywhere in the call from which to // recover which implementation to run, so the only thing that can answer is the // concrete type ARGUMENT the call site supplied. // // Two implementors, for the reason dict_bounded_param.nomi has two. // // `scaled` is the same call one level down, forwarding its own type parameter // through a turbofish, resolving a type argument through the caller's own // bindings, which is the only way a separate generic helper ever sees the // binding. import std::io
@@ -44859,7 +44830,12 @@ source
 |        _                      -> 0 end end
 |
 |fn main()
-|    defaults = Follow{} three = Follow{max: 3} io.print(Debug.inspect(defaults)) io.print(Debug.inspect(three)) io.print(Debug.inspect(Redirects.Follow{max: 3})) io.print("${hops(defaults)} ${hops(three)}") end
+|    defaults = Follow{}
+|    three = Follow{max: 3}
+|    io.print(Debug.inspect(defaults))
+|    io.print(Debug.inspect(three))
+|    io.print(Debug.inspect(Redirects.Follow{max: 3}))
+|    io.print("${hops(defaults)} ${hops(three)}") end
 |
 out
 |import
@@ -45622,24 +45598,32 @@ source
 |struct Defaults
 |    unit: Unit = begin
 |            fn inner() -> Unit
-|                Unit end inner() end
+|                Unit end
+|                inner() end
 |    twice: (Int) -> Int = begin
 |            fn double(n: Int) -> Int
-|                n * 2 end double end
+|                n * 2 end
+|                double end
 |    word: String = begin
 |            fn pick(n: Int) -> String
 |                case n
 |                    1 -> "one"
-|                    _ -> "many" end end pick(1) end end
+|                    _ -> "many" end end
+|                    pick(1) end end
 |
 |enum Job
 |    Run { label: String = begin
 |                fn name() -> String
-|                    "job" end name() end, } Idle
+|                    "job" end
+|                    name() end, } Idle
 |end
 |
 |fn main()
-|    d = Defaults{} io.inspect(d.unit) io.inspect(d.twice(4)) io.print(d.word) io.inspect(Job.Run{}) end
+|    d = Defaults{}
+|    io.inspect(d.unit)
+|    io.inspect(d.twice(4))
+|    io.print(d.word)
+|    io.inspect(Job.Run{}) end
 |
 out
 |import std::io
@@ -46019,7 +46003,22 @@ source
 |    n + 1 end
 |
 |fn main()
-|    io.print("${first(7)}") io.print("${first("value")}") io.print(if first(True) then "yes" else "no") io.print("${first(2.5)}") io.print("${first([1, 2, 3])}") io.print("${first((4, "five"))}") io.print("${first(Point{x: 1, y: 2}).x}") io.print("${first(first(11))}") io.print("${pick(1, "b")}") io.print("${pick("a", 2)}") io.print("${pick(Point{x: 6, y: 7}, pick(3, 4.5)).x}") io.print("${tally("anything", 1)}") io.print("${tally(9, 2)}") io.print("${first<Int>(13)}") io.print("${first<String>("turbofish")}") io.print("${pick<Int, String>(14, "unused")}") end
+|    io.print("${first(7)}")
+|    io.print("${first("value")}")
+|    io.print(if first(True) then "yes" else "no")
+|    io.print("${first(2.5)}")
+|    io.print("${first([1, 2, 3])}")
+|    io.print("${first((4, "five"))}")
+|    io.print("${first(Point{x: 1, y: 2}).x}")
+|    io.print("${first(first(11))}")
+|    io.print("${pick(1, "b")}")
+|    io.print("${pick("a", 2)}")
+|    io.print("${pick(Point{x: 6, y: 7}, pick(3, 4.5)).x}")
+|    io.print("${tally("anything", 1)}")
+|    io.print("${tally(9, 2)}")
+|    io.print("${first<Int>(13)}")
+|    io.print("${first<String>("turbofish")}")
+|    io.print("${pick<Int, String>(14, "unused")}") end
 |
 out
 |import std::io
@@ -47690,11 +47689,29 @@ source
 |
 |// A list literal printed, an empty list, a nested list, the spread form, and // `==`. Prints from inside the element expressions so a reordering cannot pass: // a cons chain nests the LAST element innermost, and if that decided evaluation // order these lines would come out backward.
 |fn main()
-|    io.print("${[1, 2, 3]}") io.print("${["hello", "world"]}") io.print("${[True, 4.5 > 1.0]}") empty: List<Int> = [] io.print("${empty}") io.print("${[]}") io.print("${[[1, 2], [3]]}") io.print("${[ [["deep"]], ]}") tail = [4, 5] io.print("${[3, ..tail]}") io.print("${[1, ..[2, 3]]}") io.print("${[1, ..[]]}") io.print("${[1, 2, ..[3, 4]]}") io.print("${[1, 2, 3] == [1, 2, 3]}") io.print("${[1, 2] == [1, 2, 3]}") io.print("${["a"] == ["a"]}") io.print("${[[1], [2]] == [[1], [2]]}") io.print("${[[1], [2]] != [[1], [3]]}") // Float equality is reflexive for NaN in Nomi and not in IEEE, so a list of // Floats compared with a bare IEEE `==` would answer False here. // // NaN is built through a LOCAL rather than as `0.0 / 0.0`, so the divide // runs on a Float value rather than on two literals. // // Through a local the expression is a runtime divide and answers NaN, as // Nomi does, and the comparison below then reads two NaN elements. zero = 0.0 nan = zero / zero io.print("${[nan] == [nan]}") io.print("${sum([1, 2, 3, 4, 5])}") io.print("${describe([])}") io.print("${describe([9])}") io.print("${describe([9, 8])}") io.print("${describe([9, 8, 7])}") io.print("${flagged(["--verbose", "file.txt"])}") io.print("${flagged(["file.txt"])}") io.print("${order([note(1), note(2), note(3)])}")
+|    io.print("${[1, 2, 3]}")
+|    io.print("${["hello", "world"]}")
+|    io.print("${[True, 4.5 > 1.0]}")
+|    empty: List<Int> = []
+|    io.print("${empty}")
+|    io.print("${[]}")
+|    io.print("${[[1, 2], [3]]}")
+|    io.print("${[ [["deep"]], ]}")
+|    tail = [4, 5]
+|    io.print("${[3, ..tail]}")
+|    io.print("${[1, ..[2, 3]]}")
+|    io.print("${[1, ..[]]}")
+|    io.print("${[1, 2, ..[3, 4]]}")
+|    io.print("${[1, 2, 3] == [1, 2, 3]}")
+|    io.print("${[1, 2] == [1, 2, 3]}")
+|    io.print("${["a"] == ["a"]}")
+|    io.print("${[[1], [2]] == [[1], [2]]}")
+|    io.print("${[[1], [2]] != [[1], [3]]}") // Float equality is reflexive for NaN in Nomi and not in IEEE, so a list of // Floats compared with a bare IEEE `==` would answer False here. // // NaN is built through a LOCAL rather than as `0.0 / 0.0`, so the divide // runs on a Float value rather than on two literals. // // Through a local the expression is a runtime divide and answers NaN, as // Nomi does, and the comparison below then reads two NaN elements. zero = 0.0 nan = zero / zero io.print("${[nan] == [nan]}") io.print("${sum([1, 2, 3, 4, 5])}") io.print("${describe([])}") io.print("${describe([9])}") io.print("${describe([9, 8])}") io.print("${describe([9, 8, 7])}") io.print("${flagged(["--verbose", "file.txt"])}") io.print("${flagged(["file.txt"])}") io.print("${order([note(1), note(2), note(3)])}")
 |end
 |
 |fn note(n: Int) -> Int
-|    io.print("evaluating ${n}") n end
+|    io.print("evaluating ${n}")
+|    n end
 |
 |fn order(xs: List<Int>) -> String
 |    "${xs}" end
@@ -48136,7 +48153,8 @@ source
 |                .Dynamic(v) -> acc + "[" + v + "]" end end) + ">" end end
 |
 |fn shout(s: String) -> String
-|    io.print("slot/" + s) s end
+|    io.print("slot/" + s)
+|    s end
 |
 |fn main()
 |    name = "ada" // NEGATIVE CONTROL: this file's own handler, three spellings. io.print(Local"hi ${name}!") io.print(Local`raw ${name}`)
@@ -48379,13 +48397,24 @@ source
 |// `String.normalize` end to end. The host package behind it, // nomi/stdstrings, has an EXTERNAL dependency (golang.org/x/text), so this // fixture pins the four forms' answers through that dependency on the VM's // own host table. import std::strings.NormalForm
 |
 |test "NFC composes and NFD decomposes"
-|    composed = "\u{00e9}" decomposed = "e\u{0301}" assert String.normalize(decomposed, NormalForm.NFC) == composed assert String.normalize(composed, NormalForm.NFD) == decomposed end
+|    composed = "\u{00e9}"
+|    decomposed = "e\u{0301}"
+|    assert String.normalize(decomposed, NormalForm.NFC) == composed
+|    assert String.normalize(composed, NormalForm.NFD) == decomposed end
 |
 |test "the compatibility forms fold a ligature"
-|    ligature = "\u{fb01}" assert String.normalize(ligature, NormalForm.NFKC) == "fi" assert String.normalize(ligature, NormalForm.NFKD) == "fi" assert String.normalize(ligature, NormalForm.NFC) == ligature end
+|    ligature = "\u{fb01}"
+|    assert String.normalize(ligature, NormalForm.NFKC) == "fi"
+|    assert String.normalize(ligature, NormalForm.NFKD) == "fi"
+|    assert String.normalize(ligature, NormalForm.NFC) == ligature end
 |
 |test "normalization changes the byte length of an equal-looking string"
-|    composed = "\u{00e9}" decomposed = "e\u{0301}" refute composed == decomposed nfc_composed = String.normalize(composed, NormalForm.NFC) nfc_decomposed = String.normalize(decomposed, NormalForm.NFC) assert nfc_composed == nfc_decomposed end
+|    composed = "\u{00e9}"
+|    decomposed = "e\u{0301}"
+|    refute composed == decomposed
+|    nfc_composed = String.normalize(composed, NormalForm.NFC)
+|    nfc_decomposed = String.normalize(decomposed, NormalForm.NFC)
+|    assert nfc_composed == nfc_decomposed end
 |
 out
 |// `String.normalize` end to end. The host package behind it, // nomi/stdstrings, has an EXTERNAL dependency (golang.org/x/text), so this // fixture pins the four forms' answers through that dependency on the VM's // own host table. import std::strings.NormalForm
@@ -48857,20 +48886,30 @@ out
 source
 |// `once` bindings, and the three guarantees that make them more than a // module-level value. Every line of output below is an answer some plausible // wrong lowering gets wrong. // //   - LAZY, and therefore order-independent. `total` is declared ABOVE the //     `base` it reads. An eager initializer run in declaration order would //     either read `base` too early or run at a moment the program never //     asked for. //   - EXACTLY ONCE, with an observable side effect. `compute_greeting` prints, //     so "forcing greeting" appearing once while "hello" appears twice is the //     only way to see caching from outside. It appearing BEFORE "before any //     force" would mean the RHS ran eagerly. //   - SHADOWABLE. An ordinary local binding shadows a file `once`, so //     `shadowed()` must answer 1 and the module binding must be untouched. import std::io
 |
-|once total: Int = base + 1 once base: Int  = 5
+|once total: Int = base + 1
+|once base: Int  = 5
 |
 |fn compute_greeting() -> String
-|    io.print("forcing greeting") "hello" end
+|    io.print("forcing greeting")
+|    "hello" end
 |
 |once greeting: String = compute_greeting()
 |
-|once port: Int     = 8080 once label: String = "svc"
+|once port: Int     = 8080
+|once label: String = "svc"
 |
 |fn shadowed() -> Int
-|    port = 1 port end
+|    port = 1
+|    port end
 |
 |fn main()
-|    io.print("before any force") io.print(greeting) io.print(greeting) io.print("total ${total}") io.print("base ${base}") io.print("port ${port} label ${label}") io.print("shadowed ${shadowed()} port still ${port}") end
+|    io.print("before any force")
+|    io.print(greeting)
+|    io.print(greeting)
+|    io.print("total ${total}")
+|    io.print("base ${base}")
+|    io.print("port ${port} label ${label}")
+|    io.print("shadowed ${shadowed()} port still ${port}") end
 |
 out
 |// `once` bindings, and the three guarantees that make them more than a // module-level value. Every line of output below is an answer some plausible // wrong lowering gets wrong. // //   - LAZY, and therefore order-independent. `total` is declared ABOVE the //     `base` it reads. An eager initializer run in declaration order would //     either read `base` too early or run at a moment the program never //     asked for. //   - EXACTLY ONCE, with an observable side effect. `compute_greeting` prints, //     so "forcing greeting" appearing once while "hello" appears twice is the //     only way to see caching from outside. It appearing BEFORE "before any //     force" would mean the RHS ran eagerly. //   - SHADOWABLE. An ordinary local binding shadows a file `once`, so //     `shadowed()` must answer 1 and the module binding must be untouched. import std::io
@@ -49312,7 +49351,8 @@ source
 |once seed: Int = apply(read_seed) + 1
 |
 |fn main()
-|    io.print("start") io.print("seed ${seed}") end
+|    io.print("start")
+|    io.print("seed ${seed}") end
 |
 out
 |// A cyclic `once` the compile-time check cannot see, which the lineage // cons-list exists for: forcing `seed` calls `apply`, which calls the function // value it was handed, `read_seed`, which reads `seed` again. A call through a // function value adds nothing to the check's graph (analysis.CheckOnceCycles), // so the run time reports the cycle. // // The re-entry is visible only because the frame the force created is the // frame `read_seed` received, so the answer is the raw diagnostic on stderr // and exit 1, with "start" already on stdout. // // A `sync.Once`-shaped lowering with no cycle test would DEADLOCK here rather // than report, which is why rt.OnceCell tests the lineage before taking the // lock. import std::io
@@ -49572,7 +49612,11 @@ source
 |    std::io config.{limit, tag} config as cfg end
 |
 |fn main()
-|    io.print("before any force") io.print(tag) io.print(tag) io.print(cfg.tag) io.print("${limit}") end
+|    io.print("before any force")
+|    io.print(tag)
+|    io.print(tag)
+|    io.print(cfg.tag)
+|    io.print("${limit}") end
 |
 out
 |import
@@ -50140,7 +50184,9 @@ source
 |    std::io boxes boxes.Box end
 |
 |fn main()
-|    io.print("${Box.flat(Box.Full(Option.None)) == Option.None}") io.print("${boxes.Box.flat(boxes.Box.Full(Option.None)) == Option.None}") io.print("${Box.flat(Box.Full(Option.Some(2)))}") end
+|    io.print("${Box.flat(Box.Full(Option.None)) == Option.None}")
+|    io.print("${boxes.Box.flat(boxes.Box.Full(Option.None)) == Option.None}")
+|    io.print("${Box.flat(Box.Full(Option.Some(2)))}") end
 |
 out
 |import
@@ -50553,7 +50599,9 @@ source
 |    Ok(build(Startup.scope(startup))) end
 |
 |fn main()
-|    io.print("label=${BootApp.label}") io.print("tier=${BootApp.tier}") io.print("count=${Actor.get(BootApp.count, fn n -> n)}") end
+|    io.print("label=${BootApp.label}")
+|    io.print("tier=${BootApp.tier}")
+|    io.print("count=${Actor.get(BootApp.count, fn n -> n)}") end
 |
 out
 |// A program whose `boot` receives the program's scope and keeps it, through a // constructor it calls: `build` is an ordinary function that takes the scope // as a parameter, starts an actor in it and builds the app value.
@@ -50634,7 +50682,10 @@ source
 |    [Pt{x: 7}] end
 |
 |fn main()
-|    (n, named) = pair() io.print("${n} ${Named.name(named)}") io.print(Named.name(gen("a").second)) io.print( named_list() |> Iter.map(Named.name) |> String.join(",") ) end
+|    (n, named) = pair()
+|    io.print("${n} ${Named.name(named)}")
+|    io.print(Named.name(gen("a").second))
+|    io.print( named_list() |> Iter.map(Named.name) |> String.join(",") ) end
 |
 out
 |import std::io
@@ -51332,7 +51383,11 @@ source
 |    std::io thing thing as t thing::thing as full end
 |
 |fn main()
-|    io.print(thing.answer()) io.print(t.answer()) io.print(full.answer()) io.print(thing.greet("ada")) io.print(t.greet("ada", greeting: "hi")) end
+|    io.print(thing.answer())
+|    io.print(t.answer())
+|    io.print(full.answer())
+|    io.print(thing.greet("ada"))
+|    io.print(t.greet("ada", greeting: "hi")) end
 |
 out
 |// A file named after its own module, imported by that name, by an alias, and // by the module-qualified path. Each spelling names thing.nomi.
@@ -52344,12 +52399,14 @@ source
 |    v: T
 | /// A generic member: `wait` defaults to a call of this file's private /// `pause`, which names a type the caller never imports.
 |    pub fn apply<R>(b: Box<T>, wait: Duration = pause(), f: (T) -> R) -> R
-|        io.print("wait ${Duration.as_nanos(wait) / 1_000_000_000}s") f(b.v) end /// A member that is not generic itself: `by` defaults to a literal, /// and `step` to an expression over the earlier `by`.
+|        io.print("wait ${Duration.as_nanos(wait) / 1_000_000_000}s")
+|        f(b.v) end /// A member that is not generic itself: `by` defaults to a literal, /// and `step` to an expression over the earlier `by`.
 |    pub fn grow(b: Box<T>, by: Int = 1, step: Int = by * 10, f: (T, Int) -> T) -> Box<T>
 |        Box{v: f(b.v, by + step)} end end
 |
 |fn pause() -> Duration
-|    io.print("default pause") Duration.seconds(5) end
+|    io.print("default pause")
+|    Duration.seconds(5) end
 |
 out
 |// A generic type whose functions take a defaulted parameter before a // trailing callback, for main.nomi.
@@ -52385,10 +52442,14 @@ source
 |    lib lib.add end
 |
 |test "defaults filled in an assertion"
-|    assert lib.add(1) == 2 assert add(1, b: 5) == 6 assert lib.twice(2) == 6 assert lib.spread(1) == [1] end
+|    assert lib.add(1) == 2
+|    assert add(1, b: 5) == 6
+|    assert lib.twice(2) == 6
+|    assert lib.spread(1) == [1] end
 |
 |test "a failing report names the written arguments"
-|    x = 2 assert lib.add(x, b: x) == 5 end
+|    x = 2
+|    assert lib.add(x, b: x) == 5 end
 |
 out
 |// The same calls inside assertion subjects, whose failure report shows each // written argument.
@@ -53592,7 +53653,20 @@ source
 |    std::io span span.Tree end
 |
 |fn main()
-|    io.print(Debug.inspect(span.Span{start: 1, stop: 2})) io.print(Debug.inspect(span.Span{start: "a", stop: "b"})) io.print(Debug.inspect(Tree.Node(3))) leaf: Tree<String> = Tree.Leaf io.print(Debug.inspect(leaf)) io.print(Debug.inspect(span.Tagged{tag: 1})) io.print(Display.to_string(span.Tagged{tag: 7})) io.print("${span.Tagged{tag: "x"}}") io.print(Debug.inspect((span.Span{start: 1, stop: 2}, 9))) io.print(Debug.inspect({s: span.Tagged{tag: 1}})) io.print(Debug.inspect([span.Span{start: 1, stop: 2}])) io.print(Debug.inspect([span.Span{start: "p", stop: "q"}])) io.print("${[span.Tagged{tag: 1}]}") io.print("${[span.Tagged{tag: "s"}]}") end
+|    io.print(Debug.inspect(span.Span{start: 1, stop: 2}))
+|    io.print(Debug.inspect(span.Span{start: "a", stop: "b"}))
+|    io.print(Debug.inspect(Tree.Node(3)))
+|    leaf: Tree<String> = Tree.Leaf
+|    io.print(Debug.inspect(leaf))
+|    io.print(Debug.inspect(span.Tagged{tag: 1}))
+|    io.print(Display.to_string(span.Tagged{tag: 7}))
+|    io.print("${span.Tagged{tag: "x"}}")
+|    io.print(Debug.inspect((span.Span{start: 1, stop: 2}, 9)))
+|    io.print(Debug.inspect({s: span.Tagged{tag: 1}}))
+|    io.print(Debug.inspect([span.Span{start: 1, stop: 2}]))
+|    io.print(Debug.inspect([span.Span{start: "p", stop: "q"}]))
+|    io.print("${[span.Tagged{tag: 1}]}")
+|    io.print("${[span.Tagged{tag: "s"}]}") end
 |
 out
 |// Debug.inspect and Display of instances of generic types span.nomi declares. // Each call reaches the impl span.nomi's gen built for that instantiation, // directly, inside a tuple or record, and per element of a list.
@@ -53721,7 +53795,23 @@ source
 |        "(${p.x}, ${p.y})" end end
 |
 |fn main()
-|    io.print(Int.to_string(zeta.ident(4))) io.print(ident("bare")) p = zeta.ident(Point{x: 1, y: 2}) io.print("point ${p.x},${p.y}") tag = ident(Tag{name: "kit"}) io.print("tag ${tag.name}") io.print("pair ${zeta.pair(7)}") io.print("apply ${zeta.apply(20, fn x -> x + 1)}") io.print(run("x", fn s -> "${s}!")) io.print(zeta.show(5)) io.print(zeta.show(Point{x: 3, y: 4})) io.print("boxed ${zeta.boxed("b")}") io.print("boxed ${zeta.boxed(2)}") io.print("wrapped ${alpha.wrap(True)}") io.print(zulu.floats()) io.print("ping ${ping.ping("p", 2)}") io.print("ping ${ping.ping(Point{x: 0, y: 1}, 1)}") end
+|    io.print(Int.to_string(zeta.ident(4)))
+|    io.print(ident("bare"))
+|    p = zeta.ident(Point{x: 1, y: 2})
+|    io.print("point ${p.x},${p.y}")
+|    tag = ident(Tag{name: "kit"})
+|    io.print("tag ${tag.name}")
+|    io.print("pair ${zeta.pair(7)}")
+|    io.print("apply ${zeta.apply(20, fn x -> x + 1)}")
+|    io.print(run("x", fn s -> "${s}!"))
+|    io.print(zeta.show(5))
+|    io.print(zeta.show(Point{x: 3, y: 4}))
+|    io.print("boxed ${zeta.boxed("b")}")
+|    io.print("boxed ${zeta.boxed(2)}")
+|    io.print("wrapped ${alpha.wrap(True)}")
+|    io.print(zulu.floats())
+|    io.print("ping ${ping.ping("p", 2)}")
+|    io.print("ping ${ping.ping(Point{x: 0, y: 1}, 1)}") end
 |
 out
 |// Calls to generic functions another file declares, file-qualified // (`zeta.ident(4)`) and selectively imported (`ident("bare")`, and `run` for // `apply`), at several type arguments, including a struct from each file. // zulu.nomi and alpha.nomi are lowered in an order that makes some instances // arrive after their declaring file's own walk.
@@ -54344,10 +54434,20 @@ source
 |        Tree.Leaf    -> "-" end end
 |
 |fn main()
-|    names = [Tree.Node("a"), Tree.Leaf, Tree.Node("b")] |> Iter.map(label) |> Iter.to_list() io.print("names ${names}") spans = [tree.Span{start: 1, stop: 2}, tree.Span{start: 5, stop: 9}] io.print("widths ${spans |> Iter.map(fn s -> s.stop - s.start) |> Iter.to_list()}") io.print("first ${tree.first(tree.Span{start: 5, stop: 6})}") io.print(Debug.inspect(Option.Some(tree.Span{start: 5, stop: 6}))) xs = [Tree.Node(Point{x: 1}), Tree.Leaf, Tree.Node(Point{x: 4})] |> Iter.map(fn t ->
+|    names = [Tree.Node("a"), Tree.Leaf, Tree.Node("b")] |> Iter.map(label) |> Iter.to_list()
+|    io.print("names ${names}")
+|    spans = [tree.Span{start: 1, stop: 2}, tree.Span{start: 5, stop: 9}]
+|    io.print("widths ${spans |> Iter.map(fn s -> s.stop - s.start) |> Iter.to_list()}")
+|    io.print("first ${tree.first(tree.Span{start: 5, stop: 6})}")
+|    io.print(Debug.inspect(Option.Some(tree.Span{start: 5, stop: 6})))
+|    xs = [Tree.Node(Point{x: 1}), Tree.Leaf, Tree.Node(Point{x: 4})] |> Iter.map(fn t ->
 |            case t
 |                Tree.Node(p) -> p.x
-|                Tree.Leaf    -> 0 end end) |> Iter.to_list() io.print("points ${xs}") corner = tree.Span{start: Point{x: 2}, stop: Point{x: 3}} io.print("corner ${tree.first(corner).x}") io.print(zz.floats()) end
+|                Tree.Leaf    -> 0 end end) |> Iter.to_list()
+|                io.print("points ${xs}")
+|                corner = tree.Span{start: Point{x: 2}, stop: Point{x: 3}}
+|                io.print("corner ${tree.first(corner).x}")
+|                io.print(zz.floats()) end
 |
 out
 |// Instances of tree.nomi's generic types at positions the checker types and // the program never annotates: lambda parameters over a list of them, the // argument of a generic function, an Option's payload. Tree and Span are also // instantiated at this file's own Point.
@@ -54741,7 +54841,8 @@ source
 |    n end
 |
 |fn named() -> Mode
-|    io.print("default mode") Mode.Named("x") end
+|    io.print("default mode")
+|    Mode.Named("x") end
 |
 |pub type Runner
 |    pub fn run<T>(n: Int, body: (Int) -> Result<T, String>) -> Result<T, String>
@@ -55187,7 +55288,20 @@ source
 |    std::io boxes boxes.Box as Crate boxes.Shape end
 |
 |fn main()
-|    io.print("seven ${Crate.seven()}") io.print("size ${Crate.size(Crate{items: [1, 2]})}") io.inspect(Crate.of("a")) io.inspect(Crate.first(Crate.of(4))) io.print(Crate.pad("p")) io.print(Crate.pad("p", width: 2)) f = Crate.seven io.print("value ${f()}") io.inspect( [1, 2] |> Iter.map(Crate.of) |> Iter.map(Crate.size) |> Iter.to_list() ) io.print("count ${Crate.count(Crate{items: [1, 2, 3]})}") io.print("unit ${Shape.unit()}") io.inspect(Shape.twice("x")) io.print("qualified ${boxes.Box.seven()} ${boxes.Box.of(True) |> boxes.Box.size()}") io.inspect(boxes.Shape.twice(3)) end
+|    io.print("seven ${Crate.seven()}")
+|    io.print("size ${Crate.size(Crate{items: [1, 2]})}")
+|    io.inspect(Crate.of("a"))
+|    io.inspect(Crate.first(Crate.of(4)))
+|    io.print(Crate.pad("p"))
+|    io.print(Crate.pad("p", width: 2))
+|    f = Crate.seven
+|    io.print("value ${f()}")
+|    io.inspect( [1, 2] |> Iter.map(Crate.of) |> Iter.map(Crate.size) |> Iter.to_list() )
+|    io.print("count ${Crate.count(Crate{items: [1, 2, 3]})}")
+|    io.print("unit ${Shape.unit()}")
+|    io.inspect(Shape.twice("x"))
+|    io.print("qualified ${boxes.Box.seven()} ${boxes.Box.of(True) |> boxes.Box.size()}")
+|    io.inspect(boxes.Shape.twice(3)) end
 |
 out
 |import
@@ -56475,7 +56589,9 @@ source
 |    a == b end
 |
 |fn main()
-|    a = money.at(1, "x") b = money.at(1, "y") io.print("eq = ${Bool.to_string(same?(a, b))}") end
+|    a = money.at(1, "x")
+|    b = money.at(1, "y")
+|    io.print("eq = ${Bool.to_string(same?(a, b))}") end
 |
 out
 |// `==` on a mirror whose owner DOES declare an `impl Equatable`: refused, by // name, at the comparison. // // The impl lives in another builder package and this one cannot call it: // cross-package impl dispatch is not lowered. Falling through to the // structural comparator instead would answer False where the impl answers // True, which is a silent wrong answer rather than a refusal. So the // fall-through is only taken when absence is ESTABLISHED, and here it is // established that an impl exists. // // Refused rather than lowered, and never run: the whole program is refused, so // there is no VM output to compare.
@@ -57392,7 +57508,9 @@ source
 |// A trap two stdlib calls deep. `Decimal.format` holds the digits after // the point within `fraction` through a std function of its own, which // rounds with `Decimal.round`, a host function. Four billion digits is past // a Decimal's scale, -2147483648 to 2147483647, so the host function // faults. The report names the program's line. import std::io
 |
 |fn main()
-|    io.print("before") shown = Decimal.format(1.5d, Locale"en", fraction: Range.from(4_294_967_298)) io.print(shown) end
+|    io.print("before")
+|    shown = Decimal.format(1.5d, Locale"en", fraction: Range.from(4_294_967_298))
+|    io.print(shown) end
 |
 out
 |// A trap two stdlib calls deep. `Decimal.format` holds the digits after // the point within `fraction` through a std function of its own, which // rounds with `Decimal.round`, a host function. Four billion digits is past // a Decimal's scale, -2147483648 to 2147483647, so the host function // faults. The report names the program's line. import std::io
@@ -57872,7 +57990,8 @@ source
 |    assert rounded(1.5d) == 1.5d end
 |
 |test "a lambda the stdlib runs"
-|    quotients = [5, 0] |> Iter.map(fn x -> 10 / must NonZeroInt.option_from(x)) |> Iter.to_list() assert quotients == [] end
+|    quotients = [5, 0] |> Iter.map(fn x -> 10 / must NonZeroInt.option_from(x)) |> Iter.to_list()
+|    assert quotients == [] end
 |
 |test "a host function's trap"
 |    assert Int.pow(3, 100_000_000_000) == 0 end
@@ -58480,7 +58599,10 @@ source
 |        spin(n - 1, acc + 1) end end
 |
 |fn main()
-|    io.print("reduce = ${walk(5, 0)}") io.print("reduce = ${walk(1, 7)}") io.print("loop = ${spin(5, 0)}") io.print("loop = ${spin(1, 7)}") end
+|    io.print("reduce = ${walk(5, 0)}")
+|    io.print("reduce = ${walk(1, 7)}")
+|    io.print("loop = ${spin(5, 0)}")
+|    io.print("loop = ${spin(1, 7)}") end
 |
 out
 |// The two INLINED-callback boundaries, both inside a tail-cycle member. // // `Iter.reduce`'s callback becomes a real closure (ctrlflow.go), and // `Iter.loop`'s becomes an INLINE loop, not a closure at all. Both // have to clear the tail label: for the closure because a `continue` cannot // cross one, and for the inline loop because `continue <tail label>` there // would be well formed and would abandon the wrong loop. // // A callback body's tail is the CALLBACK's tail, so `walk(0, a + x)` here is an // ordinary call to `walk`'s own function, which trampolines itself. `walk` also // has a real tail self-call, so the module must contain exactly one hop. // // A `break` value is deliberately used for the `loop` half: `mark` has no // *ast.Break arm, so `break walk(...)` is not tail-marked at all, and this // records that rather than leaving a reader to assume the loop arm is covered // by the reduce arm. import std::io
@@ -60130,14 +60252,32 @@ source
 |    (n, fn x: Int -> x * n) end
 |
 |fn apply(p: (Int, (Int) -> Int)) -> Int
-|    (n, f) = p f(n) end
+|    (n, f) = p
+|    f(n) end
 |
 |fn main()
 |    p = (1, fn x: Int -> x + 1)
-|    (n, f) = p io.print("destructured = ${f(n)}") g = p.second io.print("projected = ${g(10)}") io.print("returned and passed = ${apply(scaler(7))}") case p
+|    (n, f) = p
+|    io.print("destructured = ${f(n)}")
+|    g = p.second
+|    io.print("projected = ${g(10)}")
+|    io.print("returned and passed = ${apply(scaler(7))}")
+|    case p
 |        (0, _)  -> io.print("zero")
-|        (a, fa) -> io.print("matched = ${fa(a)}") end offset = 100
-|    (label, add) = ("captured", fn x: Int -> x + offset) io.print("${label} = ${add(1)}") scaled = [scaler(2), scaler(3)] |> Iter.map(apply) |> Iter.to_list() io.print("list = ${scaled}") r = {n: 3, f: fn x: Int -> x * 2} h = r.f io.print("record = ${h(r.n)}") {n: m, f: k} = r io.print("record destructured = ${k(m)}") io.print("debug = ${Debug.inspect(p)}") io.print("record debug = ${Debug.inspect(r)}") io.print("nested debug = ${Debug.inspect((Pt{x: 1}, fn x: Int -> x))}") end
+|        (a, fa) -> io.print("matched = ${fa(a)}") end
+|        offset = 100
+|    (label, add) = ("captured", fn x: Int -> x + offset)
+|    io.print("${label} = ${add(1)}")
+|    scaled = [scaler(2), scaler(3)] |> Iter.map(apply) |> Iter.to_list()
+|    io.print("list = ${scaled}")
+|    r = {n: 3, f: fn x: Int -> x * 2}
+|    h = r.f
+|    io.print("record = ${h(r.n)}")
+|    {n: m, f: k} = r
+|    io.print("record destructured = ${k(m)}")
+|    io.print("debug = ${Debug.inspect(p)}")
+|    io.print("record debug = ${Debug.inspect(r)}")
+|    io.print("nested debug = ${Debug.inspect((Pt{x: 1}, fn x: Int -> x))}") end
 |
 out
 |import std::io
@@ -60365,7 +60505,11 @@ source
 |    Unit end
 |
 |test "Unit is the value of a branch with no else"
-|    when_true = if True then Unit when_false = if False then Unit assert when_true == Unit assert when_false == Unit refute when_true != Unit end
+|    when_true = if True then Unit
+|    when_false = if False then Unit
+|    assert when_true == Unit
+|    assert when_false == Unit
+|    refute when_true != Unit end
 |
 |test "Unit crosses a function boundary"
 |    assert nothing() == Unit end
@@ -62843,8 +62987,17 @@ source
 |
 |fn main() -> Result<Unit, String>
 |    concurrent scope
-|        migrations = migrate.read(App.options.dir) |> try Result.map_err(fn e -> "${e}") db = cli.open(scope, App.options.url) |> try Result.map_err(fn e -> "${e}") defer sql.close_quietly(db) status = migrate.status(db, migrations) |> try Result.map_err(fn e -> "${e}") Iter.each(status.applied, fn path -> io.print("applied  ${path}")) Iter.each(status.pending, fn path -> io.print("pending  ${path}")) Iter.each(status.changed, fn path -> io.print("changed  ${path}")) Iter.each(status.missing, fn version -> io.print("missing  ${version} (recorded, no file)")) if status.changed != [] then
-|            return Err( "a migration changed after it was applied; write the change as a new migration" ) end Ok(Unit) end end
+|        migrations = migrate.read(App.options.dir) |> try Result.map_err(fn e -> "${e}")
+|        db = cli.open(scope, App.options.url) |> try Result.map_err(fn e -> "${e}")
+|        defer sql.close_quietly(db)
+|        status = migrate.status(db, migrations) |> try Result.map_err(fn e -> "${e}")
+|        Iter.each(status.applied, fn path -> io.print("applied  ${path}"))
+|        Iter.each(status.pending, fn path -> io.print("pending  ${path}"))
+|        Iter.each(status.changed, fn path -> io.print("changed  ${path}"))
+|        Iter.each(status.missing, fn version -> io.print("missing  ${version} (recorded, no file)"))
+|        if status.changed != [] then
+|            return Err( "a migration changed after it was applied; write the change as a new migration" ) end
+|            Ok(Unit) end end
 |
 out
 |// `nomi tool migrate status [--dir db/migrations] [--url URL]`: print where // each migration in the directory stands against the database. It changes // nothing, and exits with a failure when a migration changed after it ran.
@@ -65788,9 +65941,11 @@ source
 |
 |impl Display for Range<T> where T: Debug // Use Debug for endpoints so every comparable value can be rendered, even // if it has no user-facing Display impl. /// The range as its literal, each endpoint in its `Debug` form: /// `start..end`, `start..=end`, or `start..` for an unbounded range. /// `Debug` renders a range the same way. //! assert Display.to_string(1..5) == "1..5" //! assert Display.to_string("a"..="z") == "\"a\"..=\"z\"" //! assert Display.to_string(Range.from(3)) == "3.." //! assert Debug.inspect(1..=5) == Display.to_string(1..=5) //
 |    fn to_string(r: Range<T>) -> String
-|        start_str = Debug.inspect(r.start) case r.stop
+|        start_str = Debug.inspect(r.start)
+|        case r.stop
 |            Some(e) ->
-|                sep = if r.inclusive then "..=" else ".." start_str + sep + Debug.inspect(e)
+|                sep = if r.inclusive then "..=" else ".."
+|                start_str + sep + Debug.inspect(e)
 | None -> start_str + ".." end end end
 |
 |impl Debug for Range<T> where T: Debug
@@ -65803,21 +65958,25 @@ source
 |
 |impl Iter for StepByRange<T, S> where T: Comparable and Steppable<S>
 |    fn each_while?(s: StepByRange<T, S>, yield: (T) -> Bool) -> Bool
-|        r = s.range step = T.step_by(r.start, s.by) // The walk goes the way the step goes: down to the end when it moves // the start down, up to it otherwise. down =
+|        r = s.range
+|        step = T.step_by(r.start, s.by) // The walk goes the way the step goes: down to the end when it moves // the start down, up to it otherwise. down =
 |            case step
 |                Some(next) -> next < r.start
-|                None       -> False end in_bounds = case r.stop
+|                None       -> False end
+|                in_bounds = case r.stop
 |                Some(e) -> if down and r.inclusive then
 |                        r.start >= e else if down then
 |                        r.start > e else if r.inclusive then
 |                        r.start <= e else
 |                        r.start < e end
-| None -> True end if in_bounds == False then
+| None -> True end
+| if in_bounds == False then
 |            True else
 |            case step // No further step exists (the element type saturated): `r.start` is // the last element.
 |                None -> yield(r.start)
 | Some(next) ->
-|                    moved = next < r.start or next > r.start if moved == False then // A zero step would spin forever; stop without emitting, which is // what the pull form's `None` meant here. True else
+|                    moved = next < r.start or next > r.start
+|                    if moved == False then // A zero step would spin forever; stop without emitting, which is // what the pull form's `None` meant here. True else
 |                        if yield(r.start) then
 |                            each_while?(StepByRange{ range: Range{ start:     next, stop:      r.stop, inclusive: r.inclusive, }, by: s.by, }, yield) else
 |                            False end end end end end end
@@ -65831,10 +65990,12 @@ source
 |                    case Discrete.steps_between(r.start, e)
 |                        Some(n) -> Some(if r.inclusive then n + 1 else n)
 |                        None    -> None end end
-| None -> None end end fn each_while?(r: Range<T>, yield: (T) -> Bool) -> Bool
+| None -> None end end
+| fn each_while?(r: Range<T>, yield: (T) -> Bool) -> Bool
 |        done = case r.stop
 |                Some(e) -> if r.inclusive then r.start > e else r.start >= e
-|                None    -> False end if done then
+|                None    -> False end
+|                if done then
 |            True else
 |            case Discrete.next(r.start) // The element type saturated: `r.start` is the last element.
 |                None -> yield(r.start)
@@ -66870,7 +67031,8 @@ source
 |        Size.Large  -> 16 end end
 |
 |fn main()
-|    io.print(ounces(Size.Medium)) io.print(Roast.Dark == Roast.Dark) end
+|    io.print(ounces(Size.Medium))
+|    io.print(Roast.Dark == Roast.Dark) end
 |
 out
 |import
@@ -68016,7 +68178,8 @@ source
 |    std::compiler test_helpers end
 |
 |test "duplicate same-scope top-level declarations are rejected"
-|    diagnostics = compiler.check( """ fn helper() -> Int 1 end fn helper() -> Int 2 end fn main() Unit end """ ) assert test_helpers.has_diagnostic?(diagnostics, "'helper' is already defined in this scope") end
+|    diagnostics = compiler.check( """ fn helper() -> Int 1 end fn helper() -> Int 2 end fn main() Unit end """ )
+|    assert test_helpers.has_diagnostic?(diagnostics, "'helper' is already defined in this scope") end
 |
 out
 |import
@@ -68164,11 +68327,21 @@ source
 |// Standard output and standard error, through the io functions and through // the stream handles. A run's record holds the two streams apart. import std::io.{self, Reader, Writer}
 |
 |fn main() -> Result<Unit, io.Error>
-|    io.print("out: print") io.eprint("err: eprint") io.write("out: write") io.ewrite("err: ewrite") io.print("") io.eprint("") try Writer.print(io.stdout, "out: Writer.print") try Writer.print(io.stderr, "err: Writer.print") try Writer.write(io.stderr, String.to_bytes("err: Writer.write\n")) io.eprint(io.Error.NotFound{path: "notes.txt"}) // The corpus runs with no input: the first read is the end.
+|    io.print("out: print")
+|    io.eprint("err: eprint")
+|    io.write("out: write")
+|    io.ewrite("err: ewrite")
+|    io.print("")
+|    io.eprint("")
+|    try Writer.print(io.stdout, "out: Writer.print")
+|    try Writer.print(io.stderr, "err: Writer.print")
+|    try Writer.write(io.stderr, String.to_bytes("err: Writer.write\n"))
+|    io.eprint(io.Error.NotFound{path: "notes.txt"}) // The corpus runs with no input: the first read is the end.
 |    case Reader.read_line(io.stdin)
 |        Ok(Some(line)) -> io.print("read ${line}")
 |        Ok(None)       -> io.print("end of input")
-|        Err(e)         -> io.eprint(e) end Ok(Unit) end
+|        Err(e)         -> io.eprint(e) end
+|        Ok(Unit) end
 |
 out
 |// Standard output and standard error, through the io functions and through // the stream handles. A run's record holds the two streams apart. import std::io.{self, Reader, Writer}
@@ -68196,28 +68369,38 @@ out
 == joined tests/01-foundations/triple_quoted_strings_test.nomi
 source
 |test "triple-quoted strings strip shared indentation"
-|    sql = """ SELECT * FROM users """ assert sql == "  SELECT *\nFROM users" end
+|    sql = """ SELECT * FROM users """
+|    assert sql == "  SELECT *\nFROM users" end
 |
 |test "triple-quoted strings interpolate expressions"
-|    name = "Alice" greeting = """ Hello, ${name}! Welcome. """ assert greeting == "Hello, Alice!\nWelcome." end
+|    name = "Alice"
+|    greeting = """ Hello, ${name}! Welcome. """
+|    assert greeting == "Hello, Alice!\nWelcome." end
 |
 |test "triple-quoted strings can include literal interpolation syntax"
-|    shell = """ echo \${HOME} """ assert shell == "echo \${HOME}" end
+|    shell = """ echo \${HOME} """
+|    assert shell == "echo \${HOME}" end
 |
 |test "triple-quoted strings preserve bare braces"
-|    json = """ { "key": "value" } """ assert json == "{\n    \"key\": \"value\"\n}" end
+|    json = """ { "key": "value" } """
+|    assert json == "{\n    \"key\": \"value\"\n}" end
 |
 |test "triple-quoted strings preserve backslashes"
-|    regex = """ \d{3,4} """ assert regex == "\\d{3,4}" end
+|    regex = """ \d{3,4} """
+|    assert regex == "\\d{3,4}" end
 |
 |test "triple-quoted strings mix interpolation and literal interpolation syntax"
-|    name = "Alice" mixed = """ Hello, ${name}! Use \${HOME}. """ assert mixed == "Hello, Alice! Use \${HOME}." end
+|    name = "Alice"
+|    mixed = """ Hello, ${name}! Use \${HOME}. """
+|    assert mixed == "Hello, Alice! Use \${HOME}." end
 |
 |test "triple-quoted strings can be empty"
-|    empty = """ """ assert empty == "" end
+|    empty = """ """
+|    assert empty == "" end
 |
 |test "single-line triple-quoted bodies produce their body text"
-|    compact = """ body """ assert compact == "body" end
+|    compact = """ body """
+|    assert compact == "body" end
 |
 out
 |test "triple-quoted strings strip shared indentation"
@@ -68592,22 +68775,43 @@ source
 |    std::assertions.AssertionFailure std::testing end
 |
 |test "assert and refute accept expected booleans"
-|    assert True refute False refute 1 == 2 truth = assert True falsity = refute False assert truth == True assert falsity == False end
+|    assert True
+|    refute False
+|    refute 1 == 2
+|    truth = assert True
+|    falsity = refute False
+|    assert truth == True
+|    assert falsity == False end
 |
 |fn fails_assertion() -> Result<Unit, AssertionFailure>
-|    assert 1 == 2 Ok(Unit) end
+|    assert 1 == 2
+|    Ok(Unit) end
 |
 |fn fails_check() -> Result<Bool, AssertionFailure>
-|    checked = try testing.check(1 == 2) Ok(checked) end
+|    checked = try testing.check(1 == 2)
+|    Ok(checked) end
 |
 |test "assertion failures are Result.Err values"
-|    assert Err(failure) = fails_assertion() assert failure.line == 19 assert failure.keyword == "assert" assert failure.expression == "1 == 2" assert failure.reason == "assertion failed" end
+|    assert Err(failure) = fails_assertion()
+|    assert failure.line == 19
+|    assert failure.keyword == "assert"
+|    assert failure.expression == "1 == 2"
+|    assert failure.reason == "assertion failed" end
 |
 |test "check returns assertion Result values without propagating"
-|    check_result = testing.check(1 == 1) assert check_result == Ok(True) assert Err(failure) = testing.check(1 == 2) assert failure.line == 41 assert failure.keyword == "check" assert failure.expression == "1 == 2" assert failure.reason == "check failed" end
+|    check_result = testing.check(1 == 1)
+|    assert check_result == Ok(True)
+|    assert Err(failure) = testing.check(1 == 2)
+|    assert failure.line == 41
+|    assert failure.keyword == "check"
+|    assert failure.expression == "1 == 2"
+|    assert failure.reason == "check failed" end
 |
 |test "`?` check propagates assertion failures"
-|    assert Err(failure) = fails_check() assert failure.line == 24 assert failure.keyword == "check" assert failure.reason == "check failed" end
+|    assert Err(failure) = fails_check()
+|    assert failure.line == 24
+|    assert failure.keyword == "check"
+|    assert failure.reason == "check failed" end
 |
 out
 |import
@@ -68820,13 +69024,35 @@ source
 |    Invalid String end
 |
 |test "assert can destructure list tuple struct map type and enum patterns"
-|    assert [first, second] = [1, 2] assert first == 1 assert second == 2 assert (left, right) = ("Ada", 36) assert left == "Ada" assert right == 36 assert {name:, age:} = {name: "Grace", age: 37} assert name == "Grace" assert age == 37 assert {"name" => map_name, "role" => map_role} = { "name" => "Katherine", "role" => "mathematician", } assert map_name == "Katherine" assert map_role == "mathematician" assert Point{x:, y:} = Point{x: 3, y: 4} assert x == 3 assert y == 4 assert UserId(id) = UserId(42) assert id == 42 assert ParseError.Invalid(message) = ParseError.Invalid("bad id") assert message == "bad id" end
+|    assert [first, second] = [1, 2]
+|    assert first == 1
+|    assert second == 2
+|    assert (left, right) = ("Ada", 36)
+|    assert left == "Ada"
+|    assert right == 36
+|    assert {name:, age:} = {name: "Grace", age: 37}
+|    assert name == "Grace"
+|    assert age == 37
+|    assert {"name" => map_name, "role" => map_role} = { "name" => "Katherine", "role" => "mathematician", }
+|    assert map_name == "Katherine"
+|    assert map_role == "mathematician"
+|    assert Point{x:, y:} = Point{x: 3, y: 4}
+|    assert x == 3
+|    assert y == 4
+|    assert UserId(id) = UserId(42)
+|    assert id == 42
+|    assert ParseError.Invalid(message) = ParseError.Invalid("bad id")
+|    assert message == "bad id" end
 |
 |test "assert can match literal patterns"
-|    assert "Ada" = "Ada" assert 42 = 42 assert -7 = -7 end
+|    assert "Ada" = "Ada"
+|    assert 42 = 42
+|    assert -7 = -7 end
 |
 |test "assert can match a string prefix"
-|    path = "/users/42" assert "/users/" + id = path assert id == "42" end
+|    path = "/users/42"
+|    assert "/users/" + id = path
+|    assert id == "42" end
 |
 out
 |struct Point
@@ -69209,10 +69435,12 @@ source
 |    refute 2 |> find_name() |> Option.equal?(Some("Ada")) end
 |
 |test "check can return the pipeline Bool as a Result"
-|    result = testing.check( "Ada Lovelace" |> String.contains?("Ada") ) assert result == Ok(True) end
+|    result = testing.check( "Ada Lovelace" |> String.contains?("Ada") )
+|    assert result == Ok(True) end
 |
 |test "pipeline values can feed pattern assertions"
-|    assert Some(name) = 1 |> find_name() assert name == "Ada" end
+|    assert Some(name) = 1 |> find_name()
+|    assert name == "Ada" end
 |
 out
 |import std::testing
@@ -69682,14 +69910,22 @@ source
 |    {inherited: "parent", value: "parent"} end
 |
 |group "setup semantics"
-|    setup parent_fixture() test "setup value is bound by the test's pattern", {inherited:, value:}
-|        assert inherited == "parent" assert value == "parent" end test "a sibling group's setup does not leak into this group", {inherited:, value:}
-|        assert inherited == "parent" assert value == "parent" end end
+|    setup parent_fixture()
+|    test "setup value is bound by the test's pattern", {inherited:, value:}
+|        assert inherited == "parent"
+|        assert value == "parent" end
+|        test "a sibling group's setup does not leak into this group", {inherited:, value:}
+|        assert inherited == "parent"
+|        assert value == "parent" end end
 |
 |group "derived setup"
 |    setup begin
-|        parent = parent_fixture() {inherited: parent.inherited, value: "child", child_only: "ready"} end test "a sibling group derives its setup from a shared function", { inherited:, value:, child_only:, }
-|        assert inherited == "parent" assert value == "child" assert child_only == "ready" end end
+|        parent = parent_fixture()
+|        {inherited: parent.inherited, value: "child", child_only: "ready"} end
+|        test "a sibling group derives its setup from a shared function", { inherited:, value:, child_only:, }
+|        assert inherited == "parent"
+|        assert value == "child"
+|        assert child_only == "ready" end end
 |
 out
 |fn parent_fixture() -> {inherited: String, value: String}
@@ -69819,7 +70055,9 @@ source
 |    std::compiler test_helpers end
 |
 |test "type-qualified missing member reports a diagnostic"
-|    diagnostics = compiler.check( """ import std::io end fn main() io.print(List.empty()) end """ ) assert Iter.count(diagnostics) == 1 assert test_helpers.has_diagnostic?(diagnostics, "type 'List' has no member 'empty'") end
+|    diagnostics = compiler.check( """ import std::io end fn main() io.print(List.empty()) end """ )
+|    assert Iter.count(diagnostics) == 1
+|    assert test_helpers.has_diagnostic?(diagnostics, "type 'List' has no member 'empty'") end
 |
 out
 |import
@@ -70003,7 +70241,9 @@ source
 |    std::compiler test_helpers end
 |
 |test "unused imports report the unused item"
-|    diagnostics = compiler.check( """ import std::io std::lists: List end fn main() io.print("imports must earn their keep") end """ ) assert test_helpers.has_diagnostic?(diagnostics, "imported name 'List' is unused") refute test_helpers.has_diagnostic?(diagnostics, "imported name 'IO' is unused") end
+|    diagnostics = compiler.check( """ import std::io std::lists: List end fn main() io.print("imports must earn their keep") end """ )
+|    assert test_helpers.has_diagnostic?(diagnostics, "imported name 'List' is unused")
+|    refute test_helpers.has_diagnostic?(diagnostics, "imported name 'IO' is unused") end
 |
 out
 |import
@@ -70028,13 +70268,28 @@ source
 |    std::base64 std::hash std::hex std::random std::url end
 |
 |test "a signed token round-trips through base64 and checks in constant time"
-|    key = random.secure_bytes(32) payload = String.to_bytes("{\"user\":42}") signature = hash.hmac_sha256(key, payload) token = "${base64.encode_url(payload, padded: False)}.${base64.encode_url( signature, padded: False, )}" assert [body, sent] = String.split(token, ".") received = must base64.decode_url(body) assert hash.equal_in_constant_time?( must base64.decode_url(sent), hash.hmac_sha256(key, received), ) assert Bytes.to_string(received) == Ok("{\"user\":42}") end
+|    key = random.secure_bytes(32)
+|    payload = String.to_bytes("{\"user\":42}")
+|    signature = hash.hmac_sha256(key, payload)
+|    token = "${base64.encode_url(payload, padded: False)}.${base64.encode_url( signature, padded: False, )}"
+|    assert [body, sent] = String.split(token, ".")
+|    received = must base64.decode_url(body)
+|    assert hash.equal_in_constant_time?( must base64.decode_url(sent), hash.hmac_sha256(key, received), )
+|    assert Bytes.to_string(received) == Ok("{\"user\":42}") end
 |
 |test "hex and base64 read what they write"
-|    data = Bytes.from_list([0, 1, 127, 128, 254, 255]) assert hex.decode(hex.encode(data)) == Ok(data) assert base64.decode(base64.encode(data)) == Ok(data) assert base64.decode(base64.encode(data, padded: False)) == Ok(data) assert base64.decode_url(base64.encode_url(data)) == Ok(data) end
+|    data = Bytes.from_list([0, 1, 127, 128, 254, 255])
+|    assert hex.decode(hex.encode(data)) == Ok(data)
+|    assert base64.decode(base64.encode(data)) == Ok(data)
+|    assert base64.decode(base64.encode(data, padded: False)) == Ok(data)
+|    assert base64.decode_url(base64.encode_url(data)) == Ok(data) end
 |
 |test "a query and a path segment escape what their place needs"
-|    term = "fish & chips/100%" assert url.escape_query(term) == "fish+%26+chips%2F100%25" assert url.unescape_query(url.escape_query(term)) == Ok(term) assert url.escape_path_segment(term) == "fish%20&%20chips%2F100%25" assert url.unescape_path_segment(url.escape_path_segment(term)) == Ok(term) end
+|    term = "fish & chips/100%"
+|    assert url.escape_query(term) == "fish+%26+chips%2F100%25"
+|    assert url.unescape_query(url.escape_query(term)) == Ok(term)
+|    assert url.escape_path_segment(term) == "fish%20&%20chips%2F100%25"
+|    assert url.unescape_path_segment(url.escape_path_segment(term)) == Ok(term) end
 |
 |
 out
@@ -70255,16 +70510,27 @@ source
 |// std/path: paths as Strings with `/` on every system, read as text alone. import std::path
 |
 |test "join and clean"
-|    assert path.join("data", "2026/log.txt") == "data/2026/log.txt" assert path.join_all(["/srv", "www", "..", "logs"]) == "/srv/logs" assert path.clean("./a//b/./c/..") == "a/b" assert path.clean("../x") == "../x" end
+|    assert path.join("data", "2026/log.txt") == "data/2026/log.txt"
+|    assert path.join_all(["/srv", "www", "..", "logs"]) == "/srv/logs"
+|    assert path.clean("./a//b/./c/..") == "a/b"
+|    assert path.clean("../x") == "../x" end
 |
 |test "the parts of a path"
-|    p = "reports/2026/summary.tar.gz" assert path.parent(p) == Some("reports/2026") assert path.base(p) == "summary.tar.gz" assert path.extension(p) == Some("gz") assert path.stem(p) == "summary.tar" end
+|    p = "reports/2026/summary.tar.gz"
+|    assert path.parent(p) == Some("reports/2026")
+|    assert path.base(p) == "summary.tar.gz"
+|    assert path.extension(p) == Some("gz")
+|    assert path.stem(p) == "summary.tar" end
 |
 |test "absolute and relative"
-|    assert path.absolute?("/home/ada") refute path.absolute?("notes.txt") assert path.relative("/home/ada", "/home/ada/notes/today.txt") == Some("notes/today.txt") assert path.relative("/home/ada/notes", "/home/bo") == Some("../../bo") end
+|    assert path.absolute?("/home/ada")
+|    refute path.absolute?("notes.txt")
+|    assert path.relative("/home/ada", "/home/ada/notes/today.txt") == Some("notes/today.txt")
+|    assert path.relative("/home/ada/notes", "/home/bo") == Some("../../bo") end
 |
 |test "globs match a name at a time"
-|    nomi = ["src/main.nomi", "src/lib/util.nomi", "src/.hidden.nomi", "README.md"] |> Iter.filter(fn p -> path.matches?("src/**/*.nomi", p)) |> Iter.to_list() assert nomi == ["src/main.nomi", "src/lib/util.nomi"] end
+|    nomi = ["src/main.nomi", "src/lib/util.nomi", "src/.hidden.nomi", "README.md"] |> Iter.filter(fn p -> path.matches?("src/**/*.nomi", p)) |> Iter.to_list()
+|    assert nomi == ["src/main.nomi", "src/lib/util.nomi"] end
 |
 out
 |// std/path: paths as Strings with `/` on every system, read as text alone. import std::path
@@ -71816,19 +72082,28 @@ out
 == joined tests/06-collections/tuples_test.nomi
 source
 |test "tuples expose positional fields"
-|    pair = ("hello", 42) assert pair.first == "hello" assert pair.second == 42 end
+|    pair = ("hello", 42)
+|    assert pair.first == "hello"
+|    assert pair.second == 42 end
 |
 |test "tuple destructuring binds positional values"
-|    (x, y) = (10, 20) assert x + y == 30 end
+|    (x, y) = (10, 20)
+|    assert x + y == 30 end
 |
 |test "functions can return tuples for destructuring"
-|    (quotient, remainder) = divide(17, 5) assert quotient == 3 assert remainder == 2 end
+|    (quotient, remainder) = divide(17, 5)
+|    assert quotient == 3
+|    assert remainder == 2 end
 |
 |test "tuple patterns match positional shapes"
-|    assert classify((0, 0)) == "origin" assert classify((0, 7)) == "y-axis" assert classify((3, 0)) == "x-axis" assert classify((1, 2)) == "other" end
+|    assert classify((0, 0)) == "origin"
+|    assert classify((0, 7)) == "y-axis"
+|    assert classify((3, 0)) == "x-axis"
+|    assert classify((1, 2)) == "other" end
 |
 |test "tuple equality compares positional values"
-|    assert (1, 2) == (1, 2) refute (1, 2) == (1, 3) end
+|    assert (1, 2) == (1, 2)
+|    refute (1, 2) == (1, 3) end
 |
 |fn divide(a: Int, b: NonZeroInt) -> (Int, Int)
 |    (a / b, Int.remainder(a, b)) end
@@ -72407,16 +72682,27 @@ source
 |    Arr List<JV> end
 |
 |test "compound patterns can match nested maps without wrappers counting as depth"
-|    one = JV.Obj{"name" => JV.Str("Ada")} two = JV.Obj{"data" => JV.Obj{"k" => JV.Num(42)}} wrapped = Some(JV.Obj{"k" => JV.Num(7)}) three = Ok(JV.Obj{ "a" => JV.Obj{"b" => JV.Obj{"c" => JV.Num(99)}}, }) one_result = case one
+|    one = JV.Obj{"name" => JV.Str("Ada")}
+|    two = JV.Obj{"data" => JV.Obj{"k" => JV.Num(42)}}
+|    wrapped = Some(JV.Obj{"k" => JV.Num(7)})
+|    three = Ok(JV.Obj{ "a" => JV.Obj{"b" => JV.Obj{"c" => JV.Num(99)}}, })
+|    one_result = case one
 |            .Obj{"name" => .Str(n)} -> n
-|            _                       -> "miss" end two_result = case two
+|            _                       -> "miss" end
+|            two_result = case two
 |            .Obj{"data" => .Obj{"k" => .Num(n)}} -> n
-|            _                                    -> 0 end wrapped_result = case wrapped
+|            _                                    -> 0 end
+|            wrapped_result = case wrapped
 |            Some(.Obj{"k" => .Num(n)}) -> n
 |            Some(_)                    -> 0
-|            None                       -> -1 end three_result = case three
+|            None                       -> -1 end
+|            three_result = case three
 |            Ok(.Obj{ "a" => .Obj{"b" => .Obj{"c" => .Num(n)}}, }) -> n
-|            _ -> 0 end assert one_result == "Ada" assert two_result == 42 assert wrapped_result == 7 assert three_result == 99 end
+|            _ -> 0 end
+|            assert one_result == "Ada"
+|            assert two_result == 42
+|            assert wrapped_result == 7
+|            assert three_result == 99 end
 |
 out
 |enum JV
@@ -74440,21 +74726,31 @@ source
 |        Err(e)   -> e end end
 |
 |fn first_saved(r: Result<Unit, String>) -> String
-|    Ok(Unit) = r else return "not saved" "saved" end
+|    Ok(Unit) = r else return "not saved"
+|    "saved" end
 |
 |test "Ok(Unit) matches a Result<Unit, E>"
-|    assert describe(save(False)) == "saved" assert describe(save(True)) == "disk full" end
+|    assert describe(save(False)) == "saved"
+|    assert describe(save(True)) == "disk full" end
 |
 |test "Unit alone covers a Unit scrutinee"
 |    n = case Unit
-|            Unit -> 1 end assert n == 1 end
+|            Unit -> 1 end
+|            assert n == 1 end
 |
 |test "Unit in tuples, struct fields and Option"
-|    assert (1, Unit) is (1, Unit) job = Job{name: "a", done: Unit} assert case job
-|        Job{name:, done: Unit} -> name end == "a" assert Some(Unit) is Some(Unit) assert not (None is Some(Unit)) end
+|    assert (1, Unit) is (1, Unit)
+|    job = Job{name: "a", done: Unit}
+|    assert case job
+|        Job{name:, done: Unit} -> name end == "a"
+|        assert Some(Unit) is Some(Unit)
+|        assert not (None is Some(Unit)) end
 |
 |test "Unit in binding else, is and or patterns"
-|    assert first_saved(save(False)) == "saved" assert first_saved(save(True)) == "not saved" assert save(False) is Ok(Unit) assert case save(True)
+|    assert first_saved(save(False)) == "saved"
+|    assert first_saved(save(True)) == "not saved"
+|    assert save(False) is Ok(Unit)
+|    assert case save(True)
 |        Ok(Unit) or Err("disk full") -> True
 |        Err(_)                       -> False end end
 |
@@ -74763,10 +75059,26 @@ source
 |        String.length(p.text) >= 6 end end
 |
 |test "field-access chains resolve through structs and generics"
-|    o = Outer{ mid: Mid{inner: Inner{value: 42}}, } c = Crate{ box: Box{item: Inner{value: 7}}, } p = Outer{ mid: Mid{inner: Inner{value: 100}}, } pair = (p.mid.inner.value, p.mid.inner.value) assert o.mid.inner.value == 42 assert c.box.item.value == 7 assert pair == (100, 100) end
+|    o = Outer{ mid: Mid{inner: Inner{value: 42}}, }
+|    c = Crate{ box: Box{item: Inner{value: 7}}, }
+|    p = Outer{ mid: Mid{inner: Inner{value: 100}}, }
+|    pair = (p.mid.inner.value, p.mid.inner.value)
+|    assert o.mid.inner.value == 42
+|    assert c.box.item.value == 7
+|    assert pair == (100, 100) end
 |
 |test "predicate-named functions and bindings stay callable"
-|    nums = [1, 2, 3, 4, 5, 6] evens = nums |> Iter.filter(even?) |> Iter.to_list() has_even = Iter.any_match?(nums, even?) is_empty = Iter.empty?(nums) assert even?(4) refute even?(5) assert evens == [2, 4, 6] assert has_even refute is_empty assert Validatable.valid?(Password{text: "hunter2"}) refute Validatable.valid?(Password{text: "no"}) end
+|    nums = [1, 2, 3, 4, 5, 6]
+|    evens = nums |> Iter.filter(even?) |> Iter.to_list()
+|    has_even = Iter.any_match?(nums, even?)
+|    is_empty = Iter.empty?(nums)
+|    assert even?(4)
+|    refute even?(5)
+|    assert evens == [2, 4, 6]
+|    assert has_even
+|    refute is_empty
+|    assert Validatable.valid?(Password{text: "hunter2"})
+|    refute Validatable.valid?(Password{text: "no"}) end
 |
 out
 |pub struct Inner
@@ -76284,9 +76596,21 @@ source
 |    [items] end
 |
 |test "generic structs enums interfaces and functions preserve types"
-|    p = Pair{first: 1, second: "hello"} w = Wrapper.Wrapped(42) p2 = make_pair(10, 20) nested = wrap_list([1, 2, 3]) wrapped = case w
+|    p = Pair{first: 1, second: "hello"}
+|    w = Wrapper.Wrapped(42)
+|    p2 = make_pair(10, 20)
+|    nested = wrap_list([1, 2, 3])
+|    wrapped = case w
 |            .Wrapped(v) -> v
-|            .Empty      -> 0 end assert p.first == 1 assert p.second == "hello" assert wrapped == 42 assert identity(99) == 99 assert identity("text") == "text" assert p2.first == 10 assert p2.second == 20 assert nested == [[1, 2, 3]] end
+|            .Empty      -> 0 end
+|            assert p.first == 1
+|            assert p.second == "hello"
+|            assert wrapped == 42
+|            assert identity(99) == 99
+|            assert identity("text") == "text"
+|            assert p2.first == 10
+|            assert p2.second == 20
+|            assert nested == [[1, 2, 3]] end
 |
 out
 |struct Pair<A, B>
@@ -78702,7 +79026,9 @@ source
 |// Shape declares a final default and an open one. The types implementing // it live in shapes.nomi, and the test file imports the types alone. pub interface Shape
 |    fn area(s: self) -> Int
 | fn describe(s: self) -> String
-|        "area ${area(s)}" end open fn doubled(s: self) -> Int
+|        "area ${area(s)}" end
+|        open
+|        fn doubled(s: self) -> Int
 |        2 * area(s) end end
 |
 out
@@ -79686,7 +80012,8 @@ source
 |        "Box(" + Int.to_string(b.w) + ")" end end
 |
 |test "cross-file explicit Debug impl controls rendering"
-|    rendered = Box.inspect(Box{w: 5}) assert rendered == "Box(5)" end
+|    rendered = Box.inspect(Box{w: 5})
+|    assert rendered == "Box(5)" end
 |
 out
 |import shapes.Box
@@ -79918,7 +80245,14 @@ source
 |    Node {left: Tree<T>, value: T, right: Tree<T>} end
 |
 |fn main()
-|    box = Box{value: 42} io.inspect(box) io.print(box) io.print("boxed: ${Box{value: "hi"}}") leaf: Tree<Int> = Tree.Leaf tree: Tree<Int> = Tree.Node{left: leaf, value: 5, right: leaf} io.inspect(tree) _ = dbg box end
+|    box = Box{value: 42}
+|    io.inspect(box)
+|    io.print(box)
+|    io.print("boxed: ${Box{value: "hi"}}")
+|    leaf: Tree<Int> = Tree.Leaf
+|    tree: Tree<Int> = Tree.Node{left: leaf, value: 5, right: leaf}
+|    io.inspect(tree)
+|    _ = dbg box end
 |
 out
 |import std::io
@@ -80520,13 +80854,19 @@ source
 |    colors: Set<Color> end
 |
 |test "a Set of enum values inspects each member through its Debug"
-|    colors = Set[Color.Red, Color.Blue] assert Debug.inspect(colors) == "Set[Red, Blue]" end
+|    colors = Set[Color.Red, Color.Blue]
+|    assert Debug.inspect(colors) == "Set[Red, Blue]" end
 |
 |test "a Set of structs inspects each member through its Debug"
-|    points = Set[Point{x: 1}, Point{x: 2}] assert Debug.inspect(points) == "Set[Point{x: 1}, Point{x: 2}]" end
+|    points = Set[Point{x: 1}, Point{x: 2}]
+|    assert Debug.inspect(points) == "Set[Point{x: 1}, Point{x: 2}]" end
 |
 |test "a Set of declared members nested in other values inspects"
-|    colors = Set[Color.Blue] assert Debug.inspect([colors]) == "[Set[Blue]]" assert Debug.inspect(Some(colors)) == "Some(Set[Blue])" assert Debug.inspect(Palette{colors:}) == "Palette{colors: Set[Blue]}" assert Debug.inspect(Set[Some(Color.Red)]) == "Set[Some(Red)]" end
+|    colors = Set[Color.Blue]
+|    assert Debug.inspect([colors]) == "[Set[Blue]]"
+|    assert Debug.inspect(Some(colors)) == "Some(Set[Blue])"
+|    assert Debug.inspect(Palette{colors:}) == "Palette{colors: Set[Blue]}"
+|    assert Debug.inspect(Set[Some(Color.Red)]) == "Set[Some(Red)]" end
 |
 out
 |struct Point
@@ -80893,16 +81233,30 @@ source
 |        False end end
 |
 |test "a tuple holding a marker compares by its other parts"
-|    assert (Sql, 1) == (Sql, 1) assert (Done, 1) != (Done, 2) refute (Never, 1) == (Never, 1) end
+|    assert (Sql, 1) == (Sql, 1)
+|    assert (Done, 1) != (Done, 2)
+|    refute (Never, 1) == (Never, 1) end
 |
 |test "a tuple holding a Range compares the Range by its bounds"
-|    assert (1..4, 1) == (1..4, 1) assert (1..4, 1) != (1..5, 1) end
+|    assert (1..4, 1) == (1..4, 1)
+|    assert (1..4, 1) != (1..5, 1) end
 |
 |test "two regexes are equal when their patterns are"
-|    assert Regex"a+b" == Regex"a+b" assert Regex"a+b" != Regex"a+c" assert [Regex"a+b"] == [Regex"a+b"] assert Some(Regex"a+b") == Some(Regex"a+b") assert (Regex"a+b", 1) == (Regex"a+b", 1) assert Hashable.hash(Regex"a+b") == Hashable.hash(Regex"a+b") end
+|    assert Regex"a+b" == Regex"a+b"
+|    assert Regex"a+b" != Regex"a+c"
+|    assert [Regex"a+b"] == [Regex"a+b"]
+|    assert Some(Regex"a+b") == Some(Regex"a+b")
+|    assert (Regex"a+b", 1) == (Regex"a+b", 1)
+|    assert Hashable.hash(Regex"a+b") == Hashable.hash(Regex"a+b") end
 |
 |test "an interface value interpolates and defaults as the value it holds"
-|    assert "<${(7 as Display)}>" == "<7>" assert "<${("s" as Display)}>" == "<s>" gone: Option<Display> = None fallback = gone |> Option.with_default((8 as Display)) assert Display.to_string(fallback) == "8" held = Some((7 as Display)) |> Option.with_default((8 as Display)) assert Display.to_string(held) == "7" end
+|    assert "<${(7 as Display)}>" == "<7>"
+|    assert "<${("s" as Display)}>" == "<s>"
+|    gone: Option<Display> = None
+|    fallback = gone |> Option.with_default((8 as Display))
+|    assert Display.to_string(fallback) == "8"
+|    held = Some((7 as Display)) |> Option.with_default((8 as Display))
+|    assert Display.to_string(held) == "7" end
 |
 out
 |import
@@ -82143,13 +82497,19 @@ out
 == joined tests/13-iterators-and-pipes/iter_inspect_test.nomi
 source
 |test "inspecting a lazy Iter prints a placeholder"
-|    doubled = [1, 2, 3] |> Iter.map(fn n -> n * 2) assert Debug.inspect(doubled) == "<iter>" assert Debug.inspect([doubled]) == "[<iter>]" end
+|    doubled = [1, 2, 3] |> Iter.map(fn n -> n * 2)
+|    assert Debug.inspect(doubled) == "<iter>"
+|    assert Debug.inspect([doubled]) == "[<iter>]" end
 |
 |test "inspecting a lazy Iter does not consume it"
-|    doubled = [1, 2, 3] |> Iter.map(fn n -> n * 2) _text = Debug.inspect(doubled) assert Iter.to_list(doubled) == [2, 4, 6] end
+|    doubled = [1, 2, 3] |> Iter.map(fn n -> n * 2)
+|    _text = Debug.inspect(doubled)
+|    assert Iter.to_list(doubled) == [2, 4, 6] end
 |
 |test "inspecting an infinite Iter terminates"
-|    naturals = Iter.from(0) assert Debug.inspect(naturals) == "<iter>" assert naturals |> Iter.take(3) |> Iter.to_list() == [0, 1, 2] end
+|    naturals = Iter.from(0)
+|    assert Debug.inspect(naturals) == "<iter>"
+|    assert naturals |> Iter.take(3) |> Iter.to_list() == [0, 1, 2] end
 |
 out
 |test "inspecting a lazy Iter prints a placeholder"
@@ -82346,11 +82706,16 @@ source
 |
 |test "loop advances state through callback return values"
 |    result = loop(1, fn n ->
-|        if Int.remainder(n, 3) != 0 then return n + 1 break n end)
+|        if Int.remainder(n, 3) != 0 then return n + 1
+|        break n end)
 | (_, steps) = loop((27, 0), fn state ->
-|        (n, count) = state if n == 1 then break state if Int.remainder(n, 2) == 0 then
+|        (n, count) = state
+|        if n == 1 then break state
+|        if Int.remainder(n, 2) == 0 then
 |            (n / 2, count + 1) else
-|            (n * 3 + 1, count + 1) end end) assert result == 3 assert steps == 111 end
+|            (n * 3 + 1, count + 1) end end)
+|            assert result == 3
+|            assert steps == 111 end
 |
 |test "bare loop break returns Unit"
 |    assert loop(fn ->
@@ -82358,15 +82723,22 @@ source
 |
 |test "loop break value returns the break value"
 |    countdown = loop(5, fn n ->
-|        if n == 0 then break n n - 1 end) fib = loop((0, 1), fn state ->
-|        (a, b) = state if b > 100 then break (a, b) (b, a + b) end) assert countdown == 0 assert fib == (89, 144) end
+|        if n == 0 then break n
+|        n - 1 end)
+|        fib = loop((0, 1), fn state ->
+|        (a, b) = state
+|        if b > 100 then break (a, b) (b, a + b) end)
+|        assert countdown == 0
+|        assert fib == (89, 144) end
 |
 |test "a loop answers a break value computed from its state"
 |    answer = loop(40, fn n ->
-|        break n + 2 end) assert answer == 42 end
+|        break n + 2 end)
+|        assert answer == 42 end
 |
 |test "a generic seed pins the loop state type"
-|    assert first(7) == 7 assert first("value") == "value" end
+|    assert first(7) == 7
+|    assert first("value") == "value" end
 |
 |fn first<T>(x: T) -> T
 |    loop(x, fn v ->
@@ -82904,13 +83276,22 @@ source
 |// A block `import` may rebind a module alias the file binds: `codec` is // std::hex in the blocks that import it and std::base64 everywhere else. import std::base64 as codec
 |
 |fn hexed(s: String) -> String
-|    import std::hex as codec codec.encode(String.to_bytes(s)) end
+|    import std::hex as codec
+|    codec.encode(String.to_bytes(s)) end
 |
 |test "a block import rebinds the file's module alias"
-|    import std::hex as codec assert codec.encode(String.to_bytes("hi")) == "6869" assert codec.decode("66") == Ok(String.to_bytes("f")) encode = codec.encode assert encode(String.to_bytes("f")) == "66" assert [String.to_bytes("f")] |> Iter.map(codec.encode) |> Iter.to_list() == ["66"] end
+|    import std::hex as codec
+|    assert codec.encode(String.to_bytes("hi")) == "6869"
+|    assert codec.decode("66") == Ok(String.to_bytes("f"))
+|    encode = codec.encode
+|    assert encode(String.to_bytes("f")) == "66"
+|    assert [String.to_bytes("f")] |> Iter.map(codec.encode) |> Iter.to_list() == ["66"] end
 |
 |test "the file's alias holds outside those blocks"
-|    assert codec.encode(String.to_bytes("hi")) == "aGk=" assert hexed("hi") == "6869" encode = codec.encode assert encode(String.to_bytes("hi")) == "aGk=" end
+|    assert codec.encode(String.to_bytes("hi")) == "aGk="
+|    assert hexed("hi") == "6869"
+|    encode = codec.encode
+|    assert encode(String.to_bytes("hi")) == "aGk=" end
 |
 out
 |// A block `import` may rebind a module alias the file binds: `codec` is // std::hex in the blocks that import it and std::base64 everywhere else. import std::base64 as codec
@@ -84093,7 +84474,8 @@ source
 |struct Tag
 |    name: String end
 |
-|derive ToJson for Tag derive FromJson for Tag
+|derive ToJson for Tag
+|derive FromJson for Tag
 |
 |struct TodoJson
 |    id:    Uuid
@@ -84101,7 +84483,9 @@ source
 |    tags:  List<Tag>
 |    note:  Option<String> end
 |
-|derive ToJson for TodoJson derive FromJson for TodoJson derive Equatable for TodoJson
+|derive ToJson for TodoJson
+|derive FromJson for TodoJson
+|derive Equatable for TodoJson
 |
 |pub fn encoded(title: String) -> String
 |    Json.encode_as(TodoJson{ id: Uuid.nil(), title:, tags: [Tag{name: "home"}], note: None, }) end
@@ -85532,7 +85916,13 @@ source
 |import facade.{add, double, greet, make_box, open_box, shout}
 |
 |test "re-export facade exposes leaf and parser items"
-|    b = make_box(7) assert double(21) == 42 assert add(10, 20) == 30 assert open_box(b) == 7 assert b.value == 7 assert greet("Alice") == "Hello, Alice" assert shout("Bob") == "Bob!" end
+|    b = make_box(7)
+|    assert double(21) == 42
+|    assert add(10, 20) == 30
+|    assert open_box(b) == 7
+|    assert b.value == 7
+|    assert greet("Alice") == "Hello, Alice"
+|    assert shout("Bob") == "Bob!" end
 |
 out
 |import facade.{add, double, greet, make_box, open_box, shout}
@@ -86057,7 +86447,8 @@ source
 |import std::compiler.{self, RunFile}
 |
 |test "application field reads name the imported application type"
-|    result = compiler.run_file(RunFile{entry_point: "main"}) assert result == Ok( """ no-name=the-real-root own-app=the-real-root imports-app=the-real-root own-local=helpers-own-app own-decls=7:3 """ ) end
+|    result = compiler.run_file(RunFile{entry_point: "main"})
+|    assert result == Ok( """ no-name=the-real-root own-app=the-real-root imports-app=the-real-root own-local=helpers-own-app own-decls=7:3 """ ) end
 |
 out
 |import std::compiler.{self, RunFile}
@@ -86162,7 +86553,9 @@ source
 |    Ok(Settings{tag: "the-real-root"}) end
 |
 |fn main()
-|    io.print("no-name=${no_app_name.read()}") io.print("own-app=${own_app_struct.read()}") io.print("imports-app=${imports_app.read()}") // One identifier, two declarations, one expression: the sibling's own `App` // is still its own type in the same file that reads the program's root. io.print("own-local=${own_app_struct.local_name()}") io.print("own-decls=${no_app_name.ruler_size()}:${imports_app.payload_of(3)}")
+|    io.print("no-name=${no_app_name.read()}")
+|    io.print("own-app=${own_app_struct.read()}")
+|    io.print("imports-app=${imports_app.read()}") // One identifier, two declarations, one expression: the sibling's own `App` // is still its own type in the same file that reads the program's root. io.print("own-local=${own_app_struct.local_name()}") io.print("own-decls=${no_app_name.ruler_size()}:${imports_app.payload_of(3)}")
 |end
 |
 out
@@ -86243,7 +86636,8 @@ source
 |    Settings.tag end
 |
 |pub fn ruler_size() -> Int
-|    own = Ruler{size: 7} own.size end
+|    own = Ruler{size: 7}
+|    own.size end
 |
 out
 |import settings.Settings
@@ -86613,7 +87007,8 @@ source
 |    TooLong Int end
 |
 |fn boot(_startup: Startup) -> Result<App, StartError>
-|    defer io.print("boot cleanup") Err(StartError.TooLong(3)) end
+|    defer io.print("boot cleanup")
+|    Err(StartError.TooLong(3)) end
 |
 |fn main()
 |    io.print("main runs for ${App.name}") end
@@ -91434,7 +91829,8 @@ source
 |    locale: Locale end
 |
 |pub fn boot(startup: Startup) -> Result<App, String>
-|    locale = Map.get(Startup.env(startup), "LANG") |> Option.flat_map(fn value -> Locale.from_posix(value) |> Result.to_option()) |> Option.with_default(Locale"en") Ok(App{locale:}) end
+|    locale = Map.get(Startup.env(startup), "LANG") |> Option.flat_map(fn value -> Locale.from_posix(value) |> Result.to_option()) |> Option.with_default(Locale"en")
+|    Ok(App{locale:}) end
 |
 |pub fn greeting(locale: Locale) -> String
 |    case Locale.language(locale)
@@ -91443,7 +91839,8 @@ source
 |
 |// main pins the locale with a `with` line, so what it prints does not // depend on the LANG of the machine running the corpus.
 |fn main()
-|    with App.locale = Locale"pl-PL" io.print("${App.locale}: ${greeting(App.locale)}") end
+|    with App.locale = Locale"pl-PL"
+|    io.print("${App.locale}: ${greeting(App.locale)}") end
 |
 out
 |// An application keeps its locale in an application field, read from LANG // at boot, and passes it to whatever formats text. import std::io
@@ -91913,12 +92310,25 @@ source
 |    std::http::testing std::websocket.{Message, WebSocket} chat end
 |
 |group "a chat room"
-|    boot chat.boot(Startup.new()) test "a message reaches every member"
+|    boot chat.boot(Startup.new())
+|    test "a message reaches every member"
 |        heard = testing.open_websocket(chat.join, "/chat", fn ann ->
-|            ann_joined = WebSocket.receive(ann) bob_heard = testing.open_websocket(chat.join, "/chat", fn bob ->
-|                bob_joined = WebSocket.receive(bob) _ = WebSocket.send_text(bob, "hello, room") (bob_joined, WebSocket.receive(bob)) end) (ann_joined, bob_heard, WebSocket.receive(ann)) end) joined = Ok(Some(Message.Text("joined"))) said = Ok(Some(Message.Text("hello, room"))) assert Ok((ann_joined, Ok(bob_heard), ann_heard)) = heard assert ann_joined == joined assert bob_heard == (joined, said) assert ann_heard == said end test "a member alone hears their own message"
+|            ann_joined = WebSocket.receive(ann)
+|            bob_heard = testing.open_websocket(chat.join, "/chat", fn bob ->
+|                bob_joined = WebSocket.receive(bob)
+|                _ = WebSocket.send_text(bob, "hello, room") (bob_joined, WebSocket.receive(bob)) end) (ann_joined, bob_heard, WebSocket.receive(ann)) end)
+|                joined = Ok(Some(Message.Text("joined")))
+|                said = Ok(Some(Message.Text("hello, room")))
+|                assert Ok((ann_joined, Ok(bob_heard), ann_heard)) = heard
+|                assert ann_joined == joined
+|                assert bob_heard == (joined, said)
+|                assert ann_heard == said end
+|                test "a member alone hears their own message"
 |        second = testing.open_websocket(chat.join, "/chat", fn ws ->
-|            _ = WebSocket.receive(ws) _ = WebSocket.send_text(ws, "alone") WebSocket.receive(ws) end) assert Ok(Ok(Some(Message.Text("alone")))) = second end end
+|            _ = WebSocket.receive(ws)
+|            _ = WebSocket.send_text(ws, "alone")
+|            WebSocket.receive(ws) end)
+|            assert Ok(Ok(Some(Message.Text("alone")))) = second end end
 |
 out
 |// std::websocket: a chat room whose actor holds the connections and // broadcasts to them, each member an in-memory connection.
@@ -92065,7 +92475,11 @@ source
 |
 |/// Reports whether `number` is the sum of its own digits, each raised to /// the power of the number of digits: `153 == 1^3 + 5^3 + 3^3`.
 |pub fn armstrong?(number: Int) -> Bool
-|    if number < 0 then return False digits = Int.to_digits(number) width = Iter.count(digits) total = digits |> Iter.map(fn digit -> Int.pow(digit, width)) |> Iter.sum() total == number end
+|    if number < 0 then return False
+|    digits = Int.to_digits(number)
+|    width = Iter.count(digits)
+|    total = digits |> Iter.map(fn digit -> Int.pow(digit, width)) |> Iter.sum()
+|    total == number end
 |
 out
 |//# Armstrong numbers: numbers that are the sum of their own digits, each //# raised to the power of the number of digits.
@@ -93413,7 +93827,12 @@ source
 |
 |/// The square code of `plaintext`: its columns, separated by spaces, each as /// long as the rectangle is tall.
 |pub fn ciphertext(plaintext: String) -> String
-|    text = normalize(plaintext) length = String.length(text) if length == 0 then return "" columns = width(length) rows = (length + columns - 1) / columns String.pad_end(text, rows * columns) |> String.graphemes() |> Iter.chunks(columns) |> Iter.transpose() |> Iter.map(String.join) |> String.join(" ") end
+|    text = normalize(plaintext)
+|    length = String.length(text)
+|    if length == 0 then return ""
+|    columns = width(length)
+|    rows = (length + columns - 1) / columns
+|    String.pad_end(text, rows * columns) |> String.graphemes() |> Iter.chunks(columns) |> Iter.transpose() |> Iter.map(String.join) |> String.join(" ") end
 |
 |/// `text` in lower case, with everything but letters and digits removed.
 |fn normalize(text: String) -> String
@@ -93887,13 +94306,18 @@ source
 |
 |/// The rows of a diamond of letters from `A` to `widest` and back, each /// padded with spaces to the diamond's width. `widest` is an uppercase /// ASCII letter.
 |pub fn rows(widest: Codepoint) -> List<String>
-|    letters = Iter.to_list('A'..=widest) size = Iter.count(letters) top = letters |> Iter.with_index() |> Iter.map(fn (i, letter) -> row(letter, i, size)) |> Iter.to_list() bottom = top |> Iter.reverse() |> Iter.drop(1) [..top, ..bottom] end
+|    letters = Iter.to_list('A'..=widest)
+|    size = Iter.count(letters)
+|    top = letters |> Iter.with_index() |> Iter.map(fn (i, letter) -> row(letter, i, size)) |> Iter.to_list()
+|    bottom = top |> Iter.reverse() |> Iter.drop(1)
+|    [..top, ..bottom] end
 |
 |/// Row `i` of a diamond `size` letters tall to its middle, holding `letter`.
 |fn row(letter: Codepoint, i: Int, size: Int) -> String // `i` counts from 0 to `size - 1`, so neither count is negative. outside = String.repeat(" ", must NonNegativeInt.option_from(size - 1 - i))
 | if i == 0 then
 |        "${outside}${letter}${outside}" else
-|        inside = String.repeat(" ", must NonNegativeInt.option_from(2 * i - 1)) "${outside}${letter}${inside}${letter}${outside}" end end
+|        inside = String.repeat(" ", must NonNegativeInt.option_from(2 * i - 1))
+|        "${outside}${letter}${inside}${letter}${outside}" end end
 |
 out
 |//# Draws a diamond of letters from `A` to a given letter and back.
@@ -94331,7 +94755,8 @@ source
 |
 |/// Lays the stones `left` after `laid`, which runs from `start` to `end` /// and is held last stone first, trying each stone that fits, either way /// round, and backing out of any that leads nowhere.
 |fn extend( start: Int, stop:  Int, laid:  List<(Int, Int)>, left:  List<(Int, Int)>, ) -> Option<List<(Int, Int)>>
-|    if left == [] and start == stop then return Some(Iter.reverse(laid)) left |> picks() |> Iter.flat_map(fn ((a, b), others) -> [((a, b), others), ((b, a), others)]) |> Iter.filter(fn ((a, _b), _others) -> a == stop) |> Iter.find_map(fn ((a, b), others) -> extend(start, b, [(a, b), ..laid], others)) end
+|    if left == [] and start == stop then return Some(Iter.reverse(laid))
+|    left |> picks() |> Iter.flat_map(fn ((a, b), others) -> [((a, b), others), ((b, a), others)]) |> Iter.filter(fn ((a, _b), _others) -> a == stop) |> Iter.find_map(fn ((a, b), others) -> extend(start, b, [(a, b), ..laid], others)) end
 |
 |/// Each stone of `stones` with the stones other than it.
 |fn picks(stones: List<(Int, Int)>) -> Iter<((Int, Int), List<(Int, Int)>)>
@@ -94695,24 +95120,36 @@ source
 |    Reader.read_line(reader) == Err(io.Error.Closed) end
 |
 |test "a missing answer is None"
-|    assert error_handling.number("1") == Some(1) assert error_handling.number("a") == None end
+|    assert error_handling.number("1") == Some(1)
+|    assert error_handling.number("a") == None end
 |
 |test "a failure the caller handles is an Err"
-|    assert error_handling.parse("1") == Ok(1) assert error_handling.parse("a") == Err(.NotANumber{text: "a"}) end
+|    assert error_handling.parse("1") == Ok(1)
+|    assert error_handling.parse("a") == Err(.NotANumber{text: "a"}) end
 |
 |test "a broken promise traps"
 |    outcome = concurrent scope
-|            task = Task.spawn(scope, fn -> error_handling.parse_trusted("a")) Task.outcome(task) end assert .Failed(_) = outcome end
+|            task = Task.spawn(scope, fn -> error_handling.parse_trusted("a"))
+|            Task.outcome(task) end
+|            assert .Failed(_) = outcome end
 |
 |test "a resource is released when the work succeeds"
-|    reader = Reader.from_text("1\n2\n3\n") assert error_handling.sum_lines(reader) == Ok(6) assert closed?(reader) end
+|    reader = Reader.from_text("1\n2\n3\n")
+|    assert error_handling.sum_lines(reader) == Ok(6)
+|    assert closed?(reader) end
 |
 |test "a resource is released when the work fails"
-|    reader = Reader.from_text("1\nx\n3\n") assert error_handling.sum_lines(reader) == Err(.NotANumber{text: "x"}) assert closed?(reader) end
+|    reader = Reader.from_text("1\nx\n3\n")
+|    assert error_handling.sum_lines(reader) == Err(.NotANumber{text: "x"})
+|    assert closed?(reader) end
 |
 |test "a resource is released when the work traps"
-|    reader = Reader.from_text("1\nx\n3\n") outcome = concurrent scope
-|            task = Task.spawn(scope, fn -> error_handling.sum_trusted_lines(reader)) Task.outcome(task) end assert .Failed(_) = outcome assert closed?(reader) end
+|    reader = Reader.from_text("1\nx\n3\n")
+|    outcome = concurrent scope
+|            task = Task.spawn(scope, fn -> error_handling.sum_trusted_lines(reader))
+|            Task.outcome(task) end
+|            assert .Failed(_) = outcome
+|            assert closed?(reader) end
 |
 out
 |import
@@ -94898,13 +95335,16 @@ source
 |    assert etl.transform({1 => ["A"]}) == {"a" => 1} end
 |
 |test "single score with multiple letters"
-|    legacy = {1 => ["A", "E", "I", "O", "U"]} assert etl.transform(legacy) == {"a" => 1, "e" => 1, "i" => 1, "o" => 1, "u" => 1} end
+|    legacy = {1 => ["A", "E", "I", "O", "U"]}
+|    assert etl.transform(legacy) == {"a" => 1, "e" => 1, "i" => 1, "o" => 1, "u" => 1} end
 |
 |test "multiple scores with multiple letters"
-|    legacy = {1 => ["A", "E"], 2 => ["D", "G"]} assert etl.transform(legacy) == {"a" => 1, "d" => 2, "e" => 1, "g" => 2} end
+|    legacy = {1 => ["A", "E"], 2 => ["D", "G"]}
+|    assert etl.transform(legacy) == {"a" => 1, "d" => 2, "e" => 1, "g" => 2} end
 |
 |test "multiple scores with differing numbers of letters"
-|    legacy = { 1  => ["A", "E", "I", "O", "U", "L", "N", "R", "S", "T"], 2  => ["D", "G"], 3  => ["B", "C", "M", "P"], 4  => ["F", "H", "V", "W", "Y"], 5  => ["K"], 8  => ["J", "X"], 10 => ["Q", "Z"], } assert etl.transform(legacy) == { "a" => 1, "b" => 3, "c" => 3, "d" => 2, "e" => 1, "f" => 4, "g" => 2, "h" => 4, "i" => 1, "j" => 8, "k" => 5, "l" => 1, "m" => 3, "n" => 1, "o" => 1, "p" => 3, "q" => 10, "r" => 1, "s" => 1, "t" => 1, "u" => 1, "v" => 4, "w" => 4, "x" => 8, "y" => 4, "z" => 10, } end
+|    legacy = { 1  => ["A", "E", "I", "O", "U", "L", "N", "R", "S", "T"], 2  => ["D", "G"], 3  => ["B", "C", "M", "P"], 4  => ["F", "H", "V", "W", "Y"], 5  => ["K"], 8  => ["J", "X"], 10 => ["Q", "Z"], }
+|    assert etl.transform(legacy) == { "a" => 1, "b" => 3, "c" => 3, "d" => 2, "e" => 1, "f" => 4, "g" => 2, "h" => 4, "i" => 1, "j" => 8, "k" => 5, "l" => 1, "m" => 3, "n" => 1, "o" => 1, "p" => 3, "q" => 10, "r" => 1, "s" => 1, "t" => 1, "u" => 1, "v" => 4, "w" => 4, "x" => 8, "y" => 4, "z" => 10, } end
 |
 out
 |import etl
@@ -95758,7 +96198,8 @@ source
 |
 |/// The cell at `row` and `column`, or None off the board.
 |fn cell_at(board: Vector<Vector<Int>>, row: Int, column: Int) -> Option<Int>
-|    cells = try Vector.get(board, row) Vector.get(cells, column) end
+|    cells = try Vector.get(board, row)
+|    Vector.get(cells, column) end
 |
 |fn next_state(cell: Int, live_neighbors: Int) -> Int
 |    case (cell, live_neighbors)
@@ -96434,7 +96875,8 @@ source
 |
 |/// The grains on `square`, numbered from 1 to 64.
 |pub fn square(square: Int) -> Result<Int, String>
-|    if not square in 1..=64 then return Err("square must be between 1 and 64") Ok(grains_on(square)) end
+|    if not square in 1..=64 then return Err("square must be between 1 and 64")
+|    Ok(grains_on(square)) end
 |
 |/// The grains on the whole board.
 |pub fn total() -> Int
@@ -97187,7 +97629,8 @@ source
 |
 |/// Whether no letter appears in `phrase` more than once, ignoring case. /// Spaces, hyphens and other non-letters may repeat.
 |pub fn isogram?(phrase: String) -> Bool
-|    letters = phrase |> String.fold_case() |> String.to_codepoints() |> Iter.filter(Codepoint.letter?) |> Iter.to_list() letters |> Iter.to_set() |> Set.size() == Iter.count(letters) end
+|    letters = phrase |> String.fold_case() |> String.to_codepoints() |> Iter.filter(Codepoint.letter?) |> Iter.to_list()
+|    letters |> Iter.to_set() |> Set.size() == Iter.count(letters) end
 |
 out
 |//# Isograms: words and phrases with no repeated letter.
@@ -97792,7 +98235,8 @@ source
 |
 |/// Reports whether `number` passes the Luhn checksum. Spaces are ignored; /// any other non-digit, or fewer than two digits, makes it invalid.
 |pub fn valid?(number: String) -> Bool
-|    digits = String.replace(number, " ", "") |> String.graphemes() |> Iter.map(String.to_int) |> Option.collect() case digits
+|    digits = String.replace(number, " ", "") |> String.graphemes() |> Iter.map(String.to_int) |> Option.collect()
+|    case digits
 |        Some(digits) when Iter.count(digits) > 1 -> Int.remainder(checksum(digits), 10) == 0
 |        _                                        -> False end end
 |
@@ -97800,7 +98244,8 @@ source
 |    digits |> Iter.reverse() |> Iter.with_index() |> Iter.map(fn (i, d) -> if Int.remainder(i, 2) == 1 then double(d) else d) |> Iter.sum() end
 |
 |fn double(digit: Int) -> Int
-|    doubled = digit * 2 if doubled > 9 then doubled - 9 else doubled end
+|    doubled = digit * 2
+|    if doubled > 9 then doubled - 9 else doubled end
 |
 out
 |//# Validates numbers with the Luhn checksum.
@@ -99968,11 +100413,13 @@ source
 |
 |/// The message whose encoding on `rails` rails is `ciphertext`.
 |pub fn decode(ciphertext: String, rails: Int) -> String
-|    positions = 0..String.length(ciphertext) |> Iter.zip(zigzag(rails)) |> Iter.sort_by(fn (_, rail) -> rail) |> Iter.map(fn (position, _) -> position) positions |> Iter.zip(String.graphemes(ciphertext)) |> Iter.sort_by(fn (position, _) -> position) |> Iter.map(fn (_, letter) -> letter) |> String.join() end
+|    positions = 0..String.length(ciphertext) |> Iter.zip(zigzag(rails)) |> Iter.sort_by(fn (_, rail) -> rail) |> Iter.map(fn (position, _) -> position)
+|    positions |> Iter.zip(String.graphemes(ciphertext)) |> Iter.sort_by(fn (position, _) -> position) |> Iter.map(fn (_, letter) -> letter) |> String.join() end
 |
 |/// The rail each position of the message is written on, without end: down /// from the top rail to the bottom, then back up.
 |fn zigzag(rails: Int) -> Iter<Int>
-|    up = Iter.reverse(1..rails - 1) 0..rails |> Iter.concat(up) |> Iter.cycle() end
+|    up = Iter.reverse(1..rails - 1)
+|    0..rails |> Iter.concat(up) |> Iter.cycle() end
 |
 out
 |//# The rail fence cipher: the message is written in a zig-zag across the //# rails, then read off one rail after another.
@@ -100171,7 +100618,8 @@ source
 |
 |// Not a canonical case: one rail leaves the message as it is.
 |test "one rail"
-|    assert rail_fence_cipher.encode("WEARE", 1) == "WEARE" assert rail_fence_cipher.decode("WEARE", 1) == "WEARE" end
+|    assert rail_fence_cipher.encode("WEARE", 1) == "WEARE"
+|    assert rail_fence_cipher.decode("WEARE", 1) == "WEARE" end
 |
 out
 |import rail_fence_cipher
@@ -100290,7 +100738,8 @@ source
 |
 |/// The raindrop sounds for `number`'s factors 3, 5 and 7, or the number /// itself when it has none of them.
 |pub fn convert(number: Int) -> String
-|    drops = sounds |> Iter.filter(fn (factor, _sound) -> Int.remainder(number, factor) == 0) |> Iter.map(fn (_factor, sound) -> sound) |> String.join() if drops == "" then "${number}" else drops end
+|    drops = sounds |> Iter.filter(fn (factor, _sound) -> Int.remainder(number, factor) == 0) |> Iter.map(fn (_factor, sound) -> sound) |> String.join()
+|    if drops == "" then "${number}" else drops end
 |
 out
 |//# Converts a number to raindrop sounds by its factors 3, 5 and 7.
@@ -101918,14 +102367,16 @@ source
 |    String.graphemes(text) |> Iter.chunk_equal() |> Iter.map(encode_run) |> String.join() end
 |
 |fn encode_run(run: List<String>) -> String
-|    letter = must List.first(run) case Iter.count(run)
+|    letter = must List.first(run)
+|    case Iter.count(run)
 |        1     -> letter
 |        count -> "${count}${letter}" end end
 |
 |/// The text `encode` was given for `encoded`: each character is repeated as /// many times as the number before it says, or once when there is none.
 |pub fn decode(encoded: String) -> String
 |    encoded |> String.captures_all(Regex`(\d*)(\D)`) |> Iter.map(fn (count, letter) ->
-|        times = String.to_int(count) |> Option.flat_map(NonNegativeInt.option_from) |> Option.with_default(1) String.repeat(letter, times) end) |> String.join() end
+|        times = String.to_int(count) |> Option.flat_map(NonNegativeInt.option_from) |> Option.with_default(1)
+|        String.repeat(letter, times) end) |> String.join() end
 |
 out
 |//# Run-length encoding and decoding of text.
@@ -103670,11 +104121,13 @@ source
 |            .Uranus  -> 84.016846
 |            .Neptune -> 164.79132 end end end
 |
-|derive Display for Planet derive Variants for Planet
+|derive Display for Planet
+|derive Variants for Planet
 |
 |/// The age, in the planet's years, of someone `seconds` old.
 |pub fn age(planet: Planet, seconds: Int) -> Float
-|    earth_years = Int.to_float(seconds) / earth_year_seconds earth_years / Planet.orbital_period(planet) end
+|    earth_years = Int.to_float(seconds) / earth_year_seconds
+|    earth_years / Planet.orbital_period(planet) end
 |
 out
 |//# How old someone would be on each planet of the Solar System.
@@ -104094,11 +104547,13 @@ source
 |
 |/// The square root of `radicand`, a perfect square, and 0 for 0.
 |pub fn square_root(radicand: Int) -> Int
-|    if radicand <= 0 then return 0 newton(radicand, radicand) end
+|    if radicand <= 0 then return 0
+|    newton(radicand, radicand) end
 |
 |/// Newton's step for the root of `radicand` from `guess`, an integer at or /// above the root. Each step lowers the guess, and the first step that /// would not lower it leaves the root.
 |fn newton(radicand: Int, guess: PositiveInt) -> Int
-|    next = (guess + radicand / guess) / 2 if next >= guess then
+|    next = (guess + radicand / guess) / 2
+|    if next >= guess then
 |        guess else // A step from above the root lands at or above it, so at least 1. newton(radicand, must PositiveInt.option_from(next))
 |    end end
 |
@@ -104747,7 +105202,8 @@ source
 |/// Each line padded with spaces on the right to the width of the longest line /// from it to the end. The widths never grow down the lines, so the lines /// that reach a column are always the first ones.
 |fn padded(lines: List<String>) -> List<String>
 |    (_width, rows) = lines |> Iter.reverse() |> Iter.map_reduce(0, fn width, line ->
-|            width = Int.max(width, String.length(line)) (width, String.pad_end(line, width)) end) Iter.reverse(rows) end
+|            width = Int.max(width, String.length(line)) (width, String.pad_end(line, width)) end)
+|            Iter.reverse(rows) end
 |
 out
 |//# Transposes lines of text, rows into columns.
@@ -105541,7 +105997,8 @@ source
 |
 |fn block_value(a: Int) -> Int
 |    b = begin
-|            a + 1 end b end
+|            a + 1 end
+|            b end
 |
 out
 |fn take(p: {x: Int, y: Int}) -> Int
@@ -105690,7 +106147,8 @@ source
 |fn run() -> Int
 |    concurrent outer // ^ keyword //     ^^^^^ variable _ =
 |            concurrent _inner // ^ keyword //     ^^^^^^ comment _ = Task.spawn(outer, fn -> Unit)
-|            end 1 end end
+|            end
+|            1 end end
 |
 out
 |// `concurrent` opens a block when it ends its line or stands before the // one name it binds, the block's scope, which reads as a variable, or as a // comment when it is a discard name. The caret lines below each line name // the highlight of the token they point at. import std::tasks.Task

@@ -584,7 +584,7 @@ impl Candidate<'_> {
             }
             let ends = matches!(
                 x.kind,
-                TokenKind::Newline | TokenKind::Comment | TokenKind::Semicolon | TokenKind::Eof
+                TokenKind::Newline | TokenKind::Comment | TokenKind::Eof
             );
             // The clause ends with its header's line.
             if depth == 0 && ends {

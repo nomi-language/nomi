@@ -3,6 +3,7 @@
 
 use super::attached::attach_tests;
 use super::comments::ListComments;
+use super::expr::can_start_operand;
 use super::*;
 use crate::keyword::is_visibility_modifier;
 
@@ -506,44 +507,26 @@ impl<'t> Parser<'t> {
         }
     }
 
-    /// Rejects a token right after a statement, with no space between.
+    /// [`Parser::statement_ends`] after a declaration in a declaration's body,
+    /// which is read on, since an error would cost the whole outer one.
+    pub(super) fn declaration_ends(&mut self) {
+        if let Err(e) = self.statement_ends() {
+            let e = e.at(self.peek().pos);
+            self.soft_error(e);
+        }
+    }
+
+    /// Rejects what follows a statement on its line, where only a comment or
+    /// what closes its body can stand. Every body and the top of a file read
+    /// their statements one at a time and ask this after each.
     pub(super) fn statement_ends(&self) -> Parsed<()> {
         let next = self.peek();
-        let starts_operand = matches!(
-            next.kind,
-            T::LBrace
-                | T::LBracket
-                | T::LParen
-                | T::Hash
-                | T::PercentSign
-                | T::Ident
-                | T::TypeIdent
-                | T::SelfKw
-                | T::Dot
-                | T::Underscore
-                | T::Int
-                | T::Float
-                | T::Decimal
-                | T::Percent
-                | T::CodepointLit
-                | T::StringLit
-                | T::TripleStringLit
-                | T::RawStringLit
-                | T::RawTripleStringLit
-                | T::StringStart
-                | T::TripleStringStart
-        );
-        let Some(before) = self.previous().filter(|_| starts_operand) else {
-            return Ok(());
-        };
-        if matches!(
-            before.kind,
-            T::Newline | T::Semicolon | T::BlankLine | T::Comment
-        ) || before.finish() != next.pos
-        {
+        if self.at_line_end() || !can_start_statement(next.kind) {
             return Ok(());
         }
-        if before.kind == T::Ident && literal::is_string_start(next.kind) {
+        let touching = self.previous().filter(|t| t.finish() == next.pos);
+        let is_tag = |t: &&Token| t.kind == T::Ident && literal::is_string_start(next.kind);
+        if let Some(before) = touching.filter(is_tag) {
             let name = &before.text;
             let (first, rest) = name.split_at(1);
             return fail(
@@ -552,11 +535,36 @@ impl<'t> Parser<'t> {
             );
         }
         fail(
-            next.pos,
+            next.start(),
             format!(
-                "unexpected {} right after the end of a statement",
+                "unexpected {} after a statement: each statement stands on its own line",
                 message::shown(next)
             ),
         )
     }
+}
+
+/// Whether a statement can start with a `kind`. Read as one, a token of any
+/// other kind is an error that says what is wrong with it.
+fn can_start_statement(kind: T) -> bool {
+    can_start_operand(kind)
+        && !matches!(
+            kind,
+            T::Illegal
+                | T::DocComment
+                | T::ColonColon
+                | T::Arrow
+                | T::FatArrow
+                | T::Eq
+                | T::Bar
+                | T::Caret
+                | T::At
+                | T::Hash
+                | T::PercentSign
+                | T::When
+                | T::Where
+                | T::As
+                | T::For
+                | T::Tap
+        )
 }

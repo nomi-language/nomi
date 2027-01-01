@@ -86,7 +86,7 @@ impl<'t> Parser<'t> {
 
     /// Whether what was read on this line ends here.
     pub(super) fn member_ends(&self) -> bool {
-        !self.goes_on_line() || matches!(self.kind(), T::End | T::Newline | T::Semicolon)
+        !self.goes_on_line() || matches!(self.kind(), T::End | T::Newline)
     }
 
     /// Reads a type's name after `keyword`.
@@ -140,10 +140,7 @@ impl<'t> Parser<'t> {
             if p.member_ends() || p.at(T::Comma) {
                 return Ok(());
             }
-            fail(
-                p.peek().pos,
-                "struct fields are newline- or semicolon-separated",
-            )
+            message::refused(p.peek(), "struct fields are newline-separated")
         })?;
         let (rule, rule_pos, rule_leading, rule_trailing) = rule_parts(body.rule);
         let def = StructDef {
@@ -283,13 +280,8 @@ impl<'t> Parser<'t> {
             if !p.at_end() && next.pos.line == variant.head.pos.line {
                 match next.kind {
                     T::Eq => return default_on_variant(next.pos, &variant.kind),
-                    T::End | T::Newline | T::Semicolon | T::Comma => {}
-                    _ => {
-                        return fail(
-                            next.pos,
-                            "enum variants are newline- or semicolon-separated",
-                        )
-                    }
+                    T::End | T::Newline | T::Comma => {}
+                    _ => return message::refused(next, "enum variants are newline-separated"),
                 }
             }
             variants.push(variant);
@@ -342,7 +334,7 @@ impl<'t> Parser<'t> {
             variant.embedded_type_expr = Some(Box::new(ty));
         } else {
             match self.kind() {
-                T::Eof | T::RBrace | T::Newline | T::Semicolon | T::Comma | T::Comment | T::Eq => {}
+                T::Eof | T::RBrace | T::Newline | T::Comma | T::Comment | T::Eq => {}
                 T::LBrace => {
                     variant.kind = VariantKind::Struct;
                     self.pos += 1;
@@ -698,7 +690,7 @@ impl<'t> Parser<'t> {
             return no_tests_on(test, &format!("{article}'s `when` rule"));
         }
         self.pos += 1;
-        if !self.goes_on_line() || matches!(self.kind(), T::Newline | T::Semicolon) {
+        if !self.goes_on_line() || self.at(T::Newline) {
             return fail(when.pos, "`when` on a type declaration takes the rule its values satisfy, a function to Bool: `when fn x -> x > 0` or `when valid?`");
         }
         let rule = Box::new(self.expr(1)?);

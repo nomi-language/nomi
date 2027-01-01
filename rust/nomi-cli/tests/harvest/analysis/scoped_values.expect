@@ -1106,7 +1106,7 @@ C TestAppFieldsPublication@3edff0f8
 A check main.nomi
 E 1
 N 0
-H 30c8a669ccd3ca992839ef1b6efeabeb0becebfc078da6de9e789584673620d0
+H fd55b6c76e70840531a77bb0d682d12c498dbdf0b838f564d33291825d8e656e
 S -- main.nomi 264 --
 S
 S  struct Services
@@ -1121,15 +1121,16 @@ S      f()
 S  end
 S  fn boot(_startup: Startup) -> Result<Services, String>
 S     Ok(Services{name:"app",port:1})
-S end fn main()
+S end
+S fn main()
 S     _ = boot
 S end
 S
 T --- stderr ---
 T error: entry-point boot cannot be called or captured as an ordinary function; a `group` calls it on its `boot` line, and a test may call it to check the Result it returns
-T   --> main.nomi:15:9
+T   --> main.nomi:16:9
 T    |
-T 15 |     _ = boot
+T 16 |     _ = boot
 T    |         ^^^^
 T
 C TestAppFieldsPublication@7e55d3d5
@@ -1196,7 +1197,7 @@ C TestAppFieldsPublication@eb672f17
 A check main.nomi
 E 1
 N 0
-H efacf730229be61c9b49709273c32519b992798f90901cda03762408f063387c
+H a17e4ca9bcc683b09198db50708b623fe9da2e323941cf1e0494e0230e24118f
 S -- main.nomi 287 --
 S
 S  struct Services
@@ -1211,16 +1212,17 @@ S      f()
 S  end
 S  fn boot(_startup: Startup) -> Result<Services, String>
 S     Ok(Services{name:"app",port:1})
-S end fn main()
+S end
+S fn main()
 S  with Services.port = "bad"
 S  _ = 1
 S  end
 S
 T --- stderr ---
 T error: `Services.port` replacement expects Int, got String
-T   --> main.nomi:15:2
+T   --> main.nomi:16:2
 T    |
-T 15 |  with Services.port = "bad"
+T 16 |  with Services.port = "bad"
 T    |  ^^^^
 T
 C TestAppFieldsReadAndReplaced@bf6cf2e1

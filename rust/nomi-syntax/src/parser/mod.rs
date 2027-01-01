@@ -372,16 +372,14 @@ impl<'t> Parser<'t> {
         };
         self.tokens[..self.pos.min(self.tokens.len())]
             .iter()
-            .rfind(|t| !matches!(t.kind, T::Newline | T::BlankLine | T::Semicolon))
+            .rfind(|t| !matches!(t.kind, T::Newline | T::BlankLine))
             .unwrap_or(&START)
     }
 
     fn at_line_end(&self) -> bool {
         let next = self.peek();
-        matches!(
-            next.kind,
-            T::Newline | T::BlankLine | T::Semicolon | T::Comment | T::Eof
-        ) || next.pos.line > self.last_real().finish().line
+        matches!(next.kind, T::Newline | T::BlankLine | T::Comment | T::Eof)
+            || next.pos.line > self.last_real().finish().line
     }
 
     // Nodes.
@@ -416,7 +414,7 @@ impl<'t> Parser<'t> {
         let mut real = between.unwrap_or(&[]).iter().filter(|t| {
             !matches!(
                 t.kind,
-                T::Newline | T::Semicolon | T::Comment | T::DocComment | T::BlankLine | T::Eof
+                T::Newline | T::Comment | T::DocComment | T::BlankLine | T::Eof
             )
         });
         let Some(first) = real.next() else {

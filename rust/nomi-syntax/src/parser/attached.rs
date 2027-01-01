@@ -189,7 +189,7 @@ impl<'t> Parser<'t> {
     /// starts, after the comment here.
     fn doc_goes_on_after_comment(&self) -> bool {
         let rest = self.tokens.get(self.pos + 1..).unwrap_or(&[]);
-        let is_break = |t: &&Token| matches!(t.kind, T::Newline | T::Semicolon | T::BlankLine);
+        let is_break = |t: &&Token| matches!(t.kind, T::Newline | T::BlankLine);
         let breaks = rest.iter().take_while(is_break).count();
         let (t, next) = (self.peek_at(1 + breaks), self.peek_at(2 + breaks));
         is_visibility_modifier(t, next)
@@ -229,7 +229,7 @@ impl<'t> Parser<'t> {
             if t.kind == kind && (last == 0 || t.pos.line == last + 1) {
                 marks.push(t.pos);
                 last = last_line(t);
-            } else if matches!(t.kind, T::Newline | T::Semicolon) {
+            } else if t.kind == T::Newline {
             } else if t.pos.line <= last && t.kind != T::Eof {
                 last = last.max(last_line(t));
             } else {
@@ -243,12 +243,9 @@ impl<'t> Parser<'t> {
     /// declaration.
     fn starts_declaration_at(&self, i: usize) -> bool {
         let rest = self.tokens.get(i..).unwrap_or(&[]);
-        let mut rest = rest.iter().skip_while(|t| {
-            matches!(
-                t.kind,
-                T::Newline | T::Semicolon | T::BlankLine | T::Comment
-            )
-        });
+        let mut rest = rest
+            .iter()
+            .skip_while(|t| matches!(t.kind, T::Newline | T::BlankLine | T::Comment));
         let (Some(t), next) = (rest.next(), rest.next().unwrap_or(&END)) else {
             return false;
         };
@@ -288,7 +285,7 @@ impl<'t> Parser<'t> {
                 // is what stands after the last test.
                 let next = self.tokens[self.pos..]
                     .iter()
-                    .find(|t| !matches!(t.kind, T::Newline | T::Semicolon | T::BlankLine));
+                    .find(|t| !matches!(t.kind, T::Newline | T::BlankLine));
                 if !next.is_some_and(|t| t.kind == T::TestPrompt) {
                     break;
                 }
@@ -319,7 +316,7 @@ impl<'t> Parser<'t> {
                     doc: "".into(),
                     trivia: Some(self.next_comment()),
                 }),
-                T::BlankLine | T::Newline | T::Semicolon => self.pos += 1,
+                T::BlankLine | T::Newline => self.pos += 1,
                 _ => return (after, lines.join("\n")),
             }
         }
@@ -411,7 +408,7 @@ impl<'t> Parser<'t> {
                         blank_prompts: blank_prompts + u32::from(!has_body),
                     });
                 }
-                let ends_line = matches!(t.kind, T::Newline | T::Semicolon);
+                let ends_line = t.kind == T::Newline;
                 if below && !ends_line {
                     return fail(t.pos, "expected `//!` before attached test body line");
                 }
